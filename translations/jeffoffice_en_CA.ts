@@ -205,6 +205,10 @@
         <translation>pictures with sharpen, soften, colour temperature, or an artistic effect were saved as the finished pictures, so the effect can't be changed or taken off in a .pub file</translation>
     </message>
     <message>
+        <source>text boxes and shapes whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub</source>
+        <translation>text boxes and shapes whose words sit in columns, don't break at the sides, are centred as a block, or make the shape fit them couldn't be saved to .pub</translation>
+    </message>
+    <message>
         <source>text highlight colors couldn't be saved to .pub</source>
         <translation>text highlight colours couldn't be saved to .pub</translation>
     </message>
@@ -1495,6 +1499,13 @@ Download it from %2 now? (%3, once.)</translation>
     <message>
         <source>Catalog Merge</source>
         <translation>Catalogue Merge</translation>
+    </message>
+</context>
+<context>
+    <name>jp::TextOptions</name>
+    <message>
+        <source>This program can't center the block of words as a whole.</source>
+        <translation>This program can't centre the block of words as a whole.</translation>
     </message>
 </context>
 <context>

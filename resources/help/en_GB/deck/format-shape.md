@@ -75,6 +75,8 @@ An **effect** is a look added around an object. Each section has a box to turn i
 - **Columns** and **Spacing** set the number of columns of text, and the gap between them.
 - **Text Options…** opens the box that is the same in every JeffOffice program, with all of these in one place. You can also open it from **Home > Paragraph**, or by right-clicking the box, where **Text Fit** is a quick menu of the fit choices.
 
+The box has the same choices, and shows a blank where the boxes picked do not agree. Everything you set is one step you can undo.
+
 **Alt Text** is for people who can't see the slide. A screen reader says it aloud.
 
 - **Title** is a short name.

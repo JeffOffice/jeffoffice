@@ -26,6 +26,8 @@ Or click **Insert > Text Box** and pick a design.
 
 To turn the words, select the text box and click **Shape Format > Text Direction**. **Horizontal** is the usual way. **Rotate all text 90°** runs the words down the box, and **Rotate all text 270°** runs them up. The box keeps its size, the words are set again, and the change is one step to undo. A box that is linked to another keeps its link. A document saved as an .odt file keeps the direction too.
 
+To set how the words sit in a shape or text box, select it and click **Shape Format > Text Options**. Choose where the words sit up and down (**Top**, **Middle**, or **Bottom**), whether the words shrink when they do not fit, whether lines break at the sides of the shape, the left, right, top, and bottom margins, and the number of columns with the space between them. Each change is one step you can undo. A shape that holds no words, a line, and Text Art do not have this command. A file that makes the shape grow to fit its words keeps saying so, but the shape is not resized here.
+
 To change the words, select the text box and click **Shape Format > Edit Text**. Type the words. Each line you type is a paragraph. The window can edit a text box that holds only words. If a box holds a table, a picture, or a list, the command is off, and the box is kept just as it was.
 
 ## Change a shape
