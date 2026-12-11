@@ -1,4 +1,5 @@
 #include "render/renderer.h"
+#include "render/textbody.h"
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
 #include "core/threadcheck.h"
@@ -507,20 +508,55 @@ static QMarginsF boxTextArea(const TextItem &t)
     return t.turnedBack ? QMarginsF(b, l, top, r) : QMarginsF(top, r, b, l);
 }
 
+TextBody Renderer::bodyOf(const Document &doc, const TextItem &t)
+{
+    TextBody b;
+    b.size = t.vertical ? QSizeF(t.rect.height(), t.rect.width()) : t.rect.size();
+    b.insets = t.insets;
+    b.insets += boxTextArea(t);
+    // (A word processor's box has its text inside its insets alone: its line is drawn over the edge and takes no room from the text.)
+    if (const double d = t.stroke.textShift(); d > 0 && !doc.wordText) b.insets += QMarginsF(d, d, d, d);
+    b.columns = std::max(1, t.columns);
+    b.gap = t.columnGap;
+    b.valign = t.valign;
+    b.hyphenate = t.hyphenate;
+    b.hyphenZone = t.hyphenZone;
+    b.runsOver = doc.slideText;
+    b.noWrap = t.noWrap;
+    b.centerBlock = t.centerBlock;
+    return b;
+}
+
+TextBody Renderer::bodyOf(const Document &doc, const ShapeItem &s, QPointF *origin)
+{
+    const QRectF r(QPointF(0, 0), s.rect.size());
+    const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
+    TextBody b;
+    b.size = tr.size();
+    b.insets = s.insets;
+    if (const double d = s.stroke.textShift(); d > 0 && !doc.wordText) b.insets += QMarginsF(d, d, d, d);
+    b.valign = s.valign;
+    b.noWrap = s.noWrap;
+    b.centerBlock = s.centerBlock;
+    b.columns = std::max(1, s.columns);
+    if (s.columns > 1) b.gap = s.columnGap;
+    // A slide's shape shows all its text, running out of the shape that is too small for it, as a slide's text box does, and it isn't hyphenated.
+    b.runsOver = doc.slideText;
+    b.hyphenate = !doc.slideText;
+    if (origin) *origin = tr.topLeft();
+    // A shape that says its text shrinks to fit has it at the scale the file gives (and the spacing taken off), as a text box's does; unless the file's own fit is kept,
+    // it is fitted in the program's steps. (Only a slide's is drawn: elsewhere the setting is kept and the words are set at their size.)
+    if (doc.slideText && s.shrinks) {
+        b.fit.kind = s.fitAsStored ? FitRule::AsStored : FitRule::Steps;
+        b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
+        b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
+    }
+    return b;
+}
+
 FrameSpec Renderer::frameSpec(const Document &doc, const TextItem &t, int pageNumber, const RenderOptions &opt, LayoutCache *cache)
 {
-    FrameSpec s;
-    s.size = t.vertical ? QSizeF(t.rect.height(), t.rect.width()) : t.rect.size();
-    s.insets = t.insets;
-    s.insets += boxTextArea(t);
-    // (A word processor's box has its text inside its insets alone: its line is drawn over the edge and takes no room from the text.)
-    if (const double d = t.stroke.textShift(); d > 0 && !doc.wordText) s.insets += QMarginsF(d, d, d, d);
-    s.columns = std::max(1, t.columns);
-    s.gap = t.columnGap;
-    s.valign = t.valign;
-    s.hyphenate = t.hyphenate;
-    s.hyphenZone = t.hyphenZone;
-    s.runsOver = doc.slideText;
+    FrameSpec s = bodyOf(doc, t).spec();
     s.outdentLimit = doc.setup.size.width();
     if (t.columns <= 1 && !t.vertical) s.rightRoom = t.rightRoom;
     s.noWrap = t.noWrap;
@@ -594,49 +630,6 @@ QString LayoutCache::fieldsKey(const Document &doc, const Story &story, const Fi
     return fieldValuesKey(n.fields, ctx) + QString::number(n.notes);
 }
 
-// Whether text doesn't fit its frames: none is left over and the frame holds its lines. A line taller than the box (a banner's headline grown to
-// fill its width) doesn't fit, though the layout still places it. The line spacing under the last line doesn't count.
-static bool framesOverflow(const StoryLayout &lay, const QVector<FrameSpec> &specs)
-{
-    if (lay.textLeftOver()) return true;
-    for (int f = 0; f < specs.size(); ++f) {
-        const auto lines = lay.lineInfo(f);
-        if (lines.isEmpty()) continue;
-        double top = lines.first().rect.top(), bottom = lines.first().rect.bottom() - lines.first().below;
-        for (const auto &li : lines) {
-            top = std::min(top, li.rect.top());
-            bottom = std::max(bottom, li.rect.bottom() - li.below);
-        }
-        if (bottom - top > specs[f].size.height() - specs[f].insets.top() - specs[f].insets.bottom() + 0.5) return true;
-    }
-    return false;
-}
-
-// A slide's text shrinks in the steps the presentation program takes (so that a saved file opens the same elsewhere): the lines 10 and then 20
-// percent closer, then the size down by 7.5 percent of itself at a time to a quarter. The first step that fits is built into `lay`.
-static void fitInSteps(StoryLayout &lay, const QTextDocument *text, const QVector<FrameSpec> &specs, LayoutEnv &env, double *scale, double *cut)
-{
-    struct Step { double scale, cut; };
-    static const Step steps[] = {{1, 0}, {1, 10}, {1, 20}, {0.925, 20}, {0.85, 20}, {0.775, 20}, {0.7, 20}, {0.625, 20}, {0.55, 20}, {0.475, 20}, {0.4, 20}, {0.325, 20}, {0.25, 20}};
-    auto build = [&](const Step &s) {
-        env.fontScale = s.scale;
-        env.lineCut = s.cut;
-        lay.build(text, specs, env);
-    };
-    int lo = 0, hi = int(std::size(steps)) - 1;
-    build(steps[0]);
-    if (framesOverflow(lay, specs)) {
-        while (lo < hi) {
-            const int mid = (lo + hi) / 2;
-            build(steps[mid]);
-            if (framesOverflow(lay, specs)) lo = mid + 1; else hi = mid;
-        }
-        build(steps[lo]);
-    }
-    *scale = steps[lo].scale;
-    *cut = steps[lo].cut;
-}
-
 namespace {
 thread_local qint64 g_layoutsMade = 0;
 }
@@ -673,47 +666,28 @@ LayoutCache::FrameLayout LayoutCache::textFrame(const Document &doc, const TextI
     const bool autofit = !asStored && chain.size() == 1 && (head->autofit == TextItem::BestFit || head->autofit == TextItem::ShrinkOnOverflow);
     if (autofit) sig += QStringLiteral("|fit%1%2").arg(int(head->autofit)).arg(head->fitAsStored ? "s" : "");
     if (asStored) sig += QStringLiteral("|stored%1,%2").arg(head->fitScale).arg(head->fitLineCut);
+    // What is done about words that do not fit: text fits when none is left over and the box holds its lines (see framesOverflow).
+    FitRule rule;
+    if (asStored) {
+        rule.kind = FitRule::AsStored;
+        rule.scale = std::clamp(head->fitScale, 0.01, 1.0);
+        rule.cut = std::clamp(head->fitLineCut, 0.0, 99.0);
+    } else if (autofit) {
+        if (doc.slideText && head->autofit == TextItem::ShrinkOnOverflow) {
+            rule.kind = FitRule::Steps;
+        } else {
+            rule.kind = FitRule::Search;
+            rule.upTo = head->autofit == TextItem::BestFit && !head->fitAsStored ? 8.0 : 1.0;
+        }
+    }
     const QString key = head->id + QStringLiteral("@") + (doc.find(head->id).page < 0 ? QString::number(pageNumber) : QString());
     Entry &e = m_entries[key];
     if (e.sig != sig || !e.layout) {
         ++g_layoutsMade;
         auto lay = std::make_shared<StoryLayout>();
         double scale = 1.0, cut = 0;
-        if (asStored) {
-            scale = std::clamp(head->fitScale, 0.01, 1.0);
-            env.fontScale = scale;
-            env.lineCut = std::clamp(head->fitLineCut, 0.0, 99.0);
-            lay->build(story->doc.get(), specs, env);
-        } else if (autofit) {
-            // Text fits when none is left over and the box holds its lines:
-            // a line taller than the box (a banner's headline grown to fill
-            // its width) doesn't fit, though the layout still places it. The
-            // line spacing under the last line doesn't count (Publisher keeps
-            // signs' one-line headlines at 125-130% spacing at their size).
-            auto overflows = [&] { return framesOverflow(*lay, specs); };
-            if (doc.slideText && head->autofit == TextItem::ShrinkOnOverflow) {
-                fitInSteps(*lay, story->doc.get(), specs, env, &scale, &cut);
-            } else {
-            // Binary search the largest font scale that fits.
-            double lo = 0.05, hi = head->autofit == TextItem::BestFit && !head->fitAsStored ? 8.0 : 1.0;
-            env.fontScale = hi;
-            lay->build(story->doc.get(), specs, env);
-            if (overflows()) {
-                for (int it = 0; it < 14; ++it) {
-                    const double mid = (lo + hi) / 2;
-                    env.fontScale = mid;
-                    lay->build(story->doc.get(), specs, env);
-                    if (overflows()) hi = mid; else lo = mid;
-                }
-                scale = lo;
-                env.fontScale = lo;
-                lay->build(story->doc.get(), specs, env);
-            } else {
-                scale = hi;
-            }
-            }
-        } else {
-            lay->build(story->doc.get(), specs, env);
+        buildFitted(*lay, story->doc.get(), specs, env, rule, &scale, &cut);
+        if (rule.kind == FitRule::None) {
             // A box whose every line the objects in front pushed out is set as if there were none: Publisher's pictures show the text of such a box
             // (a word taller than the room above a frame set over the box's foot) where wrap alone would leave the box empty.
             if (!doc.wordText && chain.size() == 1 && !specs[0].obstacles.isEmpty() && lay->lineInfo(0).isEmpty() && !story->doc->toPlainText().trimmed().isEmpty()) {
@@ -744,38 +718,47 @@ LayoutCache::FrameLayout LayoutCache::textFrame(const Document &doc, const TextI
     return out;
 }
 
-const StoryLayout *LayoutCache::storyBox(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, double fitScale, double lineCut)
+const StoryLayout *LayoutCache::bodyBox(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, const FitRule &rule, double *fitScale, double *fitCut)
 {
     Story *story = doc.story(storyId);
     if (!story) return nullptr;
     LayoutEnv env = Renderer::layoutEnv(doc);
-    env.fontScale = fitScale;
-    env.lineCut = lineCut;
-    const QString sig = QStringLiteral("%1/%2/").arg(story->serial).arg(story->doc->revision()) + specSig(spec, false) + fieldsKey(doc, *story, spec.ctx) + env.key();
-    Entry &e = m_entries[key + QStringLiteral("#") + storyId];
-    if (e.sig != sig || !e.layout) {
-        e.layout = std::make_shared<StoryLayout>();
-        e.layout->build(story->doc.get(), {spec}, env);
-        e.sig = sig;
+    FitRule use = rule;
+    // (A rule that stores no fit is the words at their size, not at a scale an earlier rule left in the environment.)
+    if (use.kind == FitRule::None) use.kind = FitRule::AsStored, use.scale = 1.0, use.cut = 0;
+    if (use.kind == FitRule::AsStored) {
+        env.fontScale = use.scale;
+        env.lineCut = use.cut;
     }
-    return e.layout.get();
-}
-
-const StoryLayout *LayoutCache::storyBoxFit(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, double *fitScale, double *fitCut)
-{
-    Story *story = doc.story(storyId);
-    if (!story) return nullptr;
-    LayoutEnv env = Renderer::layoutEnv(doc);
-    const QString sig = QStringLiteral("%1/%2/fit/").arg(story->serial).arg(story->doc->revision()) + specSig(spec, false) + fieldsKey(doc, *story, spec.ctx) + env.key();
+    const QString sig = QStringLiteral("%1/%2/").arg(story->serial).arg(story->doc->revision()) + (use.kind == FitRule::Steps ? QStringLiteral("fit/") : QString()) + specSig(spec, false)
+                        + fieldsKey(doc, *story, spec.ctx) + env.key();
     Entry &e = m_entries[key + QStringLiteral("#") + storyId];
     if (e.sig != sig || !e.layout) {
         e.layout = std::make_shared<StoryLayout>();
-        fitInSteps(*e.layout, story->doc.get(), {spec}, env, &e.fitScale, &e.fitCut);
+        e.fitScale = 1.0;
+        e.fitCut = 0;
+        buildFitted(*e.layout, story->doc.get(), {spec}, env, use, &e.fitScale, &e.fitCut);
         e.sig = sig;
     }
     if (fitScale) *fitScale = e.fitScale;
     if (fitCut) *fitCut = e.fitCut;
     return e.layout.get();
+}
+
+const StoryLayout *LayoutCache::storyBox(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, double fitScale, double lineCut)
+{
+    FitRule rule;
+    rule.kind = FitRule::AsStored;
+    rule.scale = fitScale;
+    rule.cut = lineCut;
+    return bodyBox(doc, storyId, spec, key, rule);
+}
+
+const StoryLayout *LayoutCache::storyBoxFit(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, double *fitScale, double *fitCut)
+{
+    FitRule rule;
+    rule.kind = FitRule::Steps;
+    return bodyBox(doc, storyId, spec, key, rule, fitScale, fitCut);
 }
 
 // ---------- silhouettes ----------
@@ -1557,31 +1540,47 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
 
 const StoryLayout *Renderer::shapeTextLayout(const PaintContext &ctx, const ShapeItem &s, QPointF *origin, double *fitScale, double *fitCut)
 {
-    const QRectF r(QPointF(0, 0), s.rect.size());
-    const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
-    FrameSpec spec;
-    spec.size = tr.size();
-    spec.insets = s.insets;
-    if (const double d = s.stroke.textShift(); d > 0 && !ctx.doc->wordText) spec.insets += QMarginsF(d, d, d, d);
-    spec.valign = s.valign;
-    spec.noWrap = s.noWrap;
-    spec.centerBlock = s.centerBlock;
-    spec.columns = std::max(1, s.columns);
-    if (s.columns > 1) spec.gap = s.columnGap;
-    // A slide's shape shows all its text, running out of the shape that is too small for it, as a slide's text box does, and it isn't hyphenated.
-    spec.runsOver = ctx.doc->slideText;
-    spec.hyphenate = !ctx.doc->slideText;
+    const TextBody body = bodyOf(*ctx.doc, s, origin);
+    FrameSpec spec = body.spec();
     spec.ctx.doc = ctx.doc;
     spec.ctx.pageNumber = ctx.pageNumber;
     spec.ctx.pageCount = ctx.pageCount;
     spec.ctx.work = ctx.fieldWork;
     spec.ctx.mergeRecord = ctx.opt.mergeRecord;
-    if (origin) *origin = tr.topLeft();
-    // A shape that says its text shrinks to fit has it at the scale the file gives (and the spacing taken off), as a text box's does.
-    const bool shrunk = ctx.doc->slideText && s.shrinks;
-    // (Unless the file's own fit is kept, it is fitted here, in the program's steps.)
-    if (shrunk && !s.fitAsStored && !s.storyId.isEmpty()) return ctx.cache->storyBoxFit(*ctx.doc, s.storyId, spec, s.id + QString::number(ctx.pageNumber), fitScale, fitCut);
-    return ctx.cache->storyBox(*ctx.doc, s.storyId, spec, s.id + QString::number(ctx.pageNumber), shrunk ? std::clamp(s.fitScale, 0.01, 1.0) : 1.0, shrunk ? std::clamp(s.fitLineCut, 0.0, 99.0) : 0.0);
+    return ctx.cache->bodyBox(*ctx.doc, s.storyId, spec, s.id + QString::number(ctx.pageNumber), body.fit, fitScale, fitCut);
+}
+
+double Renderer::bodyNeed(const PaintContext &ctx, const Item &it)
+{
+    if (it.type() == ItemType::Text) {
+        const auto &t = static_cast<const TextItem &>(it);
+        // The words are set in a copy of the room as tall as can be, at the top: what they use is what the box needs along its height (turned words: its width).
+        FrameSpec spec = frameSpec(*ctx.doc, t, ctx.pageNumber, ctx.opt);
+        spec.size.setHeight(1e5);
+        spec.valign = VAlign::Top;
+        Story *story = ctx.doc->story(t.storyId);
+        if (!story) return -1;
+        StoryLayout lay;
+        LayoutEnv env = layoutEnv(*ctx.doc);
+        lay.build(story->doc.get(), {spec}, env);
+        return std::max(18.0, lay.usedHeight(0));
+    }
+    if (it.type() == ItemType::Shape) {
+        const auto &s = static_cast<const ShapeItem &>(it);
+        if (s.storyId.isEmpty()) return -1;
+        // The shape is as tall as its words and what it keeps around its text rectangle.
+        const QRectF r(QPointF(0, 0), s.rect.size());
+        const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
+        ItemPtr copy = s.clone();
+        auto *c = static_cast<ShapeItem *>(copy.get());
+        c->id = s.id + QStringLiteral("#grow");
+        c->rect.setHeight(1e5);
+        c->valign = VAlign::Top;
+        const StoryLayout *lay = shapeTextLayout(ctx, *c, nullptr);
+        if (!lay) return -1;
+        return std::max(18.0, lay->usedHeight(0) + (r.height() - tr.height()));
+    }
+    return -1;
 }
 
 const StoryLayout *Renderer::cellLayout(const PaintContext &ctx, const TableItem &t, int row, int col, QPointF *origin, int half)

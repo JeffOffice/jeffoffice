@@ -7,6 +7,7 @@
 #include "core/fill.h"
 #include "core/stylefwd.h"
 #include "core/wrapoutline.h"
+#include "render/textbody.h"
 #include "text/textenginefwd.h"
 #include "text/textspecial.h"
 
@@ -97,6 +98,8 @@ public:
     FrameLayout textFrame(const Document &doc, const TextItem &frame, int pageNumber, const RenderOptions &opt);
     // Layout for a single story in one box (shape text, table cells).
     // `fitScale` and `lineCut` are what a shape's text that shrinks to fit is drawn at (see ShapeItem::shrinks).
+    // The one way a box's words are set and kept: by a body's fit rule (see render/textbody.h). `fitScale` and `fitCut` get what they are drawn at.
+    const StoryLayout *bodyBox(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, const FitRule &rule, double *fitScale = nullptr, double *fitCut = nullptr);
     const StoryLayout *storyBox(const Document &doc, const QString &storyId, const FrameSpec &spec, const QString &key, double fitScale = 1.0, double lineCut = 0);
     // Likewise for a slide's shape whose text shrinks on overflow and isn't kept as a file had it: the first of the program's steps that fits,
     // returned in `fitScale` and `fitCut`.
@@ -229,6 +232,12 @@ public:
     static qint64 wrapRoomsMadeForTest();
     // Wrap obstacles (frame-local polygons and rooms) for a text box on a page.
     static QVector<WrapObstacle> wrapObstacles(const Document &doc, const TextItem &frame, bool *covered = nullptr, LayoutCache *cache = nullptr);   // covered: an object in front wraps around the whole box
+    // What a text box's or a shape's words are set by (see render/textbody.h); for a shape, `origin` gets where its text area begins in the shape.
+    static TextBody bodyOf(const Document &doc, const TextItem &t);
+    static TextBody bodyOf(const Document &doc, const ShapeItem &s, QPointF *origin = nullptr);
+    // How much room the words of a text box (its height; its width when its words are turned) or of a shape (its height) need, at least 18 points; -1 for a thing with no words.
+    // What "make the box fit its words" sets; one measure for both.
+    static double bodyNeed(const PaintContext &ctx, const Item &it);
     static FrameSpec frameSpec(const Document &doc, const TextItem &t, int pageNumber, const RenderOptions &opt, LayoutCache *cache = nullptr);
     // Layout of the text inside a shape or a table cell, with its frame-local origin.
     static const StoryLayout *shapeTextLayout(const PaintContext &ctx, const ShapeItem &s, QPointF *origin, double *fitScale = nullptr, double *fitCut = nullptr);

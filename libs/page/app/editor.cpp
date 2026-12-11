@@ -1793,15 +1793,13 @@ void Editor::breakLink(const QString &from)
 void Editor::autoGrowText(TextItem *t)
 {
     if (!t || t->autofit != TextItem::GrowBox) return;
-    FrameSpec spec = Renderer::frameSpec(*m_doc, *t, surfacePageNumber(), renderOptions());
-    spec.size.setHeight(1e5);
-    spec.valign = VAlign::Top;
-    Story *s = m_doc->story(t->storyId);
-    if (!s) return;
-    StoryLayout lay;
-    LayoutEnv env = Renderer::layoutEnv(*m_doc);
-    lay.build(s->doc.get(), {spec}, env);
-    const double need = std::max(18.0, lay.usedHeight(0));
+    PaintContext ctx;
+    ctx.doc = m_doc.get();
+    ctx.cache = &m_cache;
+    ctx.opt = renderOptions();
+    ctx.pageNumber = surfacePageNumber();
+    const double need = Renderer::bodyNeed(ctx, *t);
+    if (need < 0) return;
     // (Turned words are laid out on their side: what they need is the box's width.)
     if (t->vertical) {
         if (std::abs(need - t->rect.width()) > 0.5) t->rect.setWidth(need);
@@ -1844,22 +1842,13 @@ void Editor::setTextFit(Item &it, int how)
 void Editor::autoGrowShape(ShapeItem *s)
 {
     if (!s || !s->growsBox || s->storyId.isEmpty()) return;
-    // The text is set in a copy as tall as can be, and the shape is as tall as that text and what the shape keeps around its text rectangle.
-    const QRectF r(QPointF(0, 0), s->rect.size());
-    const QRectF tr = s->customPath.isEmpty() ? shapeTextRect(s->shape, r.size(), s->adj) : r;
-    ItemPtr copy = s->clone();
-    auto *c = static_cast<ShapeItem *>(copy.get());
-    c->id = s->id + QStringLiteral("#grow");
-    c->rect.setHeight(1e5);
-    c->valign = VAlign::Top;
     PaintContext ctx;
     ctx.doc = m_doc.get();
     ctx.cache = &m_cache;
     ctx.opt = renderOptions();
     ctx.pageNumber = surfacePageNumber();
-    const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *c, nullptr);
-    if (!lay) return;
-    const double need = std::max(18.0, lay->usedHeight(0) + (r.height() - tr.height()));
+    const double need = Renderer::bodyNeed(ctx, *s);
+    if (need < 0) return;
     if (std::abs(need - s->rect.height()) > 0.5) s->rect.setHeight(need);
 }
 

@@ -774,6 +774,140 @@ private Q_SLOTS:
         }, false);
     }
 
+    // One way of setting the words of a box and of a shape (render/textbody.h): the same settings give the same lines, whichever kind of object holds the words.
+    void aShapeAndATextBoxWithTheSameSettingsSetTheirWordsTheSame()
+    {
+        auto doc = Document::blank(QSizeF(612, 792));
+        const QString words = QStringLiteral("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen");
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 72, 240, 110);
+        shape->insets = QMarginsF(6, 5, 9, 4);
+        shape->valign = VAlign::Middle;
+        shape->columns = 2;
+        shape->columnGap = 14;
+        shape->storyId = doc->createStory(QStringLiteral("shape"));
+        QTextCursor(doc->storyDoc(shape->storyId)).insertText(words);
+        auto box = std::make_shared<TextItem>();
+        box->rect = shape->rect;
+        box->insets = shape->insets;
+        box->valign = shape->valign;
+        box->stroke = shape->stroke;
+        box->columns = 2;
+        box->columnGap = 14;
+        box->storyId = doc->createStory(QStringLiteral("box"));
+        QTextCursor(doc->storyDoc(box->storyId)).insertText(words);
+        LayoutCache cache;
+        PaintContext ctx;
+        ctx.doc = doc.get();
+        ctx.cache = &cache;
+        const StoryLayout *a = Renderer::shapeTextLayout(ctx, *shape, nullptr);
+        const LayoutCache::FrameLayout b = cache.textFrame(*doc, *box, 1, ctx.opt);
+        QVERIFY(a && b.layout);
+        const auto linesA = a->lineInfo(0), linesB = b.layout->lineInfo(0);
+        QVERIFY(linesA.size() > 4);
+        QCOMPARE(linesA.size(), linesB.size());
+        for (int i = 0; i < linesA.size(); ++i) QCOMPARE(linesA[i].rect, linesB[i].rect);
+        // (Both are set from one body: the spec a shape and a box start from is the same.)
+        const FrameSpec sa = Renderer::bodyOf(*doc, *shape).spec(), sb = Renderer::bodyOf(*doc, *box).spec();
+        QCOMPARE(sa.size, sb.size);
+        QCOMPARE(sa.insets, sb.insets);
+        QCOMPARE(sa.columns, sb.columns);
+        QCOMPARE(sa.gap, sb.gap);
+        QCOMPARE(int(sa.valign), int(sb.valign));
+    }
+
+    void aShapeAndATextBoxNeedTheSameHeightForTheSameWords()
+    {
+        auto doc = Document::blank(QSizeF(612, 792));
+        const QString words = QStringLiteral("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen");
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 72, 150, 400);
+        shape->storyId = doc->createStory(QStringLiteral("shape"));
+        QTextCursor(doc->storyDoc(shape->storyId)).insertText(words);
+        auto box = std::make_shared<TextItem>();
+        box->rect = shape->rect;
+        box->insets = shape->insets;
+        box->stroke = shape->stroke;
+        box->storyId = doc->createStory(QStringLiteral("box"));
+        QTextCursor(doc->storyDoc(box->storyId)).insertText(words);
+        LayoutCache cache;
+        PaintContext ctx;
+        ctx.doc = doc.get();
+        ctx.cache = &cache;
+        const double forShape = Renderer::bodyNeed(ctx, *shape), forBox = Renderer::bodyNeed(ctx, *box);
+        QVERIFY(forBox > 60);   // (the words take several lines, and more than the least of 18 points)
+        QCOMPARE(forShape, forBox);
+        // Something with no words has no need.
+        auto empty = std::make_shared<ShapeItem>();
+        QCOMPARE(Renderer::bodyNeed(ctx, *empty), -1.0);
+    }
+
+    void theOneFitFunctionSetsWordsAtTheirSizeAtAStoredSizeInStepsAndByASearch()
+    {
+        auto doc = Document::blank(QSizeF(612, 792));
+        auto box = std::make_shared<TextItem>();
+        box->rect = QRectF(72, 72, 160, 30);
+        box->storyId = doc->createStory(QStringLiteral("box"));
+        QTextCursor(doc->storyDoc(box->storyId)).insertText(QStringLiteral("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"));
+        const QVector<FrameSpec> specs{Renderer::bodyOf(*doc, *box).spec()};
+        const QTextDocument *text = doc->storyDoc(box->storyId);
+        auto run = [&](const FitRule &rule, double *scale, double *cut) {
+            StoryLayout lay;
+            LayoutEnv env = Renderer::layoutEnv(*doc);
+            buildFitted(lay, text, specs, env, rule, scale, cut);
+            return framesOverflow(lay, specs);
+        };
+        double scale = -1, cut = -1;
+        QVERIFY(run(FitRule(), &scale, &cut));   // set at its size the words do not fit
+        QCOMPARE(scale, 1.0);
+        FitRule stored;
+        stored.kind = FitRule::AsStored;
+        stored.scale = 0.5;
+        stored.cut = 10;
+        run(stored, &scale, &cut);
+        QCOMPARE(scale, 0.5);
+        QCOMPARE(cut, 10.0);
+        FitRule steps;
+        steps.kind = FitRule::Steps;
+        QVERIFY(!run(steps, &scale, &cut));
+        QVERIFY(scale < 1.0);
+        QVERIFY(qFuzzyCompare(scale, 0.925) || qFuzzyCompare(scale, 0.85) || qFuzzyCompare(scale, 0.775) || qFuzzyCompare(scale, 0.7) || qFuzzyCompare(scale, 0.625) || qFuzzyCompare(scale, 0.55)
+                || qFuzzyCompare(scale, 0.475) || qFuzzyCompare(scale, 0.4) || qFuzzyCompare(scale, 0.325) || qFuzzyCompare(scale, 0.25));   // (a step of the program's)
+        QCOMPARE(cut, 20.0);
+        FitRule search;
+        search.kind = FitRule::Search;
+        QVERIFY(!run(search, &scale, &cut));
+        QVERIFY(scale < 1.0 && scale > 0.05);
+        // Best Fit may enlarge.
+        box->rect = QRectF(72, 72, 400, 300);
+        const QVector<FrameSpec> roomy{Renderer::bodyOf(*doc, *box).spec()};
+        StoryLayout lay;
+        LayoutEnv env = Renderer::layoutEnv(*doc);
+        search.upTo = 8.0;
+        double bigger = 0;
+        buildFitted(lay, text, roomy, env, search, &bigger, nullptr);
+        QVERIFY(bigger > 1.5 && !framesOverflow(lay, roomy));
+    }
+
+    void aShapesShrinkIsDrawnOnASlideAndKeptOtherwise()
+    {
+        auto page = Document::blank(QSizeF(612, 792));
+        auto slide = Document::blank(QSizeF(612, 792));
+        slide->slideText = true;
+        ShapeItem s;
+        s.shrinks = true;
+        s.rect = QRectF(0, 0, 100, 50);
+        QCOMPARE(int(Renderer::bodyOf(*page, s).fit.kind), int(FitRule::None));
+        QCOMPARE(int(Renderer::bodyOf(*slide, s).fit.kind), int(FitRule::Steps));
+        s.fitAsStored = true;
+        s.fitScale = 0.8;
+        s.fitLineCut = 20;
+        const TextBody kept = Renderer::bodyOf(*slide, s);
+        QCOMPARE(int(kept.fit.kind), int(FitRule::AsStored));
+        QCOMPARE(kept.fit.scale, 0.8);
+        QCOMPARE(kept.fit.cut, 20.0);
+    }
+
     // A picture of the box for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
     void aTextOptionsPicture()
     {
