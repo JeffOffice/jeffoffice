@@ -27871,7 +27871,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="-145"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+214"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+215"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished">El nuevo libro se está preparando. Podrá modificarlo en unos instantes.</translation>
     </message>
@@ -27956,7 +27956,7 @@ Origen: %3</translation>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
         <location line="+223"/>
-        <location line="+78"/>
+        <location line="+79"/>
         <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -27998,10 +27998,10 @@ Origen: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1029"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-469"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-470"/>
         <location line="+112"/>
         <location line="+77"/>
-        <location line="+77"/>
+        <location line="+78"/>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
@@ -28152,7 +28152,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-291"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-292"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1303"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29006,7 +29006,7 @@ Origen: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+287"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+288"/>
         <source>Calculating…</source>
         <translation type="unfinished">Calculando…</translation>
     </message>
@@ -32288,7 +32288,7 @@ Origen: %3</translation>
         <translation type="unfinished">Deshecho: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-461"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-462"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 no puede abrir &quot;%2&quot;.
@@ -32296,12 +32296,12 @@ El archivo no existe.</translation>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+206"/>
+        <location line="+207"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Abrir y reparar</translation>
     </message>
     <message>
-        <location line="-206"/>
+        <location line="-207"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 no puede reparar &quot;%2&quot;.
@@ -32330,7 +32330,7 @@ El archivo no existe.</translation>
 %3</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+23"/>
         <source>Copy of %1</source>
         <translation type="unfinished">Copia de %1</translation>
     </message>
@@ -32600,7 +32600,7 @@ El archivo no existe.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-405"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-406"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
@@ -33502,7 +33502,7 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Se detuvo el filtro.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+25"/>
+        <location filename="../apps/crunch/app/crunchwindow_datatools.cpp" line="+28"/>
         <source>Edit Links…</source>
         <translation type="unfinished">Editar vínculos…</translation>
     </message>
@@ -33513,7 +33513,7 @@ El archivo existente no se ha modificado.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+135"/>
+        <location line="+167"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -33523,15 +33523,15 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Quitar duplicados</translation>
     </message>
     <message>
-        <location line="-169"/>
-        <location line="+190"/>
+        <location line="-201"/>
+        <location line="+222"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Texto en columnas</translation>
     </message>
     <message>
-        <location line="-214"/>
+        <location line="-246"/>
         <source>Form…</source>
         <translation type="unfinished">Formulario…</translation>
     </message>
@@ -33547,7 +33547,7 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Tablas dinámicas</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+35"/>
         <source>Links</source>
         <translation type="unfinished">Vínculos</translation>
     </message>
@@ -33563,7 +33563,12 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Vínculos no actualizados.</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-40"/>
+        <source>This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>Link %1</source>
         <translation type="unfinished">Vínculo %1</translation>
     </message>
@@ -33573,7 +33578,67 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Vínculos actualizados: %1 celdas.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+10"/>
+        <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Link to Another Workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Your formula</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>&quot;%1&quot; was not read, because you did not allow it. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Reading &quot;%1&quot;...</source>
+        <translation type="unfinished">Leyendo &quot;%1&quot;...</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stopped. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&quot;%1&quot; could not be read (%2). Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Select the cells to look in, or a cell in a block of data.</source>
         <translation type="unfinished">Seleccione las celdas en las que buscar o una celda de un bloque de datos.</translation>
     </message>
@@ -38303,7 +38368,7 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">No se pudo conservar una copia de su trabajo sin guardar para recuperarlo. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+131"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+132"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
@@ -74687,7 +74752,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">%1 Los hilos restantes no se pegaron.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+332"/>
+        <location filename="../libs/shell/sheetedit/editlinks.cpp" line="+333"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1192"/>
         <location line="+278"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
@@ -77154,7 +77219,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Actualizar valores</translation>
     </message>
     <message>
-        <location line="+141"/>
+        <location line="+166"/>
         <source>Startup prompt</source>
         <translation type="unfinished">Mensaje de inicio</translation>
     </message>
