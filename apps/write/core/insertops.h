@@ -50,12 +50,16 @@ bool hasRtfFormat(const QMimeData *mime);
 // data: or http(s): address is taken out, so that nothing on this computer is read because a page asked.
 constexpr qint64 kMostPastedHtml = qint64(16) << 20;
 QString safeClipHtml(const QString &html);
+// Whether the clipboard came from a spreadsheet: it holds the cells in a format of a spreadsheet's own, or its page is marked as a spreadsheet's (a cell value attribute, a numbered cell class, a sheets tag).
+bool clipIsFromSpreadsheet(const QMimeData *mime);
+// The note for a page whose table is past the limits of size, and so is pasted as words.
+QString clipTableTooLargeNote();
 // The most characters of text from another program that are split, pasted, or dropped.
 constexpr qint64 kMostPastedTextChars = qint64(16) << 20;
 struct Clip;
 bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem = nullptr);
 // A clipboard's HTML that has a table in it as a copy that pastes as a table with the look the page gave it (see office::wml::readClipPage). False when the HTML is not such a table.
-// `leftOut` is the words of what was left out (pictures in cells, cells past the limits), empty when nothing was.
+// `leftOut` is the words of what was left out (pictures in cells, cells past the limits), empty when nothing was; when the table is too large to paste as one (false), the note that it is words.
 // The tables are no wider than `widthTwips`, the text width of the place they are pasted into (twentieths of a point).
 bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut = nullptr, int widthTwips = office::wml::kClipPageWidthTwips);
 

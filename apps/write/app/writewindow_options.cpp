@@ -244,12 +244,13 @@ QVector<OptionsPage> WriteWindow::optionsPages()
         form->addRow(QCoreApplication::translate("jp::write::PageView", "Pasting list items next to a list"), f->pasteLists);
         f->pasteCells = new QComboBox(page);
         f->pasteCells->setObjectName(QStringLiteral("pasteDefaultCells"));
-        f->pasteCells->addItem(QCoreApplication::translate("jp::write::PageView", "As they come"), -1);
+        f->pasteCells->addItem(QCoreApplication::translate("jp::write::PageView", "With their look"), write::PageView::kCellsWithTheirLook);
+        f->pasteCells->addItem(QCoreApplication::translate("jp::write::PageView", "As words"), -1);
         for (const auto &choice : {std::pair<const char *, int>(QT_TRANSLATE_NOOP("jp::write::PageView", "Table"), int(write::TablePaste::NewTable)), {QT_TRANSLATE_NOOP("jp::write::PageView", "Nest Table"), int(write::TablePaste::Nest)},
                                    {QT_TRANSLATE_NOOP("jp::write::PageView", "Merge Table"), int(write::TablePaste::Merge)}, {QT_TRANSLATE_NOOP("jp::write::PageView", "Insert as New Rows"), int(write::TablePaste::NewRows)},
                                    {QT_TRANSLATE_NOOP("jp::write::PageView", "Overwrite Cells"), int(write::TablePaste::Overwrite)}})
             f->pasteCells->addItem(QCoreApplication::translate("jp::write::PageView", choice.first), choice.second);
-        f->pasteCells->setCurrentIndex(std::max(0, f->pasteCells->findData(Settings::get().value(QStringLiteral("edit/pasteDefaultCells"), -1).toInt())));
+        f->pasteCells->setCurrentIndex(std::max(0, f->pasteCells->findData(Settings::get().value(QStringLiteral("edit/pasteDefaultCells"), write::PageView::kCellsWithTheirLook).toInt())));
         form->addRow(QCoreApplication::translate("jp::write::PageView", "Pasting spreadsheet cells"), f->pasteCells);
         return page;
     }, [this, f] {

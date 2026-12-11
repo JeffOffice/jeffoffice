@@ -3707,10 +3707,10 @@ private Q_SLOTS:
         QVERIFY(readClipPage(html, &page));
         QVector<int> grid;
         const QVector<LookCell> cells = lookCellsOf(page.doc, &grid);
-        QCOMPARE(grid, (QVector<int>{115 * 15, 77 * 15, 77 * 15}));
+        QCOMPARE(grid, (QVector<int>{115 * 15 + 216, 77 * 15 + 216, 77 * 15 + 216}));   // (the width of the words, and the cell's two margins)
         QCOMPARE(cells.size(), 7);
         QCOMPARE(cells[0].span, 3);
-        QCOMPARE(cells[0].width, 269 * 15);
+        QCOMPARE(cells[0].width, 269 * 15 + 3 * 216);
         QCOMPARE(cells[0].font, QStringLiteral("Georgia"));
         QCOMPARE(cells[0].fill, QStringLiteral("E2F0E6"));
         QCOMPARE(cells[0].vAlign, QStringLiteral("center"));
@@ -3738,6 +3738,29 @@ private Q_SLOTS:
         lookCellsOf(wide.doc, &grid);
         QCOMPARE(grid[0] + grid[1], 9360);
         QCOMPARE(grid[0], grid[1]);
+    }
+
+    void onlyAPictureInACellIsSaidToBeLeftOut()
+    {
+        ClipPage page;
+        const QString cells = QStringLiteral("<table><tr><td>a</td><td>b</td></tr></table>");
+        QVERIFY(readClipPage(QStringLiteral("<p>Words <img src=\"data:image/png;base64,iVBORw0KGgo=\"> and a picture</p>") + cells, &page));
+        QVERIFY(!page.leftOutPictures);
+        QVERIFY(readClipPage(QStringLiteral("<table><tr><td>a <img src=\"http://127.0.0.1:9/x.png\"></td><td>b</td></tr></table>"), &page));
+        QVERIFY(page.leftOutPictures);
+        QVERIFY(readClipPage(cells + QStringLiteral("<p><img src=\"http://127.0.0.1:9/x.png\"></p>"), &page));
+        QVERIFY(!page.leftOutPictures);
+    }
+
+    void aTablePastTheLimitsOfSizeSaysWhyItIsRefused()
+    {
+        ClipPage page;
+        ClipRefusal why = ClipRefusal::None;
+        QVERIFY(!readClipPage(QStringLiteral("<p>No table</p>"), &page, kClipPageWidthTwips, &why));
+        QCOMPARE(why, ClipRefusal::NoTable);
+        QVERIFY(!readClipPage(QString(kMostClipHtmlBytes + 1, QLatin1Char(' ')) + QStringLiteral("<table><tr><td>a</td><td>b</td></tr></table>"), &page, kClipPageWidthTwips, &why));
+        QCOMPARE(why, ClipRefusal::TooLarge);
+        QVERIFY(readClipPage(QStringLiteral("<table><tr><td>a</td><td>b</td></tr></table>"), &page, kClipPageWidthTwips, &why));
     }
 
     void aPageWithWordsAndATableIsBothAndAPictureInACellIsLeftOut()

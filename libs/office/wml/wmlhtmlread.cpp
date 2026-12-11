@@ -360,9 +360,9 @@ struct Reader {
         QVector<double> want(cols, 0);
         const QList<QTextLength> given = t->format().columnWidthConstraints();
         for (int c = 0; c < cols; ++c) {
-            if (c < given.size() && given[c].type() == QTextLength::FixedLength && given[c].rawValue() > 0) want[c] = given[c].rawValue() * 15;
+            if (c < given.size() && given[c].type() == QTextLength::FixedLength && given[c].rawValue() > 0) want[c] = given[c].rawValue() * 15 + 2 * kCellMargin;
             else if (c < given.size() && given[c].type() == QTextLength::PercentageLength && given[c].rawValue() > 0) want[c] = given[c].rawValue() * total / 100;
-            else if (c < sourceColumns.size() && sourceColumns[c] > 0) want[c] = sourceColumns[c] * 15;
+            else if (c < sourceColumns.size() && sourceColumns[c] > 0) want[c] = sourceColumns[c] * 15 + 2 * kCellMargin;   // (a column's width is its words' room: the cell's margins come on top)
             want[c] = std::min(want[c], 1e6);
         }
         int known = 0;
@@ -771,14 +771,39 @@ static QVector<double> sourceColumnWidths(const QString &html)
     return out;
 }
 
-bool readClipPage(const QString &html, ClipPage *result, int widthTwips)
+// Whether a picture stands in a cell of a table of the page (the tags are looked at once, in order: no backtracking, no parse).
+static bool pictureInACell(const QString &html)
+{
+    static const QRegularExpression tag(QStringLiteral("<(/?)(table|td|th|img)(?![\\w-])"), QRegularExpression::CaseInsensitiveOption);
+    int tables = 0, cells = 0;
+    auto it = tag.globalMatchView(QStringView(html));
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        const bool closing = !m.captured(1).isEmpty();
+        const QString name = m.captured(2).toLower();
+        if (name == QLatin1String("table")) {
+            tables = std::max(0, tables + (closing ? -1 : 1));
+            if (tables == 0) cells = 0;
+        } else if (name == QLatin1String("img")) {
+            if (!closing && tables > 0 && cells > 0) return true;
+        } else {
+            cells = std::max(0, cells + (closing ? -1 : 1));
+        }
+    }
+    return false;
+}
+
+bool readClipPage(const QString &html, ClipPage *result, int widthTwips, ClipRefusal *why)
 {
     ++g_clipLookParses;
-    if (html.isEmpty() || html.size() > kMostClipHtmlBytes || !html.contains(QLatin1String("<table"), Qt::CaseInsensitive)) return false;
+    if (why) *why = ClipRefusal::NoTable;
+    if (html.isEmpty() || !html.contains(QLatin1String("<table"), Qt::CaseInsensitive)) return false;
+    if (why) *why = ClipRefusal::TooLarge;
+    if (html.size() > kMostClipHtmlBytes) return false;
     HtmlLimits limits;
     limits.bytes = kMostClipHtmlBytes;
     const GuardedHtml guarded = guardHtml(html, limits);
-    if (guarded.refusal != HtmlRefusal::None) return false;
+    if (guarded.refusal != HtmlRefusal::None) return false;   // (the page is past a limit of the guard: `why` says too large)
     QTextDocument page;
     page.setUndoRedoEnabled(false);
     page.setHtml(guarded.html);
@@ -790,6 +815,7 @@ bool readClipPage(const QString &html, ClipPage *result, int widthTwips)
             ++tables;
             most = std::max(most, qint64(std::min(table->rows(), kMostClipRows)) * std::min(table->columns(), kMostClipColumns));
         }
+    if (why) *why = ClipRefusal::NoTable;
     if (tables == 0 || most < 2) return false;
     ClipPage out;
     out.doc = newDocument();
@@ -799,13 +825,16 @@ bool readClipPage(const QString &html, ClipPage *result, int widthTwips)
     r.sourceColumns = sourceColumnWidths(html);
     QVector<Block> body;
     r.frameContent(page.rootFrame()->begin(), page.rootFrame()->end(), &body, 0);
-    if (r.tablesRead == 0) return false;
+    if (r.tablesRead == 0) {
+        if (why && r.cutSize) *why = ClipRefusal::TooLarge;
+        return false;
+    }
     if (body.isEmpty()) body.push_back(Block());
     out.doc.body = body;
     out.truncated = r.truncated;
     out.cutSize = r.cutSize, out.cutText = r.cutText, out.cutNesting = r.cutNesting;
     // (the guard keeps a picture only when it is held in the page: any other is gone before the reader sees it, and still is left out)
-    out.leftOutPictures = r.leftOutPictures || html.contains(QLatin1String("<img"), Qt::CaseInsensitive);
+    out.leftOutPictures = r.leftOutPictures || pictureInACell(html);
     *result = std::move(out);
     return true;
 }

@@ -3766,17 +3766,75 @@ private Q_SLOTS:
         }
     }
 
-    void spreadsheetCellsPasteAsATableEvenWithRtfAndHtmlBesideThem()
+    // A table with an RTF of its own beside it is formatted text of a word processor: the RTF is read first, as it always was. A spreadsheet (a format of its own, or its page's marks) is read from the page's table.
+    void aTableWithRtfBesideItIsReadFromTheRtfUnlessItIsFromASpreadsheet()
+    {
+        const QString page = QStringLiteral("<html><body><table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table></body></html>");
+        {
+            WriteWindow w;
+            emptyWindow(w);
+            auto *mime = rtfMime();
+            mime->setHtml(page);
+            mime->setText(QStringLiteral("a\tb\nc\td\n"));
+            QApplication::clipboard()->setMimeData(mime);
+            pasteInWindow(w);
+            QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("plain strong words"));
+            QVERIFY(boldAt(w, QStringLiteral("strong")));
+            QVERIFY(cellTexts(w).isEmpty());
+        }
+        for (const QString &how : {QStringLiteral("format"), QStringLiteral("mark")}) {
+            WriteWindow w;
+            emptyWindow(w);
+            auto *mime = rtfMime();
+            mime->setHtml(how == QLatin1String("mark") ? QString(page).replace(QStringLiteral("<td>a</td>"), QStringLiteral("<td sdval=\"1\">a</td>")) : page);
+            mime->setText(QStringLiteral("a\tb\nc\td\n"));
+            if (how == QLatin1String("format")) mime->setData(QStringLiteral("application/x-jeffcrunch-cells"), QByteArray("x"));
+            QApplication::clipboard()->setMimeData(mime);
+            pasteInWindow(w);
+            QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d")}));
+            QVERIFY2(!w.document()->story()->toPlainText().contains(QStringLiteral("strong")), qPrintable(how));
+        }
+    }
+
+    // The box of Set Default Paste for spreadsheet cells keeps what it meant: As words (-1) gives words, a value that was never set is the table with its look, and Table is Match Destination.
+    void theStoredChoiceForSpreadsheetCellsKeepsItsMeaning()
+    {
+        struct Restore { ~Restore() { jp::Settings::get().remove(QStringLiteral("edit/pasteDefaultCells")); } } restore;
+        auto pasteWith = [&](const QVariant &stored) {
+            if (stored.isValid()) jp::Settings::get().setValue(QStringLiteral("edit/pasteDefaultCells"), stored);
+            else jp::Settings::get().remove(QStringLiteral("edit/pasteDefaultCells"));
+            WriteWindow w;
+            emptyWindow(w);
+            if (!putCopy("crunch-copy", "styled-range")) return QStringList{QStringLiteral("no copy")};
+            w.act(QStringLiteral("edit.paste"))->trigger();
+            return QStringList{QString::number(cellTexts(w).size()), savedBody(w).contains("w:fill=\"13773A\"") ? QStringLiteral("look") : QStringLiteral("no look"), w.document()->story()->toPlainText().contains(QStringLiteral("Item\tQ1")) ? QStringLiteral("words") : QStringLiteral("no words")};
+        };
+        QCOMPARE(pasteWith(QVariant()), (QStringList{QStringLiteral("9"), QStringLiteral("look"), QStringLiteral("no words")}));        // never set
+        QCOMPARE(pasteWith(99), (QStringList{QStringLiteral("9"), QStringLiteral("look"), QStringLiteral("no words")}));                // With their look
+        QCOMPARE(pasteWith(-1), (QStringList{QStringLiteral("0"), QStringLiteral("no look"), QStringLiteral("words")}));   // As words, as it always was
+        QCOMPARE(pasteWith(int(TablePaste::NewTable)), (QStringList{QStringLiteral("9"), QStringLiteral("no look"), QStringLiteral("no words")}));   // Table: the document's own style
+    }
+
+    // A table past the size a table is read from comes in as words, and the notice says so.
+    void aTableTooLargeToPasteAsATableIsWordsAndSaysSo()
     {
         WriteWindow w;
         emptyWindow(w);
-        auto *mime = rtfMime();
-        mime->setHtml(QStringLiteral("<html><body><table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table></body></html>"));
+        QString html = QStringLiteral("<html><body><table>");
+        const QString big(100000, QLatin1Char('w'));
+        for (int i = 0; i < 22; ++i) html += QStringLiteral("<tr><td>") + big + QStringLiteral("</td><td>x</td></tr>");
+        html += QStringLiteral("</table></body></html>");
+        QVERIFY(html.size() > office::wml::kMostClipHtmlBytes);
+        auto *mime = new QMimeData;
+        mime->setHtml(html);
         mime->setText(QStringLiteral("a\tb\nc\td\n"));
         QApplication::clipboard()->setMimeData(mime);
-        w.view()->paste();
-        QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d")}));
-        QVERIFY(!w.document()->story()->toPlainText().contains(QStringLiteral("strong")));
+        QStringList notices;
+        QObject::connect(w.view(), &jp::write::PageView::notice, &w, [&](const QString &t) { notices << t; });
+        pasteInWindow(w);
+        QVERIFY(cellTexts(w).isEmpty());
+        QVERIFY(!w.document()->story()->toPlainText().trimmed().isEmpty());
+        QVERIFY(notices.join(QLatin1Char(' ')).contains(QStringLiteral("larger than JeffWrite pastes as a table")));
     }
 
     void htmlFromABrowserPastesFormattedAndKeepTextOnlyGivesTheWords()
@@ -3975,13 +4033,13 @@ private Q_SLOTS:
         QVERIFY(putCopy("crunch-copy", "styled-range"));
         pasteInWindow(w);
         QVERIFY(w.view()->pasteOptionsAvailable());
-        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Keep Text Only")}));
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only")}));
         // Match Destination Table Style: the cells' words in the table the document's own style gives
         chooseInOptions(w, QStringLiteral("Match Destination Table Style"));
         QCOMPARE(cellTexts(w).size(), 9);
         QVERIFY(!savedBody(w).contains("w:fill=\"13773A\""));
         QVERIFY(!savedBody(w).contains("<w:sz w:val=\"28\"/>"));
-        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Keep Text Only")}));
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only")}));
         // Keep Text Only: the words, tab separated, as ever
         chooseInOptions(w, QStringLiteral("Keep Text Only"));
         QCOMPARE(cellTexts(w), QStringList());
@@ -4005,8 +4063,8 @@ private Q_SLOTS:
         QCOMPARE(cellTexts(w), (QStringList{QStringLiteral("Quarterly totals"), QStringLiteral("Item"), QStringLiteral("Q1"), QStringLiteral("Q2"), QStringLiteral("Rent"), QStringLiteral("$1,234.50"), QStringLiteral("$99.00")}));
         const QByteArray xml = savedBody(w);
         QVERIFY(xml.contains("<w:gridSpan w:val=\"3\"/>"));
-        QVERIFY(xml.contains("<w:gridCol w:w=\"1725\"/>"));   // 115 pixels, in twentieths of a point
-        QCOMPARE(int(xml.count("<w:gridCol w:w=\"1155\"/>")), 2);   // 77 pixels
+        QVERIFY(xml.contains("<w:gridCol w:w=\"1941\"/>"));   // 115 pixels, in twentieths of a point, and the cell's two margins
+        QCOMPARE(int(xml.count("<w:gridCol w:w=\"1371\"/>")), 2);   // 77 pixels
         QVERIFY(xml.contains("Georgia"));
         QVERIFY(xml.contains("w:fill=\"E2F0E6\""));
         QVERIFY(xml.contains("<w:vAlign w:val=\"center\"/>"));
@@ -4229,7 +4287,8 @@ private Q_SLOTS:
                 QCOMPARE(grid.size(), 3);
                 const int sum = grid[0] + grid[1] + grid[2];
                 QVERIFY2(sum <= place.width && sum >= place.width - 3, what + " " + QByteArray::number(sum));
-                QVERIFY2(std::abs(grid[0] - 3 * grid[1]) <= 3 && std::abs(grid[1] - grid[2]) <= 1, what);
+                // (the columns keep their proportions: 900 and 300 pixels of words, and each cell's two margins of 216)
+                QVERIFY2(std::abs(qint64(grid[0]) * 4716 - qint64(grid[1]) * 13716) <= 13716 * 3 && std::abs(grid[1] - grid[2]) <= 1, what);
             }
             // a narrow copy with no widths of its own stays at its natural width
             {

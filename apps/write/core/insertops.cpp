@@ -229,6 +229,20 @@ bool hasRtfFormat(const QMimeData *mime)
     return false;
 }
 
+bool clipIsFromSpreadsheet(const QMimeData *mime)
+{
+    if (!mime) return false;
+    // (a spreadsheet puts its cells on the clipboard in a format of its own beside the page, or marks its page: a cell value attribute, a cell class that is numbered, or the sheets' own tag)
+    static const QStringList formats = {QStringLiteral("application/x-jeffcrunch-cells"), QStringLiteral("XML Spreadsheet"), QStringLiteral("Biff"), QStringLiteral("Csv"), QStringLiteral("Sylk"),
+                                        QStringLiteral("application/x-libreoffice-tsvc")};
+    for (const QString &have : mime->formats())
+        for (const QString &f : formats)
+            if (have.contains(f, Qt::CaseInsensitive)) return true;
+    if (!mime->hasHtml()) return false;
+    static const QRegularExpression marks(QStringLiteral("(?<![\\w-])(?:sdval|sdnum)\\s*=|data-sheets-|class\\s*=\\s*[\"']?xl\\d|<google-sheets-html-origin"), QRegularExpression::CaseInsensitiveOption);
+    return marks.match(mime->html().left(1 << 16)).hasMatch();
+}
+
 QString safeClipHtml(const QString &html)
 {
     // (the addresses a page may name: data: and http(s): only; anything else, such as file:, a bare path, or a UNC name, goes)
@@ -288,10 +302,19 @@ bool clipFromRtf(const QByteArray &bytes, Clip *out, QString *problem)
     return !out->isEmpty();
 }
 
+QString clipTableTooLargeNote()
+{
+    return QCoreApplication::translate("jp::write::Tables", "The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.");
+}
+
 bool clipFromHtmlTable(const QString &html, Clip *out, QString *leftOut, int widthTwips)
 {
     office::wml::ClipPage table;
-    if (!office::wml::readClipPage(html, &table, widthTwips)) return false;
+    office::wml::ClipRefusal why = office::wml::ClipRefusal::None;
+    if (!office::wml::readClipPage(html, &table, widthTwips, &why)) {
+        if (leftOut) *leftOut = why == office::wml::ClipRefusal::TooLarge ? clipTableTooLargeNote() : QString();
+        return false;
+    }
     std::unique_ptr<WriteDoc> other = WriteDoc::fromWml(std::move(table.doc));
     if (!other) return false;
     QTextCursor all(other->story());

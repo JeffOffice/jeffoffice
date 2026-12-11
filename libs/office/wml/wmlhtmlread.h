@@ -64,7 +64,10 @@ constexpr int kMostClipPageParagraphs = 100000;
 // The tables are made no wider than `widthTwips` (the text width of the place they land in, in twentieths of a point): wider ones are scaled down, keeping the columns' proportions; columns the page gives no
 // width are 1.5 inches each (less where the place is narrower), and a table in a cell fits that cell.
 constexpr int kClipPageWidthTwips = 9360;
-bool readClipPage(const QString &html, ClipPage *out, int widthTwips = kClipPageWidthTwips);
+// When it is false, `why` says whether the page just has no table worth making (words), or has one that is past the limits of size (a page of more than kMostClipHtmlBytes, or past the guard's limits, or
+// whose every table has more cells than kMostClipLookCells): the paste is words then, and says so.
+enum class ClipRefusal { None, NoTable, TooLarge };
+bool readClipPage(const QString &html, ClipPage *out, int widthTwips = kClipPageWidthTwips, ClipRefusal *why = nullptr);
 // How many times readClipPage has parsed a clipboard (the tests count what a paste costs).
 int clipLookParses();
 // The page made into a new document (newDocument()'s styles and page); false, with the reason, when it is too large.

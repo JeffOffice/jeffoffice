@@ -284,10 +284,13 @@ public:
     // Paste in the form Set Default Paste says for where the clipboard's content came from (this document, another, or another program); Keep Source Formatting, Merge Formatting, or Keep Text Only.
     void pasteDefault();
     static QVector<PasteDefaultRow> pasteDefaultRows();
-    // Set Default Paste for list items beside a list (edit/pasteDefaultLists: -1, as they come, or a ListPaste) and for spreadsheet cells (edit/pasteDefaultCells: -1, as words, or a TablePaste);
+    // Set Default Paste for list items beside a list (edit/pasteDefaultLists: -1, as they come, or a ListPaste) and for spreadsheet cells (edit/pasteDefaultCells: -1, as words; kCellsWithTheirLook, or no value, a table with the look the cells had; or a TablePaste);
     // Paste (Ctrl+V and the ribbon) does what is set when the clipboard holds that, the choice fits where the caret is, and the form set for where it came from is Keep Source Formatting.
     static std::optional<ListPaste> pasteDefaultLists();
     static std::optional<TablePaste> pasteDefaultCells();
+    // The stored value of edit/pasteDefaultCells that says: a table with the look the cells had (what a person who never chose gets).
+    static constexpr int kCellsWithTheirLook = 99;
+    static bool cellsPasteAsWords();   // the box was set to As words (-1): what it always meant
     // The Spike: Ctrl+F3 cuts the selection onto it (each cut is added after the ones before), Ctrl+Shift+F3 pastes everything on it, in order, as one step, and empties it. It is kept
     // while the program runs, and is the same for every window. (Formatting stays, as it does for a cut.)
     void cutToSpike();
@@ -967,7 +970,8 @@ private:
         bool tableDone = false;
         int tableWidth = 0;          // the width (twentieths of a point) that table was made to fit
         std::optional<Clip> table;   // the page's tables as a table that keeps their look, when it has one
-        QString tableLeftOut;        // what that left out, in words
+        QString tableLeftOut;        // what that left out, in words (or that the table was too large to be one)
+        bool tableTooLarge = false;  // the page has a table, and is past the size a table is read from
     };
     struct PasteSource {
         std::shared_ptr<const QMimeData> mime;
@@ -988,6 +992,9 @@ private:
     const std::optional<Clip> &tableClipOf(const PasteSource &from) const;
     // Whether a table can be made at the caret: in the text (not a header, a footer, a note, or a table of the document), where the words of a page's table stay words otherwise.
     bool tableMayBeMadeHere() const;
+    // Whether a plain paste makes the page's table, and not its words and the rest, at a place (`placeAllows`: tableMayBeMadeHere() before the paste): where a table can be made, the paste is not set to give spreadsheet cells as words, and the source is a
+    // spreadsheet or has no RTF of its own (formatted text from a word processor is read from its RTF first).
+    bool tableRouteFor(const PasteSource &src, bool placeAllows) const;
     bool htmlRefusedOf(const PasteSource &from) const;
     const QString &textOf(const PasteSource &from) const;
     // What puts the source in, by the order: this program's own copy, spreadsheet cells as their words, RTF, HTML, the words; empty when there is nothing usable.
