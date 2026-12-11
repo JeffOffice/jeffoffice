@@ -79,10 +79,10 @@ InkBox inkBox(const QImage &img)
 class CrunchShapeTextTests : public QObject {
     Q_OBJECT
 
-    static bool open(EditWindow &e, const QByteArray &book)
+    static bool open(EditWindow &e, const QByteArray &book, const QString &name = QStringLiteral("book.xlsx"))
     {
         e.win.w.resize(1100, 700);
-        if (!e.open(book) || !e.settle()) return false;
+        if (!e.open(book, name) || !e.settle()) return false;
         e.view()->setZoom(1.0);
         e.win.w.objects()->layer()->prepareAll();
         QApplication::processEvents();
@@ -544,6 +544,34 @@ private Q_SLOTS:
             QVERIFY2(qAbs(now.box.left() - was.box.left()) <= 6 && qAbs(now.box.right() - was.box.right()) <= 6 && qAbs(now.box.top() - was.box.top()) <= 6 && qAbs(now.box.bottom() - was.box.bottom()) <= 6,
                      qPrintable(QStringLiteral("%1,%2 %3x%4, want about %5,%6 %7x%8").arg(now.box.left()).arg(now.box.top()).arg(now.box.width()).arg(now.box.height()).arg(was.box.left()).arg(was.box.top()).arg(was.box.width()).arg(was.box.height())));
         }
+    }
+
+    // Words that shrink to fit keep doing so through a save as an .ods and a reopen (the format has its own attribute for it).
+    void aShapesShrinkSurvivesASaveAsOds()
+    {
+        const QString lots = QString::fromLatin1(kWords).repeated(8);
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QStringLiteral("<a:normAutofit/>"), lots, false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QVERIFY(e.win.w.objects()->kindOf(0, liveId(e)) == ObjectKind::Shape);
+        const QImage shrunk = frameImage(e);
+        const QString target = e.folder.dir.filePath(QStringLiteral("shrunk.ods"));
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveAs(target, true));
+        QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 60000);
+        QVERIFY(copied.first().at(1).toBool());
+        QFile f(target);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        EditWindow again;
+        QVERIFY(open(again, bytes, QStringLiteral("again.ods")));
+        QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
+        QVERIFY(again.win.w.objects()->kindOf(0, liveId(again)) == ObjectKind::Shape);
+        QVERIFY(pick(again));
+        // (the words are as small as they were: the same number of lines, and not the full size ones that run out past the foot)
+        QCOMPARE(linesIn(frameImage(again)), linesIn(shrunk));
+        QVERIFY(linesIn(shrunk) > 8);
     }
 
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).
