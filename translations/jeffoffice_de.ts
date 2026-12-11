@@ -8786,7 +8786,7 @@ Ohne Sicherung speichern?</translation>
     <message>
         <location filename="../libs/shell/grid/gridaccessible.cpp" line="+68"/>
         <source>All cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alle Zellen</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8798,7 +8798,7 @@ Ohne Sicherung speichern?</translation>
     <message>
         <location line="-470"/>
         <source>Rows %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeilen %1 bis %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8810,17 +8810,17 @@ Ohne Sicherung speichern?</translation>
     <message>
         <location line="-466"/>
         <source>Columns %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Spalten %1 bis %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 bis %2</translation>
     </message>
     <message>
         <location line="+128"/>
         <source>%1, empty</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, leer</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -8830,37 +8830,37 @@ Ohne Sicherung speichern?</translation>
     <message>
         <location line="+16"/>
         <source>Merged cells, %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verbundene Zellen, %1 bis %2</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Holds a formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Enthält eine Formel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shows an error</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zeigt einen Fehler an</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Filter button, a filter is on</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Filterschaltfläche, ein Filter ist aktiv</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Filter button</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Filterschaltfläche</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sorted by this column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nach dieser Spalte sortiert</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>On sheet %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Auf Blatt %1</translation>
     </message>
 </context>
 <context>
@@ -30860,17 +30860,17 @@ Quelle: %3</translation>
     <message>
         <location line="+82"/>
         <source>Has a note</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hat eine Notiz</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Has a link</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hat einen Link</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Has a list of choices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hat eine Optionsliste</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -31887,13 +31887,13 @@ Quelle: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+21"/>
         <source>Match Destination Theme</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Design des Ziels übernehmen</translation>
     </message>
     <message>
         <location line="-334"/>
         <location line="+287"/>
         <source>Formatted Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formatierter Text</translation>
     </message>
     <message>
         <location line="-281"/>
@@ -32069,28 +32069,28 @@ Quelle: %3</translation>
     <message>
         <location line="+85"/>
         <source>The formatted copy is larger than JeffCrunch can paste, so it was not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die formatierte Kopie ist größer, als JeffCrunch einfügen kann, daher wurde sie nicht eingefügt.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its plain text was pasted instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stattdessen wurde der Nur-Text eingefügt.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die kopierte Tabelle ist größer, als JeffCrunch als Zellen einfügen kann, oder liegt in einem Format vor, das nicht gelesen werden kann, daher wurde sie nicht als Tabelle eingefügt.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its text was pasted as rows instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stattdessen wurde ihr Text als Zeilen eingefügt.</translation>
     </message>
     <message>
         <location line="-4"/>
         <location line="+4"/>
         <source>Nothing was pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Es wurde nichts eingefügt.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -33459,7 +33459,7 @@ Die vorhandene Datei bleibt unverändert.</translation>
     <message>
         <location line="+19"/>
         <source>Click the name of an item in a pivot table to filter its field. The filters are in Field Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Klicken Sie auf den Namen eines Elements in einer Pivot-Tabelle, um dessen Feld zu filtern. Die Filter befinden sich in den Feldeinstellungen.</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -34216,7 +34216,7 @@ Diese Datei ist mit einem Kennwort geschützt. Kennwort:</translation>
     <message>
         <location line="+21"/>
         <source>A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine Pivot-Tabelle wird nach ihren Feldern sortiert. Klicken Sie auf ein Element des Feldes und wählen Sie dann Aufsteigend sortieren oder Absteigend sortieren.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -74509,12 +74509,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="-1010"/>
         <location line="+232"/>
         <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Kopie enthielt mehr Erscheinungsbilder (Schriftarten, Farben und Rahmen), als JeffCrunch speichert, daher wurden einige Zellen ohne ihr Erscheinungsbild eingefügt.</translation>
     </message>
     <message>
         <location line="-230"/>
         <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diese Arbeitsmappe hat keinen Platz für weitere Erscheinungsbilder (Schriftarten, Farben und Rahmen), daher wurden die Zellen mit dem Erscheinungsbild eingefügt, das die Zellen dort hatten.</translation>
     </message>
     <message>
         <location line="+142"/>
@@ -74527,32 +74527,32 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="-789"/>
         <location line="+478"/>
         <source>The cells were pasted, but not their conditional formats. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre bedingten Formate. %1</translation>
     </message>
     <message>
         <location line="-407"/>
         <source>pictures and other objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bilder und andere Objekte</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabellen in Zellen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>fields and links (the words they show were pasted)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Felder und Links (die angezeigten Wörter wurden eingefügt)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables after the first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabellen nach der ersten</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>notes, text boxes, and other things a cell cannot hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Notizen, Textfelder und andere Dinge, die eine Zelle nicht enthalten kann</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -74572,57 +74572,57 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+1"/>
         <source>The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber eine Zelle kann nicht alles enthalten, was kopiert wurde, daher wurden diese weggelassen: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The copy held more text than JeffCrunch pastes, so some of it was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Kopie enthielt mehr Text, als JeffCrunch einfügt, daher wurde ein Teil weggelassen.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cell can hold up to %1 characters, so the text of a cell that was longer was cut.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eine Zelle kann bis zu %1 Zeichen enthalten, daher wurde der Text einer längeren Zelle gekürzt.</translation>
     </message>
     <message>
         <location line="+272"/>
         <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre Links und Notizen, die nicht mitgedreht werden.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The cells were pasted, but not their links. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre Links. %1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There are too many cells and links to follow, so their links were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Es gibt zu viele Zellen und Links, um ihnen zu folgen, daher wurden ihre Links nicht eingefügt.</translation>
     </message>
     <message>
         <location line="+58"/>
         <source>A sheet can have up to %1 links, so the links of the cells were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ein Blatt kann bis zu %1 Links haben, daher wurden die Links der Zellen nicht eingefügt.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Some links were not pasted, because they go to a place in another workbook or cannot be made here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige Links wurden nicht eingefügt, weil sie auf eine Stelle in einer anderen Arbeitsmappe verweisen oder hier nicht erstellt werden können.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That is more notes than JeffCrunch pastes at once, so the notes were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das sind mehr Notizen, als JeffCrunch auf einmal einfügt, daher wurden die Notizen nicht eingefügt.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>The cells were pasted, but not their notes. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre Notizen. %1</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The cells were pasted, but not their conditional formats, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre bedingten Formate, die nicht mitgedreht werden.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -74630,27 +74630,27 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+8"/>
         <location line="+77"/>
         <source>There are too many cells and conditional formats to follow, so their conditional formats were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Es gibt zu viele Zellen und bedingte Formate, um ihnen zu folgen, daher wurden ihre bedingten Formate nicht eingefügt.</translation>
     </message>
     <message>
         <location line="-46"/>
         <source>The cells were pasted, but not their conditional formats, because the workbook was busy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zellen wurden eingefügt, aber nicht ihre bedingten Formate, weil die Arbeitsmappe beschäftigt war.</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>Some conditional formats were not pasted, because they read cells that could not be followed to the new place (on another sheet or in another workbook, or past the edge of the sheet).</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige bedingte Formate wurden nicht eingefügt, weil sie Zellen lesen, denen am neuen Ort nicht gefolgt werden kann (auf einem anderen Blatt oder in einer anderen Arbeitsmappe oder über den Blattrand hinaus).</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some conditional formats were not pasted, because there would be more than a sheet holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige bedingte Formate wurden nicht eingefügt, weil es mehr wären, als ein Blatt fassen kann.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The copy held more conditional formats than JeffCrunch keeps, or some with settings of their own, so some were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Kopie enthielt mehr bedingte Formate, als JeffCrunch speichert, oder einige mit eigenen Einstellungen, daher wurden einige weggelassen.</translation>
     </message>
     <message>
         <location line="+37"/>
@@ -74721,7 +74721,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+691"/>
         <source>Some rules for what may be entered were left out, because the copy held more of them, or covered more cells, than JeffCrunch pastes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Einige Regeln für die Eingabe wurden weggelassen, weil die Kopie mehr davon enthielt oder mehr Zellen abdeckte, als JeffCrunch einfügt.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -75405,7 +75405,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-44"/>
         <source>That would cut through a pivot table, or push it off the sheet, and a pivot table can&apos;t be changed in pieces. Use rows or columns beside it, or move the pivot table first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Das würde eine Pivot-Tabelle durchschneiden oder sie über das Blatt hinausschieben, und eine Pivot-Tabelle lässt sich nicht stückweise ändern. Verwenden Sie Zeilen oder Spalten daneben oder verschieben Sie zuerst die Pivot-Tabelle.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -76982,17 +76982,17 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+86"/>
         <location line="+4"/>
         <source>Click the name of an item in a pivot table, or one of its totals, to put the items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Klicken Sie auf den Namen eines Elements in einer Pivot-Tabelle oder auf eine ihrer Summen, um die Elemente zu sortieren.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Die Zeilen einer Pivot-Tabelle werden nach ihren Summen sortiert. Klicken Sie auf einen Wert in einer Spalte Gesamtergebnis.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>JeffCrunch can&apos;t put these items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">JeffCrunch kann diese Elemente nicht sortieren.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -90615,13 +90615,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location line="+40"/>
         <location line="+13"/>
         <source>check box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kontrollkästchen</translation>
     </message>
     <message>
         <location line="-13"/>
         <location line="+11"/>
         <source>drop-down list</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dropdown-Liste</translation>
     </message>
     <message>
         <location line="-11"/>
@@ -90632,12 +90632,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+2"/>
         <source>rich text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formatierter Text</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>combo box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kombinationsfeld</translation>
     </message>
     <message>
         <location line="+2"/>

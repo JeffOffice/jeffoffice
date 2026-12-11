@@ -8792,7 +8792,7 @@ Save without a backup?</source>
     <message>
         <location filename="../libs/shell/grid/gridaccessible.cpp" line="+68"/>
         <source>All cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Усі комірки</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8804,7 +8804,7 @@ Save without a backup?</source>
     <message>
         <location line="-470"/>
         <source>Rows %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки з %1 по %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8816,17 +8816,17 @@ Save without a backup?</source>
     <message>
         <location line="-466"/>
         <source>Columns %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Стовпці з %1 по %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 через %2</translation>
     </message>
     <message>
         <location line="+128"/>
         <source>%1, empty</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, порожньо</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -8836,37 +8836,37 @@ Save without a backup?</source>
     <message>
         <location line="+16"/>
         <source>Merged cells, %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Об&apos;єднані комірки, %1 до %2</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Holds a formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Містить формулу</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shows an error</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Показує помилку</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Filter button, a filter is on</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кнопка фільтра, фільтр увімкнено</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Filter button</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Кнопка фільтра</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sorted by this column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відсортовано за цим стовпцем</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>On sheet %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">На аркуші %1</translation>
     </message>
 </context>
 <context>
@@ -29294,17 +29294,17 @@ Source: %3</source>
     <message>
         <location line="+82"/>
         <source>Has a note</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Має примітку</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Has a link</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Має посилання</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Has a list of choices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Має список варіантів</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -30248,13 +30248,13 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+21"/>
         <source>Match Destination Theme</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Узгодити з темою призначення</translation>
     </message>
     <message>
         <location line="-334"/>
         <location line="+287"/>
         <source>Formatted Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Форматований текст</translation>
     </message>
     <message>
         <location line="-281"/>
@@ -30455,28 +30455,28 @@ Source: %3</source>
     <message>
         <location line="+85"/>
         <source>The formatted copy is larger than JeffCrunch can paste, so it was not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Форматована копія більша, ніж JeffCrunch може вставити, тому її не вставлено.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its plain text was pasted instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Натомість вставлено її простий текст.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Скопійована таблиця більша, ніж JeffCrunch може вставити як комірки, або має форму, яку програма не може прочитати, тому її не вставлено як таблицю.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its text was pasted as rows instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Натомість текст вставлено як рядки.</translation>
     </message>
     <message>
         <location line="-4"/>
         <location line="+4"/>
         <source>Nothing was pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нічого не вставлено.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -31948,7 +31948,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+19"/>
         <source>Click the name of an item in a pivot table to filter its field. The filters are in Field Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Клацніть назву елемента зведеної таблиці, щоб відфільтрувати її поле. Фільтри розташовано в параметрах поля.</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -36864,7 +36864,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+21"/>
         <source>A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зведена таблиця впорядковується за своїми полями. Клацніть елемент поля, а потім виберіть Сортувати від А до Я або Сортувати від Я до А.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -75005,12 +75005,12 @@ The password couldn&apos;t be put on the file.</source>
         <location line="-1010"/>
         <location line="+232"/>
         <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Копія містила більше стилів (шрифтів, кольорів і рамок), ніж JeffCrunch зберігає, тому деякі комірки вставлено без їхнього стилю.</translation>
     </message>
     <message>
         <location line="-230"/>
         <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця книга не має місця для більшої кількості стилів (шрифтів, кольорів і рамок), тому комірки вставлено зі стилем, який мали комірки там.</translation>
     </message>
     <message>
         <location line="+142"/>
@@ -75023,32 +75023,32 @@ The password couldn&apos;t be put on the file.</source>
         <location line="-789"/>
         <location line="+478"/>
         <source>The cells were pasted, but not their conditional formats. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні умовні формати. %1</translation>
     </message>
     <message>
         <location line="-407"/>
         <source>pictures and other objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">малюнки та інші об&apos;єкти</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">таблиці всередині комірок</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>fields and links (the words they show were pasted)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">поля й посилання (слова, які вони показують, було вставлено)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables after the first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">таблиці, крім першої</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>notes, text boxes, and other things a cell cannot hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">примітки, текстові поля та інші елементи, яких комірка не може містити</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -75068,57 +75068,57 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але комірка не може містити деякі зі скопійованих елементів, тому їх пропущено: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The copy held more text than JeffCrunch pastes, so some of it was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Копія містила більше тексту, ніж JeffCrunch вставляє, тому частину його пропущено.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cell can hold up to %1 characters, so the text of a cell that was longer was cut.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірка може містити до %1 символів, тому текст довшої комірки було обрізано.</translation>
     </message>
     <message>
         <location line="+272"/>
         <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні посилання й примітки, які не переміщуються разом із ними.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The cells were pasted, but not their links. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні посилання. %1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There are too many cells and links to follow, so their links were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірок і посилань забагато для обробки, тому їхні посилання не вставлено.</translation>
     </message>
     <message>
         <location line="+58"/>
         <source>A sheet can have up to %1 links, so the links of the cells were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуш може мати до %1 посилань, тому посилання комірок не вставлено.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Some links were not pasted, because they go to a place in another workbook or cannot be made here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі посилання не вставлено, оскільки вони ведуть до місця в іншій книзі або їх не можна створити тут.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That is more notes than JeffCrunch pastes at once, so the notes were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Приміток забагато для одночасної вставки в JeffCrunch, тому їх не вставлено.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>The cells were pasted, but not their notes. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні примітки. %1</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The cells were pasted, but not their conditional formats, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні умовні формати, які не переміщуються разом із ними.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -75126,27 +75126,27 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+8"/>
         <location line="+77"/>
         <source>There are too many cells and conditional formats to follow, so their conditional formats were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірок і умовних форматів забагато для обробки, тому їхні умовні формати не вставлено.</translation>
     </message>
     <message>
         <location line="-46"/>
         <source>The cells were pasted, but not their conditional formats, because the workbook was busy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки вставлено, але не їхні умовні формати, оскільки книга була зайнята.</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>Some conditional formats were not pasted, because they read cells that could not be followed to the new place (on another sheet or in another workbook, or past the edge of the sheet).</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі умовні формати не вставлено, оскільки вони посилаються на комірки, до яких не можна дійти на новому місці (на іншому аркуші, в іншій книзі або за межами аркуша).</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some conditional formats were not pasted, because there would be more than a sheet holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі умовні формати не вставлено, оскільки їх буде більше, ніж вміщує аркуш.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The copy held more conditional formats than JeffCrunch keeps, or some with settings of their own, so some were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Копія містила більше умовних форматів, ніж JeffCrunch зберігає, або деякі з власними параметрами, тому частину їх пропущено.</translation>
     </message>
     <message>
         <location line="+37"/>
@@ -75217,7 +75217,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+691"/>
         <source>Some rules for what may be entered were left out, because the copy held more of them, or covered more cells, than JeffCrunch pastes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі правила для введення даних пропущено, оскільки копія містила їх більше або вони охоплювали більше комірок, ніж JeffCrunch вставляє.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -75872,22 +75872,22 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+86"/>
         <location line="+4"/>
         <source>Click the name of an item in a pivot table, or one of its totals, to put the items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Клацніть назву елемента зведеної таблиці або один з її підсумків, щоб упорядкувати елементи.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки зведеної таблиці впорядковуються за її підсумками. Клацніть значення в стовпці Загальний підсумок.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>JeffCrunch can&apos;t put these items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">JeffCrunch не може впорядкувати ці елементи.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Sort</source>
-        <translation type="unfinished">Сортування</translation>
+        <translation type="unfinished">Сортувати</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -76732,7 +76732,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-44"/>
         <source>That would cut through a pivot table, or push it off the sheet, and a pivot table can&apos;t be changed in pieces. Use rows or columns beside it, or move the pivot table first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це перерізало б зведену таблицю або зсунуло її за межі аркуша, а зведену таблицю не можна змінювати частинами. Використайте рядки чи стовпці поруч із нею або спочатку перемістіть зведену таблицю.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -90758,13 +90758,13 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+40"/>
         <location line="+13"/>
         <source>check box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">прапорець</translation>
     </message>
     <message>
         <location line="-13"/>
         <location line="+11"/>
         <source>drop-down list</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">розкривний список</translation>
     </message>
     <message>
         <location line="-11"/>
@@ -90775,12 +90775,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+2"/>
         <source>rich text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">форматований текст</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>combo box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">комбінований список</translation>
     </message>
     <message>
         <location line="+2"/>

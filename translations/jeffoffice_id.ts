@@ -8780,7 +8780,7 @@ Simpan tanpa cadangan?</translation>
     <message>
         <location filename="../libs/shell/grid/gridaccessible.cpp" line="+68"/>
         <source>All cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Semua sel</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8792,7 +8792,7 @@ Simpan tanpa cadangan?</translation>
     <message>
         <location line="-470"/>
         <source>Rows %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris %1 sampai %2</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -8804,17 +8804,17 @@ Simpan tanpa cadangan?</translation>
     <message>
         <location line="-466"/>
         <source>Columns %1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom %1 sampai %2</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1 through %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 sampai %2</translation>
     </message>
     <message>
         <location line="+128"/>
         <source>%1, empty</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, kosong</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -8824,37 +8824,37 @@ Simpan tanpa cadangan?</translation>
     <message>
         <location line="+16"/>
         <source>Merged cells, %1 to %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel gabungan, %1 sampai %2</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Holds a formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berisi rumus</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shows an error</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Menampilkan kesalahan</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Filter button, a filter is on</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tombol filter, filter aktif</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Filter button</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tombol filter</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Sorted by this column</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diurutkan berdasarkan kolom ini</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>On sheet %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pada lembar %1</translation>
     </message>
 </context>
 <context>
@@ -29057,17 +29057,17 @@ Sumber: %3</translation>
     <message>
         <location line="+82"/>
         <source>Has a note</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Memiliki catatan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Has a link</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Memiliki tautan</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Has a list of choices</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Memiliki daftar pilihan</translation>
     </message>
     <message>
         <location line="+41"/>
@@ -29977,13 +29977,13 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-25"/>
         <location line="+21"/>
         <source>Match Destination Theme</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sesuaikan dengan Tema Tujuan</translation>
     </message>
     <message>
         <location line="-334"/>
         <location line="+287"/>
         <source>Formatted Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks Terformat</translation>
     </message>
     <message>
         <location line="-281"/>
@@ -30184,28 +30184,28 @@ Sumber: %3</translation>
     <message>
         <location line="+85"/>
         <source>The formatted copy is larger than JeffCrunch can paste, so it was not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salinan terformat lebih besar daripada yang dapat ditempel JeffCrunch, sehingga tidak ditempel.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its plain text was pasted instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks polosnya ditempel sebagai gantinya.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>The copied table is larger than JeffCrunch can paste as cells, or is in a form it cannot read, so it was not pasted as a table.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel yang disalin lebih besar daripada yang dapat ditempel JeffCrunch sebagai sel, atau dalam format yang tidak dapat dibaca, sehingga tidak ditempel sebagai tabel.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Its text was pasted as rows instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teksnya ditempel sebagai baris sebagai gantinya.</translation>
     </message>
     <message>
         <location line="-4"/>
         <location line="+4"/>
         <source>Nothing was pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang ditempel.</translation>
     </message>
     <message>
         <location line="+77"/>
@@ -31385,7 +31385,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+19"/>
         <source>Click the name of an item in a pivot table to filter its field. The filters are in Field Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Klik nama item dalam Tabel Pivot untuk memfilter bidangnya. Filternya ada di Pengaturan Bidang.</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -36165,7 +36165,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+21"/>
         <source>A pivot table is put in order by its fields. Click an item of the field, then choose Sort A–Z or Sort Z–A.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel Pivot diurutkan berdasarkan bidangnya. Klik item bidang, lalu pilih Urutkan A–Z atau Urutkan Z–A.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -75002,12 +75002,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="-1010"/>
         <location line="+232"/>
         <source>The copy held more looks (fonts, colors, and borders) than JeffCrunch keeps, so some cells were pasted without their look.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salinan memuat lebih banyak tampilan (font, warna, dan bingkai) daripada yang disimpan JeffCrunch, sehingga beberapa sel ditempel tanpa tampilannya.</translation>
     </message>
     <message>
         <location line="-230"/>
         <source>This workbook has no room for more looks (fonts, colors, and borders), so the cells were pasted with the look the cells there had.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak punya ruang untuk tampilan (font, warna, dan bingkai) lagi, sehingga sel ditempel dengan tampilan yang dimiliki sel di sana.</translation>
     </message>
     <message>
         <location line="+142"/>
@@ -75020,32 +75020,32 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="-789"/>
         <location line="+478"/>
         <source>The cells were pasted, but not their conditional formats. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi format bersyaratnya tidak. %1</translation>
     </message>
     <message>
         <location line="-407"/>
         <source>pictures and other objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gambar dan objek lainnya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables inside cells</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tabel di dalam sel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>fields and links (the words they show were pasted)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bidang dan tautan (kata yang ditampilkannya telah ditempel)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>tables after the first</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tabel setelah yang pertama</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>notes, text boxes, and other things a cell cannot hold</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">catatan, kotak teks, dan hal lain yang tidak dapat dimuat sel</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -75065,57 +75065,57 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>The cells were pasted, but a cell cannot hold some of what was copied, so these were left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi sel tidak dapat memuat sebagian dari yang disalin, sehingga berikut ini dilewati: %1.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The copy held more text than JeffCrunch pastes, so some of it was left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salinan memuat lebih banyak teks daripada yang dapat ditempel JeffCrunch, sehingga sebagian teks dilewati.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>A cell can hold up to %1 characters, so the text of a cell that was longer was cut.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel dapat memuat hingga %1 karakter, sehingga teks sel yang lebih panjang dipotong.</translation>
     </message>
     <message>
         <location line="+272"/>
         <source>The cells were pasted, but not their links and notes, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi tautan dan catatannya tidak, karena tidak ikut diputar bersama sel.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>The cells were pasted, but not their links. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi tautannya tidak. %1</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>There are too many cells and links to follow, so their links were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terlalu banyak sel dan tautan untuk diikuti, sehingga tautannya tidak ditempel.</translation>
     </message>
     <message>
         <location line="+58"/>
         <source>A sheet can have up to %1 links, so the links of the cells were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Satu lembar dapat memiliki hingga %1 tautan, sehingga tautan sel tidak ditempel.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Some links were not pasted, because they go to a place in another workbook or cannot be made here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian tautan tidak ditempel, karena mengarah ke tempat di buku kerja lain atau tidak dapat dibuat di sini.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That is more notes than JeffCrunch pastes at once, so the notes were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jumlah catatan itu lebih banyak daripada yang dapat ditempel JeffCrunch sekaligus, sehingga catatan tidak ditempel.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>The cells were pasted, but not their notes. %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi catatannya tidak. %1</translation>
     </message>
     <message>
         <location line="+14"/>
         <source>The cells were pasted, but not their conditional formats, which are not turned around with them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi format bersyaratnya tidak, karena tidak ikut diputar bersama sel.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -75123,27 +75123,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+8"/>
         <location line="+77"/>
         <source>There are too many cells and conditional formats to follow, so their conditional formats were not pasted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terlalu banyak sel dan format bersyarat untuk diikuti, sehingga format bersyaratnya tidak ditempel.</translation>
     </message>
     <message>
         <location line="-46"/>
         <source>The cells were pasted, but not their conditional formats, because the workbook was busy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel telah ditempel, tetapi format bersyaratnya tidak, karena buku kerja sedang sibuk.</translation>
     </message>
     <message>
         <location line="+53"/>
         <source>Some conditional formats were not pasted, because they read cells that could not be followed to the new place (on another sheet or in another workbook, or past the edge of the sheet).</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian format bersyarat tidak ditempel, karena membaca sel yang tidak dapat diikuti ke tempat baru (di lembar lain atau buku kerja lain, atau melewati tepi lembar).</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some conditional formats were not pasted, because there would be more than a sheet holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian format bersyarat tidak ditempel, karena jumlahnya akan melebihi kapasitas lembar.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The copy held more conditional formats than JeffCrunch keeps, or some with settings of their own, so some were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salinan memuat lebih banyak format bersyarat daripada yang disimpan JeffCrunch, atau sebagian memiliki pengaturan sendiri, sehingga sebagian dilewati.</translation>
     </message>
     <message>
         <location line="+37"/>
@@ -75214,7 +75214,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+691"/>
         <source>Some rules for what may be entered were left out, because the copy held more of them, or covered more cells, than JeffCrunch pastes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian aturan untuk isian yang diizinkan dilewati, karena salinan memuat lebih banyak aturan, atau mencakup lebih banyak sel, daripada yang dapat ditempel JeffCrunch.</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -75867,17 +75867,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+86"/>
         <location line="+4"/>
         <source>Click the name of an item in a pivot table, or one of its totals, to put the items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Klik nama item dalam Tabel Pivot, atau salah satu totalnya, untuk mengurutkan item.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>The rows of a pivot table are put in order by its totals. Click a value in a Grand Total column.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris Tabel Pivot diurutkan berdasarkan totalnya. Klik nilai di kolom Total Keseluruhan.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>JeffCrunch can&apos;t put these items in order.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">JeffCrunch tidak dapat mengurutkan item ini.</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -76434,7 +76434,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="-44"/>
         <source>That would cut through a pivot table, or push it off the sheet, and a pivot table can&apos;t be changed in pieces. Use rows or columns beside it, or move the pivot table first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Itu akan memotong Tabel Pivot, atau mendorongnya keluar lembar, dan Tabel Pivot tidak dapat diubah sebagian-sebagian. Gunakan baris atau kolom di sebelahnya, atau pindahkan Tabel Pivot terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+76"/>
@@ -90472,13 +90472,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+40"/>
         <location line="+13"/>
         <source>check box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak centang</translation>
     </message>
     <message>
         <location line="-13"/>
         <location line="+11"/>
         <source>drop-down list</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">daftar tarik-turun</translation>
     </message>
     <message>
         <location line="-11"/>
@@ -90489,12 +90489,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+2"/>
         <source>rich text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">teks kaya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>combo box</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak kombo</translation>
     </message>
     <message>
         <location line="+2"/>
