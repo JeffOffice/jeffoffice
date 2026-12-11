@@ -8,9 +8,13 @@
 #
 # The launcher built here has no way to be forced into the unsupported path. The test variants (launchertests only) do: JO_TEST_FORCE_UNSUPPORTED=1.
 
+# A source build for one's own use (or a distribution's package that sets its own baseline) can leave them out: -DJO_BUILD_LAUNCHERS=OFF. Nothing else changes: the real
+# programs are the same files, built and installed the same way (cmake --install installs only them, and running build/JeffPub needs no launcher).
+option(JO_BUILD_LAUNCHERS "Build the Linux launchers that say why a processor without SSE4.2 cannot run the apps (the .deb, AppImage, and Snap carry them)" ON)
+
 set(JO_LAUNCHER_DIR ${CMAKE_SOURCE_DIR}/packaging/launcher)
 set(JO_LAUNCHERS "")
-if(UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE AND JO_BUILD_LAUNCHERS)
   set(JO_HAVE_LAUNCHERS ON)
 else()
   set(JO_HAVE_LAUNCHERS OFF)
@@ -47,6 +51,9 @@ function(jo_add_launcher_tests)
   qt_add_executable(launchertests tests/shell/tst_launcher.cpp)
   target_link_libraries(launchertests PRIVATE Qt6::Test)
   target_include_directories(launchertests PRIVATE ${JO_LAUNCHER_DIR})
+  if(JO_HAVE_LAUNCHERS)
+    target_compile_definitions(launchertests PRIVATE JO_LAUNCHERS_BUILT=1)
+  endif()
   set_target_properties(launchertests PROPERTIES WIN32_EXECUTABLE OFF)
   add_test(NAME launchertests COMMAND launchertests)
   set_tests_properties(launchertests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

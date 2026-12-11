@@ -139,7 +139,7 @@ private slots:
                  QStringLiteral("JeffOffice can't run on this computer. Its processor is missing features that JeffOffice needs (SSE4.2). Processors made since about 2010 have them."));
     }
 
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && defined(JO_LAUNCHERS_BUILT)
     // The release launchers hold no instruction from SSE4, POPCNT, or AVX (so that they run on the processors they refuse), and the scan can see such instructions (the probe has them).
     void releaseLaunchersAreBaseline()
     {
@@ -246,6 +246,46 @@ private slots:
         QVERIFY(QString::fromLocal8Bit(r.err).contains(QString::fromLatin1(jolaunch::kMessage)));   // (the terminal has it as well)
     }
 
+    // A window tool that never ends (a broken display) is given up on after the bound, and the next one is tried; the test build shortens the bound to a second.
+    void aToolThatHangsIsGivenUpOn()
+    {
+        QTemporaryDir tools;
+        QVERIFY(tools.isValid());
+        auto script = [&](const QString &name, const QString &body) {
+            QFile f(tools.path() + QLatin1Char('/') + name);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(("#!/bin/sh\n" + body + "\n").toLocal8Bit());
+            f.close();
+            QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        };
+        const QString kdialogLog = tools.path() + QStringLiteral("/kdialog.txt");
+        script(QStringLiteral("zenity"), QStringLiteral("exec sleep 300"));
+        script(QStringLiteral("kdialog"), QStringLiteral("printf '%s\\n' \"$@\" > '%1'").arg(kdialogLog));
+        QProcessEnvironment env = bareEnv(tools.path() + QStringLiteral(":/usr/bin:/bin"));
+        env.insert(QString::fromLatin1(kHookName), QStringLiteral("1"));
+        env.insert(QStringLiteral("JO_TEST_DIALOG_SECONDS"), QStringLiteral("1"));
+        env.insert(QStringLiteral("DISPLAY"), QStringLiteral(":77"));
+        const Run r = runWith(programIn(testFolder(), QStringLiteral("jolaunch_hooked")), {}, env);
+        QVERIFY2(r.finished, "the launcher waited on a window tool that never ends");
+        QCOMPARE(r.code, 1);
+        QVERIFY(fileBytes(kdialogLog).contains(jolaunch::kMessage));
+    }
+
+    // A display and no window tool at all: the sentence is on the terminal and the status is 1.
+    void aDisplayWithNoToolsStillSaysIt()
+    {
+        QTemporaryDir empty;
+        QVERIFY(empty.isValid());
+        QProcessEnvironment env = bareEnv(empty.path());
+        env.insert(QString::fromLatin1(kHookName), QStringLiteral("1"));
+        env.insert(QStringLiteral("DISPLAY"), QStringLiteral(":77"));
+        env.insert(QStringLiteral("WAYLAND_DISPLAY"), QStringLiteral("wayland-77"));
+        const Run r = runWith(programIn(testFolder(), QStringLiteral("jolaunch_hooked")), {}, env);
+        QVERIFY(r.finished);
+        QCOMPARE(r.code, 1);
+        QVERIFY(QString::fromLocal8Bit(r.err).contains(QString::fromLatin1(jolaunch::kMessage)));
+    }
+
     void noDisplayMeansNoWindow()
     {
         QTemporaryDir tools;
@@ -277,7 +317,7 @@ private slots:
         QVERIFY(QString::fromLocal8Bit(r.err).contains(QStringLiteral("Reinstall JeffOffice")));
     }
 #else
-    void linuxLauncherTestsAreLinuxOnly() { QSKIP("the launchers are Linux only"); }
+    void linuxLauncherTestsAreLinuxOnly() { QSKIP("the launchers are built on Linux only (not with -DJO_BUILD_LAUNCHERS=OFF)"); }
 #endif
 };
 

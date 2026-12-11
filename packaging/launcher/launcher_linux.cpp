@@ -3,7 +3,8 @@
 // compiled for the baseline 64-bit processor (cmake/launcher.cmake).
 //
 //   JO_LAUNCH_REAL    the real program's file name, beside this one (set by CMake: JeffPub)
-//   JO_LAUNCHER_TESTHOOK (test builds only): JO_TEST_FORCE_UNSUPPORTED=1 in the environment acts as a processor with none of the features
+//   JO_LAUNCHER_TESTHOOK (test builds only): JO_TEST_FORCE_UNSUPPORTED=1 in the environment acts as a processor with none of the features, and
+//                        JO_TEST_DIALOG_SECONDS=<n> shortens how long a message window is waited for
 
 #include "cpucheck.h"
 
@@ -29,6 +30,7 @@ constexpr int kExitNotStarted = 127;
 // kShownMs without a good status did not show (it could not open the display, or is not installed).
 constexpr long kDialogSeconds = 600;
 constexpr long kShownMs = 1000;
+long g_dialogSeconds = kDialogSeconds;   // (set once at the start of main, in a test build only; no other thread exists)
 
 long nowMs()
 {
@@ -83,7 +85,7 @@ void showWindow()
     const char *const *const tools[] = {zenity, kdialog, xmessage, notify};
     for (const char *const *tool : tools) {
         // (a notification is not waited for: it ends at once; the others wait for a click)
-        if (runTool(tool, tool == notify ? 10 : kDialogSeconds)) return;
+        if (runTool(tool, tool == notify ? 10 : g_dialogSeconds)) return;
     }
 }
 
@@ -128,6 +130,8 @@ int main(int argc, char **argv)
 #ifdef JO_LAUNCHER_TESTHOOK
     const char *force = getenv("JO_TEST_FORCE_UNSUPPORTED");
     if (force && force[0] == '1') have = 0;
+    const char *seconds = getenv("JO_TEST_DIALOG_SECONDS");
+    if (seconds && atol(seconds) > 0) g_dialogSeconds = atol(seconds);
 #endif
     if (jolaunch::supported(have)) return start(argc, argv);
     return refuse(have);
