@@ -81,7 +81,8 @@ inline void checkBarSays(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why, bool 
     auto *sentence = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
     QVERIFY(sentence);
     QCOMPARE(sentence->toolTip(), expectedSentence(why));
-    QVERIFY2(bar->minimumSizeHint().width() < 450, qPrintable(QString::number(bar->minimumSizeHint().width())));
+    // (the bar can be much narrower than its whole sentence needs, whatever the fonts here)
+    QVERIFY2(bar->sizeHint().width() - bar->minimumSizeHint().width() >= 300, qPrintable(QStringLiteral("%1 and %2").arg(bar->sizeHint().width()).arg(bar->minimumSizeHint().width())));
     auto *copy = bar->findChild<QPushButton *>(QStringLiteral("readOnlySaveCopy"));
     QVERIFY(copy);
     QCOMPARE(copy->text(), QCoreApplication::translate("AppWindow", "Save a Copy"));
