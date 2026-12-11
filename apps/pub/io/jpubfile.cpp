@@ -1,5 +1,6 @@
 #include "io/jpubfile.h"
 #include "office/package.h"
+#include "office/embeddedfonts.h"
 #include "core/items.h"
 
 #include "app/recovery.h"
@@ -50,6 +51,31 @@ QByteArray publicationBytes(const Document &doc, const QImage &thumbnail, const 
     }
     json["images"] = imageList;
     z.add("document.json", QJsonDocument(json).toJson(QJsonDocument::Compact));
+    // The fonts a .pub stored (docs/jpub-format.md, "Stored fonts"): each record as the file had it, so that a later .pub save writes them back.
+    {
+        QJsonArray list;
+        int n = 0;
+        for (const office::EmbeddedFace &f : office::EmbeddedFonts::facesOf(&doc)) {
+            if (f.part.isEmpty()) continue;
+            QJsonObject o;
+            o["typeface"] = f.typeface;
+            o["slot"] = int(f.slot);
+            if (f.hasFrame) {
+                o["entryType"] = f.frame.entryType;
+                o["before"] = QString::fromLatin1(f.frame.before.toBase64());
+                o["head"] = QString::fromLatin1(f.frame.head.toBase64());
+                o["after"] = QString::fromLatin1(f.frame.after.toBase64());
+            }
+            list << o;
+            z.add("pubfonts/" + QByteArray::number(n++) + ".eot", f.part);
+        }
+        if (!list.isEmpty() || !doc.pubFontsNotKept.isEmpty()) {
+            QJsonObject root;
+            root["faces"] = list;
+            root["notKept"] = QJsonArray::fromStringList(doc.pubFontsNotKept);
+            z.add("pubfonts.json", QJsonDocument(root).toJson(QJsonDocument::Compact));
+        }
+    }
     // Only pictures that are still used somewhere are written.
     QSet<QString> used;
     doc.forEachItem([&](Item *it, int, const QString &) {
@@ -119,6 +145,49 @@ bool savePublication(const Document &doc, const QString &path, const QImage &thu
     return true;
 }
 
+// The stored fonts a .pub held, as a .jpub carries them: taken as a .pub's are (the same limits, a license that forbids embedding kept and never drawn with), so
+// that a .pub save writes them back. What can't be taken is named in pubFontsNotKept, which the next .pub save says.
+static void keepFontsOf(Document &doc, const QMap<QString, QByteArray> &entries)
+{
+    const QByteArray raw = entries.value(QStringLiteral("pubfonts.json"));
+    if (raw.isEmpty()) return;
+    const QJsonObject root = QJsonDocument::fromJson(raw).object();
+    for (const QJsonValue &v : root.value(QLatin1String("notKept")).toArray())
+        if (doc.pubFontsNotKept.size() < 2 * kMaxEmbeddedFonts) doc.pubFontsNotKept << v.toString().left(255);
+    office::EmbeddedFontLimits limits;
+    limits.keepForbidden = true;
+    office::EmbeddedFaceIntake intake(limits);
+    const QJsonArray list = root.value(QLatin1String("faces")).toArray();
+    QStringList names;
+    for (int i = 0; i < list.size() && i < limits.tried; ++i) {
+        const QJsonObject o = list[i].toObject();
+        const QByteArray part = entries.value(QStringLiteral("pubfonts/%1.eot").arg(i));
+        const QString name = o.value(QLatin1String("typeface")).toString().left(limits.nameChars);
+        names << name;
+        if (part.isEmpty()) continue;
+        office::PartFrame frame;
+        const bool framed = o.contains(QLatin1String("head"));
+        if (framed) {
+            frame.entryType = o.value(QLatin1String("entryType")).toInt();
+            frame.before = QByteArray::fromBase64(o.value(QLatin1String("before")).toString().toLatin1());
+            frame.head = QByteArray::fromBase64(o.value(QLatin1String("head")).toString().toLatin1());
+            frame.after = QByteArray::fromBase64(o.value(QLatin1String("after")).toString().toLatin1());
+        }
+        intake.add(name, o.value(QLatin1String("slot")).toInt(-1), part, framed ? &frame : nullptr);
+    }
+    QVector<office::EmbeddedFace> faces = intake.take(nullptr);
+    // (a face that was listed and is not here could not be taken: its name is kept to be said)
+    QStringList taken;
+    for (const office::EmbeddedFace &f : faces) taken << f.typeface;
+    for (const QString &n : std::as_const(names)) {
+        const int at = int(taken.indexOf(n));
+        if (at >= 0) taken.removeAt(at);
+        else if (doc.pubFontsNotKept.size() < 2 * kMaxEmbeddedFonts) doc.pubFontsNotKept << n;
+    }
+    if (list.size() > limits.tried && doc.pubFontsNotKept.size() < 2 * kMaxEmbeddedFonts) doc.pubFontsNotKept << QString();
+    if (!faces.isEmpty()) doc.fontAliases = office::EmbeddedFonts::use(&doc, std::move(faces));
+}
+
 std::unique_ptr<Document> publicationFromBytes(const QByteArray &bytes, QString *error, const QString &folder, bool readLinks)
 {
     QMap<QString, QByteArray> entries;
@@ -179,6 +248,7 @@ std::unique_ptr<Document> publicationFromBytes(const QByteArray &bytes, QString 
     for (auto &image : doc->images)
         if (image.linked) image.followed = false;
     doc->refreshLinks(readLinks);
+    keepFontsOf(*doc, entries);
     return doc;
 }
 

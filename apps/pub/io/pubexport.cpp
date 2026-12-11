@@ -3304,12 +3304,8 @@ QStringList publisherFileLosses(const Document &doc, const QString &kind)
 {
     QStringList phrases;
     if (doc.pubMacros) phrases << QCoreApplication::translate("jp::PubExport", "the macro project the file held (it is never run, and a new %1 file does not keep it)").arg(kind);
-    // A .pub save writes the fonts the file stores back as they were (PubWriter): what is said is what it can't (the writer's own count is in what it skips).
-    if (kind == QLatin1String(".pub")) {
-        if (!doc.pubFontsNotKept.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file that can't be kept (%1)").arg(storedFontNames(doc.pubFontsNotKept));
-    } else if (!doc.fontAliases.isEmpty()) {
-        phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file (they are used while it is open, and a new %1 file does not keep them)").arg(kind);
-    }
+    // The fonts the file stores are kept by a .pub save (PubWriter) and by a .jpub, as the file had them; what is said is what neither can keep.
+    if (!doc.pubFontsNotKept.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the fonts stored in the file that can't be kept (%1)").arg(storedFontNames(doc.pubFontsNotKept));
     return phrases;
 }
 

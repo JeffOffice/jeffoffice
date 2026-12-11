@@ -3202,7 +3202,7 @@ void PubFileTests::savingAsJpubSaysWhatItDropsOfMacrosAndStoredFonts()
         QVERIFY(w.saveTo(dir.filePath(QStringLiteral("macros.jpub")), true));   // (a copy says it too)
         QVERIFY2(w.statusBar()->currentMessage().contains(QLatin1String("macro project")), qPrintable(w.statusBar()->currentMessage()));
         QVERIFY(!w.statusBar()->currentMessage().contains(QLatin1String("fonts stored")));
-        w.editor()->doc()->fontAliases.insert(QStringLiteral("somefont"), QStringLiteral("private-somefont"));
+        w.editor()->doc()->pubFontsNotKept << QStringLiteral("Somefont");   // (a .jpub keeps the fonts it can; it says the ones it can't)
         QVERIFY(w.saveTo(dir.filePath(QStringLiteral("both.jpub"))));
         QVERIFY2(w.statusBar()->currentMessage().contains(QLatin1String("macro project")) && w.statusBar()->currentMessage().contains(QLatin1String("fonts stored")), qPrintable(w.statusBar()->currentMessage()));
     }

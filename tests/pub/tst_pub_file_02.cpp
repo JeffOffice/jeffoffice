@@ -3,6 +3,8 @@
 #include "core/sfnt.h"
 #include "office/eot.h"
 #include <QRegularExpression>
+#include "app/lossywarning.h"
+#include <QScopeGuard>
 
 
 // Two master pages: each page keeps its own master and its objects.
@@ -2731,10 +2733,12 @@ void PubFileTests::aStoredFontThatCannotBeKeptIsSaid()
     // A file whose stored fonts were all kept says nothing about them.
     back->pubFontsNotKept.clear();
     QVERIFY(!jp::publisherLosses(*back).join(QLatin1Char('|')).contains(QStringLiteral("stored")));
-    // (the other formats still say the stored fonts are not kept)
+    // (a .jpub keeps the fonts too, so it says only the ones it can't, as a .pub does)
     back->fontAliases.insert(QStringLiteral("zobster"), QStringLiteral("private"));
-    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".jpub")).join(QLatin1Char('|')).contains(QStringLiteral("a new .jpub file does not keep them")));
-    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".pub")).isEmpty());
+    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".jpub")).isEmpty());
+    back->pubFontsNotKept << QStringLiteral("Wobbler");
+    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".jpub")).join(QLatin1Char('|')).contains(QStringLiteral("can't be kept (Wobbler)")));
+    QVERIFY(jp::publisherFileLosses(*back, QStringLiteral(".pub")).join(QLatin1Char('|')).contains(QStringLiteral("can't be kept (Wobbler)")));
 }
 
 // A record whose license forbids embedding came from the file, not from us: it goes back as it was, and is never drawn with.
@@ -2803,6 +2807,64 @@ void PubFileTests::theCommandLineRouteKeepsStoredFontsAsTheWindowDoes()
     QCOMPARE(countOf(viaWindow, record), 1);
     QCOMPARE(countOf(viaTool, record), 1);
     QCOMPARE(viaTool, viaWindow);
+}
+
+// A .jpub, an AutoRecover copy, and a Pack and Go folder (the same save) keep the stored fonts: one the computer has, one whose license forbids embedding, and a plain one are
+// each in the .pub saved after (the record as it was), and what could not be kept at the .pub open is still said at that save.
+void PubFileTests::aJpubAndARecoveryCopyKeepStoredFontsForALaterPubSave()
+{
+    QTemporaryDir dir;
+    QString err, asked;   // (what the .pub save says it leaves out)
+    jp::setLossyStandIn([&](const jp::LossyAsk &a, bool *) {
+        asked = a.lost.join(QLatin1Char('|'));
+        return jp::LossyChoice::SaveAnyway;
+    });
+    const auto reset = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+    struct Case { QString name; quint16 bits; };
+    for (const Case &c : {Case{QStringLiteral("Zobster"), 0}, Case{QStringLiteral("Zobster"), 2}, Case{QStringLiteral("Lato"), 0}}) {
+        const QByteArray eot = storedFixtureEot(storedFixtureFont(c.bits));
+        const QByteArray record = storedFixtureBytes(storedFixtureFrame(c.name, eot), eot);
+        const QString tag = QStringLiteral("%1%2").arg(c.name).arg(c.bits);
+        const QString pub = dir.filePath(tag + QStringLiteral(".pub")), jpub = dir.filePath(tag + QStringLiteral(".jpub")), again = dir.filePath(tag + QStringLiteral("again.pub"));
+        const QString recovered = dir.filePath(tag + QStringLiteral(" 0123abcd.jpub")), third = dir.filePath(tag + QStringLiteral("third.pub"));
+        {
+            QVector<jp::office::EmbeddedFace> faces = storedFaces(c.name, eot);
+            faces << junkFace(QStringLiteral("Wobbler"), QByteArray(500, 'j'));
+            QCOMPARE(faces.size(), 2);
+            auto doc = publicationCarrying(faces);
+            QVERIFY2(jp::exportPublisher(*doc, pub, &err), qPrintable(err));
+        }
+        QCOMPARE(countOf(pubContents(pub), record), 1);
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(pub));
+            QVERIFY(w.saveTo(jpub));
+            // (the .jpub holds the font; it says only what it can't keep)
+            QVERIFY2(w.statusBar()->currentMessage().contains(QLatin1String("Wobbler")), qPrintable(w.statusBar()->currentMessage()));
+            QVERIFY(jp::saveRecoveryCopy(*w.editor()->doc(), recovered, pub, QStringLiteral("Copy")));
+        }
+        for (const QString &file : {jpub, recovered}) {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(file));
+            const auto kept = jp::office::EmbeddedFonts::facesOf(w.editor()->doc());
+            QCOMPARE(kept.size(), 1);
+            QCOMPARE(kept[0].part, eot);
+            QCOMPARE(kept[0].forbidden, c.bits == 2);
+            QCOMPARE(w.editor()->doc()->fontAliases.isEmpty(), c.bits == 2 || c.name == QLatin1String("Lato") || !qGuiApp);
+            QCOMPARE(w.editor()->doc()->pubFontsNotKept, QStringList{QStringLiteral("Wobbler")});
+            asked.clear();
+            QVERIFY(w.saveTo(again));
+            QCOMPARE(countOf(pubContents(again), record), 1);
+            QVERIFY2(asked.contains(QLatin1String("can't be kept (Wobbler)")) && !asked.contains(QLatin1String("Zobster")), qPrintable(asked));
+        }
+        // (a .jpub and a .pub saved after it: the file is the same)
+        {
+            jp::MainWindow w;
+            QVERIFY(w.openFile(again));
+            QVERIFY(w.saveTo(third));
+        }
+        QCOMPARE(countOf(pubContents(third), record), 1);
+    }
 }
 
 // Nothing is stored that the file did not store: a publication set in a font the program ships, saved to .pub, holds no record.

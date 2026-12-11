@@ -15,6 +15,8 @@ A `.jpub` file is a ZIP archive holding:
 | `document.json` | The whole publication: pages, objects, text, styles, colors, and settings |
 | `images/<id>.<ext>` | Each picture the publication uses, as the original file (`.png`, `.jpg`, `.svg`, ...), except a picture linked to its file with no copy kept |
 | `previews/<id>.<ext>` | Optional: a small picture (`.jpg` or `.png`, at most 512 pixels on its long side) of each picture linked to its file with no copy kept |
+| `pubfonts.json` | Optional: the fonts a `.pub` file stored, when the publication came from one ([Stored fonts](#stored-fonts)) |
+| `pubfonts/<n>.eot` | Optional: each of those fonts, as the `.pub` file had it |
 | `thumbnail.png` | Optional: a small picture of the first page, for file browsers |
 
 JeffPub writes every entry uncompressed ("stored"). Readers should also
@@ -488,6 +490,15 @@ Each style has `name`, `charOnly` (a character style, applying only to
 letters), `basedOn` (the style it inherits from), `next` (the style for the
 paragraph after it), and its formatting: `chr` for characters and `blk` for
 the paragraph, as [formatting objects](#formatting).
+
+## Stored fonts
+
+A publication that came from a `.pub` file holding fonts keeps them, so that a `.pub` saved later still holds them. `pubfonts.json` is an object with
+`faces`, an array with one entry per font, and `notKept`, the names of fonts the `.pub` held that could not be kept (an empty name stands for more that were not
+looked at). A face has `typeface` (the name the file gives it), `slot` (0 regular, 1 bold, 2 italic, 3 bold italic), and, for a font taken from a `.pub`,
+`entryType` (a number) and `before`, `head`, and `after` (base64: the bytes of the file's font table entry around the font). The font itself is
+`pubfonts/<n>.eot`, n counting from 0 in the order of `faces`, as the `.pub` file had it. A reader holds them to the limits it holds a `.pub` to (at most 64 fonts, 32 MB for one, 256 MB together) and
+leaves out what it can't use. A font whose license forbids embedding is kept as it came and never drawn with.
 
 ## Pictures
 
