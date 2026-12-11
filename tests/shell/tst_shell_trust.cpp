@@ -165,6 +165,45 @@ private Q_SLOTS:
         QVERIFY(!held);
     }
 
+    // Plain text (named .csv, .tsv, or .txt, text inside) is never held back; the same names on a package, an old binary file, a PDF, a rich text file, or markup are, and so is a file on another computer.
+    void plainTextIsNeverHeldBackButWhatIsNamedSoIs()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            if (f.open(QIODevice::WriteOnly)) f.write(bytes);
+            return dir.filePath(name);
+        };
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        bool held = false;
+        for (const QString &name : {QStringLiteral("a.csv"), QStringLiteral("a.TSV"), QStringLiteral("a.txt")}) {
+            const QString p = make(name, "a,b\n=1+1,2\n");
+            QVERIFY2(trust::isPlainTextFile(p), qPrintable(name));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held), OpenHow::Normal);
+            QVERIFY(!held);
+        }
+        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("bom.csv"), "\xEF\xBB\xBF" "a,b\n")));
+        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("wide.csv"), QByteArray("\xFF\xFE" "a\0,\0b\0", 8))));
+        QVERIFY(trust::isPlainTextFile(make(QStringLiteral("empty.csv"), QByteArray())));
+        const QList<QPair<QString, QByteArray>> notText = {{QStringLiteral("zip.csv"), "PK\x03\x04 more"},
+                                                           {QStringLiteral("old.csv"), "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1"},
+                                                           {QStringLiteral("pdf.txt"), "%PDF-1.7"},
+                                                           {QStringLiteral("rich.txt"), "{\\rtf1 hello}"},
+                                                           {QStringLiteral("page.csv"), "  \n<html><body>"},
+                                                           {QStringLiteral("binary.tsv"), QByteArray("a\0b", 3)},
+                                                           {QStringLiteral("name.xlsx"), "a,b\n"},
+                                                           {QStringLiteral("none"), "a,b\n"}};
+        for (const auto &c : notText) {
+            const QString p = make(c.first, c.second);
+            QVERIFY2(!trust::isPlainTextFile(p), qPrintable(c.first));
+            QCOMPARE(trust::openHowFor(p, OpenHow::Normal, &held), OpenHow::ReadOnly);
+            QVERIFY2(held, qPrintable(c.first));
+        }
+        QVERIFY(!trust::isPlainTextFile(QStringLiteral("\\\\host\\share\\a.csv")));
+        QVERIFY(!trust::isPlainTextFile(dir.filePath(QStringLiteral("missing.csv"))));
+    }
+
     void aFileOnAnotherComputerIsFromOutsideByItsNameAlone()
     {
         QVERIFY(trust::fromOutside(QStringLiteral("\\\\host\\share\\a.docx")));

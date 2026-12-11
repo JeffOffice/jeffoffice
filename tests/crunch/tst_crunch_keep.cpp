@@ -1860,6 +1860,28 @@ private Q_SLOTS:
         QVERIFY(!second.win.w.isReadOnly());
     }
 
+    // A downloaded file of plain text (.csv, .tsv, .txt) opens for changes with no bar; a downloaded workbook is still held, and so is one with a text name, since a file is read by what is in it.
+    void aDownloadedFileOfPlainTextOpensForChanges()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        trust::setOutsideStandIn([](const QString &) { return true; });   // (everything here was downloaded)
+        const QByteArray text = "Title\n=1+1,b\n3,4\n";
+        for (const QString &name : {QStringLiteral("a.csv"), QStringLiteral("b.tsv"), QStringLiteral("c.txt"), QStringLiteral("D.CSV")}) {
+            EditWindow w;
+            QVERIFY2(w.win.open(w.folder.write(name, text)), qPrintable(name));
+            QVERIFY2(!w.win.w.isReadOnly(), qPrintable(name));
+            QVERIFY2(!readonlybar::barOf(&w.win.w), qPrintable(name));
+        }
+        for (const QString &name : {QStringLiteral("book.xlsx"), QStringLiteral("renamed.csv"), QStringLiteral("renamed.txt")}) {
+            EditWindow w;
+            QVERIFY2(w.win.open(w.folder.write(name, moreLinkBook())), qPrintable(name));
+            QVERIFY2(w.win.w.isReadOnly(), qPrintable(name));
+            readonlybar::checkBarSays(&w.win.w, AppWindow::ReadOnlyWhy::Outside, true);
+        }
+    }
+
     // The bar of a workbook held back has Enable Editing: that file only, for the session.
     void enableEditingOpensThatWorkbookForChangesAndOnlyThatOne()
     {

@@ -181,10 +181,31 @@ bool fromOutside(const QString &path)
     return markedAsDownloaded(path);
 }
 
+// Whether the file is plain text of values or words that every app reads as text: a name ending .csv, .tsv, or .txt, and a beginning that is text (not a package, an old binary file, a PDF, a rich text file,
+// or markup), because the apps read a file by what is in it, and a workbook renamed .csv is still a workbook. A file on another computer is never looked at. Nothing in such a file can reach
+// outside it: a field that begins with an equals sign is kept as text, and no link is made.
+bool isPlainTextFile(const QString &path)
+{
+    static const QStringList endings = {QStringLiteral("csv"), QStringLiteral("tsv"), QStringLiteral("txt")};
+    if (isOnAnotherComputer(path) || !endings.contains(QFileInfo(path).suffix().toLower())) return false;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QByteArray head = f.read(8192);
+    for (const char *signature : {"PK", "%PDF", "{\\rtf", "\xD0\xCF\x11\xE0"})
+        if (head.startsWith(signature)) return false;
+    const bool wide = head.startsWith("\xFF\xFE") || head.startsWith("\xFE\xFF");
+    if (!wide && head.contains('\0')) return false;
+    QByteArrayView rest(head);
+    if (rest.startsWith("\xEF\xBB\xBF")) rest = rest.mid(3);
+    while (!rest.isEmpty() && (rest.front() == ' ' || rest.front() == '\t' || rest.front() == '\r' || rest.front() == '\n')) rest = rest.mid(1);
+    return wide || !rest.startsWith("<");
+}
+
 OpenHow openHowFor(const QString &path, OpenHow how, bool *held)
 {
     if (held) *held = false;
     if (how != OpenHow::Normal || !outsideFilesReadOnly() || editingAllowed(path) || !fromOutside(path)) return how;
+    if (isPlainTextFile(path)) return how;   // (text of values or words holds nothing that reaches out of the file: the hold would only cost the person edits)
     if (held) *held = true;
     return OpenHow::ReadOnly;
 }

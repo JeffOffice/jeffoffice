@@ -4948,6 +4948,34 @@ private Q_SLOTS:
         QVERIFY(!w.isReadOnly());
     }
 
+    // A downloaded .txt of plain text opens for changes; a document with a .txt name is still held, since a file is read by what is in it.
+    void aDownloadedPlainTextFileOpensForChanges()
+    {
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto make = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            if (f.open(QIODevice::WriteOnly)) f.write(bytes);
+            return dir.filePath(name);
+        };
+        const QString plain = make(QStringLiteral("plain.txt"), "Some words.\n=1+1\n"), renamed = make(QStringLiteral("renamed.txt"), headingsDocx(para(nullptr, "Some words.")));
+        QVERIFY(QFileInfo(plain).size() > 0 && QFileInfo(renamed).size() > 0);
+        trust::setOutsideStandIn([&](const QString &) { return true; });
+        {
+            WriteWindow w;
+            Quiet quiet(w);
+            QVERIFY(w.openFile(plain));
+            QVERIFY(!w.isReadOnly());
+        }
+        WriteWindow w;
+        Quiet quiet(w);
+        QVERIFY(w.openFile(renamed));
+        QVERIFY(w.isReadOnly());
+    }
+
     // The bar of a document held back has Enable Editing: that file only, for the session (and the note is still there after the document is set).
     void enableEditingOpensThatDocumentForChangesAndOnlyThatOne()
     {
