@@ -710,6 +710,8 @@ private:
             if (s.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
             QString columns;
             bodyExtras(s.shrinks, s.growsBox, s.columns, s.columnGap, &props, &columns);
+            // (the other suite shrinks a shape's words only when the shape also says it keeps its size and wraps)
+            if (s.shrinks) props += QStringLiteral(" draw:auto-grow-height=\"false\"") + (s.noWrap ? QString() : QStringLiteral(" fo:wrap-option=\"wrap\""));
             const QString words = paragraphs(s.storyId.isEmpty() ? nullptr : m_stories[s.storyId].get());
             QString geom = QStringLiteral("<draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"%1\"").arg(odfTypeOfPreset(prst));
             if (s.flipH) geom += QStringLiteral(" draw:mirror-horizontal=\"true\"");
