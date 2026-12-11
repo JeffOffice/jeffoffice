@@ -501,6 +501,11 @@ private Q_SLOTS:
         const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
         QVERIFY(!copy.isEmpty());
         QCOMPARE(trackedElementOf(copy), expected);
+        if (qEnvironmentVariableIsSet("JC_TRACKED_DUMP")) {
+            QFile f(qEnvironmentVariable("JC_TRACKED_DUMP") + QStringLiteral("/ours.ods"));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(copy);
+        }
         QCOMPARE(trackedOf(copy, QStringLiteral("c.ods")), (TrackedChangesInfo{1, false}));
         // the one made by the other suite, when there is one (a scratch check)
         if (const QByteArray other = fileNamed("JC_TRACKED_OTHER_ODS"); !other.isEmpty()) {
@@ -509,6 +514,12 @@ private Q_SLOTS:
             const QByteArray made = x.copyAs(QStringLiteral("o.ods"));
             QVERIFY(!made.isEmpty());
             QCOMPARE(trackedOf(made, QStringLiteral("o.ods")).records, trackedOf(other, QStringLiteral("other.ods")).records);
+            // (a scratch check: the copy is kept where the other suite can be asked to open it)
+            if (qEnvironmentVariableIsSet("JC_TRACKED_DUMP")) {
+                QFile f(qEnvironmentVariable("JC_TRACKED_DUMP") + QStringLiteral("/ours-from-other.ods"));
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(made);
+            }
         }
     }
 
