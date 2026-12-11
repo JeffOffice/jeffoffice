@@ -14496,7 +14496,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1121"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Dieses Bild ist zu komplex zum Zeichnen.</translation>
     </message>
@@ -18499,12 +18499,12 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+660"/>
+        <location line="+662"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished">Zeichnungsobjekte einer Art, für die OpenDocument kein Element hat</translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-658"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished">Ausgeblendete Zeichnungsobjekte</translation>
     </message>
@@ -18602,7 +18602,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Freihandformen (sie werden als Rechtecke geschrieben)</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Text Art warps OpenDocument has no fontwork shape for (the words and style are kept, the warp is written as plain)</source>
         <translation type="unfinished">Textkunst-Verzerrungen, für die OpenDocument keine Fontwork-Form hat (Wörter und Stil bleiben erhalten, die Verzerrung wird als einfacher Text geschrieben)</translation>
     </message>
@@ -82260,7 +82260,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+484"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">eine Zeichnung, die nicht gelesen werden konnte (%1)</translation>
     </message>

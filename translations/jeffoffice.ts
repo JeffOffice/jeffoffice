@@ -14444,7 +14444,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1121"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18435,12 +18435,12 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+660"/>
+        <location line="+662"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-658"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18538,7 +18538,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Text Art warps OpenDocument has no fontwork shape for (the words and style are kept, the warp is written as plain)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -81985,7 +81985,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+484"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished"></translation>
     </message>
