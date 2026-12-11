@@ -522,7 +522,8 @@
          "text": "62c828f4c04f76b54a77cc0589d4ea7c0ce4b2e7db16c547775b6b2d776794a7"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "341f21fb161bb64cafb25f95362749082a81e6ab998805cb8711b39c1fbcde0a"
         }
        ]
@@ -656,7 +657,8 @@
        "heading": "0a326edeb27908e36a853c98282da8488cc6e69e87ec06621e4cea437413383d",
        "items": [
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "f36f81512df4a5a56a0e8777e741d7d81266bc8d694ec2d81455ad783220c73a"
         },
         {
@@ -1898,7 +1900,8 @@
          "text": "4839f00e37e5dd71869d159a28520bc0221cae24b7c6ecb172d2fe7b73e03121"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "24091501f543cf265e34fb32c802bd5215db872383735a81131b12e9fa59e27a"
         },
         {
@@ -1915,8 +1918,9 @@
          "text": "7769e178465b941ff59ca2c7b575c81bebeed9bf65890b4176a71e6d04f12326"
         },
         {
-         "status": "partly",
-         "text": "03aa97a7813780a920c09cebdc2a6460199c8481c5d684cc30b82c5b5113fe70"
+         "hide_soon": true,
+         "status": "done",
+         "text": "a8a905b0943731bebe96662d5c9765b5ac7004c1fa43cc80d9d92c266d247b23"
         },
         {
          "hide_soon": true,
@@ -2239,7 +2243,8 @@
        "heading": "df0ef09e4a61b89e4793d5479f78b9e2e91a70da7152cd21cbdee88c65e35abe",
        "items": [
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "220bf393076f92dbfadef5d6578a6a495593d72d15fee265260a5d137b841c58"
         },
         {
@@ -3572,8 +3577,9 @@
        "text": "d961f7821ca5107172c55685c9ccc7cd8c1f7b5b3cb6f81b3caa79ef47f5aa13"
       },
       {
-       "status": "todo",
-       "text": "9df2d47f58deb17fc9ce369f771d24716925f40794c48268816f6787a8f2ecec"
+       "hide_soon": true,
+       "status": "done",
+       "text": "1b3adeee9d513e78fab6c3e0be3770d6e5230d9d6b3a83d9104ac0870b1ca7a4"
       },
       {
        "hide_soon": true,
@@ -5975,8 +5981,9 @@
        "text": "4d5840050dd182dc43453a89817a9b2a04ad4f83f3bd148e3592981879d23987"
       },
       {
-       "status": "partly",
-       "text": "346e41bad666e72848f8b81bb8f3d0e7086e741289709749d1296d762f2be82b"
+       "hide_soon": true,
+       "status": "done",
+       "text": "b05de116c7b7117c04b30437848e35672459a3b1cdca05322ac4066a1107a7e2"
       },
       {
        "status": "partly",
@@ -6146,7 +6153,8 @@
        "heading": "8333018118736a0e24cae207a795a6d0ce1acf67e1cdb2c91769d32c4c942072",
        "items": [
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "1f304a8b7e473e5425d1d267e178eaf74e80164b90e01d18f7bc98002bf1517b"
         },
         {
@@ -7552,7 +7560,8 @@
          "text": "803b9f0a6b03750b181c7b00605e96b17ac576ec2dadc40af8876d463e52672e"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "27485404c315fbc70a40bf988400429f951f6f3be8ebc98e4bd47f8fd7c72c66"
         },
         {
@@ -7565,7 +7574,8 @@
          "text": "1fe163669ebcae7b2ff8e375fdc841ba4ce3ce6d39f7ae9c2792a918e66c7501"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "3cae3183e37a90d8065c4b0aa6b294a879bdd4a0db5a12bc5e47a065450f8499"
         },
         {
@@ -7573,7 +7583,8 @@
          "text": "0bcb19612d75949a34e7d5e7f063ca479c6035055c65142162d2befde35ee46b"
         },
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "d18a513608a155b3abe7f1d2ce4d598d7e68b93ceae8d7434b35571c5348a7de"
         },
         {
@@ -7632,7 +7643,8 @@
        "heading": "9c7823e8e430fad030b8c6e424b3f128305ba326c9304cd2c8693757b505f0df",
        "items": [
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "e0b543742386550036b863759ef8fb314d0f1fa4a89ecd9e91651e3f3443d809"
         },
         {
@@ -7833,7 +7845,8 @@
        "heading": "4bc5cbadcafb7a0a2caefa92dfce77ed2864b0338321e4044a15202f4b352b40",
        "items": [
         {
-         "status": "partly",
+         "hide_soon": true,
+         "status": "done",
          "text": "776f0e98cab0e105065be58f6563b1a9819d43517543c1e237001488e252f00e"
         },
         {
@@ -7866,8 +7879,9 @@
        "heading": "2a5f1f63a5185dd6f6891d443df3536974c370817b8aa62d6176f60f4c3ab535",
        "items": [
         {
-         "status": "partly",
-         "text": "2a18bdf3ea731a96f79ad9d04c8d4c4643cb02cbd2846cc64b2f2935516bd11d"
+         "hide_soon": true,
+         "status": "done",
+         "text": "3887ae78c0c0e78494bb2e62d0018f9b01d1ca04d1f950e83f20d1d092450fea"
         },
         {
          "status": "partly",
@@ -8236,18 +8250,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "03aa97a7813780a920c09cebdc2a6460199c8481c5d684cc30b82c5b5113fe70": {
-   "drop": false,
-   "en": "One calculation engine handles cell formulas, conditional-format rules, data-validation rules, defined names, and chart series.",
-   "es": "Un solo motor de cálculo gestiona las fórmulas de celda, las reglas de formato condicional, las reglas de validación de datos, los nombres definidos y las series de gráficos.",
-   "fr": "Un seul moteur de calcul gère les formules de cellule, les règles de mise en forme conditionnelle, les règles de validation des données, les noms définis et les séries de graphiques.",
-   "soon": {
-    "drop": false,
-    "en": "Formula calculation for text-box links and form-control links",
-    "es": "Cálculo de fórmulas para vínculos de cuadros de texto y de controles de formulario",
-    "fr": "Calcul des formules pour les liens de zones de texte et de contrôles de formulaire"
    }
   },
   "03d1bb5003296abf5258d328f3b6a1df908a7ea3ff6f539ee57d276cc6f47a0f": {
@@ -10098,6 +10100,18 @@
     "fr": ""
    }
   },
+  "1b3adeee9d513e78fab6c3e0be3770d6e5230d9d6b3a83d9104ac0870b1ca7a4": {
+   "drop": false,
+   "en": "Switch between Color, Grayscale, and Pure Black and White views, and choose how each selected object prints in the two gray views. The choice is kept in `.pptx` files.",
+   "es": "Cambie entre las vistas en Color, Escala de grises y Blanco y negro puro, y elija cómo se imprime cada objeto seleccionado en las dos vistas de grises. La elección se conserva en los archivos `.pptx`.",
+   "fr": "Basculez entre les vues Couleur, Niveaux de gris et Noir et blanc pur, et choisissez comment chaque objet sélectionné s’imprime dans les deux vues grises. Ce choix est conservé dans les fichiers `.pptx`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "1b65d5b76607edffbfff571e5bc7b6967584597dd879df6cfe3d4c6c91521064": {
    "drop": false,
    "en": "Create multilevel lists with nine levels, each with its own number format, indent, restart rule, and link to a heading style, and save a list as a named list style.",
@@ -11490,18 +11504,6 @@
     "fr": ""
    }
   },
-  "2a18bdf3ea731a96f79ad9d04c8d4c4643cb02cbd2846cc64b2f2935516bd11d": {
-   "drop": false,
-   "en": "Open `.odt` files with styles, lists, tables, sections, headers and footers, notes, fields, pictures, text boxes, comments, and tracked changes.",
-   "es": "Abra archivos `.odt` con estilos, listas, tablas, secciones, encabezados y pies de página, notas, campos, imágenes, cuadros de texto, comentarios y cambios con seguimiento.",
-   "fr": "Ouvrez des fichiers `.odt` avec styles, listes, tableaux, sections, en-têtes et pieds de page, notes, champs, images, zones de texte, commentaires et modifications suivies.",
-   "soon": {
-    "drop": false,
-    "en": "Formulas, charts, and freeform shapes in `.odt` files",
-    "es": "Fórmulas, gráficos y formas libres en archivos `.odt`",
-    "fr": "Formules, graphiques et formes libres dans les fichiers `.odt`"
-   }
-  },
   "2a2527d3924c903603eaf65721dcd6112928664ccc7d044a748ebe1a69508d72": {
    "drop": false,
    "en": "Print mail merge and catalog merge jobs.",
@@ -12390,18 +12392,6 @@
     "fr": ""
    }
   },
-  "346e41bad666e72848f8b81bb8f3d0e7086e741289709749d1296d762f2be82b": {
-   "drop": false,
-   "en": "Open and save OpenDocument text (`.odt`, `.ott`), including styles, lists, tables, sections, headers and footers, notes, fields, pictures, text boxes, comments, and tracked changes. Open `.ott` as a new document or save a document as one.",
-   "es": "Abra y guarde texto OpenDocument (`.odt`, `.ott`), incluidos estilos, listas, tablas, secciones, encabezados y pies de página, notas, campos, imágenes, cuadros de texto, comentarios y cambios con seguimiento. Abra `.ott` como documento nuevo o guarde un documento como tal.",
-   "fr": "Ouvrez et enregistrez du texte OpenDocument (`.odt`, `.ott`), y compris styles, listes, tableaux, sections, en-têtes et pieds de page, notes, champs, images, zones de texte, commentaires et modifications suivies. Ouvrez `.ott` comme nouveau document ou enregistrez un document sous ce format.",
-   "soon": {
-    "drop": false,
-    "en": "Formulas and some freeform shapes in `.odt` files",
-    "es": "Fórmulas y algunas formas libres en archivos `.odt`",
-    "fr": "Formules et certaines formes libres dans les fichiers `.odt`"
-   }
-  },
   "34761b1e5caf2296423757a02f62387390e9c5fcce05ef894744ac827385efc6": {
    "drop": false,
    "en": "Fill cells down (`Ctrl+D`), right (`Ctrl+R`), up, and left, across worksheets, as a series, and with Justify. Drag the fill handle and choose to copy cells, fill series, fill formatting only, fill without formatting, or fill days, weekdays, months, or years.",
@@ -12719,6 +12709,18 @@
    "en": "Edit the wrap points of a picture by dragging a corner of the dashed outline, set the distance from text, and choose whether text wraps on both sides, the left only, the right only, or the larger side. Set a picture's wrap, side, and spacing as the default for pictures added afterward; these options also work for shapes and text boxes.",
    "es": "Edite los puntos de ajuste de una imagen arrastrando una esquina del contorno discontinuo, defina la distancia al texto y elija si el texto se ajusta a ambos lados, solo a la izquierda, solo a la derecha o al lado más amplio. Defina el ajuste, el lado y el espaciado de una imagen como valores predeterminados para las imágenes que agregue después; estas opciones también funcionan con formas y cuadros de texto.",
    "fr": "Modifiez les points d’habillage d’une image en faisant glisser un coin du contour en pointillés, réglez la distance par rapport au texte et choisissez si le texte épouse les deux côtés, uniquement la gauche, uniquement la droite ou le côté le plus large. Définissez l’habillage, le côté et l’espacement d’une image comme valeurs par défaut pour les images ajoutées ensuite ; ces options fonctionnent aussi avec les formes et les zones de texte.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "3887ae78c0c0e78494bb2e62d0018f9b01d1ca04d1f950e83f20d1d092450fea": {
+   "drop": false,
+   "en": "Open `.odt` and `.ott` files, including styles, lists, tables, headers and footers, notes, fields, pictures, text boxes, comments, tracked changes, and equations.",
+   "es": "Abra archivos `.odt` y `.ott`, con sus estilos, listas, tablas, encabezados y pies de página, notas, campos, imágenes, cuadros de texto, comentarios, cambios con seguimiento y ecuaciones.",
+   "fr": "Ouvrez des fichiers `.odt` et `.ott`, avec leurs styles, listes, tableaux, en-têtes et pieds de page, notes, champs, images, zones de texte, commentaires, modifications suivies et équations.",
    "soon": {
     "drop": true,
     "en": "",
@@ -20310,18 +20312,6 @@
     "fr": ""
    }
   },
-  "9df2d47f58deb17fc9ce369f771d24716925f40794c48268816f6787a8f2ecec": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Color, Grayscale, and Pure Black and White views, with a choice of how each object prints in them",
-    "es": "Vistas en color, escala de grises y blanco y negro puro, con la opción de elegir cómo se imprime cada objeto en ellas",
-    "fr": "Affichages en couleur, en niveaux de gris et en noir et blanc pur, avec le choix du rendu de chaque objet à l’impression"
-   }
-  },
   "9e724864bd2f427dea28fd27875f143a01fc51d8d115ab2c31174111b56c4c1a": {
    "drop": true,
    "en": "",
@@ -20874,6 +20864,18 @@
     "fr": ""
    }
   },
+  "a8a905b0943731bebe96662d5c9765b5ac7004c1fa43cc80d9d92c266d247b23": {
+   "drop": false,
+   "en": "Cell formulas, conditional-format rules, data-validation rules, defined names, chart series, text-box links, and form-control links all use the same calculation engine.",
+   "es": "Las fórmulas de celda, las reglas de formato condicional, las reglas de validación de datos, los nombres definidos, las series de gráficos y los vínculos de cuadros de texto y de controles de formulario usan el mismo motor de cálculo.",
+   "fr": "Les formules de cellule, les règles de mise en forme conditionnelle, les règles de validation des données, les noms définis, les séries de graphiques et les liens des zones de texte et des contrôles de formulaire utilisent le même moteur de calcul.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "a8e3149fdef8a892c7095e1d89cdcdc8deb96e7aa72a223578953da69c529aa4": {
    "drop": false,
    "en": "Links",
@@ -21419,6 +21421,18 @@
    "en": "Choose what happens with linked files and linked pictures on the Security page. Macros are never run, and files from the internet or another computer open as read-only first.",
    "es": "Elija en la página de seguridad qué sucede con los archivos vinculados y las imágenes vinculadas. Las macros nunca se ejecutan, y los archivos de internet o de otro equipo se abren primero en modo de solo lectura.",
    "fr": "Choisissez sur la page Sécurité ce qui se passe avec les fichiers liés et les images liées. Les macros ne sont jamais exécutées, et les fichiers provenant d’internet ou d’un autre ordinateur s’ouvrent d’abord en lecture seule.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "b05de116c7b7117c04b30437848e35672459a3b1cdca05322ac4066a1107a7e2": {
+   "drop": false,
+   "en": "Open and save OpenDocument text files (`.odt`, `.ott`) as well as `.docx`. Styles, lists, tables, headers and footers, notes, fields, pictures, text boxes, comments, and tracked changes are kept.",
+   "es": "Abra y guarde archivos de texto OpenDocument (`.odt`, `.ott`) además de `.docx`. Se conservan los estilos, las listas, las tablas, los encabezados y pies de página, las notas, los campos, las imágenes, los cuadros de texto, los comentarios y los cambios con seguimiento.",
+   "fr": "Ouvrez et enregistrez des fichiers texte OpenDocument (`.odt`, `.ott`) en plus de `.docx`. Les styles, listes, tableaux, en-têtes et pieds de page, notes, champs, images, zones de texte, commentaires et modifications suivies sont conservés.",
    "soon": {
     "drop": true,
     "en": "",
