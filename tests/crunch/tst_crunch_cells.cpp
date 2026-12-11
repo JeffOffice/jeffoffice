@@ -16,6 +16,8 @@
 #include "grid/gridview.h"
 
 #include <QAction>
+#include <QXmlStreamReader>
+#include <QXmlStreamWriter>
 #include <QElapsedTimer>
 #include <QRandomGenerator>
 #include <QRegularExpression>
@@ -28,6 +30,7 @@
 
 using namespace jp;
 using namespace crunchtest;
+using namespace drawtest;
 
 namespace {
 
@@ -147,6 +150,181 @@ QString savedSheetText(const QString &path)
     return QString::fromUtf8(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")));
 }
 
+
+// Every part of a saved file, by name (a file that is open in a window is read through a copy).
+QMap<QString, QByteArray> savedParts(const QString &path)
+{
+    QFile f(path);
+    f.open(QIODevice::ReadOnly);
+    QMap<QString, QByteArray> parts;
+    jp::readZip(f.readAll(), parts);
+    return parts;
+}
+
+// The XML with the attributes of each element in order of name (the writer may give them in another order: the same file).
+QString withAttributesInOrder(const QString &xml)
+{
+    QXmlStreamReader in(xml);
+    in.setNamespaceProcessing(false);
+    QString out;
+    QXmlStreamWriter w(&out);
+    w.setAutoFormatting(false);
+    while (!in.atEnd()) {
+        const QXmlStreamReader::TokenType t = in.readNext();
+        if (t == QXmlStreamReader::StartElement) {
+            w.writeStartElement(in.qualifiedName().toString());
+            QList<QXmlStreamAttribute> attrs = in.attributes().toList();
+            std::sort(attrs.begin(), attrs.end(), [](const QXmlStreamAttribute &a, const QXmlStreamAttribute &b) { return a.qualifiedName() < b.qualifiedName(); });
+            for (const QXmlStreamAttribute &a : attrs) w.writeAttribute(a.qualifiedName().toString(), a.value().toString());
+        } else if (t == QXmlStreamReader::EndElement) {
+            w.writeEndElement();
+        } else if (t == QXmlStreamReader::Characters) {
+            w.writeCharacters(in.text().toString());
+        }
+    }
+    return in.hasError() ? xml : out;
+}
+
+// What differs between the parts of two saved files, except the results of formulas and the properties of the package; empty when they are the same.
+QString packageDifference(const QMap<QString, QByteArray> &was, const QMap<QString, QByteArray> &now)
+{
+    QStringList out;
+    for (auto it = was.constBegin(); it != was.constEnd(); ++it) {
+        if (it.key().startsWith(QLatin1String("docProps/")) || it.key() == QLatin1String("xl/calcChain.xml")) continue;
+        if (!now.contains(it.key())) {
+            out << QStringLiteral("%1 is gone").arg(it.key());
+            continue;
+        }
+        if (it.value() == now.value(it.key())) continue;
+        const QString a = withAttributesInOrder(withoutResults(QString::fromUtf8(it.value()))), b = withAttributesInOrder(withoutResults(QString::fromUtf8(now.value(it.key()))));
+        const QString d = sheetDifference(a, b);
+        if (!d.isEmpty()) out << it.key() + QStringLiteral(": ") + d;
+    }
+    for (auto it = now.constBegin(); it != now.constEnd(); ++it)
+        if (!it.key().startsWith(QLatin1String("docProps/")) && it.key() != QLatin1String("xl/calcChain.xml") && !was.contains(it.key())) out << QStringLiteral("%1 is new").arg(it.key());
+    return out.join(QLatin1String(" ## "));
+}
+
+// A book with one kind of thing in it that a delete of rows, columns, or cells can cut or shift (the names are those of crunch::kCutKinds). Sheet1 is a grid of numbers under a row of headings
+// (A1:E6, rows 2 and 3 and columns B and C are what the deletes take), with formulas that read it (column F, row 7, and Sheet2); the kind's own things are in, under, and across the deleted lines.
+QByteArray kindBook(const QString &kind)
+{
+    QHash<int, QString> rowAttrs;
+    QString head = QStringLiteral("<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>");
+    QString after, names;
+    QVector<ExtraPart> parts;
+    QStringList tables;
+    QString cols;
+    const QString sparks = QStringLiteral("<extLst><ext uri=\"{05C60535-1F16-4fd2-B633-F4F36F0B64E0}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
+                                          "<x14:sparklineGroups xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\"><x14:sparklineGroup><x14:colorSeries rgb=\"FF376092\"/><x14:sparklines>"
+                                          "<x14:sparkline><xm:f>Sheet1!B2:D2</xm:f><xm:sqref>G2</xm:sqref></x14:sparkline><x14:sparkline><xm:f>Sheet1!A5:E5</xm:f><xm:sqref>G5</xm:sqref></x14:sparkline>"
+                                          "</x14:sparklines></x14:sparklineGroup></x14:sparklineGroups></ext></extLst>");
+    const QString vmlType = QStringLiteral("application/vnd.openxmlformats-officedocument.vmlDrawing");
+    auto vmlNote = [](int row, int col, int id) {
+        return QStringLiteral("<v:shape id=\"s%1\"><x:ClientData ObjectType=\"Note\"><x:Anchor>%2, 15, %3, 2, %4, 15, %5, 16</x:Anchor><x:Row>%3</x:Row><x:Column>%6</x:Column></x:ClientData></v:shape>")
+            .arg(id).arg(col + 1).arg(row).arg(col + 3).arg(row + 2).arg(col);
+    };
+    if (kind == QLatin1String("sizes")) {
+        head += QStringLiteral("<sheetFormatPr defaultRowHeight=\"15\" outlineLevelRow=\"1\" outlineLevelCol=\"1\"/>");
+        cols = QStringLiteral("<cols><col min=\"2\" max=\"2\" width=\"22\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"9\" hidden=\"1\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"9\" outlineLevel=\"1\" customWidth=\"1\"/></cols>");
+        rowAttrs[2] = QStringLiteral(" ht=\"30\" customHeight=\"1\"");
+        rowAttrs[3] = QStringLiteral(" hidden=\"1\"");
+        rowAttrs[4] = QStringLiteral(" outlineLevel=\"1\"");
+        rowAttrs[5] = QStringLiteral(" ht=\"21\" customHeight=\"1\" outlineLevel=\"1\"");
+    } else if (kind == QLatin1String("arrays")) {
+        after = QString();
+    } else if (kind == QLatin1String("merges")) {
+        after = QStringLiteral("<mergeCells count=\"3\"><mergeCell ref=\"B2:C3\"/><mergeCell ref=\"D2:E2\"/><mergeCell ref=\"A5:B6\"/></mergeCells>");
+    } else if (kind == QLatin1String("condformats")) {
+        after = QStringLiteral("<conditionalFormatting sqref=\"B2:C3 A5:A6\"><cfRule type=\"cellIs\" operator=\"greaterThan\" priority=\"1\"><formula>25</formula></cfRule></conditionalFormatting>"
+                               "<conditionalFormatting sqref=\"A1:E6\"><cfRule type=\"expression\" priority=\"2\"><formula>MOD(A1,2)=0</formula></cfRule></conditionalFormatting>");
+    } else if (kind == QLatin1String("validation")) {
+        after = QStringLiteral("<dataValidations count=\"2\"><dataValidation type=\"whole\" sqref=\"B2:C3 A5:A6\"><formula1>0</formula1><formula2>100</formula2></dataValidation>"
+                               "<dataValidation type=\"list\" sqref=\"D2\"><formula1>$A$1:$A$6</formula1></dataValidation></dataValidations>");
+    } else if (kind == QLatin1String("links")) {
+        after = QStringLiteral("<hyperlinks><hyperlink ref=\"B2\" location=\"Sheet1!A1\" display=\"x\"/><hyperlink ref=\"C3\" location=\"Sheet1!E5\" tooltip=\"t\"/><hyperlink ref=\"A5\" location=\"Sheet1!A1\"/></hyperlinks>");
+    } else if (kind == QLatin1String("notes")) {
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author></authors><commentList>"
+                                    "<comment ref=\"B2\" authorId=\"0\"><text><t>one</t></text></comment><comment ref=\"C3\" authorId=\"0\"><text><t>two</t></text></comment><comment ref=\"A5\" authorId=\"0\"><text><t>three</t></text></comment></commentList></comments>";
+        const QByteArray vml = ("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" + vmlNote(1, 1, 1) + vmlNote(2, 2, 2) + vmlNote(4, 0, 3) + "</xml>").toUtf8();
+        after = QStringLiteral("<legacyDrawing r:id=\"rIdV\"/>");
+        parts.append({QStringLiteral("xl/comments1.xml"), comments, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"), 0, QStringLiteral("rIdC"), QStringLiteral("comments"), QStringLiteral("../comments1.xml")});
+        parts.append({QStringLiteral("xl/drawings/vmlDrawing1.vml"), vml, vmlType, 0, QStringLiteral("rIdV"), QStringLiteral("vmlDrawing"), QStringLiteral("../drawings/vmlDrawing1.vml")});
+    } else if (kind == QLatin1String("names")) {
+        names = QStringLiteral("<definedName name=\"Total\">Sheet1!$B$2:$C$3</definedName><definedName name=\"Col\">Sheet1!$A$1:$A$6</definedName><definedName name=\"Local\" localSheetId=\"0\">Sheet1!$D$5</definedName>");
+    } else if (kind == QLatin1String("printsetup")) {
+        names = QStringLiteral("<definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Sheet1!$A$1:$E$6</definedName><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">Sheet1!$B:$C,Sheet1!$2:$3</definedName>");
+    } else if (kind == QLatin1String("pagebreaks")) {
+        after = QStringLiteral("<rowBreaks count=\"2\" manualBreakCount=\"2\"><brk id=\"2\" max=\"16383\" man=\"1\"/><brk id=\"4\" max=\"16383\" man=\"1\"/></rowBreaks>"
+                               "<colBreaks count=\"1\" manualBreakCount=\"1\"><brk id=\"2\" max=\"1048575\" man=\"1\"/></colBreaks>");
+    } else if (kind == QLatin1String("tables")) {
+        tables << QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"T1\" displayName=\"T1\" ref=\"A1:C6\">"
+                                 "<autoFilter ref=\"A1:C6\"/><tableColumns count=\"3\"><tableColumn id=\"1\" name=\"H1\"/><tableColumn id=\"2\" name=\"H2\"/><tableColumn id=\"3\" name=\"H3\"/></tableColumns></table>");
+    } else if (kind == QLatin1String("filter")) {
+        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><filterColumn colId=\"2\"><customFilters><customFilter operator=\"equal\" val=\"x\"/></customFilters></filterColumn></autoFilter>");
+    } else if (kind == QLatin1String("sort")) {
+        after = QStringLiteral("<autoFilter ref=\"A1:E6\"><sortState ref=\"A2:E6\"><sortCondition ref=\"B2:B6\"/></sortState></autoFilter>");
+    } else if (kind == QLatin1String("sparklines")) {
+        after = sparks;
+    } else if (kind == QLatin1String("controls")) {
+        const QByteArray vml = QByteArray("<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\"><v:shape id=\"_x0000_s1025\" type=\"#_x0000_t201\">"
+                                "<x:ClientData ObjectType=\"Checkbox\"><x:Anchor>3, 2, 2, 2, 5, 0, 3, 0</x:Anchor><x:FmlaLink>$B$1</x:FmlaLink><x:Row>2</x:Row><x:Column>3</x:Column></x:ClientData></v:shape></xml>");
+        after = QStringLiteral("<legacyDrawing r:id=\"rIdV\"/>");
+        parts.append({QStringLiteral("xl/drawings/vmlDrawing1.vml"), vml, vmlType, 0, QStringLiteral("rIdV"), QStringLiteral("vmlDrawing"), QStringLiteral("../drawings/vmlDrawing1.vml")});
+        parts.append({QStringLiteral("xl/ctrlProps/ctrlProp1.xml"), "<formControlPr xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" objectType=\"CheckBox\" fmlaLink=\"$B$1\"/>",
+                      QStringLiteral("application/vnd.ms-excel.controlproperties+xml"), 0, QStringLiteral("rIdCtl"), QStringLiteral("ctrlProp"), QStringLiteral("../ctrlProps/ctrlProp1.xml")});
+    } else if (kind == QLatin1String("slicers")) {
+        parts.append({QStringLiteral("xl/slicers/slicer1.xml"), "<slicers xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"/>", QStringLiteral("application/vnd.ms-excel.slicer+xml"), 0, QStringLiteral("rIdS"),
+                      QStringLiteral("slicer"), QStringLiteral("../slicers/slicer1.xml")});
+    } else if (kind == QLatin1String("pivots")) {
+        parts.append({QStringLiteral("xl/pivotTables/pivotTable1.xml"), "<pivotTableDefinition name=\"p\"><location ref=\"H10:I12\" firstHeaderRow=\"1\" firstDataRow=\"2\" firstDataCol=\"1\"/></pivotTableDefinition>",
+                      QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.pivotTable+xml"), 0, QStringLiteral("rIdP"), QStringLiteral("pivotTable"), QStringLiteral("../pivotTables/pivotTable1.xml")});
+    } else if (kind == QLatin1String("datalinks")) {
+        parts.append({QStringLiteral("xl/queryTables/queryTable1.xml"), "<queryTable xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"q\" connectionId=\"1\"/>",
+                      QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.queryTable+xml"), 0, QStringLiteral("rIdQ"), QStringLiteral("queryTable"), QStringLiteral("../queryTables/queryTable1.xml")});
+    } else if (kind == QLatin1String("protectedranges")) {
+        after = QStringLiteral("<protectedRanges><protectedRange sqref=\"B2:C3\" name=\"r\"/></protectedRanges>");
+    } else if (kind == QLatin1String("threads")) {
+        parts.append({QStringLiteral("xl/threadedComments/threadedComment1.xml"), "<ThreadedComments xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments\"/>",
+                      QStringLiteral("application/vnd.ms-excel.threadedcomments+xml"), 0, QStringLiteral("rIdT"), QStringLiteral("threadedComment"), QStringLiteral("../threadedComments/threadedComment1.xml")});
+    } else if (kind == QLatin1String("scenarios")) {
+        after = QStringLiteral("<scenarios><scenario name=\"s\" locked=\"0\" count=\"1\" user=\"u\"><inputCells r=\"B2\" val=\"5\"/></scenario></scenarios>");
+    } else if (kind == QLatin1String("ignorederrors")) {
+        after = QStringLiteral("<ignoredErrors><ignoredError sqref=\"B2:C3\" numberStoredAsText=\"1\"/></ignoredErrors>");
+    } else if (kind == QLatin1String("other")) {
+        after = QStringLiteral("<cellWatches><cellWatch r=\"B2\"/></cellWatches>");
+    }
+    QString rows;
+    for (int r = 1; r <= 7; ++r) {
+        rows += QStringLiteral("<row r=\"%1\"%2>").arg(r).arg(rowAttrs.value(r));
+        for (int c = 0; c < 5; ++c) {
+            const QString ref = QStringLiteral("%1%2").arg(QChar('A' + c)).arg(r);
+            if (r == 1) rows += QStringLiteral("<c r=\"%1\" t=\"inlineStr\"><is><t>H%2</t></is></c>").arg(ref).arg(c + 1);
+            else if (r == 7) rows += QStringLiteral("<c r=\"%1\"><f>SUM(%2%3:%2%4)</f><v>0</v></c>").arg(ref).arg(QChar('A' + c)).arg(2).arg(6);
+            else if (kind == QLatin1String("arrays") && c == 2 && r == 2) rows += QStringLiteral("<c r=\"C2\"><f t=\"array\" ref=\"C2:C3\">A2:A3*2</f><v>40</v></c>");
+            else if (kind == QLatin1String("arrays") && c == 2 && r == 3) rows += QStringLiteral("<c r=\"C3\"><v>60</v></c>");
+            else rows += QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(ref).arg(r * 10 + c);
+        }
+        if (r >= 2 && r <= 6) rows += QStringLiteral("<c r=\"F%1\"><f>SUM(A%1:E%1)</f><v>0</v></c>").arg(r);
+        rows += QStringLiteral("</row>");
+    }
+    head += cols;
+    const QByteArray second = worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>Sheet1!B2+Sheet1!C3</f><v>0</v></c></row><row r=\"2\"><c r=\"A2\"><f>SUM(Sheet1!A1:A6)</f><v>0</v></c></row>"));
+    QByteArray book;
+    if (kind == QLatin1String("objects")) {
+        SeriesSpec series;
+        series.catRef = QStringLiteral("Sheet1!$A$2:$A$6");
+        series.valRef = QStringLiteral("Sheet1!$B$2:$B$6");
+        const QByteArray drawing = drawingPart(twoCell(1, 1, 3, 4, chartFrame(2, QStringLiteral("rIdC1"))) + twoCell(3, 4, 5, 6, pictureElement(3, QStringLiteral("rIdI1"))) + twoCell(0, 5, 2, 7, shapeElement(4, QStringLiteral("Sh"))));
+        book = bookWithDrawing({worksheet(rows, after, head), second}, drawing, {chartTarget(QStringLiteral("rIdC1"), 1, chartPart(QStringLiteral("barChart"), {series})), imageTarget(QStringLiteral("rIdI1"), 1, pngBytes(4, 4, Qt::red))},
+                               QStringList(), names);
+    } else {
+        book = buildXlsx({worksheet(rows, after, head), second}, QByteArray(), QString(), QString(), QByteArray(), QStringList(), names);
+    }
+    if (!tables.isEmpty()) book = withTables(book, tables);
+    if (!parts.isEmpty()) book = withParts(book, parts);
+    return book;
+}
 
 // A small generator whose numbers are the same on every Qt (QRandomGenerator's are not promised to be).
 struct Lcg {
@@ -1833,6 +2011,7 @@ private Q_SLOTS:
         EditWindow e;
         QVERIFY(e.open(buildXlsx({worksheet(rows, filter)})));
         crunch::EditSession *s = e.win.w.session();
+        s->setRestoredCuts(crunch::kRestoredCuts | crunch::CutFilter);   // (a filter is not on the list: its saved file is not the file from before; this is the code that gives the criteria back)
         QVERIFY(e.settle());
         const jp::office::sheet::AutoFilter first0 = e.win.w.calculation()->autoFilterOf(0);
         QCOMPARE(first0.columns.size(), 1);
@@ -1860,7 +2039,7 @@ private Q_SLOTS:
     }
 
     // A delete that took a kind of thing that is not on the list of those Undo gives back into a saved file (CutKind, kRestoredCuts) is forgotten at the save, as every delete was before: Undo
-    // stops there, and the file and the screen agree. The same delete with the kind on the list stays undoable. (A kind that no code gives back is made up here: bit 9.)
+    // stops there, and the file and the screen agree. The same delete with the kind on the list stays undoable. (A kind that no code gives back is made up here: bit 31.)
     void aDeleteThatTookAKindNotRestoredIsForgottenAtTheSave_data()
     {
         QTest::addColumn<bool>("onTheList");
@@ -1870,7 +2049,7 @@ private Q_SLOTS:
     void aDeleteThatTookAKindNotRestoredIsForgottenAtTheSave()
     {
         QFETCH(bool, onTheList);
-        constexpr unsigned kMadeUp = 1u << 9;
+        constexpr unsigned kMadeUp = 1u << 31;
         for (const int way : {0, 1, 2, 3}) {
             EditWindow e;
             QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "B1=4", "B2=5", "D9=7"})));
@@ -1894,6 +2073,60 @@ private Q_SLOTS:
             QVERIFY(e.settle());
             QCOMPARE(QStringList({e.valueAt(QStringLiteral("A2")), e.valueAt(QStringLiteral("B2")), e.valueAt(QStringLiteral("D9"))}), before);
         }
+    }
+
+    // The list of kinds (crunch::kCutKinds) is the one place that says which a delete may cut and still be undone after a save. For each kind marked proven: a book with it in, the
+    // delete of rows, of columns, of cells shifted up, and of cells shifted left, each through the window; Save, Undo, Save, close, open: the file is equal to the one from before the delete,
+    // every part of it, and the window shows the same. (A delete the book refuses is not one of the four for it; each kind has at least one.)
+    void aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const crunch::CutKindInfo &k : crunch::kCutKinds)
+            if (k.proven) QTest::newRow(k.name) << QString::fromLatin1(k.name);
+    }
+    void aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave()
+    {
+        QFETCH(QString, kind);
+        int done = 0;
+        for (int way = 0; way < 4; ++way) {
+            EditWindow e;
+            QVERIFY2(e.open(kindBook(kind)), qPrintable(kind));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(e.settle());
+            auto save = [&] {
+                QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+                return e.win.w.save() && savedOk(spy, 20000);
+            };
+            QVERIFY(s->type(0, 15, 15, QStringLiteral("9")).ok);   // (a file that is not changed is not saved)
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(kind));
+            const QMap<QString, QByteArray> first = savedParts(e.path);
+            Window original;
+            QVERIFY(original.open(e.copyOfFile()));
+            bool ok = false;
+            if (way == 0) ok = s->deleteRows(0, 1, 2).ok;
+            else if (way == 1) ok = s->deleteColumns(0, 1, 2).ok;
+            else ok = s->deleteCells(0, rangeOf(way == 2 ? QStringLiteral("A2:B3") : QStringLiteral("B2:C3")), way == 2).ok;
+            if (!ok) continue;
+            ++done;
+            const QString what = kind + QLatin1Char('/') + QString::number(way);
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(what));
+            Window deleted;
+            QVERIFY(deleted.open(e.copyOfFile()));
+            QCOMPARE(differences(e.win.w.calculation(), deleted.w.calculation(), {}), QString());
+            QVERIFY2(s->canUndo(), qPrintable(what));
+            e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(save(), qPrintable(what));
+            const QString diff = packageDifference(first, savedParts(e.path));
+            QVERIFY2(diff.isEmpty(), qPrintable(what + QLatin1Char(' ') + diff));
+            Window again;
+            QVERIFY(again.open(e.copyOfFile()));
+            QCOMPARE(differences(again.w.calculation(), original.w.calculation(), {}), QString());
+            QCOMPARE(differences(e.win.w.calculation(), original.w.calculation(), {}), QString());
+        }
+        QVERIFY2(done > 0, qPrintable(kind));
     }
 
     // A pivot table sits on the cells of its sheet, where the file says: an edit that would move it or cut through it is refused (in plain words), and the rest of the sheet is edited as

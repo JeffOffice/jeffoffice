@@ -246,15 +246,79 @@ struct LineDrops {
     std::vector<jp::office::sheet::Calculation::EditRecord> records;   // (the edit and its lines only)
 };
 
-// Rows, columns, or cells inserted or deleted by a step: the edit, what the model needs to undo it (made when it is first done), and the marks the session keeps by cell that it moved.
-// The kinds of thing a delete of rows, columns, or cells can take that the program does not hold in the step to give back when Undo is made against a file that was saved after the delete. A kind
-// the step cut that is not in kRestoredCuts makes the save forget the step (Undo stops there, as it does for a sheet): the file and the screen can never disagree about it. A kind goes into the
-// list only with the code and the test that put it back into the file.
-enum CutKind {
-    CutObjects = 1 << 0,   // a chart's data ranges, or the place of a picture, shape, or chart (anchors and references are the file's own after a save)
+// Every kind of thing, apart from the cells themselves, that a delete of rows, columns, or cells can cut or shift in a sheet of a book, and whether it is PROVEN: a test on this branch deletes,
+// saves, undoes, saves, closes, and opens again, and the file is equal to the one from before the delete (the test is named in the table, and it runs for every kind marked proven). This
+// table is the one place that says which kinds Undo may give back into a saved file. A delete that cut or shifted a kind on a sheet that is not proven is forgotten at the save (Undo stops
+// there, as it does for a sheet), so the file and the screen can never disagree about it. A kind is marked proven only with the test that shows it.
+enum CutKind : unsigned {
+    CutObjects = 1u << 0,           // pictures, shapes, and charts (and a chart's data ranges)
+    CutArrays = 1u << 1,            // array formulas and data tables
+    CutSizes = 1u << 2,             // heights, widths, hidden lines, and outline groups
+    CutMerges = 1u << 3,
+    CutCondFormats = 1u << 4,
+    CutValidation = 1u << 5,
+    CutLinks = 1u << 6,             // hyperlinks
+    CutNotes = 1u << 7,             // notes and their boxes
+    CutNames = 1u << 8,             // defined names
+    CutPrintSetup = 1u << 9,        // print areas and print titles
+    CutPageBreaks = 1u << 10,
+    CutTables = 1u << 11,
+    CutFilter = 1u << 12,           // an autofilter and its criteria
+    CutSort = 1u << 13,             // sort state
+    CutSparklines = 1u << 14,
+    CutControls = 1u << 15,         // form controls
+    CutSlicers = 1u << 16,          // slicers and timelines
+    CutPivots = 1u << 17,           // pivot tables and their source ranges
+    CutDataLinks = 1u << 18,        // connections, queries, and the data model
+    CutProtectedRanges = 1u << 19,
+    CutThreads = 1u << 20,          // threaded comments
+    CutScenarios = 1u << 21,
+    CutIgnoredErrors = 1u << 22,
+    CutOther = 1u << 23,            // anything else a sheet's part or its relationships hold that the program has no name for
 };
-constexpr unsigned kRestoredCuts = 0;
+struct CutKindInfo {
+    unsigned bit;
+    const char *name;
+    bool proven;
+    const char *test;   // the test that proves it (or, for a kind not proven, the test that shows a book holding it stops Undo at the save)
+};
+inline constexpr CutKindInfo kCutKinds[] = {
+    {0, "cells", true, "aDeleteIsUndoneAfterASaveAndTheNextSaveGivesTheFileBack"},   // (the cells, formulas, values, and looks of cells: always)
+    {CutObjects, "objects", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: M1: a chart's data ranges and an object's anchor are the file's own after a save
+    {CutArrays, "arrays", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutSizes, "sizes", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutMerges, "merges", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutCondFormats, "condformats", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutValidation, "validation", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutLinks, "links", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutNotes, "notes", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the same notes, but the boxes' part is written in the program's own form, not the file's
+    {CutNames, "names", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutPrintSetup, "printsetup", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutPageBreaks, "pagebreaks", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutTables, "tables", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with a tableStyleInfo element added
+    {CutFilter, "filter", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the criteria, but with filterMode and the _FilterDatabase name added
+    {CutSort, "sort", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: comes back with the _FilterDatabase name added
+    {CutSparklines, "sparklines", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: the sparkline part is kept as the file has it, and not given back
+    {CutControls, "controls", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives the controls' anchors back
+    {CutSlicers, "slicers", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives slicers back
+    {CutPivots, "pivots", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives a pivot source range back
+    {CutDataLinks, "datalinks", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives queries back
+    {CutProtectedRanges, "protectedranges", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives protected ranges back
+    {CutThreads, "threads", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: no code gives threaded comments back
+    {CutScenarios, "scenarios", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
+    {CutIgnoredErrors, "ignorederrors", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: the ignored errors are gone from the saved file
+    {CutOther, "other", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN: a part the program has no name for
+};
+constexpr unsigned provenCuts()
+{
+    unsigned bits = 0;
+    for (const CutKindInfo &k : kCutKinds)
+        if (k.proven) bits |= k.bit;
+    return bits;
+}
+constexpr unsigned kRestoredCuts = provenCuts();
 
+// Rows, columns, or cells inserted or deleted by a step: the edit, what the model needs to undo it (made when it is first done), and the marks the session keeps by cell that it moved.
 struct StructChange {
     StructChange() = default;
     StructChange(const StructChange &) = delete;
@@ -1851,6 +1915,8 @@ private:
     QStringList notCopiedKinds(int sheet) const;
     void applyPermute(jp::office::sheet::CellPermute &p, bool forward);
     void forgetNotes();
+    unsigned cutKindsOn(int sheet) const;   // the CutKind bits of what a book holds on (or for) the sheet that a delete of its rows, columns, or cells can cut or shift
+    mutable std::map<int, std::pair<qint64, unsigned>> m_rawCuts;   // by sheet: the kinds the file's own part of the sheet and its relationships name (by the part's size, which is what changes when it is saved)
     // Threads (editcomments.cpp): not ok, with the reason, if the notes of the cell cannot be changed; and the changes to cells' notes put as one step.
     Outcome checkThreadCell(int sheet, quint32 row, quint32 col) const;
     QString pasteThreads(int sheet, const jp::office::sheet::CellRange &target, const ClipData &clip, quint32 blockRows, quint32 blockCols);
