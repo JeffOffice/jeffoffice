@@ -29024,7 +29024,7 @@ Source: %3</source>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-349"/>
         <location line="+887"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+191"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+193"/>
         <location line="+11"/>
         <location line="+11"/>
         <location line="+6"/>
@@ -31259,7 +31259,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Это не ячейка. Укажите первую ячейку для частей, например B2.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-253"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-255"/>
         <source>Delete Objects</source>
         <translation type="unfinished">Удалить объекты</translation>
     </message>
@@ -31269,7 +31269,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Диаграмму этого листа здесь показать нельзя.</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+77"/>
         <source>Link to Cell</source>
         <translation type="unfinished">Связать с ячейкой</translation>
     </message>
@@ -74272,7 +74272,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">JeffCrunch пока не может вычислить это (используются другая книга, столбцы таблицы или функция, которой нет в JeffCrunch), поэтому значение не показано.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+471"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+477"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished">Действие «%1» нельзя повторить, поэтому отменить и повторить действия, выполненные до него, уже невозможно.</translation>
     </message>
@@ -74520,7 +74520,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+215"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+218"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -75587,14 +75587,14 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+91"/>
-        <location line="+257"/>
+        <location line="+258"/>
         <location line="+697"/>
-        <location line="+844"/>
+        <location line="+845"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch не может прочитать эту сводную таблицу.</translation>
     </message>
     <message>
-        <location line="-1794"/>
+        <location line="-1796"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">В этой сводной таблице утрачены данные, на основе которых она создана.</translation>
     </message>
@@ -75615,7 +75615,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Эта сводная таблица показывает значение как нечто, что JeffCrunch пока не вычисляет. Она останется без изменений.</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Type the cells the data is in, for example Sheet1!A1:D100, or the name of a table.</source>
         <translation type="unfinished">Введите ячейки с данными, например Sheet1!A1:D100, или имя таблицы.</translation>
     </message>
@@ -75678,19 +75678,19 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1511"/>
+        <location line="+1512"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">Сводная таблица выйдет за край листа.</translation>
     </message>
     <message>
-        <location line="-1482"/>
-        <location line="+1522"/>
+        <location line="-1483"/>
+        <location line="+1523"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">Сводная таблица накроет ячейки, в которых есть данные (%1). Очистите эти ячейки или переместите сводную таблицу и повторите попытку.</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">Сводная таблица будет больше, чем JeffCrunch может изменить за один раз.</translation>
     </message>
@@ -75738,7 +75738,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не удалось прочитать данные: %1.</translation>
     </message>
     <message>
-        <location line="-507"/>
+        <location line="-508"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>The file &quot;%1&quot; can&apos;t be read from here.</source>
@@ -75772,7 +75772,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Данные в «%1» нельзя прочитать: %2.</translation>
     </message>
     <message>
-        <location line="+479"/>
+        <location line="+480"/>
         <source>Pick a sheet of cells for the pivot table.</source>
         <translation type="unfinished">Выберите лист ячеек для сводной таблицы.</translation>
     </message>
@@ -75840,7 +75840,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+51"/>
         <location line="+87"/>
         <location line="+65"/>
-        <location line="+165"/>
+        <location line="+166"/>
         <location line="+93"/>
         <location line="+30"/>
         <location line="+41"/>
@@ -75849,7 +75849,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Здесь нет сводной таблицы.</translation>
     </message>
     <message>
-        <location line="-1114"/>
+        <location line="-1115"/>
         <source>Refresh Pivot Table</source>
         <translation type="unfinished">Обновить сводную таблицу</translation>
     </message>
@@ -76198,7 +76198,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+4"/>
         <location line="+3"/>
-        <location line="+4"/>
+        <location line="+5"/>
         <location line="+2"/>
         <source>Click the name of an item in the rows of a pivot table first.</source>
         <translation type="unfinished">Сначала щелкните имя элемента в строках сводной таблицы.</translation>
@@ -82383,7 +82383,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location line="+806"/>
+        <location line="+814"/>
         <source>The charts made or changed here since the last save already hold as many numbers as JeffCrunch keeps (%1). Save the workbook first.</source>
         <translation type="unfinished">Диаграммы, созданные или изменённые здесь после последнего сохранения, уже содержат столько чисел, сколько хранит JeffCrunch (%1). Сначала сохраните книгу.</translation>
     </message>
@@ -82442,12 +82442,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">%1 новых объектов — столько, сколько JeffCrunch сохраняет за один раз. Сохраните книгу и добавьте остальные.</translation>
     </message>
     <message>
-        <location line="-2359"/>
+        <location line="-2367"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">диаграмму, которую не удалось показать</translation>
     </message>
     <message>
-        <location line="+1068"/>
+        <location line="+1076"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">Рисунков, представляющих формулы, больше %1, поэтому формулы сверх этого сохраняются только как математика.</translation>
     </message>

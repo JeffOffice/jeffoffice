@@ -30721,7 +30721,7 @@ Source : %3</translation>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1038"/>
         <location line="+887"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+191"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+193"/>
         <location line="+11"/>
         <location line="+11"/>
         <location line="+6"/>
@@ -32778,7 +32778,7 @@ The file that was there is as it was.</source>
 Le fichier existant n&apos;a pas été modifié.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-253"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-255"/>
         <source>Delete Objects</source>
         <translation type="unfinished">Supprimer les objets</translation>
     </message>
@@ -32788,7 +32788,7 @@ Le fichier existant n&apos;a pas été modifié.</translation>
         <translation type="unfinished">Le graphique de cette feuille de graphique ne peut pas être affiché ici.</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+77"/>
         <source>Link to Cell</source>
         <translation type="unfinished">Lier à la cellule</translation>
     </message>
@@ -73991,7 +73991,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1489"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1495"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Effacement de %n cellule</numerusform>
@@ -74165,7 +74165,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+215"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+218"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -76469,14 +76469,14 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+91"/>
-        <location line="+257"/>
+        <location line="+258"/>
         <location line="+697"/>
-        <location line="+844"/>
+        <location line="+845"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch ne peut pas lire ce tableau croisé dynamique.</translation>
     </message>
     <message>
-        <location line="-1794"/>
+        <location line="-1796"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Ce tableau croisé dynamique a perdu ses données sources.</translation>
     </message>
@@ -76497,7 +76497,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce tableau croisé dynamique affiche une valeur sous une forme que JeffCrunch ne gère pas encore. Elle reste inchangée.</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Type the cells the data is in, for example Sheet1!A1:D100, or the name of a table.</source>
         <translation type="unfinished">Tapez les cellules contenant les données, par exemple Feuil1!A1:D100, ou le nom d&apos;un tableau.</translation>
     </message>
@@ -76560,19 +76560,19 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1511"/>
+        <location line="+1512"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">Le tableau croisé dynamique dépasserait le bord de la feuille.</translation>
     </message>
     <message>
-        <location line="-1482"/>
-        <location line="+1522"/>
+        <location line="-1483"/>
+        <location line="+1523"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">Le tableau croisé dynamique recouvrirait des cellules non vides (%1). Effacez ces cellules ou déplacez le tableau croisé dynamique, puis réessayez.</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">Le tableau croisé dynamique serait plus grand que ce que JeffCrunch peut modifier en une fois.</translation>
     </message>
@@ -76620,7 +76620,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Impossible de lire les données : %1.</translation>
     </message>
     <message>
-        <location line="-507"/>
+        <location line="-508"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>The file &quot;%1&quot; can&apos;t be read from here.</source>
@@ -76654,7 +76654,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Les données de « %1 » ne peuvent pas être lues : %2.</translation>
     </message>
     <message>
-        <location line="+479"/>
+        <location line="+480"/>
         <source>Pick a sheet of cells for the pivot table.</source>
         <translation type="unfinished">Choisissez une feuille de calcul pour le tableau croisé dynamique.</translation>
     </message>
@@ -76722,7 +76722,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location line="+51"/>
         <location line="+87"/>
         <location line="+65"/>
-        <location line="+165"/>
+        <location line="+166"/>
         <location line="+93"/>
         <location line="+30"/>
         <location line="+41"/>
@@ -76731,7 +76731,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Il n&apos;y a aucun tableau croisé dynamique ici.</translation>
     </message>
     <message>
-        <location line="-1114"/>
+        <location line="-1115"/>
         <source>Refresh Pivot Table</source>
         <translation type="unfinished">Actualiser le tableau croisé dynamique</translation>
     </message>
@@ -77079,7 +77079,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+4"/>
         <location line="+3"/>
-        <location line="+4"/>
+        <location line="+5"/>
         <location line="+2"/>
         <source>Click the name of an item in the rows of a pivot table first.</source>
         <translation type="unfinished">Cliquez d&apos;abord sur le nom d&apos;un élément dans les lignes d&apos;un tableau croisé dynamique.</translation>
@@ -82262,7 +82262,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         </translation>
     </message>
     <message>
-        <location line="+806"/>
+        <location line="+814"/>
         <source>The charts made or changed here since the last save already hold as many numbers as JeffCrunch keeps (%1). Save the workbook first.</source>
         <translation type="unfinished">Les graphiques créés ou modifiés ici depuis le dernier enregistrement contiennent déjà autant de nombres que JeffCrunch peut en conserver (%1). Enregistrez d&apos;abord le classeur.</translation>
     </message>
@@ -82321,12 +82321,12 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">%1 nouveaux objets, c&apos;est le maximum que JeffCrunch enregistre en une fois. Enregistrez le classeur, puis ajoutez-en d&apos;autres.</translation>
     </message>
     <message>
-        <location line="-2359"/>
+        <location line="-2367"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">un diagramme qui n&apos;a pas pu être affiché</translation>
     </message>
     <message>
-        <location line="+1068"/>
+        <location line="+1076"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">Les images qui représentent les équations dépassent %1 ; les équations au-delà sont enregistrées uniquement comme mathématiques.</translation>
     </message>

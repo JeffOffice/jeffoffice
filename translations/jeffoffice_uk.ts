@@ -29155,7 +29155,7 @@ Source: %3</source>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-349"/>
         <location line="+887"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+191"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+193"/>
         <location line="+11"/>
         <location line="+11"/>
         <location line="+6"/>
@@ -31616,7 +31616,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Рамки</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-253"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-255"/>
         <source>Delete Objects</source>
         <translation type="unfinished">Видалити об&apos;єкти</translation>
     </message>
@@ -31626,7 +31626,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Діаграму цього аркуша діаграми не можна показати тут.</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+77"/>
         <source>Link to Cell</source>
         <translation type="unfinished">Пов&apos;язати з коміркою</translation>
     </message>
@@ -74114,7 +74114,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+49"/>
         <location line="+171"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+553"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+559"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+783"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Ця комірка за межами аркуша.</translation>
@@ -74231,7 +74231,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-689"/>
         <location line="+290"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
-        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+215"/>
+        <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+218"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
@@ -75363,14 +75363,14 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editpivot.cpp" line="+91"/>
-        <location line="+257"/>
+        <location line="+258"/>
         <location line="+697"/>
-        <location line="+844"/>
+        <location line="+845"/>
         <source>JeffCrunch can&apos;t read this pivot table.</source>
         <translation type="unfinished">JeffCrunch не може прочитати цю зведену таблицю.</translation>
     </message>
     <message>
-        <location line="-1794"/>
+        <location line="-1796"/>
         <source>This pivot table has lost the data it is made from.</source>
         <translation type="unfinished">Ця зведена таблиця втратила дані, з яких її створено.</translation>
     </message>
@@ -75391,7 +75391,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ця зведена таблиця показує значення у вигляді, який JeffCrunch поки що не обчислює. Її буде збережено без змін.</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Type the cells the data is in, for example Sheet1!A1:D100, or the name of a table.</source>
         <translation type="unfinished">Введіть комірки, де містяться дані, наприклад Аркуш1!A1:D100, або назву таблиці.</translation>
     </message>
@@ -75454,19 +75454,19 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1511"/>
+        <location line="+1512"/>
         <location line="+21"/>
         <source>The pivot table would go past the edge of the sheet.</source>
         <translation type="unfinished">Зведена таблиця вийде за межі аркуша.</translation>
     </message>
     <message>
-        <location line="-1482"/>
-        <location line="+1522"/>
+        <location line="-1483"/>
+        <location line="+1523"/>
         <source>The pivot table would cover cells that have something in them (%1). Clear those cells, or move the pivot table, and try again.</source>
         <translation type="unfinished">Зведена таблиця накриє комірки, в яких щось є (%1). Очистіть ці комірки або перемістіть зведену таблицю і спробуйте знову.</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>The pivot table would be larger than JeffCrunch changes at once.</source>
         <translation type="unfinished">Зведена таблиця буде більшою, ніж JeffCrunch змінює одночасно.</translation>
     </message>
@@ -75514,7 +75514,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Дані не вдалося прочитати: %1.</translation>
     </message>
     <message>
-        <location line="-507"/>
+        <location line="-508"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>The file &quot;%1&quot; can&apos;t be read from here.</source>
@@ -75548,7 +75548,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Дані в «%1» не можна прочитати: %2.</translation>
     </message>
     <message>
-        <location line="+479"/>
+        <location line="+480"/>
         <source>Pick a sheet of cells for the pivot table.</source>
         <translation type="unfinished">Виберіть аркуш з комірками для зведеної таблиці.</translation>
     </message>
@@ -75616,7 +75616,7 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+51"/>
         <location line="+87"/>
         <location line="+65"/>
-        <location line="+165"/>
+        <location line="+166"/>
         <location line="+93"/>
         <location line="+30"/>
         <location line="+41"/>
@@ -75625,7 +75625,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Тут немає зведеної таблиці.</translation>
     </message>
     <message>
-        <location line="-1114"/>
+        <location line="-1115"/>
         <source>Refresh Pivot Table</source>
         <translation type="unfinished">Оновити зведену таблицю</translation>
     </message>
@@ -75974,7 +75974,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+4"/>
         <location line="+3"/>
-        <location line="+4"/>
+        <location line="+5"/>
         <location line="+2"/>
         <source>Click the name of an item in the rows of a pivot table first.</source>
         <translation type="unfinished">Спершу клацніть назву елемента в рядках зведеної таблиці.</translation>
@@ -82388,7 +82388,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location line="+501"/>
+        <location line="+509"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">Малюнки, що позначають рівняння, перевищують %1, тому рівняння понад цю кількість зберігаються лише як математичні формули.</translation>
     </message>
