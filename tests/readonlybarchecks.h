@@ -57,7 +57,7 @@ inline void checkBarSays(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why, bool 
     QVERIFY2(bar, "no bar across the top of a document open for reading only");
     QVERIFY(!bar->isHidden());
     QCOMPARE(sentenceOf(w), jp::AppWindow::readOnlyWhyText(why));
-    QCOMPARE(bar->accessibleName(), jp::AppWindow::readOnlyWhyText(why));
+    QCOMPARE(bar->accessibleName(), jp::AppWindow::readOnlyLeadText() + QStringLiteral(". ") + jp::AppWindow::readOnlyWhyText(why));
     auto *copy = bar->findChild<QPushButton *>(QStringLiteral("readOnlySaveCopy"));
     QVERIFY(copy);
     QCOMPARE(copy->text(), QCoreApplication::translate("AppWindow", "Save a Copy"));
@@ -134,6 +134,60 @@ inline void checkBarLook(jp::AppWindow *w)
                 if (QColor::fromRgba(sign.pixel(x, y)).alpha() > 128 && contrastOf(QColor::fromRgba(sign.pixel(x, y)), tint) >= 3.0) seen = true;
         QVERIFY2(seen, qPrintable(QStringLiteral("the Information sign does not show on the tint, mode %1").arg(mode)));
     }
+}
+
+// The sentence is sent to a screen reader once when the bar comes (as an alert, with the bar's name), and again only when the sentence changes: not when the window is painted, resized, shown
+// again, or its theme changes. The bar's sentence label is read as text.
+class AlertCount {
+public:
+    AlertCount() { s_self = this; s_old = QAccessible::installUpdateHandler(&AlertCount::handle); }
+    ~AlertCount()
+    {
+        QAccessible::installUpdateHandler(s_old);
+        s_self = nullptr;
+    }
+    int alerts = 0;
+
+private:
+    static void handle(QAccessibleEvent *e)
+    {
+        if (s_self && e->type() == QAccessible::Alert && e->object() && e->object()->objectName() == QLatin1String("readOnlyBar")) ++s_self->alerts;
+        if (s_old) s_old(e);
+    }
+    static inline AlertCount *s_self = nullptr;
+    static inline QAccessible::UpdateHandler s_old = nullptr;
+};
+
+inline void checkAnnouncedOnce(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why)
+{
+    QWidget *bar = barOf(w);
+    QVERIFY(bar);
+    QCOMPARE(bar->objectName(), QStringLiteral("readOnlyBar"));
+    auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
+    QVERIFY(text);
+    QAccessibleInterface *iface = QAccessible::queryAccessibleInterface(text);
+    QVERIFY(iface);
+    QCOMPARE(iface->role(), QAccessible::StaticText);
+    QCOMPARE(iface->text(QAccessible::Name), jp::AppWindow::readOnlyWhyText(why));
+    // Many repaints and a changed theme: no more alerts.
+    AlertCount count;
+    for (int i = 0; i < 3; ++i) {
+        w->hide();
+        w->show();
+        w->resize(w->width() + 10, w->height());
+        bar->update();
+        w->grab();
+    }
+    jp::applyUiTheme(2);
+    jp::applyUiTheme(1);
+    w->setReadOnlyWhy(why);   // (the same reason again: nothing new to say)
+    QCOMPARE(count.alerts, 0);
+    // A new sentence is announced once.
+    const auto other = why == jp::AppWindow::ReadOnlyWhy::Final ? jp::AppWindow::ReadOnlyWhy::Chosen : jp::AppWindow::ReadOnlyWhy::Final;
+    w->setReadOnlyWhy(other);
+    QCOMPARE(count.alerts, 1);
+    QCOMPARE(barOf(w)->accessibleName(), jp::AppWindow::readOnlyLeadText() + QStringLiteral(". ") + jp::AppWindow::readOnlyWhyText(other));
+    w->setReadOnlyWhy(why);
 }
 
 } // namespace readonlybar

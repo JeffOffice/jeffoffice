@@ -456,7 +456,7 @@ void AppWindow::updateReadOnlyBar()
     bar->findChild<QPushButton *>(QStringLiteral("enableEditing"))->setVisible(outside);
     dock->show();
     if (changed) {
-        bar->setAccessibleName(sentence);
+        bar->setAccessibleName(readOnlyLeadText() + QStringLiteral(". ") + sentence);
         QAccessibleEvent alert(bar, QAccessible::Alert);
         QAccessible::updateAccessibility(&alert);
     }

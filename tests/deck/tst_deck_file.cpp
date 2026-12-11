@@ -1091,9 +1091,14 @@ private Q_SLOTS:
         QVERIFY(!readonlybar::barOf(&plain));
         DeckWindow chosen;
         chosen.show();
-        QVERIFY(chosen.openFile(b, OpenHow::ReadOnly));
+        {
+            readonlybar::AlertCount opened;
+            QVERIFY(chosen.openFile(b, OpenHow::ReadOnly));
+            QCOMPARE(opened.alerts, 1);   // (said once when the document opens)
+        }
         readonlybar::checkBarSays(&chosen, Why::Chosen, false);
         readonlybar::checkBarLook(&chosen);
+        readonlybar::checkAnnouncedOnce(&chosen, Why::Chosen);
         chosen.setReadOnlyWhy(Why::Final);
         readonlybar::checkBarSays(&chosen, Why::Final, false);
         chosen.setReadOnlyWhy(Why::ByChoice);
