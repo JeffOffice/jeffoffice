@@ -321,10 +321,18 @@ void lineDeleteMovesObject(bool rows, bool ours)
             QCOMPARE(saved, QList<QList<qint64>>{flat(embeds->anchorOf(0, id))});
             QCOMPARE(saved.first()[rows ? 2 : 0], qint64(2));
         }
-        QVERIFY(e.win.w.session()->stepsForgottenBySave() > 0);
+        // the delete is undone against the saved file: the object goes back with the cells, and the next save has it where it was
+        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 0);
         while (e.win.w.undoStack()->index() > base) e.win.w.undoStack()->undo();
-        QCOMPARE(line(embeds->anchorOf(0, id)), 2);   // (the cells are still deleted, and the object is with them)
+        QTRY_COMPARE(line(embeds->anchorOf(0, id)), 3);
         QCOMPARE(embeds->countOf(0), 1);
+        QMap<QString, QByteArray> again;
+        QVERIFY(saveAndRead(e, &again));
+        if (!ours) {
+            const QList<QList<qint64>> saved = savedAnchors(again.value(QStringLiteral("xl/worksheets/sheet1.xml")));
+            QCOMPARE(saved, QList<QList<qint64>>{flat(embeds->anchorOf(0, id))});
+            QCOMPARE(saved.first()[rows ? 2 : 0], qint64(3));
+        }
     }
 }
 
