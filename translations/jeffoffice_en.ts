@@ -650,9 +650,9 @@
     <name>jp::Editor</name>
     <message numerus="yes">
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1368"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1515"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6239"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6253"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -834,7 +834,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1301"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1305"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+940"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+944"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
