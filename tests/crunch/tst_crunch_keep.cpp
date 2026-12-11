@@ -1068,11 +1068,14 @@ private Q_SLOTS:
             QString text, words;
             int looks;   // (the looks at a file on this computer that the refusal took: none for a name that is not looked up at all)
         };
+        const QString longName = QString(5000, QLatin1Char('x')) + QStringLiteral(".xlsx");
         const std::vector<Refused> refused = {
             {QStringLiteral("='http://127.0.0.1:") + port + QStringLiteral("/[prices.xlsx]Sheet1'!A1"), QStringLiteral("web address"), 0},
             {QStringLiteral("='\\\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
             {QStringLiteral("='//host/share/[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
             {QStringLiteral("='\\\\?\\UNC\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
+            {QStringLiteral("='\\\\?\\C:\\x\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("a name this program does not read"), 0},
+            {QStringLiteral("=[CON.xlsx]Sheet1!A1"), QStringLiteral("a name this program does not read"), 0},
             {QStringLiteral("='sub/[nothing.xlsx]Sheet1'!A1"), QStringLiteral("can't be found"), 1}};
         int lookedFor = 0;
         for (const Refused &r : refused) {
@@ -1085,6 +1088,14 @@ private Q_SLOTS:
             e.key(Qt::Key_Escape);
         }
         QCOMPARE(s->externals()->count(), 0);
+        // a name of thousands of characters is cut in the middle in the words, and the whole of it is never put in them
+        e.win.told.clear();
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=[") + longName + QStringLiteral("]Sheet1!A1"));
+        QVERIFY2(!e.win.told.isEmpty(), "the long name was not answered");
+        QVERIFY2(e.win.told.last().size() < 400 && e.win.told.last().contains(QLatin1String("...")), qPrintable(QString::number(e.win.told.last().size())));
+        QVERIFY(!e.win.told.last().contains(QString(100, QLatin1Char('x'))));
+        e.key(Qt::Key_Escape);
         QCOMPARE(asked, 0);
         // a folder beside this workbook, and then the whole path
         e.select(QStringLiteral("F1"));
