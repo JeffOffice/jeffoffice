@@ -55,7 +55,7 @@ QString textOptionsWhyText(TextOptionsWhy why)
     return {};
 }
 
-bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const TextOptionsAbilities &abilities)
+bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const TextOptionsAbilities &abilities, TextOptionFields mixed, TextOptionFields *touchedOut)
 {
     using office::TextBodyOptions;
     using Why = TextOptionsWhy;
@@ -70,11 +70,26 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     anchor->setCurrentIndex(options->anchor);
     anchor->setAccessibleName(fieldName(TO("Up and down")));
     form->addRow(TO("Up and down"), anchor);
+    TextOptionFields touched = 0;
+    auto isMixed = [&](TextOptionField f) { return (mixed & f) != 0; };
+    auto watchCombo = [&](QComboBox *box, TextOptionField f) {
+        if (isMixed(f)) box->setCurrentIndex(-1);
+        QObject::connect(box, &QComboBox::currentIndexChanged, box, [&touched, f](int i) { if (i >= 0) touched |= f; });
+    };
+    auto watchCheck = [&](QCheckBox *box, TextOptionField f) {
+        if (isMixed(f)) {
+            box->setTristate(true);
+            box->setCheckState(Qt::PartiallyChecked);
+        }
+        QObject::connect(box, &QCheckBox::stateChanged, box, [&touched, f](int) { touched |= f; });
+    };
+    watchCombo(anchor, FieldAnchor);
     auto *center = new QCheckBox(TO("Center the block of words in the shape"), &d);
     center->setObjectName(QStringLiteral("textCenterBlock"));
     center->setChecked(options->centerBlock);
     center->setEnabled(abilities.centerBlock == Why::None || options->centerBlock);
     form->addRow(center);
+    watchCheck(center, FieldCenterBlock);
     auto *direction = new QComboBox(&d);
     direction->setObjectName(QStringLiteral("textDirection"));
     for (TextDirection dir : {TextDirection::Horizontal, TextDirection::Rotate90, TextDirection::Rotate270}) direction->addItem(textDirectionName(dir));
@@ -82,6 +97,7 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     direction->setAccessibleName(fieldName(TO("Text direction")));
     direction->setEnabled(abilities.direction == Why::None);
     form->addRow(TO("Text direction"), direction);
+    watchCombo(direction, FieldDirection);
     auto *fit = new QComboBox(&d);
     fit->setObjectName(QStringLiteral("textFit"));
     const int now = int(options->fit);
@@ -103,6 +119,7 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     fit->setCurrentIndex(now);
     fit->setAccessibleName(fieldName(TO("When the text doesn't fit")));
     form->addRow(TO("When the text doesn't fit"), fit);
+    watchCombo(fit, FieldFit);
     auto *why = new QLabel(&d);
     why->setObjectName(QStringLiteral("textOptionsWhy"));
     why->setWordWrap(true);
@@ -116,6 +133,7 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     wrap->setObjectName(QStringLiteral("textWrap"));
     wrap->setChecked(options->wrap);
     form->addRow(wrap);
+    watchCheck(wrap, FieldWrap);
     QDoubleSpinBox *left = lengthBox(&d, "marginLeft", TO("Left margin"), options->insets.left());
     QDoubleSpinBox *right = lengthBox(&d, "marginRight", TO("Right margin"), options->insets.right());
     QDoubleSpinBox *top = lengthBox(&d, "marginTop", TO("Top margin"), options->insets.top());
@@ -124,16 +142,36 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     form->addRow(TO("Right margin"), right);
     form->addRow(TO("Top margin"), top);
     form->addRow(TO("Bottom margin"), bottom);
+    // (a length that the boxes do not agree on shows blank, as the least value the box has, which is below any length)
+    auto watchLength = [&](QDoubleSpinBox *box, TextOptionField f) {
+        if (isMixed(f)) {
+            box->setRange(-1, office::kMaxBodyLength);
+            box->setSpecialValueText(QStringLiteral(" "));
+            box->setValue(-1);
+        }
+        QObject::connect(box, &QDoubleSpinBox::valueChanged, box, [&touched, f](double v) { if (v >= 0) touched |= f; });
+    };
+    watchLength(left, FieldMarginLeft);
+    watchLength(right, FieldMarginRight);
+    watchLength(top, FieldMarginTop);
+    watchLength(bottom, FieldMarginBottom);
     auto *columns = new QSpinBox(&d);
     columns->setObjectName(QStringLiteral("textColumns"));
     columns->setRange(1, std::max(abilities.maxColumns, options->columns));
     columns->setValue(options->columns);
     columns->setAccessibleName(fieldName(TO("Columns")));
     form->addRow(TO("Columns"), columns);
+    if (isMixed(FieldColumns)) {
+        columns->setRange(0, std::max(abilities.maxColumns, options->columns));
+        columns->setSpecialValueText(QStringLiteral(" "));
+        columns->setValue(0);
+    }
+    QObject::connect(columns, &QSpinBox::valueChanged, columns, [&touched](int v) { if (v >= 1) touched |= FieldColumns; });
     QDoubleSpinBox *spacing = lengthBox(&d, "columnSpacing", TO("Space between columns"), options->columnSpacing);
-    spacing->setEnabled(options->columns > 1);
+    spacing->setEnabled(options->columns > 1 || isMixed(FieldColumns) || isMixed(FieldColumnSpacing));
     QObject::connect(columns, &QSpinBox::valueChanged, spacing, [spacing](int n) { spacing->setEnabled(n > 1); });
     form->addRow(TO("Space between columns"), spacing);
+    watchLength(spacing, FieldColumnSpacing);
     layout->addLayout(form);
     layout->addWidget(why);
     auto *buttons = new ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
@@ -141,16 +179,24 @@ bool textOptionsDialog(QWidget *parent, office::TextBodyOptions *options, const 
     QObject::connect(buttons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     if (d.exec() != QDialog::Accepted) return false;
-    options->anchor = anchor->currentIndex();
-    options->centerBlock = center->isChecked();
-    options->direction = direction->currentIndex();
-    options->fit = TextBodyOptions::Fit(fit->currentIndex());
-    options->wrap = wrap->isChecked();
+    // (a choice the boxes disagreed on is left as it was unless the person set it)
+    auto take = [&](TextOptionField f) { return !isMixed(f) || (touched & f); };
+    if (take(FieldAnchor)) options->anchor = anchor->currentIndex();
+    if (take(FieldCenterBlock)) options->centerBlock = center->isChecked();
+    if (take(FieldDirection)) options->direction = direction->currentIndex();
+    if (take(FieldFit)) options->fit = TextBodyOptions::Fit(fit->currentIndex());
+    if (take(FieldWrap)) options->wrap = wrap->isChecked();
     // (a box shows a length to a tenth of a point: one left as it was keeps its exact value, so that OK on a box with no change changes nothing)
     const auto kept = [](const QDoubleSpinBox *box, double was) { return std::abs(box->value() - was) <= 0.05 + 1e-9 ? was : box->value(); };
-    options->insets = QMarginsF(kept(left, options->insets.left()), kept(top, options->insets.top()), kept(right, options->insets.right()), kept(bottom, options->insets.bottom()));
-    options->columns = columns->value();
-    options->columnSpacing = kept(spacing, options->columnSpacing);
+    QMarginsF m = options->insets;
+    if (take(FieldMarginLeft)) m.setLeft(kept(left, options->insets.left()));
+    if (take(FieldMarginTop)) m.setTop(kept(top, options->insets.top()));
+    if (take(FieldMarginRight)) m.setRight(kept(right, options->insets.right()));
+    if (take(FieldMarginBottom)) m.setBottom(kept(bottom, options->insets.bottom()));
+    options->insets = m;
+    if (take(FieldColumns)) options->columns = columns->value();
+    if (take(FieldColumnSpacing)) options->columnSpacing = kept(spacing, options->columnSpacing);
+    if (touchedOut) *touchedOut = touched;
     return true;
 }
 

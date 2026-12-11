@@ -483,6 +483,46 @@ private Q_SLOTS:
         ed->endTextEdit();
     }
 
+    // Several boxes picked: a choice the person sets goes to every box, even one the first box already has; the choices not set stay as each box had them. A choice the boxes disagree on shows blank.
+    void aChoiceTheFirstBoxAlreadyHasGoesToEveryBox()
+    {
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        const TextItem::Autofit fits[] = {TextItem::NoAutofit, TextItem::ShrinkOnOverflow, TextItem::GrowBox};
+        QStringList ids;
+        for (int i = 0; i < 3; ++i) {
+            auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72 + i * 150, 300, 100), QStringLiteral("One two three")));
+            box->autofit = fits[i];
+            box->insets = QMarginsF(5 + i, 6, 7, 8);
+            ed->addItem(box);
+            ids << box->id;
+        }
+        auto live = [&](int i) { return static_cast<TextItem *>(ed->doc()->item(ids[i])); };
+        ed->select(ids);
+        QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
+        QTRY_VERIFY(cmd->isEnabled());
+        using textoptions::field;
+        // Opened and accepted with no choice set: no step, nothing changes (and the fit and the left margin show blank, the top margin does not).
+        ed->undoStack()->clear();
+        textoptions::drive(cmd, [](QDialog *d) {
+            QCOMPARE(field<QComboBox>(d, "textFit")->currentIndex(), -1);
+            QVERIFY(field<QDoubleSpinBox>(d, "marginLeft")->value() < 0);
+            QCOMPARE(field<QDoubleSpinBox>(d, "marginTop")->value(), 6.0);
+        });
+        QCOMPARE(ed->undoStack()->count(), 0);
+        // "Leave the text as it is" is what the first box has: set, it goes to all three.
+        textoptions::drive(cmd, [](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(0); });
+        QCOMPARE(ed->undoStack()->count(), 1);
+        for (int i = 0; i < 3; ++i) QCOMPARE(int(live(i)->autofit), int(TextItem::NoAutofit));
+        for (int i = 0; i < 3; ++i) QCOMPARE(live(i)->insets.left(), 5.0 + i);   // (not set: each keeps its own)
+        // A margin set to the first box's value goes to the others too.
+        textoptions::drive(cmd, [](QDialog *d) { field<QDoubleSpinBox>(d, "marginLeft")->setValue(5); });
+        for (int i = 0; i < 3; ++i) QCOMPARE(live(i)->insets.left(), 5.0);
+    }
+
     // A .pub file has no place for columns, a box that doesn't break lines, or a centered block of words: the save says so, only when a box has one, and a .jpub keeps all three.
     void aPubSaveNamesTheBoxSettingsItCantKeep()
     {

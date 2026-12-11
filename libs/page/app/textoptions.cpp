@@ -124,16 +124,70 @@ void changeTextOptions(Editor *ed, const QVector<Item *> &boxes, const QString &
     });
 }
 
+namespace {
+
+// The options of `it` with each choice in `fields` taken from `want`.
+office::TextBodyOptions withChoices(const office::TextBodyOptions &now, const office::TextBodyOptions &want, TextOptionFields fields)
+{
+    office::TextBodyOptions o = now;
+    if (fields & FieldAnchor) o.anchor = want.anchor;
+    if (fields & FieldCenterBlock) o.centerBlock = want.centerBlock;
+    if (fields & FieldDirection) o.direction = want.direction;
+    if (fields & FieldFit) o.fit = want.fit;
+    if (fields & FieldWrap) o.wrap = want.wrap;
+    if (fields & FieldMarginLeft) o.insets.setLeft(want.insets.left());
+    if (fields & FieldMarginTop) o.insets.setTop(want.insets.top());
+    if (fields & FieldMarginRight) o.insets.setRight(want.insets.right());
+    if (fields & FieldMarginBottom) o.insets.setBottom(want.insets.bottom());
+    if (fields & FieldColumns) o.columns = want.columns;
+    if (fields & FieldColumnSpacing) o.columnSpacing = want.columnSpacing;
+    return o;
+}
+
+// The choices on which the boxes do not all say the same.
+TextOptionFields mixedAmong(const QVector<Item *> &boxes, bool bestFit)
+{
+    TextOptionFields mixed = 0;
+    const office::TextBodyOptions first = textOptionsOf(*boxes.first(), bestFit);
+    for (const Item *it : boxes) {
+        const office::TextBodyOptions o = textOptionsOf(*it, bestFit);
+        if (o.anchor != first.anchor) mixed |= FieldAnchor;
+        if (o.centerBlock != first.centerBlock) mixed |= FieldCenterBlock;
+        if (o.direction != first.direction) mixed |= FieldDirection;
+        if (o.fit != first.fit) mixed |= FieldFit;
+        if (o.wrap != first.wrap) mixed |= FieldWrap;
+        if (o.insets.left() != first.insets.left()) mixed |= FieldMarginLeft;
+        if (o.insets.top() != first.insets.top()) mixed |= FieldMarginTop;
+        if (o.insets.right() != first.insets.right()) mixed |= FieldMarginRight;
+        if (o.insets.bottom() != first.insets.bottom()) mixed |= FieldMarginBottom;
+        if (o.columns != first.columns) mixed |= FieldColumns;
+        if (o.columnSpacing != first.columnSpacing) mixed |= FieldColumnSpacing;
+    }
+    return mixed;
+}
+
+} // namespace
+
 bool editTextOptions(QWidget *parent, Editor *ed, bool bestFit)
 {
     const QVector<Item *> boxes = textOptionTargets(ed);
     if (boxes.isEmpty()) return false;
-    const office::TextBodyOptions was = textOptionsOf(*boxes.first(), bestFit);
-    office::TextBodyOptions want = was;
-    if (!textOptionsDialog(parent, &want, textOptionsAbilitiesFor(ed, boxes, bestFit))) return false;
-    if (want == was && want.direction == was.direction && want.centerBlock == was.centerBlock) return false;
+    office::TextBodyOptions want = textOptionsOf(*boxes.first(), bestFit);
+    TextOptionFields touched = 0;
+    if (!textOptionsDialog(parent, &want, textOptionsAbilitiesFor(ed, boxes, bestFit), mixedAmong(boxes, bestFit), &touched)) return false;
+    // A choice the person set goes to every box, even where it is what the first box has; the rest of each box stays as it was. Nothing that changes no box is a step.
+    bool any = false;
+    for (const Item *it : boxes) {
+        const office::TextBodyOptions was = textOptionsOf(*it, bestFit);
+        const office::TextBodyOptions to = withChoices(was, want, touched);
+        if (!(to == was) || to.direction != was.direction || to.centerBlock != was.centerBlock) any = true;
+    }
+    if (!any) return false;
     ed->change(QCoreApplication::translate("jp::TextOptions", "Text Options"), [&] {
-        for (Item *it : boxes) applyTextOptions(ed, *it, was, want);
+        for (Item *it : boxes) {
+            const office::TextBodyOptions was = textOptionsOf(*it, bestFit);
+            applyTextOptions(ed, *it, was, withChoices(was, want, touched));
+        }
     });
     return true;
 }

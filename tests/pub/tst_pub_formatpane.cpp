@@ -2297,12 +2297,12 @@ private Q_SLOTS:
         ed->select(QStringList{id, other->id});
         QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
         QTRY_VERIFY(cmd->isEnabled());
-        // Two boxes: the box starts from the first one, so picking what it already has changes neither (the one from the file is left exactly as it is).
+        // Two boxes that differ: the fit shows blank; picking Best Fit goes to the one that lacks it, and the one that has it is left exactly as it is.
         const QJsonObject json0 = box()->toJson();
         textoptions::setFit(cmd, 3);
         QCOMPARE(box()->toJson(), json0);
         QVERIFY(box()->fitAsStored);
-        QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::NoAutofit);
+        QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::BestFit);
         // The one box, picking what it shows: no step.
         ed->select(id);
         ed->undoStack()->clear();
