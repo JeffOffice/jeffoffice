@@ -5,7 +5,7 @@
 //                                                       with one, milliseconds to draw them all (the sum, and the longest), the chart sheets, the first sheet (from 1) that has an object
 //                                                       drawn, the references of the charts and how many name cells that are found (with --live: the whole workbook is read, so the
 //                                                       charts read its cells; else they have the numbers they store), and the reasons
-//   jcrunchtool grid-drawings-pngs <file.xlsx> <dir>    the same, and each shape and text box (the picture it is drawn as, as the window draws it) is written to <dir>/s<sheet>-o<number>.png,
+//   jcrunchtool grid-drawings-pngs <file.xlsx> <dir>    the same, and each shape and text box (the picture it is drawn as, at the size the sheet's rows and columns give it) is written to <dir>/s<sheet>-o<number>.png,
 //                                                       for comparing two builds picture by picture
 //   jcrunchtool grid-drawings-bench [charts=400] [shapes=0]           a workbook made here (a sheet of numbers, that many charts down it, a picture and a shape beside each tenth) opened in the
 //                                                       window (1,280 by 800, offscreen): the milliseconds to the first screen, to the objects shown, and the pictures made; then 400
@@ -58,6 +58,7 @@ QTextStream &err()
 
 int drawingsOne(const QString &path, bool live, const QString &pngDir = QString())
 {
+    live = live || !pngDir.isEmpty();   // (the pictures are drawn at the sizes the sheet's own rows and columns give)
     std::shared_ptr<Workbook> book;
     std::unique_ptr<crunch::LoadedBook> loaded;
     QString why;
@@ -98,7 +99,11 @@ int drawingsOne(const QString &path, bool live, const QString &pngDir = QString(
         if (c.shown == 0) continue;
         objects.show(sheet);
         grid::ObjectLayer *layer = objects.layer();
-        const grid::Axis rows(1048576, 20), cols(16384, 64);
+        grid::Axis rows(1048576, 20), cols(16384, 64);
+        if (!pngDir.isEmpty() && sheet < int(loaded->geometry.size()) && loaded->geometry[sheet]) {
+            rows = loaded->geometry[sheet]->layout.rows;
+            cols = loaded->geometry[sheet]->layout.cols;
+        }
         int drawnHere = 0;
         for (int i = 0; i < layer->count(); ++i) {
             // (an object is made when its picture is first wanted: settled here, as the layer does it, and then drawn by the way it says: a chart takes what it needs and draws it apart)
