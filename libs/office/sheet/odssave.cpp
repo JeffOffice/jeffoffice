@@ -206,6 +206,8 @@ public:
             h += fontFaces();
             h += QStringLiteral("<office:automatic-styles>") + m_dataStyles + m_styleXml + QStringLiteral("</office:automatic-styles>");
             h += QStringLiteral("<office:body><office:spreadsheet>");
+            // (the tracked changes the file held, as they were: first in the body, where the standard puts them; carryHistoryToCopy gave them to this workbook only when they still fit the sheets)
+            if (const auto history = m_book.keptHistory(); history && history->source == KeptHistory::Source::Ods && !history->odsXml.isEmpty()) h += QString::fromUtf8(history->odsXml);
             h += QStringLiteral("<table:calculation-settings table:case-sensitive=\"false\" table:search-criteria-must-apply-to-whole-cell=\"true\" table:automatic-find-labels=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\"") + (m_book.info().precisionAsShown ? QStringLiteral(" table:precision-as-shown=\"true\"") : QString()) + QStringLiteral(">");
             h += QStringLiteral("<table:null-date table:value-type=\"date\" table:date-value=\"%1\"/>").arg(m_book.info().dateSystem == jp::calc::DateSystem::Date1904 ? QStringLiteral("1904-01-01") : QStringLiteral("1899-12-30"));
             if (m_book.info().iterate)

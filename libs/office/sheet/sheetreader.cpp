@@ -2923,8 +2923,8 @@ bool Workbook::openBinaryWith(const QByteArray &file, QString *error, const Limi
     const bool macros = holdsMacroProject([&](const QString &path) { return !container.stream(path).isEmpty(); });
     if (!openStream(stream, macros, error, limits)) return false;
     m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
-    // (the stream of the change history of a shared workbook is not read or kept: it is told)
-    if (container.find(QString::fromLatin1(kXlsRevisionStream)) >= 0) m_info.trackedChanges.leftOut = true;
+    // (the stream of the change history of a shared workbook is not read; it is held as bytes, to be written in a copy that is an .xls again)
+    if (container.find(QString::fromLatin1(kXlsRevisionStream)) >= 0) holdRevisionLog(container.stream(QString::fromLatin1(kXlsRevisionStream)));
     for (int c : container.entries[0].children)
         if (isObjectStorageName(container.entries[c].name)) ++m_oldObjects;
     settleCodeNames();
@@ -3063,7 +3063,11 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         // (the container is read whole only when its directory names the storage that is kept)
         const QStringList names = jp::cfb::rootNames(path);
         m_oldObjects = int(std::count_if(names.begin(), names.end(), isObjectStorageName));
-        if (names.contains(QString::fromLatin1(kXlsRevisionStream), Qt::CaseInsensitive)) m_info.trackedChanges.leftOut = true;
+        for (const QString &name : names)
+            if (name.compare(QString::fromLatin1(kXlsRevisionStream), Qt::CaseInsensitive) == 0) {
+                holdRevisionLog(jp::cfb::readStream(path, name));
+                break;
+            }
         if (std::any_of(names.begin(), names.end(), isKeptStorageName)) {
             QFile whole(path);
             QByteArray bytes;
@@ -3150,6 +3154,8 @@ QString Workbook::pivotsNotHeldNote() const
     return m_pivotNote;
 }
 
+std::shared_ptr<const KeptHistory> Workbook::keptHistory() const { return m_history ? m_history : (m_foreign ? m_foreign->keptHistory() : nullptr); }
+
 QStringList Workbook::skippedFeatures() const
 {
     if (!m_xls) {
@@ -3173,6 +3179,19 @@ QStringList Workbook::skippedFeatures() const
     if (m_info.trackedChanges.any()) out << trackedChangesNotKeptText();
     out.removeDuplicates();
     return out;
+}
+
+// The change history of a shared workbook read from the older form: only that it is there is known (it is counted as left out), and its stream is held as it came, unless it is past a limit.
+void Workbook::holdRevisionLog(const QByteArray &stream)
+{
+    m_info.trackedChanges.leftOut = true;
+    auto h = std::make_shared<KeptHistory>();
+    h->source = KeptHistory::Source::Xls;
+    if (stream.size() > trackedLogByteLimit()) h->tooBig = true;
+    else h->xlsLog = stream;
+    h->allTables = true;
+    h->sheets = sheetNamesOf(m_info);
+    m_history = h;
 }
 
 // The code names of the workbook and its sheets that a workbook read from the older form has are those of the macro project: without one that is kept they are not held (no copy writes them).

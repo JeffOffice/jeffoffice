@@ -313,6 +313,10 @@ public:
     // The reader of a file that is neither of the XML form nor the older binary form (an OpenDocument spreadsheet, a file of delimited values), or null.
     const ForeignBook *foreignBook() const { return m_foreign.get(); }
     QStringList skippedFeatures() const;
+    // The history of tracked changes of an .ods or an old .xls, held as it came to be written in a copy of the same kind (trackedchanges.h); null if the workbook has none. A workbook made
+    // from the .xlsx that a copy goes through is given it by carryHistoryToCopy, and its writer writes it.
+    std::shared_ptr<const KeptHistory> keptHistory() const;
+    void setKeptHistory(std::shared_ptr<const KeptHistory> h) { m_history = std::move(h); }
     // What the pivot tables of an .ods file that could not be held come to (empty for any other workbook, or when all were held): a copy tells it too, as its definitions are not in the copy.
     QString pivotsNotHeldNote() const;
     QStringList changedFeatures() const;
@@ -601,10 +605,12 @@ private:
     Package m_package;
     std::shared_ptr<const XlsBook> m_xls;
     std::shared_ptr<const OldKept> m_oldKept;
+    std::shared_ptr<const KeptHistory> m_history;   // the .xls revision log, or the history given to a copy
     QStringList m_oldKeptNotes;   // what could not be kept of it, in words
     int m_oldObjects = 0;         // the embedded objects of the older form (their storages are only counted)
     bool m_readOldStorages = false;
     void settleCodeNames();
+    void holdRevisionLog(const QByteArray &stream);
     std::shared_ptr<const ForeignBook> m_foreign;
     std::shared_ptr<const Package> m_objectPackage;
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;

@@ -42,6 +42,7 @@ public:
     static std::shared_ptr<const OdsBook> open(const QByteArray &file, bool flat, const Limits &limits, WorkbookInfo *info, SharedStrings *shared, Styles *styles, QString *error);
     bool readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, qint64 stopAfterRow, qint64 screenRows, Sheet *out) const override;
     QStringList skipped() const override { return m_skipped; }
+    std::shared_ptr<const KeptHistory> keptHistory() const override { return m_history; }
     QStringList changed() const override;
     std::vector<OdsPivotDef> pivotDefinitions() const override;
     qint64 pivotTotal(bool *least) const override;
@@ -59,6 +60,7 @@ private:
     OdsBook();
     bool m_flat = false;
     QStringList m_skipped;
+    std::shared_ptr<const KeptHistory> m_history;   // the tracked changes of the file, as they were (trackedchanges.h)
     std::shared_ptr<Impl> m;
 };
 

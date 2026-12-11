@@ -1,6 +1,7 @@
-// Tracked changes in a workbook, first slice (plan item I14): nothing is shown or recorded yet. What is promised: an .xlsx keeps the parts that hold its revision history in every save and
-// copy; the tracked changes of an .xlsx, an .ods, and an old .xls are counted (and the count has limits); and a read or a copy that leaves them out says so in plain words. Every file is made
-// here; a file the other suite made, and a real one, are tried only when JC_TRACKED_OTHER and JC_TRACKED_REAL name them.
+// Tracked changes in a workbook (plan item I14), slices 1 and 2: nothing is shown or recorded yet. What is promised: an .xlsx keeps the parts that hold its revision history in every save and
+// copy; an .ods and an old .xls keep theirs in a copy of the same kind, while the rows, columns, and sheets it names stand where they were; the tracked changes of the three kinds are counted (and
+// the count has limits); and a read or a copy that leaves them out says so in plain words. Every file is made here; a file the other suite made, and a real one, are tried only when
+// JC_TRACKED_OTHER, JC_TRACKED_OTHER_ODS, and JC_TRACKED_REAL name them.
 #include "../sheet/odshelpers.h"
 #include "../sheet/sheethelpers.h"
 #include "../sheet/xlshelpers.h"
@@ -10,6 +11,8 @@
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "grid/gridview.h"
+#include "io/cfb.h"
+#include "sheetedit/editsession.h"
 #include "io/zip.h"
 #include "io/zipindex.h"
 #include "savedok.h"
@@ -96,7 +99,7 @@ struct Win {
     {
         QStringList out;
         for (const QString &t : told)
-            if (t.contains(office::sheet::trackedChangesNotKeptText())) out << t;
+            if (t.contains(QLatin1String("tracked changes ("))) out << t;
         return out;
     }
 };
@@ -178,6 +181,53 @@ QByteArray xlsBook(bool withLog)
     xlstest::Book b;
     b.sheet(QStringLiteral("S"), xlstest::number(0, 0, 2) + xlstest::number(1, 0, 3));
     return withLog ? b.file({QString::fromLatin1(office::sheet::kXlsRevisionStream)}) : b.file();
+}
+
+// An old workbook whose revision log is these bytes.
+QByteArray xlsBookWithLog(const QByteArray &log)
+{
+    jp::cfb::File f;
+    QString why;
+    if (!jp::cfb::read(xlsBook(true), &f, &why)) return QByteArray();
+    for (jp::cfb::Entry &e : f.entries)
+        if (e.name == QString::fromLatin1(office::sheet::kXlsRevisionStream)) e.data = log;
+    return jp::cfb::write(f);
+}
+
+// The log of a shared workbook as a test makes it: bytes that no part of a copy would make by chance.
+QByteArray someLog(int size = 5000)
+{
+    QByteArray b;
+    quint32 x = 12345;
+    for (int i = 0; i < size; ++i) {
+        x = x * 1664525u + 1013904223u;
+        b += char(x >> 24);
+    }
+    return b;
+}
+
+QByteArray revisionLogOf(const QByteArray &xls)
+{
+    jp::cfb::File f;
+    return jp::cfb::read(xls, &f, nullptr) ? f.stream(QString::fromLatin1(office::sheet::kXlsRevisionStream)) : QByteArray();
+}
+
+// Two sheets, and records that name the first (tables count from 0).
+QByteArray odsTwoSheets(const QString &tracked)
+{
+    return buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(floatCell(5) + stringCell(QStringLiteral("x"))) + row(floatCell(2))) + table(QStringLiteral("T"), columns(2) + row(floatCell(7))), QString(), tracked));
+}
+
+// The element of the tracked changes in an .ods, as written (empty if there is none).
+QByteArray trackedElementOf(const QByteArray &ods)
+{
+    Parts parts;
+    readZip(ods, parts);
+    const QByteArray content = parts.value(QStringLiteral("content.xml"));
+    const qsizetype from = content.indexOf("<table:tracked-changes");
+    const qsizetype to = content.indexOf("</table:tracked-changes>");
+    if (from < 0 || to < 0) return QByteArray();
+    return content.mid(from, to + 24 - from);
 }
 
 TrackedChangesInfo trackedOf(const QByteArray &bytes, const QString &name)
@@ -350,7 +400,7 @@ private Q_SLOTS:
         }
     }
 
-    // A copy in either of the old kinds asks about the changes it will not have, as it asks about the rest, and is made all the same.
+    // A copy of another kind asks about the changes it will not have, as it asks about the rest, and is made all the same. (A copy of the same kind keeps them: see below.)
     void aCopyThatCannotHoldTheChangesSaysSo_data()
     {
         QTest::addColumn<QByteArray>("book");
@@ -359,8 +409,6 @@ private Q_SLOTS:
         QTest::addRow("xlsx to ods") << xlsxWithRevisions() << QStringLiteral("a.xlsx") << QStringLiteral("c.ods");
         QTest::addRow("xlsx to xls") << xlsxWithRevisions() << QStringLiteral("a.xlsx") << QStringLiteral("c.xls");
         QTest::addRow("ods to xls") << odsBook(trackedXml(kOdsRecords)) << QStringLiteral("a.ods") << QStringLiteral("c.xls");
-        QTest::addRow("ods to ods") << odsBook(trackedXml(kOdsRecords)) << QStringLiteral("a.ods") << QStringLiteral("c.ods");
-        QTest::addRow("xls to xls") << xlsBook(true) << QStringLiteral("a.xls") << QStringLiteral("c.xls");
         QTest::addRow("xls to ods") << xlsBook(true) << QStringLiteral("a.xls") << QStringLiteral("c.ods");
     }
     void aCopyThatCannotHoldTheChangesSaysSo()
@@ -401,6 +449,241 @@ private Q_SLOTS:
         const Parts after = rawParts(fileBytes(o.dir.filePath(QStringLiteral("saved.xlsx"))));
         QVERIFY(!after.isEmpty());
         for (auto it = after.begin(); it != after.end(); ++it) QVERIFY2(!isRevisionPart(it.key()), qPrintable(it.key()));
+    }
+    // ---- an .ods and an old .xls keep their history in a copy of the same kind
+
+    // The element of the list is written back as it was (the same bytes, when the file used the prefixes our writer does), after an edit of a cell the records name, and a copy of the copy is
+    // the same again. Nothing is told, the copy opens with the same count, and the sheets and cells are what the person has.
+    void anOdsKeepsItsTrackedChangesInACopyOfTheSameKind()
+    {
+        const QByteArray original = trackedXml(kOdsRecords).toUtf8();
+        Win o;
+        QVERIFY(o.open(odsBook(trackedXml(kOdsRecords)), QStringLiteral("book.ods")));
+        o.told.clear();
+        o.edit(0, 0, QStringLiteral("9"));   // (A1 is the cell the first record names: a change of a cell leaves what was said of it true)
+        const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
+        QVERIFY(!copy.isEmpty());
+        QVERIFY2(o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+        QCOMPARE(trackedElementOf(copy), original);
+        QCOMPARE(trackedOf(copy, QStringLiteral("c.ods")), (TrackedChangesInfo{4, false}));
+        Win again;
+        QVERIFY(again.open(copy, QStringLiteral("c.ods")));
+        const QByteArray second = again.copyAs(QStringLiteral("d.ods"));
+        QVERIFY(!second.isEmpty());
+        QCOMPARE(trackedElementOf(second), original);
+        // and as a template
+        QVERIFY(!o.copyAs(QStringLiteral("t.ots")).isEmpty());
+        QVERIFY2(o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+        // (the cell the person typed is in the copy: the history was not a snapshot of the file)
+        const QByteArray content = [&] {
+            Parts p;
+            readZip(copy, p);
+            return p.value(QStringLiteral("content.xml"));
+        }();
+        QVERIFY(content.contains("office:value=\"9\""));
+    }
+
+    // A file may use other prefixes, a namespace our writer does not declare, and names of styles: the element comes back with our prefixes, the other namespace declared where it is used, and no
+    // names of styles (the copy has styles of its own). What the records say is the same.
+    void theElementIsWrittenWithThePrefixesOfOurWriter()
+    {
+        const QString odd = QStringLiteral(
+            "<t:tracked-changes xmlns:t=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:zz=\"urn:other\" xmlns:o=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:tx=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" t:track-changes=\"true\">"
+            "<t:cell-content-change t:id=\"ct1\" zz:note=\"a &amp; b &lt; c &quot;d&quot;\"><t:cell-address t:column=\"0\" t:row=\"0\" t:table=\"0\"/>"
+            "<o:change-info><zz:who>Ann &amp; Bob</zz:who></o:change-info>"
+            "<t:previous><t:change-track-table-cell t:style-name=\"ce1\" o:value-type=\"float\" o:value=\"1\"><tx:p tx:style-name=\"P1\">1</tx:p></t:change-track-table-cell></t:previous></t:cell-content-change></t:tracked-changes>");
+        const QByteArray expected =
+            "<table:tracked-changes table:track-changes=\"true\"><table:cell-content-change table:id=\"ct1\" x1:note=\"a &amp; b &lt; c &quot;d&quot;\" xmlns:x1=\"urn:other\">"
+            "<table:cell-address table:column=\"0\" table:row=\"0\" table:table=\"0\"/><office:change-info><x1:who xmlns:x1=\"urn:other\">Ann &amp; Bob</x1:who></office:change-info>"
+            "<table:previous><table:change-track-table-cell office:value-type=\"float\" office:value=\"1\"><text:p>1</text:p></table:change-track-table-cell></table:previous></table:cell-content-change></table:tracked-changes>";
+        Win o;
+        QVERIFY(o.open(odsBook(odd), QStringLiteral("book.ods")));
+        const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
+        QVERIFY(!copy.isEmpty());
+        QCOMPARE(trackedElementOf(copy), expected);
+        QCOMPARE(trackedOf(copy, QStringLiteral("c.ods")), (TrackedChangesInfo{1, false}));
+        // the one made by the other suite, when there is one (a scratch check)
+        if (const QByteArray other = fileNamed("JC_TRACKED_OTHER_ODS"); !other.isEmpty()) {
+            Win x;
+            QVERIFY(x.open(other, QStringLiteral("other.ods")));
+            const QByteArray made = x.copyAs(QStringLiteral("o.ods"));
+            QVERIFY(!made.isEmpty());
+            QCOMPARE(trackedOf(made, QStringLiteral("o.ods")).records, trackedOf(other, QStringLiteral("other.ods")).records);
+        }
+    }
+
+    // While the rows, columns, and sheets the records name stand where they were, the history is kept; an edit that moves them makes it a history of other cells, and the copy does not have it and
+    // says why. (A sheet at the end, or a change on a sheet no record names, moves nothing.)
+    void anEditThatMovesWhatTheRecordsNameDropsThemWithAReason_data()
+    {
+        QTest::addColumn<int>("edit");
+        QTest::addColumn<bool>("kept");
+        QTest::addRow("a cell they name") << 0 << true;
+        QTest::addRow("a row inserted on the sheet they name") << 1 << false;
+        QTest::addRow("a column deleted on the sheet they name") << 2 << false;
+        QTest::addRow("a row inserted on another sheet") << 3 << true;
+        QTest::addRow("a sheet renamed") << 4 << false;
+        QTest::addRow("a sheet added at the end") << 5 << true;
+        QTest::addRow("a row inserted, then taken out by Undo") << 6 << true;
+    }
+    void anEditThatMovesWhatTheRecordsNameDropsThemWithAReason()
+    {
+        QFETCH(int, edit);
+        QFETCH(bool, kept);
+        Win o;
+        QVERIFY(o.open(odsTwoSheets(trackedXml(kOdsRecords)), QStringLiteral("book.ods")));
+        o.told.clear();
+        crunch::EditSession *s = o.w.session();
+        switch (edit) {
+        case 0: o.edit(0, 0, QStringLiteral("9")); break;
+        case 1: QVERIFY(s->insertRows(0, 0, 1).ok); break;
+        case 2: QVERIFY(s->deleteColumns(0, 1, 1).ok); break;
+        case 3: QVERIFY(s->insertRows(1, 0, 1).ok); break;
+        case 4: QVERIFY(o.w.renameSheetTo(1, QStringLiteral("U"))); break;
+        case 5: o.w.act(QStringLiteral("sheet.insertEnd"))->trigger(); break;
+        case 6:
+            QVERIFY(s->insertRows(0, 0, 1).ok);
+            o.w.act(QStringLiteral("edit.undo"))->trigger();
+            break;
+        }
+        const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
+        QVERIFY(!copy.isEmpty());
+        if (kept) {
+            QVERIFY2(o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+            QCOMPARE(trackedElementOf(copy), trackedXml(kOdsRecords).toUtf8());
+        } else {
+            QVERIFY2(!o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+            QVERIFY2(o.toldOfChanges().first().contains(QLatin1String("no longer match")), qPrintable(o.toldOfChanges().first()));
+            QVERIFY2(o.toldOfChanges().first().contains(QLatin1String("will not be in the copy")), qPrintable(o.toldOfChanges().first()));
+            QVERIFY(trackedElementOf(copy).isEmpty());
+        }
+    }
+
+    // A copy of an .ods as an .xls does not have the list (and says so), and an .xls copy of an .xls keeps the stream, byte for byte, unless rows, columns, or sheets were changed (its log is not read,
+    // so which sheets it names is not known: any such change drops it, said in the same words).
+    void anOldWorkbookKeepsItsRevisionLogInACopyOfTheSameKind()
+    {
+        const QByteArray log = someLog();
+        Win o;
+        QVERIFY(o.open(xlsBookWithLog(log), QStringLiteral("book.xls")));
+        o.told.clear();
+        o.edit(5, 5, QStringLiteral("42"));
+        const QByteArray copy = o.copyAs(QStringLiteral("c.xls"));
+        QVERIFY(!copy.isEmpty());
+        QVERIFY2(o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+        QCOMPARE(revisionLogOf(copy), log);
+        // the copy opens, and says it has a history
+        QCOMPARE(trackedOf(copy, QStringLiteral("c.xls")), (TrackedChangesInfo{0, true}));
+        Win again;
+        QVERIFY(again.open(copy, QStringLiteral("c.xls")));
+        QCOMPARE(revisionLogOf(again.copyAs(QStringLiteral("d.xls"))), log);
+        // a row put in drops it, with the reason
+        QVERIFY(o.w.session()->insertRows(0, 0, 1).ok);
+        o.told.clear();
+        const QByteArray moved = o.copyAs(QStringLiteral("e.xls"));
+        QVERIFY(!moved.isEmpty());
+        QVERIFY(revisionLogOf(moved).isEmpty());
+        QVERIFY2(!o.toldOfChanges().isEmpty() && o.toldOfChanges().first().contains(QLatin1String("no longer match")), qPrintable(o.told.join('\n')));
+    }
+
+    // A workbook with no history gets none in a copy of its own kind, whatever was edited: the copy has no list and no stream.
+    void aWorkbookWithNoHistoryGainsNoneInACopy()
+    {
+        Win o;
+        QVERIFY(o.open(odsBook(), QStringLiteral("a.ods")));
+        o.edit(5, 5, QStringLiteral("42"));
+        QVERIFY(trackedElementOf(o.copyAs(QStringLiteral("c.ods"))).isEmpty());
+        Win x;
+        QVERIFY(x.open(xlsBook(false), QStringLiteral("a.xls")));
+        x.edit(5, 5, QStringLiteral("42"));
+        QVERIFY(revisionLogOf(x.copyAs(QStringLiteral("c.xls"))).isEmpty());
+        QVERIFY2(o.toldOfChanges().isEmpty() && x.toldOfChanges().isEmpty(), "told of changes that are not there");
+    }
+
+    // A history past the limit of what is held (or a file with a million records) is counted, and is left out of a copy with the words "too many to keep"; the file is still copied.
+    void aHistoryPastTheLimitIsLeftOutOfACopyAndSaid()
+    {
+        // the limit as the program has it: a million records of about 85 bytes each come to more than it
+        QString many;
+        many.reserve(100'000'000);
+        for (int i = 0; i < 1'000'000; ++i) many += QStringLiteral("<table:insertion table:id=\"c%1\" table:type=\"row\" table:position=\"2\" table:table=\"0\"/>").arg(i);
+        {
+            Win o;
+            QVERIFY(o.open(odsBook(trackedXml(many)), QStringLiteral("big.ods")));
+            o.told.clear();
+            const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
+            QVERIFY(!copy.isEmpty());
+            QVERIFY2(o.toldOfChanges().size() == 1 && o.toldOfChanges().first().contains(QLatin1String("too many to keep")), qPrintable(o.told.join('\n')));
+            QVERIFY(trackedElementOf(copy).isEmpty());
+        }
+        // a smaller limit, for the element of a short list, and for the stream of an old workbook
+        office::sheet::setTrackedLimitsForTest(0, 0, 0, 300);
+        {
+            Win o;
+            QVERIFY(o.open(odsBook(trackedXml(kOdsRecords)), QStringLiteral("a.ods")));
+            o.told.clear();
+            QVERIFY(trackedElementOf(o.copyAs(QStringLiteral("c.ods"))).isEmpty());
+            QVERIFY2(!o.toldOfChanges().isEmpty() && o.toldOfChanges().first().contains(QLatin1String("too many to keep")), qPrintable(o.told.join('\n')));
+        }
+        office::sheet::setTrackedLimitsForTest(1000);
+        {
+            Win o;
+            QVERIFY(o.open(xlsBookWithLog(someLog(5000)), QStringLiteral("a.xls")));
+            o.told.clear();
+            QVERIFY(revisionLogOf(o.copyAs(QStringLiteral("c.xls"))).isEmpty());
+            QVERIFY2(!o.toldOfChanges().isEmpty() && o.toldOfChanges().first().contains(QLatin1String("too many to keep")), qPrintable(o.told.join('\n')));
+        }
+        office::sheet::setTrackedLimitsForTest();
+        // and with the limits as they are, a short list is kept
+        Win k;
+        QVERIFY(k.open(odsBook(trackedXml(kOdsRecords)), QStringLiteral("a.ods")));
+        QVERIFY(!trackedElementOf(k.copyAs(QStringLiteral("c.ods"))).isEmpty());
+    }
+
+    // Records that point far outside every sheet, nested items, and many records are held and written back as they are (nothing follows an address); records naming a table that is not there are
+    // touched by no edit of the sheets that are.
+    void hostileHistoriesAreHeldWithinTheirLimits()
+    {
+        QString many;
+        for (int i = 0; i < 100'000; ++i) many += QStringLiteral("<table:insertion table:id=\"c%1\" table:type=\"row\" table:position=\"99999999\" table:table=\"77\"/>").arg(i);
+        QString deep = QStringLiteral("<table:deletion table:id=\"d\" table:type=\"row\" table:position=\"1\" table:table=\"-5\">");
+        for (int i = 0; i < 149; ++i) deep += QStringLiteral("<table:deletions>");
+        deep += QStringLiteral("<table:deletions/>");
+        for (int i = 0; i < 149; ++i) deep += QStringLiteral("</table:deletions>");
+        deep += QStringLiteral("</table:deletion>");
+        {
+            Win o;
+            QVERIFY(o.open(odsBook(trackedXml(many)), QStringLiteral("a.ods")));
+            o.told.clear();
+            QVERIFY(o.w.session()->insertRows(0, 0, 1).ok);   // (table 77 is not a sheet of the workbook)
+            const QByteArray copy = o.copyAs(QStringLiteral("c.ods"));
+            QCOMPARE(trackedElementOf(copy), trackedXml(many).toUtf8());
+            QVERIFY2(o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+        }
+        {
+            // a table number that is not a number names no table in particular: any edit of rows touches it
+            Win o;
+            QVERIFY(o.open(odsBook(trackedXml(deep)), QStringLiteral("a.ods")));
+            o.told.clear();
+            QCOMPARE(trackedElementOf(o.copyAs(QStringLiteral("c.ods"))), trackedXml(deep).toUtf8());
+            QVERIFY(o.w.session()->insertRows(0, 0, 1).ok);
+            QVERIFY(trackedElementOf(o.copyAs(QStringLiteral("d.ods"))).isEmpty());
+            QVERIFY2(!o.toldOfChanges().isEmpty(), qPrintable(o.told.join('\n')));
+        }
+    }
+
+    // The words at open do not say that a copy of the same kind will lack the history.
+    void theOpenNoticeSaysTheHistoryIsKeptInTheSameKind()
+    {
+        for (const QPair<QByteArray, QString> &file : QVector<QPair<QByteArray, QString>>{{odsBook(trackedXml(kOdsRecords)), QStringLiteral("book.ods")}, {xlsBook(true), QStringLiteral("book.xls")}}) {
+            Win o;
+            QVERIFY(o.open(file.first, file.second));
+            QCOMPARE(o.toldOfChanges().size(), 1);
+            const QString text = o.toldOfChanges().first();
+            QVERIFY2(!text.contains(QLatin1String("a copy saved from here will not have them")), qPrintable(text));
+            QVERIFY2(text.contains(QLatin1String("kept in a copy saved as the same kind of file")), qPrintable(text));
+            QVERIFY2(text.contains(file.second.endsWith(QLatin1String("ods")) ? QLatin1String("(.ods)") : QLatin1String("(.xls)")), qPrintable(text));
+        }
     }
 };
 

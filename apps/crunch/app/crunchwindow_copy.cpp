@@ -44,8 +44,6 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
     if (!xls && project) report->notKept << QCoreApplication::translate("Sheet", "macros");
     if (!project && book.skippedFeatures().contains(office::sheet::macrosNotKeptText())) report->notKept << office::sheet::macrosNotKeptText();
     if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
-    // (an .xlsx workbook's history was written into the copy's source and is counted from it; one read from another kind is not, so it is told here)
-    if (book.isConverted() && book.info().trackedChanges.any()) report->notKept << office::sheet::trackedChangesNotKeptText();
     // (the tables of an .ods file that were not held have no definition in a copy either: their cells are in it)
     if (const QString pivots = book.pivotsNotHeldNote(); !pivots.isEmpty()) report->notKept << pivots;
 }
@@ -174,8 +172,11 @@ bool CrunchWindow::exportCopy(const QString &path)
             // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
             if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
+            // (the history of an .ods or an old .xls is written in a copy of the same kind while it still fits the sheets; any other copy says it does not have it)
+            const QStringList historyLost = ok ? office::sheet::carryHistoryToCopy(*book, snapshot->changes, &made, xls, !secret->isEmpty()) : QStringList();
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, nullptr, *secret) : office::sheet::saveOds(made, &copy, &copyReport, &message);
             if (ok) addOldKeptLosses(*book, &copyReport, xls);
+            if (ok) copyReport.notKept << historyLost;
             if (ok && ots) copy = office::odt::odfAsTemplate(copy);
             if (ok && !xls && !secret->isEmpty()) {
                 copy = office::encryptOdf(copy, *secret, office::kMaxOpenFileBytes);
@@ -228,7 +229,8 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
     m_compatCancel = cancel;
     ++m_compatStarted;
     const bool naturalSortUsed = !m_naturalKept.empty();
-    auto work = [self, book, snapshot, xls, done, cancel, naturalSortUsed] {
+    const bool passwordSet = hasUserPassword();
+    auto work = [self, book, snapshot, xls, done, cancel, naturalSortUsed, passwordSet] {
         const std::function<bool()> stopped = [cancel] { return cancel->load(); };
         struct Alive {
             Alive() { ++compatAliveForTest(); }
@@ -247,8 +249,10 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
             if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
+            const QStringList historyLost = ok ? office::sheet::carryHistoryToCopy(*book, snapshot->changes, &made, xls, passwordSet) : QStringList();
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
             if (ok) addOldKeptLosses(*book, &copyReport, xls);
+            if (ok) copyReport.notKept << historyLost;
             if (ok) newer = newerFunctionsIn(made, xls ? office::sheet::CopyKind::Xls : office::sheet::CopyKind::Ods, stopped);
         }
         QMetaObject::invokeMethod(qApp, [self, ok, message, copyReport, newer, done, cancel, naturalSortUsed] {

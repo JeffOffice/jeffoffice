@@ -1,5 +1,7 @@
 #include "app/oldformat.h"
 
+#include "sheet/trackedchanges.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -68,13 +70,19 @@ QString notReadNotice(const QStringList &notRead, const QStringList &changed, bo
     QStringList rest;
     bool macros = false;
     if (oldBinary) splitCarried(notRead, &rest, &macros);
-    if (!notRead.isEmpty() && !macros) {
+    else rest = notRead;
+    // (the history of tracked changes is kept in a copy of the same kind, an .xls or an .ods again, so it is told apart from what a copy lacks)
+    const QString tracked = office::sheet::trackedChangesNotKeptText();
+    const bool history = notRead.contains(tracked);
+    rest.removeAll(tracked);
+    if (!notRead.isEmpty() && !macros && !history) {
         text = QCoreApplication::translate("jp::crunch::OldFormat", "This workbook has parts this program doesn't read yet: %1. They are not shown, and a copy saved from here will not have them.").arg(notRead.join(QStringLiteral(", ")));
     } else if (!notRead.isEmpty()) {
         // (an old binary workbook with a macro project: a copy saved as .xls or .xlsm keeps it, so what a copy lacks is told apart)
         text = QCoreApplication::translate("jp::crunch::OldFormat", "This workbook has parts this program doesn't read yet: %1. They are not shown.").arg(notRead.join(QStringLiteral(", ")));
         if (!rest.isEmpty()) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "A copy saved from here will not have these: %1.").arg(rest.join(QStringLiteral(", ")));
-        text += QLatin1Char(' ') + carriedSentence();
+        if (macros) text += QLatin1Char(' ') + carriedSentence();
+        if (history) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.").arg(oldBinary ? QStringLiteral(".xls") : QStringLiteral(".ods"));
     }
     if (!changed.isEmpty()) text += (text.isEmpty() ? QString() : QStringLiteral(" ")) + QCoreApplication::translate("jp::crunch::OldFormat", "These had to be changed to open this workbook, and are changed in a copy saved from here: %1.").arg(changed.join(QStringLiteral(", ")));
     return text;

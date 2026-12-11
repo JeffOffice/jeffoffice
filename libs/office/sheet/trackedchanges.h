@@ -9,10 +9,20 @@
 
 #include "office/package.h"
 
+#include <QByteArray>
 #include <QString>
+#include <QStringList>
+#include <QVector>
+#include <QXmlStreamAttributes>
 #include <QtGlobal>
 
+#include <memory>
+
 namespace jp::office::sheet {
+
+class Workbook;
+struct SaveChanges;
+struct WorkbookInfo;
 
 struct TrackedChangesInfo {
     qint64 records = 0;      // the records counted
@@ -30,12 +40,65 @@ constexpr int kMaxTrackedLogs = 10000;                        // the log parts a
 TrackedChangesInfo countXlsxRevisions(const jp::office::Package &package, const QString &mainPart);
 
 // For tests: lower the limits above (0 keeps the usual one) and put them back with no arguments.
-void setTrackedLimitsForTest(qint64 logBytes = 0, qint64 totalBytes = 0, int logs = 0);
+void setTrackedLimitsForTest(qint64 logBytes = 0, qint64 totalBytes = 0, int logs = 0, qint64 odsBytes = 0);
 
 // The name of the stream of an old .xls that holds the change history of a shared workbook (MS-XLS 2.1.7.14).
 constexpr char kXlsRevisionStream[] = "Revision Log";
 
 // The words for tracked changes a copy or a read leaves out.
 QString trackedChangesNotKeptText();
+
+// ---- an .ods or an old .xls keeps its history through a copy of the same kind
+//
+// The history of a workbook read from an .ods or an old .xls is held as it came, to be written back as it was in a copy of the same kind (an .ods copy of an .ods, an .xls copy of an .xls);
+// nothing in it is shown, applied, or changed. A copy of another kind does not have it, and says so (the two kinds are not converted into each other yet).
+//   .ods: the element table:tracked-changes, written again with the prefixes our .ods writer declares (an element or an attribute in a namespace it does not know carries its own declaration), and
+//         without the names of cell and text styles, which name styles of the file that the copy does not have. The tables the records name (counted from 0, as the file counts them) are noted.
+//   .xls: the stream "Revision Log", as bytes.
+struct KeptHistory {
+    enum class Source { None, Ods, Xls } source = Source::None;
+    QByteArray odsXml;                 // the element
+    QByteArray xlsLog;                 // the stream
+    QVector<int> odsTables;            // the tables the records name, sorted, none twice
+    bool allTables = false;            // the records name tables in a way that is not followed (a table inserted or deleted, an address that is not a number, too many): any change of rows, columns, or sheets touches them
+    bool tooBig = false;               // there is a history, but it is past a limit: it is not held
+    QStringList sheets;                // the names of the sheets when the file was read, in the order of the tabs (the numbers the records use mean these sheets)
+};
+
+// The most the element of an .ods may come to once written (real files keep a few kilobytes to a few megabytes: a record is about 400 bytes, and a shared workbook keeps a month), and the most
+// distinct namespaces the records may use beyond the ones our writer declares (real files use none).
+constexpr qint64 kMaxKeptOdsHistoryBytes = 64 * 1024 * 1024;
+constexpr int kMaxKeptOdsForeignNamespaces = 64;
+constexpr int kMaxKeptOdsTables = 100000;
+// The stream of an .xls is held up to the same bound as a part of the log of an .xlsx (kMaxTrackedLogBytes).
+
+// The most bytes of one log that is read or held now (kMaxTrackedLogBytes, or what a test set).
+qint64 trackedLogByteLimit();
+
+// The names of a workbook's sheets in the order of its tabs (the sheets in the order the file has them when no order is set yet; a deleted sheet is not in it).
+QStringList sheetNamesOf(const WorkbookInfo &info);
+
+// For the reader of an .ods: records the tracked-changes element as the parser meets it (start, text, and end of each token inside it), and gives the history once it is closed.
+class OdsHistoryTee {
+public:
+    OdsHistoryTee();
+    ~OdsHistoryTee();
+    OdsHistoryTee(const OdsHistoryTee &) = delete;
+    OdsHistoryTee &operator=(const OdsHistoryTee &) = delete;
+    void start(QStringView ns, QStringView name, const QXmlStreamAttributes &attributes);
+    void text(QStringView text);
+    void end();
+    std::shared_ptr<KeptHistory> finish();
+private:
+    struct Data;
+    std::unique_ptr<Data> d;
+};
+
+// For a copy made through the .xlsx that a save makes (the workbook `made` is that .xlsx read back): gives `made` the history to write when the copy is of the kind `book` was read from and the
+// history still fits the sheets, and returns the words for the history the copy does not have otherwise (empty when it is kept, or when `book` has none). The history is kept while the rows, columns, and
+// sheets it names stand where they were: a change of cells does not touch it, but rows, columns, or cells inserted, deleted, moved, or sorted on a sheet a record names, or a sheet that was added
+// before, deleted, or renamed, does (the records point at places by number, and would show the wrong cells), and then the copy does not have it and says so.
+// An .xls copy that is protected with a password does not have the history of a shared workbook (its stream is not enciphered with the rest, so it would be readable by anyone): `protectedCopy`.
+QStringList carryHistoryToCopy(const Workbook &book, const SaveChanges &changes, Workbook *made, bool toXls, bool protectedCopy);
 
 } // namespace jp::office::sheet

@@ -231,6 +231,15 @@ public:
         file.entries = {root, wbs};
         // (what the file the workbook was read from held that is not read, kept as it was: see oldkept.h)
         if (const auto kept = m_book.oldKept()) appendOldKept(&file, *kept);
+        // (the change history of a shared workbook, as it was: carryHistoryToCopy gave it to this workbook only when it still fits the sheets)
+        if (const auto history = m_book.keptHistory(); history && history->source == KeptHistory::Source::Xls && !history->xlsLog.isEmpty() && m_password.isEmpty()) {
+            jp::cfb::Entry log;
+            log.type = jp::cfb::Entry::Stream;
+            log.name = QString::fromLatin1(kXlsRevisionStream);
+            log.data = history->xlsLog;
+            file.entries << log;
+            file.entries[0].children << int(file.entries.size() - 1);
+        }
         *out = jp::cfb::write(file);
         if (m_report) {
             m_report->notKept = m_features.result();

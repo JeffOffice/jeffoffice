@@ -128,6 +128,7 @@ struct Found {
     qint64 oleObjectCount = 0;   // the draw:object-ole elements of the document
     QHash<QString, OdsRule> validations;   // the rules of data validation, by name (at most kMaxValidations)
     qint64 validationsOver = 0;           // the rules past that
+    std::shared_ptr<KeptHistory> history;   // the tracked-changes element, as it was
     qint64 trackedRecords = 0;   // the records under table:tracked-changes (cell content changes, insertions, deletions, and movements)
     qint64 pivotCount = 0;   // the data-pilot-table elements of the document, counted to kMaxPivotsCounted (real workbooks have a handful)
     bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, conditional = false, styleMaps = false, validation = false;
@@ -157,12 +158,21 @@ public:
             case QXmlStreamReader::StartElement:
                 if (++m_depth > kMaxOdsDepth) return fail(error, QCoreApplication::translate("jp::office::sheet::Ods", "The file has items inside items more deeply than any real file has."));
                 if (!start(xml, error)) return false;
+                if (m_trackedDepth > 0 && !m_historyDone) m_historyTee.start(xml.namespaceUri(), xml.name(), xml.attributes());
                 break;
             case QXmlStreamReader::EndElement:
+                if (m_trackedDepth > 0 && !m_historyDone) {
+                    m_historyTee.end();
+                    if (m_depth == m_trackedDepth) {
+                        m_historyDone = true;
+                        m_f.history = m_historyTee.finish();
+                    }
+                }
                 end(xml);
                 --m_depth;
                 break;
             case QXmlStreamReader::Characters:
+                if (m_trackedDepth > 0 && !m_historyDone) m_historyTee.text(xml.text());
                 if (m_capture && m_text.size() < 65536) m_text += xml.text();
                 m_pages.text(xml.text());
                 if (m_message && m_messageParagraph > 0) addMessageText(xml.text());
@@ -651,6 +661,8 @@ private:
     int m_depth = 0;
     qint64 m_events = 0;
     int m_spreadsheetDepth = 0;
+    OdsHistoryTee m_historyTee;
+    bool m_historyDone = false;   // the first tracked-changes element has been taken
     int m_trackedDepth = 0;   // the depth of table:tracked-changes while inside it (0: not inside)
     int m_inScripts = 0;
     bool m_inTable = false;
@@ -1374,9 +1386,16 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     // (the pivot tables are read now; those that can be held are made when the workbook's pivot tables are first asked for, and what is left is said then: Workbook::skippedFeatures)
     if (m.found.pivotCount > 0) m.pivotDefs = readOdsPivotDefs(m.content, m.head, m.tail, m.renames);
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
-    // (the tracked changes are counted, and said not to be kept: the writer of an .ods makes the sheets from the model, which has no place for them yet)
+    // (the tracked changes are counted, and held as they are for a copy that is an .ods again; a copy of another kind does not have them, and says so)
     info->trackedChanges.records = m.found.trackedRecords;
-    if (m.found.trackedRecords > 0) book->m_skipped << trackedChangesNotKeptText();
+    if (m.found.trackedRecords > 0) {
+        book->m_skipped << trackedChangesNotKeptText();
+        if (m.found.history) {
+            auto history = m.found.history;
+            history->sheets = sheetNamesOf(*info);
+            book->m_history = history;
+        }
+    }
     // (the form on the cell styles is the older one: it is read only where the file has no other, and a file written by the other program has both)
     if (m.found.styleMaps && !m.found.conditional) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "conditional formats saved the older way (inside each cell's style)");
     return book;
