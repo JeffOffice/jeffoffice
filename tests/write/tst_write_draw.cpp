@@ -88,6 +88,7 @@
 #include "office/drawingml_write.h"
 #include "render/textart.h"
 #include "render/renderer.h"
+#include "render/textbody.h"
 #include "render/shapes.h"
 #include "flow/flowdocument.h"
 #include "flow/paginator.h"
@@ -14073,6 +14074,164 @@ private Q_SLOTS:
         QVERIFY(view.pageImage(0, 1000).save(dir + QStringLiteral("/write-shapes-with-words.png")));
     }
 
+
+    // ---------------------------------------------------------------- A shape with words in it: its words are set by the shape's own body (render/textbody.h), whichever form it is kept in
+    // The words of a shape kept as the text box a page draws (shapeAsBox) are laid out as the shape itself lays them: the same lines, at the same places.
+    void aShapeKeptAsABoxSetsItsWordsAsTheShapeItselfDoes()
+    {
+        struct Case { const char *shape; int columns; VAlign valign; bool noWrap, shrinks; };
+        const Case cases[] = {{"ellipse", 2, VAlign::Middle, false, false}, {"rightArrow", 1, VAlign::Bottom, false, true}, {"roundRect", 3, VAlign::Top, false, false},
+                              {"roundRect", 1, VAlign::Middle, true, false}, {"hexagon", 2, VAlign::Bottom, false, true}};
+        const QString words = QStringLiteral("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty ").repeated(3);
+        for (const Case &c : cases) {
+            auto doc = Document::blank(QSizeF(612, 792));
+            doc->wordText = true;
+            auto shape = std::make_shared<ShapeItem>();
+            shape->shape = QString::fromLatin1(c.shape);
+            shape->rect = QRectF(72, 72, 240, 130);
+            shape->insets = QMarginsF(6, 5, 9, 4);
+            shape->valign = c.valign;
+            shape->columns = c.columns;
+            shape->columnGap = 14;
+            shape->noWrap = c.noWrap;
+            shape->shrinks = c.shrinks;
+            shape->storyId = doc->createStory(QStringLiteral("shape"));
+            QTextCursor(doc->storyDoc(shape->storyId)).insertText(words);
+            TextItem box;
+            box.id = QStringLiteral("box");
+            box.rect = shape->rect;
+            box.insets = shape->insets;
+            box.storyId = doc->createStory(QStringLiteral("box"));
+            QTextCursor(doc->storyDoc(box.storyId)).insertText(words);
+            BodyKind kind;
+            kind.wordText = true;
+            kind.shrinkDrawn = true;
+            kind.hyphenates = false;
+            shapeAsBox(box, *shape, kind, shape->insets);
+            QCOMPARE(box.columns, c.columns);
+            QCOMPARE(int(box.valign), int(c.valign));
+            QCOMPARE(box.noWrap, c.noWrap);
+            QCOMPARE(int(box.autofit), int(c.shrinks ? TextItem::ShrinkOnOverflow : TextItem::NoAutofit));
+            LayoutCache cache;
+            QPointF origin;
+            const TextBody body = shapeBody(*shape, kind, &origin);
+            const StoryLayout *a = cache.bodyBox(*doc, shape->storyId, body.spec(), QStringLiteral("shape"), body.fit);
+            const LayoutCache::FrameLayout b = cache.textFrame(*doc, box, 1, RenderOptions());
+            QVERIFY(a && b.layout);
+            const auto linesA = a->lineInfo(0), linesB = b.layout->lineInfo(0);
+            QVERIFY2(linesA.size() > (c.noWrap ? 0 : 2), c.shape);
+            QCOMPARE(linesA.size(), linesB.size());
+            for (int i = 0; i < linesA.size(); ++i) {
+                const QRectF at = linesA[i].rect.translated(origin);
+                QVERIFY2(std::abs(at.left() - linesB[i].rect.left()) < 0.01 && std::abs(at.top() - linesB[i].rect.top()) < 0.01 && std::abs(at.width() - linesB[i].rect.width()) < 0.01, c.shape);
+            }
+            if (c.shrinks) QVERIFY2(b.fitScale < 1.0, c.shape);   // (the words were too many for the room: the drawing shrank them)
+        }
+    }
+
+    // What a page of Write reads of a shape reaches its box: columns, where the words sit, no wrap, and Shrink (and the words are not hyphenated, as the page's other boxes' are not).
+    void aDrawnShapesChoicesReachItsBoxAndItsWordsFitTheRoom()
+    {
+        const QByteArray many = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo";
+        const QByteArray body = "<w:p><w:r><w:t>Before</w:t></w:r>" + wordShape(5, "ellipse", many, "numCol=\"2\" spcCol=\"127000\" anchor=\"b\"", 100, 100, 220, 140)
+                                + wordShape(6, "roundRect", many, "wrap=\"none\" anchor=\"ctr\"", 100, 300, 220, 140) + "</w:p>";
+        auto doc = open(makeDocx(body));
+        QVERIFY(doc);
+        const ItemList items = objectsOfPage(*doc);
+        QCOMPARE(items.size(), 2);
+        const auto &first = static_cast<const TextItem &>(*items[0]);
+        const auto &second = static_cast<const TextItem &>(*items[1]);
+        QCOMPARE(first.shape, QStringLiteral("ellipse"));
+        QCOMPARE(first.columns, 2);
+        QCOMPARE(first.columnGap, 10.0);
+        QCOMPARE(int(first.valign), int(VAlign::Bottom));
+        QVERIFY(!first.hyphenate);
+        QVERIFY(second.noWrap);
+        QCOMPARE(int(second.valign), int(VAlign::Middle));
+        // (Two columns: the lines begin at two places across.)
+        auto page = doc->pager().materialize(0);
+        QVERIFY(page);
+        LayoutCache cache;
+        const LayoutCache::FrameLayout fl = cache.textFrame(*page->doc, first, 1, RenderOptions());
+        QVERIFY(fl.layout);
+        QSet<int> starts;
+        for (const auto &line : fl.layout->lineInfo(0)) starts.insert(int(line.rect.left()));
+        QVERIFY(starts.size() >= 2);
+    }
+
+    void aDrawnShapeThatSaysShrinkHasItsWordsShrunkToTheRoom()
+    {
+        const QByteArray many = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour";
+        QByteArray shape = wordShape(5, "ellipse", many, "", 100, 100, 200, 120);
+        shape.replace("<wps:bodyPr />", "<wps:bodyPr><a:normAutofit/></wps:bodyPr>");
+        auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
+        QVERIFY(doc);
+        const ItemList items = objectsOfPage(*doc);
+        QCOMPARE(items.size(), 1);
+        const auto &box = static_cast<const TextItem &>(*items[0]);
+        QCOMPARE(int(box.autofit), int(TextItem::ShrinkOnOverflow));
+        auto page = doc->pager().materialize(0);
+        QVERIFY(page);
+        LayoutCache cache;
+        const LayoutCache::FrameLayout fl = cache.textFrame(*page->doc, box, 1, RenderOptions());
+        QVERIFY(fl.layout);
+        QVERIFY(fl.fitScale < 1.0);
+        const double floor = box.textRoom().bottom() - box.insets.bottom();
+        double lowest = 0;
+        for (const auto &line : fl.layout->lineInfo(0)) lowest = std::max(lowest, line.rect.bottom() - line.below);
+        QVERIFY2(lowest <= floor + 0.6, qPrintable(QString::number(lowest)));
+    }
+
+    // A flip mirrors the shape and not its words: they stay readable and sit in the room the flip puts the outline's text area in.
+    void theWordsOfAFlippedShapeSitInTheRoomTheFlipPutsTheTextAreaIn()
+    {
+        struct Case { const char *shape, *flip; bool roomRight, roomLow; };
+        // (A right arrow's text area is its shaft, at the left; an up arrow's is its shaft, at the foot.)
+        const Case cases[] = {{"rightArrow", "", false, false}, {"rightArrow", " flipH=\"1\"", true, false}, {"upArrow", "", false, true}, {"upArrow", " flipV=\"1\"", false, false}};
+        for (const Case &c : cases) {
+            QByteArray shape = wordShape(5, c.shape, "Hi", "", 100, 100, 240, 160);
+            shape.replace("<a:xfrm>", QByteArray("<a:xfrm") + c.flip + ">");
+            auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
+            QVERIFY(doc);
+            const ItemList items = objectsOfPage(*doc);
+            QCOMPARE(items.size(), 1);
+            const QRectF at = items[0]->rect;
+            PageView view;
+            view.resize(1000, 700);
+            view.setDocument(doc.get());
+            view.show();
+            const QImage page = view.pageImage(0, 816);
+            const double scale = page.width() / doc->pager().materialize(0)->doc->setup.size.width();
+            const QRect band(int(at.left() * scale), int(at.top() * scale), int(at.width() * scale), int(at.height() * scale));
+            const QRect ink = colorBoundsOf(page.copy(band), QColor(255, 0, 0));
+            QVERIFY2(!ink.isNull(), c.shape);
+            // (The words are inside the text area as the flip puts it on the page.)
+            const auto &box = static_cast<const TextItem &>(*items[0]);
+            const QRectF room = box.transform().mapRect(box.textRoom());
+            const QRectF inkPoints(QPointF(band.left() + ink.left(), band.top() + ink.top()) / scale, QPointF(band.left() + ink.right() + 1, band.top() + ink.bottom() + 1) / scale);
+            QVERIFY2(room.adjusted(-1, -1, 1, 1).contains(inkPoints), qPrintable(QStringLiteral("%1%2: words %3,%4 to %5,%6 not in the room %7,%8 to %9,%10").arg(QLatin1String(c.shape), QLatin1String(c.flip))
+                         .arg(inkPoints.left()).arg(inkPoints.top()).arg(inkPoints.right()).arg(inkPoints.bottom()).arg(room.left()).arg(room.top()).arg(room.right()).arg(room.bottom())));
+            QCOMPARE(room.center().x() > at.center().x() + 0.5, c.roomRight);
+            QCOMPARE(room.center().y() > at.center().y() + 0.5, c.roomLow);
+        }
+    }
+
+    void theBoxOfAFlippedShapePutsItsWordsWhereTheFlipPutsTheRoomAndDoesNotMirrorThem()
+    {
+        TextItem box;
+        box.rect = QRectF(50, 60, 240, 160);
+        box.shape = QStringLiteral("rightArrow");
+        box.upright = true;
+        const QRectF room = box.textRoom();
+        QVERIFY(room.width() < box.rect.width() - 20);
+        box.flipH = true;
+        const QTransform words = box.textTransform();
+        QVERIFY(words.mapRect(room).center().x() > box.rect.center().x());   // (in the right half: where the flip puts the shaft)
+        QCOMPARE(words.mapRect(room), box.transform().mapRect(room));
+        QCOMPARE(words.map(QPointF(10, 0)).x() - words.map(QPointF(0, 0)).x(), 10.0);   // (not mirrored)
+        box.upright = false;
+        QVERIFY(box.textTransform().map(QPointF(10, 0)).x() - box.textTransform().map(QPointF(0, 0)).x() < 0);   // (a box that is not upright mirrors them with it)
+    }
 
     // ---- Tight and Through wrap follow the real outline (libs/draw/core/wrapoutline.h, core/wrapfit.h) ----
 
