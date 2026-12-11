@@ -29,6 +29,9 @@ constexpr qint64 kMaxNotesPartBytes = qint64(64) << 20;
 constexpr qint64 kMaxNotesDrawingBytes = qint64(32) << 20;
 // The most characters of notes, authors, and names of people read in a whole workbook, and of the names of people (and the most of them).
 constexpr qint64 kMaxNoteCharsPerBook = qint64(32) << 20;
+// The most bytes of the formatted text (the runs, with their fonts and colors) kept for the notes of a whole workbook (real files use a few kilobytes: a note with a font, a size, and a color is about 150 bytes). Past it the
+// notes are kept as plain text.
+constexpr qint64 kMaxNoteRunBytesPerBook = qint64(32) << 20;
 constexpr int kMaxPersons = 10000;
 constexpr int kMaxPersonChars = 200;
 
@@ -41,6 +44,8 @@ struct NoteInfo {
     QString author;
     QString text;
     QString date;            // the date of a note of an OpenDocument file, as it has it (the other forms have none for a note)
+    QByteArray runs;         // the note's formatted text as the file has it: what is inside its `text` element (runs with their fonts, sizes, and colors), with no prefix on the names; empty for a note with plain text
+    QString runsFor;         // the words `runs` has (the note's `text` when it was read): `runs` is written only while the note still has these words
     NoteBox box;             // where the box is, if the file says
     bool shown = false;      // the file shows the note all the time (not only when the pointer is on its cell)
     bool threaded = false;   // the text is that of a thread of comments (`thread` holds them)
@@ -65,6 +70,7 @@ struct NoteReadContext {
     std::map<QString, ThreadPart> threadParts;
     bool personsRead = false;
     qint64 chars = 0;
+    qint64 runBytes = 0;                                     // the bytes of formatted text kept
     bool exhausted = false;                                  // the budget of characters is spent: nothing more is read
 };
 

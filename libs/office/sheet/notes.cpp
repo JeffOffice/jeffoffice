@@ -408,6 +408,23 @@ QString notesDrawingPart(const Package &package, const QString &sheetPart, QByte
     return spare;
 }
 
+// Characters as markup has them (what a reader already unescaped is put back as it was: the file's own _xHHHH_ escapes are text to it and stay as they are).
+static QByteArray markupEscaped(QStringView text)
+{
+    QString out;
+    out.reserve(text.size() + text.size() / 8);
+    for (const QChar ch : text) {
+        switch (ch.unicode()) {
+        case '&': out += QLatin1String("&amp;"); break;
+        case '<': out += QLatin1String("&lt;"); break;
+        case '>': out += QLatin1String("&gt;"); break;
+        case '"': out += QLatin1String("&quot;"); break;
+        default: out += ch; break;
+        }
+    }
+    return out.toUtf8();
+}
+
 // The notes of a comments part as the file has them (by cell: words, author, whether it is a thread's), read once for the workbook whatever number of sheets name the part.
 const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QString &commentsPart, bool *truncated, NoteReadContext &ctx)
 {
@@ -435,6 +452,11 @@ const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QStrin
     int authorId = 0;
     QString text, authorText, date;
     QStringList authors;
+    // the formatted text of the comment being read: the elements inside its `text` (with the local names, as a part with no prefixes has them), kept when a run is in it
+    QByteArray runs;
+    QString commentNs;
+    int commentAt = 0;
+    bool inRuns = false, sawRun = false, runsBad = false;
     bool stopped = false;
     while (!r.atEnd() && !stopped) {
         switch (r.readNext()) {
@@ -452,10 +474,28 @@ const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QStrin
             } else if (r.name() == QLatin1String("comment")) {
                 inComment = true;
                 text.clear();
+                runs.clear();
+                inRuns = sawRun = runsBad = false;
+                commentNs = r.namespaceUri().toString();
+                commentAt = depth;
                 row = col = 0;
                 authorId = r.attributes().value(QLatin1String("authorId")).toInt();
                 if (!parseCellRef(r.attributes().value(QLatin1String("ref")), &row, &col)) inComment = false;
                 date = r.attributes().value(QLatin1String("urn:jeffoffice:note"), QLatin1String("date")).left(64).toString();
+            } else if (inComment && !inRuns && depth == commentAt + 1 && r.name() == QLatin1String("text")) {
+                inRuns = true;
+            } else if (inComment && inRuns) {
+                // (an element of another namespace, or an attribute of one, is not given back: the runs are then left plain)
+                if (r.namespaceUri() != commentNs) runsBad = true;
+                if (r.name() == QLatin1String("r")) sawRun = true;
+                runs += "<" + r.name().toUtf8();
+                for (const QXmlStreamAttribute &a : r.attributes()) {
+                    if (!a.namespaceUri().isEmpty() && a.prefix() != QLatin1String("xml")) runsBad = true;
+                    runs += " " + a.qualifiedName().toUtf8() + "=\"" + markupEscaped(a.value()) + "\"";
+                }
+                runs += ">";
+                if (r.name() == QLatin1String("rPh")) inPhonetic = true;
+                else if (!inPhonetic && r.name() == QLatin1String("t")) inText = true;
             } else if (inComment && r.name() == QLatin1String("rPh")) {
                 inPhonetic = true;
             } else if (inComment && !inPhonetic && r.name() == QLatin1String("t")) {
@@ -476,9 +516,14 @@ const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QStrin
                 }
                 text += r.text();
             }
+            if (inComment && inRuns && !inAuthor) runs += markupEscaped(r.text());
             break;
         case QXmlStreamReader::EndElement:
             --depth;
+            if (inComment && inRuns) {
+                if (depth == commentAt && r.name() == QLatin1String("text")) inRuns = false;
+                else runs += "</" + r.name().toUtf8() + ">";
+            }
             if (r.name() == QLatin1String("t")) inText = false;
             if (r.name() == QLatin1String("rPh")) inPhonetic = false;
             if (r.name() == QLatin1String("authors")) inAuthors = false;
@@ -498,6 +543,11 @@ const std::map<quint64, NoteInfo> &commentsOf(const Workbook &book, const QStrin
                     NoteInfo &n = out[noteKey(row, col)];
                     xmlscan::decodeEscapes(&text);
                     n.text = text;
+                    if (sawRun && !runsBad && ctx.runBytes + runs.size() <= kMaxNoteRunBytesPerBook) {
+                        ctx.runBytes += runs.size();
+                        n.runs = runs;
+                        n.runsFor = text;
+                    }
                     n.author = authorId >= 0 && authorId < authors.size() ? authors[authorId] : QString();
                     n.date = date;
                     // (a comment of a thread has an author named "tc=" and the id of the thread)

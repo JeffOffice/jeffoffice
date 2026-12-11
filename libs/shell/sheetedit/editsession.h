@@ -291,7 +291,7 @@ inline constexpr CutKindInfo kCutKinds[] = {
     {CutCondFormats, "condformats", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutValidation, "validation", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutLinks, "links", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
-    {CutNotes, "notes", false, "aBookHoldingAKindNotProvenStopsUndoAtTheSave"},   // NOT PROVEN (by meaning): the notes come back equal field by field, but a note's formatted text (runs, fonts, colors) is written plain after Undo of a delete that took it
+    {CutNotes, "notes", true, "aKindProvenByMeaningComesBackEqualAfterADeleteUndoneAfterASave"},   // by meaning: every field of every note, and the formatted text the file has, come back equal (window and saved file) for rows, columns, cells up and left, a cut through the middle, and all of it
     {CutNames, "names", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutPrintSetup, "printsetup", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},
     {CutPageBreaks, "pagebreaks", true, "aKindOnTheListComesBackExactlyAfterADeleteUndoneAfterASave"},

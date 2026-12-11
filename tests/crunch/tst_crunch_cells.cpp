@@ -2317,7 +2317,7 @@ private Q_SLOTS:
     }
     // One case of the delete, Save, Undo, Save: `difference` is what the window's model or the saved file means other than the book did before the delete (empty: the same); `refused` when the book
     // does not take the delete.
-    void meaningCase(const QString &kind, int way, QString *difference, bool *refused)
+    void meaningCase(const QString &kind, int way, QString *difference, bool *refused, bool saveAfterDelete = true)
     {
         EditWindow e;
         QVERIFY2(e.open(kindBook(kind)), qPrintable(kind));
@@ -2356,10 +2356,12 @@ private Q_SLOTS:
             return;
         }
         QVERIFY(e.settle());
-        QVERIFY2(save(), qPrintable(kind));
-        Window deleted;
-        QVERIFY(deleted.open(e.copyOfFile()));
-        if (way == 4 || way == 5) QVERIFY2(!meaningDifference(kind, was, meaningOf(deleted.w.session())).isEmpty(), "the delete changed nothing of the kind: the case proves nothing");
+        if (saveAfterDelete) {
+            QVERIFY2(save(), qPrintable(kind));
+            Window deleted;
+            QVERIFY(deleted.open(e.copyOfFile()));
+            if (way == 4 || way == 5) QVERIFY2(!meaningDifference(kind, was, meaningOf(deleted.w.session())).isEmpty(), "the delete changed nothing of the kind: the case proves nothing");
+        }
         QVERIFY2(s->canUndo(), qPrintable(kind));
         e.win.w.act(QStringLiteral("edit.undo"))->trigger();
         QVERIFY(e.settle());
@@ -2368,6 +2370,10 @@ private Q_SLOTS:
         if (!meaningDifference(kind, was, live).isEmpty()) {
             *difference = QStringLiteral("in the window: ") + meaningDifference(kind, was, live);
             return;
+        }
+        if (!saveAfterDelete) {
+            QVERIFY(s->type(0, 16, 16, QStringLiteral("1")).ok);   // (the book is as it was saved: another change is what makes the next Save write)
+            QVERIFY(e.settle());
         }
         QVERIFY2(save(), qPrintable(kind));
         Window again;
@@ -2378,9 +2384,30 @@ private Q_SLOTS:
             *difference = QStringLiteral("in the saved file: ") + meaningDifference(kind, was, back);
             return;
         }
-        QCOMPARE(differences(again.w.calculation(), original.w.calculation(), {}), QString());
+        if (saveAfterDelete) QCOMPARE(differences(again.w.calculation(), original.w.calculation(), {}), QString());
     }
 
+
+    // The same delete undone with no Save between (Delete, Undo, a change somewhere else, Save: Undo takes the book back to the one saved, and that is not written again until something else changes): the file is the book it was. A note's formatted text, a table cut by a delete of columns, and the sort of cells shifted up are
+    // what the first Save after the Undo wrote wrongly before; each case is of those.
+    void aDeleteUndoneWithNoSaveBetweenGivesTheFileBack_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<int>("way");
+        QTest::newRow("a note's formatted text, rows") << "notes" << 0;
+        QTest::newRow("a note's formatted text, columns") << "notes" << 1;
+    }
+    void aDeleteUndoneWithNoSaveBetweenGivesTheFileBack()
+    {
+        QFETCH(QString, kind);
+        QFETCH(int, way);
+        QString difference;
+        bool refused = false;
+        meaningCase(kind, way, &difference, &refused, false);
+        if (QTest::currentTestFailed()) return;
+        QVERIFY(!refused);
+        QVERIFY2(difference.isEmpty(), qPrintable(difference));
+    }
 
     // The faults this found (a kind not proven: the delete undone after a Save does not come back as it was) stay told: each case is still different in meaning. When one is fixed this fails,
     // and the kind goes on the list (kCutKinds) with the test above.
@@ -2389,8 +2416,6 @@ private Q_SLOTS:
         QTest::addColumn<QString>("kind");
         QTest::addColumn<int>("way");
         QTest::addColumn<QString>("told");
-        QTest::newRow("a note's formatted text is lost when its row is deleted") << "notes" << 0 << "formatted text";
-        QTest::newRow("a note's formatted text is lost when its column is deleted") << "notes" << 1 << "formatted text";
         QTest::newRow("the file keeps a table cut by a column delete") << "tables" << 1 << "column names";
         QTest::newRow("the file keeps a table cut by a delete of the first column") << "tables" << 9 << "column names";
         QTest::newRow("the file keeps the sort of cells shifted up") << "sort" << 2 << "sort";

@@ -48,12 +48,30 @@ bool wholeElement(const QByteArray &xml, const Tag &open, qsizetype *end)
     return false;
 }
 
+// The formatted text of a note with the prefix of the part's names put on each element (the text kept has none: it is made of escaped characters, so a '<' is always a tag's).
+QByteArray prefixedRuns(const QByteArray &runs, const QByteArray &prefix)
+{
+    if (prefix.isEmpty()) return runs;
+    QByteArray out;
+    out.reserve(runs.size() + runs.size() / 8);
+    for (qsizetype i = 0; i < runs.size(); ++i) {
+        out += runs[i];
+        if (runs[i] != '<') continue;
+        if (i + 1 < runs.size() && runs[i + 1] == '/') out += runs[++i];
+        out += prefix;
+    }
+    return out;
+}
+
 QByteArray commentXml(const QByteArray &prefix, const NoteOp &op, int authorId)
 {
     // (the date is in a name of our own: a reader that does not know it does not see it)
     const QByteArray date = op.date.isEmpty() ? QByteArray() : " xmlns:jo=\"urn:jeffoffice:note\" jo:date=\"" + xmlscan::escapeAttribute(op.date) + "\"";
-    QByteArray x = "<" + prefix + "comment ref=\"" + cellName(op.row, op.col).toLatin1() + "\" authorId=\"" + QByteArray::number(authorId) + "\" shapeId=\"0\"" + date + "><" + prefix + "text><" + prefix
-                   + "t xml:space=\"preserve\">" + xmlscan::escapeText(op.text) + "</" + prefix + "t></" + prefix + "text></" + prefix + "comment>";
+    // (the formatted text the note had, while its words are the same: a note whose words were changed is plain text)
+    const QByteArray words = !op.runs.isEmpty() && op.runsFor == op.text ? prefixedRuns(op.runs, prefix)
+                                                                         : "<" + prefix + "t xml:space=\"preserve\">" + xmlscan::escapeText(op.text) + "</" + prefix + "t>";
+    QByteArray x = "<" + prefix + "comment ref=\"" + cellName(op.row, op.col).toLatin1() + "\" authorId=\"" + QByteArray::number(authorId) + "\" shapeId=\"0\"" + date + "><" + prefix + "text>" + words + "</" + prefix
+                   + "text></" + prefix + "comment>";
     return x;
 }
 
