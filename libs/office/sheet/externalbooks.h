@@ -36,6 +36,20 @@ QString externalFilePath(const QString &target, const QString &baseDir, bool *ne
 // Whether an address is on the web (http, https, and any other address with a scheme, or a share that Windows serves over the web): such a link is never fetched, whatever else is set.
 bool externalTargetIsOnTheWeb(const QString &target);
 
+// What a workbook name typed in a formula is, told from the text alone (nothing is looked at, no file asked about): the one place that decides whether a name may be looked up at all.
+struct TypedBookName {
+    enum class Kind {
+        Nothing,         // no name
+        Web,             // a web address: never fetched
+        OtherComputer,   // a share or a file: address with a host: never looked up or read from a formula
+        NotRead,         // a device name (CON, NUL, COM1...), a stream, or a long-path prefix (\\?\C:\...): a name this program does not read
+        Local            // a file on this computer: `path` is where it would be (the folder of the workbook added to a relative name)
+    };
+    Kind kind = Kind::Nothing;
+    QString path;
+};
+TypedBookName classifyTypedBookName(const QString &typedName, const QString &baseDir);
+
 class ExternalBooks {
 public:
     ExternalBooks();
@@ -70,6 +84,13 @@ public:
     void resetCancel();
     // How many times a file was asked about or opened (a test checks that nothing is touched before the person says yes).
     int fileTouches() const;
+    // Of those, how many were only a look at a file a person typed the name of (lookUpFile), how many opens were of a name on the web or on another computer (never expected), and how many files
+    // were opened and read: tests count these before the words of an answer, so that a check taken out fails on the act.
+    int fileLookUps() const;
+    int remoteOpens() const;
+    // The place a file that was typed by name is shown as, once it is found to be a file on this computer; empty for none. Counted in fileTouches and fileLookUps. This is the only look the window takes
+    // at a typed name before the person says yes.
+    QString lookUpFile(const QString &path) const;
     // Links are never followed (a sheet that another program hosts): no file is asked about, opened, or read ahead, whatever a link's `live` says, and a formula that reads one has the values the link stores.
     // Off by default.
     void setNeverRead(bool on);

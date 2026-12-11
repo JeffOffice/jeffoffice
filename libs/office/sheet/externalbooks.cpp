@@ -4,6 +4,7 @@
 
 #include "office/package.h"
 #include "sheet/cellref.h"
+#include "sheet/datasource.h"
 #include "sheet/sheetreader.h"
 
 #include <QDir>
@@ -362,6 +363,8 @@ struct ExternalBooks::Impl {
     std::shared_ptr<std::atomic<bool>> cancelFlag = std::make_shared<std::atomic<bool>>(false);
     std::atomic<bool> neverRead{false};    // links are never followed (setNeverRead): no file is asked about or opened
     mutable std::atomic<int> touches{0};   // every time a file was asked about or opened
+    mutable std::atomic<int> lookUps{0};   // of those, the looks at a file a person typed the name of
+    mutable std::atomic<int> remote{0};    // opens of a name on the web or on another computer (none is expected)
     mutable std::atomic<int> hits{0};      // answers that were given again
     mutable std::atomic<quintptr> loadThread{0};   // the thread that read a file last
     struct Prefetched {
@@ -395,6 +398,7 @@ struct ExternalBooks::Impl {
         limits.cellsPerSheet = g_caps.sourceCells;
         limits.sheetBytes = kMaxSourceSheetBytes;
         touches.fetch_add(1);
+        if (addressIsOnTheWeb(place) || jp::isOnAnotherComputer(place)) remote.fetch_add(1);
         loadThread.store(quintptr(QThread::currentThreadId()));
         const bool ok = source->book.openApproved(place, error, limits);
         reads.fetch_add(1);
@@ -912,6 +916,16 @@ void ExternalBooks::cancelReads() { d->cancelFlag->store(true); }
 void ExternalBooks::resetCancel() { d->cancelFlag->store(false); }
 
 int ExternalBooks::fileTouches() const { return d->touches.load(); }
+int ExternalBooks::fileLookUps() const { return d->lookUps.load(); }
+int ExternalBooks::remoteOpens() const { return d->remote.load(); }
+
+QString ExternalBooks::lookUpFile(const QString &path) const
+{
+    d->touches.fetch_add(1);
+    d->lookUps.fetch_add(1);
+    const QString place = dataReadablePath(path);
+    return !place.isEmpty() && QFileInfo(place).isFile() ? place : QString();
+}
 
 void ExternalBooks::setNeverRead(bool on)
 {
@@ -1174,6 +1188,36 @@ QStringList ExternalBooks::sheetsRead(int index) const
 int ExternalBooks::fileReads() const { return d->reads.load(); }
 
 bool externalTargetIsOnTheWeb(const QString &target) { return addressIsOnTheWeb(target); }
+
+TypedBookName classifyTypedBookName(const QString &typedName, const QString &baseDir)
+{
+    TypedBookName out;
+    const QString t = typedName.trimmed();
+    if (t.isEmpty()) return out;
+    // (a long-path prefix or a device path, \\?\C:\x or \\.\C:\x: not a share, and not read; only \\?\UNC\host\share is on another computer)
+    QString flat = t;
+    flat.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if ((flat.startsWith(QLatin1String("//?/")) || flat.startsWith(QLatin1String("//./"))) && !flat.mid(4).startsWith(QLatin1String("UNC/"), Qt::CaseInsensitive)) {
+        out.kind = TypedBookName::Kind::NotRead;
+        return out;
+    }
+    const Resolved raw = resolveTargetRaw(t, baseDir);
+    const Resolved r = resolveTarget(t, baseDir);
+    if (r.web) {   // (the check that no web address is turned into a path is resolveTarget's own: the one every link goes through)
+        out.kind = TypedBookName::Kind::Web;
+        return out;
+    }
+    // (the one check: a share, a file: address with a host, a stream, and a device name are all `network` to the code that follows links; they are told apart only to say what they are)
+    if (r.network || raw.network) {
+        const bool share = raw.network || jp::isOnAnotherComputer(t) || jp::isOnAnotherComputer(r.path);
+        out.kind = share ? TypedBookName::Kind::OtherComputer : TypedBookName::Kind::NotRead;
+        return out;
+    }
+    if (r.path.isEmpty()) return out;
+    out.kind = TypedBookName::Kind::Local;
+    out.path = r.path;
+    return out;
+}
 
 QString externalFilePath(const QString &target, const QString &baseDir, bool *network)
 {

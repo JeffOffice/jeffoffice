@@ -366,6 +366,22 @@ struct WebWatch {
 };
 
 // A workbook opened in a window of its own with the question answered as told: what was asked, the files shown, and what was read (the values of A6: 6 stored, 24 once prices.xlsx is read).
+// What a typed name cost: the counts of the acts that must be zero before a person has said yes, as one text so that a failure shows which count it was. `looks` are the looks at a file a person typed the
+// name of (one, to show them where it is, for a file on this computer), `reads` the files opened, `remote` the opens of a name on the web or another computer, `connections` what a local counting
+// server was asked, and `asked` how many questions were put.
+QString actCounts(crunch::EditSession *s, int asked, WebWatch *web = nullptr)
+{
+    if (web) web->drain();
+    jp::office::sheet::ExternalBooks *links = s->externals();
+    return QStringLiteral("asked=%1 looks=%2 touches=%3 reads=%4 remote=%5 connections=%6")
+        .arg(asked)
+        .arg(links->fileLookUps())
+        .arg(links->fileTouches())
+        .arg(links->fileReads())
+        .arg(links->remoteOpens())
+        .arg(web ? web->connections : 0);
+}
+
 struct LinkRun {
     Window win;
     int asked = 0;
@@ -939,14 +955,14 @@ private Q_SLOTS:
         // a no: nothing entered, nothing read, and the person is told
         e.select(QStringLiteral("F1"));
         e.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1*10"));
-        QCOMPARE(asked, 1);
+        // (the acts first: one question, one look to show where the file is, and no file opened; then the words)
+        QCOMPARE(actCounts(s, asked), QStringLiteral("asked=1 looks=1 touches=1 reads=0 remote=0 connections=0"));
+        QCOMPARE(s->externals()->count(), 0);
+        QCOMPARE(s->editText(0, 0, 5), QString());
         QCOMPARE(int(shown.size()), 1);
         QCOMPARE(QFileInfo(shown.first()).fileName(), QStringLiteral("prices.xlsx"));
         QCOMPARE(QFileInfo(shown.first()).absolutePath(), QFileInfo(jp::approvedPlaceOf(prices)).absolutePath());
         QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QLatin1String("did not allow it")), qPrintable(e.win.told.join(QLatin1Char('|'))));
-        QCOMPARE(s->externals()->count(), 0);
-        QCOMPARE(s->externals()->fileTouches(), 0);
-        QCOMPARE(s->editText(0, 0, 5), QString());
         e.key(Qt::Key_Escape);
         // a yes: the link, read from that place
         answer = true;
@@ -1042,24 +1058,31 @@ private Q_SLOTS:
             shown = paths;
             return true;
         });
-        // the refusals ask nothing and read nothing
+        // the refusals ask nothing and read nothing: the counts of the acts come first, the words after them
         const QString port = QString::number(web.server.serverPort());
-        const std::vector<std::pair<QString, QString>> refused = {
-            {QStringLiteral("='http://127.0.0.1:") + port + QStringLiteral("/[prices.xlsx]Sheet1'!A1"), QStringLiteral("web address")},
-            {QStringLiteral("='\\\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("another computer")},
-            {QStringLiteral("='sub/[nothing.xlsx]Sheet1'!A1"), QStringLiteral("can't be found")}};
-        for (const auto &[text, words] : refused) {
+        auto counted = [](int looks) { return QStringLiteral("asked=0 looks=%1 touches=%1 reads=0 remote=0 connections=0").arg(looks); };
+        struct Refused {
+            QString text, words;
+            int looks;   // (the looks at a file on this computer that the refusal took: none for a name that is not looked up at all)
+        };
+        const std::vector<Refused> refused = {
+            {QStringLiteral("='http://127.0.0.1:") + port + QStringLiteral("/[prices.xlsx]Sheet1'!A1"), QStringLiteral("web address"), 0},
+            {QStringLiteral("='\\\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
+            {QStringLiteral("='//host/share/[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
+            {QStringLiteral("='\\\\?\\UNC\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("on another computer"), 0},
+            {QStringLiteral("='sub/[nothing.xlsx]Sheet1'!A1"), QStringLiteral("can't be found"), 1}};
+        int lookedFor = 0;
+        for (const Refused &r : refused) {
             e.win.told.clear();
             e.select(QStringLiteral("F1"));
-            e.enter(text);
-            QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(words) && e.win.told.last().contains(QLatin1String("Nothing was entered")), qPrintable(text + QStringLiteral(": ") + e.win.told.join(QLatin1Char('|'))));
+            e.enter(r.text);
+            lookedFor += r.looks;
+            QCOMPARE(actCounts(s, asked, &web), counted(lookedFor));
+            QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(r.words) && e.win.told.last().contains(QLatin1String("Nothing was entered")), qPrintable(r.text + QStringLiteral(": ") + e.win.told.join(QLatin1Char('|'))));
             e.key(Qt::Key_Escape);
         }
-        QCOMPARE(asked, 0);
         QCOMPARE(s->externals()->count(), 0);
-        QCOMPARE(s->externals()->fileTouches(), 0);
-        web.drain();
-        QCOMPARE(web.connections, 0);
+        QCOMPARE(asked, 0);
         // a folder beside this workbook, and then the whole path
         e.select(QStringLiteral("F1"));
         e.enter(QStringLiteral("='sub/[prices.xlsx]Sheet1'!A1*10"));
@@ -1171,9 +1194,10 @@ private Q_SLOTS:
             QVERIFY2(host.w.openRecovered(found, &err), qPrintable(err));
             QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0, 60000);
             QTRY_VERIFY_WITH_TIMEOUT(!host.w.isCalculating(), 20000);
-            QTRY_VERIFY2_WITH_TIMEOUT(host.w.statusText().contains(QLatin1String("recovered copy")), qPrintable(host.w.statusText()), 10000);
-            QCOMPARE(host.linksAsked, 0);
-            QCOMPARE(host.w.session()->externals()->fileTouches(), 0);
+            // (the links of an opened file are looked at once its calculation is done: wait until that has happened, whatever it did, and count the acts before the words of the status bar)
+            QTRY_VERIFY2_WITH_TIMEOUT(host.w.statusText().contains(QLatin1String("recovered copy")) || host.linksAsked > 0 || host.w.session()->externals()->fileTouches() > 0 || host.w.statusText().contains(QLatin1String("Links")), qPrintable(host.w.statusText()), 10000);
+            QCOMPARE(actCounts(host.w.session(), host.linksAsked), QStringLiteral("asked=0 looks=0 touches=0 reads=0 remote=0 connections=0"));
+            QVERIFY2(host.w.statusText().contains(QLatin1String("recovered copy")), qPrintable(host.w.statusText()));
             const std::optional<grid::Cell> cell = host.w.view()->sheet().cellAt(5, 0);
             QVERIFY(cell.has_value());
             QCOMPARE(host.w.view()->sheet().textOf(5, 0, *cell), QStringLiteral("6"));
