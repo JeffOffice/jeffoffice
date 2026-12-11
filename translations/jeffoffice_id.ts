@@ -18601,7 +18601,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+657"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+658"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Lembar itu disembunyikan.</translation>
     </message>
@@ -29080,9 +29080,9 @@ Sumber: %3</translation>
         <translation type="unfinished">Pesan untuk sel ini</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-183"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-184"/>
         <location line="+7"/>
-        <location line="+50"/>
+        <location line="+51"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
         <location line="+26"/>
@@ -30968,7 +30968,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+167"/>
+        <location line="+175"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -30978,15 +30978,15 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Hapus Duplikat</translation>
     </message>
     <message>
-        <location line="-201"/>
-        <location line="+222"/>
+        <location line="-209"/>
+        <location line="+230"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Teks ke Kolom</translation>
     </message>
     <message>
-        <location line="-246"/>
+        <location line="-254"/>
         <source>Form…</source>
         <translation type="unfinished">Formulir…</translation>
     </message>
@@ -31033,27 +31033,27 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Tautan diperbarui: %1 sel.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -31073,12 +31073,17 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-5"/>
         <source>Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-4"/>
+        <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Reading &quot;%1&quot;...</source>
         <translation type="unfinished">Membaca &quot;%1&quot;...</translation>
     </message>
@@ -73772,12 +73777,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+141"/>
-        <location line="+59"/>
+        <location line="+61"/>
         <source>There is no such record.</source>
         <translation type="unfinished">Tidak ada rekaman tersebut.</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-52"/>
         <source>Edit Record</source>
         <translation type="unfinished">Edit Rekaman</translation>
     </message>
@@ -73802,7 +73807,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Daftar tidak dapat diperluas: ada sesuatu di bawahnya. Pindahkan, atau sisipkan baris.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>New Record</source>
         <translation type="unfinished">Rekaman Baru</translation>
     </message>
@@ -77102,7 +77107,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Perbarui Nilai</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+55"/>
+        <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+114"/>
         <source>Startup prompt</source>
         <translation type="unfinished">Permintaan saat Mulai</translation>
     </message>

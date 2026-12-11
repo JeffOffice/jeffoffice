@@ -18639,7 +18639,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+657"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+658"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Quel foglio è nascosto.</translation>
     </message>
@@ -32256,9 +32256,9 @@ Origine: %3</translation>
         <translation type="unfinished">Non si può fare su più intervalli contemporaneamente. Seleziona un intervallo e riprova.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-183"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-184"/>
         <location line="+7"/>
-        <location line="+50"/>
+        <location line="+51"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-242"/>
         <location line="+26"/>
@@ -33513,7 +33513,7 @@ Il file esistente non è stato modificato.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+167"/>
+        <location line="+175"/>
         <location line="+23"/>
         <location line="+7"/>
         <location line="+5"/>
@@ -33523,15 +33523,15 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished">Rimuovi duplicati</translation>
     </message>
     <message>
-        <location line="-201"/>
-        <location line="+222"/>
+        <location line="-209"/>
+        <location line="+230"/>
         <location line="+19"/>
         <location line="+6"/>
         <source>Text to Columns</source>
         <translation type="unfinished">Testo in colonne</translation>
     </message>
     <message>
-        <location line="-246"/>
+        <location line="-254"/>
         <source>Form…</source>
         <translation type="unfinished">Maschera…</translation>
     </message>
@@ -33578,27 +33578,27 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished">Collegamenti aggiornati: %1 celle.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -33618,12 +33618,17 @@ Il file esistente non è stato modificato.</translation>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-5"/>
         <source>Nothing was entered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-4"/>
+        <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Reading &quot;%1&quot;...</source>
         <translation type="unfinished">Lettura di &quot;%1&quot;...</translation>
     </message>
@@ -73887,12 +73892,12 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+141"/>
-        <location line="+59"/>
+        <location line="+61"/>
         <source>There is no such record.</source>
         <translation type="unfinished">Questo record non esiste.</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-52"/>
         <source>Edit Record</source>
         <translation type="unfinished">Modifica record</translation>
     </message>
@@ -73917,7 +73922,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">L&apos;elenco non può essere esteso: c&apos;è qualcosa sotto di esso. Spostalo oppure inserisci una riga.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>New Record</source>
         <translation type="unfinished">Nuovo record</translation>
     </message>
@@ -77219,7 +77224,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Aggiorna valori</translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+55"/>
+        <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+114"/>
         <source>Startup prompt</source>
         <translation type="unfinished">Richiesta all&apos;avvio</translation>
     </message>
