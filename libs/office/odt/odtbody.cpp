@@ -2,6 +2,7 @@
 
 #include "odt/odtread.h"
 #include "office/barcodemarker.h"
+#include "office/bodyoptions.h"
 #include "wml/wmlwrap.h"
 #include "core/wrapoutline.h"
 #include "office/chart.h"
@@ -1117,10 +1118,23 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         const bool inGraphic = !g("style:writing-mode").isEmpty() || !g("loext:writing-mode").isEmpty();
         const QString modeKey = inGraphic ? QStringLiteral("gr:") : QStringLiteral("para:");
         const TextDirection boxDirection = textDirectionFromOdf(gp.value(modeKey + QStringLiteral("style:writing-mode")), gp.value(modeKey + QStringLiteral("loext:writing-mode")));
+        // How the words sit: up and down, and what the box does with words that don't fit (shrinks them, grows, or neither), and the columns.
+        const QString anchorOf = g("draw:textarea-vertical-align");
+        QByteArray fitXml = "<a:noAutofit/>";
+        if (g("style:shrink-to-fit") == QLatin1String("true")) fitXml = "<a:normAutofit/>";
+        else if (g("draw:auto-grow-height") == QLatin1String("true")) fitXml = "<a:spAutoFit/>";
+        QByteArray columnAttrs;
+        const int columns = std::max(1, std::min(office::kMaxBodyColumns, gp.value(QStringLiteral("gr:columns:count")).toInt()));
+        if (columns > 1) {
+            bool okGap = false;
+            const qint64 gap = lengthToEmu(gp.value(QStringLiteral("gr:columns:gap")), &okGap);
+            columnAttrs = " numCol=\"" + num(columns) + "\" spcCol=\"" + num(okGap ? std::max<qint64>(0, gap) : 0) + "\"";
+        }
         const QByteArray graphic = "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm" + xfrmTurnAttrs(turnOf(o, frame, cx, cy)) + "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" +
                                    num(cx) + "\" cy=\"" + num(cy) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" + fill + line +
-                                   "</wps:spPr><wps:txbx><w:txbxContent>" + content + "</w:txbxContent></wps:txbx><wps:bodyPr rot=\"0\" vert=\"" + QByteArray(textDirectionVert(boxDirection)) + "\" wrap=\"square\" lIns=\"" + num(pad("left")) + "\" tIns=\"" + num(pad("top")) +
-                                   "\" rIns=\"" + num(pad("right")) + "\" bIns=\"" + num(pad("bottom")) + "\" anchor=\"t\"><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic>";
+                                   "</wps:spPr><wps:txbx><w:txbxContent>" + content + "</w:txbxContent></wps:txbx><wps:bodyPr rot=\"0\" vert=\"" + QByteArray(textDirectionVert(boxDirection)) + "\" wrap=\"" + (g("fo:wrap-option") == QLatin1String("no-wrap") ? "none" : "square") + "\" lIns=\"" + num(pad("left")) + "\" tIns=\"" + num(pad("top")) +
+                                   "\" rIns=\"" + num(pad("right")) + "\" bIns=\"" + num(pad("bottom")) + "\" anchor=\"" + (anchorOf == QLatin1String("middle") ? "ctr" : anchorOf == QLatin1String("bottom") ? "b" : "t") + "\"" + columnAttrs +
+                                   ">" + fitXml + "</wps:bodyPr></wps:wsp></a:graphicData></a:graphic>";
         *ok = true;
         return anchorXml(o, frame, QString(), cx, cy, graphic, id);
     }

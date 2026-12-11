@@ -23,6 +23,9 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QUndoStack>
@@ -227,6 +230,83 @@ private Q_SLOTS:
         QCOMPARE(o.anchor, 1);
         QCOMPARE(o.columns, 3);
         QCOMPARE(int(o.fit), int(jp::office::TextBodyOptions::Fit::Shrink));
+    }
+
+    // Saved as an .ods through the window and opened again, the box says what it said; the other suite reads the same columns and the same place for the words from it.
+    void anOdsKeepsTheOptionsAndTheOtherSuiteReadsThem()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        textOptions(e, [](QDialog *d) {
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
+            field<QSpinBox>(d, "textColumns")->setValue(2);
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(10);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(1);
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(30);
+        });
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        const QString ods = folder.filePath(QStringLiteral("options.ods"));
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+        e.win.w.saveAs(ods, true);
+        QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
+        QVERIFY(copied.first().at(1).toBool());
+        QFile f(ods);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        EditWindow again;
+        QVERIFY(again.open(bytes, QStringLiteral("again.ods")) && again.settle());
+        QVERIFY(pick(again));
+        jp::office::TextBodyOptions o;
+        QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
+        QCOMPARE(o.anchor, 1);
+        QCOMPARE(o.columns, 2);
+        QVERIFY(qAbs(o.columnSpacing - 10.0) < 0.01);
+        QVERIFY(qAbs(o.insets.left() - 30.0) < 0.01);
+        QCOMPARE(int(o.fit), int(jp::office::TextBodyOptions::Fit::Shrink));
+        const QString soffice = QStandardPaths::findExecutable(QStringLiteral("soffice"));
+        if (soffice.isEmpty()) return;
+        QTemporaryDir out;
+        QVERIFY(out.isValid());
+        QProcess run;
+        run.setProgram(soffice);
+        run.setArguments({QStringLiteral("--headless"), QStringLiteral("-env:UserInstallation=file://") + out.filePath(QStringLiteral("profile")), QStringLiteral("--convert-to"), QStringLiteral("fods"),
+                          QStringLiteral("--outdir"), out.filePath(QStringLiteral("out")), ods});
+        run.start();
+        QVERIFY(run.waitForFinished(180000));
+        QFile g(out.filePath(QStringLiteral("out/options.fods")));
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        const QByteArray other = g.readAll();
+        for (const char *want : {"draw:textarea-vertical-align=\"middle\"", "fo:column-count=\"2\""}) QVERIFY2(other.contains(want), want);
+        // The .xlsx the window writes says the same to the other suite.
+        const QString xlsx = folder.filePath(QStringLiteral("options.xlsx"));
+        QSignalSpy copiedX(&e.win.w, &CrunchWindow::copyExported);
+        e.win.w.saveAs(xlsx, true);
+        QTRY_VERIFY_WITH_TIMEOUT(copiedX.count() > 0, 30000);
+        run.setArguments({QStringLiteral("--headless"), QStringLiteral("-env:UserInstallation=file://") + out.filePath(QStringLiteral("profile")), QStringLiteral("--convert-to"), QStringLiteral("fods"),
+                          QStringLiteral("--outdir"), out.filePath(QStringLiteral("outx")), xlsx});
+        run.start();
+        QVERIFY(run.waitForFinished(180000));
+        QFile h(out.filePath(QStringLiteral("outx/options.fods")));
+        QVERIFY(h.open(QIODevice::ReadOnly));
+        const QByteArray fromXlsx = h.readAll();
+        for (const char *want : {"draw:textarea-vertical-align=\"middle\"", "fo:column-count=\"2\""}) QVERIFY2(fromXlsx.contains(want), want);
+    }
+
+    // The old .xls form has no text boxes: the save says so, in words that name them.
+    void anXlsSaveSaysItLeavesOutTheTextBox()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+        e.win.w.saveAs(folder.filePath(QStringLiteral("old.xls")), true);
+        QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
+        QString said = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(said.contains(QStringLiteral("text boxes")), qPrintable(said));
     }
 
     // A file whose shape grows to its words keeps saying so through a change of something else, and the box shows the choice it can't do here.

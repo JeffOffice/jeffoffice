@@ -321,13 +321,14 @@ private:
         return key;
     }
 
-    QString graphicStyle(const QString &props)
+    QString graphicStyle(const QString &props, const QString &children = QString())
     {
-        const auto it = m_styleOf.constFind(props);
+        const QString key = children.isEmpty() ? props : props + QLatin1Char('\n') + children;
+        const auto it = m_styleOf.constFind(key);
         if (it != m_styleOf.cend()) return it.value();
         const QString n = name("g");
-        m_styleOf.insert(props, n);
-        m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2/></style:style>").arg(n, props);
+        m_styleOf.insert(key, n);
+        m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2>%3</style:graphic-properties></style:style>").arg(n, props, children);
         return n;
     }
 
@@ -690,10 +691,12 @@ private:
             const auto &t = static_cast<const TextItem &>(item);
             QString props = lookProps(t, false) + insets(t.insets, t.valign);
             if (t.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
+            QString columns;
+            bodyExtras(t.autofit == TextItem::ShrinkOnOverflow, t.autofit == TextItem::GrowBox, t.columns, t.columnGap, &props, &columns);
             props += textDirectionOdfAttributes(!t.vertical ? TextDirection::Horizontal : t.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90);
             const QString words = paragraphs(t.storyId.isEmpty() ? nullptr : m_stories[t.storyId].get());
             return QStringLiteral("<draw:frame draw:style-name=\"%1\"%2%3%4><draw:text-box>%5</draw:text-box>%6</draw:frame>")
-                .arg(graphicStyle(props), common, geometry(x, y, w, h, t.rotation), anchoring(anchor), words, titles(t));
+                .arg(graphicStyle(props, columns), common, geometry(x, y, w, h, t.rotation), anchoring(anchor), words, titles(t));
         }
         case ItemType::Shape: {
             const auto &s = static_cast<const ShapeItem &>(item);
@@ -703,12 +706,15 @@ private:
                 prst = QStringLiteral("rect");
             }
             QString props = lookProps(s, false) + insets(s.insets, s.valign);
+            if (s.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
+            QString columns;
+            bodyExtras(s.shrinks, s.growsBox, s.columns, s.columnGap, &props, &columns);
             const QString words = paragraphs(s.storyId.isEmpty() ? nullptr : m_stories[s.storyId].get());
             QString geom = QStringLiteral("<draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"%1\"").arg(odfTypeOfPreset(prst));
             if (s.flipH) geom += QStringLiteral(" draw:mirror-horizontal=\"true\"");
             if (s.flipV) geom += QStringLiteral(" draw:mirror-vertical=\"true\"");
             geom += QStringLiteral("/>");
-            return QStringLiteral("<draw:custom-shape draw:style-name=\"%1\"%2%3%4>%5%6%7</draw:custom-shape>").arg(graphicStyle(props), common, geometry(x, y, w, h, s.rotation), anchoring(anchor), titles(s), words, geom);
+            return QStringLiteral("<draw:custom-shape draw:style-name=\"%1\"%2%3%4>%5%6%7</draw:custom-shape>").arg(graphicStyle(props, columns), common, geometry(x, y, w, h, s.rotation), anchoring(anchor), titles(s), words, geom);
         }
         case ItemType::TextArt: {
             const auto &a = static_cast<const TextArtItem &>(item);
@@ -777,6 +783,15 @@ private:
             note(QCoreApplication::translate("Sheet", "drawing objects of a kind OpenDocument has no element for"));
             return QString();
         }
+    }
+
+    // What the text body says besides its margins: shrinking the words or growing the shape to hold them (the format's own two properties), and the columns (a child of the graphic properties).
+    static void bodyExtras(bool shrink, bool grow, int columns, double gapPoints, QString *props, QString *children)
+    {
+        if (shrink) *props += QStringLiteral(" style:shrink-to-fit=\"true\"");
+        else if (grow) *props += QStringLiteral(" draw:auto-grow-height=\"true\"");
+        if (columns > 1)
+            *children = QStringLiteral("<style:columns fo:column-count=\"%1\" fo:column-gap=\"%2\"/>").arg(columns).arg(lengthText(qint64(std::llround(std::max(0.0, gapPoints) * kEmuPerPoint))));
     }
 
     static QString insets(const QMarginsF &m, jp::VAlign v)

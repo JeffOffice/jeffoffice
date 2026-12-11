@@ -483,6 +483,23 @@ private Q_SLOTS:
         ed->endTextEdit();
     }
 
+    // A .pub file has no place for columns, a box that doesn't break lines, or a centered block of words: the save says so, only when a box has one, and a .jpub keeps all three.
+    void aPubSaveNamesTheBoxSettingsItCantKeep()
+    {
+        const QString key = QStringLiteral("text box(es) or shape(s) whose words sit in columns");
+        auto lossesWith = [&](const std::function<void(TextItem &)> &set) {
+            MainWindow w;
+            auto box = std::static_pointer_cast<TextItem>(w.editor()->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("AAAA BBBB")));
+            set(*box);
+            w.editor()->addItem(box);
+            return w.pubLosses().join(QLatin1Char('\n'));
+        };
+        QVERIFY2(!lossesWith([](TextItem &) {}).contains(key), "a plain box");
+        QVERIFY2(lossesWith([](TextItem &t) { t.columns = 2; }).contains(key), "columns");
+        QVERIFY2(lossesWith([](TextItem &t) { t.noWrap = true; }).contains(key), "no wrap");
+        QVERIFY2(lossesWith([](TextItem &t) { t.centerBlock = true; }).contains(key), "center block");
+    }
+
     // A .pub file has no place for a highlight: the save warning and Check Compatibility name it, and only when some text has one. EPUB keeps it as a
     // background, and the drawn page and the SVG show it.
     void everyFormatKeepsTheHighlightOrSaysItIsLost()

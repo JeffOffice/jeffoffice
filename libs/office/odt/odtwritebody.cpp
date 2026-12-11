@@ -3,6 +3,7 @@
 #include "office/picturefx_blip.h"
 #include "odt/odtwrite.h"
 #include "office/drawingml.h"
+#include "office/bodyoptions.h"
 #include "office/drawingml_geometry.h"
 
 #include "core/fonts.h"
@@ -1392,7 +1393,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         }
     }
     // A text box's padding, fill, and line, from its shape.
-    QByteArray boxProps;
+    QByteArray boxProps, boxChildren;
     bool growsToFit = false;   // (a text box that says its height is at least what it is: it grows with its text)
     if (txbx >= 0 || (blip < 0 && !shapePrst.isEmpty())) {
         // (One value for each attribute: later ones replace the usual.)
@@ -1408,11 +1409,27 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         for (int k = body >= 0 ? t.firstChild(body) : -1; k >= 0; k = t.next(k))
             if (t.localName(k) == "spAutoFit") growsToFit = true;
         if (body >= 0) {
-            auto ins = [&](const char *a) { return emuLength(std::max<qint64>(0, t.attr(body, a).toLongLong())); };
-            pr.insert("fo:padding-left", ins("lIns"));
-            pr.insert("fo:padding-top", ins("tIns"));
-            pr.insert("fo:padding-right", ins("rIns"));
-            pr.insert("fo:padding-bottom", ins("bIns"));
+            // (A margin the body does not say is the usual one, not none: 0.1 inch at the sides and 0.05 inch above and below.)
+            auto ins = [&](const char *a, qint64 usual) {
+                bool have = false;
+                const qint64 v = t.attr(body, a).toLongLong(&have);
+                return emuLength(have ? std::max<qint64>(0, v) : usual);
+            };
+            pr.insert("fo:padding-left", ins("lIns", 91440));
+            pr.insert("fo:padding-top", ins("tIns", 45720));
+            pr.insert("fo:padding-right", ins("rIns", 91440));
+            pr.insert("fo:padding-bottom", ins("bIns", 45720));
+            // Where the words sit up and down, whether lines break at the sides, and what the box does with words that don't fit.
+            const QString anchorAt = t.attr(body, "anchor");
+            pr.insert("draw:textarea-vertical-align", anchorAt == QLatin1String("ctr") ? "middle" : anchorAt == QLatin1String("b") ? "bottom" : "top");
+            if (t.attr(body, "wrap") == QLatin1String("none")) pr.insert("fo:wrap-option", "no-wrap");
+            for (int k = t.firstChild(body); k >= 0; k = t.next(k)) {
+                if (t.localName(k) == "normAutofit") pr.insert("style:shrink-to-fit", "true");
+                else if (t.localName(k) == "spAutoFit") pr.insert("draw:auto-grow-height", "true");
+            }
+            // The columns: a child of the style's graphic properties.
+            const int cols = std::max(1, std::min(office::kMaxBodyColumns, t.attr(body, "numCol").toInt()));
+            if (cols > 1) boxChildren = "<style:columns fo:column-count=\"" + QByteArray::number(cols) + "\" fo:column-gap=\"" + emuLength(std::max<qint64>(0, t.attr(body, "spcCol").toLongLong())) + "\"/>";
         }
         // (The way the words run: the style's writing mode.)
         const TextDirection direction = body >= 0 ? textDirectionFromVert(t.attr(body, "vert")).value_or(TextDirection::Horizontal) : TextDirection::Horizontal;
@@ -1499,7 +1516,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         return shape + "</draw:path>";
     }
     if (blip >= 0 && !barcodeSettings.isEmpty()) frameAttrs += " jo:barcode=\"" + esc(barcodeSettingsText(barcodeSettings)) + "\" jo:barcode-sha256=\"" + esc(barcodeHash) + "\"";
-    const QString style = m_sink->make("fr", "graphic", " style:parent-style-name=\"" + QByteArray(blip >= 0 || chartNode >= 0 ? "Graphics" : "Frame") + "\"", "<style:graphic-properties" + gp + boxProps + "/>");
+    const QString style = m_sink->make("fr", "graphic", " style:parent-style-name=\"" + QByteArray(blip >= 0 || chartNode >= 0 ? "Graphics" : "Frame") + "\"", "<style:graphic-properties" + gp + boxProps + (boxChildren.isEmpty() ? QByteArray("/>") : ">" + boxChildren + "</style:graphic-properties>"));
     QByteArray x = "<draw:frame draw:style-name=\"" + esc(style) + "\"" + frameAttrs + " svg:width=\"" + emuLength(cx) + "\"";
     if (chartNode >= 0) {
         // A chart: an embedded object of its own, as the format keeps one (its numbers and looks in a document of the chart's own).

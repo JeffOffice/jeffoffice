@@ -904,6 +904,7 @@ private:
     QByteArray m_text;
     QVector<Run> m_charRuns, m_paraRuns;
     bool m_droppedHighlight = false;   // some text has a highlight color, which .pub has no place for
+    int m_droppedBodyOptions = 0;      // boxes and shapes whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them: .pub has no place for these
     QVector<quint32> m_storyLengths;
     QVector<int> m_textIds;
     // Text boxes: text id, place in its chain of linked boxes, sequence number.
@@ -1839,6 +1840,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                     ++skippedCount;
                     return;
                 }
+                if (t->columns > 1 || t->noWrap || t->centerBlock) ++m_droppedBodyOptions;
                 const quint32 seq = next++;
                 const int tid = pos->first;
                 m_textShapes << TextShape{tid, pos->second, seq};
@@ -1958,6 +1960,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                     const double share = std::clamp(adj[0] * std::min(s->rect.width(), s->rect.height()) / std::max(1e-6, s->rect.width()), 0.0, 1.0);
                     if (std::abs(share * 21600 - 5400) > 0.5) opt << Prop{0x0147, quint32(std::lround(share * 21600))};
                 }
+                if (hasText && (s->columns > 1 || s->noWrap || s->centerBlock || s->growsBox)) ++m_droppedBodyOptions;
                 if (hasText) {
                     // Margins from the frame to JeffPub's text area.
                     QRectF tr = s->customPath.isEmpty() ? shapeTextRect(s->shape, s->rect.size(), s->adj) : QRectF(QPointF(), s->rect.size());
@@ -2500,6 +2503,8 @@ QByteArray PubWriter::write(QStringList *skipped)
     if (skipped && removedBackgrounds) *skipped << QCoreApplication::translate("Export", "pictures whose background was removed were saved as the finished pictures, so the background can't be brought back or marked again in a .pub file");
     if (skipped && chartPictures) *skipped << QCoreApplication::translate("Export", "charts were saved as pictures, so their data can't be edited in a .pub file");
     if (skipped && equationsAsPictures) *skipped << QCoreApplication::translate("Export", "equations were saved to .pub as pictures, because .pub has no equations");
+    if (skipped && m_droppedBodyOptions)
+        *skipped << QCoreApplication::translate("Export", "%n text box(es) or shape(s) whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub", nullptr, m_droppedBodyOptions);
     if (skipped && m_droppedHighlight) *skipped << QCoreApplication::translate("Export", "text highlight colors couldn't be saved to .pub");
     if (skipped && droppedCells) *skipped << QCoreApplication::translate("Export", "%n table cell(s) couldn't be saved to .pub", nullptr, droppedCells);
     if (skipped && droppedHalves)

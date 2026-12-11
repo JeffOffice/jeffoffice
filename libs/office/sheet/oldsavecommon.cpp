@@ -220,7 +220,7 @@ QStringList Features::result() const
             }
         if (equations > 0 && equations >= objects) drawings = media = false;
         if (charts && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (an .ods copy writes them: odschart.h)
-        if ((drawings || media) && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "pictures and other drawing objects"));   // (an .ods copy writes them: odsdraw.h)
+        if ((drawings || media) && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "pictures, shapes, text boxes, and other drawing objects"));   // (an .ods copy writes them: odsdraw.h)
         if (pivots && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));   // (an .ods copy writes what it can, and says what it cannot: below)
         // (the notes themselves are written by both copies, with their authors, boxes, and shown states; what they cannot hold is said)
         if (threads) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));

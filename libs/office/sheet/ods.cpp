@@ -426,6 +426,12 @@ private:
             if (ods::colorOf(attr(a, NS_FO, QLatin1String("color")), &rgb)) m_data.color = rgb;
             return true;
         }
+        // (a text frame's columns: a child of its graphic properties)
+        if (name == QLatin1String("columns") && m_inStyle && !m_inData && m_style.family == QLatin1String("graphic")) {
+            m_style.props.insert(QStringLiteral("graphic:columns:count"), attr(a, NS_FO, QLatin1String("column-count")));
+            m_style.props.insert(QStringLiteral("graphic:columns:gap"), attr(a, NS_FO, QLatin1String("column-gap")));
+            return true;
+        }
         const QString prefix = propertyPrefix(name);
         if (!prefix.isEmpty() && m_inStyle && !addProperties(a, prefix, &m_style.props)) return fail(error, QCoreApplication::translate("jp::office::sheet::Ods", "The file has more styles than any real file has."));
         return true;

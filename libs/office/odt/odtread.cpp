@@ -246,7 +246,15 @@ void Reader::collectStyle(const Odf &o, int node, bool automatic)
         else if (o.is(c, "style:table-properties")) collectProps(o, c, QStringLiteral("tbl:"), &d.props);
         else if (o.is(c, "style:table-column-properties")) collectProps(o, c, QStringLiteral("col:"), &d.props);
         else if (o.is(c, "style:table-row-properties")) collectProps(o, c, QStringLiteral("row:"), &d.props);
-        else if (o.is(c, "style:graphic-properties")) collectProps(o, c, QStringLiteral("gr:"), &d.props);
+        else if (o.is(c, "style:graphic-properties")) {
+            collectProps(o, c, QStringLiteral("gr:"), &d.props);
+            // (A text frame's columns are a child of its graphic properties.)
+            const int cols = o.child(c, "style:columns");
+            if (cols >= 0) {
+                d.props.insert(QStringLiteral("gr:columns:count"), o.at(cols, "fo:column-count"));
+                d.props.insert(QStringLiteral("gr:columns:gap"), o.at(cols, "fo:column-gap"));
+            }
+        }
         else if (o.is(c, "style:section-properties")) {
             collectProps(o, c, QStringLiteral("sect:"), &d.props);
             const int cols = o.child(c, "style:columns");

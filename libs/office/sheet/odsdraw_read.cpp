@@ -699,6 +699,7 @@ private:
         const QString v = props.value(QStringLiteral("graphic:draw:textarea-vertical-align"));
         item->valign = v == QLatin1String("middle") ? jp::VAlign::Middle : v == QLatin1String("bottom") ? jp::VAlign::Bottom : jp::VAlign::Top;
         item->noWrap = props.value(QStringLiteral("graphic:fo:wrap-option")) == QLatin1String("no-wrap");
+        bodyExtras(props, &item->autofit, &item->columns, &item->columnGap);
         // (the shape's style may say it in its paragraph properties, where other programs put it, when its graphic properties do not)
         QString styleMode = props.value(QStringLiteral("graphic:style:writing-mode")), extensionMode = props.value(QStringLiteral("graphic:loext:writing-mode"));
         if (styleMode.isEmpty() && extensionMode.isEmpty()) {
@@ -710,6 +711,19 @@ private:
         item->turnedBack = direction == TextDirection::Rotate270;
         p->item = item;
         return true;
+    }
+
+    // Shrinking or growing, and the columns, that a graphic style says.
+    static void bodyExtras(const Props &props, TextItem::Autofit *fit, int *columns, double *gapPoints)
+    {
+        if (props.value(QStringLiteral("graphic:style:shrink-to-fit")) == QLatin1String("true")) *fit = TextItem::ShrinkOnOverflow;
+        else if (props.value(QStringLiteral("graphic:draw:auto-grow-height")) == QLatin1String("true")) *fit = TextItem::GrowBox;
+        const int count = props.value(QStringLiteral("graphic:columns:count")).toInt();
+        qint64 emu = 0;
+        if (count > 1) {
+            *columns = std::min(count, 16);
+            if (lengthEmu(props.value(QStringLiteral("graphic:columns:gap")), &emu)) *gapPoints = std::clamp(double(emu) / kEmuPerPoint, 0.0, 1000.0);
+        }
     }
 
     static void padding(const Props &props, QMarginsF *insets)
@@ -798,6 +812,13 @@ private:
         padding(props, &item->insets);
         const QString v = props.value(QStringLiteral("graphic:draw:textarea-vertical-align"));
         item->valign = v == QLatin1String("top") ? jp::VAlign::Top : v == QLatin1String("bottom") ? jp::VAlign::Bottom : jp::VAlign::Middle;
+        item->noWrap = props.value(QStringLiteral("graphic:fo:wrap-option")) == QLatin1String("no-wrap");
+        {
+            TextItem::Autofit fit = TextItem::NoAutofit;
+            bodyExtras(props, &fit, &item->columns, &item->columnGap);
+            item->shrinks = fit == TextItem::ShrinkOnOverflow;
+            item->growsBox = fit == TextItem::GrowBox;
+        }
         item->flipH = geometry && geometry->attrs.value(QStringLiteral("draw:mirror-horizontal")) == QLatin1String("true");
         item->flipV = geometry && geometry->attrs.value(QStringLiteral("draw:mirror-vertical")) == QLatin1String("true");
         p->item = item;

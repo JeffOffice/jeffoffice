@@ -14594,6 +14594,51 @@ private Q_SLOTS:
         QCOMPARE(documentXml(doc->toDocx()), before);
     }
 
+    // Every choice of the box, and the margins the file left at their usual values, come back from an .odt saved and opened by the window; the other suite reads the same choices from it.
+    void textOptionsSurviveAnOdtSavedAndOpenedByTheWindow()
+    {
+        Win win(optionsBody("anchor=\"b\" wrap=\"none\" lIns=\"266700\" tIns=\"165100\" numCol=\"2\" spcCol=\"127000\"", "<a:normAutofit/>"));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString odt = dir.filePath(QStringLiteral("options.odt"));
+        QVERIFY(win.w.saveTo(odt));
+        Win back;
+        QVERIFY(back.w.openFile(odt));
+        back.w.view()->refresh();
+        const office::TextBodyOptions o = write::textBoxOptions(*back.w.document(), 0);   // (an .odt anchors the box to its paragraph)
+        QCOMPARE(o.anchor, 2);
+        QVERIFY(!o.wrap);
+        QCOMPARE(o.columns, 2);
+        QVERIFY(qAbs(o.columnSpacing - 10.0) < 0.01);   // (the file keeps lengths in inches to four places)
+        QCOMPARE(int(o.fit), int(office::TextBodyOptions::Fit::Shrink));
+        QVERIFY(qAbs(o.insets.left() - 21.0) < 0.01);
+        QVERIFY(qAbs(o.insets.top() - 13.0) < 0.01);
+        QVERIFY(qAbs(o.insets.right() - 7.2) < 0.01);   // (the file said nothing: the usual, not nothing)
+        QVERIFY(qAbs(o.insets.bottom() - 3.6) < 0.01);
+        // Growing to fit is kept too.
+        Win grow(optionsBody("", "<a:spAutoFit/>"));
+        const QString odt2 = dir.filePath(QStringLiteral("grow.odt"));
+        QVERIFY(grow.w.saveTo(odt2));
+        Win back2;
+        QVERIFY(back2.w.openFile(odt2));
+        back2.w.view()->refresh();
+        QCOMPARE(int(write::textBoxOptions(*back2.w.document(), 0).fit), int(office::TextBodyOptions::Fit::Grow));
+        // The other suite reads them: it saves the file again, and what it saved says the same.
+        const QString soffice = QStandardPaths::findExecutable(QStringLiteral("soffice"));
+        if (soffice.isEmpty()) return;
+        QProcess run;
+        run.setProgram(soffice);
+        run.setArguments({QStringLiteral("--headless"), QStringLiteral("-env:UserInstallation=file://") + dir.filePath(QStringLiteral("profile")), QStringLiteral("--convert-to"), QStringLiteral("fodt"),
+                          QStringLiteral("--outdir"), dir.filePath(QStringLiteral("out")), odt});
+        run.start();
+        QVERIFY(run.waitForFinished(180000));
+        QFile f(dir.filePath(QStringLiteral("out/options.fodt")));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray other = f.readAll();
+        for (const char *want : {"draw:textarea-vertical-align=\"bottom\"", "fo:wrap-option=\"no-wrap\"", "fo:column-count=\"2\""})   // (its text frames have no shrinking of their own)
+            QVERIFY2(other.contains(want), want);
+    }
+
     void textOptionsAreForAShapeThatHoldsWordsAndNoOther()
     {
         Win win(optionsBody());
