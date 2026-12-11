@@ -67,12 +67,14 @@ An **effect** is a look added around an object. Each section has a box to turn i
 
 **Text Box** shows for text boxes and shapes:
 
-- **Vertical alignment** puts the text at the top, middle, or bottom. The **Centered** choices also put the block of text in the middle across the box.
-- **Text direction** turns all the text a quarter turn. It is for text boxes.
-- **Fit** says what happens when there is more text than room. **Do Not Fit** lets it run over. **Shrink text on overflow** makes the letters smaller to fit. **Resize shape to fit text** makes the box taller or shorter to fit. These two are for text boxes. The text in a shape keeps its size.
-- **Left margin**, **Right margin**, **Top margin**, and **Bottom margin** are the room between the edge and the text.
-- **Wrap text in shape**: when it is on, a line of text breaks at the edge. When it is off, the line goes on until you press Enter.
-- **Columns** and **Spacing** set the number of columns of text, and the gap between them.
+- **Text Options…** opens the box that is the same in every JeffOffice program. You can also open it from **Home > Paragraph**, or by right-clicking the box. It has:
+  - **Up and down** puts the text at the top, middle, or bottom, and can center the block of words across the shape.
+  - **Text direction** turns all the text a quarter turn. It is for text boxes, and dimmed for a shape with the reason under it.
+  - **When the text doesn't fit** lets it run over, shrinks the letters, or makes the shape taller or shorter to fit.
+  - **Left margin**, **Right margin**, **Top margin**, and **Bottom margin** are the room between the edge and the text.
+  - **Break lines at the sides of the shape**: when it is on, a line of text breaks at the edge. When it is off, the line goes on until you press Enter.
+  - **Columns** and **Space between columns** set the number of columns of text, and the gap between them.
+  - All of it is one step you can undo.
 
 **Alt Text** is for people who can't see the slide. A screen reader says it aloud.
 

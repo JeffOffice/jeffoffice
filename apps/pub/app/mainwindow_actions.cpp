@@ -28,6 +28,7 @@
 #include "app/toc.h"
 
 #include "app/dialogs.h"
+#include "app/textoptions.h"
 #include "app/duplicatedialog.h"
 #include "app/mergedialogs.h"
 #include "app/mergefiles.h"
@@ -1177,25 +1178,15 @@ void MainWindow::createActions()
     }
 
     // ---------------- Text box tools ----------------
-    auto setAutofit = [ed](TextItem::Autofit f) {
-        Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
-        auto *t = dynamic_cast<TextItem *>(it);
-        if (!t) return;
-        ed->change(tr("Text Fit"), [ed, t, f] {
-            t->autofit = f;
-            t->fitAsStored = false;   // fitted here from now on
-            if (f == TextItem::GrowBox) ed->autoGrowText(t);
-        });
-    };
-    mk("fit.best", tr("Best Fit"), "", QKeySequence(), [setAutofit] { setAutofit(TextItem::BestFit); }, true);
-    mk("fit.shrink", tr("Shrink Text On Overflow"), "", QKeySequence(), [setAutofit] { setAutofit(TextItem::ShrinkOnOverflow); }, true);
-    mk("fit.grow", tr("Grow Text Box to Fit"), "", QKeySequence(), [setAutofit] { setAutofit(TextItem::GrowBox); }, true);
-    mk("fit.none", tr("Do Not Fit"), "", QKeySequence(), [setAutofit] { setAutofit(TextItem::NoAutofit); }, true);
-    mk("tb.textFit", tr("Text Fit"), "fold-vertical", QKeySequence(), [] {});
+    // Text Options: how the words sit in a text box or shape (up and down, fit, direction, wrap, margins, columns), the one box of the other programs. The quick commands below set the same
+    // things through the same code.
+    mk("shape.textOptions", tr("Text Options…"), "sliders-horizontal", QKeySequence(), [this] { jp::editTextOptions(this, m_ed, true); });
     mk("tb.direction", tr("Text Direction"), "arrow-down-wide-narrow", QKeySequence(), [ed] {
         Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
-        if (auto *t = dynamic_cast<TextItem *>(it)) ed->change(tr("Text Direction"), [t] { t->vertical = !t->vertical; t->keptVert.clear(); });
-        else if (dynamic_cast<TableItem *>(it)) toggleTableTextDirection(ed);
+        if (auto *t = dynamic_cast<TextItem *>(it)) {
+            const bool turned = t->vertical;
+            jp::changeTextOptions(ed, {t}, tr("Text Direction"), [turned](jp::office::TextBodyOptions &o) { o.direction = turned ? 0 : 1; });
+        } else if (dynamic_cast<TableItem *>(it)) toggleTableTextDirection(ed);
     }, true);
     {
         // The words of a text box run across or turned a quarter either way (a table's cells keep the Text Direction toggle above).
@@ -1205,7 +1196,7 @@ void MainWindow::createActions()
             mk(QLatin1String(d.first), textDirectionName(direction), direction == TextDirection::Horizontal ? "text" : "arrow-down-wide-narrow", QKeySequence(), [ed, direction] {
                 Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
                 if (auto *t = dynamic_cast<TextItem *>(it))
-                    ed->change(tr("Text Direction"), [t, direction] { t->setDirection(direction); });
+                    jp::changeTextOptions(ed, {t}, tr("Text Direction"), [direction](jp::office::TextBodyOptions &o) { o.direction = int(direction); });
             }, true);
         }
     }
@@ -1215,8 +1206,8 @@ void MainWindow::createActions()
         mk(QStringLiteral("valign.%1").arg(k), v.first, k == 0 ? "align-vertical-justify-start" : k == 1 ? "align-vertical-justify-center" : "align-vertical-justify-end",
            QKeySequence(), [ed, k] {
                Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
-               if (auto *t = dynamic_cast<TextItem *>(it)) ed->change(tr("Vertical Alignment"), [t, k] { t->valign = VAlign(k); });
-               else if (auto *s = dynamic_cast<ShapeItem *>(it)) ed->change(tr("Vertical Alignment"), [s, k] { s->valign = VAlign(k); });
+               if (it && (it->type() == ItemType::Text || it->type() == ItemType::Shape))
+                   jp::changeTextOptions(ed, {it}, tr("Vertical Alignment"), [k](jp::office::TextBodyOptions &o) { o.anchor = k; });
                else if (dynamic_cast<TableItem *>(it)) setTableCellAlignment(ed, VAlign(k));
            }, true);
     }
@@ -1224,19 +1215,19 @@ void MainWindow::createActions()
         mk(QStringLiteral("cols.%1").arg(c), c == 1 ? tr("One Column") : tr("%1 Columns").arg(c), c == 1 ? "square" : c == 2 ? "columns-2" : "columns-3",
            QKeySequence(), [ed, c] {
                Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
-               if (auto *t = dynamic_cast<TextItem *>(it)) ed->change(tr("Columns"), [t, c] { t->columns = c; });
+               if (auto *t = dynamic_cast<TextItem *>(it)) jp::changeTextOptions(ed, {t}, tr("Columns"), [c](jp::office::TextBodyOptions &o) { o.columns = c; });
            });
     }
-    mk("cols.more", tr("More Columns…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 3); });
-    mk("tb.customMargins", tr("Custom Margins…"), "", QKeySequence(), [this] { formatObjectDialog(this, m_ed, 3); });   // the Text Box tab: margins and columns
+    mk("cols.more", tr("More Columns…"), "", QKeySequence(), [this] { jp::editTextOptions(this, m_ed, true); });
+    mk("tb.customMargins", tr("Custom Margins…"), "", QKeySequence(), [this] { jp::editTextOptions(this, m_ed, true); });
     struct BoxMargin { const char *id; QString name; double pts; };
     const BoxMargin tbMargins[] = {{"None", tr("None"), 0}, {"Narrow", tr("Narrow"), 2.88}, {"Moderate", tr("Moderate"), 7.2}, {"Wide", tr("Wide"), 14.4}};
     for (const auto &m : tbMargins) {
         const double v = m.pts;
         mk(QStringLiteral("tbmargin.%1").arg(QString::fromLatin1(m.id)), m.name, "", QKeySequence(), [ed, v] {
             Item *it = ed->isEditingText() ? ed->doc()->item(ed->textTarget().itemId) : ed->single();
-            if (auto *t = dynamic_cast<TextItem *>(it)) ed->change(tr("Margins"), [t, v] { t->insets = QMarginsF(v, v, v, v); });
-            else if (auto *s = dynamic_cast<ShapeItem *>(it)) ed->change(tr("Margins"), [s, v] { s->insets = QMarginsF(v, v, v, v); });
+            if (it && (it->type() == ItemType::Text || it->type() == ItemType::Shape))
+                jp::changeTextOptions(ed, {it}, tr("Margins"), [v](jp::office::TextBodyOptions &o) { o.insets = QMarginsF(v, v, v, v); });
             else if (dynamic_cast<TableItem *>(it)) setTableCellMargins(ed, QMarginsF(v, v, v, v));
         });
     }

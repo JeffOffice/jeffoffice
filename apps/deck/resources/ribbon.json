@@ -369,6 +369,10 @@
                     "valign.1",
                     "valign.2"
                   ]
+                },
+                {
+                  "icon": "shape.textOptions",
+                  "keytip": "TO"
                 }
               ]
             }

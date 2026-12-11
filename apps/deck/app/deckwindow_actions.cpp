@@ -7,6 +7,7 @@
 
 #include "app/deckcanvas.h"
 #include "app/deckdialogs.h"
+#include "app/textoptions.h"
 #include "app/editor.h"
 #include "app/pictureask.h"
 #include "app/plaintext.h"
@@ -171,34 +172,21 @@ void DeckWindow::createFormatActions()
         for (const auto &d : directions) {
             const TextDirection direction = d.second;
             mk(QLatin1String(d.first), textDirectionName(direction), direction == TextDirection::Horizontal ? "text" : "arrow-down-wide-narrow", QKeySequence(), [ed, direction] {
-                const QVector<Item *> boxes = textTargets(ed);
-                ed->change(tr("Text Direction"), [&] {
-                    for (Item *it : boxes)
-                        if (it->type() == ItemType::Text) static_cast<TextItem *>(it)->setDirection(direction);
-                });
+                jp::changeTextOptions(ed, textTargets(ed), tr("Text Direction"), [direction](jp::office::TextBodyOptions &o) { o.direction = int(direction); });
             }, true);
         }
     }
+    mk("shape.textOptions", tr("Text Options…"), "sliders-horizontal", QKeySequence(), [this] { jp::editTextOptions(this, m_ed, false); });
     const QString alignNames[] = {tr("Top"), tr("Middle"), tr("Bottom")};
     for (int k = 0; k < 3; ++k)
         mk(QStringLiteral("valign.%1").arg(k), alignNames[k], k == 0 ? "align-vertical-justify-start" : k == 1 ? "align-vertical-justify-center" : "align-vertical-justify-end",
            QKeySequence(), [ed, k] {
-               const QVector<Item *> boxes = textTargets(ed);
-               ed->change(tr("Align Text"), [&] {
-                   for (Item *it : boxes) {
-                       if (it->type() == ItemType::Text) static_cast<TextItem *>(it)->valign = VAlign(k);
-                       else if (it->type() == ItemType::Shape) static_cast<ShapeItem *>(it)->valign = VAlign(k);
-                   }
-               });
+               jp::changeTextOptions(ed, textTargets(ed), tr("Align Text"), [k](jp::office::TextBodyOptions &o) { o.anchor = k; });
            }, true);
     for (int c = 1; c <= 3; ++c)
         mk(QStringLiteral("cols.%1").arg(c), c == 1 ? tr("One Column") : tr("%1 Columns").arg(c), c == 1 ? "square" : c == 2 ? "columns-2" : "columns-3", QKeySequence(),
            [ed, c] {
-               const QVector<Item *> boxes = textTargets(ed);
-               ed->change(tr("Columns"), [&] {
-                   for (Item *it : boxes)
-                       if (it->type() == ItemType::Text) static_cast<TextItem *>(it)->columns = c;
-               });
+               jp::changeTextOptions(ed, textTargets(ed), tr("Columns"), [c](jp::office::TextBodyOptions &o) { o.columns = c; });
            }, true);
 
     // ---------------- Drawing ----------------

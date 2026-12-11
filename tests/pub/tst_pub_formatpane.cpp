@@ -1,6 +1,7 @@
 // The tests of the format pane's frame and property editors (libs/shell): the parts every app's Format pane is made of.
 #include "pubhelpers.h"
 #include "../withdialog.h"
+#include "../textoptionsdrive.h"
 
 #include "app/mainwindow.h"
 #include "app/paneframe.h"
@@ -2086,19 +2087,8 @@ private Q_SLOTS:
     }
 
     // The old window's own Fit box (the one with a Best Fit choice), set through the real window.
-    static void oldWindowFit(jp::MainWindow &w, int index)
-    {
-        withDialog([&] { w.act(QStringLiteral("obj.format"))->trigger(); }, QStringLiteral("formatObjectDialog"), [&](QDialog *d) {
-            QComboBox *fit = nullptr;
-            for (QComboBox *c : d->findChildren<QComboBox *>())
-                if (c->count() == 4 && c->itemText(1) == QCoreApplication::translate("Dialogs", "Best Fit")) fit = c;
-            QVERIFY(fit);
-            fit->setCurrentIndex(index);
-        });
-    }
-
-    // Best Fit is the fourth choice of the Fit box: one step, the text sized to fill the box at once, and the saved bytes are the old window's.
-    void bestFitInThePaneIsOneStepAndSavesLikeTheOldWindow()
+    // Best Fit is the fourth choice of the Fit choice in Text Options: one step, the text sized to fill the box at once, and Undo gives back the saved bytes.
+    void bestFitInTextOptionsIsOneStepAndUndoGivesBackTheBytes()
     {
         WindowPaneGuard guard;
         QTemporaryDir dir;
@@ -2112,39 +2102,34 @@ private Q_SLOTS:
         auto box = [=] { return static_cast<jp::TextItem *>(ed->doc()->item(id)); };
         ed->select(id);
         ed->undoStack()->clear();
-        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
-        auto *fit = paneChild<QComboBox>(w, "textAutofit");
-        QVERIFY(fit);
-        QCOMPARE(fit->count(), 4);
-        QVERIFY(fit->itemText(3).contains(QLatin1String("Best Fit")));
-        QCOMPARE(fit->currentIndex(), 0);
+        QTRY_VERIFY(w.act(QStringLiteral("shape.textOptions"))->isEnabled());
+        textoptions::drive(w.act(QStringLiteral("shape.textOptions")), [](QDialog *d) {
+            auto *fit = textoptions::field<QComboBox>(d, "textFit");
+            QCOMPARE(fit->count(), 4);
+            QVERIFY(fit->itemText(3).contains(QLatin1String("Best Fit")));
+            QVERIFY(textoptions::choiceOn(fit, 3));
+            QCOMPARE(fit->currentIndex(), 0);
+        }, false);
         const QByteArray before = savedCopy(w, dir.filePath(QStringLiteral("a.jpub")));
         QVERIFY(!before.isEmpty());
         jp::LayoutCache cache;
         QCOMPARE(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale, 1.0);
-        fit->setCurrentIndex(3);
+        textoptions::setFit(w.act(QStringLiteral("shape.textOptions")), 3);
         QCOMPARE(ed->undoStack()->count(), 1);
         QCOMPARE(box()->autofit, jp::TextItem::BestFit);
-        QCOMPARE(fit->currentIndex(), 3);
+        QCOMPARE(textoptions::shownFit(w.act(QStringLiteral("shape.textOptions"))), 3);
         // (the text is sized up to fill the box in the same step: its layout now has a size of its own)
         QVERIFY(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale > 1.0);
-        const QByteArray fromPane = savedCopy(w, dir.filePath(QStringLiteral("b.jpub")));
         ed->undo();
         QCOMPARE(box()->autofit, jp::TextItem::NoAutofit);
-        QCOMPARE(fit->currentIndex(), 0);
+        QCOMPARE(textoptions::shownFit(w.act(QStringLiteral("shape.textOptions"))), 0);
         QCOMPARE(cache.textFrame(*ed->doc(), *box(), 1, jp::RenderOptions()).fitScale, 1.0);
         QByteArray why;
         QVERIFY2(sameSavedFile(before, savedCopy(w, dir.filePath(QStringLiteral("c.jpub"))), &why), why.constData());
-        // The old window makes the same file.
-        QTRY_VERIFY(w.act(QStringLiteral("obj.format"))->isEnabled());
-        oldWindowFit(w, 1);
-        QCOMPARE(box()->autofit, jp::TextItem::BestFit);
-        QVERIFY2(sameSavedFile(fromPane, savedCopy(w, dir.filePath(QStringLiteral("d.jpub"))), &why), why.constData());
-        QVERIFY(!sameSavedFile(before, fromPane, &why));
     }
 
     // Text boxes that differ show a blank Fit box and leaving it blank changes nothing; a shape has no Best Fit, and the choice is off while one is selected.
-    void bestFitIsBlankForMixedBoxesAndOffForAShape()
+    void bestFitOffForAShapeAndMixedBoxesTakeOneChoice()
     {
         WindowPaneGuard guard;
         jp::MainWindow w;
@@ -2159,34 +2144,36 @@ private Q_SLOTS:
         ed->addItem(s, false);
         ed->select(QStringList{a->id, b->id});
         ed->undoStack()->clear();
-        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
-        auto *fit = paneChild<QComboBox>(w, "textAutofit");
-        QVERIFY(fit);
-        QCOMPARE(fit->currentIndex(), -1);
+        // (the box starts from the first box: a mixed selection shows that one, and a choice it already has changes nothing in the others)
+        QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
+        QTRY_VERIFY(cmd->isEnabled());
+        textoptions::drive(cmd, [](QDialog *) {}, false);
         QCOMPARE(ed->undoStack()->count(), 0);
         QCOMPARE(a->autofit, jp::TextItem::NoAutofit);
         QCOMPARE(b->autofit, jp::TextItem::BestFit);
         // A choice goes to both, as one step.
-        fit->setCurrentIndex(3);
+        textoptions::setFit(cmd, 3);
         QCOMPARE(ed->undoStack()->count(), 1);
         QCOMPARE(a->autofit, jp::TextItem::BestFit);
         QCOMPARE(b->autofit, jp::TextItem::BestFit);
-        // A shape: no Best Fit, and the box shows the shape's own fit.
+        // A shape: no Best Fit (shown off, with the reason), and the box shows the shape's own fit.
         ed->select(s->id);
-        auto *model = qobject_cast<QStandardItemModel *>(fit->model());
-        QVERIFY(model);
-        QVERIFY(!model->item(3)->isEnabled());
-        QVERIFY(model->item(2)->isEnabled());
+        textoptions::drive(cmd, [](QDialog *d) {
+            auto *fit = textoptions::field<QComboBox>(d, "textFit");
+            QVERIFY(!textoptions::choiceOn(fit, 3));
+            QVERIFY(textoptions::choiceOn(fit, 2));
+            QVERIFY(!textoptions::field<QComboBox>(d, "textDirection")->isEnabled());
+            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
+        }, false);
         const QJsonObject shape0 = s->toJson();
         ed->undoStack()->clear();
-        fit->setCurrentIndex(3);   // (a program setting it still changes nothing in the shape)
+        textoptions::drive(cmd, [](QDialog *) {});   // (OK with nothing changed: nothing in the shape, no step)
         QCOMPARE(s->toJson(), shape0);
-        ed->select(a->id);
-        QVERIFY(model->item(3)->isEnabled());
+        QCOMPARE(ed->undoStack()->count(), 0);
     }
 
     // The files JeffPub writes bring Best Fit back, through the app's own save and open, in both formats.
-    void bestFitSetInThePaneComesBackFromBothFormats()
+    void bestFitSetInTextOptionsComesBackFromBothFormats()
     {
         WindowPaneGuard guard;
         QTemporaryDir dir;
@@ -2198,8 +2185,7 @@ private Q_SLOTS:
         w.show();
         auto t = longTextBox(w.editor(), QRectF(72, 72, 300, 120));
         w.editor()->select(t->id);
-        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
-        paneChild<QComboBox>(w, "textAutofit")->setCurrentIndex(3);
+        textoptions::setFit(w.act(QStringLiteral("shape.textOptions")), 3);
         for (const QString &name : {QStringLiteral("fit.jpub"), QStringLiteral("fit.pub")}) {
             const QString path = dir.filePath(name);
             QVERIFY2(w.saveTo(path, true), qPrintable(name));
@@ -2309,25 +2295,24 @@ private Q_SLOTS:
         auto other = longTextBox(ed, QRectF(72, 300, 300, 120));
         // Blank because the two differ: Best Fit goes to the one that lacks it, and the one that has it is left exactly as it is.
         ed->select(QStringList{id, other->id});
-        w.formatSelection(jp::FormatPane::Tab::SizeProperties);
-        auto *fit = paneChild<QComboBox>(w, "textAutofit");
-        QVERIFY(fit);
-        QCOMPARE(fit->currentIndex(), -1);
+        QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
+        QTRY_VERIFY(cmd->isEnabled());
+        // Both have Best Fit once it is chosen: the one that has it from the file is left exactly as it is.
         const QJsonObject json0 = box()->toJson();
-        fit->setCurrentIndex(3);
+        textoptions::setFit(cmd, 3);
         QCOMPARE(box()->toJson(), json0);
         QVERIFY(box()->fitAsStored);
         QCOMPARE(static_cast<jp::TextItem *>(ed->doc()->item(other->id))->autofit, jp::TextItem::BestFit);
         // The one box, picking what it shows: no step.
         ed->select(id);
         ed->undoStack()->clear();
-        QCOMPARE(fit->currentIndex(), 3);
-        fit->setCurrentIndex(3);
+        QCOMPARE(textoptions::shownFit(cmd), 3);
+        textoptions::setFit(cmd, 3);
         QCOMPARE(ed->undoStack()->count(), 0);
         // Away and back it fits fully.
-        fit->setCurrentIndex(0);
+        textoptions::setFit(cmd, 0);
         QVERIFY(!box()->fitAsStored);
-        fit->setCurrentIndex(3);
+        textoptions::setFit(cmd, 3);
         QVERIFY(box()->autofit == jp::TextItem::BestFit && !box()->fitAsStored);
     }
 
@@ -2461,7 +2446,6 @@ private Q_SLOTS:
         const int steps = w.editor()->undoStack()->count();
         from->setCurrentIndex(8);
         typeNumber(w, "sizeWidth", 300);
-        paneChild<QComboBox>(w, "textAutofit")->setCurrentIndex(1);
         QCOMPARE(w.editor()->doc()->item(s->id)->toJson(), json0);
         QCOMPARE(w.editor()->undoStack()->count(), steps);
     }
@@ -2656,11 +2640,7 @@ private Q_SLOTS:
             paneChild<QComboBox>(w, "sizeFrom")->setCurrentIndex(4);
             QCoreApplication::processEvents();
             QVERIFY(w.formatPane()->grab().save(dir + QStringLiteral("/pub-pane3-%1.png").arg(name)));
-            QComboBox *fit = paneChild<QComboBox>(w, "textAutofit");
-            fit->showPopup();
-            QCoreApplication::processEvents();
             QVERIFY(w.grab().save(dir + QStringLiteral("/pub-pane3-window-%1.png").arg(name)));
-            fit->hidePopup();
         }
         jp::applyUiTheme(0);
     }

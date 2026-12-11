@@ -1,6 +1,7 @@
 #include "core/chartobject.h"
 #include "render/shapes.h"
 #include "app/dialogs.h"
+#include "app/textoptions.h"
 #include "app/uistyle.h"
 #include "office/themelib.h"
 #include "app/themedialogs.h"
@@ -706,51 +707,23 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
     layf->addRow(QCoreApplication::translate("Dialogs", "left"), dl);
     layf->addRow(QCoreApplication::translate("Dialogs", "right"), dr);
     tabs->addTab(lay, QCoreApplication::translate("Dialogs", "Layout"));
-    // Text box.
-    QMarginsF ins;
-    int columns = 1;
-    double colGap = 9;
-    VAlign valign = VAlign::Top;
-    int autofit = 0;
+    // Text box: how the words sit in it is the Text Options box (the same in every program); this page keeps what only a linked text box has.
     bool contOn = false, contFrom = false;
     auto *tb = new QWidget();
     auto *tbf = new QFormLayout(tb);
-    auto *tl = measure(0, tb), *tt = measure(0, tb), *tr = measure(0, tb), *tbm = measure(0, tb);
-    auto *va = new QComboBox(tb);
-    va->addItems({QCoreApplication::translate("Dialogs", "Top"), QCoreApplication::translate("Dialogs", "Middle"), QCoreApplication::translate("Dialogs", "Bottom")});
-    auto *fit = new QComboBox(tb);
-    fit->addItems({QCoreApplication::translate("Dialogs", "Do Not Fit"), QCoreApplication::translate("Dialogs", "Best Fit"), QCoreApplication::translate("Dialogs", "Shrink Text On Overflow"), QCoreApplication::translate("Dialogs", "Grow Text Box to Fit")});
-    auto *cols = new QSpinBox(tb);
-    cols->setRange(1, 63);
-    auto *gap = measure(9, tb);
     auto *cOn = new QCheckBox(QCoreApplication::translate("Dialogs", "Include \"Continued on page…\""), tb);
     auto *cFrom = new QCheckBox(QCoreApplication::translate("Dialogs", "Include \"Continued from page…\""), tb);
+    auto *textOptions = new QPushButton(QCoreApplication::translate("Dialogs", "Text Options…"), tb);
+    textOptions->setObjectName(QStringLiteral("textOptionsButton"));
+    QObject::connect(textOptions, &QPushButton::clicked, tb, [&] { jp::editTextOptions(&dlg.d, ed, true); });
     const bool isText = it->type() == ItemType::Text, isShape = it->type() == ItemType::Shape;
-    // (a shape's page has no row for these three, yet they are made on it and shown: they are named as the rows of a text box's page are)
-    fit->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Text fitting")));
-    cols->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Columns")));
-    gap->setAccessibleName(jp::fieldName(QCoreApplication::translate("Dialogs", "Column spacing")));
     if (auto *t = dynamic_cast<TextItem *>(it)) {
-        ins = t->insets; columns = t->columns; colGap = t->columnGap; valign = t->valign; autofit = int(t->autofit); contOn = t->continuedOn; contFrom = t->continuedFrom;
-    } else if (auto *s = dynamic_cast<ShapeItem *>(it)) {
-        ins = s->insets; valign = s->valign;
+        contOn = t->continuedOn; contFrom = t->continuedFrom;
     }
-    tl->setValue(ins.left()); tt->setValue(ins.top()); tr->setValue(ins.right()); tbm->setValue(ins.bottom());
-    va->setCurrentIndex(int(valign));
-    fit->setCurrentIndex(autofit);
-    cols->setValue(columns);
-    gap->setValue(colGap);
     cOn->setChecked(contOn);
     cFrom->setChecked(contFrom);
-    tbf->addRow(QCoreApplication::translate("Dialogs", "Vertical alignment"), va);
-    if (isText) tbf->addRow(QCoreApplication::translate("Dialogs", "Text fitting"), fit);
-    tbf->addRow(QCoreApplication::translate("Dialogs", "Left margin"), tl);
-    tbf->addRow(QCoreApplication::translate("Dialogs", "Right margin"), tr);
-    tbf->addRow(QCoreApplication::translate("Dialogs", "Top margin"), tt);
-    tbf->addRow(QCoreApplication::translate("Dialogs", "Bottom margin"), tbm);
+    tbf->addRow(textOptions);
     if (isText) {
-        tbf->addRow(QCoreApplication::translate("Dialogs", "Columns"), cols);
-        tbf->addRow(QCoreApplication::translate("Dialogs", "Column spacing"), gap);
         tbf->addRow(cOn);
         tbf->addRow(cFrom);
     }
@@ -880,18 +853,9 @@ void formatObjectDialog(QWidget *p, Editor *ed, int tab)
             o->rotation = std::fmod(rot->value() + 360, 360.0);
         }
         if (auto *t = dynamic_cast<TextItem *>(o)) {
-            t->insets = QMarginsF(tl->value(), tt->value(), tr->value(), tbm->value());
-            t->valign = VAlign(va->currentIndex());
-            t->autofit = TextItem::Autofit(fit->currentIndex());
-            t->columns = cols->value();
-            t->columnGap = gap->value();
             t->continuedOn = cOn->isChecked();
             t->continuedFrom = cFrom->isChecked();
             ed->autoGrowText(t);
-        }
-        if (auto *s = dynamic_cast<ShapeItem *>(o)) {
-            s->insets = QMarginsF(tl->value(), tt->value(), tr->value(), tbm->value());
-            s->valign = VAlign(va->currentIndex());
         }
         if (auto *tbl = dynamic_cast<TableItem *>(o); tbl && o == it) {
             tbl->lockSize = lockAspect->isChecked();

@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include "app/mainwindow.h"
+#include "app/textoptions.h"
 #include "app/picturetools.h"
 #include "app/taskpane.h"
 #include "app/textartgallery.h"
@@ -1222,6 +1223,7 @@ void MainWindow::refreshUi()
     if (MasterPage *mp = d->master(ed->masterView())) act("mp.twoPage")->setChecked(mp->twoPage);
     // Object-specific checks.
     Item *one = editing ? d->item(ed->textTarget().itemId) : ed->single();
+    act("shape.textOptions")->setEnabled(!jp::textOptionTargets(ed).isEmpty());
     if (one) {
         const bool inText = ed->selectionIsInlineObject();
         for (const auto &[id, mode] : {std::pair{"wrap.none", Wrap::None}, {"wrap.square", Wrap::Square}, {"wrap.tight", Wrap::Tight}, {"wrap.through", Wrap::Through},
@@ -1231,10 +1233,6 @@ void MainWindow::refreshUi()
         act("obj.lock")->setChecked(one->locked);
     }
     if (auto *t = dynamic_cast<TextItem *>(one)) {
-        act("fit.best")->setChecked(t->autofit == TextItem::BestFit);
-        act("fit.shrink")->setChecked(t->autofit == TextItem::ShrinkOnOverflow);
-        act("fit.grow")->setChecked(t->autofit == TextItem::GrowBox);
-        act("fit.none")->setChecked(t->autofit == TextItem::NoAutofit);
         act("tb.direction")->setChecked(t->vertical);
         act("tb.dir.horz")->setChecked(!t->vertical);
         act("tb.dir.r90")->setChecked(t->vertical && !t->turnedBack);

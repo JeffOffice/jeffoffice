@@ -3,6 +3,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/deckwindow.h"
+#include "app/textoptions.h"
 #include "app/pagesheetvisit.h"
 #include "canvas/editorminitoolbar.h"
 #include "core/startuptrace.h"
@@ -471,6 +472,7 @@ void DeckWindow::refreshUi()
     // Text Direction, Align Text, and Columns read the box being typed in or the selected one.
     Item *one = editing ? d->item(ed->textTarget().itemId) : ed->single();
     const bool box = one && (one->type() == ItemType::Text || one->type() == ItemType::Shape);
+    if (sweep) act("shape.textOptions")->setEnabled(!jp::textOptionTargets(ed).isEmpty());
     if (sweep)
         for (QAction *a : m_actions)
             if (a->objectName().startsWith(QLatin1String("valign.")) || a->objectName().startsWith(QLatin1String("cols.")) || a->objectName().startsWith(QLatin1String("tb.dir")))

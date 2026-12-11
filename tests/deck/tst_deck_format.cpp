@@ -3,6 +3,8 @@
 #include "deckhelpers.h"
 #include <QScrollArea>
 #include "../clipboardpanechecks.h"
+#include "../textoptionsdrive.h"
+#include "app/textoptions.h"
 #include "app/pastedefaults.h"
 #include "app/pasteoffer.h"
 #include "../pasteofferchecks.h"
@@ -967,36 +969,44 @@ private Q_SLOTS:
         r.ed.addItem(t, false);
         r.ids << t->id;
         r.select({0});
-        pane_page(r, FormatPane::Tab::SizeProperties);
         auto text = [&]() { return static_cast<TextItem *>(r.item(0)); };
-        QVERIFY(r.pane->frame()->page(2)->section(QStringLiteral("Text Box"))->isVisibleTo(r.pane.get()));
+        auto open = [&] { jp::editTextOptions(nullptr, &r.ed, false); };
         const int base = r.steps();
-        r.find<QComboBox>("textAlign")->setCurrentIndex(3);   // middle, centered
+        using textoptions::field;
+        // Every choice of the box at once is one step of Undo.
+        textoptions::drive(open, [](QDialog *d) {
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(1);
+            field<QCheckBox>(d, "textCenterBlock")->setChecked(true);
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(1);
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(10);
+            field<QDoubleSpinBox>(d, "marginRight")->setValue(11);
+            field<QDoubleSpinBox>(d, "marginTop")->setValue(12);
+            field<QDoubleSpinBox>(d, "marginBottom")->setValue(13);
+            field<QCheckBox>(d, "textWrap")->setChecked(false);
+            field<QSpinBox>(d, "textColumns")->setValue(3);
+            QVERIFY(field<QDoubleSpinBox>(d, "columnSpacing")->isEnabled());
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(20);
+        });
+        QCOMPARE(r.steps(), base + 1);
         QVERIFY(text()->valign == VAlign::Middle && text()->centerBlock);
-        r.find<QComboBox>("textDirection")->setCurrentIndex(1);
-        QVERIFY(text()->vertical);
-        r.find<NumberField>("marginLeft")->box()->setValue(10);
-        r.find<NumberField>("marginRight")->box()->setValue(11);
-        r.find<NumberField>("marginTop")->box()->setValue(12);
-        r.find<NumberField>("marginBottom")->box()->setValue(13);
-        r.find<QCheckBox>("textWrap")->click();
-        QVERIFY(text()->noWrap);
-        r.find<QComboBox>("textDirection")->setCurrentIndex(0);
-        r.find<QCheckBox>("textWrap")->click();
-        QVERIFY(!text()->noWrap);
-        r.find<NumberField>("textColumns")->box()->setValue(3);
+        QVERIFY(text()->vertical && !text()->turnedBack && text()->noWrap);
         QCOMPARE(text()->columns, 3);
-        QVERIFY(r.find<NumberField>("columnSpacing")->isEnabled());
-        r.find<NumberField>("columnSpacing")->box()->setValue(20);
-        QCOMPARE(r.steps(), base + 11);
+        // The wrap and the direction go back: the others stay.
+        textoptions::drive(open, [](QDialog *d) {
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(0);
+            field<QCheckBox>(d, "textWrap")->setChecked(true);
+        });
+        QCOMPARE(r.steps(), base + 2);
+        QVERIFY(!text()->vertical && !text()->noWrap);
         QCOMPARE(text()->insets, QMarginsF(10, 12, 11, 13));
         QCOMPARE(text()->columnGap, 20.0);
-        // One undo takes back the spacing and nothing else.
+        // One undo takes back the direction and the wrap and nothing else.
         r.ed.undo();
-        QCOMPARE(text()->columnGap, 9.0);   // (a text box's own gap)
+        QVERIFY(text()->vertical && text()->noWrap);
         QCOMPARE(text()->columns, 3);
-        r.ed.redo();
         QCOMPARE(text()->columnGap, 20.0);
+        r.ed.redo();
+        QVERIFY(!text()->vertical && !text()->noWrap);
         for (int how = 0; how < 2; ++how) {
             const QByteArray label = how ? "odp" : "pptx";
             std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
@@ -1010,14 +1020,14 @@ private Q_SLOTS:
             QVERIFY2(got.columns == 3 && near(got.columnGap, 20, 0.05), label);
         }
         // Autofit: shrink on overflow; resize shape to fit text (the box grows to the text, here a few lines); none.
-        r.find<QComboBox>("textAutofit")->setCurrentIndex(1);
+        textoptions::setFit(open, 1);
         QCOMPARE(text()->autofit, TextItem::ShrinkOnOverflow);
-        r.find<QComboBox>("textAutofit")->setCurrentIndex(2);
+        textoptions::setFit(open, 2);
         QCOMPARE(text()->autofit, TextItem::GrowBox);
-        r.find<NumberField>("textColumns")->box()->setValue(1);
-        r.find<QComboBox>("textAutofit")->setCurrentIndex(0);
+        textoptions::drive(open, [](QDialog *d) { field<QSpinBox>(d, "textColumns")->setValue(1); });
+        textoptions::setFit(open, 0);
         QCOMPARE(text()->autofit, TextItem::NoAutofit);
-        r.find<QComboBox>("textAutofit")->setCurrentIndex(2);
+        textoptions::setFit(open, 2);
         QVERIFY2(text()->rect.height() < 120, "the box is fitted to the text");
         for (int how = 0; how < 2; ++how) {
             std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
@@ -1028,7 +1038,7 @@ private Q_SLOTS:
 
     // JeffDeck's pane has no Best Fit: neither of its files keeps one (both bring it back as shrink on overflow), so the choice is not offered, and a box
     // that has one shows as shrinking.
-    void bestFitIsNotOfferedBecauseNeitherFileKeepsIt()
+    void bestFitIsOffBecauseNeitherFileKeepsIt()
     {
         Rig r(0);
         auto t = std::make_shared<TextItem>();
@@ -1039,9 +1049,13 @@ private Q_SLOTS:
         r.ed.addItem(t, false);
         r.ids << t->id;
         r.select({0});
-        pane_page(r, FormatPane::Tab::SizeProperties);
-        QCOMPARE(r.find<QComboBox>("textAutofit")->count(), 3);
-        QCOMPARE(r.find<QComboBox>("textAutofit")->currentIndex(), 1);
+        // (the choice is shown off, with its reason, and a box that has one shows as shrinking)
+        textoptions::drive([&] { jp::editTextOptions(nullptr, &r.ed, false); }, [](QDialog *d) {
+            auto *fit = textoptions::field<QComboBox>(d, "textFit");
+            QVERIFY(!textoptions::choiceOn(fit, 3));
+            QCOMPARE(fit->currentIndex(), 1);
+            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
+        }, false);
         for (int how = 0; how < 2; ++how) {
             std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
             QVERIFY(d);
@@ -1123,12 +1137,11 @@ private Q_SLOTS:
         r.ed.addItem(t, false);
         r.ids << t->id;
         r.select({0});
-        pane_page(r, FormatPane::Tab::SizeProperties);
         auto text = [&]() { return static_cast<TextItem *>(r.item(0)); };
-        auto *direction = r.find<QComboBox>("textDirection");
-        QVERIFY(direction->count() >= 3);
+        auto open = [&] { jp::editTextOptions(nullptr, &r.ed, false); };
+        auto direction = [&](int i) { textoptions::drive(open, [i](QDialog *d) { textoptions::field<QComboBox>(d, "textDirection")->setCurrentIndex(i); }); };
         const int base = r.steps();
-        direction->setCurrentIndex(2);
+        direction(2);
         QVERIFY(text()->vertical && text()->turnedBack);
         QCOMPARE(r.steps(), base + 1);
         r.ed.undo();
@@ -1145,10 +1158,10 @@ private Q_SLOTS:
         Exported e;
         QVERIFY(unpack(deck::exportPresentation(*r.ed.doc(), &err), &e, &err));
         QVERIFY(part(e, QStringLiteral("/ppt/slides/slide1.xml")).contains(QStringLiteral("vert=\"vert270\"")));
-        direction->setCurrentIndex(1);
+        direction(1);
         QVERIFY(text()->vertical && !text()->turnedBack);
         // The turned text is laid out on its side, and a click on the box's far end lands at the text's start.
-        direction->setCurrentIndex(2);
+        direction(2);
         LayoutCache cache;
         const auto fl = cache.textFrame(*r.ed.doc(), *text(), 1, RenderOptions());
         QVERIFY(fl.layout);
@@ -1166,10 +1179,9 @@ private Q_SLOTS:
         r.shape(0)->fill.type = Fill::Solid;
         r.shape(0)->fill.color = ColorRef::rgb(Qt::red);
         r.select({0});
-        pane_page(r, FormatPane::Tab::SizeProperties);
-        auto *autofit = r.find<QComboBox>("textAutofit");
+        auto open = [&] { jp::editTextOptions(nullptr, &r.ed, false); };
         const int base = r.steps();
-        autofit->setCurrentIndex(1);
+        textoptions::setFit(open, 1);
         QVERIFY(r.shape(0)->shrinks && !r.shape(0)->growsBox);
         QCOMPARE(r.steps(), base + 1);
         for (int how = 0; how < 2; ++how) {
@@ -1177,7 +1189,7 @@ private Q_SLOTS:
             QVERIFY(d);
             QVERIFY2(static_cast<ShapeItem *>(Rig::named(*d, QStringLiteral("Shape 1")))->shrinks, how ? "odp" : "pptx");
         }
-        autofit->setCurrentIndex(2);
+        textoptions::setFit(open, 2);
         QVERIFY(r.shape(0)->growsBox && !r.shape(0)->shrinks);
         QCOMPARE(r.steps(), base + 2);
         QVERIFY2(r.shape(0)->rect.height() < 120, "the shape is as tall as its text");
@@ -1250,7 +1262,7 @@ private Q_SLOTS:
         }
     }
 
-    void textFitIsOnTheRightClickMenu()
+    void textOptionsIsOnTheRightClickMenu()
     {
         PaneGuard guard;
         DeckWindow w;
@@ -1264,25 +1276,18 @@ private Q_SLOTS:
         ed->addItem(shape, true);
         {
             std::unique_ptr<QMenu> menu(w.slideContextMenu());
-            int found = 0;
-            for (QAction *a : menu->actions())
-                if (a->menu())
-                    for (QAction *c : a->menu()->actions())
-                        if (c->objectName().startsWith(QLatin1String("text.fit"))) ++found;
-            QCOMPARE(found, 3);
+            int found = 0, oldMenus = 0;
+            for (QAction *a : menu->actions()) {
+                if (a->objectName() == QLatin1String("shape.textOptions")) ++found;
+                if (a->menu() && a->menu()->menuAction()->objectName() == QLatin1String("text.fit")) ++oldMenus;
+            }
+            QCOMPARE(found, 1);
+            QCOMPARE(oldMenus, 0);
         }
         const int steps = ed->undoStack()->index();
-        w.setTextFit(1);
+        textoptions::setFit(w.act(QStringLiteral("shape.textOptions")), 1);
         QVERIFY(shape->shrinks);
         QCOMPARE(ed->undoStack()->index(), steps + 1);
-        std::unique_ptr<QMenu> menu(w.slideContextMenu());
-        QAction *checked = nullptr;
-        for (QAction *a : menu->actions())
-            if (a->menu())
-                for (QAction *c : a->menu()->actions())
-                    if (c->isChecked() && c->objectName().startsWith(QLatin1String("text.fit"))) checked = c;
-        QVERIFY(checked);
-        QCOMPARE(checked->objectName(), QStringLiteral("text.fit1"));
     }
 
     // After Paste a Paste Options button is by what was pasted. A choice takes the paste back and does it again in that form, as one step of Undo; the button goes with the next edit, with Esc, and
@@ -1645,19 +1650,19 @@ private Q_SLOTS:
     {
         Rig r(1);
         r.select({0});
-        pane_page(r, FormatPane::Tab::SizeProperties);
-        r.find<QComboBox>("textAlign")->setCurrentIndex(4);   // bottom
-        r.find<NumberField>("marginLeft")->box()->setValue(20);
-        r.find<NumberField>("textColumns")->box()->setValue(2);
-        r.find<NumberField>("columnSpacing")->box()->setValue(15);
-        r.find<QCheckBox>("textWrap")->click();
+        using textoptions::field;
+        textoptions::drive([&] { jp::editTextOptions(nullptr, &r.ed, false); }, [](QDialog *d) {
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(2);   // bottom
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(20);
+            field<QSpinBox>(d, "textColumns")->setValue(2);
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(15);
+            field<QCheckBox>(d, "textWrap")->setChecked(false);
+            auto *fit = field<QComboBox>(d, "textFit");
+            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1) && textoptions::choiceOn(fit, 2));
+            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape's words run across it, and the box says why)
+        });
         QVERIFY(r.shape(0)->valign == VAlign::Bottom && !r.shape(0)->centerBlock);
         QVERIFY(r.shape(0)->noWrap && r.shape(0)->columns == 2 && r.shape(0)->columnGap == 15);
-        auto *autofit = r.find<QComboBox>("textAutofit");
-        auto *model = qobject_cast<QStandardItemModel *>(autofit->model());
-        QVERIFY(model);
-        QVERIFY(model->item(0)->isEnabled() && model->item(1)->isEnabled() && model->item(2)->isEnabled());
-        QVERIFY(!r.find<QComboBox>("textDirection")->isEnabled());
         for (int how = 0; how < 2; ++how) {
             const QByteArray label = how ? "odp" : "pptx";
             std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();

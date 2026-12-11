@@ -2342,8 +2342,7 @@ void MainWindow::contextMenu(const QPoint &global)
         menu.addSeparator();
         menu.addAction(act("ins.link"));
         menu.addAction(act("rev.thesaurus"));
-        QMenu *fit = menu.addMenu(act("tb.textFit")->icon(), tr("Text Fit"));
-        for (const char *id : {"fit.best", "fit.shrink", "fit.grow", "fit.none"}) fit->addAction(act(id));
+        menu.addAction(act("shape.textOptions"));
         menu.addSeparator();
         menu.addAction(act(dynamic_cast<TableItem *>(m_ed->doc()->item(m_ed->textTarget().itemId)) ? "tbl.format" : "obj.format"));
     } else if (!kind.isEmpty()) {
@@ -2376,9 +2375,8 @@ void MainWindow::contextMenu(const QPoint &global)
             menu.addSeparator();
             menu.addAction(act("tb.link"));
             menu.addAction(act("tb.break"));
-            QMenu *fit = menu.addMenu(act("tb.textFit")->icon(), tr("Text Fit"));
-            for (const char *id : {"fit.best", "fit.shrink", "fit.grow", "fit.none"}) fit->addAction(act(id));
         }
+        if (kind == "text" || kind == "shape") menu.addAction(act("shape.textOptions"));
         if (kind == "shape") menu.addAction(act("shape.addText"));
         if (kind == "textart") menu.addAction(act("wa.edit"));
         menu.addSeparator();

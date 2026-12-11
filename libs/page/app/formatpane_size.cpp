@@ -3,10 +3,12 @@
 #include "core/textdirection.h"
 #include "render/shapes.h"
 #include "app/formatpane_p.h"
+#include "app/textoptions.h"
 #include "app/paneframe.h"
 
 #include <QFormLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 #include <cmath>
@@ -199,147 +201,17 @@ void buildSizePage(FormatPane *pane, PanePage *page)
         QObject::connect(from, &QComboBox::currentIndexChanged, pane, [s] { s->refresh(); });
     }
 
-    // ---- text box
+    // ---- text box: how the words sit in a text box or shape is the Text Options box, the one of every program
     PaneSection *text = page->addSection(FormatPane::tr("Text Box"), true, QStringLiteral("textBox"));
     {
-        QWidget *w = text->bodyWidget();
-        auto *form = new QFormLayout();
-        form->setContentsMargins(0, 0, 0, 0);
-        auto *align = choices(w, "textAlign", {FormatPane::tr("Top"), FormatPane::tr("Top Centered"), FormatPane::tr("Middle"), FormatPane::tr("Middle Centered"),
-                                               FormatPane::tr("Bottom"), FormatPane::tr("Bottom Centered")});
-        auto *direction = choices(w, "textDirection", {FormatPane::tr("Horizontal"), FormatPane::tr("Rotate all text 90°"), FormatPane::tr("Rotate all text 270°")});
-        const bool bestFit = pane->capabilities().bestFit;
-        QStringList fits{FormatPane::tr("Do Not Fit"), FormatPane::tr("Shrink text on overflow"), FormatPane::tr("Resize shape to fit text")};
-        if (bestFit) fits << FormatPane::tr("Best Fit");
-        auto *autofit = choices(w, "textAutofit", fits);
-        form->addRow(FormatPane::tr("Vertical alignment"), align);
-        form->addRow(FormatPane::tr("Text direction"), direction);
-        form->addRow(FormatPane::tr("Fit"), autofit);
-        auto *left = measure(w, "marginLeft", 0, 500), *right = measure(w, "marginRight", 0, 500);
-        auto *top = measure(w, "marginTop", 0, 500), *bottom = measure(w, "marginBottom", 0, 500);
-        form->addRow(FormatPane::tr("Left margin"), left);
-        form->addRow(FormatPane::tr("Right margin"), right);
-        form->addRow(FormatPane::tr("Top margin"), top);
-        form->addRow(FormatPane::tr("Bottom margin"), bottom);
-        auto *wrap = new QCheckBox(FormatPane::tr("Wrap text in shape"), w);
-        wrap->setObjectName(QStringLiteral("textWrap"));
-        auto *columns = plain(w, "textColumns", 1, 16, 0, QString());
-        auto *spacing = measure(w, "columnSpacing", 0, 500);
-        text->body()->addLayout(form);
-        text->body()->addWidget(wrap);
-        auto *cform = new QFormLayout();
-        cform->setContentsMargins(0, 0, 0, 0);
-        cform->addRow(FormatPane::tr("Columns"), columns);
-        cform->addRow(FormatPane::tr("Spacing"), spacing);
-        text->body()->addLayout(cform);
-
-        const QString label = FormatPane::tr("Text Box");
-        bindChoice(pane, align, label, [](const Item &it) -> std::optional<int> {
-            if (it.type() == ItemType::Text) {
-                const auto &t = static_cast<const TextItem &>(it);
-                return int(t.valign) * 2 + (t.centerBlock ? 1 : 0);
-            }
-            if (it.type() == ItemType::Shape) {
-                const auto &t = static_cast<const ShapeItem &>(it);
-                return int(t.valign) * 2 + (t.centerBlock ? 1 : 0);
-            }
-            return nullopt;
-        }, [](Item &it, int i) {
-            const VAlign v = VAlign(i / 2);
-            const bool centered = i % 2;
-            if (it.type() == ItemType::Text) {
-                auto &t = static_cast<TextItem &>(it);
-                t.valign = v;
-                t.centerBlock = centered;
-            } else if (it.type() == ItemType::Shape) {
-                auto &t = static_cast<ShapeItem &>(it);
-                t.valign = v;
-                t.centerBlock = centered;
-            }
-        });
-        // Text turned a quarter is a text box's; a shape's text is laid out across it.
-        bindChoice(pane, direction, label, [](const Item &it) -> std::optional<int> {
-            if (it.type() != ItemType::Text) return nullopt;
-            const auto &t = static_cast<const TextItem &>(it);
-            return t.vertical ? (t.turnedBack ? 2 : 1) : 0;
-        }, [](Item &it, int i) {
-            auto &t = static_cast<TextItem &>(it);
-            t.setDirection(textDirectionFromQuarterTurns(i == 0 ? 0 : i == 1 ? 1 : 3));
-        });
-        // Shrinking text to fit and growing the box to fit, for a text box and for a shape.
-        bindChoice(pane, autofit, label, [bestFit](const Item &it) -> std::optional<int> {
-            const int how = Editor::textFitOf(it, bestFit);
-            return how < 0 ? nullopt : std::optional<int>(how);
-        }, [ed, bestFit](Item &it, int i) {
-            if (i != Editor::textFitOf(it, bestFit)) ed->setTextFit(it, i);   // (the choice it has already: nothing changes, not even a stored fit)
-        });
-        // (a shape has no best fit: the choice is off while one is selected)
-        if (bestFit) s->enroll([=] {
-            bool shape = false;
-            for (const Item *it : s->targets(Scope::Selected)) shape = shape || it->type() == ItemType::Shape;
-            if (auto *model = qobject_cast<QStandardItemModel *>(autofit->model())) model->item(3)->setEnabled(!shape);
-        });
-        auto insetsOf = [](const Item &it) -> std::optional<QMarginsF> {
-            if (it.type() == ItemType::Text) return static_cast<const TextItem &>(it).insets;
-            if (it.type() == ItemType::Shape) return static_cast<const ShapeItem &>(it).insets;
-            return nullopt;
-        };
-        auto setInsets = [](Item &it, const std::function<void(QMarginsF &)> &change) {
-            if (it.type() == ItemType::Text) change(static_cast<TextItem &>(it).insets);
-            else if (it.type() == ItemType::Shape) change(static_cast<ShapeItem &>(it).insets);
-        };
-        bindNumber(pane, left, label, [=](const Item &it) -> std::optional<double> { const auto m = insetsOf(it); return m ? std::optional<double>(m->left()) : nullopt; },
-                   [=](Item &it, double v) { setInsets(it, [v](QMarginsF &m) { m.setLeft(v); }); });
-        bindNumber(pane, right, label, [=](const Item &it) -> std::optional<double> { const auto m = insetsOf(it); return m ? std::optional<double>(m->right()) : nullopt; },
-                   [=](Item &it, double v) { setInsets(it, [v](QMarginsF &m) { m.setRight(v); }); });
-        bindNumber(pane, top, label, [=](const Item &it) -> std::optional<double> { const auto m = insetsOf(it); return m ? std::optional<double>(m->top()) : nullopt; },
-                   [=](Item &it, double v) { setInsets(it, [v](QMarginsF &m) { m.setTop(v); }); });
-        bindNumber(pane, bottom, label, [=](const Item &it) -> std::optional<double> { const auto m = insetsOf(it); return m ? std::optional<double>(m->bottom()) : nullopt; },
-                   [=](Item &it, double v) { setInsets(it, [v](QMarginsF &m) { m.setBottom(v); }); });
-        bindCheck(pane, wrap, label, [](const Item &it) -> std::optional<bool> {
-            if (it.type() == ItemType::Text) return !static_cast<const TextItem &>(it).noWrap;
-            if (it.type() == ItemType::Shape) return !static_cast<const ShapeItem &>(it).noWrap;
-            return nullopt;
-        }, [](Item &it, bool on) {
-            if (it.type() == ItemType::Text) static_cast<TextItem &>(it).noWrap = !on;
-            else if (it.type() == ItemType::Shape) static_cast<ShapeItem &>(it).noWrap = !on;
-        });
-        bindNumber(pane, columns, label, [](const Item &it) -> std::optional<double> {
-            if (it.type() == ItemType::Text) return static_cast<const TextItem &>(it).columns;
-            if (it.type() == ItemType::Shape) return static_cast<const ShapeItem &>(it).columns;
-            return nullopt;
-        }, [](Item &it, double v) {
-            const int n = std::clamp(int(std::lround(v)), 1, 16);
-            if (it.type() == ItemType::Text) {
-                auto &t = static_cast<TextItem &>(it);
-                if (t.columns <= 1 && n > 1 && t.columnGap <= 0) t.columnGap = 18;
-                t.columns = n;
-            } else if (it.type() == ItemType::Shape) {
-                auto &t = static_cast<ShapeItem &>(it);
-                if (t.columns <= 1 && n > 1 && t.columnGap <= 0) t.columnGap = 18;
-                t.columns = n;
-            }
-        });
-        bindNumber(pane, spacing, label, [](const Item &it) -> std::optional<double> {
-            if (it.type() == ItemType::Text && static_cast<const TextItem &>(it).columns > 1) return static_cast<const TextItem &>(it).columnGap;
-            if (it.type() == ItemType::Shape && static_cast<const ShapeItem &>(it).columns > 1) return static_cast<const ShapeItem &>(it).columnGap;
-            return nullopt;
-        }, [](Item &it, double v) {
-            if (it.type() == ItemType::Text) static_cast<TextItem &>(it).columnGap = v;
-            else if (it.type() == ItemType::Shape) static_cast<ShapeItem &>(it).columnGap = v;
-        });
+        auto *open = new QPushButton(FormatPane::tr("Text Options…"), text->bodyWidget());
+        open->setObjectName(QStringLiteral("textOptionsButton"));
+        text->body()->addWidget(open);
+        QObject::connect(open, &QPushButton::clicked, pane, [pane, ed] { editTextOptions(pane, ed, pane->capabilities().bestFit); });
         s->enroll([=] {
             bool any = false;
             for (const Item *it : s->items()) any = any || takesTextOptions(*it);
             text->setVisible(any);
-            bool texts = false;
-            for (const Item *it : s->items()) texts = texts || it->type() == ItemType::Text;
-            direction->setEnabled(texts);
-            if (!texts) {   // (a shape's text runs across it)
-                direction->setProperty("loading", true);
-                direction->setCurrentIndex(0);
-                direction->setProperty("loading", false);
-            }
         });
     }
 

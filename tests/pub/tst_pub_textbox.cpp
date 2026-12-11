@@ -2,6 +2,7 @@
 // direction in a .pub file, and a click in turned words.
 #include "../isolatesettings.h"
 #include "pubhelpers.h"
+#include "../textoptionsdrive.h"
 
 #include "app/theme.h"
 #include "app/highlightmenu.h"
@@ -14,6 +15,8 @@
 
 #include <QDir>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QPushButton>
 #include <QTemporaryDir>
 
 using namespace jp;
@@ -566,6 +569,86 @@ private Q_SLOTS:
         QVERIFY(markOf(0).isEmpty());
         QVERIFY(markOf(5).isEmpty());
         ed->endTextEdit();
+    }
+
+    // Text Options is the one box for how the words sit in a text box: everything in it is one step of Undo, the file keeps it, a shape is told what it can't do, and the old Text Fit
+    // menus are gone.
+    void textOptionsIsTheOneBoxForATextBoxAndAShape()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 300, 200), QStringLiteral("One two three four five six seven eight nine ten eleven twelve thirteen fourteen")));
+        ed->addItem(box);
+        const QString id = box->id;
+        auto live = [&] { return static_cast<TextItem *>(ed->doc()->item(id)); };
+        ed->select(id);
+        QAction *cmd = w.act(QStringLiteral("shape.textOptions"));
+        QTRY_VERIFY(cmd->isEnabled());
+        ed->undoStack()->clear();
+        using textoptions::field;
+        textoptions::drive(cmd, [](QDialog *d) {
+            QVERIFY(textoptions::choiceOn(field<QComboBox>(d, "textFit"), 3));   // Best Fit is JeffPub's
+            field<QComboBox>(d, "textAnchor")->setCurrentIndex(2);
+            field<QCheckBox>(d, "textCenterBlock")->setChecked(true);
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(1);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(1);
+            field<QDoubleSpinBox>(d, "marginLeft")->setValue(20);
+            field<QDoubleSpinBox>(d, "marginTop")->setValue(11);
+            field<QCheckBox>(d, "textWrap")->setChecked(false);
+            field<QSpinBox>(d, "textColumns")->setValue(2);
+            field<QDoubleSpinBox>(d, "columnSpacing")->setValue(14);
+        });
+        QCOMPARE(ed->undoStack()->count(), 1);
+        QVERIFY(live()->valign == VAlign::Bottom && live()->centerBlock && live()->vertical && !live()->turnedBack && live()->noWrap);
+        QCOMPARE(int(live()->autofit), int(TextItem::ShrinkOnOverflow));
+        QCOMPARE(live()->insets.left(), 20.0);
+        QCOMPARE(live()->insets.top(), 11.0);
+        QCOMPARE(live()->insets.right(), 2.88);   // (what was not changed stays)
+        QCOMPARE(live()->columns, 2);
+        QCOMPARE(live()->columnGap, 14.0);
+        // The quick commands set the same things through the same code, and the box shows them.
+        w.act(QStringLiteral("tb.dir.r270"))->trigger();
+        QVERIFY(live()->vertical && live()->turnedBack);
+        QCOMPARE(ed->undoStack()->count(), 2);
+        textoptions::drive(cmd, [](QDialog *d) { QCOMPARE(field<QComboBox>(d, "textDirection")->currentIndex(), 2); }, false);
+        ed->undo();
+        QVERIFY(live()->vertical && !live()->turnedBack);
+        ed->undo();
+        QVERIFY(live()->valign == VAlign::Top && !live()->vertical && !live()->noWrap && live()->columns == 1);
+        ed->redo();
+        // Saved and opened again through the program's own paths.
+        const QString path = dir.filePath(QStringLiteral("opts.jpub"));
+        QVERIFY(w.saveTo(path, true));
+        MainWindow back;
+        QVERIFY(back.openFile(path));
+        const TextItem *got = firstTextBox(*back.editor()->doc());
+        QVERIFY(got);
+        QVERIFY(got->valign == VAlign::Bottom && got->centerBlock && got->vertical && got->noWrap && got->columns == 2 && got->insets.left() == 20.0);
+        // The old ways are gone: no Text Fit menu on the right-click menu, no fit commands, and the Format Object page has no fit box of its own.
+        for (const char *old : {"fit.best", "fit.shrink", "fit.grow", "fit.none", "tb.textFit"}) QVERIFY2(!w.findChild<QAction *>(QLatin1String(old)), old);
+        withDialog([&] { w.act(QStringLiteral("obj.format"))->trigger(); }, QStringLiteral("formatObjectDialog"), [&](QDialog *d) {
+            QVERIFY(d->findChild<QPushButton *>(QStringLiteral("textOptionsButton")));
+            for (QComboBox *c : d->findChildren<QComboBox *>()) QVERIFY(c->itemText(0) != QCoreApplication::translate("Dialogs", "Do Not Fit"));
+        }, false);
+        // A shape: the direction and Best Fit are off with the reason, and shrinking too (a page's shape keeps its words as they are).
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(72, 400, 200, 100);
+        shape->storyId = ed->doc()->createStory(QStringLiteral("Words"));
+        ed->addItem(shape, true);
+        ed->select(shape->id);
+        QTRY_VERIFY(cmd->isEnabled());
+        textoptions::drive(cmd, [](QDialog *d) {
+            auto *fit = field<QComboBox>(d, "textFit");
+            QVERIFY(textoptions::choiceOn(fit, 2));
+            QVERIFY(!textoptions::choiceOn(fit, 1) && !textoptions::choiceOn(fit, 3));
+            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());
+            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
+        }, false);
     }
 };
 

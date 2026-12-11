@@ -569,7 +569,6 @@ private Q_SLOTS:
             {QStringLiteral("chart.type.stockVolumeHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
             {QStringLiteral("chart.type.stockVolumeOpenHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
             {QStringLiteral("rev.wordCount"), QStringLiteral("it tells the counts in a message and changes nothing")},
-            {QStringLiteral("tb.textFit"), QStringLiteral("the name of a menu: its choices are the commands, and it has none of its own")},
             {QStringLiteral("arr.relMargins"), QStringLiteral("a setting that only the next Align reads: its check mark is all of it")},
             {QStringLiteral("win.cascade"), QStringLiteral("it places the open windows, and there is one")},
         };

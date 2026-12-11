@@ -33,16 +33,16 @@ For exact numbers, right-click the box, choose **Format Object…**, and open th
 
 ## Make text fit the box
 
-Choose **Text Box > Text > Text Fit**, or right-click the box and choose **Text Fit**.
+Choose **Text Box > Text > Text Options…**, or right-click the box and choose **Text Options…**. The Format pane and **Format Object…** have the same button. It opens the same box as JeffDeck, JeffWrite, and JeffCrunch. **When the text doesn't fit** has four choices:
 
-The **Fit** choice in the **Text Box** section of the Format pane has the same four choices as **Format Object…**.
+- **Leave the text as it is:** changes nothing. New boxes start here.
+- **Best Fit: the biggest text that fits:** draws the text larger or smaller to fill the box.
+- **Shrink the text to fit the shape:** draws the text smaller only when it does not fit.
+- **Make the shape fit the text:** changes the height of the box to match the text.
 
-- **Do Not Fit:** changes nothing. New boxes start here.
-- **Best Fit:** draws the text larger or smaller to fill the box.
-- **Shrink Text On Overflow:** draws the text smaller only when it does not fit.
-- **Grow Text Box to Fit:** changes the height of the box to match the text.
+The same box also sets **Up and down**, **Text direction**, the four margins, and the **Columns** (up to 63 in a text box) with the space between them. All of it is one step you can undo. A choice that does not work for the box is shown dimmed with the reason under it. For example, **Best Fit** is only for text boxes, not shapes.
 
-**Best Fit** and **Shrink Text On Overflow** work only on a box that is not linked to another. They change how large the text is drawn, not the font size you set.
+**Best Fit** and **Shrink the text to fit the shape** work only on a box that is not linked to another. They change how large the text is drawn, not the font size you set.
 
 ## Turn text sideways
 
