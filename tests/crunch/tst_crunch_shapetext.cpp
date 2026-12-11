@@ -56,6 +56,24 @@ struct Ink {
     int middle = 0;   // dark pixels in the 9 pixel strip down the middle of the frame (columns leave their gap there)
 };
 
+// Where the words' ink is in a picture of a frame (clear of the frame's own line and handles), and how much.
+struct InkBox {
+    QRect box;
+    int dark = 0;
+};
+
+InkBox inkBox(const QImage &img)
+{
+    InkBox ink;
+    for (int y = 8; y < img.height() - 8; ++y)
+        for (int x = 8; x < img.width() - 8; ++x) {
+            if (qGray(img.pixel(x, y)) > 110 || qBlue(img.pixel(x, y)) - qRed(img.pixel(x, y)) > 30) continue;
+            ++ink.dark;
+            ink.box = ink.box.isNull() ? QRect(x, y, 1, 1) : ink.box.united(QRect(x, y, 1, 1));
+        }
+    return ink;
+}
+
 }
 
 class CrunchShapeTextTests : public QObject {
@@ -502,22 +520,30 @@ private Q_SLOTS:
         QCOMPARE(frameImage(shape), frameImage(box));
     }
 
-    // A flipped shape is mirrored, and its words are not.
-    void aFlippedShapesWordsStayReadable()
+    // A shape flipped left to right is mirrored and its words are not; flipped top to bottom, its words are turned 180 degrees (the way round the programs that write these files draw them); both flips turn them 180 degrees.
+    void aFlippedShapesWordsFollowTheFlip()
     {
-        const QString words = QStringLiteral("Lp Lp");
-        EditWindow plain, flipped;
-        QVERIFY(open(plain, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QString(), white(), square())));
-        QVERIFY(open(flipped, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QStringLiteral("flipH=\"1\""), white(), square())));
-        QVERIFY(pick(plain));
-        QVERIFY(pick(flipped));
+        const QString words = QStringLiteral("Lp Lp go");
+        auto shapeWith = [&](EditWindow &e, const QString &flips) { return open(e, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, flips, white(), square())) && pick(e); };
+        EditWindow plain, left, upside, both;
+        QVERIFY(shapeWith(plain, QString()));
+        QVERIFY(shapeWith(left, QStringLiteral("flipH=\"1\"")));
+        QVERIFY(shapeWith(upside, QStringLiteral("flipV=\"1\"")));
+        QVERIFY(shapeWith(both, QStringLiteral("flipH=\"1\" flipV=\"1\"")));
+        const QImage base = frameImage(plain);
         QVERIFY(inkOf(plain).dark > 0);
-        QCOMPARE(frameImage(flipped), frameImage(plain));
-        // upside down: the same
-        EditWindow upside;
-        QVERIFY(open(upside, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), words, false, QStringLiteral("flipV=\"1\""), white(), square())));
-        QVERIFY(pick(upside));
-        QCOMPARE(frameImage(upside), frameImage(plain));
+        QCOMPARE(frameImage(left), base);
+        // Turned 180 degrees the words are the same ink the other way up: the same number of dark pixels in the mirror image of where they were (give or take the line's own ascent and descent, a few pixels, which the turn moves).
+        const QImage turned = base.mirrored(true, true);
+        const InkBox was = inkBox(turned);
+        QVERIFY2(was.dark > 30 && was.box.left() > turned.width() / 2, qPrintable(QStringLiteral("%1 dark at %2").arg(was.dark).arg(was.box.left())));   // (the words are in the right half: the turn is seen)
+        QVERIFY(inkBox(base).box.right() < base.width() / 2 && inkBox(base).dark > 30);
+        for (EditWindow *e : {&upside, &both}) {
+            const InkBox now = inkBox(frameImage(*e));
+            QVERIFY2(qAbs(now.dark - was.dark) < was.dark / 10, qPrintable(QStringLiteral("%1 dark, want about %2").arg(now.dark).arg(was.dark)));
+            QVERIFY2(qAbs(now.box.left() - was.box.left()) <= 6 && qAbs(now.box.right() - was.box.right()) <= 6 && qAbs(now.box.top() - was.box.top()) <= 6 && qAbs(now.box.bottom() - was.box.bottom()) <= 6,
+                     qPrintable(QStringLiteral("%1,%2 %3x%4, want about %5,%6 %7x%8").arg(now.box.left()).arg(now.box.top()).arg(now.box.width()).arg(now.box.height()).arg(was.box.left()).arg(was.box.top()).arg(was.box.width()).arg(was.box.height())));
+        }
     }
 
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).

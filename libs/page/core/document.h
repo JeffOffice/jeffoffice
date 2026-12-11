@@ -427,7 +427,7 @@ public:
     struct TextPolicy {
         bool shapeShrink = false;     // a shape that says its words shrink to fit has them shrunk, by the search a text box's are (a slide's always are, in the program's steps)
         bool shapeHyphenate = true;   // a shape's words are hyphenated at the end of a line (a slide's never are)
-        bool shapeUpright = false;    // a flip mirrors the shape and not its words, as a text box's `upright` does
+        bool shapeUpright = false;    // a flip mirrors the shape and not its words (a flip top to bottom turns them 180 degrees, as the file formats say)
         bool operator==(const TextPolicy &o) const { return shapeShrink == o.shapeShrink && shapeHyphenate == o.shapeHyphenate && shapeUpright == o.shapeUpright; }
     };
     TextPolicy textPolicy;

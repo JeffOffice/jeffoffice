@@ -1534,12 +1534,12 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
             if (ctx.opt.editStory == s.storyId) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
             if (ctx.opt.found.contains(s.storyId)) po.found = ctx.opt.found.value(s.storyId);
             p->save();
-            if (ctx.doc->textPolicy.shapeUpright && (s.flipH || s.flipV)) {
-                // (The shape is mirrored but its words are not: they are set back the way round about the middle of their room, which stays where the flip put it.)
+            if (ctx.doc->textPolicy.shapeUpright && s.flipH != s.flipV) {
+                // (The shape is mirrored, but its words follow the programs that write these files: a flip left to right leaves them upright, a flip top to bottom turns them 180 degrees, both turn them 180 degrees. Seen after the shape's own flip, each of those is a left-to-right mirror of the words about the middle of their room, or none, which stays where the flip put it.)
                 const QRectF whole(QPointF(0, 0), s.rect.size());
                 const QRectF room = s.customPath.isEmpty() ? shapeTextRect(s.shape, whole.size(), s.adj) : whole;
                 p->translate(room.center());
-                p->scale(s.flipH ? -1 : 1, s.flipV ? -1 : 1);
+                p->scale(-1, 1);
                 p->translate(-room.center());
             }
             p->translate(origin);
