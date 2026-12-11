@@ -4,6 +4,7 @@
 #include <QPainter>
 #include <QHBoxLayout>
 #include "app/filetasks.h"
+#include "app/plaintext.h"
 #include "app/trust.h"
 #include "app/icons.h"
 #include "app/theme.h"
@@ -477,7 +478,7 @@ void AppWindow::updateReadOnlyBar()
     auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
     const bool changed = text->text() != sentence;
     text->setText(sentence);
-    text->setToolTip(sentence);
+    text->setToolTip(jp::plainToolTip(sentence));
     bar->setObjectName(outside ? QStringLiteral("heldBackBar") : QStringLiteral("readOnlyBar"));
     bar->findChild<QPushButton *>(QStringLiteral("enableEditing"))->setVisible(outside);
     dock->show();
