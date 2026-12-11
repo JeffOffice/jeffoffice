@@ -1,6 +1,7 @@
 #include "app/appwindow.h"
 #include <QPushButton>
 #include <QLabel>
+#include <QPainter>
 #include <QHBoxLayout>
 #include "app/filetasks.h"
 #include "app/trust.h"
@@ -376,6 +377,25 @@ void AppWindow::setReadOnlyWhy(ReadOnlyWhy why)
     if (m_readOnly) updateReadOnlyBar();
 }
 
+namespace {
+// The bar's sentence: all of it when the window is wide enough, and cut with an ellipsis (the whole sentence is its tooltip) when it is not, so a long sentence never sets the window's narrowest
+// width. text() is always the whole sentence.
+class BarSentence : public QLabel {
+public:
+    using QLabel::QLabel;
+    QSize minimumSizeHint() const override { return {120, QLabel::minimumSizeHint().height()}; }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setPen(palette().color(QPalette::WindowText));
+        p.setFont(font());
+        p.drawText(rect(), Qt::AlignLeft | Qt::AlignVCenter, fontMetrics().elidedText(text(), Qt::ElideRight, width()));
+    }
+};
+} // namespace
+
 // The look of the bar: a wash of the notice color, a thin line of it above and below, the text in the program's text color, and the Information sign drawn for the theme there is now.
 // (Made again whenever the theme changes, as the sign is a picture.)
 static void styleReadOnlyBar(QWidget *bar)
@@ -385,6 +405,11 @@ static void styleReadOnlyBar(QWidget *bar)
     bar->setStyleSheet(QStringLiteral("QWidget#readOnlyBar, QWidget#heldBackBar { background: %1; border-top: 1px solid %2; border-bottom: 1px solid %2; } QLabel { color: %3; }")
                            .arg(uiNoticeTint().name(), edge, uiText().name()));
     if (auto *icon = bar->findChild<QLabel *>(QStringLiteral("readOnlyIcon"))) icon->setPixmap(jp::icon(QStringLiteral("info")).pixmap(16, 16));
+    if (auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"))) {   // (drawn by the label itself, from its palette)
+        QPalette pal = text->palette();
+        pal.setColor(QPalette::WindowText, uiText());
+        text->setPalette(pal);
+    }
 }
 
 // The bar across the top of the document (below the ribbon, above the formula bar or ruler): what the document is held for, in a sentence, and Save a Copy. It is a dock with no title, as the
@@ -421,11 +446,10 @@ void AppWindow::updateReadOnlyBar()
         bold.setBold(true);
         lead->setFont(bold);
         row->addWidget(lead);
-        auto *text = new QLabel(bar);
+        auto *text = new BarSentence(bar);
         text->setObjectName(QStringLiteral("readOnlyText"));
         text->setTextFormat(Qt::PlainText);
-        row->addWidget(text);
-        row->addStretch(1);
+        row->addWidget(text, 1);
         auto *enable = new QPushButton(QCoreApplication::translate("AppWindow", "Enable Editing"), bar);
         enable->setObjectName(QStringLiteral("enableEditing"));
         enable->setFocusPolicy(Qt::NoFocus);
@@ -453,6 +477,7 @@ void AppWindow::updateReadOnlyBar()
     auto *text = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
     const bool changed = text->text() != sentence;
     text->setText(sentence);
+    text->setToolTip(sentence);
     bar->setObjectName(outside ? QStringLiteral("heldBackBar") : QStringLiteral("readOnlyBar"));
     bar->findChild<QPushButton *>(QStringLiteral("enableEditing"))->setVisible(outside);
     dock->show();
