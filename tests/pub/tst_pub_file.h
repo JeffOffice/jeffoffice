@@ -200,6 +200,7 @@ private Q_SLOTS:
     void aStoredFontWhoseLicenseForbidsEmbeddingIsWrittenBackAsItCame();
     void theCommandLineRouteKeepsStoredFontsAsTheWindowDoes();
     void aJpubAndARecoveryCopyKeepStoredFontsForALaterPubSave();
+    void aStoredSubsetThatLacksTheTextsCharactersIsSaid();
     void aPublicationWithNoStoredFontStoresNone();
     void hostileStoredFontRecordsAreBounded();
 };

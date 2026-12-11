@@ -7,6 +7,7 @@
 #include "io/importers.h"
 #include "office/connectionsites.h"
 #include "office/embeddedfonts.h"
+#include "office/eot.h"
 
 #include "core/comments.h"
 #include "core/document.h"
@@ -789,12 +790,29 @@ public:
 
 private:
     // Fonts and text colors referenced from text.
+    QString fontNameFor(const QString &family) const
+    {
+        const QString chosen = family.isEmpty() ? m_doc.fonts.body : family;
+        return m_doc.pubFonts.contains(chosen) ? chosen : interchangeFontName(chosen);
+    }
+    // The characters the text sets in each stored subset font (by the font table's name), to say when the font does not hold them.
+    void noteSubsetChars(const QTextCharFormat &f, const QString &text)
+    {
+        if (m_subsetChars.isEmpty()) return;
+        QString family;
+        const QStringList fams = f.fontFamilies().toStringList();
+        if (!fams.isEmpty()) family = fams.first();
+        else family = f.stringProperty(tp::ThemeFont) == QLatin1String("major") ? m_doc.fonts.heading : m_doc.fonts.body;
+        const auto it = m_subsetChars.find(fontNameFor(family));
+        if (it == m_subsetChars.end()) return;
+        for (char32_t c : text.toUcs4())
+            if (c > 0x20 && c != 0xfffc && c != 0xa0 && !(c >= 0x7f && c < 0xa0)) it->insert(c);
+    }
     int fontIndex(const QString &family)
     {
         // A font the .pub this came from named keeps its name; JeffPub's own
         // look-alikes go under the standard font's name.
-        const QString chosen = family.isEmpty() ? m_doc.fonts.body : family;
-        const QString f = m_doc.pubFonts.contains(chosen) ? chosen : interchangeFontName(chosen);
+        const QString f = fontNameFor(family);
         int i = m_fonts.indexOf(f);
         if (i < 0) {
             m_fonts << f;
@@ -880,6 +898,7 @@ private:
     QString m_path;
     QImage m_thumbnail;   // page 1, for the preview picture
     QStringList m_fonts;
+    QHash<QString, QSet<char32_t>> m_subsetChars;   // by font name: only the stored fonts that are subsets
     QVector<quint32> m_colors;
     // Text: stream bytes from offset 512, runs, story lengths and ids.
     QByteArray m_text;
@@ -1190,6 +1209,7 @@ void PubWriter::addStory(int textId, const QVector<const QTextDocument *> &docs,
             }
             noteLink(int(t.size()));
             for (QChar c : t) putU16(m_text, c.unicode());
+            noteSubsetChars(fr.charFormat(), t);
             m_charRuns << Run{quint32(512 + m_text.size()), charProps(fr.charFormat(), styleChr)};
             last = fr.charFormat();
         }
@@ -1408,6 +1428,8 @@ QByteArray PubWriter::write(QStringList *skipped)
         const bool whole = f.hasFrame && f.frame.head.size() == 6 && fixedSize(quint8(f.frame.entryType)) < 0;
         if (whole) stored << f;
         else storedLost << f.typeface;
+        // (a subset is a font whose file says it holds only the characters its text used: flag 1 of the Embedded OpenType header)
+        if (whole && f.part.size() >= 16 && (qFromLittleEndian<quint32>(f.part.constData() + 12) & 1u) && !f.forbidden) m_subsetChars.insert(fontNameFor(f.typeface), {});
     }
 
     // ---- plan sequence numbers: the fixed set every publication has, then
@@ -2452,6 +2474,25 @@ QByteArray PubWriter::write(QStringList *skipped)
                 cw.extend(c[k], f);
             }
         }
+    }
+    if (skipped) {
+        // A stored subset that lacks characters the text now sets in it: its record is written back as it was (nothing new is embedded), so the other program shows those in another font.
+        QStringList lacking;
+        for (const office::EmbeddedFace &f : std::as_const(stored)) {
+            const auto it = m_subsetChars.constFind(fontNameFor(f.typeface));
+            if (it == m_subsetChars.cend() || it->isEmpty() || lacking.contains(f.typeface)) continue;
+            QByteArray font;
+            if (!office::readEmbeddedFont(f.part, &font)) continue;
+            const QRawFont raw(font, 12);
+            if (!raw.isValid()) continue;
+            for (char32_t c : *it)
+                if (!raw.supportsCharacter(c)) {
+                    lacking << f.typeface;
+                    break;
+                }
+        }
+        if (!lacking.isEmpty())
+            *skipped << QCoreApplication::translate("Export", "the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font").arg(storedFontNames(lacking));
     }
     if (skipped && !storedLost.isEmpty()) *skipped << QCoreApplication::translate("Export", "the fonts stored in the file that can't be kept (%1)").arg(storedFontNames(storedLost));
     if (skipped && skippedCount) *skipped << QCoreApplication::translate("Export", "%n object(s) couldn't be saved to .pub", nullptr, skippedCount);

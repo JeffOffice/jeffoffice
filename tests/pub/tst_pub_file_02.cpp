@@ -2578,12 +2578,12 @@ jp::office::EmbeddedFontLimits pubLikeLimits()
     return limits;
 }
 // A publication of one text box, carrying `faces` as the file it was opened from did.
-std::unique_ptr<jp::Document> publicationCarrying(const QVector<jp::office::EmbeddedFace> &faces, const QString &textFont = QString())
+std::unique_ptr<jp::Document> publicationCarrying(const QVector<jp::office::EmbeddedFace> &faces, const QString &textFont = QString(), const QString &text = QStringLiteral("A stored font test"))
 {
     auto doc = jp::Document::blank(QSizeF(612, 792));
     auto t = std::make_shared<jp::TextItem>();
     t->rect = QRectF(72, 72, 300, 40);
-    t->storyId = doc->createStory(QStringLiteral("A stored font test"));
+    t->storyId = doc->createStory(text);
     if (!textFont.isEmpty()) {
         QTextCursor c(doc->storyDoc(t->storyId));
         c.select(QTextCursor::Document);
@@ -2864,6 +2864,29 @@ void PubFileTests::aJpubAndARecoveryCopyKeepStoredFontsForALaterPubSave()
             QVERIFY(w.saveTo(third));
         }
         QCOMPARE(countOf(pubContents(third), record), 1);
+    }
+}
+
+// A stored font that is a subset (the file's own flag) holds only the characters its text used. A save that finds text in that font with characters it does not hold says so,
+// and still writes the record back as it was (nothing new is embedded); a whole font, or a subset that covers the text, says nothing.
+void PubFileTests::aStoredSubsetThatLacksTheTextsCharactersIsSaid()
+{
+    QByteArray subset = storedFixtureEot(storedFixtureFont());
+    qToLittleEndian<quint32>(qFromLittleEndian<quint32>(subset.constData() + 12) | 1u, subset.data() + 12);
+    const QByteArray whole = storedFixtureEot(storedFixtureFont());
+    const QString outside = QString::fromUtf16(u"\u6f22\u5b57 kanji");   // (Lato has no Chinese characters)
+    QTemporaryDir dir;
+    struct Case { QByteArray eot; QString text; bool said; };
+    int n = 0;
+    for (const Case &c : {Case{subset, outside, true}, Case{subset, QStringLiteral("Only Latin letters"), false}, Case{whole, outside, false}}) {
+        const QByteArray record = storedFixtureBytes(storedFixtureFrame(QStringLiteral("Zobster"), c.eot), c.eot);
+        const QString path = dir.filePath(QStringLiteral("subset%1.pub").arg(n++));
+        QString err;
+        auto doc = publicationCarrying(storedFaces(QStringLiteral("Zobster"), c.eot), QStringLiteral("Zobster"), c.text);
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        QCOMPARE(err.contains(QLatin1String("Zobster")), c.said);
+        if (c.said) QVERIFY2(err.contains(QLatin1String("do not have every character")), qPrintable(err));
+        QCOMPARE(countOf(pubContents(path), record), 1);   // (written back as it was either way)
     }
 }
 
