@@ -4182,6 +4182,30 @@ private Q_SLOTS:
         QCOMPARE(cellTexts(w), QStringList());
     }
 
+    // The picture of the styled range of tests/data/crunch-copy pasted in a window, with its Paste Options (JW_SHOT_DIR names the folder).
+    void pictureOfThePastedStyledRange()
+    {
+        const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JW_SHOT_DIR names no folder");
+        jp::applyUiTheme(1);
+        {
+            WriteWindow w;
+            emptyWindow(w);
+            w.resize(1000, 520);
+            QVERIFY(putCopy("crunch-copy", "styled-range"));
+            pasteInWindow(w);
+            QCOMPARE(cellTexts(w).size(), 9);
+            QTest::qWait(300);
+            QDir().mkpath(dir);
+            QVERIFY(w.grab().save(dir + QStringLiteral("/write-pasted-range.png")));
+            QMenu *menu = nullptr;
+            openOptions(w, &menu);
+            QVERIFY(menu->grab().save(dir + QStringLiteral("/write-pasted-range-options.png")));
+            menu->close();
+        }
+        jp::applyUiTheme(0);
+    }
+
     void picturesOfThePasteOptions()
     {
         const QString dir = qEnvironmentVariable("JW_SHOT_DIR");
