@@ -7,6 +7,7 @@
 #include "core/appinfo.h"
 #include "core/fonts.h"
 #include "crunchbooks.h"
+#include "../sheet/drawinghelpers.h"
 #include "../sheet/richbook.h"
 #include "../sheet/sheethelpers.h"
 #include "io/zipindex.h"
@@ -879,6 +880,117 @@ private Q_SLOTS:
         f.win.w.undoStack()->undo();   // (nothing more is tried, either way)
         f.win.w.undoStack()->redo();
         QVERIFY(f.win.told.isEmpty());
+    }
+
+    // A book with most of what a delete can cut: shared formulas, a hidden row and column, merges, a filter with criteria, rules, links, notes, a chart and a picture's anchor, names, a table
+    static QByteArray deleteBook()
+    {
+        using namespace sheettest;
+        const QString rows1 = QStringLiteral(
+            "<row r=\"1\" spans=\"1:6\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><f t=\"shared\" ref=\"B1:B5\" si=\"0\">A1*2</f><v>2</v></c><c r=\"C1\" t=\"inlineStr\"><is><t>text</t></is></c><c r=\"D1\"><v>7</v></c><c r=\"H1\" t=\"inlineStr\"><is><t>H</t></is></c><c r=\"I1\" t=\"inlineStr\"><is><t>I</t></is></c></row>"
+            "<row r=\"2\" ht=\"33\" customHeight=\"1\"><c r=\"A2\" s=\"1\"><v>2</v></c><c r=\"B2\"><f t=\"shared\" si=\"0\"/><v>4</v></c><c r=\"H2\"><v>1</v></c><c r=\"I2\"><v>2</v></c></row>"
+            "<row r=\"3\" hidden=\"1\"><c r=\"A3\"><v>3</v></c><c r=\"B3\"><f t=\"shared\" si=\"0\"/><v>6</v></c><c r=\"C3\"><f>A3*2+D1</f><v>6</v></c></row>"
+            "<row r=\"4\"><c r=\"A4\"><v>4</v></c><c r=\"B4\"><f t=\"shared\" si=\"0\"/><v>8</v></c><c r=\"C4\"><v>8</v></c></row>"
+            "<row r=\"5\"><c r=\"A5\"><v>5</v></c><c r=\"B5\"><f t=\"shared\" si=\"0\"/><v>10</v></c><c r=\"D5\"><f>SUM(A1:A5)</f><v>15</v></c><c r=\"E5\"><f>Sheet2!A1+1</f><v>3</v></c></row>"
+            "<row r=\"6\"><c r=\"C6\" t=\"inlineStr\"><is><t>x</t></is></c><c r=\"H6\"><v>3</v></c><c r=\"I6\"><v>4</v></c></row>"
+            "<row r=\"8\"><c r=\"A8\" t=\"inlineStr\"><is><t>link</t></is></c></row>");
+        const QString after1 = QStringLiteral(
+            "<autoFilter ref=\"A1:D5\"><filterColumn colId=\"2\"><customFilters><customFilter operator=\"equal\" val=\"x\"/></customFilters></filterColumn></autoFilter>"
+            "<mergeCells count=\"2\"><mergeCell ref=\"A7:B7\"/><mergeCell ref=\"E1:F2\"/></mergeCells>"
+            "<conditionalFormatting sqref=\"A1:A5\"><cfRule type=\"expression\" priority=\"1\"><formula>A1&gt;$D$1</formula></cfRule></conditionalFormatting>"
+            "<dataValidations count=\"1\"><dataValidation type=\"list\" sqref=\"C6\"><formula1>$A$1:$A$5</formula1></dataValidation></dataValidations>"
+            "<hyperlinks><hyperlink ref=\"A8\" location=\"Sheet2!A1\" display=\"x\"/><hyperlink ref=\"A2\" location=\"Sheet2!A1\" display=\"y\"/></hyperlinks>"
+            "<rowBreaks count=\"1\" manualBreakCount=\"1\"><brk id=\"4\" max=\"16383\" man=\"1\"/></rowBreaks>"
+            "<drawing r:id=\"rIdD\"/><legacyDrawing r:id=\"rIdV\"/>");
+        const QString head1 = QStringLiteral("<dimension ref=\"A1:F8\"/><cols><col min=\"1\" max=\"1\" width=\"12\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"15\" customWidth=\"1\"/><col min=\"3\" max=\"3\" width=\"20\" customWidth=\"1\" hidden=\"1\"/><col min=\"4\" max=\"4\" width=\"25\" customWidth=\"1\"/></cols>");
+        const QByteArray sheet1 = worksheet(rows1, after1, head1);
+        const QByteArray sheet2 = worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><f>Sheet1!A2</f><v>2</v></c><c r=\"C1\"><f>Sheet1!B2+Sheet1!C1</f><v>2</v></c></row><row r=\"2\"><c r=\"A2\"><f>SUM(Sheet1!A1:A5)</f><v>15</v></c></row>"),
+                                            QStringLiteral("<sheetProtection sheet=\"1\"/><dataValidations count=\"1\"><dataValidation type=\"list\" sqref=\"B1\"><formula1>Sheet1!$A$1:$A$5</formula1></dataValidation></dataValidations>"));
+        const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"9\" applyNumberFormat=\"1\" fillId=\"2\" applyFill=\"1\"/>"),
+                                            QStringLiteral("<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFF0000\"/></patternFill></fill></fills>"));
+        QByteArray book = buildXlsx({sheet1, sheet2}, QByteArray(), QString(), QString(), styles, QStringList(),
+                                    QStringLiteral("<definedName name=\"Total\">Sheet1!$A$1:$A$5</definedName><definedName name=\"Rows23\">Sheet1!$A$2:$A$3</definedName><definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Sheet1!$A$1:$D$8</definedName><definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">Sheet1!$2:$3</definedName>"));
+        const QString table = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<table xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" id=\"1\" name=\"T1\" displayName=\"T1\" ref=\"H1:I6\">"
+                                             "<autoFilter ref=\"H1:I6\"/><tableColumns count=\"2\"><tableColumn id=\"1\" name=\"H\"/><tableColumn id=\"2\" name=\"I\"/></tableColumns></table>");
+        book = withTables(book, {table});
+        const QByteArray chart = "<?xml version=\"1.0\"?><c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart><c:plotArea><c:barChart><c:ser><c:val><c:numRef><c:f>Sheet1!$A$1:$A$5</c:f></c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>";
+        const QByteArray drawing = "<?xml version=\"1.0\"?><xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\"><xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>"
+                                   "<xdr:to><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>6</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to></xdr:twoCellAnchor></xdr:wsDr>";
+        const QByteArray comments = "<?xml version=\"1.0\"?><comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>a</author></authors><commentList><comment ref=\"A3\" authorId=\"0\"><text><t>note</t></text></comment><comment ref=\"A4\" authorId=\"0\"><text><t>other</t></text></comment><comment ref=\"C1\" authorId=\"0\"><text><t>c1</t></text></comment></commentList></comments>";
+        const QByteArray vml = "<xml><v:shape id=\"s1\"><x:ClientData ObjectType=\"Note\"><x:Anchor>1, 15, 2, 2, 3, 15, 4, 16</x:Anchor><x:Row>2</x:Row><x:Column>0</x:Column></x:ClientData></v:shape>"
+                               "<v:shape id=\"s2\"><x:ClientData ObjectType=\"Note\"><x:Anchor>1, 15, 3, 2, 3, 15, 5, 16</x:Anchor><x:Row>3</x:Row><x:Column>0</x:Column></x:ClientData></v:shape>"
+                               "<v:shape id=\"s3\"><x:ClientData ObjectType=\"Note\"><x:Anchor>1, 15, 0, 2, 3, 15, 2, 16</x:Anchor><x:Row>0</x:Row><x:Column>2</x:Column></x:ClientData></v:shape></xml>";
+        QVector<ExtraPart> parts;
+        parts.append({QStringLiteral("xl/charts/chart1.xml"), chart, QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"), -1, QString(), QString(), QString()});
+        parts.append({QStringLiteral("xl/drawings/drawing1.xml"), drawing, QStringLiteral("application/vnd.openxmlformats-officedocument.drawing+xml"), 0, QStringLiteral("rIdD"), QStringLiteral("drawing"), QStringLiteral("../drawings/drawing1.xml")});
+        parts.append({QStringLiteral("xl/comments1.xml"), comments, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"), 0, QStringLiteral("rIdC"), QStringLiteral("comments"), QStringLiteral("../comments1.xml")});
+        parts.append({QStringLiteral("xl/drawings/vmlDrawing1.vml"), vml, QString(), 0, QStringLiteral("rIdV"), QStringLiteral("vmlDrawing"), QStringLiteral("../drawings/vmlDrawing1.vml")});
+        return withParts(book, parts);
+    }
+
+    // Every way of deleting (rows, columns, cells shifted up, cells shifted left) followed by Undo and Redo leaves the sheet as it was, cell for cell, whatever is typed beside, right of, and below
+    // the range: the cells in the other rows and columns are never part of the step. (Cells shifted left in the rich book are not tried: its table makes the window refuse them. A delete that is refused does nothing: an Undo after it undoes the step
+    // before it, which is what an Undo is. The review's "P16 is lost" was that: its probe did not look at the refusal, and the Undo took back the typing of P16.)
+    void everyDeleteUndoneAndRedoneLeavesTheOtherCellsAsTheyWere_data()
+    {
+        QTest::addColumn<int>("way");
+        QTest::addColumn<QString>("range");
+        QTest::addColumn<bool>("rich");
+        for (const bool rich : {false, true}) {
+            const QByteArray tag = rich ? " (rich book)" : "";
+            QTest::newRow(("rows" + tag).constData()) << 0 << QStringLiteral("A2:A3") << rich;
+            QTest::newRow(("columns" + tag).constData()) << 1 << QStringLiteral("B1:C1") << rich;
+            QTest::newRow(("up" + tag).constData()) << 2 << QStringLiteral("A2:A3") << rich;
+            if (!rich) QTest::newRow(("left" + tag).constData()) << 3 << QStringLiteral("A2:B2") << rich;
+            if (!rich) QTest::newRow(("left, one cell" + tag).constData()) << 3 << QStringLiteral("C5:C5") << rich;
+            QTest::newRow(("up, wide" + tag).constData()) << 2 << QStringLiteral("B2:D3") << rich;
+            if (!rich) QTest::newRow(("left, tall" + tag).constData()) << 3 << QStringLiteral("B2:C4") << rich;
+        }
+    }
+    void everyDeleteUndoneAndRedoneLeavesTheOtherCellsAsTheyWere()
+    {
+        QFETCH(int, way);
+        QFETCH(QString, range);
+        QFETCH(bool, rich);
+        EditWindow e;
+        QVERIFY(e.open(rich ? deleteBook() : sheetOf({"A1=1", "A2=2", "A3=3", "B2=4", "B1==SUM(A1:A3)", "C3==B1+B2", "D5=7"})));
+        crunch::EditSession *s = e.win.w.session();
+        for (const char *where : {"P16", "A20", "T2", "H8", "C12", "A9", "G1", "M30", "B9", "F10", "T10", "D14", "K10"}) {
+            const auto at = rangeOf(QString::fromLatin1(where));
+            QVERIFY(s->type(0, at.row1, at.col1, QStringLiteral("9")).ok);
+        }
+        QVERIFY(e.settle());
+        auto sheetNow = [&] {
+            QStringList all;
+            for (int r = 1; r <= 40; ++r)
+                for (int c = 0; c < 26; ++c) all << e.valueAt(QString(QChar('A' + c)) + QString::number(r)) + QLatin1Char('|') + formulaOf(e, QString(QChar('A' + c)) + QString::number(r));
+            return all;
+        };
+        const QStringList before = sheetNow();
+        using Way = CrunchWindow::ShiftRequest::Way;
+        const Way ways[] = {Way::Rows, Way::Columns, Way::Up, Way::Left};
+        e.win.w.setShiftAsker([&](CrunchWindow::ShiftRequest *r) { r->way = ways[way]; return true; });
+        const int steps = e.win.w.undoStack()->count();
+        auto remove = [&] {
+            const auto block = rangeOf(range);
+            if (way == 0) e.view()->selectRows(block.row1, block.row2);
+            else if (way == 1) e.view()->selectColumns(block.col1, block.col2);
+            else e.view()->selectRange(block.row1, block.col1, block.row2, block.col2);
+            e.win.w.act(QString::fromLatin1(way < 2 ? "cells.delete" : "cells.delete.cells"))->trigger();
+            return e.settle() && e.win.w.undoStack()->count() == steps + 1;
+        };
+        QVERIFY(remove());
+        QVERIFY(e.settle());
+        const QStringList after = sheetNow();
+        QVERIFY(after != before);
+        for (int round = 0; round < 2; ++round) {
+            e.win.w.undoStack()->undo();
+            QVERIFY(e.settle());
+            QCOMPARE(sheetNow(), before);
+            e.win.w.undoStack()->redo();
+            QVERIFY(e.settle());
+            QCOMPARE(sheetNow(), after);
+        }
     }
 
     // A step that moves cells and is bigger than Undo holds (more than the undo limit of bytes would be kept to undo it) is asked about before it is done, as in the programs people know:
