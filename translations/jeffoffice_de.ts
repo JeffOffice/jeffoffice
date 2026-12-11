@@ -915,17 +915,57 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+184"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+188"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Dieses Fenstersystem ordnet die Fenster selbst an, daher kann ein Programm sie nicht anordnen.</translation>
     </message>
     <message>
-        <location line="+168"/>
+        <location line="+162"/>
+        <source>Read-Only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+64"/>
         <source>Enable Editing</source>
         <translation type="unfinished">Bearbeitung aktivieren</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+9"/>
+        <source>Save a Copy</source>
+        <translation type="unfinished">Kopie speichern</translation>
+    </message>
+    <message>
+        <location line="+37"/>
         <location filename="../apps/deck/app/presenterview.cpp" line="+250"/>
         <location filename="../apps/write/app/writewindow_view.cpp" line="+67"/>
         <location line="+2"/>
@@ -9741,7 +9781,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+728"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+731"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Ein Bild auf Seite %1 hat eine niedrige Auflösung (%2 ppi; Druckereien verlangen 300).</translation>
     </message>
@@ -27946,8 +27986,8 @@ Quelle: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
-        <location line="+223"/>
-        <location line="+79"/>
+        <location line="+224"/>
+        <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -27989,10 +28029,10 @@ Quelle: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-470"/>
-        <location line="+112"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-473"/>
+        <location line="+113"/>
         <location line="+77"/>
-        <location line="+78"/>
+        <location line="+80"/>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
@@ -28143,7 +28183,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-292"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-295"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28997,7 +29037,7 @@ Quelle: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+288"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+291"/>
         <source>Calculating…</source>
         <translation type="unfinished">Berechnung läuft…</translation>
     </message>
@@ -32279,7 +32319,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Rückgängig gemacht: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-462"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-465"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kann „%2“ nicht öffnen.
@@ -32287,19 +32327,19 @@ Die Datei ist nicht vorhanden.</translation>
     </message>
     <message>
         <location line="+64"/>
-        <location line="+207"/>
+        <location line="+210"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Öffnen und reparieren</translation>
     </message>
     <message>
-        <location line="-207"/>
+        <location line="-210"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 kann &quot;%2&quot; nicht reparieren.
 %3</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>Opening %1…</source>
         <translation type="unfinished">%1 wird geöffnet…</translation>
     </message>
@@ -32331,7 +32371,7 @@ Die Datei ist nicht vorhanden.</translation>
         <translation type="unfinished">Repariert: %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>This workbook is open for reading only, as you chose. Open File &gt; Info and choose Always Opens Read-Only to edit it.</source>
         <translation type="unfinished">Diese Arbeitsmappe wird wie gewählt nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie Immer schreibgeschützt öffnen, um sie zu bearbeiten.</translation>
     </message>
@@ -32591,7 +32631,7 @@ Die Datei ist nicht vorhanden.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-406"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
@@ -35886,7 +35926,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die gespeicherte Datei kann die Markierung nicht speichern, daher ist die Arbeitsmappe nicht als final markiert.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Marked as final and saved. It opens for reading only.</source>
         <translation type="unfinished">Als final markiert und gespeichert. Sie wird nur zum Lesen geöffnet.</translation>
     </message>
@@ -38396,7 +38436,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Eine Kopie Ihrer nicht gespeicherten Arbeit konnte nicht für die Wiederherstellung gespeichert werden. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+132"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+134"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
@@ -40376,7 +40416,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+5"/>
         <location filename="../apps/deck/app/deckwindow_file.cpp" line="+170"/>
         <location line="+1"/>
-        <location line="+59"/>
+        <location line="+62"/>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+152"/>
         <location line="+1"/>
@@ -40391,7 +40431,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+181"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+41"/>
         <location filename="../apps/deck/app/deckwindow_design.cpp" line="+164"/>
-        <location filename="../apps/deck/app/deckwindow_file.cpp" line="-183"/>
+        <location filename="../apps/deck/app/deckwindow_file.cpp" line="-186"/>
         <location filename="../apps/deck/app/deckwindow_media.cpp" line="+104"/>
         <location line="+71"/>
         <location line="+79"/>
@@ -41437,7 +41477,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+2"/>
         <location line="+4"/>
         <location line="+251"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+398"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+399"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
@@ -41587,12 +41627,12 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Kopie von %1</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Marked as final: this presentation is open for reading only. Open File &gt; Info and choose Marked as Final to edit it.</source>
         <translation type="unfinished">Als final markiert: Diese Präsentation ist nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie Als final markieren, um sie zu bearbeiten.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>This presentation is open for reading only, as you chose. Open File &gt; Info and choose Always Opens Read-Only to edit it.</source>
         <translation type="unfinished">Diese Präsentation ist wie gewählt nur zum Lesen geöffnet. Wählen Sie Datei &gt; Info und dann Immer schreibgeschützt öffnen, um sie zu bearbeiten.</translation>
     </message>
@@ -43409,7 +43449,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Von oben rechts</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-378"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-379"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="+10"/>
         <source>Objects</source>
         <translation type="unfinished">Objekte</translation>
@@ -44900,12 +44940,12 @@ Die Datei kann nicht gelesen werden.</translation>
     </message>
     <message>
         <location line="+21"/>
-        <location line="+180"/>
+        <location line="+181"/>
         <source>Hidden slides</source>
         <translation type="unfinished">Ausgeblendete Folien</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-180"/>
         <source>Slides with notes</source>
         <translation type="unfinished">Folien mit Notizen</translation>
     </message>
@@ -44935,7 +44975,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Die gespeicherte Datei kann die Markierung nicht speichern, daher ist die Präsentation nicht als final markiert.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Marked as final and saved. It opens for reading only.</source>
         <translation type="unfinished">Als final markiert und gespeichert. Sie wird nur zum Lesen geöffnet.</translation>
     </message>
@@ -44970,14 +45010,14 @@ Die Datei kann nicht gelesen werden.</translation>
         <translation type="unfinished">Einige zuvor gespeicherte Versionen konnten nicht mit dem neuen Kennwort versehen werden und bleiben unverändert.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-417"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-418"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
         <translation type="unfinished">Aus %1 ausgelassen, da diese Dateiart es nicht speichern kann:
 %2</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+209"/>
         <source>Comments</source>
         <translation>Kommentare</translation>
     </message>
@@ -52507,7 +52547,7 @@ Quelle: %3</translation>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-901"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-904"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+518"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -52536,7 +52576,7 @@ Quelle: %3</translation>
         <location line="+60"/>
         <location line="+18"/>
         <location line="+34"/>
-        <location line="+52"/>
+        <location line="+55"/>
         <location line="+1"/>
         <location line="+5"/>
         <location line="+1"/>
@@ -52548,7 +52588,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Öffnen</translation>
     </message>
     <message>
-        <location line="-462"/>
+        <location line="-465"/>
         <location line="+18"/>
         <location line="+34"/>
         <source>JeffPub can&apos;t open &quot;%1&quot;.
@@ -52557,7 +52597,7 @@ Quelle: %3</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+70"/>
         <source>Opened .pub file. %1</source>
         <translation type="unfinished">.pub-Datei geöffnet. %1</translation>
     </message>
@@ -52595,27 +52635,27 @@ Quelle: %3</translation>
         <translation type="unfinished">JeffPub-Publikation (*.jpub)</translation>
     </message>
     <message>
-        <location line="-401"/>
-        <location line="+383"/>
+        <location line="-404"/>
+        <location line="+386"/>
         <location line="+18"/>
         <source>.pub Publication Files (*.pub)</source>
         <translation type="unfinished">.pub-Publikationsdateien (*.pub)</translation>
     </message>
     <message>
-        <location line="-621"/>
+        <location line="-624"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (Schreibgeschützt)</translation>
     </message>
     <message>
         <location line="+297"/>
         <location line="+6"/>
-        <location line="+64"/>
+        <location line="+67"/>
         <location line="+1"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Öffnen und reparieren</translation>
     </message>
     <message>
-        <location line="-71"/>
+        <location line="-74"/>
         <source>&quot;%1&quot; has a password, and a file with a password can&apos;t be repaired. Open it with its password instead.</source>
         <translation type="unfinished">&quot;%1&quot; hat ein Kennwort, und eine Datei mit Kennwort kann nicht repariert werden. Öffnen Sie sie stattdessen mit ihrem Kennwort.</translation>
     </message>
@@ -52637,12 +52677,12 @@ Quelle: %3</translation>
         <translation type="unfinished">Kopie von %1</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>Marked as final: this publication is open for reading only. Open File &gt; Info and choose Marked as Final to edit it.</source>
         <translation type="unfinished">Als final markiert: Diese Publikation ist nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie „Als final markieren“, um sie zu bearbeiten.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>This publication is open for reading only, as you chose. Open File &gt; Info and choose Always Opens Read-Only to edit it.</source>
         <translation type="unfinished">Diese Publikation wird wie gewählt nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie Immer schreibgeschützt öffnen, um sie zu bearbeiten.</translation>
     </message>
@@ -52970,15 +53010,15 @@ Quelle: %3</translation>
         <translation type="unfinished">Farbprofile (*.icc *.icm)</translation>
     </message>
     <message>
-        <location line="-701"/>
-        <location line="+701"/>
+        <location line="-704"/>
+        <location line="+704"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+629"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Alle Dateien (*)</translation>
     </message>
     <message>
         <location line="-401"/>
-        <location filename="../apps/pub/app/mainwindow_info.cpp" line="+356"/>
+        <location filename="../apps/pub/app/mainwindow_info.cpp" line="+357"/>
         <source>publication</source>
         <translation type="unfinished">Publikation</translation>
     </message>
@@ -53315,7 +53355,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Neue leere Publikation</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1820"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1823"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+206"/>
         <source>Publications (*.jpub *.pub)</source>
         <translation type="unfinished">Publikationen (*.jpub *.pub)</translation>
@@ -53337,7 +53377,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Schließen</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow_info.cpp" line="-297"/>
+        <location filename="../apps/pub/app/mainwindow_info.cpp" line="-298"/>
         <source>Properties</source>
         <translation type="unfinished">Eigenschaften</translation>
     </message>
@@ -53819,7 +53859,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Unternehmensinformationen bearbeiten…</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1690"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1693"/>
         <location line="+1"/>
         <location line="+7"/>
         <location line="+1"/>
@@ -56245,7 +56285,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Automatisch</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-2085"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-2088"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Farbtöne…</translation>
@@ -56655,7 +56695,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">%1 × %2</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+1055"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+1058"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-31"/>
         <source>Pages</source>
         <translation>Seiten</translation>
@@ -56761,7 +56801,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Die gespeicherte Datei kann die Markierung nicht speichern, daher ist die Publikation nicht als final markiert.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Marked as final and saved. It opens for reading only.</source>
         <translation type="unfinished">Als final markiert und gespeichert. Sie wird nur zum Lesen geöffnet.</translation>
     </message>
@@ -69323,14 +69363,14 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+5"/>
         <location line="+137"/>
-        <location line="+52"/>
+        <location line="+55"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
     </message>
     <message>
-        <location line="-608"/>
+        <location line="-611"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
@@ -69342,13 +69382,13 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location line="+0"/>
-        <location line="+199"/>
+        <location line="+202"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-222"/>
+        <location line="-225"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument-Text (*.odt *.fodt *.ott)</translation>
     </message>
@@ -69364,7 +69404,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="+1"/>
-        <location line="+196"/>
+        <location line="+199"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -69387,13 +69427,13 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Speichern</translation>
     </message>
     <message>
-        <location line="-448"/>
-        <location line="+236"/>
+        <location line="-451"/>
+        <location line="+239"/>
         <source>Save As</source>
         <translation type="unfinished">Speichern unter</translation>
     </message>
     <message>
-        <location line="-235"/>
+        <location line="-238"/>
         <source>Print…</source>
         <translation type="unfinished">Drucken…</translation>
     </message>
@@ -69446,12 +69486,12 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Kopie von %1</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+21"/>
         <source>Marked as final: this document is open for reading only. Open File &gt; Info and choose Marked as Final to edit it.</source>
         <translation type="unfinished">Als endgültig markiert: Dieses Dokument ist nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Informationen und wählen Sie Als endgültig markieren, um es zu bearbeiten.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>This document is open for reading only, as you chose. Open File &gt; Info and choose Always Opens Read-Only to edit it.</source>
         <translation type="unfinished">Dieses Dokument wird wie gewählt nur zum Lesen geöffnet. Öffnen Sie Datei &gt; Info und wählen Sie Immer schreibgeschützt öffnen, um es zu bearbeiten.</translation>
     </message>
@@ -69569,7 +69609,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+87"/>
-        <location filename="../apps/write/app/writewindow_info.cpp" line="+250"/>
+        <location filename="../apps/write/app/writewindow_info.cpp" line="+251"/>
         <source>document</source>
         <translation type="unfinished">Dokument</translation>
     </message>
@@ -69584,12 +69624,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-376"/>
+        <location line="-379"/>
         <source>Documents (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</source>
         <translation type="unfinished">Dokumente (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</translation>
     </message>
     <message>
-        <location line="+177"/>
+        <location line="+180"/>
         <source>This document came from a web page, which %1 doesn&apos;t write over, so it is saved as a new .docx file.</source>
         <translation type="unfinished">Dieses Dokument stammt von einer Webseite, die %1 nicht überschreibt; daher wird es als neue .docx-Datei gespeichert.</translation>
     </message>
@@ -70661,7 +70701,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Formatierung</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_info.cpp" line="-307"/>
+        <location filename="../apps/write/app/writewindow_info.cpp" line="-308"/>
         <source>Pages</source>
         <translation>Seiten</translation>
     </message>
@@ -70746,7 +70786,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die gespeicherte Datei kann die Markierung nicht enthalten, daher wurde das Dokument nicht als endgültig markiert.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Marked as final and saved. It opens for reading only.</source>
         <translation type="unfinished">Als final markiert und gespeichert. Es wird nur zum Lesen geöffnet.</translation>
     </message>

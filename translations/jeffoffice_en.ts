@@ -587,7 +587,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+385"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+386"/>
         <source>%n drawing(s) are too big to check all the way through, so hidden objects past the part checked are not counted.</source>
         <translation>
             <numerusform>%n drawing is too big to check all the way through, so hidden objects past the part checked are not counted.</numerusform>
@@ -630,7 +630,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+324"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+325"/>
         <source>Author field on %n slide(s)</source>
         <translation>
             <numerusform>Author field on %n slide</numerusform>
@@ -727,7 +727,7 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+741"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+744"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -966,7 +966,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_info.cpp" line="+243"/>
+        <location filename="../apps/write/app/writewindow_info.cpp" line="+244"/>
         <source>%n picture filling a shape is left as it is, because changing it would change how the shape looks.</source>
         <translation>
             <numerusform>%n picture filling a shape is left as it is, because changing it would change how the shape looks.</numerusform>
