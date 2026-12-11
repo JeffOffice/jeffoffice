@@ -2017,15 +2017,19 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
         const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
         if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
-        QDir().mkpath(shots);
-        struct Light {
-            ~Light() { applyUiTheme(1); }
-        } light;
-        for (int theme : {1, 2}) {
-            applyUiTheme(theme);
-            QTest::qWait(50);
-            e.win.w.grab().save(shots + QStringLiteral("/crunch-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
-        }
+        readonlybar::shootAll(&e.win.w, shots, QStringLiteral("crunch"), jp::AppWindow::ReadOnlyWhy::ByChoice);
+        // The download reason, with its Enable Editing button.
+        EditWindow held;
+        const QString h = held.folder.write(QStringLiteral("held.xlsx"), moreLinkBook());
+        trust::setOutsideStandIn([&](const QString &q) { return q == h; });
+        struct Reset {
+            ~Reset() { trust::setOutsideStandIn({}); }
+        } reset;
+        QVERIFY(held.win.open(h));
+        held.win.w.resize(1100, 700);
+        held.win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&held.win.w));
+        readonlybar::shoot(&held.win.w, shots, QStringLiteral("crunch-download"));
     }
 
     // A link whose target is on another computer is neither asked about nor read when the file opens (the question is asked from the link parts alone), "update" leaves it, and Edit Links says it was not read.

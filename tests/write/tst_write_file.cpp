@@ -5143,15 +5143,7 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
         if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
-        QDir().mkpath(shots);
-        struct Light {
-            ~Light() { jp::applyUiTheme(1); }
-        } light;
-        for (int theme : {1, 2}) {
-            jp::applyUiTheme(theme);
-            QTest::qWait(50);
-            w.grab().save(shots + QStringLiteral("/write-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
-        }
+        readonlybar::shootAll(&w, shots, QStringLiteral("write"), jp::AppWindow::ReadOnlyWhy::Protected);
     }
 
     // Pack and Go saves the document with the picture it links to and the files its fields name, and with the links moved inside the package, so that it opens from the new folder.

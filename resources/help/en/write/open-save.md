@@ -47,6 +47,13 @@ To start a new document from your template, click **File > New**. Your templates
 On the **Open** page, click **More Ways to Open**. You can also right-click a name in the Recent list. Each way asks for a file, or uses the one you clicked:
 
 - **Open Read-Only** opens the file for reading only. You can look, scroll, search, and copy, but you can't change anything. The title bar says "Read-Only". If you press **Save**, JeffWrite asks for a new name, so the file you opened is not changed.
+- **The bar at the top of a file open for reading only** says why, in one sentence, and what to do next. It starts with **Read-Only** and has a **Save a Copy** button. The sentence is one of these:
+  - "You opened this file with Open Read-Only. To make changes, use Save a Copy."
+  - "This file came from the internet or another computer. If you trust it, choose Enable Editing." The bar also has an **Enable Editing** button.
+  - "The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final."
+  - "This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only."
+  - "This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection." You may need the password.
+  - "This file can't be changed here. To make changes, use Save a Copy."
 - **Open as Copy** opens a new document with the file's text. It has no file of its own, so **Save** asks where to put it. The file you opened is never changed.
 - **Open in New Window** opens the file in a window of its own, even when the window you are in is empty.
 - **Open and Repair** is for a .docx or .doc file that is damaged, for example one that was cut short when it was copied. See below.

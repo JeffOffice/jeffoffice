@@ -40,6 +40,12 @@ Right-click a name in the list to **Pin to list** (it stays at the top) or **Rem
 On the **Open** page, click **More Ways to Open**. You can also right-click a name in the Recent list.
 
 - **Open Read-Only** opens the publication for reading only. You can look and scroll, but you can't change anything. The title bar says "Read-Only". If you press **Save**, JeffPub asks for a new name, so the file you opened is not changed.
+- **The bar at the top of a file open for reading only** says why, in one sentence, and what to do next. It starts with **Read-Only** and has a **Save a Copy** button. The sentence is one of these:
+  - "You opened this file with Open Read-Only. To make changes, use Save a Copy."
+  - "This file came from the internet or another computer. If you trust it, choose Enable Editing." The bar also has an **Enable Editing** button.
+  - "The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final."
+  - "This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only."
+  - "This file can't be changed here. To make changes, use Save a Copy."
 - **Open as Copy** opens the publication with no file of its own. **Save** asks where to put it.
 - **Open in New Window** opens the file in a window of its own.
 - **Open and Repair** is for a .jpub file that is damaged, for example one that was cut short when it was copied. JeffPub reads every part of the file that it can, and leaves out a part it can't read. The publication opens as a copy called "Repaired" plus the name, and a message tells you what was left out. The damaged file is not changed.

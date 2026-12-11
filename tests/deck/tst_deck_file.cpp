@@ -1163,15 +1163,7 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
         if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
-        QDir().mkpath(shots);
-        struct Light {
-            ~Light() { jp::applyUiTheme(1); }
-        } light;
-        for (int theme : {1, 2}) {
-            jp::applyUiTheme(theme);
-            QTest::qWait(50);
-            w.grab().save(shots + QStringLiteral("/deck-readonly-%1.png").arg(theme == 1 ? QStringLiteral("light") : QStringLiteral("dark")));
-        }
+        readonlybar::shootAll(&w, shots, QStringLiteral("deck"), jp::AppWindow::ReadOnlyWhy::ByChoice);
     }
 
     // In a presentation open for reading only, nothing changes it: not the notes or the outline typed, not a change the editor is asked for (by a pane, a box, or a drag), not the slide

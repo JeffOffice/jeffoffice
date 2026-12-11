@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QGuiApplication>
 #include <QStyleHints>
+#include <QDir>
 #include <QDockWidget>
 #include <QPointer>
 #include <QLabel>
@@ -37,6 +38,22 @@ inline QString sentenceOf(jp::AppWindow *w)
     return text ? text->text() : QString();
 }
 
+// What each reason must say, word for word (what happened, then what to do; a command it names is one the apps really have).
+inline QString expectedSentence(jp::AppWindow::ReadOnlyWhy why)
+{
+    using Why = jp::AppWindow::ReadOnlyWhy;
+    switch (why) {
+    case Why::Chosen: return QStringLiteral("You opened this file with Open Read-Only. To make changes, use Save a Copy.");
+    case Why::Outside: return QStringLiteral("This file came from the internet or another computer. If you trust it, choose Enable Editing.");
+    case Why::Final: return QStringLiteral("The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.");
+    case Why::ByChoice: return QStringLiteral("This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.");
+    case Why::Protected: return QStringLiteral("This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.");
+    case Why::SecondView: return QStringLiteral("This file is already open in another window. Make your changes there.");
+    case Why::Unknown: break;
+    }
+    return QStringLiteral("This file can't be changed here. To make changes, use Save a Copy.");
+}
+
 // Every reason has a sentence of its own, none is a counted message, and the bar's name for a screen reader is that sentence.
 inline void checkSentencesAreOwn()
 {
@@ -44,7 +61,7 @@ inline void checkSentencesAreOwn()
     QSet<QString> seen;
     for (Why why : {Why::Unknown, Why::Chosen, Why::Outside, Why::Final, Why::ByChoice, Why::Protected, Why::SecondView}) {
         const QString text = jp::AppWindow::readOnlyWhyText(why);
-        QVERIFY(!text.isEmpty());
+        QCOMPARE(text, expectedSentence(why));
         QVERIFY2(!text.contains(QLatin1String("%n")) && !text.contains(QLatin1String("%1")), qPrintable(text));
         QVERIFY2(!seen.contains(text), qPrintable(text));
         seen.insert(text);
@@ -58,8 +75,13 @@ inline void checkBarSays(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why, bool 
     QWidget *bar = barOf(w);
     QVERIFY2(bar, "no bar across the top of a document open for reading only");
     QVERIFY(!bar->isHidden());
-    QCOMPARE(sentenceOf(w), jp::AppWindow::readOnlyWhyText(why));
+    QCOMPARE(sentenceOf(w), expectedSentence(why));
     QCOMPARE(bar->accessibleName(), jp::AppWindow::readOnlyLeadText() + QStringLiteral(". ") + jp::AppWindow::readOnlyWhyText(why));
+    // (a long sentence is cut with an ellipsis in a narrow window, its whole text is the tooltip, and it never sets how narrow the window can go)
+    auto *sentence = bar->findChild<QLabel *>(QStringLiteral("readOnlyText"));
+    QVERIFY(sentence);
+    QCOMPARE(sentence->toolTip(), expectedSentence(why));
+    QVERIFY2(bar->minimumSizeHint().width() < 450, qPrintable(QString::number(bar->minimumSizeHint().width())));
     auto *copy = bar->findChild<QPushButton *>(QStringLiteral("readOnlySaveCopy"));
     QVERIFY(copy);
     QCOMPARE(copy->text(), QCoreApplication::translate("AppWindow", "Save a Copy"));
@@ -78,6 +100,70 @@ inline void checkBarSays(jp::AppWindow *w, jp::AppWindow::ReadOnlyWhy why, bool 
     w->setSaveCopyHookForTest({});
     QCOMPARE(ran, 1);
     QCOMPARE(QApplication::focusWidget(), focus.data());
+}
+
+// Where the bar's parts are in the window's present width: the sentence label's own width against the width its text needs, and the room between the sentence and the first button
+// (negative: they collide).
+struct BarFit {
+    int barWidth = 0, labelWidth = 0, textNeeds = 0, gapToButtons = 0;
+    bool whole() const { return labelWidth >= textNeeds && gapToButtons >= 0; }
+};
+
+inline BarFit barFit(jp::AppWindow *w)
+{
+    BarFit fit;
+    QWidget *bar = barOf(w);
+    auto *text = bar ? bar->findChild<QLabel *>(QStringLiteral("readOnlyText")) : nullptr;
+    if (!text) return fit;
+    fit.barWidth = bar->width();
+    fit.labelWidth = text->width();
+    fit.textNeeds = text->fontMetrics().horizontalAdvance(text->text());
+    int firstButton = bar->width();
+    for (const char *name : {"enableEditing", "readOnlySaveCopy"})
+        if (auto *b = bar->findChild<QPushButton *>(QLatin1String(name)); b && !b->isHidden()) firstButton = std::min(firstButton, b->geometry().left());
+    fit.gapToButtons = firstButton - text->geometry().left() - fit.textNeeds;
+    return fit;
+}
+
+// A picture of the window's present look, in the light theme and then the dark one (the file name is `name`, then -light or -dark); the light theme is put back.
+inline void shoot(jp::AppWindow *w, const QString &shots, const QString &name)
+{
+    QDir().mkpath(shots);
+    struct Light {
+        ~Light() { jp::applyUiTheme(1); }
+    } light;
+    for (int theme : {1, 2}) {
+        jp::applyUiTheme(theme);
+        QTest::qWait(50);
+        w->grab().save(shots + QLatin1Char('/') + name + (theme == 1 ? QStringLiteral("-light.png") : QStringLiteral("-dark.png")));
+    }
+}
+
+// Pictures for looking at: the reason the window has now, then the longest sentence (`longest`) at 1,100 pixels wide and at the narrowest the window goes, each in both themes. What the narrow
+// window came to is printed (qInfo). The window's size and reason are put back.
+inline void shootAll(jp::AppWindow *w, const QString &shots, const QString &prefix, jp::AppWindow::ReadOnlyWhy longest)
+{
+    const jp::AppWindow::ReadOnlyWhy was = w->readOnlyWhy();
+    const QSize size = w->size();
+    shoot(w, shots, prefix + QStringLiteral("-readonly"));
+    w->setReadOnlyWhy(longest);
+    QTest::qWait(50);
+    shoot(w, shots, prefix + QStringLiteral("-longest-1100"));
+    qInfo("%s longest at %d: %s", qPrintable(prefix), w->width(), barFit(w).whole() ? "whole" : "CUT OR COLLIDING");
+    w->resize(1, size.height());
+    QTest::qWait(100);
+    shoot(w, shots, prefix + QStringLiteral("-longest-narrowest"));
+    const BarFit fit = barFit(w);
+    qInfo("%s narrowest window %d wide: bar %d, label %d, text needs %d, gap %d", qPrintable(prefix), w->width(), fit.barWidth, fit.labelWidth, fit.textNeeds, fit.gapToButtons);
+    // (what the window's narrowest is with no bar at all: the bar must not be what sets it)
+    w->setReadOnly(false);
+    QTest::qWait(100);
+    w->resize(1, size.height());
+    QTest::qWait(100);
+    qInfo("%s narrowest window with no bar: %d wide", qPrintable(prefix), w->width());
+    w->setReadOnly(true);
+    w->resize(size);
+    w->setReadOnlyWhy(was);
 }
 
 // Taking the read-only state off takes the bar away.
