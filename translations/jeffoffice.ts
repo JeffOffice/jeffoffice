@@ -14404,7 +14404,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1138"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1121"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -45984,7 +45984,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+105"/>
         <source>Table Size</source>
         <translation type="unfinished"></translation>
     </message>

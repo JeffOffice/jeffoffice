@@ -14456,7 +14456,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1138"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1121"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Esta imagen es demasiado compleja para dibujarla.</translation>
     </message>
@@ -46157,7 +46157,7 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Romper vínculo siguiente</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+105"/>
         <source>Table Size</source>
         <translation type="unfinished">Tamaño de tabla</translation>
     </message>

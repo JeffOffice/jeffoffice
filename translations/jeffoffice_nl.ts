@@ -14456,7 +14456,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1138"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1121"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Deze afbeelding is te complex om te tekenen.</translation>
     </message>
@@ -46157,7 +46157,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Voorwaartse koppeling verbreken</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+105"/>
         <source>Table Size</source>
         <translation type="unfinished">Tabelgrootte</translation>
     </message>
