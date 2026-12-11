@@ -165,15 +165,16 @@ QString CrunchWindow::closedBookForTyped(const QString &typedName, QString *why)
         if (why) *why = text;
         return QString();
     };
-    if (m_path.isEmpty()) return refuse(tr("Save this workbook first, so that \"%1\" can be looked for beside it. Nothing was entered.").arg(typedName));
-    if (typedName.contains(QLatin1Char('/')) || typedName.contains(QLatin1Char('\\')) || typedName.contains(QLatin1Char(':')))
-        return refuse(tr("Type only the name of the workbook, such as Budget.xlsx: it is looked for in the folder of this workbook. Nothing was entered."));
-    const QString path = QDir(QFileInfo(m_path).absolutePath()).filePath(typedName);
+    // (a web address is never fetched, and a file on another computer is not read from a formula: Edit Links is where a person updates a source there, and it names the workbook)
+    if (jp::office::sheet::externalTargetIsOnTheWeb(typedName)) return refuse(tr("\"%1\" is a web address. Workbooks on the web are never read. Nothing was entered.").arg(typedName));
+    const QString baseDir = m_path.isEmpty() ? QString() : QFileInfo(m_path).absolutePath();
+    if (baseDir.isEmpty() && QDir::isRelativePath(typedName)) return refuse(tr("Save this workbook first, so that \"%1\" can be looked for beside it. Nothing was entered.").arg(typedName));
     bool network = false;
-    if (jp::office::sheet::externalFilePath(path, QString(), &network).isEmpty() || network)
-        return refuse(tr("\"%1\" is not on this computer, so it is not read. Nothing was entered.").arg(typedName));
+    const QString path = jp::office::sheet::externalFilePath(typedName, baseDir, &network);
+    if (path.isEmpty()) return refuse(tr("\"%1\" is not a file on this computer, so it is not read. Nothing was entered.").arg(typedName));
+    if (network) return refuse(tr("\"%1\" is on another computer, so a formula does not read it. Nothing was entered.").arg(typedName));
     const QString key = jp::office::sheet::dataReadablePath(path);
-    if (key.isEmpty() || !QFileInfo(key).isFile()) return refuse(tr("\"%1\" is not in the folder of this workbook, so it can't be read. Open it, or put it in that folder. Nothing was entered.").arg(typedName));
+    if (key.isEmpty() || !QFileInfo(key).isFile()) return refuse(tr("\"%1\" can't be found, so it can't be read. Open it, or check its name and folder. Nothing was entered.").arg(typedName));
     // (the person sees the whole path and says yes; a yes for this file was kept for this workbook, and is asked again for another file or place)
     if (!approvedFile(key) && !approveFiles(this, tr("Link to Another Workbook"), {}, false, {tr("Your formula")}, {key})) return refuse(tr("\"%1\" was not read, because you did not allow it. Nothing was entered.").arg(typedName));
     jp::office::sheet::ExternalBooks *links = m_session ? m_session->externals() : nullptr;

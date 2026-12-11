@@ -420,7 +420,8 @@ QString EditSession::linkTypedReferences(const QString &typed)
         m_linkPlan.push_back({clean, links->count() + int(m_linkPlan.size()) + 1, place});
         return m_linkPlan.back().number;
     };
-    static const QRegularExpression quoted(QStringLiteral("'\\[([^\\]\\[']*[^\\]\\[\\d'][^\\]\\[']*)\\]((?:[^']|'')+)'!"));
+    // (the quoted form may have the folder before the bracket, as the file formats write it: '/home/me/[Budget.xlsx]Sheet1'!A1)
+    static const QRegularExpression quoted(QStringLiteral("'([^\\]\\['\"]*)\\[([^\\]\\[']*[^\\]\\[\\d'][^\\]\\[']*)\\]((?:[^']|'')+)'!"));
     static const QRegularExpression plain(QStringLiteral("\\[([^\\]\\[]*[^\\]\\[\\d][^\\]\\[]*)\\]([A-Za-z_][A-Za-z0-9_.]*)!"));
     auto rewrite = [&](const QString &segment) {
         QString out;
@@ -430,16 +431,17 @@ QString EditSession::linkTypedReferences(const QString &typed)
             QRegularExpressionMatch m = q.hasMatch() && (!p.hasMatch() || q.capturedStart() <= p.capturedStart()) ? q : p;
             if (!m.hasMatch()) break;
             const bool isQuoted = m.regularExpression().pattern() == quoted.pattern();
-            const QString book = m.captured(1);
-            QString path = m_openBookFinder(book);
+            const QString folder = isQuoted ? m.captured(1) : QString();
+            const QString book = m.captured(isQuoted ? 2 : 1);
+            QString path = folder.isEmpty() ? m_openBookFinder(book) : QString();   // (a folder in the name: not one of the open workbooks, which are told apart by their names)
             QString place;
             if (path.isEmpty() && m_closedBookFinder) {
                 // (not open: the window asks the person, once for this entry, and reads the file ahead)
-                auto answer = m_closedAnswers.find(book.toCaseFolded());
+                auto answer = m_closedAnswers.find((folder + book).toCaseFolded());
                 if (answer == m_closedAnswers.end()) {
                     QString why;
-                    const QString found = m_closedBookFinder(book, &why);
-                    answer = m_closedAnswers.emplace(book.toCaseFolded(), std::make_pair(found, why)).first;
+                    const QString found = m_closedBookFinder(folder + book, &why);
+                    answer = m_closedAnswers.emplace((folder + book).toCaseFolded(), std::make_pair(found, why)).first;
                 }
                 path = answer->second.first;
                 if (path.isEmpty() && m_linkRefusal.isEmpty()) m_linkRefusal = answer->second.second;
@@ -450,7 +452,7 @@ QString EditSession::linkTypedReferences(const QString &typed)
             if (n == 0) {
                 out += m.captured(0);
             } else {
-                QString sheet = m.captured(2);
+                QString sheet = m.captured(isQuoted ? 3 : 2);
                 if (isQuoted) sheet.replace(QStringLiteral("''"), QStringLiteral("'"));
                 const bool simple = QRegularExpression(QStringLiteral("^[A-Za-z_][A-Za-z0-9_.]*$")).match(sheet).hasMatch();
                 out += simple ? QStringLiteral("[%1]%2!").arg(n).arg(sheet) : QStringLiteral("'[%1]%2'!").arg(n).arg(QString(sheet).replace(QLatin1Char('\''), QStringLiteral("''")));

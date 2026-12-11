@@ -990,8 +990,8 @@ private Q_SLOTS:
             ++asked;
             return true;
         });
-        const std::vector<std::pair<QString, QString>> cases = {{QStringLiteral("=[missing.xlsx]Sheet1!A1"), QStringLiteral("is not in the folder")},
-                                                                {QStringLiteral("='[../x.xlsx]Sheet1'!A1"), QStringLiteral("Type only the name")}};
+        const std::vector<std::pair<QString, QString>> cases = {{QStringLiteral("=[missing.xlsx]Sheet1!A1"), QStringLiteral("can't be found")},
+                                                                {QStringLiteral("='[../x.xlsx]Sheet1'!A1"), QStringLiteral("can't be found")}};
         int n = 0;
         for (const auto &[text, words] : cases) {
             e.win.told.clear();
@@ -1016,6 +1016,64 @@ private Q_SLOTS:
         blank.enter(QStringLiteral("=[prices.xlsx]Sheet1!A1"));
         QVERIFY2(!blank.win.told.isEmpty() && blank.win.told.last().contains(QLatin1String("Save this workbook first")), qPrintable(blank.win.told.join(QLatin1Char('|'))));
         QCOMPARE(asked, 0);
+    }
+
+    // A folder in the typed name (`='sub/[prices.xlsx]Sheet1'!A1`, or the whole path): the file there is asked about by its full path and read after a yes. A web address is never fetched and asks nothing
+    // (no connection is made), and a name on another computer is refused in words, asking nothing and touching nothing.
+    void aTypedNameWithAFolderAsksForThatFileAndTheWebIsNeverFetched()
+    {
+        struct Reset {
+            ~Reset() { trust::forgetApprovals(); }
+        } reset;
+        trust::forgetApprovals();
+        WebWatch web;
+        QVERIFY(web.start());
+        EditWindow e;
+        QVERIFY(QDir(e.folder.dir.path()).mkpath(QStringLiteral("sub")));
+        const QString prices = e.folder.write(QStringLiteral("sub/prices.xlsx"), bookOfSheets({{"A1=7", "A2=8", "A3=9"}}));
+        QVERIFY(!prices.isEmpty());
+        QVERIFY(e.open(editBook(), QStringLiteral("main.xlsx")));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        int asked = 0;
+        QStringList shown;
+        e.win.w.setGetDataTrustAsker([&](const QStringList &paths, const QString &) {
+            ++asked;
+            shown = paths;
+            return true;
+        });
+        // the refusals ask nothing and read nothing
+        const QString port = QString::number(web.server.serverPort());
+        const std::vector<std::pair<QString, QString>> refused = {
+            {QStringLiteral("='http://127.0.0.1:") + port + QStringLiteral("/[prices.xlsx]Sheet1'!A1"), QStringLiteral("web address")},
+            {QStringLiteral("='\\\\host\\share\\[prices.xlsx]Sheet1'!A1"), QStringLiteral("another computer")},
+            {QStringLiteral("='sub/[nothing.xlsx]Sheet1'!A1"), QStringLiteral("can't be found")}};
+        for (const auto &[text, words] : refused) {
+            e.win.told.clear();
+            e.select(QStringLiteral("F1"));
+            e.enter(text);
+            QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(words) && e.win.told.last().contains(QLatin1String("Nothing was entered")), qPrintable(text + QStringLiteral(": ") + e.win.told.join(QLatin1Char('|'))));
+            e.key(Qt::Key_Escape);
+        }
+        QCOMPARE(asked, 0);
+        QCOMPARE(s->externals()->count(), 0);
+        QCOMPARE(s->externals()->fileTouches(), 0);
+        web.drain();
+        QCOMPARE(web.connections, 0);
+        // a folder beside this workbook, and then the whole path
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("='sub/[prices.xlsx]Sheet1'!A1*10"));
+        QVERIFY(e.settle());
+        QCOMPARE(asked, 1);
+        QCOMPARE(QFileInfo(shown.first()).canonicalFilePath(), QFileInfo(prices).canonicalFilePath());
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:70"));
+        QCOMPARE(s->editText(0, 0, 5), QStringLiteral("=[1]Sheet1!A1*10"));
+        e.select(QStringLiteral("F2"));
+        e.enter(QStringLiteral("=SUM('") + prices.left(prices.lastIndexOf(QLatin1Char('/')) + 1) + QStringLiteral("[prices.xlsx]Sheet1'!A1:A3)"));
+        QVERIFY(e.settle());
+        QCOMPARE(asked, 1);   // (the same file: kept for this window)
+        QTRY_COMPARE(e.valueAt(QStringLiteral("F2")), QStringLiteral("n:24"));
+        QCOMPARE(s->externals()->count(), 1);
     }
 
     // Pictures of the window for the report (only when JC_SHOT_DIR names a folder): the question for a workbook that is not open, and the sheet after a yes.
