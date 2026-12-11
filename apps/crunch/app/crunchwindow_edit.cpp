@@ -46,6 +46,7 @@ void CrunchWindow::createEditing()
 {
     m_repeat->setDocument(++m_documentCounter);   // (what was repeatable in the workbook before is not for this one)
     m_session = std::make_unique<crunch::EditSession>(&m_loader, m_loaded, &m_values, nullptr);
+    m_undoForgotBySave = false;
     applyCustomListLines();
     applyFormulaLanguage();
     // (a formula typed with the name of another open workbook reads it: the files of the workbooks open in the other windows)
@@ -176,7 +177,10 @@ void CrunchWindow::updateEditActions()
     updateRepeatActions();
     act("edit.undo")->setEnabled(open && !stepping && m_session->canUndo());
     act("edit.redo")->setEnabled(open && !stepping && u->canRedo());
-    act("edit.undo")->setToolTip(jp::plainToolTip(u && m_session->canUndo() ? (KeyMap::shownKey(act("edit.undo")).isEmpty() ? tr("Undo %1").arg(u->undoText()) : tr("Undo %1 (%2)").arg(u->undoText(), KeyMap::shownKey(act("edit.undo")))) : tr("Undo")));
+    if (m_session && m_session->canUndo()) m_undoForgotBySave = false;
+    // (Undo is grey because a save forgot a delete that took what a saved file cannot be given back: it says so)
+    act("edit.undo")->setToolTip(jp::plainToolTip(u && m_session->canUndo() ? (KeyMap::shownKey(act("edit.undo")).isEmpty() ? tr("Undo %1").arg(u->undoText()) : tr("Undo %1 (%2)").arg(u->undoText(), KeyMap::shownKey(act("edit.undo"))))
+                                                  : m_undoForgotBySave ? tr("Undo can't go back past your last save here, because the deleted rows, columns, or cells held things it can't fully put back.") : tr("Undo")));
     act("edit.redo")->setToolTip(jp::plainToolTip(u && u->canRedo() ? (KeyMap::shownKey(act("edit.redo")).isEmpty() ? tr("Redo %1").arg(u->redoText()) : tr("Redo %1 (%2)").arg(u->redoText(), KeyMap::shownKey(act("edit.redo")))) : tr("Redo")));
     // (a chart sheet has no cells to work on: none of the commands that do is on while one is in view, and they are back on a sheet of cells)
     const std::vector<const char *> &pivotOwned = pivotSelectionActions(), &pivotGuarded = pivotGuardedActions();

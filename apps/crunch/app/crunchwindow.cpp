@@ -88,6 +88,27 @@ namespace jp {
 
 namespace {
 int s_untitledCount = 0;
+
+// The status bar's sentence: a sentence longer than the room it has is cut with "..." at its end and is whole in the label's tooltip.
+class StatusLabel : public QLabel {
+public:
+    using QLabel::QLabel;
+    void refreshTip() { setToolTip(fontMetrics().horizontalAdvance(text()) > contentsRect().width() ? plainToolTip(text()) : QString()); }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setPen(palette().color(QPalette::WindowText));
+        const QRect r = contentsRect();
+        p.drawText(r, int(alignment()) | Qt::TextSingleLine, fontMetrics().elidedText(text(), Qt::ElideRight, r.width()));
+    }
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QLabel::resizeEvent(e);
+        refreshTip();
+    }
+};
 }
 
 namespace {
@@ -498,7 +519,7 @@ QMenu *CrunchWindow::statsChoiceMenu()
 void CrunchWindow::buildStatusBar()
 {
     QStatusBar *sb = statusBar();
-    m_status = plainLabel(new QLabel(tr("Ready"), this));
+    m_status = plainLabel(new StatusLabel(tr("Ready"), this));
     m_status->setObjectName(QStringLiteral("statusText"));
     m_status->setMinimumWidth(220);
     sb->addWidget(m_status);
@@ -546,7 +567,11 @@ void CrunchWindow::buildStatusBar()
     sb->addPermanentWidget(m_zoomLabel);
 }
 
-void CrunchWindow::setStatus(const QString &text) { m_status->setText(text); }
+void CrunchWindow::setStatus(const QString &text)
+{
+    m_status->setText(text);
+    static_cast<StatusLabel *>(m_status)->refreshTip();
+}
 
 QString CrunchWindow::statusText() const { return m_status->text(); }
 

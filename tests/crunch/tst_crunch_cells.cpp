@@ -27,6 +27,9 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QStatusBar>
+#include <QToolButton>
+#include <QLabel>
 #include <QUndoStack>
 
 using namespace jp;
@@ -2557,6 +2560,46 @@ private Q_SLOTS:
         QVERIFY(tried > 2);
     }
 
+    // After a Save that forgot a delete Undo is grey, and it says why: the Undo command's tooltip (the button of the quick toolbar and the ribbon, and the menu item) is the one sentence; the status bar's sentence
+    // fits the room it has or is cut with "..." and is whole in its tooltip, in a window 1,100 pixels wide. Typing something new turns Undo on again, with its own tooltip.
+    void theWindowSaysWhyUndoIsGreyAfterASaveThatForgotADelete()
+    {
+        const QString why = QStringLiteral("Undo can't go back past your last save here, because the deleted rows, columns, or cells held things it can't fully put back.");
+        EditWindow e;
+        QVERIFY(e.open(kindBook(QStringLiteral("objects"))));
+        e.win.w.resize(1100, 700);
+        e.win.w.show();
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QAction *undo = e.win.w.act(QStringLiteral("edit.undo"));
+        QCOMPARE(undo->toolTip(), QStringLiteral("Undo"));   // (nothing to undo, and nothing forgotten)
+        e.view()->selectRows(1, 2);
+        e.win.w.act(QStringLiteral("cells.delete"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(s->canUndo());
+        QVERIFY(undo->toolTip().startsWith(QLatin1String("Undo ")));
+        QSignalSpy spy(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save() && savedOk(spy, 20000));
+        QVERIFY(!s->canUndo());
+        QVERIFY(!undo->isEnabled());
+        QCOMPARE(undo->toolTip(), why);
+        QToolButton *button = nullptr;
+        for (QToolButton *b : e.win.w.findChildren<QToolButton *>())
+            if (b->defaultAction() == undo) button = b;
+        QVERIFY2(button, "no button for Undo");
+        QCOMPARE(button->defaultAction()->toolTip(), why);
+        QLabel *status = e.win.w.statusLabel();
+        QVERIFY(status->text().contains(QLatin1String("can't be undone now")));
+        QTRY_VERIFY2(status->fontMetrics().horizontalAdvance(status->text()) <= status->contentsRect().width() || status->toolTip() == status->text(), qPrintable(status->toolTip()));
+        QCOMPARE(e.win.w.statusText(), status->text());
+        // new work turns Undo on, and the sentence goes
+        QVERIFY(s->type(0, 9, 9, QStringLiteral("5")).ok);
+        QVERIFY(e.settle());
+        QVERIFY(undo->isEnabled());
+        QVERIFY(undo->toolTip().startsWith(QLatin1String("Undo ")));
+        QVERIFY(undo->toolTip() != why);
+    }
+
     // What the window shows after a Save that forgot a delete (Undo is grey): pictures of the window and of the Edit menu, for the report (a shot folder test: it skips unless JC_SHOT_DIR is set).
     void pictureOfTheWindowAfterASaveThatForgotADelete()
     {
@@ -2588,6 +2631,8 @@ private Q_SLOTS:
             edit->hide();
         }
         qInfo() << "status:" << e.win.w.statusText() << "undo enabled:" << e.win.w.act(QStringLiteral("edit.undo"))->isEnabled() << "tooltip:" << e.win.w.act(QStringLiteral("edit.undo"))->toolTip() << "text:" << e.win.w.act(QStringLiteral("edit.undo"))->text() << "menu found:" << (edit != nullptr);
+        qInfo() << "status label width:" << e.win.w.statusLabel()->contentsRect().width() << "text width:" << e.win.w.statusLabel()->fontMetrics().horizontalAdvance(e.win.w.statusLabel()->text()) << "label tooltip:" << e.win.w.statusLabel()->toolTip();
+        e.win.w.statusBar()->grab().save(dir + QStringLiteral("/undo-status-bar.png"));
     }
 
     // A book that holds a kind that is not marked proven stops Undo at the save of a delete that is made in it: the delete, and the steps before it, are forgotten as they were before Undo went

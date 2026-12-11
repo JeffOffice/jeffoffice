@@ -1986,6 +1986,7 @@ private:
     QLineEdit *m_nameBox = nullptr, *m_formulaBar = nullptr;
     QWidget *m_formulaRow = nullptr;
     crunch::SheetTabBar *m_tabs = nullptr;
+    bool m_undoForgotBySave = false;   // the last save forgot steps of a delete (Undo is grey for that, and says so)
     QLabel *m_status = nullptr, *m_stats = nullptr, *m_zoomLabel = nullptr, *m_filterCount = nullptr;
     QSlider *m_zoomSlider = nullptr;
     QHash<QString, QAction *> m_actions;
