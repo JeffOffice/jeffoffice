@@ -546,9 +546,17 @@ private Q_SLOTS:
         w.act(QStringLiteral("fit.best"))->trigger();
         QCOMPARE(int(box->autofit), int(TextItem::BestFit));
         QVERIFY(!shape->shrinks && !shape->growsBox);
+        // Shrinking is for a shape on a slide; on a page the shape beside the box keeps what it had.
+        w.act(QStringLiteral("fit.shrink"))->trigger();
+        QCOMPARE(int(box->autofit), int(TextItem::ShrinkOnOverflow));
+        QVERIFY(!shape->shrinks && !shape->growsBox);
         w.act(QStringLiteral("fit.grow"))->trigger();
         QVERIFY(box->autofit == TextItem::GrowBox && shape->growsBox);
-        QCOMPARE(ed->undoStack()->count(), 2);
+        QCOMPARE(ed->undoStack()->count(), 3);
+        // A shape alone: Make the shape fit works, Best Fit and shrinking do not.
+        ed->select(shape->id);
+        QTRY_VERIFY(!w.act(QStringLiteral("fit.best"))->isEnabled());
+        QVERIFY(!w.act(QStringLiteral("fit.shrink"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isChecked());
     }
 
     // The lengths of the box are in the unit the program is set to: 0.04 inch shows as that, 0.5 inch typed is 36 points, and in centimeters the same box shows centimeters.

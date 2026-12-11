@@ -19,6 +19,8 @@
 #include <functional>
 #include <QCheckBox>
 #include <QLabel>
+#include <QMenu>
+#include <memory>
 #include <QScopeGuard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -307,6 +309,61 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
         QString said = e.win.told.join(QLatin1Char('|'));
         QVERIFY2(said.contains(QStringLiteral("text boxes")), qPrintable(said));
+    }
+
+    // Right-click a shape with words: the Text Fit menu offers what this sheet can do (leave the words, or shrink them), each choice changes the shape as one step of Undo, and the choice it has is checked.
+    void theTextFitMenuOfAShapeSetsTheFitAsOneStep()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString())));
+        QVERIFY(pick(e));
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("object.textOptions"))->isEnabled());
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        auto fitMenu = [&](std::unique_ptr<QMenu> &menu) -> QMenu * {
+            menu.reset(e.win.w.buildObjectMenu(liveId(e), &e.win.w));
+            for (QAction *a : menu->actions())
+                if (a->menu() && a->objectName() == QLatin1String("text.fit")) return a->menu();
+            return nullptr;
+        };
+        auto fitNow = [&] {
+            jp::office::TextBodyOptions o;
+            return e.win.w.pickedTextOptions(&o) ? int(o.fit) : -1;
+        };
+        std::unique_ptr<QMenu> menu;
+        QMenu *fits = fitMenu(menu);
+        QVERIFY(fits);
+        QVERIFY(fits->findChild<QAction *>(QStringLiteral("text.fit0")) && fits->findChild<QAction *>(QStringLiteral("text.fit1")));
+        QVERIFY(!fits->findChild<QAction *>(QStringLiteral("text.fit2")) && !fits->findChild<QAction *>(QStringLiteral("text.fit3")));
+        QVERIFY(fits->findChild<QAction *>(QStringLiteral("text.fit0"))->isChecked());
+        QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::None));
+        const int steps = stack->count();
+        fits->findChild<QAction *>(QStringLiteral("text.fit1"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::Shrink));
+        QCOMPARE(stack->count(), steps + 1);
+        QVERIFY2(elementOf(e, liveId(e)).contains(QStringLiteral("normAutofit")), qPrintable(elementOf(e, liveId(e))));
+        // The menu shows the fit now, and choosing it again changes nothing (no step).
+        fits = fitMenu(menu);
+        QVERIFY(fits && fits->findChild<QAction *>(QStringLiteral("text.fit1"))->isChecked());
+        fits->findChild<QAction *>(QStringLiteral("text.fit1"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(stack->count(), steps + 1);
+        // One Undo takes the shrinking back, and Redo gives it again.
+        stack->undo();
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));   // (a step of Undo lets go of the pick)
+        QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::None));
+        stack->redo();
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::Shrink));
+        // And back to leaving the words as they are, from the menu.
+        fits = fitMenu(menu);
+        QVERIFY(fits);
+        fits->findChild<QAction *>(QStringLiteral("text.fit0"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::None));
+        QCOMPARE(stack->count(), steps + 2);
     }
 
     // A file whose shape grows to its words keeps saying so through a change of something else, and the box shows the choice it can't do here.

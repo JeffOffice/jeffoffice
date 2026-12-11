@@ -14639,6 +14639,52 @@ private Q_SLOTS:
             QVERIFY2(other.contains(want), want);
     }
 
+    // Right-click a shape with words: the Text Fit menu offers what this program can do (leave the words, or shrink them), each choice changes the shape as one step of Undo, and the choice it has is checked.
+    void theTextFitMenuOfAShapeSetsTheFitAsOneStep()
+    {
+        Win win(optionsBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        auto fitMenu = [&](QMenu &menu) -> QMenu * {
+            win.w.fillContextMenu(menu);
+            for (QAction *a : menu.actions())
+                if (a->menu() && a->objectName() == QLatin1String("text.fit")) return a->menu();
+            return nullptr;
+        };
+        QMenu first;
+        QMenu *fits = fitMenu(first);
+        QVERIFY(fits);
+        QVERIFY(fits->findChild<QAction *>("text.fit0") && fits->findChild<QAction *>("text.fit1"));
+        QVERIFY(!fits->findChild<QAction *>("text.fit2") && !fits->findChild<QAction *>("text.fit3"));
+        QVERIFY(fits->findChild<QAction *>("text.fit0")->isChecked());
+        const QByteArray before = documentXml(doc->toDocx());
+        fits->findChild<QAction *>("text.fit1")->trigger();
+        const QByteArray shrunk = documentXml(doc->toDocx());
+        QVERIFY(shrunk.contains("<a:normAutofit/>"));
+        QCOMPARE(int(write::textBoxOptions(*doc, 6).fit), int(office::TextBodyOptions::Fit::Shrink));
+        // The menu shows the fit now, and choosing it again changes nothing.
+        QMenu second;
+        fits = fitMenu(second);
+        QVERIFY(fits && fits->findChild<QAction *>("text.fit1")->isChecked());
+        fits->findChild<QAction *>("text.fit1")->trigger();
+        QCOMPARE(documentXml(doc->toDocx()), shrunk);
+        // One Undo gives the file's bytes back, and Redo the shrinking.
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QCOMPARE(int(write::textBoxOptions(*doc, 6).fit), int(office::TextBodyOptions::Fit::None));
+        QVERIFY(doc->redo());
+        QCOMPARE(documentXml(doc->toDocx()), shrunk);
+        // And back to leaving the words as they are, from the menu.
+        QMenu third;
+        fits = fitMenu(third);
+        QVERIFY(fits);
+        fits->findChild<QAction *>("text.fit0")->trigger();
+        QCOMPARE(int(write::textBoxOptions(*doc, 6).fit), int(office::TextBodyOptions::Fit::None));
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), shrunk);
+    }
+
     void textOptionsAreForAShapeThatHoldsWordsAndNoOther()
     {
         Win win(optionsBody());

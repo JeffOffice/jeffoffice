@@ -2304,6 +2304,11 @@ private Q_SLOTS:
         w.formatPane()->session()->finish();
         QCOMPARE(int(box->autofit), int(jp::TextItem::BestFit));
         QVERIFY(!shape->shrinks && !shape->growsBox);
+        // Shrinking is for a shape on a slide; on a page it is the box's, and the shape keeps what it had.
+        fit->setCurrentIndex(1);
+        w.formatPane()->session()->finish();
+        QCOMPARE(int(box->autofit), int(jp::TextItem::ShrinkOnOverflow));
+        QVERIFY(!shape->shrinks && !shape->growsBox);
         // Make the shape fit its words goes to both.
         fit->setCurrentIndex(2);
         w.formatPane()->session()->finish();
