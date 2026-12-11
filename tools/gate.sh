@@ -13,7 +13,7 @@ PAR=${JO_GATE_JOBS:-16}
 shards_of() { if [ -n "${JO_GATE_SHARDS:-}" ]; then echo "$JO_GATE_SHARDS"; else case $1 in crunchchecks) echo 8;; writechecks) echo 6;; *) echo 5;; esac; fi; }
 LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun screenReaderNames"
 # Longest first, so the last ones to start are the short ones.
-SUITES="crunchchecks writechecks crunchtests writetests officetests pubchecks deckchecks sheettests flowtests jdtests jptests odttests wmltests writefieldtests writefiletests writemarkstests writehometests writerepeattests writeinfotests writeinserttests writemailtests writeodttests writerefstests writereviewtests writelangdetecttests writetabs2tests writedrawtests writetailtests writesecmovetests exittests"
+SUITES="crunchchecks writechecks crunchtests writetests officetests pubchecks deckchecks sheettests flowtests jdtests jptests odttests wmltests writefieldtests writefiletests writemarkstests writehometests writerepeattests writeinfotests writeinserttests writemailtests writeodttests writerefstests writereviewtests writelangdetecttests writetabs2tests writedrawtests writetailtests writesecmovetests exittests launchertests"
 # (only the suites this tree has: a suite a later branch adds is skipped on trees without it)
 HAVE=$(grep -rhoE 'add_executable\((\w+)' --include=CMakeLists.txt . | sed 's/add_executable(//' | sort -u)
 SUITES=$(for s in $SUITES; do case $s in *checks) echo $s;; *) echo "$HAVE" | grep -qx "$s" && echo $s;; esac; done | tr '\n' ' ')

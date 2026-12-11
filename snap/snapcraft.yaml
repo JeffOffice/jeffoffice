@@ -69,7 +69,7 @@ platforms:
 # desktop integration (fonts, themes, the file-dialog portal, Wayland and X11).
 apps:
   jeffpub:
-    command: usr/bin/JeffPub
+    command: usr/bin/jeffpub
     extensions: [kde-neon-6]
     # Our FFmpeg first: Qt's media plugin (in the KDE content snap) must load our minimal build, not a full copy of the same soname that the
     # content snap may carry. The rest is snapcraft's own default value, written out so that ours can come before it. Nothing but
@@ -89,7 +89,7 @@ apps:
       - network        # the daily statistics ping and the update check; every app works offline
       - cups           # printing; see the comment at the top of the apps
   jeffdeck:
-    command: usr/bin/JeffDeck
+    command: usr/bin/jeffdeck
     extensions: [kde-neon-6]
     environment: *environment
     desktop: usr/share/applications/jeffdeck.desktop
@@ -106,14 +106,14 @@ apps:
       - cups
       - audio-playback   # sound and video in slide shows
   jeffwrite:
-    command: usr/bin/JeffWrite
+    command: usr/bin/jeffwrite
     extensions: [kde-neon-6]
     environment: *environment
     desktop: usr/share/applications/jeffwrite.desktop
     common-id: com.jeffoffice.JeffWrite
     plugs: *plugs
   jeffcrunch:
-    command: usr/bin/JeffCrunch
+    command: usr/bin/jeffcrunch
     extensions: [kde-neon-6]
     environment: *environment
     desktop: usr/share/applications/jeffcrunch.desktop
@@ -224,6 +224,8 @@ parts:
       for name in $suite; do
         lower=$(echo "$name" | tr '[:upper:]' '[:lower:]')
         install -Dm755 "$CRAFT_PART_BUILD/$name" "$d/usr/bin/$name"
+        # The command (snapcraft's "command:") is the launcher, which tests the processor and then starts the program beside it.
+        install -Dm755 "$CRAFT_PART_BUILD/$lower" "$d/usr/bin/$lower"
         # PDFium and the shared library sit beside the programs' other libraries.
         patchelf --add-rpath '$ORIGIN/../lib/jeffoffice' "$d/usr/bin/$name"
         # The desktop entry: the snap rewrites Exec; the icon must be a path inside the snap.

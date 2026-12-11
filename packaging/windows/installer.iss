@@ -47,18 +47,19 @@
     #define AppsDesc "JeffPub and JeffDeck are ready now."
   #endif
 #endif
-; The folder dist\JeffOffice holds every app's program; only the app's own component installs it.
+; The folder dist\JeffOffice holds every app's program; only the app's own component installs it. Each app is two files: JeffPub.exe, the small launcher that tests the
+; processor (packaging/launcher) and the one that shortcuts and file types name, and JeffPub-app.exe, the program itself, which the launcher starts.
 #ifdef WITH_WRITE
-  #define NotWrite ",JeffWrite.exe"
+  #define NotWrite ",JeffWrite.exe,JeffWrite-app.exe"
 #else
   #define NotWrite ""
 #endif
 #ifdef WITH_CRUNCH
-  #define NotCrunch ",JeffCrunch.exe"
+  #define NotCrunch ",JeffCrunch.exe,JeffCrunch-app.exe"
 #else
   #define NotCrunch ""
 #endif
-#define NotApps "JeffPub.exe,JeffDeck.exe" + NotWrite + NotCrunch
+#define NotApps "JeffPub.exe,JeffDeck.exe,JeffPub-app.exe,JeffDeck-app.exe" + NotWrite + NotCrunch
 
 [Setup]
 AppId=JeffOffice
@@ -167,12 +168,16 @@ Type: filesandordirs; Name: "{app}\help"
 Source: "..\..\dist\JeffOffice\*"; DestDir: "{app}"; Excludes: "{#NotApps}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "jeffoffice.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\JeffOffice\JeffPub.exe"; DestDir: "{app}"; Components: pub; Flags: ignoreversion
+Source: "..\..\dist\JeffOffice\JeffPub-app.exe"; DestDir: "{app}"; Components: pub; Flags: ignoreversion
 Source: "..\..\dist\JeffOffice\JeffDeck.exe"; DestDir: "{app}"; Components: deck; Flags: ignoreversion
+Source: "..\..\dist\JeffOffice\JeffDeck-app.exe"; DestDir: "{app}"; Components: deck; Flags: ignoreversion
 #ifdef WITH_WRITE
 Source: "..\..\dist\JeffOffice\JeffWrite.exe"; DestDir: "{app}"; Components: write; Flags: ignoreversion
+Source: "..\..\dist\JeffOffice\JeffWrite-app.exe"; DestDir: "{app}"; Components: write; Flags: ignoreversion
 #endif
 #ifdef WITH_CRUNCH
 Source: "..\..\dist\JeffOffice\JeffCrunch.exe"; DestDir: "{app}"; Components: crunch; Flags: ignoreversion
+Source: "..\..\dist\JeffOffice\JeffCrunch-app.exe"; DestDir: "{app}"; Components: crunch; Flags: ignoreversion
 #endif
 
 [Icons]

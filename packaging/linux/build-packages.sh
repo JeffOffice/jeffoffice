@@ -62,8 +62,10 @@ appdir() {
     local lower
     lower=$(echo "$name" | tr '[:upper:]' '[:lower:]')
     install -Dm755 "$build/$name" "$dir/usr/bin/$name"
-    # The desktop entry runs the lower-case command.
-    ln -s "$name" "$dir/usr/bin/$lower"
+    # The desktop entry runs the lower-case command: the launcher (packaging/launcher), which tests the processor and then starts the program beside it (a processor
+    # without SSE4.2 gets a message instead of the toolkit's silent stop).
+    [ -f "$build/$lower" ] && [ ! -L "$build/$lower" ] || { echo "build-packages: the launcher $build/$lower is missing (build the app's target)" >&2; exit 1; }
+    install -Dm755 "$build/$lower" "$dir/usr/bin/$lower"
     install -Dm644 "$here/$lower.desktop" "$dir/usr/share/applications/$lower.desktop"
     # AppStream data: software centers and the snap listing read it.
     "$here/gen-metainfo.sh" "$here/com.jeffoffice.$name.metainfo.xml" "$dir/usr/share/metainfo/com.jeffoffice.$name.metainfo.xml"
@@ -138,15 +140,15 @@ deploy "$work/suite" JeffPub "" "${suite[@]}"
 deb=$work/deb
 mkdir -p "$deb/opt/jeffoffice" "$deb/usr/bin" "$deb/DEBIAN"
 cp -a "$work/suite/usr/." "$deb/opt/jeffoffice/"
-rm -f "$deb/opt/jeffoffice/bin/jeffpub" "$deb/opt/jeffoffice/bin/jeffdeck" "$deb/opt/jeffoffice/bin/jeffwrite" "$deb/opt/jeffoffice/bin/jeffcrunch"
+# (the lower-case launchers stay in bin: /usr/bin/jeffpub and its kin point at them, and each starts the program beside it)
 mkdir -p "$deb/usr/share"
 mv "$deb/opt/jeffoffice/share/applications" "$deb/opt/jeffoffice/share/icons" "$deb/opt/jeffoffice/share/mime" "$deb/opt/jeffoffice/share/metainfo" "$deb/usr/share/"
 mkdir -p "$deb/usr/share/doc"
 mv "$deb/opt/jeffoffice/share/doc/jeffoffice" "$deb/usr/share/doc/"
-ln -s /opt/jeffoffice/bin/JeffPub "$deb/usr/bin/jeffpub"
-ln -s /opt/jeffoffice/bin/JeffDeck "$deb/usr/bin/jeffdeck"
-[ "${SHIP_WRITE:-}" = true ] && ln -s /opt/jeffoffice/bin/JeffWrite "$deb/usr/bin/jeffwrite"
-[ "${SHIP_CRUNCH:-}" = true ] && ln -s /opt/jeffoffice/bin/JeffCrunch "$deb/usr/bin/jeffcrunch"
+ln -s /opt/jeffoffice/bin/jeffpub "$deb/usr/bin/jeffpub"
+ln -s /opt/jeffoffice/bin/jeffdeck "$deb/usr/bin/jeffdeck"
+[ "${SHIP_WRITE:-}" = true ] && ln -s /opt/jeffoffice/bin/jeffwrite "$deb/usr/bin/jeffwrite"
+[ "${SHIP_CRUNCH:-}" = true ] && ln -s /opt/jeffoffice/bin/jeffcrunch "$deb/usr/bin/jeffcrunch"
 # The apt repository's public key, and the scripts that add the repository on install (as the install guide
 # does, unless it's already there or refused in /etc/default/jeffoffice) and take it away on purge.
 install -m 0644 "$here/jeffoffice-apt.gpg" "$deb/opt/jeffoffice/share/jeffoffice-apt.gpg"

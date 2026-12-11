@@ -84,6 +84,7 @@ add_subdirectory(third_party)
 include(cmake/pdfium.cmake)
 include(cmake/qpdf.cmake)
 include(cmake/bergamot.cmake)
+include(cmake/launcher.cmake)
 
 # The shared libraries every JeffOffice app builds on, lowest first. Each
 # uses only the ones below it (tools/check_layers.py checks every include):
@@ -308,6 +309,7 @@ endif()
 target_link_libraries(jeffpub PRIVATE jpcore)
 jo_add_version_info(jeffpub JeffPub "JeffPub: desktop publishing")
 set_target_properties(jeffpub PROPERTIES OUTPUT_NAME "JeffPub")
+jo_add_launcher(jeffpub JeffPub jeffpub)
 
 enable_testing()
 qt_add_executable(jptests
@@ -635,6 +637,7 @@ endif()
 target_link_libraries(jeffdeck PRIVATE jdcore)
 jo_add_version_info(jeffdeck JeffDeck "JeffDeck: presentations")
 set_target_properties(jeffdeck PROPERTIES OUTPUT_NAME JeffDeck)
+jo_add_launcher(jeffdeck JeffDeck jeffdeck)
 install(TARGETS jeffdeck RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 qt_add_executable(jdtests
   tests/testrunner.cpp
@@ -751,6 +754,7 @@ endif()
 target_link_libraries(jeffwrite PRIVATE jwcore)
 jo_add_version_info(jeffwrite JeffWrite "JeffWrite: documents")
 set_target_properties(jeffwrite PROPERTIES OUTPUT_NAME JeffWrite)
+jo_add_launcher(jeffwrite JeffWrite jeffwrite)
 install(TARGETS jeffwrite RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 qt_add_executable(writetests tests/write/tst_write.cpp tests/write/tst_write_02.cpp tests/write/tst_write_03.cpp tests/write/tst_write_04.cpp tests/write/tst_write_05.cpp tests/write/tst_write_06.cpp tests/write/tst_write_07.cpp tests/write/tst_write_08.cpp tests/write/tst_write_09.cpp tests/write/tst_write_10.cpp tests/write/tst_write_11.cpp tests/write/tst_write_12.cpp tests/write/tst_write_13.cpp tests/write/tst_write_14.cpp tests/write/tst_write_pagenum.cpp tests/write/tst_write_blocks.cpp tests/write/tst_write_15.cpp tests/write/tst_write_16.cpp tests/write/tst_write_numclick.cpp tests/write/tst_write_picturelimits.cpp tests/office/dochelpers.cpp)
 target_link_libraries(writetests PRIVATE jwcore Qt6::Test)
@@ -911,6 +915,7 @@ endif()
 target_link_libraries(jeffcrunch PRIVATE jccore)
 jo_add_version_info(jeffcrunch JeffCrunch "JeffCrunch: spreadsheets")
 set_target_properties(jeffcrunch PROPERTIES OUTPUT_NAME JeffCrunch)
+jo_add_launcher(jeffcrunch JeffCrunch jeffcrunch)
 install(TARGETS jeffcrunch RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 # The tests of the window (the grid's own are in sheettests).
 qt_add_executable(crunchtests tests/testrunner.cpp tests/crunch/tst_crunch.cpp tests/crunch/tst_crunch_edit.cpp tests/crunch/tst_crunch_edit_02.cpp tests/crunch/tst_crunch_ops.cpp tests/crunch/tst_crunch_cells.cpp tests/crunch/tst_crunch_sizes.cpp tests/crunch/tst_crunch_clip.cpp tests/crunch/tst_crunch_rules.cpp tests/crunch/tst_crunch_xls.cpp tests/crunch/tst_crunch_convert.cpp tests/crunch/tst_crunch_copy.cpp tests/crunch/tst_crunch_datatable.cpp tests/sheet/sheethelpers.cpp tests/sheet/xlshelpers.cpp tests/sheet/odshelpers.cpp tests/crunch/tst_crunch_format.cpp tests/crunch/tst_crunch_formatcodes.cpp tests/crunch/tst_crunch_formatdialog.cpp tests/crunch/tst_crunch_formatui.cpp tests/crunch/tst_crunch_condfmt.cpp tests/crunch/tst_crunch_sheets.cpp tests/crunch/tst_crunch_review.cpp tests/crunch/tst_crunch_drawings.cpp tests/crunch/tst_crunch_objects.cpp tests/crunch/tst_crunch_equation.cpp tests/crunch/tst_crunch_print.cpp tests/crunch/tst_crunch_print_02.cpp tests/crunch/tst_crunch_find.cpp tests/crunch/tst_crunch_sort.cpp tests/crunch/tst_crunch_datatools.cpp tests/crunch/tst_crunch_filter.cpp tests/crunch/tst_crunch_function.cpp tests/crunch/tst_crunch_charts.cpp tests/crunch/tst_crunch_names.cpp tests/crunch/tst_crunch_formulas.cpp tests/crunch/tst_crunch_notes.cpp tests/crunch/tst_crunch_notesconv.cpp tests/crunch/tst_crunch_links.cpp tests/crunch/tst_crunch_protect.cpp tests/crunch/tst_crunch_autoheight.cpp tests/crunch/tst_crunch_text.cpp tests/crunch/tst_crunch_tables.cpp tests/crunch/tst_crunch_stepseditor.cpp tests/crunch/tst_crunch_pivot.cpp tests/crunch/tst_crunch_structmodel.cpp tests/crunch/structmodel.cpp tests/crunch/tst_crunch_viewedit.cpp tests/crunch/tst_crunch_keep.cpp tests/crunch/tst_crunch_controls.cpp tests/crunch/tst_crunch_hostile.cpp tests/crunch/tst_crunch_outline.cpp tests/crunch/tst_crunch_point.cpp tests/crunch/tst_crunch_sparklines.cpp tests/crunch/tst_crunch_info.cpp tests/crunch/tst_crunch_c12home.cpp tests/crunch/tst_crunch_c12cells.cpp tests/crunch/tst_crunch_c12fill.cpp tests/crunch/tst_crunch_themes.cpp tests/crunch/tst_crunch_c13lines.cpp)
@@ -1188,6 +1193,8 @@ endif()
 qt_add_executable(jpubtool tools/jpubtool.cpp tools/jpubtool_sweep.cpp)
 target_link_libraries(jpubtool PRIVATE jpcore)
 set_target_properties(jpubtool PROPERTIES WIN32_EXECUTABLE OFF)
+# (after the four apps: the test reads their launchers)
+jo_add_launcher_tests()
 include(cmake/precompile.cmake)
 
 # What the packaged-layout check (tools/check_packaged_layout.sh) runs from an install: finds the data folder and loads Help and a translation.
