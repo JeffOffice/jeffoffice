@@ -277,29 +277,7 @@ private slots:
         QVERIFY(QString::fromLocal8Bit(r.err).contains(QStringLiteral("Reinstall JeffOffice")));
     }
 #else
-    void linuxLauncherTestsAreLinuxOnly() { QSKIP("the Linux launcher's tests run on Linux"); }
-#endif
-
-#ifdef Q_OS_WIN
-    // The Windows launcher in its test build writes the sentence to a file in place of the message box.
-    void windowsLauncherRefusesAndStarts()
-    {
-        const QString launcher = programIn(testFolder(), QStringLiteral("jolaunch_hooked"));
-        QVERIFY(!launcher.isEmpty());
-        QTemporaryDir dir;
-        QVERIFY(dir.isValid());
-        const QString file = dir.path() + QStringLiteral("/message.txt");
-        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QString::fromLatin1(kHookName), QStringLiteral("1"));
-        env.insert(QStringLiteral("JO_TEST_MESSAGE_FILE"), QDir::toNativeSeparators(file));
-        const Run r = runWith(launcher, {QStringLiteral("5")}, env);
-        QVERIFY(r.finished);
-        QCOMPARE(r.code, 1);
-        QCOMPARE(fileBytes(file), QByteArray(jolaunch::kMessage));
-        const Run ok = runWith(launcher, {QStringLiteral("5")}, QProcessEnvironment::systemEnvironment());
-        QVERIFY(ok.finished);
-        QCOMPARE(ok.code, 5);
-    }
+    void linuxLauncherTestsAreLinuxOnly() { QSKIP("the launchers are Linux only"); }
 #endif
 };
 

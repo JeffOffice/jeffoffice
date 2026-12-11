@@ -127,13 +127,9 @@ begin
   if All then
   begin
     DeleteFile(Dir + '\JeffPub.exe');
-    DeleteFile(Dir + '\JeffPub-app.exe');
     DeleteFile(Dir + '\JeffDeck.exe');
-    DeleteFile(Dir + '\JeffDeck-app.exe');
     DeleteFile(Dir + '\JeffWrite.exe');
-    DeleteFile(Dir + '\JeffWrite-app.exe');
     DeleteFile(Dir + '\JeffCrunch.exe');
-    DeleteFile(Dir + '\JeffCrunch-app.exe');
     DeleteFile(Dir + '\jeffoffice.ico');
     DeleteFile(Dir + '\LICENSE');
     DeleteFile(Dir + '\README.md');

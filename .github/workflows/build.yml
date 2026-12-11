@@ -907,14 +907,7 @@ jobs:
         run: |
           # The suite's folder: both apps beside the Qt they share.
           New-Item -ItemType Directory -Force dist/JeffOffice | Out-Null
-          # Each app is two files (packaging/launcher): the launcher, named as the app (the shortcuts and file types name it), which tests the processor and
-          # shows a message on one without SSE4.2, and the program itself, JeffPub-app.exe, which it starts.
-          function Add-App($name) {
-            Copy-Item "build/$name.exe" "dist/JeffOffice/$name-app.exe"
-            Copy-Item "build/$name-start.exe" "dist/JeffOffice/$name.exe"
-          }
-          Add-App 'JeffPub'
-          Add-App 'JeffDeck'
+          Copy-Item build/JeffPub.exe, build/JeffDeck.exe dist/JeffOffice/
           # The code the apps share is one DLL, installed once (libjeffoffice-common.dll), and so are Help and the translations
           # (help.rcc and the i18n folder beside the programs: see jp::dataFolder). windeployqt reads the DLL too, for the Qt
           # modules only it uses (Svg, Xml, Network): the programs themselves no longer link them.
@@ -928,12 +921,12 @@ jobs:
           if ($exports -lt 5000) { throw "libjeffoffice-common.dll exports only $exports names: it holds no code (an LTO link without -flto)" }
           if ($exports -gt 60000) { throw "libjeffoffice-common.dll exports $exports names (the limit is 65535)" }
           # JeffWrite needs the same Qt as JeffPub; it is packaged only when the switch at the top says so.
-          if ($env:SHIP_WRITE -eq 'true') { Add-App 'JeffWrite' }
+          if ($env:SHIP_WRITE -eq 'true') { Copy-Item build/JeffWrite.exe dist/JeffOffice/ }
           # JeffCrunch needs the same Qt too.
-          if ($env:SHIP_CRUNCH -eq 'true') { Add-App 'JeffCrunch' }
+          if ($env:SHIP_CRUNCH -eq 'true') { Copy-Item build/JeffCrunch.exe dist/JeffOffice/ }
           # Also copies the GCC runtime DLLs beside the programs.
-          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/JeffOffice/JeffPub-app.exe dist/JeffOffice/libjeffoffice-common.dll
-          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/JeffOffice/JeffDeck-app.exe dist/JeffOffice/libjeffoffice-common.dll
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/JeffOffice/JeffPub.exe dist/JeffOffice/libjeffoffice-common.dll
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/JeffOffice/JeffDeck.exe dist/JeffOffice/libjeffoffice-common.dll
           # JeffDeck plays movies and sounds through Qt Multimedia's FFmpeg
           # plugin, which needs FFmpeg's DLLs beside it: ours (the ffmpeg job),
           # which are in Qt's folder, so windeployqt brings them with the
@@ -993,10 +986,6 @@ jobs:
             ${{ github.workspace }}/dist/JeffOffice/JeffDeck.exe
             ${{ github.workspace }}/dist/JeffOffice/JeffWrite.exe
             ${{ github.workspace }}/dist/JeffOffice/JeffCrunch.exe
-            ${{ github.workspace }}/dist/JeffOffice/JeffPub-app.exe
-            ${{ github.workspace }}/dist/JeffOffice/JeffDeck-app.exe
-            ${{ github.workspace }}/dist/JeffOffice/JeffWrite-app.exe
-            ${{ github.workspace }}/dist/JeffOffice/JeffCrunch-app.exe
             ${{ github.workspace }}/dist/JeffOffice/libjeffoffice-common.dll
           description: JeffOffice
           description-url: https://www.jeffoffice.com
@@ -1041,7 +1030,7 @@ jobs:
         if: (runner.os == 'Windows' && matrix.part == 'checks' && matrix.shard == 1 && github.event_name == 'workflow_dispatch') && env.CACHE_REFRESH != 'true'
         shell: pwsh
         run: |
-          $files = @(Get-ChildItem dist/JeffOffice -File | Where-Object { $_.Name -match '^(JeffPub|JeffDeck|JeffWrite|JeffCrunch)(-app)?\.exe$|^libjeffoffice-common\.dll$' }) + @(Get-Item installer/JeffOffice-Setup.exe)
+          $files = @(Get-ChildItem dist/JeffOffice -File | Where-Object { $_.Name -match '^(JeffPub|JeffDeck|JeffWrite|JeffCrunch)\.exe$|^libjeffoffice-common\.dll$' }) + @(Get-Item installer/JeffOffice-Setup.exe)
           # What Inno signed while compiling: the uninstaller and the installer, so at least two files
           $inno = @(Get-ChildItem signed-by-inno -File -ErrorAction SilentlyContinue)
           Write-Host "signed by Inno: $($inno.Name -join ', ')"
@@ -1381,7 +1370,7 @@ jobs:
         run: |
           $d = 'dist/JeffOffice'
           New-Item -ItemType Directory -Force $d | Out-Null
-          foreach ($n in 'JeffPub', 'JeffDeck', 'JeffWrite', 'JeffCrunch') { Copy-Item "$env:windir/System32/notepad.exe" "$d/$n.exe"; Copy-Item "$env:windir/System32/notepad.exe" "$d/$n-app.exe" }
+          foreach ($n in 'JeffPub', 'JeffDeck', 'JeffWrite', 'JeffCrunch') { Copy-Item "$env:windir/System32/notepad.exe" "$d/$n.exe" }
           foreach ($n in 'Qt6Core.dll', 'Qt6Gui.dll', 'pdfium.dll', 'libjeffoffice-common.dll', 'libgcc_s_seh-1.dll') { Set-Content "$d/$n" "stand-in $n" }
           foreach ($n in 'platforms', 'styles', 'fonts', 'dict', 'i18n', 'licenses') { New-Item -ItemType Directory -Force "$d/$n" | Out-Null; Set-Content "$d/$n/x.txt" "stand-in $n" }
           Set-Content "$d/help.rcc" "stand-in help.rcc"
