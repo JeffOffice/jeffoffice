@@ -4249,6 +4249,36 @@ private Q_SLOTS:
         }
     }
 
+    // Where a table can't be made (a header, a footer, a footnote) the cells arrive as the words: a row to a paragraph, tabs between the cells, no look that hides them.
+    void aStyledTablePastedInAHeaderFooterOrNoteIsRowsOfTabWords()
+    {
+        for (const QByteArray where : {QByteArray("header"), QByteArray("footer"), QByteArray("note")}) {
+            WriteWindow w;
+            emptyWindow(w);
+            QVERIFY(putCopy("crunch-copy", "styled-range"));
+            if (where == "header") {
+                QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+            } else if (where == "footer") {
+                QVERIFY(w.view()->enterHeaderFooter(0, true, true));
+            } else {
+                QTextCursor c(w.document()->story());
+                c.setPosition(0);
+                QVERIFY(insertFootnote(*w.document(), c));
+                QVERIFY(w.view()->enterFootnote(w.document()->citedFootnotes().last()));
+            }
+            QTextDocument *target = w.view()->cursor().document();
+            QVERIFY2(target != w.document()->story(), where.constData());
+            pasteInWindow(w);
+            const QString text = target->toPlainText();
+            QVERIFY2(text.contains(QStringLiteral("Item\tQ1\tQ2\nRent\t$1,234.50\t$99.00\nFood\t$5.00\t$7.00")), (where + ": " + text.toUtf8()).constData());
+            QVERIFY2(cellTexts(w).isEmpty() && count(w, "<w:tbl>") == 0, where.constData());
+            // (no white words without a fill: the first row's look is not carried to words)
+            for (QTextBlock b = target->begin(); b.isValid(); b = b.next())
+                for (auto it = b.begin(); !it.atEnd(); ++it) QVERIFY2(it.fragment().charFormat().foreground().color() != QColor(Qt::white), where.constData());
+            QVERIFY2(!w.view()->pasteOptionsAvailable() || !optionsOf(w).contains(QStringLiteral("Match Destination Table Style")), where.constData());
+        }
+    }
+
     // The picture of the styled range of tests/data/crunch-copy pasted in a window, with its Paste Options (JW_SHOT_DIR names the folder).
     void pictureOfThePastedStyledRange()
     {

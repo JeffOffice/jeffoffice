@@ -454,6 +454,11 @@ const QString &PageView::htmlOf(const PasteSource &from) const
     return f.html;
 }
 
+bool PageView::tableMayBeMadeHere() const
+{
+    return m_doc && !m_shapeEditor && !m_hf.active && !m_note.active && m_cursor.document() == m_doc->story() && !inEndnoteWords(m_cursor) && !inTable(m_cursor.block());
+}
+
 const std::optional<Clip> &PageView::tableClipOf(const PasteSource &from) const
 {
     static const std::optional<Clip> none;
@@ -514,11 +519,19 @@ std::function<void()> PageView::putOf(const PasteSource &src)
     const QMimeData *mime = src.mime.get();
     PageView *self = this;
     if (src.ours()) return [self, &src] { pasteClip(*self->m_doc, self->m_cursor, src.clip); };
-    // A page with a table in it is a table in the document (with the look the page gave it), except in a table of the document, where its cells are the words that go in the cell.
-    if (!inTable(m_doc->story()->findBlock(m_cursor.selectionStart())))
+    // A page with a table in it is a table in the document (with the look the page gave it), except where a table can't be made (in a table of the document, a header, a footer, or a note), where its cells are the words, a row to a paragraph with tabs between the cells.
+    if (tableMayBeMadeHere())
         if (const auto &table = tableClipOf(src)) {
             const Clip clip = *table;
             return [self, clip] { pasteClip(*self->m_doc, self->m_cursor, clip); };
+        }
+    // (Where no table can be made and the page has none of its words as text, its cells are rows of words, tabs between the cells.)
+    if (!mime->hasText() && !tableMayBeMadeHere() && !inTable(m_cursor.block()))
+        if (const auto &cells = cellsOf(src)) {
+            QString text;
+            for (const QStringList &row : cells->rows) text += row.join(QLatin1Char('\t')) + QLatin1Char('\n');
+            text.chop(1);
+            return [self, text] { pasteText(*self->m_doc, self->m_cursor, text); };
         }
     const bool cells = mime->hasText() && office::wml::mayBeClipTable(htmlOf(src), textOf(src));
     if (!cells) {
@@ -542,14 +555,14 @@ std::function<void()> PageView::putOf(const PasteSource &src)
 bool PageView::pasteSource(const PasteSource &src)
 {
     const int pasteFrom = m_cursor.selectionStart(), pasteSelectionEnd = m_cursor.selectionEnd();
-    const bool startedInTable = inTable(m_cursor.block());
+    const bool startedInTable = inTable(m_cursor.block()), noTableHere = !tableMayBeMadeHere();
     const std::function<void()> put = putOf(src);
     if (!put) return false;
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());
     const bool ours = src.ours();
     runPaste(smartCutPaste() && (!ours || src.clipWhole), put, pasteFrom);
-    if (!startedInTable && !ours && tableClipOf(src) && !src.fetched->tableLeftOut.isEmpty()) Q_EMIT notice(src.fetched->tableLeftOut);
-    notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable);
+    if (!noTableHere && !startedInTable && !ours && tableClipOf(src) && !src.fetched->tableLeftOut.isEmpty()) Q_EMIT notice(src.fetched->tableLeftOut);
+    notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable, false, noTableHere);
     caretMoved();
     return true;
 }
@@ -646,7 +659,7 @@ bool PageView::clipboardHasCells() const
 bool PageView::clipboardHasStyledTable() const
 {
     const QMimeData *mime = QApplication::clipboard()->mimeData();
-    if (!m_doc || m_shapeEditor || !mime || mime->hasFormat(fragmentFormat()) || !mime->hasHtml() || inTable(m_doc->story()->findBlock(m_cursor.selectionStart()))) return false;
+    if (!m_doc || m_shapeEditor || !mime || mime->hasFormat(fragmentFormat()) || !mime->hasHtml() || !tableMayBeMadeHere()) return false;
     return tableClipOf(clipboardSource()).has_value();
 }
 
@@ -711,7 +724,7 @@ void PageView::pasteAs(PasteKind kind)
     const PasteSource src = source();
     if (!m_doc || !canPasteFrom(src, kind)) return;
     const int pasteFrom = m_cursor.selectionStart(), pasteSelectionEnd = m_cursor.selectionEnd();
-    const bool startedInTable = inTable(m_cursor.block());
+    const bool startedInTable = inTable(m_cursor.block()), noTableHere = !tableMayBeMadeHere();
     const QMimeData *mime = src.mime.get();
     const bool ours = src.ours();
     // A page the parser is not given is pasted as its text, whatever way was asked for.
@@ -756,12 +769,12 @@ void PageView::pasteAs(PasteKind kind)
         break;
     }
     }
-    notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable);
+    notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable, false, noTableHere);
     caretMoved();
 }
 
 // Notes what was pasted (for the Paste Options button), with a copy of what it was made from: the choices that follow paste that, not what the clipboard holds then.
-void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bool startedInTable, bool asCells)
+void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bool startedInTable, bool asCells, bool noTableHere)
 {
     PasteSource kept = made;
     if (!m_pasteAgain && made.mime) {
@@ -778,7 +791,7 @@ void PageView::notePaste(int from, int selectionEnd, const PasteSource &made, bo
         kept.mime = copy;
     }
     m_lastPaste = LastPaste{from, selectionEnd, m_cursor.position(), m_doc ? m_doc->story()->revision() : -1, m_doc ? m_doc->story() : nullptr, m_doc && listBesidePaste(*m_doc, from, m_cursor.position()), asCells, startedInTable, false, false, kept};
-    m_lastPaste.styledTable = !startedInTable && kept.mime && !kept.mime->hasFormat(fragmentFormat()) && tableClipOf(kept).has_value();
+    m_lastPaste.styledTable = !startedInTable && !noTableHere && kept.mime && !kept.mime->hasFormat(fragmentFormat()) && tableClipOf(kept).has_value();
     if (kept.mime && !kept.mime->hasFormat(fragmentFormat()))
         m_lastPaste.offersCells = asCells || office::wml::mayBeClipTable(htmlOf(kept), textOf(kept));
 }

@@ -986,6 +986,8 @@ private:
     const QString &htmlOf(const PasteSource &from) const;   // empty when there is none, it is over the size limit, or it is refused
     // The page's tables as a table with the look the page gave it (outside a table of the document), read once; none when the page has no table, or the caret is in a table.
     const std::optional<Clip> &tableClipOf(const PasteSource &from) const;
+    // Whether a table can be made at the caret: in the text (not a header, a footer, a note, or a table of the document), where the words of a page's table stay words otherwise.
+    bool tableMayBeMadeHere() const;
     bool htmlRefusedOf(const PasteSource &from) const;
     const QString &textOf(const PasteSource &from) const;
     // What puts the source in, by the order: this program's own copy, spreadsheet cells as their words, RTF, HTML, the words; empty when there is nothing usable.
@@ -1017,7 +1019,7 @@ private:
     QVector<jp::PasteChoice> pasteOfferChoices();
     QString m_originId = newPasteDocumentId();   // what a copy made here says it came from
     PasteOffer *m_pasteOffer = nullptr;   // the button (shared: libs/shell/app/pasteoffer.h)
-    void notePaste(int from, int selectionEnd, const PasteSource &from_, bool startedInTable, bool asCells = false);
+    void notePaste(int from, int selectionEnd, const PasteSource &from_, bool startedInTable, bool asCells = false, bool noTableHere = false);
     void updatePasteButton();
     write::AutoFix m_autoFix;
     QString m_typedRun;
