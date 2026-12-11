@@ -238,6 +238,15 @@ public:
                 if (e.deletes() && !e.after.revive && !e.before.madeHere) return true;   // (an object of the file taken away with nothing kept of it: an Undo of it could not give it back to the file)
         return false;
     }
+    // Whether the step deleted rows, columns, or cells and took a kind of thing that is not put back into a saved file (see CutKind): the save forgets it.
+    bool cutsMoreThanItGivesBack(unsigned restored) const
+    {
+        if (m_forgotten || !m_step.structure) return false;
+        using K = jp::office::sheet::StructEdit::Kind;
+        const K k = m_step.structure->edit.kind;
+        if (k != K::DeleteRows && k != K::DeleteColumns && k != K::DeleteCellsUp && k != K::DeleteCellsLeft) return false;
+        return (m_step.structure->cutKinds & ~restored) != 0;
+    }
     // The bytes the step holds (what a move of cells keeps is known when it is done).
     void recount()
     {
@@ -392,12 +401,13 @@ int EditSession::firstHeldStep() const
 void EditSession::forgetDeletesInFile()
 {
     // (a delete of rows, columns, or cells is not forgotten: the saved file has lost what was in them, and an Undo of it, made against the saved file, writes it all again (see followEdit). What is
-    // forgotten is what the file has no way to take back: a sheet added, copied, renamed, deleted, or moved (the parts of it that name a sheet were written with the names of the time), and an object
-    // of the file taken away with nothing kept of it. Undo goes back as far as the last of those saved, no further. Every other step stays.)
+    // forgotten is what the file has no way to take back: a sheet added, copied, renamed, deleted, or moved (the parts of it that name a sheet were written with the names of the time), an object
+    // of the file taken away with nothing kept of it, and a delete that took a kind of thing that is not in kRestoredCuts (CutKind). Undo goes back as far as the last of those saved, no further.
+    // Every other step stays.)
     int last = -1;
     for (int i = m_undo.index() - 1; i >= 0 && last < 0; --i)
         eachStep(m_undo.command(i), [&](ChangeCells *step) {
-            if (step->deletes() || step->sheetStructure()) last = i;
+            if (step->deletes() || step->sheetStructure() || step->cutsMoreThanItGivesBack(m_restoredCuts)) last = i;
         });
     m_forgotBySave = 0;
     for (int i = 0; i <= last; ++i) {

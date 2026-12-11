@@ -1500,6 +1500,14 @@ QString SheetObjects::textFontOf(int sheet, int id)
     return family;
 }
 
+bool SheetObjects::hasObjects() const
+{
+    if (!m_drawingOwner.isEmpty()) return true;
+    for (const Sheet &s : m_sheets)
+        if (!s.objects.empty()) return true;
+    return false;
+}
+
 void SheetObjects::cellsMoved()
 {
     ++m_linkEpoch;

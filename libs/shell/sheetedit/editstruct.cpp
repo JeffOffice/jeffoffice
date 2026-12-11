@@ -682,6 +682,8 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
             // workbook, where Undo has put them back as they were.
             m_condTouched.insert(edit.sheet);
             m_validationsChanged.insert(edit.sheet);
+            // (and the filter, with the criteria of the columns that were deleted, which the file's own filter lost: it is written from the workbook, where Undo has put it back as it was)
+            if (sc->record.filterSaved) m_filtersChanged.insert(edit.sheet);
         }
         if (edit.kind == K::DeleteRows || edit.kind == K::DeleteColumns) {
             // The formulas that read the rows or columns are in the file with the error their text was given (the saver follows the edits in the file's own text, which cannot give a reference back that was
@@ -830,6 +832,7 @@ bool EditSession::applyStructure(Step *step, bool forward)
     hold.reset();
     m_tracking = true;
     Q_EMIT cellsMoved(now);
+    if (forward) sc.cutKinds = m_cutHook ? m_cutHook(sc.edit) : 0;
     if (!sc.tables.empty()) Q_EMIT tablesChanged(sc.edit.sheet);
     return true;
 }

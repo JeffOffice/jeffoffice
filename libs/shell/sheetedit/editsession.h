@@ -247,6 +247,14 @@ struct LineDrops {
 };
 
 // Rows, columns, or cells inserted or deleted by a step: the edit, what the model needs to undo it (made when it is first done), and the marks the session keeps by cell that it moved.
+// The kinds of thing a delete of rows, columns, or cells can take that the program does not hold in the step to give back when Undo is made against a file that was saved after the delete. A kind
+// the step cut that is not in kRestoredCuts makes the save forget the step (Undo stops there, as it does for a sheet): the file and the screen can never disagree about it. A kind goes into the
+// list only with the code and the test that put it back into the file.
+enum CutKind {
+    CutObjects = 1 << 0,   // a chart's data ranges, or the place of a picture, shape, or chart (anchors and references are the file's own after a save)
+};
+constexpr unsigned kRestoredCuts = 0;
+
 struct StructChange {
     StructChange() = default;
     StructChange(const StructChange &) = delete;
@@ -265,6 +273,7 @@ struct StructChange {
     std::shared_ptr<AnchorDelta> anchors;                                // what the edit moved or took away of the notes and links
     int savedGen = 0;                                                    // how many saves had been made when it was done (an Undo after a later save is made against the saved file)
     int undoneGen = -1;                                                  // how many saves had been made when it was undone against the saved file (-1: not, or since done again after a later save)
+    unsigned cutKinds = 0;                                               // the CutKind bits of what the edit took that the program holds apart from the cells (told by the cut hook when it was done)
 };
 
 // A cell whose cell format a step changed, and nothing else of it (a formatting command's: it is what a format given to a million cells holds, so it is small): where it is, and the
@@ -1302,6 +1311,11 @@ public:
     // Told when a step that took an object away is forgotten (Undo is given up for it, to stay within kUndoBytes): what the program kept of the object for Undo can go.
     using ObjectForgetHook = std::function<void(int sheet, int id)>;
     void setObjectForgetHook(ObjectForgetHook hook) { m_objectForgetHook = std::move(hook); }
+    // Asked, once a delete of rows, columns, or cells is done, which CutKind bits of what is outside the cells (the window's objects) it took. Without one, nothing is.
+    using CutHook = std::function<unsigned(const jp::office::sheet::StructEdit &edit)>;
+    void setCutHook(CutHook hook) { m_cutHook = std::move(hook); }
+    // The kinds a delete may cut and still be undone after a save (kRestoredCuts; a test sets other lists).
+    void setRestoredCuts(unsigned kinds) { m_restoredCuts = kinds; }
     void objectForgotten(int sheet, int id)
     {
         if (m_objectForgetHook) m_objectForgetHook(sheet, id);
@@ -1958,6 +1972,8 @@ private:
     std::set<int> m_externalUpdated;   // the links whose values were read again (Update Values): the saver puts those values in the links' own parts
     bool m_dropExternalLinks = false;  // the links to other workbooks are taken out at the next save (see breakExternalLinks)
     int m_forgotBySave = 0;            // the steps the last save made Undo forget (see forgetDeletesInFile)
+    CutHook m_cutHook;
+    unsigned m_restoredCuts = kRestoredCuts;
     ResultMap m_fileResults;  // what the file holds for formulas whose value there is not the one the workbook was read with (after a save)
 };
 

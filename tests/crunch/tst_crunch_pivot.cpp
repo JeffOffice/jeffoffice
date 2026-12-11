@@ -3351,8 +3351,11 @@ private Q_SLOTS:
         struct Case {
             const char *what;
             bool tableCompact, fieldsCompact;
+            bool tableOutline = false, fieldsOutline = false;   // (the outline form: each field has its own column, its subtotals above its items)
         };
-        for (const Case &c : {Case{"table compact, fields tabular", true, false}, Case{"table tabular, fields compact", false, true}}) {
+        for (const Case &c : {Case{"table compact, fields tabular", true, false}, Case{"table tabular, fields compact", false, true},
+                              Case{"table outline, fields outline", false, false, true, true}, Case{"table compact, fields outline", true, false, false, true},
+                              Case{"table outline, fields compact", false, true, true, false}}) {
             const QString what = QString::fromLatin1(c.what);
             EditWindow e;
             QVERIFY(e.open(pivotWorkbook()));
@@ -3361,10 +3364,10 @@ private Q_SLOTS:
             two.colFields.clear();
             two.rowFields = {0, 1};
             two.compact = c.tableCompact;
-            two.outline = false;
+            two.outline = c.tableOutline;
             for (const int f : two.rowFields) {
                 two.fields[f].compact = c.fieldsCompact;
-                two.fields[f].outline = false;
+                two.fields[f].outline = c.fieldsOutline;
             }
             QVERIFY(s->setPivot(0, two, true, QStringLiteral("Two rows")).ok);
             finish(e);

@@ -520,25 +520,11 @@ private Q_SLOTS:
         const QString diff = differences(e.win.w.calculation(), second.w.calculation(), {"Total", "_xlnm.Print_Area"});
         QVERIFY2(diff.isEmpty(), qPrintable(diff));
         QCOMPARE(second.w.calculation()->definedName(0, QStringLiteral("Total")), e.win.w.calculation()->definedName(0, QStringLiteral("Total")));
-        // Undo after the save goes back over every step, the deletes among them (the edits that undo them are made against the saved file), and the file saved after is the first one
+        // The book has charts and drawings, which a delete takes the places and data ranges of and the program does not give back into a saved file (CutObjects): the save forgets the steps up
+        // to the last delete (the fourth), and Undo stops there, as before this was undone against the saved file. (Books with nothing of that kind are undone: see the tests below.)
         QVERIFY(!e.win.w.isModified());
-        QVERIFY(e.win.w.session()->canUndo());
-        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 0);
-        while (e.win.w.session()->canUndo()) e.win.w.undoStack()->undo();
-        QVERIFY(e.settle());
-        QCOMPARE(e.win.w.undoStack()->index(), 0);
-        Window original;
-        QVERIFY(original.open(e.folder.write(QStringLiteral("original.xlsx"), richBook())));
-        {
-            const QString back = differences(e.win.w.calculation(), original.w.calculation(), {"Total"});
-            QVERIFY2(back.isEmpty(), qPrintable(back));
-        }
-        QVERIFY(e.win.w.save());
-        QVERIFY2(savedOk(saved), "the save failed");
-        Window third;
-        QVERIFY(third.open(e.copyOfFile()));
-        const QString again = differences(third.w.calculation(), original.w.calculation(), {"Total"});
-        QVERIFY2(again.isEmpty(), qPrintable(again));
+        QVERIFY(!e.win.w.session()->canUndo());
+        QCOMPARE(e.win.w.session()->stepsForgottenBySave(), 4);
     }
 
     // A formula that is its own row and column (ROW() and COLUMN()) shows the new place when an edit moves its cell, as it does for a cell that was moved by Undo, a cut, or a sort.
@@ -1817,6 +1803,97 @@ private Q_SLOTS:
         QCOMPARE(second.w.session()->editText(0, 0, 1), QString());             // (B1 was in the row that was deleted)
         QCOMPARE(second.w.session()->editText(0, 0, 0), QStringLiteral("3"));
         QCOMPARE(second.w.session()->editText(0, 4, 0), QStringLiteral("7"));
+    }
+
+    // The criteria of a filter's column that a delete cut come back with the column when the delete is undone after a save (the filter is written from the workbook): after Delete, Save, Undo,
+    // Save, the file has the filter as it was.
+    void aFilterKeepsItsCriteriaThroughADeleteUndoneAfterASave_data()
+    {
+        QTest::addColumn<int>("way");
+        QTest::addColumn<int>("first");
+        QTest::addColumn<int>("count");
+        QTest::newRow("column with a criterion") << 1 << 2 << 1;
+        QTest::newRow("column before it") << 1 << 0 << 1;
+        QTest::newRow("two columns") << 1 << 1 << 2;
+        QTest::newRow("cells left of it") << 3 << 0 << 1;
+    }
+    void aFilterKeepsItsCriteriaThroughADeleteUndoneAfterASave()
+    {
+        using namespace sheettest;
+        QFETCH(int, way);
+        QFETCH(int, first);
+        QFETCH(int, count);
+        QString rows;
+        for (int r = 1; r <= 5; ++r) {
+            rows += QStringLiteral("<row r=\"%1\">").arg(r);
+            for (int c = 0; c < 4; ++c) rows += QStringLiteral("<c r=\"%1%2\"><v>%3</v></c>").arg(QChar('A' + c)).arg(r).arg(r * 10 + c);
+            rows += QStringLiteral("</row>");
+        }
+        const QString filter = QStringLiteral("<autoFilter ref=\"A1:D5\"><filterColumn colId=\"2\"><customFilters><customFilter operator=\"equal\" val=\"x\"/></customFilters></filterColumn></autoFilter>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(rows, filter)})));
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(e.settle());
+        const jp::office::sheet::AutoFilter first0 = e.win.w.calculation()->autoFilterOf(0);
+        QCOMPARE(first0.columns.size(), 1);
+        if (way == 1) QVERIFY(s->deleteColumns(0, quint32(first), quint32(count)).ok);
+        else QVERIFY(s->deleteCells(0, rangeOf(QStringLiteral("A2:A3")), false).ok);
+        QVERIFY(e.settle());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY2(s->canUndo(), "a delete with nothing outside the cells is undone after a save");
+        pressUndo(&e.win.w);
+        QVERIFY(e.settle());
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        Window second;
+        QVERIFY(second.open(e.copyOfFile()));
+        const jp::office::sheet::AutoFilter now = second.w.calculation()->autoFilterOf(0);
+        QCOMPARE(now.ref.row1, first0.ref.row1);
+        QCOMPARE(now.ref.col2, first0.ref.col2);
+        QCOMPARE(now.ref.row2, first0.ref.row2);
+        QCOMPARE(now.columns.size(), 1);
+        QCOMPARE(now.columns.first().column, first0.columns.first().column);
+        QCOMPARE(now.columns.first().conditions.size(), first0.columns.first().conditions.size());
+        QCOMPARE(differences(e.win.w.calculation(), second.w.calculation(), {}), QString());
+    }
+
+    // A delete that took a kind of thing that is not on the list of those Undo gives back into a saved file (CutKind, kRestoredCuts) is forgotten at the save, as every delete was before: Undo
+    // stops there, and the file and the screen agree. The same delete with the kind on the list stays undoable. (A kind that no code gives back is made up here: bit 9.)
+    void aDeleteThatTookAKindNotRestoredIsForgottenAtTheSave_data()
+    {
+        QTest::addColumn<bool>("onTheList");
+        QTest::newRow("not on the list") << false;
+        QTest::newRow("on the list") << true;
+    }
+    void aDeleteThatTookAKindNotRestoredIsForgottenAtTheSave()
+    {
+        QFETCH(bool, onTheList);
+        constexpr unsigned kMadeUp = 1u << 9;
+        for (const int way : {0, 1, 2, 3}) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "B1=4", "B2=5", "D9=7"})));
+            crunch::EditSession *s = e.win.w.session();
+            s->setCutHook([](const jp::office::sheet::StructEdit &) { return kMadeUp; });
+            if (onTheList) s->setRestoredCuts(kMadeUp);
+            QVERIFY(e.settle());
+            const QStringList before = {e.valueAt(QStringLiteral("A2")), e.valueAt(QStringLiteral("B2")), e.valueAt(QStringLiteral("D9"))};
+            const int steps = e.win.w.undoStack()->count();
+            if (way == 0) QVERIFY(s->deleteRows(0, 1, 1).ok);
+            else if (way == 1) QVERIFY(s->deleteColumns(0, 0, 1).ok);
+            else QVERIFY(s->deleteCells(0, rangeOf(QStringLiteral("A2:B2")), way == 2).ok);
+            QVERIFY(e.settle());
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save());
+            QVERIFY2(savedOk(saved), "the save failed");
+            QCOMPARE(s->canUndo(), onTheList);
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+            if (!onTheList) continue;
+            pressUndo(&e.win.w);
+            QVERIFY(e.settle());
+            QCOMPARE(QStringList({e.valueAt(QStringLiteral("A2")), e.valueAt(QStringLiteral("B2")), e.valueAt(QStringLiteral("D9"))}), before);
+        }
     }
 
     // A pivot table sits on the cells of its sheet, where the file says: an edit that would move it or cut through it is refused (in plain words), and the rest of the sheet is edited as
