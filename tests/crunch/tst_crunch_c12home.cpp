@@ -265,7 +265,8 @@ private Q_SLOTS:
         }
         QVERIFY2(!read(dir + QStringLiteral("budget.html")).isEmpty(), "tests/data/crunch-copy/budget.html is missing");
         QCOMPARE(md->html().toUtf8(), read(dir + QStringLiteral("budget.html")));
-        QCOMPARE(md->text().toUtf8(), read(dir + QStringLiteral("budget.txt")));
+        // (a Windows checkout gives the stored text file CRLF line ends; the copied text has LF: compare without the CR)
+        QCOMPARE(md->text().toUtf8(), read(dir + QStringLiteral("budget.txt")).replace("\r\n", "\n"));
         QVERIFY(md->html().contains(QLatin1String("$100.00")));
         QApplication::clipboard()->clear();
     }
