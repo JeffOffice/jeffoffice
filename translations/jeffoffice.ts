@@ -17212,8 +17212,8 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+245"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+247"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="+246"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17226,8 +17226,8 @@ Open it in your email program, add recipients and send.</source>
         <location line="+786"/>
         <location line="+657"/>
         <location line="+48"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
-        <location line="+830"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
+        <location line="+839"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished"></translation>
@@ -17452,10 +17452,10 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-18"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3169"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3175"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
-        <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
+        <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17540,7 +17540,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3095"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3101"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17889,13 +17889,13 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+120"/>
+        <location line="+126"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
         <source>embedded objects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1309"/>
+        <location line="+1322"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+774"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished"></translation>
@@ -18177,7 +18177,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1123"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1132"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18187,7 +18187,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
         <source>Cells with the error #UNKNOWN! (%1), which the old format has no code for; they show #N/A</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18547,8 +18547,18 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/trackedchanges.cpp" line="+89"/>
+        <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+213"/>
+        <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>tracked changes (too many to keep)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -27873,7 +27883,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+210"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+214"/>
         <location line="+76"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
@@ -27960,10 +27970,10 @@ Source: %3</source>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-234"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+185"/>
+        <location line="+191"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -30747,7 +30757,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-219"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-225"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-78"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished"></translation>
@@ -30767,17 +30777,17 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+133"/>
+        <location line="+139"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-70"/>
+        <location line="-73"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-110"/>
         <source>%1, and others</source>
         <translation type="unfinished"></translation>
     </message>
@@ -30787,7 +30797,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+95"/>
         <source>The cell being edited could not be accepted, so the workbook could not be checked. Finish or cancel the edit, and try again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -30797,7 +30807,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+46"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -35857,7 +35867,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-188"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
@@ -81389,7 +81399,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+15"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown, and a copy saved from here will not have them.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -81404,7 +81414,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
+        <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>These had to be changed to open this workbook, and are changed in a copy saved from here: %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83211,7 +83226,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1749"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1768"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -83945,8 +83960,8 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+74"/>
-        <location line="+1342"/>
+        <location line="+84"/>
+        <location line="+1351"/>
         <location line="+58"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -83955,27 +83970,27 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2073"/>
+        <location line="-2092"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+998"/>
+        <location line="+1010"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-964"/>
-        <location line="+2138"/>
+        <location line="-975"/>
+        <location line="+2156"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2135"/>
-        <location line="+1319"/>
+        <location line="-2153"/>
+        <location line="+1337"/>
         <location line="+38"/>
         <location line="+71"/>
         <location line="+164"/>
@@ -83986,14 +84001,14 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1927"/>
-        <location line="+1278"/>
+        <location line="-1936"/>
+        <location line="+1287"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1245"/>
+        <location line="-1254"/>
         <location line="+173"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -84020,7 +84035,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+682"/>
+        <location line="+684"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -84087,7 +84102,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1625"/>
+        <location line="+1632"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
         <translation type="unfinished"></translation>
     </message>
@@ -85107,7 +85122,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+874"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+893"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished"></translation>
     </message>

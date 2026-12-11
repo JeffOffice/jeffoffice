@@ -306,7 +306,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/xlssave.cpp" line="+789"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="+798"/>
         <source>%n note(s) outside the old format&apos;s sheet size (past row 65,536 or column IV), which were left out</source>
         <translation>
             <numerusform>%n note is outside the old format&apos;s sheet size (past row 65,536 or column IV) and was left out.</numerusform>
@@ -1152,7 +1152,7 @@
 <context>
     <name>jp::office::sheet::Ods</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/ods.cpp" line="+2665"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+2684"/>
         <source>%n note(s) cut to %1 characters</source>
         <translation>
             <numerusform>%n note cut to %1 characters</numerusform>

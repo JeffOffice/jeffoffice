@@ -17431,14 +17431,14 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">Este arquivo é uma planilha escrita como texto simples e salva com a extensão .%1. Este programa ainda não consegue abrir esse tipo de arquivo.</translation>
     </message>
     <message>
-        <location line="+374"/>
+        <location line="+380"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+46"/>
         <source>embedded objects</source>
         <translation type="unfinished">objetos incorporados</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2288"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2294"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">A planilha exigiria mais memória do que a de qualquer arquivo real.</translation>
     </message>
@@ -17633,7 +17633,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">O arquivo não contém nenhuma pasta de trabalho.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1429"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1448"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2273"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Essa planilha não existe.</translation>
@@ -17909,10 +17909,10 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-27"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1342"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1355"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
-        <location filename="../apps/crunch/app/oldformat.cpp" line="+38"/>
+        <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">macros</translation>
     </message>
@@ -17981,8 +17981,8 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">Uma fórmula é compartilhada por outras células e é lida onde elas estão.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+245"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="+237"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+247"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="+246"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 fórmulas que o formato não comporta (elas mantêm o valor resultante)</translation>
     </message>
@@ -17995,8 +17995,8 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <location line="+786"/>
         <location line="+657"/>
         <location line="+48"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-38"/>
-        <location line="+830"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
+        <location line="+839"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">O salvamento foi interrompido.</translation>
@@ -18206,7 +18206,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">A pasta de trabalho chama mais de 255 funções diferentes pelos nomes, o que o formato antigo não comporta.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1123"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1132"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished">A pasta de trabalho é maior do que o formato antigo comporta.</translation>
     </message>
@@ -18216,7 +18216,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">A pasta de trabalho não pôde ser protegida com a senha.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
         <source>Cells with the error #UNKNOWN! (%1), which the old format has no code for; they show #N/A</source>
         <translation type="unfinished">Células com o erro #UNKNOWN! (%1), para o qual o formato antigo não tem código; elas são exibidas como #N/A</translation>
     </message>
@@ -18611,8 +18611,18 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">os nomes dados aos valores e itens das tabelas dinâmicas (a cópia os nomeia como faz por padrão)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/trackedchanges.cpp" line="+89"/>
+        <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+213"/>
+        <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>tracked changes (too many to keep)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -27952,7 +27962,7 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+212"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+216"/>
         <location line="+76"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
@@ -28181,10 +28191,10 @@ Fonte: %3</translation>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-234"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+185"/>
+        <location line="+191"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -32406,7 +32416,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Salvar como .xlsx…</translation>
     </message>
     <message>
-        <location line="-219"/>
+        <location line="-225"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+40"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Salve-a quando a barra de status indicar Pronto.</translation>
@@ -32419,17 +32429,17 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Salvando quando o cálculo terminar…</translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+159"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Verifique-a quando a barra de status mostrar Pronto.</translation>
     </message>
     <message>
-        <location line="-70"/>
+        <location line="-73"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Verificando o que um arquivo .xls pode conter…</translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="-110"/>
         <source>%1, and others</source>
         <translation type="unfinished">%1 e outros</translation>
     </message>
@@ -32439,7 +32449,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Funções mais recentes: %1. Um programa mais antigo que uma função não consegue calculá-la, então mostra um erro ou o valor que o arquivo mantém.</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+95"/>
         <source>The cell being edited could not be accepted, so the workbook could not be checked. Finish or cancel the edit, and try again.</source>
         <translation type="unfinished">A célula em edição não pôde ser aceita, então a pasta de trabalho não pôde ser verificada. Conclua ou cancele a edição e tente novamente.</translation>
     </message>
@@ -32449,7 +32459,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Verificando o que um arquivo .ods pode conter…</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+46"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">A opção de classificação &quot;Números em texto contam pelo valor&quot;: as células permanecem na ordem em que foram classificadas, mas o arquivo não guarda essa opção, então a próxima Classificação começa sem ela.</translation>
     </message>
@@ -32590,7 +32600,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Substituir</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-188"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+64"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
@@ -32737,7 +32747,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Não salvo: %1 foi alterado por outro programa.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-26"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-29"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+123"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+29"/>
         <source>Saving %1…</source>
@@ -32755,7 +32765,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">%1 salvo</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+173"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+179"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-60"/>
         <location line="+54"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+3"/>
@@ -81663,7 +81673,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">&quot;%1&quot; é o arquivo do qual esta pasta de trabalho foi aberta, e ele não é gravado. Dê outro nome à cópia.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+15"/>
         <source>This workbook has parts this program doesn&apos;t read yet: %1. They are not shown, and a copy saved from here will not have them.</source>
         <translation type="unfinished">Esta pasta de trabalho tem partes que este programa ainda não lê: %1. Elas não são mostradas, e uma cópia salva daqui não as terá.</translation>
     </message>
@@ -81678,7 +81688,12 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Uma cópia salva daqui não terá estas: %1.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
+        <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>These had to be changed to open this workbook, and are changed in a copy saved from here: %1.</source>
         <translation type="unfinished">Estes itens precisaram ser alterados para abrir esta pasta de trabalho e estarão alterados em uma cópia salva daqui: %1.</translation>
     </message>
@@ -83490,7 +83505,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-407"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-413"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -84226,8 +84241,8 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+74"/>
-        <location line="+1342"/>
+        <location line="+84"/>
+        <location line="+1351"/>
         <location line="+58"/>
         <location line="+177"/>
         <location line="+105"/>
@@ -84236,27 +84251,27 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">O arquivo começa com instruções que este programa não permite, por isso não pode ser lido.</translation>
     </message>
     <message>
-        <location line="-2073"/>
+        <location line="-2092"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">O arquivo está danificado: não está escrito como um arquivo de planilha deveria estar.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+998"/>
+        <location line="+1010"/>
         <location line="+22"/>
         <source>The file is damaged, or its parts come to more than this program reads.</source>
         <translation type="unfinished">O arquivo está danificado ou suas partes excedem o que este programa lê.</translation>
     </message>
     <message>
-        <location line="-964"/>
-        <location line="+2138"/>
+        <location line="-975"/>
+        <location line="+2156"/>
         <location filename="../libs/office/sheet/odsstyles.cpp" line="+682"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">A leitura foi interrompida.</translation>
     </message>
     <message>
-        <location line="-2135"/>
-        <location line="+1319"/>
+        <location line="-2153"/>
+        <location line="+1337"/>
         <location line="+38"/>
         <location line="+71"/>
         <location line="+164"/>
@@ -84267,14 +84282,14 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">O arquivo tem itens aninhados em mais níveis do que qualquer arquivo real.</translation>
     </message>
     <message>
-        <location line="-1927"/>
-        <location line="+1278"/>
+        <location line="-1936"/>
+        <location line="+1287"/>
         <location line="+12"/>
         <source>The file is damaged.</source>
         <translation type="unfinished">O arquivo está danificado.</translation>
     </message>
     <message>
-        <location line="-1245"/>
+        <location line="-1254"/>
         <location line="+173"/>
         <location line="+26"/>
         <source>The file has more styles than any real file has.</source>
@@ -84301,7 +84316,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">O arquivo cita mais fontes do que qualquer arquivo real.</translation>
     </message>
     <message>
-        <location line="+682"/>
+        <location line="+684"/>
         <source>The spreadsheet is larger than this program reads.</source>
         <translation type="unfinished">A planilha é maior do que este programa consegue ler.</translation>
     </message>
@@ -84368,7 +84383,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">macros</translation>
     </message>
     <message>
-        <location line="+1625"/>
+        <location line="+1632"/>
         <source>data validation rules this program cannot keep (for example a limit with no number, or a typed list with a comma in an item), which are left out</source>
         <translation type="unfinished">regras de validação de dados que este programa não consegue manter (por exemplo, um limite sem número, ou uma lista digitada com vírgula em um item), que são deixadas de fora</translation>
     </message>
@@ -85397,7 +85412,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+874"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+893"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Dê um nome ao estilo de tabela.</translation>
     </message>
