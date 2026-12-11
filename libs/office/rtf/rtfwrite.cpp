@@ -451,8 +451,26 @@ struct Writer {
         if (xml.contains(QLatin1String(office::pictureFxExtensionUri()))) note(QCoreApplication::translate("rtf", "pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)"));
         const qint64 cx = x.hasMatch() ? x.captured(1).toLongLong() : 0, cy = x.hasMatch() ? x.captured(2).toLongLong() : 0;
         const int w = int(std::clamp<qint64>(cx / 635, 20, 31680)), h = int(std::clamp<qint64>(cy / 635, 20, 31680));
+        // The cut edges: the picture's whole size less the cuts is the size shown, and the cuts are twips of the whole picture (a negative cut is room round it).
+        QByteArray crop;
+        {
+            static const QRegularExpression srcRect(QStringLiteral("<a:srcRect\\b([^>]*)>"));
+            const QRegularExpressionMatch m = srcRect.match(xml);
+            if (m.hasMatch()) {
+                auto share = [&](const char *name) {
+                    const QRegularExpressionMatch v = QRegularExpression(QStringLiteral("\\b%1\\s*=\\s*\"(-?\\d+)\"").arg(QLatin1String(name))).match(m.captured(1));
+                    return v.hasMatch() ? std::clamp(v.captured(1).toDouble() / 100000.0, -1.0, 0.95) : 0.0;
+                };
+                const double l = share("l"), t = share("t"), r = share("r"), b = share("b");
+                if ((l || t || r || b) && l + r < 0.99 && t + b < 0.99) {
+                    const double wholeW = double(w) / (1.0 - l - r), wholeH = double(h) / (1.0 - t - b);
+                    crop = "\\piccropl" + QByteArray::number(qint64(std::llround(l * wholeW))) + "\\piccropt" + QByteArray::number(qint64(std::llround(t * wholeH))) + "\\piccropr" +
+                           QByteArray::number(qint64(std::llround(r * wholeW))) + "\\piccropb" + QByteArray::number(qint64(std::llround(b * wholeH)));
+                }
+            }
+        }
         QByteArray o = "{\\pict" + QByteArray(kind) + "\\picw" + QByteArray::number(w / 15) + "\\pich" + QByteArray::number(h / 15) + "\\picwgoal" + QByteArray::number(w) + "\\pichgoal" +
-                       QByteArray::number(h) + "\n";
+                       QByteArray::number(h) + crop + "\n";
         const QByteArray hex = d.toHex();
         for (qsizetype i = 0; i < hex.size(); i += 128) o += hex.mid(i, 128) + "\n";
         o += "}";

@@ -1434,9 +1434,9 @@ QByteArray Reader::drawingXml(const Picture &p, const QString &rid)
     QByteArray x = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"" + num(cx) + "\" cy=\"" + num(cy) + "\"/><wp:docPr id=\"" + id + "\" name=\"Picture " + id +
                    "\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"" + id + "\" name=\"Picture " + id +
                    "\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"" + rid.toUtf8() + "\"/>";
-    if ((p.cropL || p.cropT || p.cropR || p.cropB) && p.wGoal > 0 && p.hGoal > 0) {
+    if ((p.cropL || p.cropT || p.cropR || p.cropB) && p.wGoal > 0 && p.hGoal > 0 && double(p.wGoal) + p.cropL + p.cropR > 0 && double(p.hGoal) + p.cropT + p.cropB > 0) {
         const double fw = double(p.wGoal) + p.cropL + p.cropR, fh = double(p.hGoal) + p.cropT + p.cropB;
-        auto pct = [](double v) { return num(qint64(std::clamp(v, 0.0, 0.95) * 100000)); };
+        auto pct = [](double v) { return num(qint64(std::clamp(v, -1.0, 0.95) * 100000)); };
         x += "<a:srcRect l=\"" + pct(p.cropL / fw) + "\" t=\"" + pct(p.cropT / fh) + "\" r=\"" + pct(p.cropR / fw) + "\" b=\"" + pct(p.cropB / fh) + "\"/>";
     }
     x += "<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + num(cx) + "\" cy=\"" + num(cy) +
@@ -1491,10 +1491,10 @@ void Reader::pictWord(uint32_t h, int param)
     case H("pichgoal"): m_pict.hGoal = param; break;
     case H("picscalex"): m_pict.scaleX = param; break;
     case H("picscaley"): m_pict.scaleY = param; break;
-    case H("piccropl"): m_pict.cropL = std::max(param, 0); break;
-    case H("piccropt"): m_pict.cropT = std::max(param, 0); break;
-    case H("piccropr"): m_pict.cropR = std::max(param, 0); break;
-    case H("piccropb"): m_pict.cropB = std::max(param, 0); break;
+    case H("piccropl"): m_pict.cropL = std::clamp(param, -20000000, 20000000); break;
+    case H("piccropt"): m_pict.cropT = std::clamp(param, -20000000, 20000000); break;
+    case H("piccropr"): m_pict.cropR = std::clamp(param, -20000000, 20000000); break;
+    case H("piccropb"): m_pict.cropB = std::clamp(param, -20000000, 20000000); break;
     default: break;
     }
 }

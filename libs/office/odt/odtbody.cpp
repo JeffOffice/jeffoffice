@@ -1060,9 +1060,29 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         }
         Turn pictureTurn = turnOf(o, frame, cx, cy);
         mirrorOfPicture(resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name")).value(QStringLiteral("gr:style:mirror")), &pictureTurn);
+        // The part cut off: fo:clip="rect(top, right, bottom, left)", lengths of the whole picture at the scale it is shown at, so the frame is the whole picture less the cuts.
+        QByteArray srcRect;
+        {
+            static const QRegularExpression clipRect(QStringLiteral("^\\s*rect\\s*\\(\\s*([^,\\s)]+)[\\s,]+([^,\\s)]+)[\\s,]+([^,\\s)]+)[\\s,]+([^,\\s)]+)\\s*\\)\\s*$"));
+            const QString clipText = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name")).value(QStringLiteral("gr:fo:clip"));
+            const QRegularExpressionMatch m = clipText.size() <= 200 ? clipRect.match(clipText) : QRegularExpressionMatch();
+            if (m.hasMatch() && cx > 0 && cy > 0) {
+                qint64 cut[4] = {0, 0, 0, 0};   // top, right, bottom, left
+                for (int i = 0; i < 4; ++i) {
+                    bool okLength = false;
+                    const qint64 v = lengthToEmu(m.captured(i + 1), &okLength);
+                    if (okLength) cut[i] = std::clamp<qint64>(v, -(qint64(1) << 40), qint64(1) << 40);
+                }
+                const double w0 = double(cx) + cut[1] + cut[3], h0 = double(cy) + cut[0] + cut[2];   // (a cut below nothing is room round the picture)
+                auto thousandths = [](double v) { return qint64(std::llround(std::clamp(v, -1.0, 0.95) * 100000.0)); };
+                if ((cut[0] || cut[1] || cut[2] || cut[3]) && w0 > 0 && h0 > 0)
+                    srcRect = "<a:srcRect l=\"" + num(thousandths(cut[3] / w0)) + "\" t=\"" + num(thousandths(cut[0] / h0)) + "\" r=\"" + num(thousandths(cut[1] / w0)) + "\" b=\"" +
+                              num(thousandths(cut[2] / h0)) + "\"/>";
+            }
+        }
         const QByteArray graphic = "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"" + num(id) +
                                    "\" name=\"Picture " + num(id) + "\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:" + QByteArray(linkedImage ? "link" : "embed") + "=\"" + rid.toLatin1() +
-                                   "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm" + xfrmTurnAttrs(pictureTurn) + "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + num(cx) + "\" cy=\"" + num(cy) +
+                                   "\"/>" + srcRect + "<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm" + xfrmTurnAttrs(pictureTurn) + "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + num(cx) + "\" cy=\"" + num(cy) +
                                    "\"/></a:xfrm>" + look + "</pic:spPr></pic:pic></a:graphicData></a:graphic>";
         *ok = true;
         return anchorXml(o, frame, QString(), cx, cy, graphic, id);

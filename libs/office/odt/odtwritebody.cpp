@@ -1352,9 +1352,9 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         const int fill = t.parent(blip);
         for (int k = t.firstChild(fill); k >= 0; k = t.next(k))
             if (t.localName(k) == "srcRect") {
-                auto share = [&](const char *e) { return std::clamp(t.attr(k, e).toDouble() / 100000.0, 0.0, 0.95); };
+                auto share = [&](const char *e) { return std::clamp(t.attr(k, e).toDouble() / 100000.0, -1.0, 0.95); };
                 const double l = share("l"), tp = share("t"), r = share("r"), b = share("b");
-                if (l + r < 0.95 && tp + b < 0.95 && (l > 0 || tp > 0 || r > 0 || b > 0)) {
+                if (l + r < 0.99 && tp + b < 0.99 && (l != 0 || tp != 0 || r != 0 || b != 0)) {
                     const double w0 = double(cx) / (1.0 - l - r), h0 = double(cy) / (1.0 - tp - b);
                     gp += " fo:clip=\"rect(" + emuLength(qint64(tp * h0)) + ", " + emuLength(qint64(r * w0)) + ", " + emuLength(qint64(b * h0)) + ", " + emuLength(qint64(l * w0)) + ")\"";
                 }

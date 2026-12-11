@@ -123,6 +123,8 @@
 #include <QPlainTextEdit>
 #include <QTimer>
 #include <QMessageBox>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -2953,6 +2955,93 @@ private Q_SLOTS:
         QVERIFY(doc->undo());
         win.w.view()->selectPicture(at);
         QVERIFY(!win.w.view()->cropMode());   // (the picture is back and picked: no crop comes with it)
+    }
+
+    // The picture's crop is kept through the window's own save and open in .odt and .rtf as in .docx: it never reopens squeezed (room round the picture too).
+    void aCroppedPictureKeepsItsCropThroughSaveAndOpen_data()
+    {
+        QTest::addColumn<QString>("ending");
+        QTest::addColumn<double>("left");
+        QTest::addColumn<double>("top");
+        QTest::addColumn<double>("right");
+        QTest::addColumn<double>("bottom");
+        for (const char *ending : {".docx", ".odt", ".rtf"}) {
+            QTest::newRow((QByteArray(ending) + " cut").constData()) << QString::fromLatin1(ending) << 0.2 << 0.1 << 0.3 << 0.05;
+            QTest::newRow((QByteArray(ending) + " room").constData()) << QString::fromLatin1(ending) << -0.25 << 0.0 << 0.1 << -0.1;
+        }
+    }
+    void aCroppedPictureKeepsItsCropThroughSaveAndOpen()
+    {
+        QFETCH(QString, ending);
+        QFETCH(double, left);
+        QFETCH(double, top);
+        QFETCH(double, right);
+        QFETCH(double, bottom);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win;
+        QStringList said;
+        win.w.setNotifier([&](const QString &, const QString &text) { said << text; });
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        QVERIFY(setPictureCrop(*win.w.document(), at, left, top, right, bottom));
+        const PictureInfo was = pictureAt(*win.w.document(), win.w.document()->story(), at);
+        const QString file = dir.filePath(QStringLiteral("cropped") + ending);
+        QVERIFY(win.w.saveTo(file));
+        Win back;
+        QVERIFY(back.w.openFile(file));
+        const QVector<int> where = picturePositions(*back.w.document());
+        QCOMPARE(where.size(), 1);
+        const PictureInfo now = pictureAt(*back.w.document(), back.w.document()->story(), where.first());
+        QVERIFY(now.valid);
+        QVERIFY2(std::abs(now.cropLeft - left) < 0.01, qPrintable(QString::number(now.cropLeft)));
+        QVERIFY2(std::abs(now.cropTop - top) < 0.01, qPrintable(QString::number(now.cropTop)));
+        QVERIFY2(std::abs(now.cropRight - right) < 0.01, qPrintable(QString::number(now.cropRight)));
+        QVERIFY2(std::abs(now.cropBottom - bottom) < 0.01, qPrintable(QString::number(now.cropBottom)));
+        QVERIFY2(std::abs(now.width - was.width) < 1.5, qPrintable(QString::number(now.width) + QStringLiteral(" of ") + QString::number(was.width)));
+        QVERIFY2(std::abs(now.height - was.height) < 1.5, qPrintable(QString::number(now.height) + QStringLiteral(" of ") + QString::number(was.height)));
+    }
+
+    // The other suite reads the saved .odt with the crop: no part of the cut-off strip shows (a headless run with a profile of its own, no network).
+    void theOdtCropShowsInTheOtherSuite()
+    {
+        const QString soffice = QStandardPaths::findExecutable(QStringLiteral("soffice"));
+        if (soffice.isEmpty()) QSKIP("the other suite is not installed here");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // A picture whose left fifth is pure red and whose rest is pure blue; the left fifth is cut.
+        QImage image(250, 100, QImage::Format_RGB32);
+        image.fill(QColor(0, 0, 255));
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < 50; ++x) image.setPixelColor(x, y, QColor(255, 0, 0));
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        Win win;
+        QVERIFY(win.w.view()->insertPictureBytes(bytes, QStringLiteral("p")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setPictureCrop(*win.w.document(), at, 0.2, 0, 0, 0));
+        const QString odt = dir.filePath(QStringLiteral("cut.odt"));
+        QVERIFY(win.w.saveTo(odt));
+        QProcess run;
+        run.setProgram(soffice);
+        run.setArguments({QStringLiteral("--headless"), QStringLiteral("-env:UserInstallation=file://") + dir.filePath(QStringLiteral("profile")), QStringLiteral("--convert-to"), QStringLiteral("png"),
+                          QStringLiteral("--outdir"), dir.filePath(QStringLiteral("out")), odt});
+        run.start();
+        QVERIFY(run.waitForFinished(180000));
+        const QImage shown(dir.filePath(QStringLiteral("out/cut.png")));
+        QVERIFY(!shown.isNull());
+        int red = 0, blue = 0;
+        for (int y = 0; y < shown.height(); ++y)
+            for (int x = 0; x < shown.width(); ++x) {
+                const QColor c = shown.pixelColor(x, y);
+                if (c.red() > 200 && c.green() < 60 && c.blue() < 60) ++red;
+                if (c.blue() > 200 && c.red() < 60 && c.green() < 60) ++blue;
+            }
+        QVERIFY2(blue > 500, qPrintable(QString::number(blue)));
+        QVERIFY2(red == 0, qPrintable(QString::number(red)));
     }
 
     // A picture set at a place on the page keeps what shows where it is while the left or top handle moves.
