@@ -8827,7 +8827,7 @@ private Q_SLOTS:
     }
 
     // A document that never used the picture filters is saved byte for byte as it was before they existed: the expected value is the MD5 of the parts of what the program before them (origin/main of
-    // Nov 25, 2026) saved for the same document, in the three formats (the part names with the MD5 of each part, and of the Rich Text file), for a plain picture and for a cropped and corrected one.
+    // Nov 25, 2026) saved for the same document, in the three formats (the part names with the MD5 of each part, and of the Rich Text file), for a plain picture and for a cropped and corrected one. (Dec 10, 2026: the Rich Text file of the cropped one holds its crop now, the one change; the parts of the other formats and the plain picture are as before.)
     void aDocumentThatNeverUsedTheFiltersIsSavedAsItWasBefore()
     {
         QByteArray all;
@@ -8848,7 +8848,7 @@ private Q_SLOTS:
             on.sort();
             for (const QString &n : on) all += n.toUtf8() + QCryptographicHash::hash(o.part(n), QCryptographicHash::Md5).toHex() + ";";
         }
-        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(all, QCryptographicHash::Md5).toHex()), QStringLiteral("61965033d9ba9ed653025c7ae5ef4b0e"));
+        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(all, QCryptographicHash::Md5).toHex()), QStringLiteral("1376fec7618389726461263d6ead2ab5"));
     }
 
     // Pictures of the Artistic Effects gallery and the window with a picture of the file selected (only with JW_SHOT_DIR: a folder); the look is set for the picture and put back as it was.
