@@ -4845,6 +4845,20 @@ QImage pictureOriginalAt(const WriteDoc &doc, int position, QString *key)
     return filterSourceOf(doc, m.graphic, nullptr, key, nullptr);
 }
 
+QImage pictureWholeImageAt(const WriteDoc &doc, int position)
+{
+    const QTextDocument *story = doc.story();
+    Inline atom;
+    Model m;
+    if (!story || position < 0 || position + 1 > story->characterCount() - 1 || !drawingAtomOf(formatAfter(story, position), &atom) || !parseDrawing(atom.raw, &m)) return QImage();
+    if (!isBlipPicture(m.graphic) || m.graphic.contains("r:link")) return QImage();
+    const BlipRefs refs = blipRefsOf(m.graphic);
+    if (refs.png.isEmpty() || !refs.svg.isEmpty()) return QImage();
+    const QByteArray bytes = doc.relatedPartData(refs.png);
+    if (bytes.isEmpty() || svg::startsLikeSvg(bytes)) return QImage();
+    return jp::decodePictureWithinLimits(bytes);
+}
+
 namespace {
 
 // The picture's filters made `filters`: the blip shows the finished picture (or the original, with none), and the extension keeps the settings. `letGo` is the finished picture it showed before.

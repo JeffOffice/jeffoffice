@@ -1104,6 +1104,7 @@ bool PageView::setCropMode(bool on)
         const bool was = m_cropMode;
         m_cropMode = false;
         m_cropPosition = -1;
+        m_cropWhole = QImage();
         if (was) {
             viewport()->update();
             Q_EMIT caretChanged();
@@ -1116,6 +1117,7 @@ bool PageView::setCropMode(bool on)
     if (!info.valid || !info.editable || info.kind != DrawnKind::Picture || std::abs(std::remainder(info.rotation, 360.0)) > 0.01 || info.flipH || info.flipV) return false;
     m_cropMode = true;
     m_cropPosition = position;
+    m_cropWhole = pictureWholeImageAt(*m_doc, position);
     viewport()->update();
     Q_EMIT caretChanged();
     return true;
@@ -1204,14 +1206,24 @@ void PageView::paintCropHandles(QPainter &p, const QRectF &frame)
     }
     p.save();
     p.setRenderHint(QPainter::Antialiasing, false);
-    // What the frame cuts off of the picture, shaded; what shows is clear.
+    // What the frame cuts off of the picture: the picture's own pixels, faded, whenever it was cut (as JeffDeck and JeffCrunch draw it); what shows is clear. A picture with no pixels to show is shaded.
     QPainterPath cut;
     cut.addRect(view.image);
     QPainterPath shows;
     shows.addRect(view.frame);
+    const QPainterPath strips = cut.subtracted(shows);
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor(0, 0, 0, 90));
-    p.drawPath(cut.subtracted(shows));
+    if (!m_cropWhole.isNull()) {
+        p.save();
+        p.setClipPath(strips);
+        p.fillRect(view.image, Qt::white);   // (what the page still draws there in a pull goes under the faded picture)
+        p.setOpacity(0.45);
+        p.drawImage(view.image, m_cropWhole);
+        p.restore();
+    } else {
+        p.setBrush(QColor(0, 0, 0, 90));
+        p.drawPath(strips);
+    }
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(QColor(0x20, 0x20, 0x20), 1, Qt::DashLine));
     p.drawRect(view.image);

@@ -914,6 +914,7 @@ private:
     int m_pictureDragPage = -1;
     bool m_cropMode = false;
     int m_cropPosition = -1;
+    QImage m_cropWhole;   // the whole picture of the crop in hand (null where there are no pixels to show), drawn faded where the frame cuts it off
     bool cropOn() const { return m_cropMode && selectedPicture() == m_cropPosition && m_cropPosition >= 0 && !m_hf.active && !m_note.active; }
     struct CropDrag {
         bool active = false, moved = false, floating = false;

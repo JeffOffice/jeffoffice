@@ -233,6 +233,8 @@ bool setPictureRecolor(WriteDoc &doc, int position, PictureRecolor recolor);
 bool setPictureFilters(WriteDoc &doc, int position, const QVector<BlipEffect> &filters);
 // The picture the filters of the one at `position` are worked from (its original, or the picture itself where it has none), and the key that names it for blipAdjusted; null for what has no filters to give.
 QImage pictureOriginalAt(const WriteDoc &doc, int position, QString *key);
+// The picture at `position` as its file has it, whole (the cut is not taken off of it), for what is drawn over a crop; null for what is no picture of pixels (a graphic, a linked picture).
+QImage pictureWholeImageAt(const WriteDoc &doc, int position);
 // Takes off the cut, the corrections, the recolor, the border, the shape it is cut to, and the effects: the picture as it came in, at the scale it has (so its frame grows by what the cut took off).
 bool resetPicture(WriteDoc &doc, int position);
 // Reset Picture & Size: the same, and the picture is the size it has in its file (96 pixels to the inch, held to the sizes a picture may be), the frame growing or shrinking at its corner.

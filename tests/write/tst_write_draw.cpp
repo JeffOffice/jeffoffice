@@ -3044,6 +3044,64 @@ private Q_SLOTS:
         QVERIFY2(red == 0, qPrintable(QString::number(red)));
     }
 
+    // Crop mode ends when the selection leaves the picture and does not come back by itself; the cut-off strips show the picture's own pixels, faded, whenever they were cut.
+    void cropModeStaysOverAndTheCutStripsShowTheFadedPicture()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(240, 120), QStringLiteral("p")));   // (all one red: any other color in a strip is not the picture)
+        const int at = win.w.view()->selectedPicture();
+        QWidget *vp = win.w.view()->viewport();
+        const double s = win.w.view()->zoom() * 96.0 / 72.0;
+        auto frame = [&] {
+            QRectF r;
+            win.w.view()->pictureRect(at, &r);
+            return r;
+        };
+        auto drag = [&](const QPointF &from, const QPointF &to, bool release) {
+            const QPoint a = from.toPoint(), b = to.toPoint();
+            QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, a);
+            QTest::mouseMove(vp, a + (b - a) / 2);
+            QTest::mouseMove(vp, b);
+            if (release) QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, b);
+        };
+        // The faded picture on the white paper: 45 percent of red (200, 30, 30).
+        auto fadedAt = [&](const QPointF &at) {
+            const QColor c = vp->grab().toImage().pixelColor(at.toPoint());
+            return std::abs(c.red() - 230) < 8 && std::abs(c.green() - 154) < 8 && std::abs(c.blue() - 154) < 8;
+        };
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(win.w.view()->cropMode());
+        QRectF r = frame();
+        drag(QPointF(r.right(), r.center().y()), QPointF(r.right() - 60 * s, r.center().y()), true);
+        r = frame();
+        // The strip cut at the first pull, after it is let go.
+        QVERIFY(fadedAt(QPointF(r.right() + 30 * s, r.center().y())));
+        // The strip being cut at the second pull, held (the document still draws the whole picture under it).
+        drag(QPointF(r.left(), r.center().y()), QPointF(r.left() + 30 * s, r.center().y()), false);
+        QVERIFY(fadedAt(QPointF(r.left() + 10 * s, r.center().y())));
+        QVERIFY(fadedAt(QPointF(r.right() + 30 * s, r.center().y())));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, QPoint(int(r.left() + 30 * s), int(r.center().y())));
+        r = frame();
+        QVERIFY(fadedAt(QPointF(r.left() - 15 * s, r.center().y())));
+        QVERIFY(fadedAt(QPointF(r.right() + 30 * s, r.center().y())));
+        // The selection leaves the picture and comes back: no crop with it.
+        QTextCursor away(doc->story());
+        away.setPosition(2);
+        win.w.view()->setCursor(away);
+        QVERIFY(!win.w.view()->cropMode());
+        win.w.view()->selectPicture(at);
+        QVERIFY(!win.w.view()->cropMode());
+        // Delete and Undo brings the picture back picked, and no crop with it.
+        QTRY_VERIFY(win.w.act("picture.cropHandles")->isEnabled());
+        win.w.act("picture.cropHandles")->trigger();
+        QVERIFY(win.w.view()->cropMode());
+        win.w.view()->setCursor(away);
+        win.w.view()->selectPicture(at);
+        QVERIFY(!win.w.view()->cropMode());
+    }
+
     // A picture set at a place on the page keeps what shows where it is while the left or top handle moves.
     void aFloatingPictureKeepsWhatShowsInPlaceWhenItsLeftHandleIsDragged()
     {

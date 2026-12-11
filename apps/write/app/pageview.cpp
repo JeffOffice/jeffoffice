@@ -1735,6 +1735,7 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
+    if (m_cropMode && !cropOn()) setCropMode(false);   // (the selection has left the picture: the crop is over, and does not come back with the next pick)
     if (m_doc && m_doc->numberSelection().numId > 0 && !(m_shapeEditor && m_doc->numberStory() == m_shapeEditor->document()) && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
         m_doc->clearNumberSelection();
     }
