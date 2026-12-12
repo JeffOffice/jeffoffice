@@ -17338,7 +17338,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">%1 teks dipotong menjadi 32.767 karakter</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+79"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 lembar setelah %2 pertama yang dapat ditampung format ini</translation>
     </message>
@@ -17358,7 +17358,27 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">tanggal catatan</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
+        <source>%1, and others</source>
+        <translation type="unfinished">%1, dan lainnya</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1; %2 in all, on %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; %2 in all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; on %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>data validation</source>
         <translation type="unfinished">validasi data</translation>
     </message>
@@ -17393,13 +17413,13 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">gambar dalam header dan footer</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+76"/>
+        <location line="+15"/>
+        <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">pemformatan di dalam teks</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-35"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">gambar, bentuk, kotak teks, dan objek gambar lainnya</translation>
     </message>
@@ -17414,14 +17434,14 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">pemformatan di dalam kata pada catatan</translation>
     </message>
     <message>
-        <location line="-57"/>
-        <location line="+52"/>
+        <location line="-82"/>
+        <location line="+77"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1297"/>
         <source>charts</source>
         <translation type="unfinished">bagan</translation>
     </message>
     <message>
-        <location line="-145"/>
+        <location line="-206"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">lembar bagan (%1): format ini tidak memiliki lembar yang berupa bagan, jadi bagan pada setiap lembar tidak disertakan; pindahkan ke lembar kerja untuk menyimpannya</translation>
     </message>
@@ -17436,7 +17456,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">perhitungan diatur secara manual atau tanpa tabel data</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+53"/>
         <source>data bars, color scales, and icon sets</source>
         <translation type="unfinished">batang data, skala warna, dan set ikon</translation>
     </message>
@@ -17451,12 +17471,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">tautan dalam sel (teksnya tetap, dan tautannya hilang)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">formula yang mengisi sel di sebelahnya (setiap formula disimpan dengan nilai yang dihasilkannya)</translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+202"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">fungsi LET (formula tetap menyimpan nilai yang dihasilkannya)</translation>
     </message>
@@ -17466,7 +17486,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">gambar dan objek gambar lainnya</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-196"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-230"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
         <translation type="unfinished">memfilter berdasarkan warna, ikon, atau jenis tanggal, dan mengurutkan berdasarkan warna atau ikon (tombol dan kondisi lainnya tetap dipertahankan)</translation>
     </message>
@@ -17476,17 +17496,17 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">pengaturan cetak yang tidak memiliki tempat dalam berkas .ods (hitam putih, kualitas draf, cara mencetak kesalahan, dan komentar di akhir)</translation>
     </message>
     <message>
-        <location line="+55"/>
-        <location line="+22"/>
+        <location line="+80"/>
+        <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
         <translation type="unfinished">tabel pivot</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location line="-23"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">makro</translation>
@@ -17512,12 +17532,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">kontrol formulir</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>tables</source>
         <translation type="unfinished">tabel</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>gradient fills (they are shown as one color)</source>
         <translation type="unfinished">isian gradasi (ditampilkan sebagai satu warna)</translation>
     </message>
@@ -27941,8 +27961,8 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+214"/>
-        <location line="+76"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+264"/>
+        <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -28028,10 +28048,10 @@ Sumber: %3</translation>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+191"/>
+        <location line="+192"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -30815,7 +30835,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Ketik dua nilai tempat sel berada di antaranya.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-225"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-226"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-78"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">Buku kerja masih dibaca. Simpan saat bilah status menampilkan Siap.</translation>
@@ -30835,17 +30855,27 @@ Sumber: %3</translation>
         <translation type="unfinished">Menyimpan %1…</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">Buku kerja masih dibaca. Periksa saat bilah status menampilkan Siap.</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-74"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Memeriksa apa yang dapat ditampung file .xls…</translation>
     </message>
     <message>
-        <location line="-110"/>
+        <location line="-124"/>
+        <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cells on other sheets call newer functions too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>%1, and others</source>
         <translation type="unfinished">%1, dan lainnya</translation>
     </message>
@@ -30865,7 +30895,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Memeriksa apa yang dapat ditampung berkas .ods…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+47"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">Pilihan urutan &quot;Angka dalam teks dihitung berdasarkan nilai&quot;: sel tetap berada dalam urutan hasil pengurutan, tetapi berkas tidak menyimpan pilihan ini, sehingga Urutkan berikutnya dimulai tanpa pilihan tersebut.</translation>
     </message>
@@ -35944,7 +35974,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">%1 telah disimpan. Baris, kolom, sel, dan objek yang dihapus sebelum penyimpanan ini tidak dapat dibatalkan sekarang, begitu pula yang Anda lakukan sebelumnya.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-60"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>

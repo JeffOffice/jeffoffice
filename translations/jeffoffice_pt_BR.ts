@@ -17434,7 +17434,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
     </message>
     <message>
         <location line="+407"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation type="unfinished">objetos incorporados</translation>
     </message>
@@ -17714,7 +17714,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">partes de gráficos</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+79"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 planilhas além das primeiras %2 que o formato comporta</translation>
     </message>
@@ -17739,7 +17739,27 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">as datas das notas</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
+        <source>%1, and others</source>
+        <translation type="unfinished">%1 e outros</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1; %2 in all, on %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; %2 in all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; on %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>data validation</source>
         <translation type="unfinished">validação de dados</translation>
     </message>
@@ -17794,13 +17814,13 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">links nas células (o texto permanece, e o link é removido)</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+76"/>
+        <location line="+13"/>
+        <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">formatação dentro de um texto</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-35"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">imagens, formas, caixas de texto e outros objetos de desenho</translation>
     </message>
@@ -17815,7 +17835,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">formatação dentro do texto de uma nota</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
         <source>the language the text is checked in, and the &quot;do not check spelling&quot; marks</source>
         <translation type="unfinished">o idioma em que o texto é verificado, e as marcas de &quot;não verificar ortografia&quot;</translation>
     </message>
@@ -17825,14 +17845,14 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">os vínculos de tabelas com os arquivos de onde suas linhas foram carregadas (Atualizar precisa deles)</translation>
     </message>
     <message>
-        <location line="-94"/>
-        <location line="+52"/>
+        <location line="-124"/>
+        <location line="+77"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-1"/>
         <source>charts</source>
         <translation type="unfinished">gráficos</translation>
     </message>
     <message>
-        <location line="-145"/>
+        <location line="-206"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">planilhas de gráfico (%1): este formato não tem planilha que seja um gráfico, então o gráfico de cada uma será omitido; mova-o para uma planilha de cálculo para mantê-lo</translation>
     </message>
@@ -17842,12 +17862,12 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">planilhas que são caixas de diálogo ou macros (%1)</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+144"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">fórmulas que preenchem as células ao lado delas (cada uma é salva com os valores que produziu)</translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+202"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">a função LET (a fórmula mantém o valor que produziu)</translation>
     </message>
@@ -17857,19 +17877,19 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">imagens e outros objetos de desenho</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-185"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-219"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">configurações de impressão que um arquivo .ods não tem onde guardar (preto e branco, qualidade de rascunho, como os erros são impressos e comentários no final)</translation>
     </message>
     <message>
-        <location line="+55"/>
-        <location line="+22"/>
+        <location line="+80"/>
+        <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
         <translation type="unfinished">tabelas dinâmicas</translation>
     </message>
     <message>
-        <location line="-15"/>
+        <location line="-20"/>
         <source>links to other workbooks (the formulas and the addresses stay, but the copy does not keep the values they last read from the linked files)</source>
         <translation type="unfinished">links para outras pastas de trabalho (as fórmulas e os endereços são mantidos, mas a cópia não guarda os valores que foram lidos por último dos arquivos vinculados)</translation>
     </message>
@@ -17889,12 +17909,12 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">controles de formulário</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>tables</source>
         <translation type="unfinished">tabelas</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>gradient fills (they are shown as one color)</source>
         <translation type="unfinished">preenchimentos com gradiente (são exibidos como uma cor)</translation>
     </message>
@@ -17914,7 +17934,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">comentários</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-27"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-1377"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
@@ -27963,8 +27983,8 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+216"/>
-        <location line="+76"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+266"/>
+        <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -28192,10 +28212,10 @@ Fonte: %3</translation>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+191"/>
+        <location line="+192"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -32422,7 +32442,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Salvar como .xlsx…</translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-226"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+40"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Salve-a quando a barra de status indicar Pronto.</translation>
@@ -32435,17 +32455,27 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Salvando quando o cálculo terminar…</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+160"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">A pasta de trabalho ainda está sendo lida. Verifique-a quando a barra de status mostrar Pronto.</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-74"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Verificando o que um arquivo .xls pode conter…</translation>
     </message>
     <message>
-        <location line="-110"/>
+        <location line="-124"/>
+        <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cells on other sheets call newer functions too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>%1, and others</source>
         <translation type="unfinished">%1 e outros</translation>
     </message>
@@ -32465,7 +32495,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Verificando o que um arquivo .ods pode conter…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+47"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">A opção de classificação &quot;Números em texto contam pelo valor&quot;: as células permanecem na ordem em que foram classificadas, mas o arquivo não guarda essa opção, então a próxima Classificação começa sem ela.</translation>
     </message>
@@ -32606,7 +32636,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">Substituir</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+64"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
@@ -32771,7 +32801,7 @@ O arquivo não existe.</translation>
         <translation type="unfinished">%1 salvo</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+179"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+180"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-60"/>
         <location line="+54"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+3"/>

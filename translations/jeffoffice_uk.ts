@@ -17632,7 +17632,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 текстів скорочено до 32 767 символів</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+77"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+78"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">аркуші діаграм (%1): цей формат не має аркушів-діаграм, тому діаграму на кожному з них буде пропущено; перемістіть її на робочий аркуш, щоб зберегти</translation>
     </message>
@@ -17667,7 +17667,27 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">дати приміток</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
+        <source>%1, and others</source>
+        <translation type="unfinished">%1 та інші</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1; %2 in all, on %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; %2 in all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; on %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>data validation</source>
         <translation type="unfinished">перевірка даних</translation>
     </message>
@@ -17723,29 +17743,29 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+52"/>
+        <location line="+77"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1297"/>
         <source>charts</source>
         <translation type="unfinished">діаграми</translation>
     </message>
     <message>
-        <location line="-45"/>
-        <location line="+76"/>
+        <location line="-67"/>
+        <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">форматування всередині тексту</translation>
     </message>
     <message>
-        <location line="-70"/>
+        <location line="-97"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">формули, що заповнюють сусідні комірки (кожна зберігається зі значеннями, які дала)</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+62"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">малюнки, фігури, текстові поля та інші графічні об&apos;єкти</translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="+140"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">функція LET (формула зберігає значення, яке дала)</translation>
     </message>
@@ -17755,19 +17775,19 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">малюнки та інші об&apos;єкти малювання</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-185"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-219"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">параметри друку, для яких у файлі .ods немає місця (чорно-білий друк, чернетка, як друкуються помилки та коментарі в кінці)</translation>
     </message>
     <message>
-        <location line="+55"/>
-        <location line="+22"/>
+        <location line="+80"/>
+        <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
         <translation type="unfinished">зведені таблиці</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-25"/>
         <source>conversations of comments (each is kept as a plain note)</source>
         <translation type="unfinished">обговорення коментарів (кожне зберігається як звичайна примітка)</translation>
     </message>
@@ -17780,7 +17800,7 @@ Open it in your email program, add recipients and send.</source>
         <location line="+1"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">макроси</translation>
@@ -17806,12 +17826,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">елементи керування форми</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>tables</source>
         <translation type="unfinished">таблиці</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>gradient fills (they are shown as one color)</source>
         <translation type="unfinished">градієнтні заливки (вони відображаються як один колір)</translation>
     </message>
@@ -28035,8 +28055,8 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+214"/>
-        <location line="+76"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+264"/>
+        <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -28122,10 +28142,10 @@ Source: %3</source>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+191"/>
+        <location line="+192"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -31216,7 +31236,7 @@ Source: %3</source>
         <translation type="unfinished">Введіть два значення, між якими мають бути комірки.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-225"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-226"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-78"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">Книгу ще читають. Збережіть її, коли в рядку стану з&apos;явиться «Готово».</translation>
@@ -31236,17 +31256,27 @@ Source: %3</source>
         <translation type="unfinished">Збереження %1…</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">Книгу ще читають. Перевірте її, коли в рядку стану з&apos;явиться «Готово».</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-74"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Перевірка того, що може зберегти файл .xls…</translation>
     </message>
     <message>
-        <location line="-110"/>
+        <location line="-124"/>
+        <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cells on other sheets call newer functions too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>%1, and others</source>
         <translation type="unfinished">%1 та інші</translation>
     </message>
@@ -31266,7 +31296,7 @@ Source: %3</source>
         <translation type="unfinished">Перевірка того, що може зберегти файл .ods…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+47"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">Варіант сортування «Числа в тексті враховувати за значенням»: комірки залишаються у порядку, в який їх відсортовано, але файл не зберігає цей вибір, тож наступне сортування починається без нього.</translation>
     </message>
@@ -36540,7 +36570,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Збережено %1. Рядки, стовпці, комірки й об&apos;єкти, видалені до цього збереження, тепер не можна відмінити, як і дії, виконані раніше.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-60"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>

@@ -17402,7 +17402,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 текстов, сокращённых до 32 767 знаков</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+79"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 листов сверх первых %2, которые поддерживает формат</translation>
     </message>
@@ -17422,7 +17422,27 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">даты примечаний</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+10"/>
+        <source>%1, and others</source>
+        <translation type="unfinished">%1 и другие</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1; %2 in all, on %3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; %2 in all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1; on %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>data validation</source>
         <translation type="unfinished">проверка данных</translation>
     </message>
@@ -17457,13 +17477,13 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки в верхних и нижних колонтитулах</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <location line="+76"/>
+        <location line="+15"/>
+        <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">форматирование внутри текста</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-35"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">рисунки, фигуры, текстовые поля и другие графические объекты</translation>
     </message>
@@ -17478,14 +17498,14 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">форматирование внутри слов примечания</translation>
     </message>
     <message>
-        <location line="-57"/>
-        <location line="+52"/>
+        <location line="-82"/>
+        <location line="+77"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1297"/>
         <source>charts</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
     <message>
-        <location line="-145"/>
+        <location line="-206"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">листы диаграмм (%1): в этом формате нет листов-диаграмм, поэтому диаграмма на каждом из них не будет сохранена; переместите её на рабочий лист, чтобы сохранить</translation>
     </message>
@@ -17500,7 +17520,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">вычисление задано вручную или без таблиц данных</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+53"/>
         <source>data bars, color scales, and icon sets</source>
         <translation type="unfinished">гистограммы, цветовые шкалы и наборы значков</translation>
     </message>
@@ -17515,12 +17535,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">связи в ячейках (текст останется, а связь будет удалена)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">формулы, заполняющие соседние ячейки (каждая сохраняется со значениями, которые она выдала)</translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+202"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">функция LET (формула сохранит выданное ею значение)</translation>
     </message>
@@ -17530,7 +17550,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-196"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-230"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
         <translation type="unfinished">фильтрует по цвету, значку или виду даты и сортирует по цвету или значку (кнопки и другие условия сохраняются)</translation>
     </message>
@@ -17540,17 +17560,17 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">параметры печати, для которых в файле .ods нет места (чёрно-белая печать, черновое качество, вывод ошибок и примечания в конце)</translation>
     </message>
     <message>
-        <location line="+55"/>
-        <location line="+22"/>
+        <location line="+80"/>
+        <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
         <translation type="unfinished">сводные таблицы</translation>
     </message>
     <message>
-        <location line="-18"/>
+        <location line="-23"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">макросы</translation>
@@ -17576,12 +17596,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">элементы управления формы</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>tables</source>
         <translation type="unfinished">таблицы</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>gradient fills (they are shown as one color)</source>
         <translation type="unfinished">градиентные заливки (они будут показаны одним цветом)</translation>
     </message>
@@ -28035,8 +28055,8 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+214"/>
-        <location line="+76"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+264"/>
+        <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
@@ -28122,10 +28142,10 @@ Source: %3</source>
     <message>
         <location line="+7"/>
         <location line="+637"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-240"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
-        <location line="+191"/>
+        <location line="+192"/>
         <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-25"/>
         <location line="+6"/>
@@ -30921,7 +30941,7 @@ Source: %3</source>
         <translation type="unfinished">Введите два значения, между которыми должны находиться ячейки.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-225"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-226"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-78"/>
         <source>The workbook is still being read. Save it when the status bar says Ready.</source>
         <translation type="unfinished">Книга всё ещё читается. Сохраните её, когда в строке состояния появится «Готово».</translation>
@@ -30941,17 +30961,27 @@ Source: %3</source>
         <translation type="unfinished">Сохранение %1…</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>The workbook is still being read. Check it when the status bar says Ready.</source>
         <translation type="unfinished">Книга всё ещё читается. Проверьте её, когда в строке состояния появится «Готово».</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-74"/>
         <source>Checking what an .xls file can hold…</source>
         <translation type="unfinished">Проверка возможностей файла .xls…</translation>
     </message>
     <message>
-        <location line="-110"/>
+        <location line="-124"/>
+        <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cells on other sheets call newer functions too.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>%1, and others</source>
         <translation type="unfinished">%1 и другие</translation>
     </message>
@@ -30971,7 +31001,7 @@ Source: %3</source>
         <translation type="unfinished">Проверка того, что может хранить файл .ods…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+47"/>
         <source>The sort choice &quot;Numbers in text count by value&quot;: the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.</source>
         <translation type="unfinished">Вариант сортировки «Числа в тексте по значению»: ячейки остаются в порядке, в который они были отсортированы, но файл не сохраняет этот выбор, поэтому следующая сортировка начнётся без него.</translation>
     </message>
@@ -36076,7 +36106,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Сохранено: %1. Строки, столбцы, ячейки и объекты, удалённые до этого сохранения, теперь нельзя вернуть, как и действия до них.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-60"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
