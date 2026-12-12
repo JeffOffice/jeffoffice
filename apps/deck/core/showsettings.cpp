@@ -75,6 +75,19 @@ ShowSettings ShowSettings::fromJson(const QJsonObject &o)
     return s;
 }
 
+bool showHoldsChoicesOnlyOdpKeeps(const Document &d)
+{
+    const ShowSettings s = showSettingsOf(d);
+    if (s.type == ShowSettings::Type::Kiosk && s.kioskWindowed) return true;
+    const QJsonObject kept = d.appData.value(QLatin1String(kOdpShowKeptKey)).toObject();
+    for (const char *name : kOdpShowKeptNames) {
+        const QJsonValue v = kept.value(QLatin1String(name));
+        // (the format's own default for the pointer's visibility is on; the others are off)
+        if (v.isBool() && v.toBool() != (QLatin1String(name) == QLatin1String("mouse-visible"))) return true;
+    }
+    return false;
+}
+
 ShowSettings showSettingsOf(const Document &d)
 {
     ShowSettings s = ShowSettings::fromJson(d.appData.value(kSettingsKey).toObject());

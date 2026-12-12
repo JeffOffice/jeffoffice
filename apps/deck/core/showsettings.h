@@ -69,6 +69,9 @@ struct ShowSettings {
 inline constexpr const char *kOdpShowKeptKey = "odpShowKept";
 inline constexpr const char *kOdpShowKeptNames[] = {"show-logo", "mouse-visible", "mouse-as-pen", "start-with-navigator", "stay-on-top", "show-end-of-presentation-slide"};
 
+// Whether the presentation holds a show choice that only an .odp can keep (a kiosk in a window, or a kept setting that is not the format's own default): another kind of file leaves it out.
+bool showHoldsChoicesOnlyOdpKeeps(const Document &d);
+
 // The settings the presentation has. A show set to play a custom show that is not there (removed, or left with no slide) plays every slide.
 ShowSettings showSettingsOf(const Document &d);
 // Stores the settings; the defaults take the key out.

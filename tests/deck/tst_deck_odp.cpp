@@ -2914,6 +2914,27 @@ private Q_SLOTS:
         QVERIFY(deck::showSettingsOf(*deck::importAnyPresentationFile(path, &err)).kioskWindowed);
     }
 
+    // A .pptx save says so, in its list, when the deck holds a show choice only an .odp keeps, and says nothing when it does not (or when the choice is the format's own default).
+    void aPptxSaveTellsOfShowChoicesOnlyAnOdpKeeps()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto told = [&](const std::function<void(Document &)> &setup) {
+            auto d = deck::newPresentation();
+            setup(*d);
+            QString err;
+            QStringList skipped;
+            const bool ok = deck::saveAnyPresentationFile(*d, dir.filePath(QStringLiteral("t.pptx")), &err, &skipped);
+            return ok && skipped.join(QLatin1Char('\n')).contains(QStringLiteral("only an OpenDocument presentation keeps"));
+        };
+        QVERIFY(!told([](Document &) {}));
+        QVERIFY(told([](Document &d) { d.appData[QLatin1String(deck::kOdpShowKeptKey)] = QJsonObject{{"mouse-as-pen", true}}; }));
+        QVERIFY(told([](Document &d) { d.appData[QLatin1String(deck::kOdpShowKeptKey)] = QJsonObject{{"mouse-visible", false}}; }));
+        QVERIFY(!told([](Document &d) { d.appData[QLatin1String(deck::kOdpShowKeptKey)] = QJsonObject{{"mouse-visible", true}, {"show-logo", false}}; }));
+        QVERIFY(told([](Document &d) { deck::ShowSettings s; s.type = deck::ShowSettings::Type::Kiosk; s.kioskWindowed = true; deck::setShowSettings(d, s); }));
+        QVERIFY(!told([](Document &d) { deck::ShowSettings s; s.type = deck::ShowSettings::Type::Kiosk; s.loop = true; deck::setShowSettings(d, s); }));
+    }
+
     // Hostile values in the settings: colors that are not six hex digits, booleans that are not true or false, and names the show does not know are not taken.
     void showSettingsOfAFileAreTakenOnlyWhenWellFormed()
     {

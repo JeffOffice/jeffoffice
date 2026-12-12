@@ -2417,6 +2417,7 @@ QByteArray Exporter::run(QString *error)
         if (error) *error = QCoreApplication::translate("PptxExport", "The presentation file could not be put together.");
         return QByteArray();
     }
+    if (showHoldsChoicesOnlyOdpKeeps(m_doc)) note(QCoreApplication::translate("PptxExport", "The show's choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can't be saved in this kind of file."));
     if (m_callerSkipped) *m_callerSkipped += m_skipped;
     return bytes;
 }
