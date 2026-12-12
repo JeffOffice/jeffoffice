@@ -133,7 +133,19 @@ QVector<QStringList> parseHtmlTable(const QString &html);
 // Text split into fields the way a person chose in the Text Import dialog: by any of the separators (several in a row as one if asked), a field in the quote kept whole (with separators and
 // line breaks in it; the quote written twice is one), the rows before `firstRow` left out, a column read as text kept as the text it is (an apostrophe in front, which an entry reads as
 // text), a column read as a date turned to year-month-day when it is one in the order given, and a column to skip left out. At most kMaxClipCells fields are made.
-QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::sheet::CsvImport &choices);
+// What a split is held to when a file (not pasted text) is brought into cells: `maxFields` (the split stops at the end of the row that spends it), and `fileRules`: a field that begins with =, +, -, or @ is
+// kept as the text it is unless it is a plain number (or, for =, the person ticked Read formulas), and the decimal and thousands marks and trailing minus the person chose are turned to the form a file has.
+// The report says how many fields were made and, if the split stopped early, the character where the rows it left out begin.
+struct SplitLimits {
+    qint64 maxFields = kMaxClipCells;
+    bool fileRules = false;
+};
+struct SplitReport {
+    qint64 fields = 0;
+    bool cut = false;
+    qsizetype stoppedAt = 0;
+};
+QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::sheet::CsvImport &choices, const SplitLimits *limits = nullptr, SplitReport *report = nullptr);
 
 // Whether text that came from another program is clearly delimited text, and how: no tab in it (tab-separated text goes straight into cells), at least two lines, and either the
 // same number of fields on every line by commas, semicolons, or bars (a semicolon or bar wins over a comma that is there too; quotes are kept whole; a semicolon file whose
@@ -142,6 +154,7 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
 // line, and no numbers with thousands marks; not strict (Paste Text Import, which was asked for) takes two fields. The choices come back set to what was found (the rest left as they are); false when it is not clear.
 constexpr qsizetype kGuessBytes = 65536;
 constexpr int kGuessLines = 100;
+constexpr qint64 kMostImportBytes = qint64(32) << 20;   // the most bytes of a text file that are read to bring it into cells (a step takes at most 100,000 cells, which real files of that many cells are far below)
 constexpr qint64 kMostPastedChars = qint64(32) << 20;   // the most characters of pasted or dropped text that are split (kMaxClipCells fields need no more)
 bool guessDelimitedText(const QString &text, jp::office::sheet::CsvImport *choices, bool strict = true);
 

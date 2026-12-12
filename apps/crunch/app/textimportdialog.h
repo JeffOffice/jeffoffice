@@ -33,6 +33,8 @@ struct TextImportRequest {
     bool guessKinds = false;
     // Whether the decimal mark, thousands mark, and trailing minus are offered. Pasted text is entered as if typed, in the person's own marks, so it has none (the guess then reads what the paste makes).
     bool marks = true;
+    // The title of the window, when it is not the one for opening a file as a workbook.
+    QString title;
 };
 
 class TextImportDialog : public QDialog {

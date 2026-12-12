@@ -829,9 +829,35 @@ QVector<QStringList> parseHtmlTable(const QString &html)
     return rows;
 }
 
-QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::sheet::CsvImport &choices)
+namespace {
+
+// A field of a file that is brought into cells: the marks the person chose turned to a point (and a minus sign that came after the number put in front), so the cell reads it in the form a file has it.
+// `number` says the result is a plain number. Only a field made of digits, those marks, and a sign is changed; anything else is as it was.
+QString fileNumber(const QString &field, const jp::office::sheet::CsvImport &choices, bool *number)
+{
+    static const QRegularExpression plain(QStringLiteral("^[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?$"));
+    QString t = field.trimmed();
+    if (choices.trailingMinus && t.size() > 1 && t.endsWith(QLatin1Char('-')) && !t.startsWith(QLatin1Char('-')) && !t.startsWith(QLatin1Char('+'))) t = QLatin1Char('-') + t.left(t.size() - 1);
+    const QLocale person;   // (marks the person did not choose are the language's own)
+    const QChar thousands = choices.thousandsMark.isNull() ? person.groupSeparator().front() : choices.thousandsMark;
+    const QChar decimal = choices.decimalMark.isNull() ? person.decimalPoint().front() : choices.decimalMark;
+    if (thousands != decimal) t.remove(thousands);
+    if (decimal != QLatin1Char('.')) t.replace(decimal, QLatin1Char('.'));
+    *number = plain.match(t).hasMatch();
+    return *number ? t : field;
+}
+
+} // namespace
+
+QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::sheet::CsvImport &choices, const SplitLimits *limits, SplitReport *report)
 {
     using jp::office::sheet::CsvColumn;
+    const qint64 maxFields = limits ? std::min(limits->maxFields, kMaxClipCells) : kMaxClipCells;
+    const bool fileRules = limits && limits->fileRules;
+    const bool marks = fileRules && (!choices.decimalMark.isNull() || !choices.thousandsMark.isNull() || choices.trailingMinus);
+    bool cut = false;
+    qsizetype rowStart = 0;   // (where the row being read began)
+    qsizetype stoppedAt = text.size();
     QVector<QStringList> rows;
     QStringList row;
     QString field;
@@ -845,12 +871,28 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
     };
     auto endRow = [&] {
         endField();
+        if (made >= maxFields) {
+            // (the budget of fields is spent: this row and the rest are left out, and the report says where they begin)
+            if (!cut) stoppedAt = rowStart;
+            cut = true;
+            row.clear();
+            any = false;
+            return;
+        }
         if (line++ >= choices.firstRow) {
             QStringList out;
             for (qsizetype c = 0; c < row.size(); ++c) {
                 const CsvColumn k = choices.columnAt(c);
                 if (k.kind == CsvColumn::Kind::Skip) continue;
                 QString f = row[c];
+                if (fileRules && k.kind == CsvColumn::Kind::General && !f.isEmpty()) {
+                    bool number = false;
+                    const QString converted = fileNumber(f, choices, &number);
+                    if (marks) f = converted;
+                    // (a field that would be a formula, a command, or a function when typed stays the text it is, unless it is a plain number or the person asked for formulas)
+                    const QChar first = f.front();
+                    if (!number && (first == QLatin1Char('=') ? !choices.readFormulas : (first == QLatin1Char('+') || first == QLatin1Char('-') || first == QLatin1Char('@')))) f = QLatin1Char('\'') + f;
+                }
                 if (k.kind == CsvColumn::Kind::Text && !f.isEmpty()) f = QLatin1Char('\'') + f;
                 else if (k.kind == CsvColumn::Kind::Date && !f.isEmpty()) {
                     const QString order = k.dateOrder.isEmpty() ? QStringLiteral("MDY") : k.dateOrder;
@@ -881,7 +923,8 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
         QVector<int> breaks = choices.breaks;
         std::sort(breaks.begin(), breaks.end());
         qsizetype pos = 0;
-        while (pos < text.size() && made <= kMaxClipCells) {
+        while (pos < text.size() && !cut) {
+            rowStart = pos;
             qsizetype end = pos;
             while (end < text.size() && text[end] != QLatin1Char('\r') && text[end] != QLatin1Char('\n')) ++end;
             const QString lineText = text.mid(pos, end - pos);
@@ -899,9 +942,14 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
             any = true;
             endRow();
         }
+        if (report) {
+            report->fields = made;
+            report->cut = cut;
+            report->stoppedAt = cut ? stoppedAt : text.size();
+        }
         return rows;
     }
-    for (qsizetype i = 0; i < text.size() && made <= kMaxClipCells; ++i) {
+    for (qsizetype i = 0; i < text.size() && !cut; ++i) {
         const QChar ch = text[i];
         if (inQuote) {
             if (ch == choices.quote) {
@@ -920,6 +968,7 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
         if (ch == QLatin1Char('\r') || ch == QLatin1Char('\n')) {
             if (ch == QLatin1Char('\r') && i + 1 < text.size() && text[i + 1] == QLatin1Char('\n')) ++i;
             endRow();
+            rowStart = i + 1;
             wasSeparator = false;
             continue;
         }
@@ -933,7 +982,12 @@ QVector<QStringList> splitDelimitedText(const QString &text, const jp::office::s
         any = true;
         field += ch;
     }
-    if (any || !field.isEmpty() || !row.isEmpty()) endRow();
+    if (!cut && (any || !field.isEmpty() || !row.isEmpty())) endRow();
+    if (report) {
+        report->fields = made;
+        report->cut = cut;
+        report->stoppedAt = cut ? stoppedAt : text.size();
+    }
     return rows;
 }
 

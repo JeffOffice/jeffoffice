@@ -73,7 +73,7 @@ CsvColumn textColumn()
 TextImportDialog::TextImportDialog(const TextImportRequest &request, QWidget *parent) : QDialog(parent), m_request(request)
 {
     setObjectName(QStringLiteral("textImportDialog"));
-    setWindowTitle(tr("Open a Text File"));
+    setWindowTitle(request.title.isEmpty() ? tr("Open a Text File") : request.title);
     resize(820, 700);   // (Nov 16: at 560 the preview showed one row)
     auto *layout = new QVBoxLayout(this);
     // (text that came from a paste has no file: it is named as pasted text)
