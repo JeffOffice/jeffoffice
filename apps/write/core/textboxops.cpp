@@ -272,6 +272,7 @@ bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOption
     QTextDocument *story = doc.story();
     Inline atom;
     if (!drawnAtomAt(story, position, &atom) || isLocked(story->findBlock(position)) || !takesBodyOptions(atom)) return false;
+    const WriteDoc::StepGroup step(doc);   // (the size that follows the words is one step with the choice)
     const QByteArray before = atom.raw;
     Span s = ownBodyElement(atom.raw);
     if (s.begin < 0) {
@@ -299,7 +300,26 @@ bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOption
     edit.setCharFormat(cf);
     doc.retireDrawnForm(was);
     doc.keepObjectsForTheHistory();
+    fitTextBoxToWords(doc, position);
     return true;
+}
+
+bool fitTextBoxToWords(WriteDoc &doc, int position)
+{
+    QTextDocument *story = doc.story();
+    Inline atom;
+    if (doc.pictureStory() != story || !drawnAtomAt(story, position, &atom) || !takesBodyOptions(atom) || isLocked(story->findBlock(position))) return false;
+    const Span s = ownBodyElement(atom.raw);
+    if (s.begin < 0 || office::readTextBodyOptionsFromXml(atom.raw.mid(s.begin, s.end - s.begin)).fit != office::TextBodyOptions::Fit::Grow) return false;
+    // The words are measured where the page sets them: by the shared function that JeffPub and JeffDeck size their shapes by.
+    const double need = flow::boxWordsNeed(doc.flow(), charFormatAt(story, position).intProperty(flow::fp::AnchorId));
+    if (!(need > 0)) return false;
+    const PictureInfo info = pictureAt(doc, story, position);
+    if (!info.valid || !info.editable) return false;
+    // (Turned words run along the shape's height, so what they need is its width.)
+    const bool turned = textBoxDirection(doc, position) != TextDirection::Horizontal;
+    if (std::abs(need - (turned ? info.width : info.height)) <= 0.5) return false;
+    return setPictureBox(doc, position, turned ? need : info.width, turned ? info.height : need, std::nullopt);
 }
 
 TextDirection textBoxDirection(const WriteDoc &doc, int position)
@@ -319,6 +339,7 @@ bool setTextBoxDirection(WriteDoc &doc, int position, TextDirection direction)
     const bool pict = atom.tag == QLatin1String("pict");
     if ((pict ? directionOfPict(atom.raw) : directionOfDrawing(atom.raw)) == direction) return false;
     if (!pict && !atom.raw.contains("<wps:wsp")) return false;
+    const WriteDoc::StepGroup step(doc);
     const QByteArray before = atom.raw;
     atom.raw = pict ? pictWithDirection(atom.raw, direction) : drawingWithDirection(atom.raw, direction);
     if (atom.raw == before) return false;   // (nothing in it takes a direction: no step)
@@ -334,6 +355,7 @@ bool setTextBoxDirection(WriteDoc &doc, int position, TextDirection direction)
     edit.setCharFormat(cf);
     doc.retireDrawnForm(was);
     doc.keepObjectsForTheHistory();
+    fitTextBoxToWords(doc, position);
     return true;
 }
 

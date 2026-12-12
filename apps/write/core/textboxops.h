@@ -29,5 +29,8 @@ bool textBoxTakesOptions(const WriteDoc &doc, int position);
 office::TextBodyOptions textBoxOptions(const WriteDoc &doc, int position);
 // Sets them as one step that undoes: only the body properties that differ are written again, the rest of the drawing is kept. False (and no step) when the object takes none, is locked, or already says so.
 bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOptions &options);
+// Where the box's choice is "make the shape fit the text": sets its height (turned words: its width) to what its words need, as the page sets them, in the step of the edit that
+// called it. False when nothing is changed (the choice is not made, the words are already that size, or the box is a chain or has a table).
+bool fitTextBoxToWords(WriteDoc &doc, int position);
 
 } // namespace jp::write

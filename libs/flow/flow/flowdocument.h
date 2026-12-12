@@ -21,6 +21,7 @@
 #include <optional>
 
 class QTextDocument;
+namespace jp { class Document; }
 
 namespace jp::flow {
 
@@ -272,5 +273,13 @@ void watchEdits(QTextDocument *story);
 // A copy of a story for a page. (Qt's own copy leaves the first paragraph, when it is empty, without its formatting: its line height, and the size of
 // its mark, so it is as tall as the document's default font makes it.)
 std::unique_ptr<QTextDocument> cloneStory(const QTextDocument *story);
+
+// Gives a page document the word processor's layout settings that this document's pages have (its colors, fonts, tab stops, and the line rules): the pages are made with it, and so
+// is the measure of a box's words, which must come out as the page lays them.
+void applyWordEnv(Document &d, const FlowDocument &f);
+
+// The height (turned words: the width) that the words of the text box or shape that the object `head` (counted from 1) of the document holds need, as the page sets them, in points;
+// -1 when it holds none, is one of a chain of linked boxes, or has a table in it (those are not fitted).
+double boxWordsNeed(const FlowDocument &f, int head);
 
 } // namespace jp::flow

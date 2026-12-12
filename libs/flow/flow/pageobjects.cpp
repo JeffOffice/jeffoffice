@@ -4,6 +4,7 @@
 #include "flow/paginator.h"
 #include "core/items.h"
 #include "core/wrapoutline.h"
+#include "render/renderer.h"
 
 #include <QJsonDocument>
 #include <QPainterPath>
@@ -105,6 +106,33 @@ QString Paginator::imageIdOf(Document *d, int image)
     if (img.graphic && !id.isEmpty()) d->images[id].graphic = true;
     m_imageIds.insert(image, id);
     return id;
+}
+
+double boxWordsNeed(const FlowDocument &f, int head)
+{
+    if (head <= 0 || head > f.objects.size()) return -1;
+    const FloatingObject &o = f.objects[head - 1];
+    if (!o.item || o.item->type() != ItemType::Text || !o.story || o.linkId >= 0) return -1;
+    for (QTextBlock b = o.story->begin(); b.isValid(); b = b.next())
+        if (b.blockFormat().intProperty(fp::Cell) != 0) return -1;
+    // The box is set in a page of its own, with the page's own settings, as the pages set it.
+    auto d = Document::blank(QSizeF(612, 792), QString(), 1);
+    applyWordEnv(*d, f);
+    auto box = std::static_pointer_cast<TextItem>(o.item->clone());
+    box->id = QStringLiteral("flow-box-measured");
+    auto s = std::make_shared<Story>();
+    s->id = QStringLiteral("flow-box-measured-text");
+    s->doc = cloneStory(o.story.get());
+    d->stories.insert(s->id, s);
+    box->storyId = s->id;
+    box->insets = o.insets;
+    box->hyphenate = false;
+    d->pages[0]->items.push_back(box);
+    LayoutCache cache;
+    PaintContext ctx;
+    ctx.doc = d.get();
+    ctx.cache = &cache;
+    return Renderer::bodyNeed(ctx, *box);
 }
 
 void Paginator::resolveImages(QTextDocument *story, Document *d)

@@ -17,6 +17,27 @@
 
 namespace jp::flow {
 
+void applyWordEnv(Document &d, const FlowDocument &f)
+{
+    d.colors = f.env.colors;
+    d.fonts = f.env.fonts;
+    d.defaultTabStop = f.env.defaultTab;
+    d.wordText = f.env.wordLines;
+    if (d.wordText) d.textPolicy = Document::TextPolicy::wordPage();
+    d.wordNoHang = f.env.wordNoHang;
+    d.wordSpaceSums = f.env.wordSpaceSums;
+    d.wordNoHangStop = f.env.wordNoHangStop;
+    d.wordNoNumberIndentStop = f.env.wordNoNumberIndentStop;
+    d.wordWholePointLines = f.env.wordWholePointLines;
+    d.wordNoLeading = f.env.wordNoLeading;
+    d.wordSpaceShrink = f.env.wordSpaceShrink;
+    d.revisionView = f.env.revisionView;
+    d.collapseEpoch = f.env.collapseEpoch;
+    d.wordWrapTrailSpaces = f.env.wordWrapTrailSpaces;
+    d.wordStandIns = f.env.standIns;
+    d.fontAliases = f.env.familyAliases;
+}
+
 namespace {
 
 // How tall the frames for a paragraph's lines on the page before, and for what runs over the page, are: more than a paragraph takes.
@@ -2134,26 +2155,10 @@ std::unique_ptr<MaterializedPage> Paginator::materialize(int index)
     d->setup.margins = sec.margins;
     d->setup.firstPageNumber = out->number;
     d->setup.pageNumberFormat = sec.pageNumberFormat;
-    d->colors = m_doc->env.colors;
-    d->fonts = m_doc->env.fonts;
-    d->defaultTabStop = m_doc->env.defaultTab;
-    d->wordText = m_doc->env.wordLines;
-    if (d->wordText) d->textPolicy = Document::TextPolicy::wordPage();
-    d->wordNoHang = m_doc->env.wordNoHang;
-    d->wordSpaceSums = m_doc->env.wordSpaceSums;
-    d->wordNoHangStop = m_doc->env.wordNoHangStop;
-    d->wordNoNumberIndentStop = m_doc->env.wordNoNumberIndentStop;
-    d->wordWholePointLines = m_doc->env.wordWholePointLines;
-    d->wordNoLeading = m_doc->env.wordNoLeading;
-    d->wordSpaceShrink = m_doc->env.wordSpaceShrink;
-    d->revisionView = m_doc->env.revisionView;
-    d->collapseEpoch = m_doc->env.collapseEpoch;
-    d->wordWrapTrailSpaces = m_doc->env.wordWrapTrailSpaces;
-    d->wordStandIns = m_doc->env.standIns;
+    applyWordEnv(*d, *m_doc);
     const Furniture furniture = furnitureOf(index, st, out->number);
     out->bodyArea = furniture.body;
     out->firstOfSection = index <= 0 || st.firstOfSection;
-    d->fontAliases = m_doc->env.familyAliases;
     // The page's color, under everything else.
     if (m_doc->pageColor.isValid()) {
         auto fill = std::make_shared<ShapeItem>();

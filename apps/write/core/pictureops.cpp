@@ -2857,6 +2857,7 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
     QByteArray content = "<w:txbxContent>";
     for (const QByteArray &p : exported) content += p;
     content += "</w:txbxContent>";
+    const WriteDoc::StepGroup step(doc);   // (a shape that fits its words is sized in the same step)
     const bool done = changePicture(doc, position, [&](Model &m) {
         const BoxContent box = boxContentOf(m.graphic);
         const bool add = box.begin < 0;
@@ -2884,6 +2885,7 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
         return true;
     }, false, in);
     if (!done && refused && !doc.pictureNotice.isEmpty()) *refused = true;
+    if (done && !in) fitTextBoxToWords(doc, position);
     return done;
 }
 

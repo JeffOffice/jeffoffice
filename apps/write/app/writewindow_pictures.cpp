@@ -451,10 +451,11 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
     if (act("shape.editText")->isEnabled()) menu.addAction(act("shape.editText"));
     if (act("shape.textOptions")->isEnabled()) {
         menu.addAction(act("shape.textOptions"));
-        // Text Fit, the quick menu of the other programs: leave the words, or shrink them (this program does not make a shape fit its words).
+        // Text Fit, the quick menu of the other programs: leave the words, shrink them, or make the shape fit them.
         const int at = m_view->selectedPicture();
         jp::TextFitChoices fits;
         fits.can[1] = true;
+        fits.can[2] = true;
         fits.current = std::clamp(int(write::textBoxOptions(*m_doc, at).fit), 0, 3);
         jp::addTextFitMenu(&menu, fits, [this](int fit) {
             m_view->changeSelectedPicture([fit](write::WriteDoc &doc, int position) {

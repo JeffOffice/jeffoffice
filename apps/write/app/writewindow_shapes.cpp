@@ -220,7 +220,6 @@ void WriteWindow::createShapeActions()
         const write::TextDirection was = write::textBoxDirection(*m_doc, at);
         options.direction = int(was);
         jp::TextOptionsAbilities can;
-        can.grow = jp::TextOptionsWhy::NoShapeResize;
         if (!jp::textOptionsDialog(this, &options, can)) return;
         const write::TextDirection want = write::TextDirection(std::clamp(options.direction, 0, 2));
         // (one step of Undo for the body's choices and the direction together)
