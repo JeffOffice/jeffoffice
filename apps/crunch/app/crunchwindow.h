@@ -586,6 +586,7 @@ public:
         QVector<int> sheets;
         int before = -1;
         bool copy = false;
+        bool toNew = false;              // the sheets are for a new workbook (made for them)
         bool toOther = false;            // the sheets are for another workbook (set with `toBook`; stays set when that workbook is closed before the copy)
         QPointer<CrunchWindow> toBook;   // another open workbook to put the sheets in (null: this one; a workbook closed meanwhile is null too)
     };
@@ -597,6 +598,9 @@ public:
     void setStyleMergeAsker(const std::function<bool(int count)> &asker) { m_styleMergeAsker = asker; }
     void setWindowPicker(const std::function<int(const QStringList &)> &picker) { m_windowPicker = picker; }
     void copySheetsToWorkbook(const MoveCopyRequest &request);
+    // Puts the sheets taken from this workbook into `target` as one step of Undo there (all or none; the first `blank` sheets of a new workbook are then taken out), and for a move takes them out of this
+    // one as one step here. Tells what was left behind.
+    void putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank);
     void setMoveCopyAsker(const std::function<bool(MoveCopyRequest *)> &asker) { m_moveCopyAsker = asker; }
     // The sheets the tabs have picked (their places in the workbook), the one with the cursor among them.
     QVector<int> selectedSheets() const;

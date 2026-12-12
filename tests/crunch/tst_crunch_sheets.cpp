@@ -8,8 +8,15 @@
 #include "grid/gridview.h"
 #include "io/zip.h"
 #include "sheetedit/formatfind.h"
+#include "app/theme.h"
+#include "findbooks.h"
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QLabel>
 #include <QLineEdit>
+#include <QTimer>
 #include <QMenu>
 #include <QSignalSpy>
 #include <QToolButton>
@@ -785,7 +792,7 @@ private Q_SLOTS:
         } cap;
         const crunch::EditSession::SheetExport big = src.win.w.session()->exportSheet(0, src.path);
         QVERIFY2(!big.ok && big.problem.contains(QStringLiteral("more cells")), qPrintable(big.problem));
-        // moving is not done yet, and the box is not asked about it
+        // a move is a copy there and a deletion here (the cap is back)
         crunch::EditSession::setTransferCapForTest(0);
         src.win.w.undoStack()->undo();
         QVERIFY(src.settle());
@@ -798,9 +805,166 @@ private Q_SLOTS:
         src.win.w.sheetTabs()->selectOnly(0);
         src.win.w.setActiveSheet(0);
         src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
-        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("not done yet")), qPrintable(src.win.told.join(QLatin1Char('|'))));
-        QCOMPARE(dst.win.w.calculation()->sheetCount(), 3);
-        QCOMPARE(src.win.w.calculation()->sheetCount(), 2);
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+        QVERIFY(src.win.w.loaded()->book->info().sheets[0].deleted);
+    }
+
+    // Move Sheet to another workbook: the sheet is put in there as one step of Undo, and taken out here as one step of Undo here; each Undo undoes only its own workbook's step. A move that would leave
+    // this workbook with no sheet that is shown is refused, with nothing done.
+    void aSheetIsMovedToAnotherWorkbookInOneStepEach()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(sheetsBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const int srcSteps = src.win.w.undoStack()->index(), dstSteps = dst.win.w.undoStack()->index();
+        auto move = [&](int sheet, EditWindow &to) {
+            src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+                r->copy = false;
+                r->before = -1;
+                r->toBook = &to.win.w;
+                return true;
+            });
+            src.win.w.sheetTabs()->selectOnly(sheet);
+            src.win.w.setActiveSheet(sheet);
+            src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        };
+        move(1, dst);   // (Other: a value, no formula that reads another sheet)
+        QVERIFY(dst.settle());
+        QVERIFY(src.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+        QCOMPARE(dst.win.w.loaded()->book->info().sheets[3].name, QStringLiteral("Other"));
+        QCOMPARE(valueOf(dst, 3, QStringLiteral("A1")), QStringLiteral("n:100"));
+        QVERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps + 1);
+        // the sheet that is left is the last that is shown: it can't be moved too
+        src.win.told.clear();
+        move(0, dst);
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("at least one sheet that is shown")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps + 1);
+        // Undo here brings the sheet back here only
+        src.win.w.undoStack()->undo();
+        QVERIFY(src.settle());
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[1].deleted);
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+        // Undo there takes it out there only
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        QVERIFY(dst.win.w.loaded()->book->info().sheets[3].deleted || dst.win.w.calculation()->sheetCount() == 3);
+        // moved again, saved there, and opened again
+        move(1, dst);
+        QVERIFY(dst.settle());
+        QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        Saved f;
+        QVERIFY(f.open(dst.path));
+        QCOMPARE(f.names().last(), QStringLiteral("Other"));
+        QCOMPARE(f.shown(f.names().size() - 1, QStringLiteral("A1")), QStringLiteral("n:100"));
+    }
+
+    // A move or a copy to a new workbook: the workbook is made with the sheet as its only sheet, one step of Undo there; a move takes the sheet out here.
+    void aSheetIsCopiedAndMovedToANewWorkbook()
+    {
+        EditWindow src;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(src.settle());
+        auto fresh = [&](bool copy, int sheet) -> QPointer<CrunchWindow> {
+            QSet<QWidget *> before;
+            for (QWidget *w : QApplication::topLevelWidgets()) before.insert(w);
+            src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+                r->copy = copy;
+                r->before = -1;
+                r->toNew = true;
+                return true;
+            });
+            src.win.w.sheetTabs()->selectOnly(sheet);
+            src.win.w.setActiveSheet(sheet);
+            src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+            QPointer<CrunchWindow> made;
+            for (int waited = 0; waited < 3000 && !made; ++waited) {
+                for (QWidget *w : QApplication::topLevelWidgets())
+                    if (auto *c = qobject_cast<CrunchWindow *>(w); c && !before.contains(c)) made = c;
+                if (!made) QTest::qWait(10);
+            }
+            return made;
+        };
+        QPointer<CrunchWindow> one = fresh(true, 1);
+        QVERIFY(one);
+        QTRY_COMPARE_WITH_TIMEOUT(one->loaded() && one->calculation() ? int(one->loaded()->book->info().order.size()) : 0, 1, 20000);
+        QCOMPARE(one->loaded()->book->info().order.size(), 1);
+        QCOMPARE(one->loaded()->book->info().sheets[one->loaded()->book->info().order[0]].name, QStringLiteral("Other"));
+        QCOMPARE(one->session()->valueAt(one->loaded()->book->info().order[0], 0, 0).debug(), QStringLiteral("n:100"));
+        QCOMPARE(one->undoStack()->count(), 1);
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[1].deleted);   // (a copy leaves it)
+        delete one.data();
+        QPointer<CrunchWindow> two = fresh(false, 1);
+        QVERIFY(two);
+        QTRY_COMPARE_WITH_TIMEOUT(two->loaded() && two->calculation() ? int(two->loaded()->book->info().order.size()) : 0, 1, 20000);
+        QTRY_VERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
+        delete two.data();
+    }
+
+    // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks for "Create a copy", and says before it happens what a copy leaves behind and what a move does.
+    // With JC_SHOT_DIR set, pictures of the box are kept there.
+    void theMoveOrCopyBoxOffersTheOtherWorkbooksAndANewOne()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(sheetsBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        QStringList items;
+        QString copyText, noteDst, noteNew, noteCopy;
+        bool seen = false;
+        QTimer poll;
+        poll.setInterval(20);
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!box) return;
+            auto *to = box->findChild<QComboBox *>(QStringLiteral("toBook"));
+            auto *note = box->findChild<QLabel *>(QStringLiteral("toBookNote"));
+            auto *copy = box->findChild<QCheckBox *>(QStringLiteral("makeCopy"));
+            if (!to || !note || !copy) return;
+            poll.stop();
+            seen = true;
+            for (int i = 0; i < to->count(); ++i) items << to->itemText(i);
+            copyText = copy->text();
+            to->setCurrentIndex(1);
+            noteDst = note->text();
+            if (!qEnvironmentVariableIsEmpty("JC_SHOT_DIR")) {
+                applyUiTheme(1);
+                box->adjustSize();
+                saveShot(box, QStringLiteral("move-copy-to-workbook"));
+            }
+            to->setCurrentIndex(2);
+            noteNew = note->text();
+            if (!qEnvironmentVariableIsEmpty("JC_SHOT_DIR")) {
+                box->adjustSize();
+                saveShot(box, QStringLiteral("move-copy-to-new-workbook"));
+            }
+            copy->setChecked(true);
+            noteCopy = note->text();
+            box->reject();
+        });
+        poll.start();
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        poll.stop();
+        QVERIFY(seen);
+        QCOMPARE(items.size(), 3);
+        QCOMPARE(items.first(), QStringLiteral("(this workbook)"));
+        QCOMPARE(items.last(), QStringLiteral("(new workbook)"));
+        QVERIFY2(copyText.contains(QStringLiteral("Create a copy")), qPrintable(copyText));
+        QVERIFY2(noteDst.contains(QStringLiteral("become links")), qPrintable(noteDst));
+        QVERIFY2(noteDst.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteDst));
+        QVERIFY2(noteNew.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteNew));
+        QVERIFY2(!noteCopy.contains(QStringLiteral("taken out")), qPrintable(noteCopy));
+        QCOMPARE(src.win.w.calculation()->sheetCount(), 2);   // (cancelled: nothing was done)
     }
 
     // A workbook open for reading only can be copied from but not to.
