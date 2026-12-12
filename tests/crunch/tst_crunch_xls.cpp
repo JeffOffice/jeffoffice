@@ -1053,6 +1053,11 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
         QVERIFY(!o.lossQuestions.isEmpty());
         QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: pictures")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        // (an OpenDocument copy does not hold them either)
+        o.lossQuestions.clear();
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.ods")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: pictures")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
         o.answer = o.folder.dir.filePath(QStringLiteral("now.xlsx"));
         QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
         QVERIFY(o.win.w.save());
