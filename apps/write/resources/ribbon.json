@@ -643,6 +643,15 @@
             },
             {
               "large": {
+                "id": "ribbon.themeEffects",
+                "text": "Effects",
+                "icon": "sparkles"
+              },
+              "keytip": "TE",
+              "menu": "@themeEffectsMenu"
+            },
+            {
+              "large": {
                 "id": "ribbon.paragraphSpacing",
                 "text": "Paragraph Spacing",
                 "icon": "chevrons-up-down"

@@ -126,6 +126,11 @@ void DeckWindow::addMasterParts(RibbonParts &parts)
         connect(menu, &QMenu::aboutToShow, menu, [this, menu] { fillFontsMenu(menu); });
         return menu;
     };
+    parts.menus[QStringLiteral("masterEffects")] = [this](QWidget *owner) {
+        auto *menu = new QMenu(owner);
+        connect(menu, &QMenu::aboutToShow, menu, [this, menu] { fillEffectsMenu(menu); });
+        return menu;
+    };
     parts.menus[QStringLiteral("masterBackgrounds")] = [this](QWidget *owner) {
         auto *menu = new QMenu(owner);
         connect(menu, &QMenu::aboutToShow, menu, [this, menu] { fillBackgroundsMenu(menu, menu); });

@@ -251,7 +251,8 @@
           "items": [
             {"large": {"id": "ribbon.themes", "text": "Themes", "icon": "palette"}, "keytip": "EM", "menu": "@themesMenu"},
             {"large": {"id": "ribbon.themeColors", "text": "Colors", "icon": "swatch-book"}, "keytip": "EC", "menu": "@themeColorsMenu"},
-            {"large": {"id": "ribbon.themeFonts", "text": "Fonts", "icon": "type"}, "keytip": "EF", "menu": "@themeFontsMenu"}
+            {"large": {"id": "ribbon.themeFonts", "text": "Fonts", "icon": "type"}, "keytip": "EF", "menu": "@themeFontsMenu"},
+            {"large": {"id": "ribbon.themeEffects", "text": "Effects", "icon": "sparkles"}, "keytip": "EE", "menu": "@themeEffectsMenu"}
           ]
         },
         {

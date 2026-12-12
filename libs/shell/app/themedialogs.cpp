@@ -4,6 +4,9 @@
 #include "app/plaintext.h"
 #include "app/widgets.h"
 #include "core/fontfiles.h"
+#include "core/style.h"
+#include "office/theme.h"
+#include "office/drawingml_styleref.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -12,16 +15,20 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGridLayout>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <QWidgetAction>
+#include <cmath>
 
 namespace jp {
 
 using office::Theme;
 using office::ThemeColors;
+using office::ThemeEffects;
 using office::ThemeFonts;
 
 namespace {
@@ -156,6 +163,139 @@ QIcon themeColorsIcon(const ThemeColors &set)
         p.drawRect(QRect((i % 3) * 5, 1 + (i / 3) * 7, 5, 6));
     }
     return QIcon(pix);
+}
+
+// ---------------- the Effects gallery ----------------
+namespace {
+
+constexpr int kSampleW = 72, kSampleH = 42;   // an Effects tile's sample, in pixels at a screen of ratio 1
+
+// A soft edge drawn as a few rings, each a little larger and fainter: a blur without a filter.
+void paintHalo(QPainter &p, const QRectF &box, double reach, const QPointF &move, const QColor &color, double strength)
+{
+    const int rings = std::clamp(int(std::ceil(reach)), 1, 6);
+    p.setPen(Qt::NoPen);
+    for (int i = rings; i >= 0; --i) {
+        const double grow = reach * i / rings;
+        QColor c = color;
+        c.setAlphaF(std::clamp(strength / (rings + 1), 0.0, 1.0));
+        p.setBrush(c);
+        p.drawRoundedRect(box.translated(move).adjusted(-grow, -grow, grow, grow), 3 + grow, 3 + grow);
+    }
+}
+
+} // namespace
+
+QIcon themeEffectsIcon(const ThemeEffects &effects, bool current)
+{
+    constexpr qreal ratio = 2;
+    // The sample's three looks, as a shape that names styles 1 to 3 of a plain theme with these effects takes them.
+    const Theme base = office::defaultTheme();
+    const office::Theme with = office::withThemeEffects(base, effects);
+    const office::StyleResolver resolver(with.xml);
+    const QColor body = base.colors[Theme::Accent1];
+    QPixmap pix(int(kSampleW * ratio), int(kSampleH * ratio));
+    pix.setDevicePixelRatio(ratio);
+    pix.fill(Qt::transparent);
+    QPainter p(&pix);
+    p.setRenderHint(QPainter::Antialiasing);
+    const double tile = 14, gap = 9, top = 14, height = 18;
+    const double scale = 0.9;   // pixels to the point
+    const jp::ColorScheme scheme;
+    for (int i = 0; i < 3; ++i) {
+        StyleRef ref;
+        ref.on = true;
+        ref.effect.idx = i + 1;
+        ref.effect.color.name = QStringLiteral("accent1");
+        const Effects fx = resolver.look(ref).fx;
+        const QRectF box(7 + i * (tile + gap), top, tile, height);
+        if (fx.shadow.on && !fx.shadow.inner) {
+            QColor c = fx.shadow.color.resolve(scheme);
+            paintHalo(p, box, std::min(fx.shadow.blur * scale, 5.0), fx.shadow.offset() * scale, c, (1 - fx.shadow.transparency) * 1.3);
+        }
+        if (fx.glow.on) {
+            QColor c = fx.glow.color.resolve(scheme);
+            if (!c.isValid()) c = body;
+            paintHalo(p, box, std::min(fx.glow.size * scale * 0.7, 6.0), QPointF(), c, (1 - fx.glow.transparency) * 1.6);
+        }
+        p.setPen(QPen(body.darker(130), 1));
+        p.setBrush(body);
+        p.drawRoundedRect(box, 3, 3);
+    }
+    if (current) {
+        const QRectF mark(kSampleW - 13, 0, 13, 13);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0x1D, 0x55, 0xC4));
+        p.drawEllipse(mark);
+        p.setPen(QPen(Qt::white, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPolyline(QPolygonF({QPointF(mark.left() + 3, mark.top() + 6.2), QPointF(mark.left() + 5.2, mark.top() + 8.4), QPointF(mark.left() + 9, mark.top() + 3.8)}));
+    }
+    return QIcon(pix);
+}
+
+ThemeEffectsGallery::ThemeEffectsGallery(QWidget *parent) : QListWidget(parent)
+{
+    setObjectName(QStringLiteral("themeEffectsGallery"));
+    setViewMode(QListView::IconMode);
+    setMovement(QListView::Static);
+    setResizeMode(QListView::Adjust);
+    setWrapping(true);
+    setIconSize(QSize(kSampleW, kSampleH));
+    setGridSize(QSize(kSampleW + 20, kSampleH + 30));
+    setFrameShape(QFrame::NoFrame);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setSelectionMode(QAbstractItemView::SingleSelection);
+    setWordWrap(true);
+    setAccessibleName(QCoreApplication::translate("jp::ThemeDialogs", "Theme Effects"));
+    connect(this, &QListWidget::itemClicked, this, [this](QListWidgetItem *it) {
+        const int at = row(it);
+        if (at >= 0 && at < m_sets.size()) Q_EMIT chosen(m_sets[at]);
+    });
+}
+
+QSize ThemeEffectsGallery::sizeHint() const
+{
+    const int columns = 3;
+    const int rows = std::max(1, (count() + columns - 1) / columns);
+    return QSize(gridSize().width() * columns + 8, gridSize().height() * rows + 8);
+}
+
+void ThemeEffectsGallery::setSets(const QVector<ThemeEffects> &sets, const ThemeEffects &current)
+{
+    clear();
+    m_sets = sets;
+    m_current = -1;
+    for (int i = 0; i < sets.size(); ++i)
+        if (sets[i] == current) m_current = i;
+    for (int i = 0; i < sets.size(); ++i) {
+        const bool now = i == m_current;
+        auto *it = new QListWidgetItem(themeEffectsIcon(sets[i], now), sets[i].name);
+        it->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
+        it->setSizeHint(gridSize());
+        it->setToolTip(now ? QCoreApplication::translate("jp::ThemeDialogs", "%1 (current)").arg(sets[i].name) : sets[i].name);
+        it->setData(Qt::AccessibleTextRole, sets[i].name);
+        if (now) it->setData(Qt::AccessibleDescriptionRole, QCoreApplication::translate("jp::ThemeDialogs", "Current"));
+        addItem(it);
+    }
+    setFixedSize(sizeHint());
+    if (m_current >= 0) {
+        setCurrentRow(m_current);
+        item(m_current)->setSelected(true);
+    } else if (count()) {
+        setCurrentRow(0);
+        item(0)->setSelected(false);
+    }
+}
+
+void ThemeEffectsGallery::keyPressEvent(QKeyEvent *e)
+{
+    if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter || e->key() == Qt::Key_Space) && currentItem()) {
+        const int at = currentRow();
+        if (at >= 0 && at < m_sets.size()) Q_EMIT chosen(m_sets[at]);
+        return;
+    }
+    QListWidget::keyPressEvent(e);
 }
 
 // ---------------- Create New Theme Colors ----------------
@@ -400,6 +540,36 @@ void addThemeFontsEntries(QMenu *menu, const QVector<ThemeFonts> &builtins, cons
     if (hooks.reset) {
         QAction *reset = menu->addAction(QCoreApplication::translate("jp::ThemeDialogs", "Reset to the Template's Theme"));
         reset->setObjectName(QStringLiteral("resetThemeFonts"));
+        QObject::connect(reset, &QAction::triggered, menu, [hooks] { hooks.reset(); });
+    }
+}
+
+void addThemeEffectsEntries(QMenu *menu, const QVector<ThemeEffects> &builtins, const ThemeEffects &current, const ThemeEffects &own, const ThemeMenuHooks &hooks)
+{
+    QVector<ThemeEffects> sets;
+    // The file's own looks, when no built-in set has them.
+    bool ownIsBuiltin = own.list.isEmpty();
+    for (const ThemeEffects &b : builtins) ownIsBuiltin = ownIsBuiltin || b == own;
+    if (!ownIsBuiltin) {
+        ThemeEffects first = own;
+        first.name = QCoreApplication::translate("jp::ThemeDialogs", "This File's Own");
+        sets << first;
+    }
+    sets << builtins;
+    auto *gallery = new ThemeEffectsGallery(menu);
+    gallery->setSets(sets, current);
+    auto *holder = new QWidgetAction(menu);
+    holder->setObjectName(QStringLiteral("themeEffectsGalleryAction"));
+    holder->setDefaultWidget(gallery);
+    menu->addAction(holder);
+    QObject::connect(gallery, &ThemeEffectsGallery::chosen, menu, [menu, hooks](const ThemeEffects &effects) {
+        menu->close();
+        if (hooks.chooseEffects) hooks.chooseEffects(effects);
+    });
+    if (hooks.reset) {
+        menu->addSeparator();
+        QAction *reset = menu->addAction(QCoreApplication::translate("jp::ThemeDialogs", "Reset to the Template's Theme"));
+        reset->setObjectName(QStringLiteral("resetThemeEffects"));
         QObject::connect(reset, &QAction::triggered, menu, [hooks] { hooks.reset(); });
     }
 }

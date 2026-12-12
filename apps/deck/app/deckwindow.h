@@ -280,6 +280,7 @@ public:
     // Theme colors and fonts of the Colors and Fonts galleries, chosen from a menu or made in Create New.
     void chooseThemeColors(const office::ThemeColors &colors);
     void chooseThemeFonts(const office::ThemeFonts &fonts);
+    void chooseThemeEffects(const office::ThemeEffects &effects);
     void chooseVariant(int variant);
     void chooseColors(const deck::ColorSet &colors);
     void chooseFonts(const deck::FontSet &fonts);
@@ -553,6 +554,7 @@ private:
     QWidget *actionCheckBox(const QString &id);
     void fillColorsMenu(QMenu *menu);
     void fillFontsMenu(QMenu *menu);
+    void fillEffectsMenu(QMenu *menu);
     void fillBackgroundsMenu(QMenu *menu, QMenu *root);
     void changeMasters(const QString &label, const std::function<void(Document &)> &fn, const QString &touched = QString());
     void refreshMasterActions();
@@ -762,6 +764,7 @@ private:
     std::function<void(const std::atomic<bool> &)> m_outlineHold;
     LossyCache m_lossCache;   // what an .odp save would lose, until the presentation changes
     std::function<bool(const QUrl &)> m_urlOpener;
+    office::ThemeEffects m_openedEffects;   // its effect styles as they were then
     deck::DeckTheme m_openedTheme;   // the presentation's theme as it was opened or made: what Reset to the template's theme gives back
     QString m_templatePath;      // a template this window wrote: saving again writes over it
     std::function<QString(const QString &, const QString &)> m_pathChooser;

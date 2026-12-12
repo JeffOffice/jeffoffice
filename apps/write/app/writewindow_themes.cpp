@@ -189,6 +189,31 @@ void WriteWindow::themeRibbonParts(RibbonParts &parts)
         });
         return menu;
     };
+    parts.menus[QStringLiteral("themeEffectsMenu")] = [this](QWidget *owner) {
+        auto *menu = new QMenu(owner);
+        menu->setObjectName(QStringLiteral("themeEffectsMenu"));
+        connect(menu, &QMenu::aboutToShow, menu, [this, menu] {
+            menu->clear();
+            act("design.themes.reset")->setEnabled(themeDiffers());
+            if (!m_doc || !write::canChangeTheme(*m_doc)) return;
+            ThemeMenuHooks hooks;
+            hooks.dialogParent = this;
+            hooks.chooseEffects = [this](const office::ThemeEffects &e) {
+                if (!m_doc || refuseIfReadOnly()) return;
+                bool couldNot = false;
+                write::applyThemeEffects(*m_doc, e, &couldNot);
+                if (couldNot) tellNotApplied(this);
+                m_view->setFocus(Qt::OtherFocusReason);
+            };
+            hooks.reset = [this] {
+                if (!m_doc || refuseIfReadOnly()) return;
+                resetTheme();
+                m_view->setFocus(Qt::OtherFocusReason);
+            };
+            addThemeEffectsEntries(menu, office::builtinThemeEffects(), office::themeEffectsOf(write::documentTheme(*m_doc)), office::themeEffectsOf(m_openedTheme), hooks);
+        });
+        return menu;
+    };
 }
 
 } // namespace jp

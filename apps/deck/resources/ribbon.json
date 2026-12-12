@@ -1389,6 +1389,15 @@
               },
               "keytip": "FN",
               "menu": "@masterFonts"
+            },
+            {
+              "large": {
+                "id": "ribbon.masterEffects",
+                "text": "Effects",
+                "icon": "sparkles"
+              },
+              "keytip": "EF",
+              "menu": "@masterEffects"
             }
           ]
         },

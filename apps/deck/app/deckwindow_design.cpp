@@ -200,19 +200,21 @@ bool DeckWindow::themeChanged() const
     const deck::DeckTheme now = deck::themeOf(*d);
     for (int i = 0; i < 12; ++i)
         if (now.colors[i] != m_openedTheme.colors[i]) return true;
-    return now.headingFont != m_openedTheme.headingFont || now.bodyFont != m_openedTheme.bodyFont;
+    return now.headingFont != m_openedTheme.headingFont || now.bodyFont != m_openedTheme.bodyFont || !(deck::effectsOf(*d) == m_openedEffects);
 }
 
 bool DeckWindow::resetTheme()
 {
     if (!themeChanged()) return false;
     const deck::DeckTheme was = m_openedTheme;
-    changeDesign(tr("Reset Theme"), [&was](Document &doc) {
+    const office::ThemeEffects effects = m_openedEffects;
+    changeDesign(tr("Reset Theme"), [&was, &effects](Document &doc) {
         deck::ColorSet colors;
         colors.name = was.name;
         for (int i = 0; i < 12; ++i) colors.colors[i] = was.colors[i];
         deck::applyColors(doc, colors);
         deck::applyFonts(doc, deck::FontSet{was.name, was.headingFont, was.bodyFont});
+        if (!effects.list.isEmpty()) deck::applyEffects(doc, effects);
     });
     return true;
 }
@@ -220,6 +222,13 @@ bool DeckWindow::resetTheme()
 void DeckWindow::chooseThemeColors(const office::ThemeColors &colors) { chooseColors(deckColors(colors)); }
 
 void DeckWindow::chooseThemeFonts(const office::ThemeFonts &fonts) { chooseFonts(deck::FontSet{office::cleanThemeText(fonts.name), office::cleanThemeText(fonts.heading), office::cleanThemeText(fonts.body)}); }
+
+void DeckWindow::chooseThemeEffects(const office::ThemeEffects &effects)
+{
+    const Document *d = m_ed->doc();
+    if (!d || deck::effectsOf(*d) == effects) return;
+    changeDesign(tr("Theme Effects"), [&effects](Document &doc) { deck::applyEffects(doc, effects); });
+}
 
 void DeckWindow::chooseVariant(int variant)
 {
@@ -296,6 +305,20 @@ void DeckWindow::fillFontsMenu(QMenu *fonts)
     if (QAction *reset = fonts->findChild<QAction *>(QStringLiteral("resetThemeFonts"))) reset->setEnabled(themeChanged());
 }
 
+// The Effects menu: a sample of each set of effect styles (shadows and glows) over its name.
+void DeckWindow::fillEffectsMenu(QMenu *effects)
+{
+    effects->clear();
+    const Document *d = m_ed->doc();
+    if (!d) return;
+    jp::ThemeMenuHooks hooks;
+    hooks.dialogParent = this;
+    hooks.chooseEffects = [this](const office::ThemeEffects &e) { chooseThemeEffects(e); };
+    hooks.reset = [this] { resetTheme(); };
+    jp::addThemeEffectsEntries(effects, office::builtinThemeEffects(), deck::effectsOf(*d), m_openedEffects, hooks);
+    if (QAction *reset = effects->findChild<QAction *>(QStringLiteral("resetThemeEffects"))) reset->setEnabled(themeChanged());
+}
+
 // The Background Styles menu: the twelve of the theme, then Format Background. A choice closes `root`, the menu it is in.
 void DeckWindow::fillBackgroundsMenu(QMenu *styles, QMenu *root)
 {
@@ -320,6 +343,7 @@ void DeckWindow::addDesignParts(RibbonParts &parts)
     connect(ed, &Editor::documentReplaced, this, [this, ed] {
         if (Document *d = ed->doc()) {
             m_openedTheme = deck::themeOf(*d);
+            m_openedEffects = deck::effectsOf(*d);
             deck::keepTextReadable(*d);
             deck::inheritLayoutLists(*d);
         }
@@ -349,6 +373,10 @@ void DeckWindow::addDesignParts(RibbonParts &parts)
         QMenu *fonts = menu->addMenu(icon(QStringLiteral("type")), tr("Fonts"));
         fonts->setObjectName(QStringLiteral("variantFonts"));
         connect(fonts, &QMenu::aboutToShow, fonts, [this, fonts] { fillFontsMenu(fonts); });
+        // Effects: the sets of shadows and glows the theme's shape styles take.
+        QMenu *effects = menu->addMenu(icon(QStringLiteral("sparkles")), tr("Effects"));
+        effects->setObjectName(QStringLiteral("variantEffects"));
+        connect(effects, &QMenu::aboutToShow, effects, [this, effects] { fillEffectsMenu(effects); });
         // Background Styles: the twelve of the theme, then Format Background.
         QMenu *styles = menu->addMenu(icon(QStringLiteral("swatch-book")), tr("Background Styles"));
         styles->setObjectName(QStringLiteral("variantBackgrounds"));

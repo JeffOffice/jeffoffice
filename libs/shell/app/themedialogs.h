@@ -8,6 +8,7 @@
 
 #include <QDialog>
 #include <QIcon>
+#include <QListWidget>
 #include <QMenu>
 #include <QWidget>
 #include <functional>
@@ -91,10 +92,35 @@ QString newThemeSetName(const QStringList &taken);
 // Four swatches in two rows of the set's colors, as a menu shows a scheme.
 QIcon themeColorsIcon(const office::ThemeColors &colors);
 
+// A set of effect styles as three small shapes in a row, each drawn as its style gives (the subtle, the moderate, and the intense look: shadows and glows); `current` puts a check mark in its corner.
+QIcon themeEffectsIcon(const office::ThemeEffects &effects, bool current = false);
+
+// The Effects gallery: each set as its sample over its name, the current one marked (selected, with a check mark, and "Current" for a screen reader). Arrow keys move, Enter and Space choose.
+class JO_COMMON_EXPORT ThemeEffectsGallery : public QListWidget {
+    Q_OBJECT
+public:
+    explicit ThemeEffectsGallery(QWidget *parent = nullptr);
+    // The sets in the order shown; the one equal to `current` is marked.
+    void setSets(const QVector<office::ThemeEffects> &sets, const office::ThemeEffects &current);
+    QSize sizeHint() const override;
+    int currentSet() const { return m_current; }   // the marked one, -1 for none
+
+Q_SIGNALS:
+    void chosen(const office::ThemeEffects &effects);
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
+
+private:
+    QVector<office::ThemeEffects> m_sets;
+    int m_current = -1;
+};
+
 // What a menu of sets does when a choice is made.
 struct ThemeMenuHooks {
     std::function<void(const office::ThemeColors &)> chooseColors;
     std::function<void(const office::ThemeFonts &)> chooseFonts;
+    std::function<void(const office::ThemeEffects &)> chooseEffects;
     std::function<void()> reset;   // empty: no Reset entry
     // The names of the app's own built-in sets: a set of one's own may not have one.
     QStringList reservedNames;
@@ -106,5 +132,9 @@ struct ThemeMenuHooks {
 // document has now (the set that has them is checked).
 void addThemeColorsEntries(QMenu *menu, const QVector<office::ThemeColors> &builtins, const office::ThemeColors &current, const ThemeMenuHooks &hooks);
 void addThemeFontsEntries(QMenu *menu, const QVector<office::ThemeFonts> &builtins, const office::ThemeFonts &current, const ThemeMenuHooks &hooks);
+
+// The Effects gallery's menu: the file's own effect styles first (when no built-in set has them: `own`, empty for none), then `builtins` as a gallery of samples, and Reset. `current` is the
+// document's now.
+void addThemeEffectsEntries(QMenu *menu, const QVector<office::ThemeEffects> &builtins, const office::ThemeEffects &current, const office::ThemeEffects &own, const ThemeMenuHooks &hooks);
 
 } // namespace jp

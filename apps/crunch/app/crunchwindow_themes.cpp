@@ -192,6 +192,24 @@ void CrunchWindow::themeRibbonParts(RibbonParts &parts)
         });
         return menu;
     };
+    parts.menus[QStringLiteral("themeEffectsMenu")] = [this](QWidget *owner) {
+        auto *menu = new QMenu(owner);
+        menu->setObjectName(QStringLiteral("themeEffectsMenu"));
+        connect(menu, &QMenu::aboutToShow, menu, [this, menu] {
+            menu->clear();
+            act(QStringLiteral("design.themes.reset"))->setEnabled(themeDiffers());
+            if (!m_session || !m_session->hasTheme()) return;
+            ThemeMenuHooks hooks;
+            hooks.dialogParent = this;
+            hooks.chooseEffects = [this](const office::ThemeEffects &e) {
+                if (office::themeEffectsOf(m_session->theme()) == e) return;
+                changeTheme(tr("Theme Effects"), [&e](const office::Theme &now, bool *good) { return office::withThemeEffects(now, e, good); });
+            };
+            hooks.reset = [this] { resetTheme(); };
+            addThemeEffectsEntries(menu, office::builtinThemeEffects(), office::themeEffectsOf(m_session->theme()), office::themeEffectsOf(m_openedTheme), hooks);
+        });
+        return menu;
+    };
 }
 
 } // namespace jp
