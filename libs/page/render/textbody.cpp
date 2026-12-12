@@ -34,6 +34,14 @@ TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin)
     b.vertical = s.vertical;
     b.turnedBack = s.turnedBack;
     b.insets = s.insets;
+    // A turned shape's file-given text rectangle is where the file put it, in the shape's own sides; the insets beside it turn with the words.
+    if (s.vertical && !s.textArea.isNull()) {
+        const QMarginsF a = s.textArea;
+        const QMarginsF own(std::max(0.0, s.insets.left() - a.left()), std::max(0.0, s.insets.top() - a.top()), std::max(0.0, s.insets.right() - a.right()),
+                            std::max(0.0, s.insets.bottom() - a.bottom()));
+        const QMarginsF turned = s.turnedBack ? QMarginsF(a.bottom(), a.left(), a.top(), a.right()) : QMarginsF(a.top(), a.right(), a.bottom(), a.left());
+        b.insets = QMarginsF(own.left() + turned.left(), own.top() + turned.top(), own.right() + turned.right(), own.bottom() + turned.bottom());
+    }
     if (const double d = s.stroke.textShift(); d > 0 && !kind.wordText) b.insets += QMarginsF(d, d, d, d);
     b.valign = s.valign;
     b.noWrap = s.noWrap;

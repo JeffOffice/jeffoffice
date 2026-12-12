@@ -1222,6 +1222,43 @@ private Q_SLOTS:
         }, false);
     }
 
+    // A turned shape whose outline names a text area of its own (an off-centre one): the words are turned inside that area, as the other suite draws them, never out of the shape.
+    void aTurnedShapeWithAnOffCentreTextAreaKeepsItsWordsInsideTheArea()
+    {
+        for (int how = 0; how < 2; ++how) {
+            Rig r(1);
+            r.shape(0)->rect = QRectF(40, 60, 100, 240);
+            r.shape(0)->shape = QStringLiteral("roundRect");
+            r.shape(0)->storyId = r.ed.doc()->createStory(QStringLiteral("Off centre"));
+            r.shape(0)->setDirection(how ? TextDirection::Rotate270 : TextDirection::Rotate90);
+            QString err;
+            QMap<QString, QByteArray> zip;
+            QVERIFY(readZip(deck::exportPresentation(*r.ed.doc(), &err), zip, &err));
+            QString slide = QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide1.xml")));
+            const QRegularExpression geometry(QStringLiteral("<a:prstGeom prst=\"roundRect\"(/>|>.*?</a:prstGeom>)"), QRegularExpression::DotMatchesEverythingOption);
+            QVERIFY(geometry.match(slide).hasMatch());
+            // (the text area starts a third of the way across and a fifth of the way down)
+            slide.replace(geometry, QStringLiteral("<a:custGeom><a:avLst/><a:gdLst><a:gd name=\"x1\" fmla=\"*/ w 35 100\"/><a:gd name=\"y1\" fmla=\"*/ h 20 100\"/></a:gdLst><a:ahLst/><a:cxnLst/>"
+                                                   "<a:rect l=\"x1\" t=\"y1\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>"
+                                                   "<a:lnTo><a:pt x=\"100\" y=\"100\"/></a:lnTo><a:lnTo><a:pt x=\"0\" y=\"100\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"));
+            ZipWriter w;
+            for (auto it = zip.begin(); it != zip.end(); ++it)
+                if (it.key() != QLatin1String("ppt/slides/slide1.xml")) w.add(it.key(), it.value(), true);
+            w.add(QStringLiteral("ppt/slides/slide1.xml"), slide.toUtf8(), true);
+            std::unique_ptr<Document> d = deck::importPresentation(w.finish(), &err);
+            QVERIFY2(d, qPrintable(err));
+            auto *got = dynamic_cast<ShapeItem *>(Rig::named(*d, QStringLiteral("Shape 1")));
+            QVERIFY(got && got->vertical && got->turnedBack == bool(how) && !got->customPath.isEmpty());
+            // The area of the words, mapped back to the shape, lies in the file's text area: x from 35 to 100 and y from 48 to 240 of the shape.
+            const TextBody body = Renderer::bodyOf(*d, *got);
+            const QRectF area(body.insets.left(), body.insets.top(), body.size.width() - body.insets.left() - body.insets.right(), body.size.height() - body.insets.top() - body.insets.bottom());
+            const QRectF inShape = shapeTextMap(*got).mapRect(area);
+            const QRectF fileArea(35, 48, 65, 192);
+            QVERIFY2(inShape.left() >= fileArea.left() - 0.01 && inShape.top() >= fileArea.top() - 0.01 && inShape.right() <= fileArea.right() + 0.01 && inShape.bottom() <= fileArea.bottom() + 0.01,
+                     qPrintable(QStringLiteral("%1: %2,%3 %4x%5").arg(how ? "up" : "down").arg(inShape.x()).arg(inShape.y()).arg(inShape.width()).arg(inShape.height())));
+        }
+    }
+
     // A shape has the three fit choices too, as a text box does: each is one step, and both files keep it. Resizing sets the shape's height to its
     // text's; the same three are on the right-click menu.
     void shapeTextFitChoicesAreOneStepEachAndKept()

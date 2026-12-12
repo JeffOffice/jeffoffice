@@ -723,6 +723,7 @@ QJsonObject ShapeItem::toJson() const
     static const ShapeItem plain;
     if (!storyId.isEmpty() || insets != plain.insets || valign != plain.valign) {
         o["insets"] = marginsJson(insets);
+        if (!textArea.isNull()) o["textArea"] = marginsJson(textArea);
         o["valign"] = int(valign);
     }
     return o;
@@ -748,6 +749,7 @@ void ShapeItem::fromJson(const QJsonObject &o)
     }
     storyId = o["story"].toString();
     insets = marginsFrom(o["insets"], insets);
+    textArea = o.contains("textArea") ? marginsFrom(o["textArea"], QMarginsF()) : QMarginsF();
     valign = VAlign(std::clamp(o["valign"].toInt(int(VAlign::Middle)), 0, int(VAlign::Bottom)));
     noWrap = o["noWrap"].toBool();
     centerBlock = o["ctrBlock"].toBool();

@@ -289,6 +289,9 @@ public:
     QVector<QPointF> gluePoints;
     QString storyId;            // text inside the shape
     QMarginsF insets{7.2, 3.6, 7.2, 3.6};
+    // The part of `insets` that is a file's own text rectangle (an outline that names an area of its own), as margins of the shape. It stays where the file put it when the
+    // words are turned: the rest of the insets turn with them.
+    QMarginsF textArea;
     VAlign valign = VAlign::Middle;
     bool noWrap = false;        // the text isn't broken to the shape's width (see TextItem::noWrap)
     bool centerBlock = false;   // the block of text is centered in the shape (see TextItem::centerBlock)
