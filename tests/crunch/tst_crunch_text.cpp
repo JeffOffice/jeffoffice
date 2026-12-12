@@ -24,6 +24,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QToolButton>
+#include <QTest>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QSettings>
@@ -884,6 +886,103 @@ private Q_SLOTS:
         jp::applyUiTheme(1);
         dialog.show();
         QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/import-text-into-sheet.png")));
+    }
+
+    // ---- the expanded formula bar
+
+    void theExpandedFormulaBarShowsSeveralLinesAndFollowsTheSelectedCell()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "B1=2"})));
+        auto &w = e.win.w;
+        QVERIFY(!w.formulaBarExpanded());
+        QPlainTextEdit *box = w.expandedFormulaBox();
+        QVERIFY(box && !box->isVisibleTo(&w));
+        QVERIFY(w.formulaBar()->isVisibleTo(&w));
+        w.act(QStringLiteral("view.expandFormulaBar"))->trigger();
+        QVERIFY(w.formulaBarExpanded());
+        QVERIFY(box->isVisibleTo(&w) && !w.formulaBar()->isVisibleTo(&w));
+        QVERIFY(w.act(QStringLiteral("view.expandFormulaBar"))->isChecked());
+        QVERIFY(box->height() >= box->fontMetrics().lineSpacing() * 3);   // (several lines)
+        QVERIFY(box->lineWrapMode() == QPlainTextEdit::WidgetWidth);
+        e.select(QStringLiteral("A1"));
+        QTRY_COMPARE(box->toPlainText(), QStringLiteral("1"));
+        e.select(QStringLiteral("B1"));
+        QTRY_COMPARE(box->toPlainText(), QStringLiteral("2"));
+        // the control at the end of the bar closes it, and the tip and the name say what it does now
+        auto *button = w.findChild<QToolButton *>(QStringLiteral("formulaBarExpand"));
+        QVERIFY(button);
+        QCOMPARE(button->accessibleName(), QStringLiteral("Collapse Formula Bar"));
+        button->click();
+        QVERIFY(!w.formulaBarExpanded() && w.formulaBar()->isVisibleTo(&w));
+        QCOMPARE(button->accessibleName(), QStringLiteral("Expand Formula Bar"));
+        QTRY_COMPARE(w.formulaBar()->text(), QStringLiteral("2"));
+    }
+
+    void whatIsTypedInTheExpandedBarIsOneEntryOfTheCellWithItsOwnNewLines()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        auto &w = e.win.w;
+        w.setFormulaBarExpanded(true);
+        QPlainTextEdit *box = w.expandedFormulaBox();
+        e.select(QStringLiteral("C3"));
+        const int steps = w.undoStack()->count();
+        QTest::keyClicks(box, QStringLiteral("=A1+"));
+        QTest::keyClicks(box, QStringLiteral("5"));
+        QTest::keyClick(box, Qt::Key_Return);
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C3")), QStringLiteral("n:6"));
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        // Alt+Enter is a line break in the entry; Enter ends it
+        e.select(QStringLiteral("C4"));
+        QTest::keyClicks(box, QStringLiteral("one"));
+        QTest::keyClick(box, Qt::Key_Return, Qt::AltModifier);
+        QTest::keyClicks(box, QStringLiteral("two"));
+        QTest::keyClick(box, Qt::Key_Return);
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C4")), QStringLiteral("s:one\ntwo"));
+        // Escape gives the entry up
+        e.select(QStringLiteral("C5"));
+        QTest::keyClicks(box, QStringLiteral("gone"));
+        QTest::keyClick(box, Qt::Key_Escape);
+        QCOMPARE(e.valueAt(QStringLiteral("C5")), QStringLiteral("-"));
+        QTRY_COMPARE(box->toPlainText(), QString());
+    }
+
+    void theExpandedFormulaBarIsRememberedForTheNextWindow()
+    {
+        {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            e.win.w.setFormulaBarExpanded(true);
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            QVERIFY(e.win.w.formulaBarExpanded());
+            QVERIFY(e.win.w.act(QStringLiteral("view.expandFormulaBar"))->isChecked());
+            e.win.w.setFormulaBarExpanded(false);
+        }
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QVERIFY(!e.win.w.formulaBarExpanded());
+    }
+
+    void theExpandedFormulaBarPictureForTheDocs()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the picture");
+        jp::applyUiTheme(1);
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1", "B1=2", "C1==IF(A1>0,SUM(A1:B1)*100,IF(B1>0,AVERAGE(A1:B1),MAX(A1:B1,10)))+IF(A1>0,SUM(A1:B1)*100,IF(B1>0,AVERAGE(A1:B1),MAX(A1:B1,10)))"})));
+        e.win.w.resize(900, 400);
+        e.win.w.setFormulaBarExpanded(true);
+        e.select(QStringLiteral("C1"));
+        QTRY_VERIFY(e.win.w.expandedFormulaBox()->toPlainText().startsWith(QStringLiteral("=IF")));
+        QTest::qWait(300);
+        QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/expanded-formula-bar.png")));
+        e.win.w.setFormulaBarExpanded(false);
     }
 };
 
