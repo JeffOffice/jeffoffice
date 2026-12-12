@@ -1086,11 +1086,12 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
     if (!chart && act(QStringLiteral("object.textOptions"))->isEnabled()) {
         menu->addSeparator();
         menu->addAction(act(QStringLiteral("object.textOptions")));
-        // Text Fit, the quick menu of the other programs: leave the words or shrink them (this program does not make a shape fit its words).
+        // Text Fit, the quick menu of the other programs: leave the words, shrink them, or make the shape fit them.
         jp::office::TextBodyOptions now;
         if (pickedTextOptions(&now)) {
             jp::TextFitChoices fits;
             fits.can[1] = true;
+            fits.can[2] = true;
             fits.current = std::clamp(int(now.fit), 0, 3);
             jp::addTextFitMenu(menu, fits, [this](int fit) {
                 jp::office::TextBodyOptions options;

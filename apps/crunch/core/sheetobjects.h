@@ -321,6 +321,9 @@ public:
     void chartRefCounts(int sheet, int objectId, int *refs, int *found, QStringList *missed = nullptr);
     // The anchor an object has now (as the screen places it).
     jp::office::sheet::DrawingAnchor anchorOf(int sheet, int objectId);
+    // What the words of a shape or text box (its element) need along the way they run, in points, when the shape is `widthUnits` by `heightUnits` (the grid's units): measured by the
+    // one function every app sets a shape's words by (Renderer::bodyNeed). -1 when the element holds no words that can be measured.
+    double wordsNeed(const QDomElement &element, double widthUnits, double heightUnits);
     // How many charts have been given to the worker, objects have been made, and parts of charts have been read (counted for tests).
     qint64 chartsDrawn() const { return m_chartsDrawn; }
     int objectsMade() const { return m_objectsMade; }

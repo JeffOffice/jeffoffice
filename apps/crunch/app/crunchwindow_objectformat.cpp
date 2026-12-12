@@ -1019,6 +1019,8 @@ TextDirection directionOfBody(const QDomElement &sp)
     return textDirectionFromVert(props.attribute(QStringLiteral("vert"))).value_or(TextDirection::Horizontal);
 }
 
+bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box);
+
 } // namespace
 
 bool CrunchWindow::pickedTextBoxDirection(TextDirection *direction)
@@ -1038,7 +1040,7 @@ bool CrunchWindow::pickedTextBoxDirection(TextDirection *direction)
 
 bool CrunchWindow::setTextBoxDirection(TextDirection direction)
 {
-    return restyleObject(tr("Text Direction"), [&](QDomElement &el, grid::ObjectBox *) {
+    return restyleObject(tr("Text Direction"), [&](QDomElement &el, grid::ObjectBox *box) {
         if (!isTextBoxElement(el)) return false;
         QDomElement props = childNamed(childNamed(el, QStringLiteral("txBody")), QStringLiteral("bodyPr"));
         if (props.isNull()) return false;
@@ -1051,6 +1053,7 @@ bool CrunchWindow::setTextBoxDirection(TextDirection direction)
             if (directionOfBody(el) == direction && vert == QLatin1String(textDirectionVert(direction))) return false;
             props.setAttribute(QStringLiteral("vert"), QString::fromLatin1(textDirectionVert(direction)));
         }
+        fitShapeToWords(m_objects.get(), el, box);
         return true;
     });
 }
@@ -1063,6 +1066,38 @@ bool takesTextOptions(const QDomElement &sp)
     if (sp.localName() != QLatin1String("sp") || !firstNamed(sp, QStringLiteral("prstTxWarp")).isNull()) return false;
     const QString prst = firstNamed(childNamed(sp, QStringLiteral("spPr")), QStringLiteral("prstGeom")).attribute(QStringLiteral("prst"));
     return !prst.contains(QLatin1String("Connector")) && prst != QLatin1String("line");
+}
+
+// A shape that says "resize shape to fit text" is made as tall as its words need (as wide, for words that run turned), by the one measure every app sets a shape's words by. Its drawn size
+// is put in the shape too, so the words are not stretched into the new box. Nothing changes for a shape that does not say it, or whose size is already right.
+bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box)
+{
+    if (!objects || !box || !takesTextOptions(sp)) return false;
+    const QDomElement props = childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr"));
+    if (props.isNull() || jp::office::readTextBodyOptions(props).fit != jp::office::TextBodyOptions::Fit::Grow) return false;
+    const double need = objects->wordsNeed(sp, box->w, box->h) / 0.75;   // (the grid's unit is three quarters of a point)
+    if (!(need > 0)) return false;
+    const bool turned = directionOfBody(sp) != TextDirection::Horizontal;
+    double &side = turned ? box->w : box->h;
+    const double fitted = std::clamp(need, 4.0, 20000.0);
+    if (std::abs(fitted - side) <= 0.5) return false;
+    side = fitted;
+    QDomDocument doc = sp.ownerDocument();
+    QDomElement spPr = childNamed(sp, QStringLiteral("spPr"));
+    if (spPr.isNull()) return true;
+    QDomElement xfrm = childNamed(spPr, QStringLiteral("xfrm"));
+    if (xfrm.isNull()) {
+        xfrm = newA(doc, "xfrm");
+        spPr.insertBefore(xfrm, spPr.firstChild());
+    }
+    QDomElement ext = childNamed(xfrm, QStringLiteral("ext"));
+    if (ext.isNull()) {
+        ext = newA(doc, "ext");
+        xfrm.appendChild(ext);
+    }
+    ext.setAttribute(QStringLiteral("cx"), qint64(box->w * 9525));
+    ext.setAttribute(QStringLiteral("cy"), qint64(box->h * 9525));
+    return true;
 }
 
 } // namespace
@@ -1087,7 +1122,7 @@ bool CrunchWindow::pickedTextOptions(jp::office::TextBodyOptions *options)
 
 bool CrunchWindow::setTextOptions(const jp::office::TextBodyOptions &options)
 {
-    return restyleObject(tr("Text Options"), [&](QDomElement &el, grid::ObjectBox *) {
+    return restyleObject(tr("Text Options"), [&](QDomElement &el, grid::ObjectBox *box) {
         if (!takesTextOptions(el)) return false;
         QDomDocument doc = el.ownerDocument();
         QDomElement body = childNamed(el, QStringLiteral("txBody"));
@@ -1112,6 +1147,7 @@ bool CrunchWindow::setTextOptions(const jp::office::TextBodyOptions &options)
             else props.setAttribute(QStringLiteral("vert"), QString::fromLatin1(textDirectionVert(direction)));
             changed = true;
         }
+        if (changed) fitShapeToWords(m_objects.get(), el, box);
         return changed;
     });
 }
@@ -1125,7 +1161,6 @@ void CrunchWindow::editTextOptions()
     }
     if (m_shapeEditor) endShapeTextEdit(true);
     jp::TextOptionsAbilities can;
-    can.grow = jp::TextOptionsWhy::NoShapeResize;
     can.inUnits = false;   // (this program sizes its objects in points)
     if (!jp::textOptionsDialog(this, &options, can)) return;
     setTextOptions(options);
@@ -1223,7 +1258,11 @@ void CrunchWindow::endShapeTextEdit(bool keep)
     if (keep && changed && story && id >= 0 && m_objects && !m_objects->isDeleted(m_sheet, id)) {
         const int pickedNow = pickedObject();
         const jp::office::Theme &theme = m_objects->theme();
-        restyleObject(tr("Edit Text"), [&](QDomElement &el, grid::ObjectBox *) { return setTextStory(el, story.get(), theme); }, false, id);
+        restyleObject(tr("Edit Text"), [&](QDomElement &el, grid::ObjectBox *box) {
+            if (!setTextStory(el, story.get(), theme)) return false;
+            fitShapeToWords(m_objects.get(), el, box);
+            return true;
+        }, false, id);
         if (pickedNow != id && m_objects->layer()->selectedId() != pickedNow) m_objects->layer()->select(pickedNow);
     }
     m_view->setFocus(Qt::OtherFocusReason);

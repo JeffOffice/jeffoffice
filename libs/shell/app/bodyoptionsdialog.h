@@ -16,7 +16,6 @@ namespace jp {
 // Why a choice is off. Each reason has its words here, so that the four programs say it alike.
 enum class TextOptionsWhy {
     None,              // the choice works
-    NoShapeResize,     // this program keeps a shape's size as it was set: it does not make a shape fit its words
     BestFitPubOnly,    // Best Fit (the biggest text that fits) is JeffPub's: its files keep it, the others' do not
     NoBlockCenter,     // this program does not center the block of words as a whole
 };

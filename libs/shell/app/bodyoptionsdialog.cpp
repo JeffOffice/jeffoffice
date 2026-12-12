@@ -56,7 +56,6 @@ QString textOptionsWhyText(TextOptionsWhy why)
 {
     switch (why) {
     case TextOptionsWhy::None: return {};
-    case TextOptionsWhy::NoShapeResize: return QCoreApplication::translate("jp::TextOptions", "This program keeps a shape the size you gave it, so it can't make the shape fit the text.");
     case TextOptionsWhy::BestFitPubOnly: return QCoreApplication::translate("jp::TextOptions", "Best Fit is only in JeffPub.");
     case TextOptionsWhy::NoBlockCenter: return QCoreApplication::translate("jp::TextOptions", "This program can't center the block of words as a whole.");
     }

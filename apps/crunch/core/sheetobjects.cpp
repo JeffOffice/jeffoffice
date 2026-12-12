@@ -2873,6 +2873,27 @@ std::shared_ptr<const jp::crunch::ObjectRevive> SheetObjects::captureRevive(int 
     return rec;
 }
 
+double SheetObjects::wordsNeed(const QDomElement &element, double widthUnits, double heightUnits)
+{
+    // The shape is read into a document of its own, as the sheet's are (so nothing is added to the sheet's), and set at the size it is to have.
+    auto d = newDrawingDocument();
+    d->fonts = m_doc->fonts;
+    d->colors = m_doc->colors;
+    DrawingContext ctx = *baseContext();
+    ctx.newStory = [&d] { return d->createStory(); };
+    ctx.storyDoc = [&d](const QString &id) { return d->storyDoc(id); };
+    ctx.addImage = [&d](const QByteArray &bytes, const QString &format) { return d->addImage(bytes, format); };
+    ctx.addMedia = [&d](const QByteArray &bytes, const QString &type, const QString &extension) { return d->addMedia(bytes, type, extension); };
+    const jp::ItemPtr item = readShape(element, ctx);
+    if (!item || (item->type() != jp::ItemType::Shape && item->type() != jp::ItemType::Text)) return -1;
+    item->rect = QRectF(QPointF(0, 0), QSizeF(widthUnits * 0.75, heightUnits * 0.75));
+    LayoutCache cache;
+    PaintContext pc;
+    pc.doc = d.get();
+    pc.cache = &cache;
+    return Renderer::bodyNeed(pc, *item);
+}
+
 DrawingAnchor SheetObjects::anchorKeepingSize(int sheet, const DrawingAnchor &absolute)
 {
     if (absolute.kind != AnchorKind::Absolute || absolute.editAs == AnchorKind::Absolute || !m_source || !m_book || sheet < 0 || sheet >= int(m_sheets.size())) return absolute;
