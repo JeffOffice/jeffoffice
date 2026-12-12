@@ -12,6 +12,7 @@
 #include "app/lossywarning.h"
 #include <QScopeGuard>
 #include "io/zip.h"
+#include "io/jpubfile.h"
 #include "render/renderer.h"
 
 #include <QDir>
@@ -61,6 +62,53 @@ QByteArray bytesOf(const QString &path)
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
+
+struct Ink {
+    QRect box;          // where the dark pixels are (device pixels)
+    int above = 0, below = 0;   // dark pixels above and below the middle of `around`
+    int dark = 0;
+};
+constexpr double kShotScale = 2.0;
+Ink inkOfPage(Document &doc, const QRectF &around)
+{
+    LayoutCache cache;
+    PaintContext ctx;
+    ctx.doc = &doc;
+    ctx.cache = &cache;
+    ctx.opt.output = true;
+    const QImage img = Renderer::renderToImage(ctx, 0, kShotScale).convertToFormat(QImage::Format_RGB32);
+    Ink ink;
+    const int mid = int(around.center().y() * kShotScale);
+    // (only what is in or near `around`: other shapes are far from it)
+    const QRect near = QRectF(around.left() * kShotScale, around.top() * kShotScale, around.width() * kShotScale, around.height() * kShotScale).adjusted(-30, -30, 30, 30).toAlignedRect();
+    for (int y = std::max(0, near.top()); y < std::min(img.height(), near.bottom()); ++y)
+        for (int x = std::max(0, near.left()); x < std::min(img.width(), near.right()); ++x) {
+            if (qGray(img.pixel(x, y)) > 140) continue;
+            ink.box = ink.box.isNull() ? QRect(x, y, 1, 1) : ink.box.united(QRect(x, y, 1, 1));
+            ++ink.dark;
+            (y < mid ? ink.above : ink.below)++;
+        }
+    return ink;
+}
+// A shape with no fill and no line (so the ink is its words) in a window, picked.
+std::shared_ptr<ShapeItem> wordsInAShape(MainWindow &w, const QRectF &rect, const QString &words)
+{
+    Editor *ed = w.editor();
+    auto s = std::make_shared<ShapeItem>();
+    s->rect = rect;
+    s->fill = Fill::none();
+    s->stroke = Stroke::none();
+    s->insets = QMarginsF(0, 0, 0, 0);
+    s->storyId = ed->doc()->createStory(words);
+    ed->addItem(s, false);
+    ed->select(s->id);
+    return s;
+}
+void textOption(MainWindow &w, const char *field, int index)
+{
+    textoptions::drive(w.act(QStringLiteral("shape.textOptions")), [&](QDialog *d) { textoptions::field<QComboBox>(d, field)->setCurrentIndex(index); });
+}
+
 
 // A box of "AAAA BBBB" with the first word highlighted yellow, in a window of its own.
 std::shared_ptr<TextItem> markedBox(MainWindow &w)
@@ -904,6 +952,167 @@ private Q_SLOTS:
         QCOMPARE(int(kept.fit.kind), int(FitRule::AsStored));
         QCOMPARE(kept.fit.scale, 0.8);
         QCOMPARE(kept.fit.cut, 20.0);
+    }
+
+    // ---- The words of a shape are set, fitted, and turned as a text box's are (one drawing path for words in shapes and boxes).
+    void aShapesWordsTurnFromTheTextOptionsBoxAndReadDownOrUp()
+    {
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto s = wordsInAShape(w, QRectF(72, 72, 260, 120), QStringLiteral("WWWWWWWW ........"));
+        const QRectF room = s->rect;
+        const Ink across = inkOfPage(*w.editor()->doc(), room);
+        QVERIFY(across.dark > 50 && across.box.width() > across.box.height());
+        const int steps = w.editor()->undoStack()->count();
+        textOption(w, "textDirection", 1);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QVERIFY(s->vertical && !s->turnedBack);
+        const Ink down = inkOfPage(*w.editor()->doc(), room);
+        // (Down: the lines run top to bottom, so the heavy letters at the start are above the light dots.)
+        QVERIFY2(down.box.height() > down.box.width(), "turned words are taller than wide");
+        QVERIFY(down.above > down.below * 2);
+        textOption(w, "textDirection", 2);
+        QVERIFY(s->vertical && s->turnedBack);
+        const Ink up = inkOfPage(*w.editor()->doc(), room);
+        QVERIFY(up.box.height() > up.box.width());
+        QVERIFY2(up.below > up.above * 2, "the words that read upward start at the bottom");
+        textOption(w, "textDirection", 0);
+        QVERIFY(!s->vertical && !s->turnedBack);
+        const Ink back = inkOfPage(*w.editor()->doc(), room);
+        QCOMPARE(back.box, across.box);
+        // A click in the turned words lands in them: the caret position follows the line, not the page's horizontal.
+        textOption(w, "textDirection", 1);
+        const int first = w.canvas()->textPosAt(s->id, QPointF(room.right() - 4, room.top() + 6), -1, -1, -1);
+        const int last = w.canvas()->textPosAt(s->id, QPointF(room.right() - 4, room.bottom() - 6), -1, -1, -1);
+        QVERIFY2(first >= 0 && first < last, qPrintable(QStringLiteral("%1 then %2").arg(first).arg(last)));
+    }
+
+    void aShapesShrinkIsDrawnLikeATextBoxsAndBestFitGrowsTheWords()
+    {
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        const QString words = QStringLiteral("The quick brown fox jumps over the lazy dog and keeps running far away from here");
+        auto s = wordsInAShape(w, QRectF(72, 72, 120, 40), words);
+        const QRectF room = s->rect;
+        const double roomTop = room.top() * kShotScale, roomBottom = room.bottom() * kShotScale;
+        // Leave the words as they are: only the lines the shape holds are shown (the rest wait for room).
+        const Ink left = inkOfPage(*w.editor()->doc(), room);
+        QVERIFY(left.dark > 0);
+        // Shrink: drawn smaller, so that all the words are in the shape.
+        textOption(w, "textFit", 1);
+        QVERIFY(s->shrinks && !s->bestFit);
+        const Ink shrunk = inkOfPage(*w.editor()->doc(), room);
+        QVERIFY2(shrunk.box.top() >= roomTop - 1 && shrunk.box.bottom() <= roomBottom + 1, qPrintable(QStringLiteral("%1..%2 in %3..%4").arg(shrunk.box.top()).arg(shrunk.box.bottom()).arg(roomTop).arg(roomBottom)));
+        QVERIFY2(shrunk.dark > left.dark * 1.3, qPrintable(QStringLiteral("%1 dark, %2 before").arg(shrunk.dark).arg(left.dark)));
+        // Words that can never fit (a long word in a narrow shape) are drawn at the smallest size and do not hang the layout.
+        auto u = wordsInAShape(w, QRectF(400, 72, 30, 20), QStringLiteral("Unbelievablylongwordthatcannotfitanywhere"));
+        textOption(w, "textFit", 1);
+        QVERIFY(u->shrinks);
+        QVERIFY(inkOfPage(*w.editor()->doc(), u->rect).dark > 0);
+    }
+
+    void aShapesBestFitMakesTheWordsAsLargeAsTheShapeHoldsAndShrinkLeavesFittingWordsAlone()
+    {
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        // Words that fit are left at their size by Shrink, and Best Fit makes them as large as the shape holds.
+        auto t = wordsInAShape(w, QRectF(72, 300, 300, 200), QStringLiteral("Big"));
+        textOption(w, "textFit", 1);
+        const Ink fits = inkOfPage(*w.editor()->doc(), QRectF(72, 300, 300, 200));
+        textOption(w, "textFit", 0);
+        const Ink plain = inkOfPage(*w.editor()->doc(), QRectF(72, 300, 300, 200));
+        QCOMPARE(fits.box, plain.box);
+        textOption(w, "textFit", 3);
+        QVERIFY(t->shrinks && t->bestFit);
+        const Ink best = inkOfPage(*w.editor()->doc(), QRectF(72, 300, 300, 200));
+        QVERIFY2(best.box.height() > plain.box.height() * 2, qPrintable(QStringLiteral("%1 against %2").arg(best.box.height()).arg(plain.box.height())));
+        QVERIFY(best.box.bottom() <= 500 * kShotScale + 1 && best.box.right() <= (72 + 300) * kShotScale + 1);
+        // Best Fit also shrinks: words too long for the shape are set smaller, to fit it.
+        auto u = wordsInAShape(w, QRectF(400, 72, 120, 40), QStringLiteral("The quick brown fox jumps over the lazy dog and keeps running far away from here"));
+        textOption(w, "textFit", 3);
+        const Ink fitted = inkOfPage(*w.editor()->doc(), u->rect);
+        QVERIFY(fitted.box.top() >= 72 * kShotScale - 1 && fitted.box.bottom() <= 112 * kShotScale + 1);
+        QVERIFY(fitted.dark > 0);
+    }
+
+    void aShapesDirectionAndFitAreKeptByBothFiles()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jp::setLossyStandIn([](const jp::LossyAsk &, bool *) { return jp::LossyChoice::SaveAnyway; });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto s = wordsInAShape(w, QRectF(72, 72, 200, 120), QStringLiteral("Kept words"));
+        textOption(w, "textDirection", 2);
+        textOption(w, "textFit", 3);
+        // .jpub keeps the shape as it is.
+        {
+            const QString path = dir.filePath(QStringLiteral("shape.jpub"));
+            QVERIFY(w.saveTo(path, true));
+            MainWindow back;
+            QVERIFY(back.openFile(path));
+            ShapeItem *got = nullptr;
+            for (const auto &it : back.editor()->doc()->pages[0]->items)
+                if (auto *sh = dynamic_cast<ShapeItem *>(it.get())) got = sh;
+            QVERIFY(got);
+            QVERIFY(got->vertical && got->turnedBack && got->shrinks && got->bestFit);
+        }
+        // .pub has the words in a text box over the shape: turned and fitted as the box is.
+        {
+            const QString path = dir.filePath(QStringLiteral("shape.pub"));
+            QVERIFY(w.saveTo(path, true));
+            MainWindow back;
+            QVERIFY(back.openFile(path));
+            TextItem *got = nullptr;
+            for (const auto &it : back.editor()->doc()->pages[0]->items)
+                if (auto *t = dynamic_cast<TextItem *>(it.get())) got = t;
+            QVERIFY(got);
+            QVERIFY2(got->vertical && got->turnedBack, "the direction is in the .pub file");
+            QCOMPARE(int(got->autofit), int(TextItem::BestFit));
+        }
+    }
+
+    // Publications of shapes with each direction and each fit, for a person to render and look at (JO_CASE_DIR names the folder; nothing is made without it).
+    void shapeCasesForALook()
+    {
+        const QString dir = qEnvironmentVariable("JO_CASE_DIR");
+        if (dir.isEmpty()) QSKIP("JO_CASE_DIR is not set");
+        QDir().mkpath(dir);
+        struct Case { QString words; int direction, fit; QSizeF size; };   // fit: 0 leave, 1 shrink, 3 Best Fit
+        const QString lots = QStringLiteral("The quick brown fox jumps over the lazy dog while internationalization continues. ").repeated(3);
+        const QString never = QStringLiteral("Unbelievablylongwordthatcannotfitanywhereatall");
+        const QVector<QVector<Case>> sets = {
+            {{QStringLiteral("Across: short words here"), 0, 0, {170, 100}}, {QStringLiteral("Down: short words here"), 1, 0, {170, 100}}, {QStringLiteral("Up: short words here"), 2, 0, {170, 100}},
+             {QStringLiteral("Down, shrunk: ") + lots, 1, 1, {170, 100}}, {QStringLiteral("Up, shrunk: ") + lots, 2, 1, {170, 100}}, {QStringLiteral("Down and Best Fit"), 1, 3, {170, 100}}},
+            {{QStringLiteral("Fits"), 0, 1, {170, 100}}, {lots.left(70), 0, 1, {170, 100}}, {lots, 0, 1, {170, 100}}, {never, 0, 1, {60, 40}},
+             {QStringLiteral("Big"), 0, 3, {170, 100}}, {lots, 0, 3, {170, 100}}, {lots, 0, 0, {170, 100}}, {QStringLiteral("Big"), 0, 1, {170, 100}}, {lots.left(40), 0, 3, {170, 100}}}};
+        for (int k = 0; k < sets.size(); ++k) {
+            auto doc = Document::blank(QSizeF(612, 792));
+            int i = 0;
+            for (const Case &c : sets[k]) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->shape = i % 3 == 1 ? QStringLiteral("ellipse") : QStringLiteral("roundRect");
+                sh->rect = QRectF(24 + (i % 3) * 190, 24 + (i / 3) * 150, c.size.width(), c.size.height());
+                sh->fill = Fill::solid(ColorRef::rgb(QColor(0xdd, 0xee, 0xff)), 0);
+                sh->storyId = doc->createStory(c.words);
+                sh->setDirection(TextDirection(c.direction));
+                sh->shrinks = c.fit != 0;
+                sh->bestFit = c.fit == 3;
+                doc->pages[0]->items.push_back(sh);
+                ++i;
+            }
+            QString err;
+            QVERIFY2(savePublication(*doc, QDir(dir).filePath(QStringLiteral("case-%1.jpub").arg(k + 1)), QImage(), &err), qPrintable(err));
+        }
     }
 
     // A picture of the box for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).

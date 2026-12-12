@@ -1186,7 +1186,7 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
             };
             look.insets = QMarginsF(inset("lIns", 7.2), inset("tIns", 3.6), inset("rIns", 7.2), inset("bIns", 3.6));
             // (Words that run turned are typed turned: the editor lays them out and paints them as the page does.)
-            if (isTextBoxElement(sp)) look.quarterTurns = textDirectionQuarterTurns(directionOfBody(sp));
+            look.quarterTurns = textDirectionQuarterTurns(directionOfBody(sp));
         }
     }
     look.zoom = zoom;

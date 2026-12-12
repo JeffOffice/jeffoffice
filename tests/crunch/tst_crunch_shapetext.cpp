@@ -579,6 +579,58 @@ private Q_SLOTS:
         QVERIFY(linesIn(shrunk) > 8);
     }
 
+    // The words of a shape (not a text box) turn from the Text Options box as a text box's do: the same picture as a turned text box, in the file, and kept by a save as .xlsx and as .ods.
+    void aShapesWordsTurnFromTheBoxAndAreKeptByBothFiles()
+    {
+        const QString words = QStringLiteral("Up and down the shape, the words read along its height and wrap at its foot");
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), words, false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QVERIFY(e.win.w.objects()->kindOf(0, liveId(e)) == ObjectKind::Shape);
+        const QImage across = frameImage(e);
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int steps = stack->count();
+        textOptions(e, [](QDialog *d) {
+            QVERIFY(field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape's words turn, as a box's)
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(2);
+        });
+        QCOMPARE(stack->count(), steps + 1);
+        QVERIFY2(elementOf(e, liveId(e)).contains(QStringLiteral("vert=\"vert270\"")), qPrintable(elementOf(e, liveId(e))));
+        const QImage turned = frameImage(e);
+        QVERIFY(turned != across);
+        // the same words in a text box of the same size and turned the same way are the same picture
+        EditWindow box;
+        QVERIFY(open(box, boxBook(QStringLiteral("vert=\"vert270\""), QString(), words, true, QString(), white())));
+        QVERIFY(pick(box));
+        QCOMPARE(turned, frameImage(box));
+        // saved as a workbook and as an .ods, the direction comes back
+        for (const char *extension : {"xlsx", "ods"}) {
+            QString target = e.path;
+            if (QLatin1String(extension) == QLatin1String("xlsx")) {
+                QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+                QVERIFY(e.win.w.save() && savedOk(saved));
+            } else {
+                target = e.folder.dir.filePath(QStringLiteral("turned.ods"));
+                QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+                QVERIFY(e.win.w.saveAs(target, true));
+                QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 60000);
+                QVERIFY(copied.first().at(1).toBool());
+            }
+            QFile f(target);
+            QVERIFY2(f.open(QIODevice::ReadOnly), extension);
+            const QByteArray bytes = f.readAll();
+            f.close();
+            EditWindow again;
+            QVERIFY(open(again, bytes, QStringLiteral("again.") + QLatin1String(extension)));
+            QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
+            QVERIFY2(again.win.w.objects()->kindOf(0, liveId(again)) == ObjectKind::Shape, extension);
+            QVERIFY(pick(again));
+            jp::office::TextBodyOptions o;
+            QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
+            QVERIFY2(o.direction == 2, extension);
+        }
+    }
+
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).
     void aTextOptionsScreenshot()
     {

@@ -14872,6 +14872,36 @@ private Q_SLOTS:
         QCOMPARE(documentXml(doc->toDocx()), before);
     }
 
+    // The words of a shape (not a text box) turn from the Text Options box too, and are drawn turned on the page, as the file will say.
+    void aShapesWordsTurnFromTheTextOptionsBoxAndAreDrawnTurned()
+    {
+        Win win("<w:p><w:r><w:t>Before</w:t></w:r>" + wordShape(5, "roundRect", "Words that turn in a shape", "", 100, 100, 280, 280) + "</w:p>");
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        // (what the page shows of the document as it stands: opened again from its bytes, in a view of its own)
+        auto redInk = [&] {
+            auto again = open(doc->toDocx());
+            PageView view;
+            view.resize(1000, 700);
+            view.setDocument(again.get());
+            view.show();
+            return colorBoundsOf(view.pageImage(0, 816), QColor(255, 0, 0));
+        };
+        const QRect across = redInk();
+        QVERIFY(!across.isNull() && across.width() > across.height());
+        textOptionsFill(win, [](QDialog *d) {
+            QVERIFY(optionBox<QComboBox>(d, "textDirection")->isEnabled());
+            optionBox<QComboBox>(d, "textDirection")->setCurrentIndex(1);
+        });
+        QCOMPARE(int(write::textBoxDirection(*doc, 6)), int(write::TextDirection::Rotate90));
+        QVERIFY(documentXml(doc->toDocx()).contains("vert=\"vert\""));
+        const QRect down = redInk();
+        QVERIFY(!down.isNull());
+        // (a square shape: the turned words fill it the way the others' fill it across, so the picture is the other way round)
+        QVERIFY2(qAbs(down.width() - across.height()) <= 4 && qAbs(down.height() - across.width()) <= 4, qPrintable(QStringLiteral("across %1x%2, down %3x%4").arg(across.width()).arg(across.height()).arg(down.width()).arg(down.height())));
+    }
+
     void textOptionsKeepWhatTheBodyHoldsThatTheBoxDoesNotAskAndAnAcceptThatChangesNothingIsNoStep()
     {
         Win win(optionsBody("vert=\"vert\" rtlCol=\"1\" anchorCtr=\"1\" fromWordArt=\"0\"", "<a:normAutofit fontScale=\"85000\" lnSpcReduction=\"10000\"/>"));
