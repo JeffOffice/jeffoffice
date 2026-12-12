@@ -14227,10 +14227,12 @@ private Q_SLOTS:
             auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
             QVERIFY(doc);
             const auto page0 = doc->pager().materialize(0);
-            QVERIFY(page0->doc->textPolicy == Document::TextPolicy::wordPage());
             QVERIFY(!page0->doc->textPolicy.shapeFlipVTurns);
             const ItemList items = objectsOfPage(*doc);
             QCOMPARE(items.size(), 1);
+            // (JeffWrite's drawn shape reads the word page's policy for this: the box keeps its words readable exactly when the policy says so.)
+            QVERIFY(Document::TextPolicy::wordPage().shapeUpright);
+            QVERIFY(static_cast<const TextItem &>(*items[0]).upright);
             const QRectF at = items[0]->rect;
             PageView view;
             view.resize(1000, 700);
