@@ -10443,7 +10443,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+106"/>
+        <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -82596,7 +82596,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">фігуру або малюнок, які не вдалося прочитати</translation>
     </message>
     <message numerus="yes">
-        <location line="+558"/>
+        <location line="+578"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation type="unfinished">
             <numerusform>Файл зберігає цей об&apos;єкт разом з %n іншим, тому їх не можна видалити по одному.</numerusform>

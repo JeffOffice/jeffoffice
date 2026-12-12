@@ -10434,7 +10434,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+106"/>
+        <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -82471,7 +82471,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">uma forma ou imagem que não foi possível ler</translation>
     </message>
     <message numerus="yes">
-        <location line="+558"/>
+        <location line="+578"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation type="unfinished">
             <numerusform>O ficheiro armazena este objeto juntamente com %n outro, pelo que não podem ser eliminados um de cada vez.</numerusform>
@@ -82538,12 +82538,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">%1 objetos novos é o máximo que o JeffCrunch guarda de uma só vez. Guarde o livro e depois adicione mais.</translation>
     </message>
     <message>
-        <location line="-2396"/>
+        <location line="-2416"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">um diagrama que não pôde ser apresentado</translation>
     </message>
     <message>
-        <location line="+1084"/>
+        <location line="+1104"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">As imagens que representam equações excedem %1, por isso as equações além desse limite são guardadas apenas como matemática.</translation>
     </message>
