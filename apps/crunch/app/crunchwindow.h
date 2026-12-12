@@ -250,6 +250,10 @@ public:
     void replaceFonts();
     // What the notes and links ask through, and how an address is opened (a test gives its own: nothing is ever opened but by a click or a command).
     AnchorHooks &anchorHooks();
+    // The expanded formula bar (Ctrl+Shift+U, or the arrow at the end of the bar): several lines for a long formula, kept for the next time the program starts. `remember` false is for the start.
+    void setFormulaBarExpanded(bool expanded, bool remember = true);
+    bool formulaBarExpanded() const;
+    QPlainTextEdit *expandedFormulaBox() const { return m_formulaBox; }
     // Data > Import Text Into Sheet: asks for a text file, then brings it in at the selected cell as one step of Undo (importTextFile, which tests call with a path). False when nothing was brought in.
     bool importTextIntoSheet();
     bool importTextFile(const QString &path);
@@ -1995,6 +1999,12 @@ private:
     OnlinePicturesPane *m_online = nullptr;
     QLineEdit *m_nameBox = nullptr, *m_formulaBar = nullptr;
     QWidget *m_formulaRow = nullptr;
+    // The expanded formula bar (crunchwindow_formulabar.cpp): a box of several lines in the place of the one-line bar, which stays as the model (hidden), the two kept the same.
+    QPlainTextEdit *m_formulaBox = nullptr;
+    QToolButton *m_expandButton = nullptr;
+    bool m_syncingBox = false;
+    void buildExpandedFormulaBar(QHBoxLayout *row);
+    bool boxKey(QKeyEvent *key);
     crunch::SheetTabBar *m_tabs = nullptr;
     bool m_undoForgotBySave = false;   // the last save forgot steps of a delete (Undo is grey for that, and says so)
     QLabel *m_status = nullptr, *m_stats = nullptr, *m_zoomLabel = nullptr, *m_filterCount = nullptr;

@@ -461,6 +461,7 @@ void CrunchWindow::buildCentral()
     row->addWidget(m_nameBox);
     row->addWidget(fx);
     row->addWidget(m_formulaBar, 1);
+    buildExpandedFormulaBar(row);
     v->addWidget(m_formulaRow);
     m_view = new grid::GridView(central);
     setSheetAccessibleText();
@@ -963,6 +964,8 @@ void CrunchWindow::createActions()
     mk("view.gridlines", tr("Gridlines"), "grid-3x3", QKeySequence(), [this] { m_view->setShowGridlines(act("view.gridlines")->isChecked()); }, true)->setChecked(true);
     mk("view.headings", tr("Headings"), "table-properties", QKeySequence(), [this] { m_view->setShowHeadings(act("view.headings")->isChecked()); }, true)->setChecked(true);
     mk("view.formulaBar", tr("Formula Bar"), "text-cursor-input", QKeySequence(), [this] { m_formulaRow->setVisible(act("view.formulaBar")->isChecked()); }, true)->setChecked(true);
+    mk("view.expandFormulaBar", tr("Expand Formula Bar"), "chevrons-down", QKeySequence(QStringLiteral("Ctrl+Shift+U")), [this] { setFormulaBarExpanded(act("view.expandFormulaBar")->isChecked()); }, true);
+    setFormulaBarExpanded(Settings::get().value(QStringLiteral("crunch/formulaBarExpanded"), false).toBool(), false);
     mk("view.pageBreaks", tr("Page Lines"), "separator-horizontal", QKeySequence(), [this] { updatePageBreaks(); }, true)->setChecked(true);
     mk("view.formulas", tr("Show Formulas"), "square-function", crunch::showFormulasKey(), [this] {
         m_view->setShowFormulas(act("view.formulas")->isChecked());
@@ -1260,6 +1263,15 @@ bool CrunchWindow::eventFilter(QObject *o, QEvent *e)
         && m_session->calcSettings().mode == jp::office::sheet::CalcMode::Manual) {
         calculateAllWorkbooks();
         return true;
+    }
+    if (o == m_formulaBox && e->type() == QEvent::KeyPress) {
+        QKeyEvent *k = static_cast<QKeyEvent *>(e);
+        if (m_edit.active && pointKey(m_formulaBar, k)) return true;
+        if (boxKey(k)) return true;
+    }
+    if (o == m_formulaBox && e->type() == QEvent::FocusIn) {
+        if (m_edit.active) m_point.line = m_formulaBar;
+        if (!m_edit.active && m_formulaBar->text() != m_formulaFull) m_formulaBar->setText(m_formulaFull);   // (the whole of a long text once it has the focus)
     }
     if ((o == m_cellEditor || o == m_formulaBar) && m_edit.active) {
         if (e->type() == QEvent::FocusIn) m_point.line = static_cast<QLineEdit *>(o);
