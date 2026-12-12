@@ -584,7 +584,7 @@
         },
         {
          "status": "partly",
-         "text": "8863143439eb62e79c08359975c24f8b635bdfb1985c1b75cd99ec840fecebf3"
+         "text": "6f6b7be5c7fdd93a980c403f69c26ac0d088536ed4bd0b21f713920ebea042f0"
         },
         {
          "hide_soon": true,
@@ -17121,6 +17121,18 @@
     "fr": ""
    }
   },
+  "6f6b7be5c7fdd93a980c403f69c26ac0d088536ed4bd0b21f713920ebea042f0": {
+   "drop": false,
+   "en": "Rename a sheet, and every formula that names it follows the new name. Move or copy a sheet within the workbook, to another open workbook, or to a new one, or drag its tab. Set a tab color. A workbook holds up to 1,000 sheets.",
+   "es": "Cambie el nombre de una hoja y todas las fórmulas que la mencionan siguen el nuevo nombre. Mueva o copie una hoja dentro del libro, a otro libro abierto o a uno nuevo, o arrastre su pestaña. Asigne un color a la pestaña. Un libro admite hasta 1.000 hojas.",
+   "fr": "Renommez une feuille, et toutes les formules qui la citent suivent le nouveau nom. Déplacez ou copiez une feuille dans le classeur, vers un autre classeur ouvert ou vers un nouveau classeur, ou faites glisser son onglet. Définissez une couleur d’onglet. Un classeur contient jusqu’à 1 000 feuilles.",
+   "soon": {
+    "drop": false,
+    "en": "Charts, drawn objects, tables, and protection: carry along when copying a sheet to another workbook",
+    "es": "Gráficos, objetos dibujados, tablas y protección: se incluyen al copiar una hoja a otro libro",
+    "fr": "Graphiques, objets dessinés, tableaux et protection : inclus lors de la copie d’une feuille vers un autre classeur"
+   }
+  },
   "6f80417149cd8eac71b5a0e996eec6c2573a55648dba3efde190679f00b817c8": {
    "drop": true,
    "en": "",
@@ -18691,18 +18703,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "8863143439eb62e79c08359975c24f8b635bdfb1985c1b75cd99ec840fecebf3": {
-   "drop": false,
-   "en": "Rename a sheet, move or copy it within the workbook (or drag its tab), and set a tab color. Formulas that name a renamed sheet follow the new name. A sheet can also be copied to another open workbook.",
-   "es": "Cambie el nombre de una hoja, muévala o cópiela dentro del libro (o arrastre su pestaña) y asigne un color a la pestaña. Las fórmulas que nombran una hoja renombrada siguen el nuevo nombre. También se puede copiar una hoja a otro libro abierto.",
-   "fr": "Renommez une feuille, déplacez-la ou copiez-la dans le classeur (ou faites glisser son onglet) et définissez une couleur d’onglet. Les formules qui nomment une feuille renommée suivent le nouveau nom. Une feuille peut aussi être copiée vers un autre classeur ouvert.",
-   "soon": {
-    "drop": false,
-    "en": "Move a sheet to another workbook, or copy it to a new workbook",
-    "es": "Mover una hoja a otro libro o copiarla a un libro nuevo",
-    "fr": "Déplacement d’une feuille vers un autre classeur, ou copie vers un nouveau classeur"
    }
   },
   "889aae79edbed2e7c9e3c68adbdb796d0aa757f05b9004b7cd5d4012cec2c723": {
