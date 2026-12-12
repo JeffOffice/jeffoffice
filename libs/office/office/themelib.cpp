@@ -347,12 +347,62 @@ QByteArray themePartWithFonts(const QByteArray &part, const ThemeFonts &fonts, b
 
 namespace {
 
-// The list as the part writes it, found by its tag whatever the prefix (capture 1 is the prefix the part uses).
-const QRegularExpression &effectListPattern()
+// An opening tag of this local name in `xml` at or after `from` (the prefix the part uses goes to `*prefix`); its "<", or -1. `closing` looks for the closing tag instead.
+int findTag(const QString &xml, const QString &name, int from, QString *prefix, bool closing = false)
 {
-    static const QRegularExpression list(QStringLiteral("<((?:\\w+:)?)effectStyleLst\\b[^>]*?(?:/>|>.*?</\\1effectStyleLst>)"), QRegularExpression::DotMatchesEverythingOption);
-    return list;
+    for (int at = xml.indexOf(name, from); at >= 0; at = xml.indexOf(name, at + 1)) {
+        const int after = at + name.size();
+        if (after < xml.size() && (xml[after].isLetterOrNumber() || xml[after] == QLatin1Char('_'))) continue;
+        int i = at;
+        if (i > 0 && xml[i - 1] == QLatin1Char(':')) {
+            --i;
+            while (i > 0 && (xml[i - 1].isLetterOrNumber() || xml[i - 1] == QLatin1Char('_'))) --i;
+            if (i == at - 1) continue;
+        }
+        const int lead = closing ? 2 : 1;
+        if (i < lead || xml[i - 1] != QLatin1Char(closing ? '/' : '<') || (closing && xml[i - 2] != QLatin1Char('<'))) continue;
+        if (prefix) *prefix = xml.mid(i, at - i);
+        return i - lead;
+    }
+    return -1;
 }
+
+// Where the part keeps its list: found (start, length, the prefix the part uses), not there at all, or opened and never closed. No pattern is run over the part, so a big list costs one pass.
+struct EffectListAt {
+    enum { Found, Missing, Malformed } state = Missing;
+    int start = 0, length = 0;
+    QString prefix;
+};
+
+EffectListAt findEffectList(const QString &xml)
+{
+    EffectListAt r;
+    const QString name = QStringLiteral("effectStyleLst");
+    const int open = findTag(xml, name, 0, &r.prefix);
+    if (open < 0) return r;
+    r.state = EffectListAt::Malformed;
+    const int gt = xml.indexOf(QLatin1Char('>'), open);
+    if (gt < 0) return r;
+    r.start = open;
+    if (xml[gt - 1] == QLatin1Char('/')) {
+        r.length = gt + 1 - open;
+        r.state = EffectListAt::Found;
+        return r;
+    }
+    const QString close = QStringLiteral("</") + r.prefix + name;
+    for (int c = xml.indexOf(close, gt); c >= 0; c = xml.indexOf(close, c + 1)) {
+        const int end = c + close.size();
+        if (end < xml.size() && xml[end] == QLatin1Char('>')) {
+            r.length = end + 1 - open;
+            r.state = EffectListAt::Found;
+            return r;
+        }
+    }
+    return r;
+}
+
+// Real lists run to about 2 000 characters (the importers keep a theme part to 256 KB); one past this many is left as the file has it and not read as a set.
+constexpr int kMaxEffectListChars = 100000;
 
 // The list with no prefixes and no spacing between tags: two lists that look the same are the same text.
 QString plainEffects(const QByteArray &list)
@@ -388,7 +438,11 @@ ThemeEffects effectSet(const char *name, const QString &one, const QString &two,
 
 } // namespace
 
-bool ThemeEffects::operator==(const ThemeEffects &o) const { return plainEffects(list) == plainEffects(o.list); }
+bool ThemeEffects::operator==(const ThemeEffects &o) const
+{
+    if (unread || o.unread) return unread == o.unread && list == o.list;
+    return plainEffects(list) == plainEffects(o.list);
+}
 
 const QVector<ThemeEffects> &builtinThemeEffects()
 {
@@ -404,9 +458,15 @@ const QVector<ThemeEffects> &builtinThemeEffects()
 ThemeEffects themeEffectsOf(const Theme &theme)
 {
     ThemeEffects e;
+    if (theme.xml.isEmpty()) {   // (no part: the plain one)
+        e.list = builtinThemeEffects().first().list;
+        return e;
+    }
     const QString xml = QString::fromUtf8(theme.xml);
-    const QRegularExpressionMatch m = effectListPattern().match(xml);
-    e.list = m.hasMatch() ? m.captured(0).toUtf8() : builtinThemeEffects().first().list;
+    const EffectListAt at = findEffectList(xml);
+    if (at.state == EffectListAt::Found) e.list = xml.mid(at.start, at.length).toUtf8();
+    // A list that is missing, cut off, or too long is not one we read: it is kept as found and is never taken for one of ours.
+    if (at.state != EffectListAt::Found || at.length > kMaxEffectListChars) e.unread = true;
     return e;
 }
 
@@ -414,20 +474,40 @@ QByteArray themePartWithEffects(const QByteArray &part, const ThemeEffects &effe
 {
     if (ok) *ok = false;
     const QString xml = QString::fromUtf8(part);
-    const QRegularExpressionMatch m = effectListPattern().match(xml);
-    if (!m.hasMatch() || effects.list.isEmpty()) return part;
+    const EffectListAt at = findEffectList(xml);
+    if (at.state == EffectListAt::Malformed) return part;
+    // The file's own list when it had none: the one we added goes again.
+    if (effects.unread && effects.list.isEmpty()) {
+        if (at.state == EffectListAt::Found) {
+            QString out = xml;
+            out.remove(at.start, at.length);
+            if (ok) *ok = true;
+            return out.toUtf8();
+        }
+        if (ok) *ok = true;
+        return part;
+    }
+    if (effects.list.isEmpty()) return part;
     // The list is written with the prefix the part uses for its own tags (a set's list names its prefix in its first tag).
-    const QString own = m.captured(1);
     QString made = QString::fromUtf8(effects.list);
     static const QRegularExpression first(QStringLiteral("^\\s*<((?:\\w+:)?)effectStyleLst\\b"));
     const QRegularExpressionMatch f = first.match(made);
     if (!f.hasMatch()) return part;
+    int place = at.start, length = at.length;
+    QString own = at.prefix;
+    if (at.state == EffectListAt::Missing) {
+        // A part with no list gets one before the background fills, or at the end of the format scheme.
+        length = 0;
+        place = findTag(xml, QStringLiteral("bgFillStyleLst"), 0, &own);
+        if (place < 0) place = findTag(xml, QStringLiteral("fmtScheme"), 0, &own, true);
+        if (place < 0) return part;
+    }
     if (f.captured(1) != own) {
         static const QRegularExpression tags(QStringLiteral("<(/?)(?:\\w+:)?(?=\\w)"));
         made.replace(tags, QStringLiteral("<\\1") + own);
     }
     QString out = xml;
-    out.replace(m.capturedStart(), m.capturedLength(), made);
+    out.replace(place, length, made);
     if (ok) *ok = true;
     return out.toUtf8();
 }

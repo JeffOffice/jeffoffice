@@ -905,6 +905,56 @@ private Q_SLOTS:
         QVERIFY(readThemeFromPackage(writeThemeFile(raised), &file));
         QVERIFY(themeEffectsOf(file) == sets.at(2));
     }
+
+    // A list that is missing, too long, or cut off is never taken for one of ours: it is read as "not read", kept as found, and a set put in and the file's own put back give the bytes again.
+    void aListThatWasNotReadIsKeptAsFoundAndNeverTakenForOneOfOurs()
+    {
+        const QVector<ThemeEffects> &sets = builtinThemeEffects();
+        Theme t = defaultTheme();
+        t.xml = writeTheme(t);
+        // missing
+        Theme missing = t;
+        QString x = QString::fromUtf8(t.xml);
+        const int from = x.indexOf(QStringLiteral("<a:effectStyleLst>")), to = x.indexOf(QStringLiteral("</a:effectStyleLst>")) + int(strlen("</a:effectStyleLst>"));
+        QVERIFY(from > 0 && to > from);
+        x.remove(from, to - from);
+        missing.xml = x.toUtf8();
+        const ThemeEffects own = themeEffectsOf(missing);
+        QVERIFY(own.unread && own.list.isEmpty());
+        for (const ThemeEffects &s : sets) QVERIFY(!(own == s));
+        bool ok = false;
+        const Theme set = withThemeEffects(missing, sets.at(2), &ok);
+        QVERIFY(ok);
+        QVERIFY(themeEffectsOf(set) == sets.at(2));
+        QVERIFY(!themeEffectsOf(set).unread);
+        const Theme back = withThemeEffects(set, own, &ok);
+        QVERIFY(ok);
+        QCOMPARE(back.xml, missing.xml);
+        // too long (a list past the limit: read as not read, replaced and put back whole, without a pattern run over it)
+        QByteArray big = "<a:effectStyleLst>";
+        for (int i = 0; i < 20000; ++i) big += "<a:effectStyle><a:effectLst/></a:effectStyle>";
+        big += "</a:effectStyleLst>";
+        Theme huge = t;
+        QString h = QString::fromUtf8(t.xml);
+        h.replace(from, to - from, QString::fromUtf8(big));
+        huge.xml = h.toUtf8();
+        const ThemeEffects hugeOwn = themeEffectsOf(huge);
+        QVERIFY(hugeOwn.unread && hugeOwn.list == big);
+        QVERIFY(!(hugeOwn == sets.at(0)));
+        const Theme hugeSet = withThemeEffects(huge, sets.at(1), &ok);
+        QVERIFY(ok && themeEffectsOf(hugeSet) == sets.at(1));
+        QCOMPARE(withThemeEffects(hugeSet, hugeOwn, &ok).xml, huge.xml);
+        QVERIFY(ok);
+        // cut off: nothing is replaced
+        Theme cut = t;
+        cut.xml = t.xml;
+        cut.xml.replace("</a:effectStyleLst>", "");
+        QVERIFY(themeEffectsOf(cut).unread);
+        withThemeEffects(cut, sets.at(1), &ok);
+        QVERIFY(!ok);
+        // no theme part at all is still the plain one
+        QVERIFY(themeEffectsOf(defaultTheme()) == sets.at(0));
+    }
 };
 
 JP_TEST_CLASS(OfficeThemeTests)

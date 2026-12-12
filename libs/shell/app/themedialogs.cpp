@@ -191,7 +191,8 @@ QIcon themeEffectsIcon(const ThemeEffects &effects, bool current)
     constexpr qreal ratio = 2;
     // The sample's three looks, as a shape that names styles 1 to 3 of a plain theme with these effects takes them.
     const Theme base = office::defaultTheme();
-    const office::Theme with = office::withThemeEffects(base, effects);
+    // (a list we did not read is drawn as the plain one)
+    const office::Theme with = office::withThemeEffects(base, effects.unread ? office::builtinThemeEffects().first() : effects);
     const office::StyleResolver resolver(with.xml);
     const QColor body = base.colors[Theme::Accent1];
     QPixmap pix(int(kSampleW * ratio), int(kSampleH * ratio));
@@ -548,8 +549,8 @@ void addThemeEffectsEntries(QMenu *menu, const QVector<ThemeEffects> &builtins, 
 {
     QVector<ThemeEffects> sets;
     // The file's own looks, when no built-in set has them.
-    bool ownIsBuiltin = own.list.isEmpty();
-    for (const ThemeEffects &b : builtins) ownIsBuiltin = ownIsBuiltin || b == own;
+    bool ownIsBuiltin = own.list.isEmpty() && !own.unread;
+    for (const ThemeEffects &b : builtins) ownIsBuiltin = ownIsBuiltin || (!own.unread && b == own);
     if (!ownIsBuiltin) {
         ThemeEffects first = own;
         first.name = QCoreApplication::translate("jp::ThemeDialogs", "This File's Own");

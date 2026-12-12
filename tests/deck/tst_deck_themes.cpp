@@ -2209,6 +2209,71 @@ private Q_SLOTS:
         for (auto it = original.cbegin(); it != original.cend(); ++it) QVERIFY2(own.value(it.key()) == it.value(), qPrintable(it.key()));
     }
 
+    // A theme with no effect list, or one too long to read, is never shown as one of ours: "This File's Own" is the current tile, a plain open and save keeps the part as found, and a choice
+    // of ours replaces it in one step that Undo takes back.
+    void aListThatWasNotReadIsKeptAndShownAsTheFilesOwn()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray plain = "<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>";
+        QByteArray big = "<a:effectStyleLst>";
+        for (int i = 0; i < 3000; ++i) big += "<a:effectStyle><a:effectLst/></a:effectStyle>";   // (past the limit, inside the 256 KB the importer keeps of a part)
+        big += "</a:effectStyleLst>";
+        for (const QByteArray &list : {QByteArray(), big}) {
+            QString err;
+            auto d = deck::importPresentation(pack(samplePptx()), &err);
+            QVERIFY2(d, qPrintable(err));
+            const QByteArray part = QByteArray(themeXml()).replace(plain, list);
+            d->appData[QStringLiteral("themeXml")] = QString::fromLatin1(part.toBase64());
+            const QByteArray bytes = deck::exportPresentation(*d, &err);
+            QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+            Exported before;
+            QVERIFY2(unpack(bytes, &before, &err), qPrintable(err));
+            QCOMPARE(before.zip.value(QStringLiteral("ppt/theme/theme1.xml")), part);
+            const QString path = dir.filePath(QStringLiteral("odd%1.pptx").arg(list.size()));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+            f.close();
+            DeckWindow w;
+            QVERIFY(w.openFile(path));
+            Editor *ed = w.editor();
+            QVERIFY(deck::effectsOf(*ed->doc()).unread);
+            // a plain open and save
+            const QString again = dir.filePath(QStringLiteral("again%1.pptx").arg(list.size()));
+            QVERIFY(w.saveTo(again));
+            QFile g(again);
+            QVERIFY(g.open(QIODevice::ReadOnly));
+            Exported after;
+            QVERIFY2(unpack(g.readAll(), &after, &err), qPrintable(err));
+            QCOMPARE(after.zip.value(QStringLiteral("ppt/theme/theme1.xml")), part);
+            // the gallery: the file's own first and current, none of ours marked
+            auto *variants = w.findChild<VariantGallery *>();
+            QMenu *effects = variants->moreButton()->menu()->findChild<QMenu *>(QStringLiteral("variantEffects"));
+            effects->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            auto *gallery = effects->findChild<ThemeEffectsGallery *>();
+            QVERIFY(gallery);
+            QCOMPARE(gallery->count(), office::builtinThemeEffects().size() + 1);
+            QCOMPARE(gallery->item(0)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("This File's Own"));
+            QCOMPARE(gallery->currentSet(), 0);
+            // one of ours replaces it, in one step; Undo gives the part back
+            const int undoBefore = ed->undoStack()->count();
+            QTest::mouseClick(gallery->viewport(), Qt::LeftButton, Qt::NoModifier, gallery->visualItemRect(gallery->item(3)).center());
+            QCOMPARE(ed->undoStack()->count(), undoBefore + 1);
+            QVERIFY(deck::effectsOf(*ed->doc()) == office::builtinThemeEffects().at(2));
+            ed->undo();
+            QVERIFY(deck::effectsOf(*ed->doc()).unread);
+            const QString last = dir.filePath(QStringLiteral("last%1.pptx").arg(list.size()));
+            QVERIFY(w.saveTo(last));
+            QFile h(last);
+            QVERIFY(h.open(QIODevice::ReadOnly));
+            Exported undone;
+            QVERIFY2(unpack(h.readAll(), &undone, &err), qPrintable(err));
+            QCOMPARE(undone.zip.value(QStringLiteral("ppt/theme/theme1.xml")), part);
+        }
+    }
+
     void saveCurrentThemeWritesAThemeFileAndBrowseTakesItOrADocumentsTheme()
     {
         QTemporaryDir dir;
