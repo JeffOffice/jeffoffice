@@ -1229,6 +1229,7 @@ public:
     // What copying the sheet to the workbook the session has would say before it is done: the reason it can't be (ok false), else what it leaves out and what it makes links of.
     // (what this workbook can't take of a sheet's snapshot, worded as importSheets words it when it leaves it out)
     QStringList transferRefusals(const SheetExport &data) const;
+    QStringList transferRefusalLines(const SheetExport &data) const;   // (the same, as the lines of the list in the box that says what will be lost)
     QString condConvertedRefusal() const;   // (why a workbook read from another kind of file takes no rules of conditional formatting; empty when it does)
     // `move`: the first workbook loses the sheet, so what can't come is said as lost.
     Outcome checkImport(const SheetExport &data, bool move = false) const;

@@ -2,6 +2,7 @@
 // Undo, the formulas that name a sheet following it, the names a sheet may have, and what is refused. The workbook is built here.
 #include "app/crunchwindow.h"
 #include "core/fonts.h"
+#include "core/datafolder.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
@@ -27,6 +28,7 @@
 #include <QWidgetAction>
 #include "app/sheettabs.h"
 #include <QUndoStack>
+#include <QTranslator>
 
 #include "../testrunner.h"
 #include "../localepin.h"
@@ -674,8 +676,8 @@ private Q_SLOTS:
         const int made = 2;
         QCOMPARE(dst.win.w.loaded()->book->info().sheets[made].name, QStringLiteral("Data (2)"));
         const QString told = src.win.told.join(QLatin1Char('|'));
-        QVERIFY2(told.contains(QStringLiteral("rules of conditional formatting that read other sheets, names, or tables")), qPrintable(told));
-        QVERIFY2(told.contains(QStringLiteral("names that belong to the sheet alone and read other sheets or names")), qPrintable(told));
+        QVERIFY2(told.contains(QStringLiteral("rules of conditional formatting that read other sheets, names, or tables"), Qt::CaseInsensitive), qPrintable(told));
+        QVERIFY2(told.contains(QStringLiteral("names that belong to the sheet alone and read other sheets or names"), Qt::CaseInsensitive), qPrintable(told));
         QVERIFY2(!told.contains(QStringLiteral("page setup")) && !told.contains(QStringLiteral("notes")), qPrintable(told));
         QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
         QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
@@ -1110,7 +1112,7 @@ private Q_SLOTS:
         QVERIFY(data.ok);
         QVERIFY2(data.notCopied.join(QLatin1Char('|')).contains(QStringLiteral("pictures in headers and footers")), qPrintable(data.notCopied.join(QLatin1Char('|'))));
         QVERIFY(!data.notCopied.contains(QStringLiteral("notes")));
-        QVERIFY(dst.win.w.session()->checkImport(data, true).problem.contains(QStringLiteral("These will be lost: pictures in headers and footers")));
+        QVERIFY(dst.win.w.session()->checkImport(data, true).problem.contains(QStringLiteral("These will be lost:\n\u2022 Pictures in headers and footers.")));
     }
 
     // Sheets that go together keep reading each other: a formula of one that reads another of them reads its copy, never a link to the first file. Two and three sheets, copied and moved, in
@@ -1256,7 +1258,7 @@ private Q_SLOTS:
         copyToOther(src, dst, 0);
         QVERIFY(dst.settle());
         const QString told = src.win.told.join(QLatin1Char('|'));
-        QVERIFY2(told.contains(QStringLiteral("sparklines that read other sheets")), qPrintable(told));
+        QVERIFY2(told.contains(QStringLiteral("sparklines that read other sheets"), Qt::CaseInsensitive), qPrintable(told));
         QVERIFY2(!told.contains(QStringLiteral("scenarios")) && !told.contains(QStringLiteral("ignored")), qPrintable(told));
         QCOMPARE(dst.win.w.calculation()->sheetCount(), 3);
         crunch::EditSession *to = dst.win.w.session();
@@ -1297,7 +1299,7 @@ private Q_SLOTS:
         src.win.told.clear();
         copyToOther(src, dst, 0);
         QVERIFY(dst.settle());
-        QVERIFY2(src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("scenarios")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("scenarios"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QVERIFY(to->scenariosOf(3).list.isEmpty());
     }
 
@@ -1346,7 +1348,7 @@ private Q_SLOTS:
         };
         answer(false);
         QVERIFY(seen);
-        QVERIFY2(said.contains(QStringLiteral("These will be lost")) && said.contains(QStringLiteral("notes and links")), qPrintable(said));
+        QVERIFY2(said.contains(QStringLiteral("These will be lost")) && said.contains(QStringLiteral("\u2022 Notes and links: a workbook opened from this kind of file can't hold them.\n\u2022 Conditional formats: save that workbook as an .xlsx workbook first to keep them.")), qPrintable(said));
         QVERIFY2(!said.contains(QStringLiteral("#REF!")), qPrintable(said));
         // (Cancel: nothing was done)
         QVERIFY(dst.settle());
@@ -1520,7 +1522,7 @@ private Q_SLOTS:
         QVERIFY(src.win.w.session()->anchors().truncated(0));
         copyToOther(src, dst, 0);
         QVERIFY(dst.settle());
-        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("notes past the first")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("notes past the first"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
     }
 
     // A note keeps the place and size of its box in a copy.
@@ -1601,6 +1603,64 @@ private Q_SLOTS:
         QVERIFY2(!noteDst.contains(QStringLiteral("#REF!")) && !noteNew.contains(QStringLiteral("#REF!")), qPrintable(noteNew));
         QVERIFY2(!noteCopy.contains(QStringLiteral("taken out")), qPrintable(noteCopy));
         QCOMPARE(src.win.w.calculation()->sheetCount(), 2);   // (cancelled: nothing was done)
+    }
+
+    // Pictures of the box for a .csv target (move and copy), a new workbook, and an ordinary workbook, in English and in the two languages with the longest words in the box. Only with JC_SHOT_DIR set.
+    void theMoveOrCopyBoxPicturesInThreeLanguages()
+    {
+        if (qEnvironmentVariableIsEmpty("JC_SHOT_DIR")) QSKIP("pictures are made only when JC_SHOT_DIR is set");
+        applyUiTheme(1);
+        for (const QString &lang : {QStringLiteral("en"), QStringLiteral("fr"), QStringLiteral("it")}) {
+            QTranslator translator;
+            if (lang != QLatin1String("en")) {
+                QVERIFY(translator.load(jp::dataFolder(QStringLiteral("i18n")) + QStringLiteral("/jeffoffice_%1.qm").arg(lang)));
+                QVERIFY(QCoreApplication::installTranslator(&translator));
+            }
+            EditWindow src, csv, plain;
+            QVERIFY(src.open(dataBook()));
+            QVERIFY(csv.open(QByteArray("a,b\n1,2\n"), QStringLiteral("table.csv")));
+            QVERIFY(plain.open(sheetsBook()));
+            QVERIFY(src.settle());
+            QVERIFY(csv.settle());
+            QVERIFY(plain.settle());
+            dressDataSheet(src);
+            src.win.w.sheetTabs()->selectOnly(0);
+            src.win.w.setActiveSheet(0);
+            struct Shot {
+                int target;   // the box's choice: 1 the first other workbook, 2 the next, and so on
+                bool copy;
+                const char *name;
+            };
+            // (the other workbooks are listed in the order the windows are found: the choice is made by name below)
+            for (const Shot &shot : {Shot{0, false, "csv-move"}, Shot{0, true, "csv-copy"}, Shot{1, false, "new-move"}, Shot{2, false, "ordinary-move"}}) {
+                bool seen = false;
+                QTimer poll;
+                poll.setInterval(20);
+                QObject::connect(&poll, &QTimer::timeout, [&] {
+                    auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                    if (!box) return;
+                    auto *to = box->findChild<QComboBox *>(QStringLiteral("toBook"));
+                    auto *copy = box->findChild<QCheckBox *>(QStringLiteral("makeCopy"));
+                    if (!to || !copy) return;
+                    poll.stop();
+                    seen = true;
+                    copy->setChecked(shot.copy);
+                    int at = -1;
+                    const QString want = shot.target == 0 ? QStringLiteral("table.csv") : shot.target == 1 ? QStringLiteral("(new workbook)") : QStringLiteral("book.xlsx");
+                    for (int i = 1; i < to->count(); ++i)
+                        if (to->itemText(i) == want) at = i;
+                    if (at > 0) to->setCurrentIndex(at);
+                    box->adjustSize();
+                    saveShot(box, QStringLiteral("%1-%2").arg(QLatin1String(shot.name), lang));
+                    box->reject();
+                });
+                poll.start();
+                src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+                poll.stop();
+                QVERIFY2(seen, shot.name);
+            }
+            QCoreApplication::removeTranslator(&translator);
+        }
     }
 
     // A workbook open for reading only can be copied from but not to.
@@ -1721,7 +1781,7 @@ private Q_SLOTS:
         QVERIFY(src.win.w.insertShape(QStringLiteral("rect")));
         QVERIFY(src.settle());
         copyToOther(src, dst, 0);
-        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("shapes, text boxes, and lines")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("shapes, text boxes, and lines"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
     }
 
     // The direction of a diagonal border goes with its look, into the second workbook and through its save.

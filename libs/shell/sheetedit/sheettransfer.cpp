@@ -483,7 +483,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         }
         if (stayed) add(tr("names that belong to the sheet alone and read other sheets or names"));
     }
-    if (followsStyle) add(tr("names of the cell styles (the cells look the same)"));
+    if (followsStyle) add(tr("names of the cell styles: the cells look the same"));
     out.notCopied = left;
     // the kinds of cell that come as values, from a fixed list in a fixed order
     if (kindNames) out.frozenKinds << tr("use names of the other workbook");
@@ -502,6 +502,16 @@ QStringList EditSession::transferRefusals(const SheetExport &data) const
     if ((!data.notes.empty() || !data.links.empty()) && !bookTakesNotes(&why)) out << tr("notes and links (%1)").arg(inParentheses(why));
     if (!data.condRules.isEmpty())
         if (const QString converted = condConvertedRefusal(); !converted.isEmpty()) out << tr("conditional formats (%1)").arg(inParentheses(converted));
+    return out;
+}
+
+// The same refusals as lines of the list that says what will be lost: the kind, and what to do or why.
+QStringList EditSession::transferRefusalLines(const SheetExport &data) const
+{
+    QStringList out;
+    QString why;
+    if ((!data.notes.empty() || !data.links.empty()) && !bookTakesNotes(&why)) out << tr("Notes and links: a workbook opened from this kind of file can't hold them.");
+    if (!data.condRules.isEmpty() && !condConvertedRefusal().isEmpty()) out << tr("Conditional formats: save that workbook as an .xlsx workbook first to keep them.");
     return out;
 }
 
@@ -525,7 +535,7 @@ EditSession::Outcome EditSession::checkImport(const SheetExport &data, bool move
     const Workbook &book = *m_book->book;
     const bool noBase = book.styles().formats.isEmpty() && !book.stylesMissing();   // (a workbook with no styles part is given the plain formats when the first look is put in)
     const bool noRoom = !data.looks.empty() && !book.styles().formats.isEmpty() && !book.formatRoomFor(qint64(data.looks.size()));
-    return judgeImport(data, move, book.info().dateSystem == DateSystem::Date1904, noBase, noRoom, transferRefusals(data));
+    return judgeImport(data, move, book.info().dateSystem == DateSystem::Date1904, noBase, noRoom, transferRefusalLines(data));
 }
 
 // The same questions about a new workbook, which has none of these troubles (its dates, its formats, and its kind of file are this program's own): asked before a window is made.
@@ -562,11 +572,10 @@ EditSession::Outcome EditSession::judgeImport(const SheetExport &data, bool move
     if (noBase && move && !data.looks.empty()) return refuse(tr("This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can't come with it. Copy the sheet instead."));
     QStringList said;
     // what can't come, said before anything is done: a copy does not have it, a move loses it
-    const QStringList left = data.notCopied + refusals;
-    if (!left.isEmpty()) {
-        const QString list = jp::systemLocale().locale.createSeparatedList(left);
-        said << (move ? tr("These will be lost: %1.").arg(list) : tr("These will not be copied: %1.").arg(list));
-    }
+    QStringList left;
+    for (const QString &what : data.notCopied) left << QStringLiteral("\u2022 ") + what.left(1).toUpper() + what.mid(1) + QLatin1Char('.');
+    for (const QString &line : refusals) left << QStringLiteral("\u2022 ") + line;
+    if (!left.isEmpty()) said << (move ? tr("These will be lost:") : tr("These will not be copied:")) + QLatin1Char('\n') + left.join(QLatin1Char('\n'));
     if (data.readsOtherSheets) {
         said << tr("The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.").arg(data.bookName);
         if (data.bookChanged) said << tr("The links read the saved file once they are updated, so save %1 to keep these values.").arg(data.bookName);
@@ -578,7 +587,7 @@ EditSession::Outcome EditSession::judgeImport(const SheetExport &data, bool move
         said << (kinds.isEmpty() ? tr("%n cell comes as the value it shows, not as a formula.", nullptr, n)
                                  : tr("%n cell comes as the value it shows, not as a formula: one of those that %1.", nullptr, n).arg(kinds));
     }
-    out.problem = said.join(QLatin1Char(' '));
+    out.problem = said.join(QLatin1Char('\n'));
     return out;
 }
 
