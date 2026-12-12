@@ -68,6 +68,8 @@ struct ImageData {
     bool tooSlowToDecode() const;
     mutable const char *slowCheckedAt = nullptr;
     mutable qsizetype slowCheckedSize = 0;
+    // Rule for the memo fields of this struct (contentKeyOf, slowChecked, tooComplex): they are written by const calls, and a document is used by one thread at a time (as `cache` already needs), so no
+    // lock guards them. Never call Document::image or these on one document from two threads; what two threads share is the cache of decodes, which has its lock.
     // What names these bytes (a hash of them, made once for the buffer): pictures of equal bytes are one picture to the caches that outlive a document.
     QByteArray contentKey() const;
     mutable QByteArray contentKeyOf;
