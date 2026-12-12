@@ -1,5 +1,6 @@
 #include "render/textbody.h"
 
+#include "core/document.h"
 #include "core/items.h"
 #include "render/shapes.h"
 
@@ -80,6 +81,23 @@ QTransform shapeTextMap(const ShapeItem &s)
             t.translate(tr.width(), 0);
             t.rotate(90);
         }
+    }
+    return t;
+}
+
+QTransform shapeWordsMap(const Document &doc, const ShapeItem &s)
+{
+    const Document::TextPolicy policy = doc.shapeFlipPolicy();
+    const bool turns = policy.shapeFlipVTurns;
+    QTransform t = shapeTextMap(s);
+    if (policy.shapeUpright && (turns ? s.flipH != s.flipV : (s.flipH || s.flipV))) {
+        const QRectF whole(QPointF(0, 0), s.rect.size());
+        const QRectF room = s.customPath.isEmpty() ? shapeTextRect(s.shape, whole.size(), s.adj) : whole;
+        QTransform back;
+        back.translate(room.center().x(), room.center().y());
+        back.scale(turns || s.flipH ? -1 : 1, !turns && s.flipV ? -1 : 1);
+        back.translate(-room.center().x(), -room.center().y());
+        t = t * back;
     }
     return t;
 }

@@ -1551,19 +1551,9 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
             if (ctx.opt.editStory == s.storyId) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
             if (ctx.opt.found.contains(s.storyId)) po.found = ctx.opt.found.value(s.storyId);
             p->save();
-            const Document::TextPolicy &policy = ctx.doc->textPolicy;
-            // (The shape is mirrored, but its words are not. Where a flip top to bottom turns them, as a workbook's file formats say: a flip left to right leaves them upright, a flip top to
-            // bottom turns them 180 degrees, both turn them 180 degrees; seen after the shape's own flip, each of those is a left-to-right mirror of the words about the middle of their
-            // room, or none, which stays where the flip put it. Elsewhere they stay readable under every flip: the flip is taken back about the middle of their room.)
-            const bool turns = policy.shapeFlipVTurns;
-            if (policy.shapeUpright && (turns ? s.flipH != s.flipV : (s.flipH || s.flipV))) {
-                const QRectF whole(QPointF(0, 0), s.rect.size());
-                const QRectF room = s.customPath.isEmpty() ? shapeTextRect(s.shape, whole.size(), s.adj) : whole;
-                p->translate(room.center());
-                p->scale(turns || s.flipH ? -1 : 1, !turns && s.flipV ? -1 : 1);
-                p->translate(-room.center());
-            }
-            p->setTransform(shapeTextMap(s), true);   // (its text area's corner, and turned a quarter where the words run turned)
+            // (The shape is mirrored, but its words follow the document's policy: see shapeWordsMap. Where a flip top to bottom turns them, as a workbook's file formats say: a flip left to right
+            // leaves them readable, a flip top to bottom turns them 180 degrees, both turn them 180 degrees. Elsewhere they stay readable under every flip.)
+            p->setTransform(shapeWordsMap(*ctx.doc, s), true);   // (its text area's corner, and turned a quarter where the words run turned)
             if (ctx.aroundText) ctx.aroundText(p, s, *lay, 0, [&](QPainter *pp) { lay->paint(pp, 0, po); });
             else lay->paint(p, 0, po);
             paintInlineObjects(p, ctx, *lay, 0);

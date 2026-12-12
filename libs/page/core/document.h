@@ -453,6 +453,8 @@ public:
         static TextPolicy sheet() { return wordPage(); }
     };
     TextPolicy textPolicy;
+    // How a flip treats a shape's words: a slide's are as a workbook's (flipped left to right alone they stay readable, flipped top to bottom alone or turned they are turned 180 degrees).
+    TextPolicy shapeFlipPolicy() const { return slideText ? TextPolicy::sheet() : textPolicy; }
     bool shapesShrinkWords() const { return slideText || textPolicy.shapeShrink; }
     bool shapesHyphenate() const { return !slideText && textPolicy.shapeHyphenate; }
     // The pages a flowing document (libs/flow) has, and the pages of the section this page is in, which its NUMPAGES and SECTIONPAGES fields show;

@@ -10,6 +10,8 @@ class QTextDocument;
 
 namespace jp {
 
+class Document;
+
 // What is done when the words do not fit the box.
 struct FitRule {
     enum Kind {
@@ -54,6 +56,8 @@ struct BodyKind {
 // Where the words of a shape sit in the shape and how they are turned: from the shape's own place to the place the words are laid out in (their origin at the text area's top left,
 // turned a quarter about the middle of the area when the words run turned). The same for painting, for the caret, and for a click.
 QTransform shapeTextMap(const ShapeItem &s);
+// The same with what the document's policy takes back of the shape's flip (words kept readable, or turned 180 degrees): from the words to the shape's own coordinates, as the paint draws them.
+QTransform shapeWordsMap(const Document &doc, const ShapeItem &s);
 
 // The body of a shape's words (`origin` gets where its text area begins in the shape): the one function Renderer::bodyOf(doc, ShapeItem) and the text-box form of a shape call.
 TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin = nullptr);

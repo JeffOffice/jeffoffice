@@ -3215,6 +3215,99 @@ private Q_SLOTS:
         for (int i = 0; i < 2; ++i)
             for (int j = 0; j < 2; ++j) QVERIFY(tbl()->cell(i, j).vertical);
     }
+
+    // The words of a flipped shape face as the reference programs have them: flipped left to right alone they stay readable; flipped top to bottom alone, or both ways, they are turned 180
+    // degrees; a flip and a turn: the turn is applied after (so the words are turned 180 degrees from those of the same shape turned and not flipped). Drawn, and as .pptx and .odp bring it back.
+    void aFlippedShapesWordsFaceAsTheReferenceHasThem()
+    {
+        struct Way { bool across, down; double turn; bool turned; };
+        const Way ways[] = {{true, false, 0, false}, {false, true, 0, true}, {true, true, 0, true}, {false, true, 30, true}, {true, false, 30, false}};
+        auto ink = [](Document &d, QRect *bounds) {
+            LayoutCache cache;
+            PaintContext ctx;
+            ctx.doc = &d;
+            ctx.cache = &cache;
+            ctx.opt.output = true;
+            const QImage page = Renderer::renderToImage(ctx, 0, 3.0, false).convertToFormat(QImage::Format_RGB32);
+            QImage mask(page.size(), QImage::Format_Grayscale8);
+            mask.fill(0);
+            int x0 = page.width(), y0 = page.height(), x1 = -1, y1 = -1;
+            for (int y = 0; y < page.height(); ++y)
+                for (int x = 0; x < page.width(); ++x)
+                    if (qGray(page.pixel(x, y)) < 110) {
+                        mask.setPixel(x, y, qRgb(255, 255, 255));
+                        x0 = std::min(x0, x); y0 = std::min(y0, y); x1 = std::max(x1, x); y1 = std::max(y1, y);
+                    }
+            *bounds = QRect(QPoint(x0, y0), QPoint(x1, y1));
+            return mask;
+        };
+        for (const Way &w : ways) {
+            // (The same shape turned and not flipped: the picture the words are measured against; flipped left to right alone is as it, and the others are it turned half way round.)
+            Rig base(1);
+            ShapeItem *sh = base.shape(0);
+            sh->rect = QRectF(100, 100, 300, 120);
+            sh->shape = QStringLiteral("rightArrow");
+            sh->fill = Fill::none();
+            sh->stroke = Stroke::none();
+            sh->rotation = w.turn;
+            sh->storyId = base.ed.doc()->createStory(QStringLiteral("Lamp"));
+            QRect plainBounds;
+            const QImage plain = ink(*base.ed.doc(), &plainBounds);
+            QVERIFY(plainBounds.width() > 8);
+            Rig flipped(1);
+            ShapeItem *fs = flipped.shape(0);
+            fs->rect = sh->rect;
+            fs->shape = sh->shape;
+            fs->fill = Fill::none();
+            fs->stroke = Stroke::none();
+            fs->rotation = w.turn;
+            fs->flipH = w.across;
+            fs->flipV = w.down;
+            fs->storyId = flipped.ed.doc()->createStory(QStringLiteral("Lamp"));
+            std::unique_ptr<Document> viaPptx = flipped.viaPptx(), viaOdp = flipped.viaOdp();
+            QVERIFY(viaPptx && viaOdp);
+            struct Source { const char *name; Document *doc; };
+            for (const Source &src : {Source{"drawn", flipped.ed.doc()}, Source{"pptx", viaPptx.get()}, Source{"odp", viaOdp.get()}}) {
+                const QString what = QStringLiteral("%1 across %2 down %3 turn %4").arg(QLatin1String(src.name)).arg(w.across).arg(w.down).arg(w.turn);
+                QRect at;
+                const QImage got = ink(*src.doc, &at);
+                QVERIFY2(at.width() > 8 && std::abs(at.width() - plainBounds.width()) <= 2 && std::abs(at.height() - plainBounds.height()) <= 2, qPrintable(what));
+                // (How many ink pixels of the picture have no ink of the first picture near them, as it is or turned half way round: `reach` pixels is a letter's edge drawn a little differently.)
+                auto apart = [&](bool half, int reach) {
+                    int wrong = 0, total = 0;
+                    for (int y = at.top(); y <= at.bottom(); ++y)
+                        for (int x = at.left(); x <= at.right(); ++x) {
+                            if (qGray(got.pixel(x, y)) <= 128) continue;
+                            ++total;
+                            bool found = false;
+                            for (int dy = -reach; dy <= reach && !found; ++dy)
+                                for (int dx = -reach; dx <= reach && !found; ++dx) {
+                                    const int fx = (half ? plainBounds.right() - (x - at.left()) : plainBounds.left() + (x - at.left())) + dx, fy = (half ? plainBounds.bottom() - (y - at.top()) : plainBounds.top() + (y - at.top())) + dy;
+                                    found = plain.rect().contains(fx, fy) && qGray(plain.pixel(fx, fy)) > 128;
+                                }
+                            wrong += !found;
+                        }
+                    return QPair<int, int>(wrong, total);
+                };
+                const auto same = apart(w.turned, 3), other = apart(!w.turned, 0);
+                QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("%1: %2 of %3 ink pixels are not where they should be").arg(what).arg(same.first).arg(same.second)));
+                QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("%1: also like the other way round (%2 of %3)").arg(what).arg(other.first).arg(other.second)));
+                // The one map a click and the caret use puts the first line where the words are drawn, flipped, turned, or neither.
+                auto *shape = dynamic_cast<ShapeItem *>(Rig::named(*src.doc, QStringLiteral("Shape 1")));
+                QVERIFY2(shape, qPrintable(what));
+                LayoutCache cache;
+                PaintContext ctx;
+                ctx.doc = src.doc;
+                ctx.cache = &cache;
+                QPointF origin;
+                const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *shape, &origin);
+                QVERIFY2(lay && !lay->lineInfo(0).isEmpty(), qPrintable(what));
+                const QRectF line = (shapeWordsMap(*src.doc, *shape) * shape->transform()).mapRect(lay->lineInfo(0).first().rect);
+                const QPointF center(at.center().x() / 3.0, at.center().y() / 3.0);
+                QVERIFY2(line.adjusted(-3, -3, 3, 3).contains(center), qPrintable(QStringLiteral("%1: the words are at %2,%3, the first line is mapped to %4,%5 %6x%7").arg(what).arg(center.x()).arg(center.y()).arg(line.x()).arg(line.y()).arg(line.width()).arg(line.height())));
+            }
+        }
+    }
 };
 
 JP_TEST_CLASS(DeckFormatTests)

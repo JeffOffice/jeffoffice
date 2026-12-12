@@ -395,10 +395,11 @@ void Exporter::writeShape(X &x, Scope &sc, const ShapeItem &s)
             modifiers = values.join(QLatin1Char(' '));
         }
     }
-    // A flipped shape is drawn flipped: the path says so.
+    // A flipped shape is drawn flipped: the path says so. The file format has no mirror top to bottom, which is a mirror side to side and a half turn: written so, the words of a
+    // shape flipped top to bottom (or both ways) come back turned half way round, as they are drawn here.
     QTransform flip;
-    if (s.flipH) flip.translate(size.width(), 0).scale(-1, 1);
-    if (s.flipV) flip.translate(0, size.height()).scale(1, -1);
+    if (s.flipH != s.flipV) flip.translate(size.width(), 0).scale(-1, 1);
+    const double turned = s.rotation + (s.flipV ? 180 : 0);
     const QString d = enhancedPath(path, flip, open);
 
     const QTextDocument *story = m_doc.storyDoc(s.storyId);
@@ -426,7 +427,7 @@ void Exporter::writeShape(X &x, Scope &sc, const ShapeItem &s)
     if (hasText) x.attr("draw:text-style-name", slideLinesStyle(sc));
     writeCommon(x, s);
     x.attr("draw:layer", sc.layer);
-    writePlace(x, s.rect, s.rotation);
+    writePlace(x, s.rect, turned);
     writeInside(x, s);
     if (hasText) {
         TextOpts opts;

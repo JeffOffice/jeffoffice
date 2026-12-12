@@ -1084,6 +1084,26 @@ std::vector<SheetObjects::ObjectInfo> SheetObjects::describe(int sheet)
     return out;
 }
 
+namespace {
+
+// A turned shape, box, or picture is put in the box its anchor gives by its frame (the anchor of a turned object holds the frame as the file has it, not the box the turn covers), so it is
+// drawn at its own proportions and what the turn puts outside the frame is drawn in the margin around it.
+bool anchoredByFrame(const jp::Item &it)
+{
+    return it.rotation != 0 && it.type() != jp::ItemType::Group && it.type() != jp::ItemType::Line;
+}
+
+// How far a turned frame reaches outside itself, at most, on any side.
+double turnOverhang(const jp::Item &it)
+{
+    if (!anchoredByFrame(it)) return 0;
+    const double radians = it.rotation * 3.14159265358979323846 / 180, c = std::abs(std::cos(radians)), s = std::abs(std::sin(radians));
+    const double w = it.rect.width(), h = it.rect.height();
+    return std::max(0.0, std::max((w * c + h * s - w) / 2, (w * s + h * c - h) / 2)) * 4.0 / 3.0;   // (in the grid's units: points are 4/3 of them)
+}
+
+} // namespace
+
 std::function<QImage()> SheetObjects::prepareChart(int sheet, Object &o, const RenderRequest &q)
 {
     ensureBuilt(sheet, o);
@@ -1111,7 +1131,7 @@ QImage SheetObjects::renderItem(int sheet, Object &o, const RenderRequest &q)
     if (!o.item) return nothing(q);
     QImage img(q.pixels, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
-    const QRectF b = o.item->bounds();
+    const QRectF b = anchoredByFrame(*o.item) ? o.item->rect : o.item->bounds();
     double sx = b.width() > 1e-6 ? q.inner.width() / b.width() : 0, sy = b.height() > 1e-6 ? q.inner.height() / b.height() : 0;
     if (sx == 0) sx = sy;
     if (sy == 0) sy = sx;
@@ -1164,7 +1184,7 @@ LayerObject SheetObjects::layerObject(int sheet, const std::shared_ptr<Object> &
         }
         if (chart) return;
         lo->thin = o->meta.kind == ObjectKind::Connector || hasLine(*o->item, 0);
-        lo->margin = strokeReach(*o->item, 0);
+        lo->margin = strokeReach(*o->item, 0) + turnOverhang(*o->item);
         lo->rotation = o->item->rotation;
         if (o->item->type() == jp::ItemType::Equation) {
             // printed and exported as outlines, not as a picture of them (the markup and the color are copied: it may be drawn on another thread)
