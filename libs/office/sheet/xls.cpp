@@ -1090,7 +1090,7 @@ private:
             qsizetype last = sc.offset();
             // the drawing record before an object gives its place; the substream of a chart follows the record of the chart object
             XlsAnchor lastAnchor, chartAnchor;
-            bool haveAnchor = false, pendingDrawing = false, afterNote = false;
+            bool haveAnchor = false, pendingDrawing = false, afterNote = false, afterObject = false;
             XlsShape lastShape;
             qint64 dropDowns = 0;
             bool autoFilter = false;
@@ -1131,7 +1131,12 @@ private:
                     }
                     continue;
                 }
-                switch (r.id) {
+                // (a drawing record may be written as a record that continues, after an object: the next shape's, when it begins as a shape's does)
+                const bool followsObject = afterObject;
+                afterObject = r.id == kObj;
+                const bool drawingContinuing = r.id == kContinue && followsObject && depth == 0 && m_biff >= 8 && r.len >= 8 && (quint8(m_d[r.pos]) & 0x0F) == 0x0F
+                                               && (quint8(m_d[r.pos + 2]) == 0x04 || quint8(m_d[r.pos + 2]) == 0x02) && quint8(m_d[r.pos + 3]) == 0xF0;
+                switch (drawingContinuing ? quint16(kMsoDrawing) : r.id) {
                 case kMsoDrawing:
                     if (depth > 0) {
                         m_drawingsInSheets = true;

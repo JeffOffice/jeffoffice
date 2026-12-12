@@ -572,6 +572,23 @@ private Q_SLOTS:
         QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
     }
 
+    // Some programs write the drawing record of the shapes after the first as a record that continues, after the object before: those pictures are read too, and a record that continues and is
+    // not a drawing is not taken for one.
+    void aDrawingWrittenAsAContinuingRecordAfterAnObjectIsRead()
+    {
+        const QByteArray body = shapeWithProperties(0, 0).mid(4);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(rec(0x00EC, body) + drawnObject(8, 1) + rec(0x003C, body) + drawnObject(8, 2) + rec(0x003C, body) + drawnObject(8, 3)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(3));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+        // (words of a text box and the like continue too: not a drawing, nothing is read from them)
+        Workbook other;
+        Sheet t;
+        QVERIFY(read(bookOf(rec(0x00EC, body) + drawnObject(8, 1) + rec(0x003C, QByteArray(40, 'z')) + rec(0x003C, QByteArray())), &other, &t));
+        QCOMPARE(t.importedDrawing.anchors.size(), qsizetype(1));
+    }
+
 };
 
 JP_TEST_CLASS(SheetXlsPictureTests)
