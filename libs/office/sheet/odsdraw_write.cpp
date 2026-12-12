@@ -321,15 +321,19 @@ private:
         return key;
     }
 
-    QString graphicStyle(const QString &props, const QString &children = QString())
+    // Words turned down: the paragraph's writing mode (turned up is the extension's alone: a paragraph's tb-rl would win and read it down).
+    static QString downWords(bool down) { return down ? QStringLiteral(" style:writing-mode=\"tb-rl\"") : QString(); }
+    // `paragraph`: the paragraph properties' own attributes (the other suite turns a shape's words down from these, and not from the graphic properties alone).
+    QString graphicStyle(const QString &props, const QString &children = QString(), const QString &paragraph = QString())
     {
-        const QString key = children.isEmpty() ? props : props + QLatin1Char('\n') + children;
+        const QString key = (children.isEmpty() ? props : props + QLatin1Char('\n') + children) + (paragraph.isEmpty() ? QString() : QLatin1Char('\f') + paragraph);
         const auto it = m_styleOf.constFind(key);
         if (it != m_styleOf.cend()) return it.value();
         const QString n = name("g");
         m_styleOf.insert(key, n);
-        if (children.isEmpty()) m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2/></style:style>").arg(n, props);
-        else m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2>%3</style:graphic-properties></style:style>").arg(n, props, children);
+        const QString para = paragraph.isEmpty() ? QString() : QStringLiteral("<style:paragraph-properties%1/>").arg(paragraph);
+        if (children.isEmpty()) m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2/>%3</style:style>").arg(n, props, para);
+        else m_out->styles += QStringLiteral("<style:style style:name=\"%1\" style:family=\"graphic\"><style:graphic-properties%2>%3</style:graphic-properties>%4</style:style>").arg(n, props, children, para);
         return n;
     }
 
@@ -697,7 +701,7 @@ private:
             props += textDirectionOdfAttributes(!t.vertical ? TextDirection::Horizontal : t.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90);
             const QString words = paragraphs(t.storyId.isEmpty() ? nullptr : m_stories[t.storyId].get());
             return QStringLiteral("<draw:frame draw:style-name=\"%1\"%2%3%4><draw:text-box>%5</draw:text-box>%6</draw:frame>")
-                .arg(graphicStyle(props, columns), common, geometry(x, y, w, h, t.rotation), anchoring(anchor), words, titles(t));
+                .arg(graphicStyle(props, columns, downWords(t.vertical && !t.turnedBack)), common, geometry(x, y, w, h, t.rotation), anchoring(anchor), words, titles(t));
         }
         case ItemType::Shape: {
             const auto &s = static_cast<const ShapeItem &>(item);
@@ -718,7 +722,7 @@ private:
             if (s.flipH) geom += QStringLiteral(" draw:mirror-horizontal=\"true\"");
             if (s.flipV) geom += QStringLiteral(" draw:mirror-vertical=\"true\"");
             geom += QStringLiteral("/>");
-            return QStringLiteral("<draw:custom-shape draw:style-name=\"%1\"%2%3%4>%5%6%7</draw:custom-shape>").arg(graphicStyle(props, columns), common, geometry(x, y, w, h, s.rotation), anchoring(anchor), titles(s), words, geom);
+            return QStringLiteral("<draw:custom-shape draw:style-name=\"%1\"%2%3%4>%5%6%7</draw:custom-shape>").arg(graphicStyle(props, columns, downWords(s.vertical && !s.turnedBack)), common, geometry(x, y, w, h, s.rotation), anchoring(anchor), titles(s), words, geom);
         }
         case ItemType::TextArt: {
             const auto &a = static_cast<const TextArtItem &>(item);

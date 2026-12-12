@@ -1259,6 +1259,63 @@ private Q_SLOTS:
         }
     }
 
+    // Words turned down read down and turned up read up in the other suite: .odp writes the paragraph's tb-rl for down only (it wins over the graphic properties' bt-lr and reads
+    // up as down), for a text box and a shape alike; ours and the form our older files had are both read.
+    void anOdpWritesTurnedWordsAsTheOtherSuiteReadsThem()
+    {
+        for (int shape = 0; shape < 2; ++shape) {
+            for (const TextDirection direction : {TextDirection::Horizontal, TextDirection::Rotate90, TextDirection::Rotate270}) {
+                Rig r(shape ? 1 : 0);
+                if (!shape) {
+                    auto t = std::make_shared<TextItem>();
+                    t->name = QStringLiteral("Shape 1");
+                    t->rect = QRectF(40, 60, 100, 240);
+                    t->storyId = r.ed.doc()->createStory(QStringLiteral("Words"));
+                    t->vertical = direction != TextDirection::Horizontal;
+                    t->turnedBack = direction == TextDirection::Rotate270;
+                    r.ed.addItem(t, false);
+                } else {
+                    r.shape(0)->rect = QRectF(40, 60, 100, 240);
+                    r.shape(0)->shape = QStringLiteral("roundRect");
+                    r.shape(0)->storyId = r.ed.doc()->createStory(QStringLiteral("Words"));
+                    r.shape(0)->setDirection(direction);
+                }
+                QString err;
+                QMap<QString, QByteArray> zip;
+                QVERIFY(readZip(deck::exportOdp(*r.ed.doc(), false, &err), zip, &err));
+                QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
+                const QByteArray label = QByteArray(shape ? "shape " : "box ") + QByteArray::number(int(direction));
+                const int up = direction == TextDirection::Rotate270, down = direction == TextDirection::Rotate90;
+                QVERIFY2(content.contains(QStringLiteral("loext:writing-mode=\"bt-lr\"")) == bool(up), label.constData());
+                QVERIFY2(content.contains(QStringLiteral("style:writing-mode=\"tb-rl\"")) == bool(down), label.constData());
+                std::unique_ptr<Document> back = deck::importOdp(deck::exportOdp(*r.ed.doc(), false, &err), &err);
+                QVERIFY(back);
+                Item *got = Rig::named(*back, QStringLiteral("Shape 1"));
+                QVERIFY2(got, label.constData());
+                const bool vertical = shape ? static_cast<ShapeItem *>(got)->vertical : static_cast<TextItem *>(got)->vertical;
+                const bool turnedBack = shape ? static_cast<ShapeItem *>(got)->turnedBack : static_cast<TextItem *>(got)->turnedBack;
+                QVERIFY2(vertical == bool(up || down) && turnedBack == bool(up), label.constData());
+                if (up) {
+                    // The form our older files had (the paragraph's tb-rl and bt-lr beside the graphic's) is read as up still.
+                    const int at = content.indexOf(QStringLiteral("loext:writing-mode=\"bt-lr\""));
+                    const int end = content.indexOf(QStringLiteral("</style:style>"), at);
+                    QVERIFY(at > 0 && end > at);
+                    content.insert(end, QStringLiteral("<style:paragraph-properties style:writing-mode=\"tb-rl\" loext:writing-mode=\"bt-lr\"/>"));
+                    ZipWriter w;
+                    w.add(QStringLiteral("mimetype"), zip.value(QStringLiteral("mimetype")));
+                    for (auto it = zip.begin(); it != zip.end(); ++it)
+                        if (it.key() != QLatin1String("mimetype") && it.key() != QLatin1String("content.xml")) w.add(it.key(), it.value(), true);
+                    w.add(QStringLiteral("content.xml"), content.toUtf8(), true);
+                    std::unique_ptr<Document> old = deck::importOdp(w.finish(), &err);
+                    QVERIFY2(old, qPrintable(err));
+                    Item *was = Rig::named(*old, QStringLiteral("Shape 1"));
+                    QVERIFY(was);
+                    QVERIFY2((shape ? static_cast<ShapeItem *>(was)->turnedBack : static_cast<TextItem *>(was)->turnedBack), label.constData());
+                }
+            }
+        }
+    }
+
     // A shape has the three fit choices too, as a text box does: each is one step, and both files keep it. Resizing sets the shape's height to its
     // text's; the same three are on the right-click menu.
     void shapeTextFitChoicesAreOneStepEachAndKept()
