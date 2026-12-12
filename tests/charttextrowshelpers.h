@@ -214,6 +214,19 @@ struct ChartTextRowsScenarios {
         a.reopen();
         QCOMPARE(a.info().data.seriesNames, before.categories);
         storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after save and open"));
+        // (the cells the last series had are given up empty: a series added after a removal goes into them)
+        a.made();
+        showEveryElement(a);
+        withDialog([&] { a.act("chartdesign.removeSeries")->trigger(); }, QStringLiteral("removeSeriesDialog"), [](QDialog *d) {
+            d->findChild<QComboBox *>(QStringLiteral("removeSeriesChoice"))->setCurrentIndex(0);
+        });
+        QVERIFY(a.refreshed());
+        QCOMPARE(seriesCount(a), 1);
+        a.act("chartdesign.addSeries")->trigger();
+        QVERIFY(a.refreshed());
+        QCOMPARE(seriesCount(a), 2);
+        QCOMPARE(a.info().data.values.last(), QVector<double>(points, 0.0));
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after remove then add"));
     }
 
     // The limits are told: no series past the most a chart holds, and the last series stays.
@@ -243,24 +256,60 @@ struct ChartTextRowsScenarios {
         QVERIFY(a.act("chartdesign.removeSeries")->toolTip().contains(QStringLiteral("at least one")));
     }
 
-    // A chart that has no workbook behind it is added to, taken from, and swapped the same way (a fresh chart in JeffWrite holds its numbers itself).
-    static void rowsOfAFreshChartGoTheSameWay(A &a)
+    // A chart that has no workbook behind it (its numbers are its own, as in a file another program made that keeps them in the chart) is added to, taken from, and swapped the same way. The window's
+    // charts all keep a workbook, so the commands are asked of the shared code with a chart held by the test.
+    static void rowsOfAFreshChartGoTheSameWay(A &)
     {
-        a.madeFresh();
-        const office::sheet::ChartData first = a.info().data;
-        const int steps = a.steps();
-        QVERIFY(a.enabled("chartdesign.addSeries", true));
-        a.act("chartdesign.addSeries")->trigger();
-        QVERIFY(a.refreshed());
-        QCOMPARE(a.steps(), steps + 1);
-        QCOMPARE(seriesCount(a), int(first.seriesNames.size()) + 1);
-        a.undo();
-        QCOMPARE(a.info().data.values, first.values);
-        a.act("chartdesign.switch")->trigger();
-        QVERIFY(a.refreshed());
-        QCOMPARE(a.info().data.seriesNames, first.categories);
-        a.undo();
-        QCOMPARE(a.info().data.seriesNames, first.seriesNames);
+        struct Host : ChartDesignHost {
+            office::Chart chart;
+            int steps = 0;
+            QString notice;
+            QWidget *chartParent() override { return nullptr; }
+            bool chartNow(office::Chart *out) override
+            {
+                *out = chart;
+                return true;
+            }
+            office::Theme chartTheme() override { return office::Theme(); }
+            bool changeChart(const QString &, const std::function<void(office::Chart *)> &edit) override
+            {
+                edit(&chart);
+                ++steps;
+                return true;
+            }
+            void chartNotice(const QString &, const QString &text, bool) override { notice = text; }
+        } host;
+        const office::sheet::ChartData first = office::sheet::sampleChartData();
+        host.chart = office::sheet::chartOfData(office::sheet::ChartForm::Column, first, office::Theme());
+        ChartDesign design(&host);
+        auto dataNow = [&host] {
+            office::sheet::ChartData d;
+            const QString why = office::sheet::chartDataProblem(host.chart, &d);
+            return why.isEmpty() ? d : office::sheet::ChartData();
+        };
+        QVERIFY(host.chart.externalDataId.isEmpty());
+        QVERIFY(design.rowsProblem(office::sheet::ChartRowsEdit::AddSeries).isEmpty());
+        QVERIFY(design.addSeries());
+        QCOMPARE(host.steps, 1);
+        office::sheet::ChartData d = dataNow();
+        QCOMPARE(int(d.seriesNames.size()), int(first.seriesNames.size()) + 1);
+        QCOMPARE(d.values.last(), QVector<double>(first.categories.size(), 0.0));
+        QCOMPARE(d.values.mid(0, first.values.size()), first.values);
+        QVERIFY(design.removeSeries(0));
+        QCOMPARE(host.steps, 2);
+        d = dataNow();
+        QCOMPARE(d.seriesNames, (first.seriesNames + QStringList(d.seriesNames.last())).mid(1));
+        QCOMPARE(d.values.first(), first.values.value(1));
+        QVERIFY(design.switchRowsAndColumns());
+        QCOMPARE(host.steps, 3);
+        QCOMPARE(dataNow().seriesNames, first.categories);
+        // (the limits are told here too)
+        while (int(dataNow().values.size()) > 1) QVERIFY(design.removeSeries(0));
+        QVERIFY(design.rowsProblem(office::sheet::ChartRowsEdit::RemoveSeries).contains(QStringLiteral("at least one")));
+        const int steps = host.steps;
+        QVERIFY(!design.removeSeries(0));
+        QCOMPARE(host.steps, steps);
+        QVERIFY(host.notice.contains(QStringLiteral("at least one")));
     }
 };
 
