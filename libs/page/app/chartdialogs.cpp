@@ -10,6 +10,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -1140,6 +1141,203 @@ jp::office::ChartAxis FormatAxisDialog::result() const
     a.hasRotation = m_rotate->isChecked();
     if (a.hasRotation) a.labelRotation = m_angle->value();
     return a;
+}
+
+// ---- Format Chart Text
+
+QString FormatChartTextDialog::partName(int part)
+{
+    switch (ChartTextPart(part)) {
+    case ChartTextPart::Title: return tr("Chart title");
+    case ChartTextPart::AxisTitleH: return tr("Horizontal axis title");
+    case ChartTextPart::AxisTitleV: return tr("Vertical axis title");
+    case ChartTextPart::AxisLabelsH: return tr("Horizontal axis labels");
+    case ChartTextPart::AxisLabelsV: return tr("Vertical axis labels");
+    case ChartTextPart::Legend: return tr("Legend");
+    case ChartTextPart::DataLabels: return tr("Data labels");
+    }
+    return QString();
+}
+
+FormatChartTextDialog::FormatChartTextDialog(const Chart &chart, int part, QWidget *parent) : QDialog(parent), m_chart(chart)
+{
+    setWindowTitle(tr("Format Chart Text"));
+    setObjectName(QStringLiteral("formatChartTextDialog"));
+    auto *form = new QFormLayout(this);
+    m_choice = new QComboBox(this);
+    m_choice->setObjectName(QStringLiteral("chartTextChoice"));
+    m_choice->setAccessibleName(tr("Text of the chart"));
+    for (int i = 0; i < kChartTextParts; ++i) {
+        if (!chartTextPartApplies(chart, ChartTextPart(i))) continue;
+        m_parts << i;
+        m_looks << textLookOf(chart, ChartTextPart(i));
+        m_choice->addItem(partName(i));
+    }
+    form->addRow(tr("Text"), m_choice);
+    m_family = new QComboBox(this);
+    m_family->setObjectName(QStringLiteral("chartTextFamily"));
+    m_family->setAccessibleName(tr("Font"));
+    m_family->addItem(tr("Same as the chart"));
+    m_family->addItems(QFontDatabase::families());
+    m_family->setMaxVisibleItems(16);
+    form->addRow(tr("Font"), m_family);
+    m_size = new QDoubleSpinBox(this);
+    m_size->setObjectName(QStringLiteral("chartTextSize"));
+    m_size->setAccessibleName(tr("Size in points"));
+    m_size->setRange(0, 400);
+    m_size->setDecimals(1);
+    m_size->setSingleStep(1);
+    m_size->setSpecialValueText(tr("Automatic"));
+    m_size->setSuffix(tr(" pt"));
+    form->addRow(tr("Size"), m_size);
+    m_bold = new QCheckBox(tr("Bold"), this);
+    m_bold->setObjectName(QStringLiteral("chartTextBold"));
+    m_bold->setTristate(true);
+    m_bold->setToolTip(tr("Filled in part: as the chart has it"));
+    m_italic = new QCheckBox(tr("Italic"), this);
+    m_italic->setObjectName(QStringLiteral("chartTextItalic"));
+    m_italic->setTristate(true);
+    m_italic->setToolTip(tr("Filled in part: as the chart has it"));
+    form->addRow(QString(), m_bold);
+    form->addRow(QString(), m_italic);
+    m_colorButton = new QPushButton(tr("Choose a Color…"), this);
+    m_colorButton->setObjectName(QStringLiteral("chartTextColor"));
+    m_autoColor = new QCheckBox(tr("Automatic color"), this);
+    m_autoColor->setObjectName(QStringLiteral("chartTextAutoColor"));
+    form->addRow(tr("Color"), m_colorButton);
+    form->addRow(QString(), m_autoColor);
+    m_preview = new QLabel(this);
+    m_preview->setObjectName(QStringLiteral("chartTextPreview"));
+    m_preview->setFixedSize(300, 190);
+    m_preview->setAccessibleName(tr("The chart with this text"));
+    form->addRow(m_preview);
+    auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    form->addRow(buttons);
+    auto changed = [this] {
+        if (m_loading) return;
+        store();
+        refresh();
+    };
+    connect(m_family, &QComboBox::currentIndexChanged, this, changed);
+    connect(m_size, &QDoubleSpinBox::valueChanged, this, changed);
+    connect(m_bold, &QCheckBox::checkStateChanged, this, changed);
+    connect(m_italic, &QCheckBox::checkStateChanged, this, changed);
+    connect(m_autoColor, &QCheckBox::toggled, this, [this, changed](bool on) {
+        if (!m_loading && !on && !m_color.isValid()) m_color = m_chart.textColor.isValid() ? m_chart.textColor : QColor(Qt::black);
+        m_colorButton->setEnabled(!on);
+        changed();
+    });
+    connect(m_colorButton, &QPushButton::clicked, this, [this] { pickColor(); });
+    connect(m_choice, &QComboBox::currentIndexChanged, this, [this](int i) {
+        if (m_loading) return;
+        store();
+        load(i);
+        refresh();
+    });
+    int start = 0;
+    for (int i = 0; i < m_parts.size(); ++i)
+        if (m_parts[i] == part) start = i;
+    m_index = -1;
+    if (!m_parts.isEmpty()) {
+        m_loading = true;
+        m_choice->setCurrentIndex(start);
+        m_loading = false;
+        load(start);
+    }
+    m_choice->setEnabled(!m_parts.isEmpty());
+    refresh();
+}
+
+int FormatChartTextDialog::partsShown() const { return int(m_parts.size()); }
+int FormatChartTextDialog::partAt(int index) const { return m_parts.value(index, -1); }
+int FormatChartTextDialog::currentIndex() const { return m_index; }
+
+void FormatChartTextDialog::choosePart(int index)
+{
+    if (index >= 0 && index < m_parts.size()) m_choice->setCurrentIndex(index);
+}
+
+void FormatChartTextDialog::load(int index)
+{
+    m_loading = true;
+    m_index = index;
+    const ChartFont &f = m_looks.value(index);
+    const int at = f.family.isEmpty() ? 0 : m_family->findText(f.family, Qt::MatchFixedString);
+    if (!f.family.isEmpty() && at < 0) m_family->addItem(f.family);   // (a font this machine lacks stays what it is)
+    m_family->setCurrentIndex(f.family.isEmpty() ? 0 : m_family->findText(f.family, Qt::MatchFixedString));
+    m_size->setValue(f.size);
+    m_bold->setCheckState(f.bold < 0 ? Qt::PartiallyChecked : f.bold ? Qt::Checked : Qt::Unchecked);
+    m_italic->setCheckState(f.italic < 0 ? Qt::PartiallyChecked : f.italic ? Qt::Checked : Qt::Unchecked);
+    m_color = f.color;
+    m_autoColor->setChecked(!f.color.isValid());
+    m_colorButton->setIcon(swatchOf(m_color));
+    m_colorButton->setEnabled(f.color.isValid());
+    m_loading = false;
+}
+
+ChartFont FormatChartTextDialog::look() const
+{
+    ChartFont f;
+    f.family = m_family->currentIndex() <= 0 ? QString() : m_family->currentText();
+    f.size = m_size->value();
+    f.bold = m_bold->checkState() == Qt::PartiallyChecked ? -1 : m_bold->isChecked() ? 1 : 0;
+    f.italic = m_italic->checkState() == Qt::PartiallyChecked ? -1 : m_italic->isChecked() ? 1 : 0;
+    f.color = m_autoColor->isChecked() ? QColor() : m_color;
+    return f;
+}
+
+void FormatChartTextDialog::store()
+{
+    if (m_index >= 0 && m_index < m_looks.size()) m_looks[m_index] = look();
+}
+
+Chart FormatChartTextDialog::result() const
+{
+    Chart out = m_chart;
+    QVector<ChartFont> looks = m_looks;
+    if (m_index >= 0 && m_index < looks.size()) looks[m_index] = look();
+    for (int i = 0; i < m_parts.size(); ++i) setTextLook(&out, ChartTextPart(m_parts[i]), looks[i]);
+    return out;
+}
+
+void FormatChartTextDialog::refresh()
+{
+    m_preview->setPixmap(QPixmap::fromImage(previewShown()));
+}
+
+QImage FormatChartTextDialog::previewShown() const { return chartPicture(result(), QSize(300, 190)); }
+
+void FormatChartTextDialog::pickColor()
+{
+    const QColor chosen = QColorDialog::getColor(m_color, this, tr("Color of the text"));
+    if (chosen.isValid()) setColor(chosen);
+}
+
+void FormatChartTextDialog::setFamily(const QString &family)
+{
+    if (family.isEmpty()) {
+        m_family->setCurrentIndex(0);
+        return;
+    }
+    int at = m_family->findText(family, Qt::MatchFixedString);
+    if (at < 0) {
+        m_family->addItem(family);
+        at = m_family->count() - 1;
+    }
+    m_family->setCurrentIndex(at);
+}
+
+void FormatChartTextDialog::setSize(double points) { m_size->setValue(points); }
+void FormatChartTextDialog::setBold(int state) { m_bold->setCheckState(state < 0 ? Qt::PartiallyChecked : state ? Qt::Checked : Qt::Unchecked); }
+void FormatChartTextDialog::setItalic(int state) { m_italic->setCheckState(state < 0 ? Qt::PartiallyChecked : state ? Qt::Checked : Qt::Unchecked); }
+
+void FormatChartTextDialog::setColor(const QColor &color)
+{
+    m_color = color;
+    m_colorButton->setIcon(swatchOf(color));
+    m_autoColor->setChecked(!color.isValid());
 }
 
 } // namespace jp

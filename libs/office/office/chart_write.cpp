@@ -319,6 +319,8 @@ private:
         }
         if (t.manual) manualPlace(true, t.x, t.y, 0, 0);
         flag("c:overlay", t.overlay);
+        // (the look of a title that holds no words of its own, or follows a cell, rides on its text properties)
+        if (!(own && t.ref.isEmpty()) && (hasFont(t.font) || t.hasRotation)) textProps(t.font, t.hasRotation, t.rotation);
         Q_UNUSED(isAxis);
         w.writeEndElement();
     }

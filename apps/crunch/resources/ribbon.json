@@ -714,6 +714,7 @@
           "keytip": "ZF",
           "items": [
             {"small": "chartdesign.formatPart", "keytip": "FP"},
+            {"small": "chartdesign.formatText", "keytip": "TX"},
             {"small": "chartdesign.axisH", "keytip": "AH"},
             {"small": "chartdesign.axisV", "keytip": "AV"},
             {"small": "chartdesign.moveChart", "keytip": "MC"},

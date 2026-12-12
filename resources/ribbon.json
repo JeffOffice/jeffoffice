@@ -559,7 +559,9 @@
       ]},
       {"name": "Chart Data", "keytip": "ZB", "items": [
         {"large": "chartdesign.switch", "keytip": "SW"},
-        {"large": "chartdesign.selectData", "keytip": "SD"}
+        {"large": "chartdesign.selectData", "keytip": "SD"},
+        {"small": "chartdesign.addSeries", "keytip": "AD"},
+        {"small": "chartdesign.removeSeries", "keytip": "RM"}
       ]},
       {"name": "Current Selection", "keytip": "ZU", "items": [
         {"row": [{"widget": "chartPartBox", "keytip": "CB"}]},
@@ -568,6 +570,7 @@
       ]},
       {"name": "Format Chart", "keytip": "ZX", "items": [
         {"small": "chartdesign.formatPart", "keytip": "FP"},
+        {"small": "chartdesign.formatText", "keytip": "TX"},
         {"small": "chartdesign.axisH", "keytip": "AH"},
         {"small": "chartdesign.axisV", "keytip": "AV"}
       ]},

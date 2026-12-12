@@ -166,6 +166,18 @@ void setPartLook(Chart *chart, ChartPart part, int series, const ChartPartLook &
 // series the chart does not have.
 void resetPartToStyle(Chart *chart, ChartPart part, int series);
 
+// ---- text looks
+// The text of a chart that has a look of its own, one element at a time: the chart title, the title of each axis, the labels along each axis, the legend, and the data labels. A look names the
+// font, size, bold, italic, and color; what it leaves unsaid follows the chart's own text.
+enum class ChartTextPart : quint8 { Title, AxisTitleH, AxisTitleV, AxisLabelsH, AxisLabelsV, Legend, DataLabels };
+constexpr int kChartTextParts = 7;
+// Whether the chart has the element on show (a title that is off, an axis it lacks or has taken away, and a legend or labels that are not there have no text to set).
+bool chartTextPartApplies(const Chart &chart, ChartTextPart part);
+// The look of the element now (the first series' for data labels); an empty look for an element the chart does not have.
+ChartFont textLookOf(const Chart &chart, ChartTextPart part);
+// Gives the element the look: for the data labels every series that has labels; true when the chart changed. Nothing for an element the chart does not have.
+bool setTextLook(Chart *chart, ChartTextPart part, const ChartFont &look);
+
 // ---- kinds
 // What each series is drawn as, in the order of the chart's series (the plots' in turn).
 QVector<SeriesKind> seriesKindsOf(const Chart &chart);

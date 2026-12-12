@@ -25,6 +25,7 @@
 #include "sheet/chartembed.h"
 #include "../chartembedhelpers.h"
 #include "../chartowncases.h"
+#include "../charttextrowshelpers.h"
 #include "../chartfilehelpers.h"
 #include "../chartfilereference.h"
 #include "../keptlimits.h"
@@ -1167,6 +1168,17 @@ struct WriteSide {
         return c;
     }
     office::sheet::ChartInfo info() { return chartAt(*w().document(), at); }
+    bool changeChart(const std::function<void(office::Chart *)> &edit)
+    {
+        const bool ok = changeChartAt(*w().document(), at, edit);
+        refresh();
+        return ok;
+    }
+    bool refreshed()
+    {
+        refresh();
+        return true;
+    }
     QAction *act(const char *id) { return w().act(id); }
     // (the window brings its commands up to date a moment after the selection is made: asked until it has, within seconds; the selection is made once)
     bool enabled(const char *id, bool want)
@@ -1212,6 +1224,7 @@ struct WriteSide {
     }
 };
 using WriteScenarios = jp::testing::ChartSheetScenarios<WriteSide>;
+using WriteTextRows = jp::testing::ChartTextRowsScenarios<WriteSide>;
 
 // A shape of the first position of the window's document, selected, and its words' editor opened with `key`.
 ShapeTextEdit *editShape(Win &win, Qt::Key key, const QString &preset = QStringLiteral("rect"))
@@ -12021,6 +12034,28 @@ private Q_SLOTS:
         QVERIFY(!setChartWorkbookData(*doc, 7, data));
     }
 
+    // Format Chart Text and the rows of a workbook chart, through the Write window (see tests/charttextrowshelpers.h).
+    void eachChartElementsTextLookIsSetOnItsOwnInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::eachElementsTextLookIsSetOnItsOwn(a);
+    }
+    void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::rowsOfAWorkbookChartAreAddedRemovedAndSwapped(a);
+    }
+    void rowsStopAtTheLimitsAndSayWhyInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::rowsStopAtTheLimitsAndSayWhy(a);
+    }
+    void rowsOfAFreshChartGoTheSameWayInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::rowsOfAFreshChartGoTheSameWay(a);
+    }
+
     // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInWrite()
     {
@@ -12153,10 +12188,9 @@ private Q_SLOTS:
         w.view()->selectPicture(7);
         QTRY_VERIFY(w.act("chartdesign.editData")->isEnabled());
         QVERIFY(w.act("chart.editData")->isEnabled());
-        for (const char *id : {"chartdesign.selectData", "chartdesign.switch"}) {
-            QVERIFY2(!w.act(id)->isEnabled(), id);
-            QVERIFY2(w.act(id)->toolTip().contains(QStringLiteral("workbook")), id);
-        }
+        QVERIFY(!w.act("chartdesign.selectData")->isEnabled());
+        QVERIFY(w.act("chartdesign.selectData")->toolTip().contains(QStringLiteral("workbook")));
+        for (const char *id : {"chartdesign.switch", "chartdesign.addSeries", "chartdesign.removeSeries"}) QTRY_VERIFY2(w.act(id)->isEnabled(), id);
         const QByteArray bookBefore = write::chartWorkbookAt(*w.document(), 7);
         // Asking again and again about the chart that is selected (the window's refresh, its commands' reasons) opens its workbook no more.
         const qint64 opened = office::sheet::embeddedWorkbooksOpenedForTest();

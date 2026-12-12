@@ -164,6 +164,21 @@ struct PageChartSide {
         return c;
     }
     office::sheet::ChartInfo info() { return jp::selectedChartInfo(ed()); }
+    // The chart changed as one step, outside any dialog; the window's commands brought up to date after a change.
+    bool changeChart(const std::function<void(office::Chart *)> &edit)
+    {
+        const bool ok = jp::changeSelectedChart(ed(), QStringLiteral("Test change"), [&edit](office::Chart &c) {
+            edit(&c);
+            return true;
+        });
+        refresh();
+        return ok;
+    }
+    bool refreshed()
+    {
+        refresh();
+        return true;
+    }
     QAction *act(const char *id) { return win->act(QString::fromLatin1(id)); }
     bool enabled(const char *id, bool want)
     {

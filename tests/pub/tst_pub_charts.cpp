@@ -26,6 +26,7 @@
 #include "sheet/chartbook.h"
 #include "sheet/chartembed.h"
 #include "../chartowncases.h"
+#include "../charttextrowshelpers.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -43,6 +44,7 @@ struct PubEnding {
 };
 using PubSide = jp::testing::PageChartSide<jp::MainWindow, PubEnding>;
 using PubScenarios = jp::testing::ChartSheetScenarios<PubSide>;
+using PubTextRows = jp::testing::ChartTextRowsScenarios<PubSide>;
 
 class PubChartTests : public QObject {
     Q_OBJECT
@@ -320,10 +322,9 @@ private Q_SLOTS:
         w.chartActions()->refresh();
         QVERIFY(jp::selectedChartInfo(ed).dataEditable);
         QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
-        for (const char *id : {"chartdesign.selectData", "chartdesign.switch"}) {
-            QVERIFY2(!w.act(QString::fromLatin1(id))->isEnabled(), id);
-            QVERIFY2(w.act(QString::fromLatin1(id))->toolTip().contains(QStringLiteral("workbook")), id);
-        }
+        QVERIFY(!w.act(QStringLiteral("chartdesign.selectData"))->isEnabled());
+        QVERIFY(w.act(QStringLiteral("chartdesign.selectData"))->toolTip().contains(QStringLiteral("workbook")));
+        for (const char *id : {"chartdesign.switch", "chartdesign.addSeries", "chartdesign.removeSeries"}) QVERIFY2(w.act(QString::fromLatin1(id))->isEnabled(), id);
         const QByteArray bookBefore = jp::chartWorkbookOf(*ed->doc(), *pic);
         QVERIFY(bookBefore.startsWith("PK"));
         const int stepsBefore = ed->undoStack()->count();
@@ -409,6 +410,28 @@ private Q_SLOTS:
         // (the formula is there when the sheet is opened again, and a second edit of the sheet builds on it: B3 now feeds B4)
         typeIntoTheGrid(c.w, QStringLiteral("chartdesign.editData"), [](const jp::testing::SheetCells *t) { t->item(2, 1)->setText(QStringLiteral("5")); });
         QCOMPARE(c.values(0), (QVector<double>{1, 5, 60}));
+    }
+
+    // Format Chart Text and the rows of a workbook chart, through the Pub window (see tests/charttextrowshelpers.h).
+    void eachChartElementsTextLookIsSetOnItsOwnInPub()
+    {
+        PubSide a;
+        PubTextRows::eachElementsTextLookIsSetOnItsOwn(a);
+    }
+    void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInPub()
+    {
+        PubSide a;
+        PubTextRows::rowsOfAWorkbookChartAreAddedRemovedAndSwapped(a);
+    }
+    void rowsStopAtTheLimitsAndSayWhyInPub()
+    {
+        PubSide a;
+        PubTextRows::rowsStopAtTheLimitsAndSayWhy(a);
+    }
+    void rowsOfAFreshChartGoTheSameWayInPub()
+    {
+        PubSide a;
+        PubTextRows::rowsOfAFreshChartGoTheSameWay(a);
     }
 
     // Edit Data after a visit, through the Pub window (see tests/chartgrowthhelpers.h).

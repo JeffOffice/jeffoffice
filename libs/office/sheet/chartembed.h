@@ -58,4 +58,14 @@ bool chartReattachRefs(const Chart &before, Chart *edited);
 // the chart can't be followed (embeddedChartProblem says why), the data has another shape, or it is not usable. A chart and workbook that are changed only in what the data changed.
 bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartData &data, QByteArray *newWorkbook);
 
+// Adding, taking away, and swapping the series of a chart whose numbers are plain cells of the workbook kept with it, laid out as a block (names along one side, words along the other:
+// chartReadsBlock). A series added is the cells just past the block (a name, "Series N", and a 0 for each point); a series taken away has its cells given up by shifting the later ones over and
+// emptying the last; a swap turns the references the other way and leaves every cell alone (a point of each series becomes a series, a series name a word under the points). The workbook is
+// changed in those cells only, the chart's stored values are made as the cells hold them, and the two stay in step; nothing is changed when it can't be done.
+enum class ChartRowsEdit { Swap, AddSeries, RemoveSeries };
+// Why the edit can't be made to this chart and workbook, in a sentence; empty when it can. (The cells must be plain numbers and words: embeddedChartProblem.)
+QString embeddedChartRowsProblem(const Chart &chart, const QByteArray &workbook, ChartRowsEdit how);
+// Makes the edit: `index` is the series taken away (0 to the last). `newWorkbook` is the workbook's bytes after. `why`, when given, is the sentence on a false return.
+bool embeddedChartReshape(Chart &chart, const QByteArray &workbook, ChartRowsEdit how, int index, const Theme &theme, QByteArray *newWorkbook, QString *why = nullptr);
+
 } // namespace jp::office::sheet

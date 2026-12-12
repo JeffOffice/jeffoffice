@@ -33,6 +33,7 @@
 #include "io/presentationfile.h"
 #include "../keptlimits.h"
 #include "../chartfilehelpers.h"
+#include "../charttextrowshelpers.h"
 #include "../chartfilereference.h"
 #include <QFile>
 #include <QRegularExpression>
@@ -52,6 +53,7 @@ struct DeckEnding {
 };
 using DeckSide = jp::testing::PageChartSide<DeckWindow, DeckEnding>;
 using DeckScenarios = jp::testing::ChartSheetScenarios<DeckSide>;
+using DeckTextRows = jp::testing::ChartTextRowsScenarios<DeckSide>;
 
 class DeckChartTests : public QObject {
     Q_OBJECT
@@ -1375,13 +1377,12 @@ private Q_SLOTS:
         PictureItem *pic = chartsOn(*ed->doc()).first();
         ed->select(pic->id);
         w.chartActions()->refresh();
-        // The commands that change numbers and names are on; the ones that would add, take away, or swap a row or column say why they are not.
+        // The commands that change numbers and names are on, and so are Add Series, Remove Series, and Swap Rows and Columns (the cells are plain, in a block); the list of series says why it is off.
         QVERIFY(w.act(QStringLiteral("chartdesign.editData"))->isEnabled());
         QVERIFY(w.act(QStringLiteral("chart.editData"))->isEnabled());
-        for (const char *id : {"chartdesign.selectData", "chartdesign.switch"}) {
-            QVERIFY2(!w.act(QString::fromLatin1(id))->isEnabled(), id);
-            QVERIFY2(w.act(QString::fromLatin1(id))->toolTip().contains(QStringLiteral("workbook")), id);
-        }
+        for (const char *id : {"chartdesign.switch", "chartdesign.addSeries", "chartdesign.removeSeries"}) QVERIFY2(w.act(QString::fromLatin1(id))->isEnabled(), id);
+        QVERIFY(!w.act(QStringLiteral("chartdesign.selectData"))->isEnabled());
+        QVERIFY(w.act(QStringLiteral("chartdesign.selectData"))->toolTip().contains(QStringLiteral("workbook")));
         const QByteArray bookBefore = jp::chartWorkbookOf(*ed->doc(), *pic);
         QVERIFY(bookBefore.startsWith("PK"));
         // Refreshing the commands again and again, with the same chart selected, opens its workbook no more.
@@ -1739,6 +1740,28 @@ private Q_SLOTS:
         QVERIFY(jp::readChartOf(*back.editor()->doc(), *charts.first(), &chart));
         QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{1, 2, 30}));
         QVERIFY(jp::chartInfoOfPicture(*back.editor()->doc(), *charts.first()).dataInSheet);
+    }
+
+    // Format Chart Text and the rows of a workbook chart, through the Deck window (see tests/charttextrowshelpers.h).
+    void eachChartElementsTextLookIsSetOnItsOwnInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::eachElementsTextLookIsSetOnItsOwn(a);
+    }
+    void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::rowsOfAWorkbookChartAreAddedRemovedAndSwapped(a);
+    }
+    void rowsStopAtTheLimitsAndSayWhyInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::rowsStopAtTheLimitsAndSayWhy(a);
+    }
+    void rowsOfAFreshChartGoTheSameWayInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::rowsOfAFreshChartGoTheSameWay(a);
     }
 
     // Edit Data after a visit, through the Deck window (see tests/chartgrowthhelpers.h).

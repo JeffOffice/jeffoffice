@@ -7,7 +7,13 @@
 #include "office/chart_write.h"
 #include "sheet/chartedit.h"
 
+#include "app/uistyle.h"
+
 #include <QActionGroup>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QVBoxLayout>
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QPointer>
@@ -585,22 +591,161 @@ void ChartDesign::selectData()
     m_host->changeChart(tr("Chart Data"), [made, theme](Chart *c) { chartSetData(*c, made, theme); });
 }
 
-bool ChartDesign::switchRowsAndColumns()
+namespace {
+
+// What a series added to a chart that holds its own numbers is called: "Series N", the first not in use.
+QString newSeriesName(const QStringList &used)
+{
+    for (int k = int(used.size()) + 1;; ++k) {
+        const QString name = QCoreApplication::translate("jp::ChartData", "Series %1").arg(k);
+        if (!used.contains(name)) return name;
+    }
+}
+
+} // namespace
+
+QString ChartDesign::rowsProblem(office::sheet::ChartRowsEdit how) const
 {
     Chart chart;
+    QByteArray book;
+    bool ours = false;
+    if (m_host->chartSheetSource(&chart, &book, &ours)) {
+        const QString why = office::sheet::embeddedChartRowsProblem(chart, book, how);
+        // (a chart made here whose cells hold formulas is changed as the numbers it holds, and its workbook is made again: one Undo gives the formulas back)
+        if (why.isEmpty() || !ours) return why;
+    }
+    if (!m_host->chartNow(&chart)) return QString();
+    if (!chart.externalDataId.isEmpty()) return workbookShapeProblem();
     ChartData data, switched;
+    if (const QString why = chartDataProblem(chart, &data); !why.isEmpty()) return why;
+    const ChartKind kind = kindOfChart(chart);
+    const bool fixed = chartStockForm(chart) != ChartStockForm::None || jp::office::sheet::isBubbleKind(kind);
+    switch (how) {
+    case office::sheet::ChartRowsEdit::Swap:
+        if (kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth || fixed || !switchedChartData(data, &switched)) return tr("The rows and columns of this chart can't be turned the other way.");
+        break;
+    case office::sheet::ChartRowsEdit::AddSeries:
+        if (fixed || kind == ChartKind::Pie || kind == ChartKind::Doughnut) return tr("This kind of chart keeps the series it has, so one can't be added, taken away, or swapped here.");
+        if (data.values.size() >= kMostChartSeries) return tr("A chart holds at most %1 series, so no more can be added.").arg(kMostChartSeries);
+        break;
+    case office::sheet::ChartRowsEdit::RemoveSeries:
+        if (fixed) return tr("This kind of chart keeps the series it has, so one can't be added, taken away, or swapped here.");
+        if (data.values.size() < 2) return tr("A chart needs at least one series, so the last one can't be taken away.");
+        break;
+    }
+    return QString();
+}
+
+void ChartDesign::refreshRowsActions(bool editable, const std::function<QAction *(const QString &)> &find) const
+{
+    struct One {
+        const char *id;
+        office::sheet::ChartRowsEdit how;
+    };
+    for (const One &one : {One{"chartdesign.switch", office::sheet::ChartRowsEdit::Swap}, One{"chartdesign.addSeries", office::sheet::ChartRowsEdit::AddSeries}, One{"chartdesign.removeSeries", office::sheet::ChartRowsEdit::RemoveSeries}}) {
+        QAction *a = find(QString::fromLatin1(one.id));
+        if (!a) continue;
+        const QString why = editable ? rowsProblem(one.how) : QString();
+        a->setEnabled(editable && why.isEmpty());
+        a->setToolTip(plainToolTip(why));
+    }
+}
+
+bool ChartDesign::switchRowsAndColumns()
+{
+    return rowsEdit(office::sheet::ChartRowsEdit::Swap, 0, tr("Swap Rows and Columns"));
+}
+
+bool ChartDesign::addSeries()
+{
+    return rowsEdit(office::sheet::ChartRowsEdit::AddSeries, 0, tr("Add Series"));
+}
+
+bool ChartDesign::removeSeries(int index)
+{
+    Chart chart;
     if (!m_host->chartNow(&chart)) return false;
-    if (const QString why = chart.externalDataId.isEmpty() ? chartDataProblem(chart, &data) : structureProblem(); !why.isEmpty()) {
-        m_host->chartNotice(tr("Swap Rows and Columns"), why);
+    if (const QString why = rowsProblem(office::sheet::ChartRowsEdit::RemoveSeries); !why.isEmpty()) {
+        m_host->chartNotice(tr("Remove Series"), why);
         return false;
     }
-    const ChartKind kind = kindOfChart(chart);
-    if (kind == ChartKind::Scatter || kind == ChartKind::ScatterLines || kind == ChartKind::ScatterSmooth || jp::office::sheet::isBubbleKind(kind) || !switchedChartData(data, &switched)) {
-        m_host->chartNotice(tr("Swap Rows and Columns"), tr("The rows and columns of this chart can't be turned the other way."));
+    const QVector<ChartSeries> all = chartAllSeries(chart);
+    if (index < 0) {
+        QDialog dialog(m_host->chartParent());
+        dialog.setObjectName(QStringLiteral("removeSeriesDialog"));
+        dialog.setWindowTitle(tr("Remove Series"));
+        auto *layout = new QVBoxLayout(&dialog);
+        layout->addWidget(new QLabel(tr("Series to take away"), &dialog));
+        auto *list = new QComboBox(&dialog);
+        list->setObjectName(QStringLiteral("removeSeriesChoice"));
+        list->setAccessibleName(tr("Series to take away"));
+        for (int i = 0; i < all.size(); ++i) list->addItem(all[i].name.isEmpty() ? tr("Series %1").arg(i + 1) : all[i].name);
+        layout->addWidget(list);
+        auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addWidget(buttons);
+        if (dialog.exec() != QDialog::Accepted) return false;
+        index = list->currentIndex();
+    }
+    if (index < 0 || index >= all.size()) return false;
+    return rowsEdit(office::sheet::ChartRowsEdit::RemoveSeries, index, tr("Remove Series"));
+}
+
+bool ChartDesign::rowsEdit(office::sheet::ChartRowsEdit how, int index, const QString &label)
+{
+    using office::sheet::ChartRowsEdit;
+    Chart chart, source;
+    QByteArray book;
+    bool ours = false;
+    if (!m_host->chartNow(&chart)) return false;
+    if (const QString why = rowsProblem(how); !why.isEmpty()) {
+        m_host->chartNotice(label, why);
+        return false;
+    }
+    if (m_host->chartSheetSource(&source, &book, &ours) && office::sheet::embeddedChartRowsProblem(source, book, how).isEmpty()) {
+        // the numbers are cells of the chart's workbook: the cells and the chart's stored values change together
+        QByteArray made;
+        QString why;
+        Chart after = source;
+        if (!office::sheet::embeddedChartReshape(after, book, how, index, m_host->chartTheme(), &made, &why)) {
+            m_host->chartNotice(label, why.isEmpty() ? tr("The rows and columns of this chart can't be changed here.") : why);
+            return false;
+        }
+        const QStringList refs = office::sheet::chartRefs(source);
+        const bool done = m_host->changeChartSheet(label, made, [after, refs](Chart &c) {
+            if (office::sheet::chartRefs(c) != refs) return false;   // (not the chart that was read: nothing is put over it)
+            c = after;
+            return true;
+        });
+        if (!done) m_host->chartNotice(label, tr("The rows and columns of this chart can't be changed here."));
+        return done;
+    }
+    // a chart that holds its own numbers
+    ChartData data, switched;
+    if (const QString why = chartDataProblem(chart, &data); !why.isEmpty()) {
+        m_host->chartNotice(label, why);
         return false;
     }
     const Theme theme = m_host->chartTheme();
-    return m_host->changeChart(tr("Swap Rows and Columns"), [switched, theme](Chart *c) { chartSetData(*c, switched, theme); });
+    switch (how) {
+    case ChartRowsEdit::Swap:
+        if (!switchedChartData(data, &switched)) {
+            m_host->chartNotice(label, tr("The rows and columns of this chart can't be turned the other way."));
+            return false;
+        }
+        data = switched;
+        break;
+    case ChartRowsEdit::AddSeries:
+        data.seriesNames << newSeriesName(data.seriesNames);
+        data.values << QVector<double>(data.categories.size(), 0.0);
+        break;
+    case ChartRowsEdit::RemoveSeries:
+        data.seriesNames.removeAt(index);
+        data.values.removeAt(index);
+        break;
+    }
+    return m_host->changeChart(label, [data, theme](Chart *c) { chartSetData(*c, data, theme); });
 }
 
 void ChartDesign::changeType()
@@ -637,6 +782,24 @@ void ChartDesign::formatPart(int part)
     Chart chart;
     if (!m_host->chartNow(&chart)) return;
     formatPartOf(chart, part);
+}
+
+void ChartDesign::formatText(int part)
+{
+    Chart chart;
+    if (!m_host->chartNow(&chart)) return;
+    bool any = false;
+    for (int i = 0; i < kChartTextParts; ++i) any = any || chartTextPartApplies(chart, ChartTextPart(i));
+    if (!any) {
+        m_host->chartNotice(tr("Format Chart Text"), tr("This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text."), false);
+        return;
+    }
+    FormatChartTextDialog dialog(chart, part, m_host->chartParent());
+    if (dialog.exec() != QDialog::Accepted) return;
+    const Chart made = dialog.result();
+    m_host->changeChart(tr("Format Chart Text"), [made](Chart *c) {
+        for (int i = 0; i < kChartTextParts; ++i) setTextLook(c, ChartTextPart(i), textLookOf(made, ChartTextPart(i)));
+    });
 }
 
 void ChartDesign::formatPartOf(const Chart &chart, int part)
@@ -791,7 +954,7 @@ bool isOpenDocumentPath(const QString &path)
 void addChartContextEntries(QMenu *menu, const std::function<QAction *(const QString &)> &find)
 {
     menu->setToolTipsVisible(true);
-    for (const char *id : {"chartdesign.selectData", "chartdesign.switch", "chartdesign.changeType", "chartdesign.formatPart", "chartdesign.axisH", "chartdesign.axisV"})
+    for (const char *id : {"chartdesign.selectData", "chartdesign.switch", "chartdesign.changeType", "chartdesign.formatPart", "chartdesign.formatText", "chartdesign.axisH", "chartdesign.axisV"})
         if (QAction *a = find(QString::fromLatin1(id))) menu->addAction(a);
 }
 

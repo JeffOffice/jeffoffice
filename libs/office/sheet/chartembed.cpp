@@ -2,6 +2,8 @@
 
 #include "sheet/cellref.h"
 #include "sheet/chartdata.h"
+#include "sheet/chartedit.h"
+#include "sheet/chartmake.h"
 #include "sheet/xlsxsave.h"
 #include "calc/numfmt.h"
 #include "office/package.h"
@@ -763,6 +765,226 @@ bool embeddedChartSetData(Chart &chart, const QByteArray &workbook, const ChartD
         }
     }
     chart = work;
+    return true;
+}
+
+namespace {
+
+QString rowsNotBlock() { return QCoreApplication::translate("jp::ChartData", "The cells of this chart's numbers are not laid out with the names along one side and the words along the other, so a series can't be added, taken away, or swapped here. Edit Data changes the cells."); }
+QString rowsKeepSeries() { return QCoreApplication::translate("jp::ChartData", "This kind of chart keeps the series it has, so one can't be added, taken away, or swapped here."); }
+
+// The cells of the block are checked, and the layout found; the reason when they can't be.
+QString rowsPlan(Chart &chart, Plan *p, BlockLayout *b, ChartRowsEdit how)
+{
+    if (const QString why = plan(chart, p); !why.isEmpty()) return why;
+    if (!blockOf(*p, b)) return rowsNotBlock();
+    bool fixed = p->xy;
+    for (const ChartPlot &pl : std::as_const(chart.plots)) fixed = fixed || pl.bubbles || pl.stock;
+    if (fixed) return rowsKeepSeries();
+    const int lists = int(p->lists.size());
+    if (how == ChartRowsEdit::RemoveSeries && lists < 2) return QCoreApplication::translate("jp::ChartData", "A chart needs at least one series, so the last one can't be taken away.");
+    if (how == ChartRowsEdit::AddSeries) {
+        for (const ChartPlot &pl : std::as_const(chart.plots))
+            if (pl.type == ChartType::Pie || pl.type == ChartType::Doughnut) return rowsKeepSeries();
+        if (lists >= kMostChartSeries) return QCoreApplication::translate("jp::ChartData", "A chart holds at most %1 series, so no more can be added.").arg(kMostChartSeries);
+    }
+    if (how == ChartRowsEdit::Swap) {
+        if (!b->words || lists != int(p->series.size())) return rowsNotBlock();
+        if (b->points > kMostChartSeries) return QCoreApplication::translate("jp::ChartData", "Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.").arg(kMostChartSeries).arg(b->points);
+        if (lists > kMostChartCategories) return tooMany();
+    }
+    return QString();
+}
+
+} // namespace
+
+QString embeddedChartRowsProblem(const Chart &chart, const QByteArray &workbook, ChartRowsEdit how)
+{
+    if (const QString why = embeddedChartProblem(chart, workbook); !why.isEmpty()) return why;
+    Chart copy = chart;
+    Plan p;
+    BlockLayout b;
+    return rowsPlan(copy, &p, &b, how);
+}
+
+bool embeddedChartReshape(Chart &chart, const QByteArray &workbook, ChartRowsEdit how, int index, const Theme &theme, QByteArray *newWorkbook, QString *why)
+{
+    QString sink;
+    QString &reason = why ? *why : sink;
+    reason.clear();
+    Chart work = chart;
+    Plan p;
+    BlockLayout b;
+    ChartData was;
+    if (reason = embeddedChartProblem(chart, workbook, &was); !reason.isEmpty()) return false;
+    if (reason = rowsPlan(work, &p, &b, how); !reason.isEmpty()) return false;
+    const int lists = int(p.lists.size());
+    if (how == ChartRowsEdit::RemoveSeries && (index < 0 || index >= lists)) return false;
+    if (how == ChartRowsEdit::Swap) {
+        bool ok = false;
+        Chart swapped = switchedRowsColumns(chart, theme, &ok);
+        if (!ok) {
+            reason = rowsNotBlock();
+            return false;
+        }
+        swapped.externalDataId = chart.externalDataId;
+        swapped.externalAutoUpdate = chart.externalAutoUpdate;
+        swapped.userShapesId = chart.userShapesId;
+        // the cells read the other way give the stored values; a swap that does not read back as the cells turned is refused, not drawn wrong
+        ChartData now;
+        if (reason = embeddedChartProblem(swapped, workbook, &now); !reason.isEmpty()) return false;
+        const int newSeries = int(now.values.size());
+        bool same = newSeries == was.categories.size() && now.categories.size() == was.seriesNames.size() && now.seriesNames == was.categories && now.categories == was.seriesNames;
+        for (int k = 0; same && k < newSeries; ++k)
+            for (int l = 0; same && l < was.values.size(); ++l) same = now.values[k].value(l) == was.values[l].value(k);
+        if (!same) {
+            reason = rowsNotBlock();
+            return false;
+        }
+        QVector<ChartSeries *> made = allSeries(swapped);
+        if (made.size() != newSeries) {
+            reason = rowsNotBlock();
+            return false;
+        }
+        for (int k = 0; k < newSeries; ++k) {
+            made[k]->name = now.seriesNames[k];
+            made[k]->values = now.values[k];
+            made[k]->categories = now.categories;
+            made[k]->categoryNumbers.clear();
+            made[k]->categoryRefNumeric = false;
+        }
+        chart = swapped;
+        if (newWorkbook) *newWorkbook = workbook;
+        return true;
+    }
+    auto o = std::make_unique<Opened>();
+    if (!openWorkbook(workbook, p.sheet, o.get(), &reason)) return false;
+    Grid grid;
+    if (reason = gridOf(p, *o, &grid); !reason.isEmpty()) return false;
+    const quint32 rowLimit = 1048575, colLimit = 16383;
+    SaveChanges changes;
+    changes.activeTab = o->book.info().activeTab;
+    changes.sharedStringsBefore = o->book.sharedStringsInFile();
+    changes.cellFormatsBefore = o->book.cellFormatsInFile();
+    changes.fullCalcOnLoad = true;
+    std::map<std::pair<quint32, quint32>, SavedCell> edits;
+    auto put = [&](const QPair<quint32, quint32> &at, const SavedValue &value) {
+        SavedCell cell;
+        cell.row = at.first;
+        cell.col = quint16(at.second);
+        if (const std::optional<Cell> old = o->sheet.cells.find(at.first, at.second)) cell.style = old->style;
+        cell.value = value;
+        edits[{at.first, at.second}] = cell;
+    };
+    auto number = [](double n) {
+        SavedValue v;
+        v.kind = SavedValue::Kind::Number;
+        v.number = n;
+        return v;
+    };
+    auto words = [](const QString &text, bool asNumber) {
+        SavedValue v;
+        bool ok = false;
+        const double n = text.toDouble(&ok);
+        if (asNumber && ok && std::isfinite(n)) {
+            v.kind = SavedValue::Kind::Number;
+            v.number = n;
+        } else if (!text.isEmpty()) {
+            v.kind = SavedValue::Kind::Text;
+            v.text = text;
+        }
+        return v;
+    };
+    const SavedValue none;
+    const QString prefix = sheetPrefix(p.sheet);
+    const int n = b.points;
+    if (how == ChartRowsEdit::AddSeries) {
+        const int l = lists;
+        const QPair<quint32, quint32> last = b.cell(l, n - 1);
+        if (b.head(l).first > rowLimit || b.head(l).second > colLimit || last.first > rowLimit || last.second > colLimit) {
+            reason = QCoreApplication::translate("jp::ChartData", "There is no room for another series next to the chart's numbers: the sheet ends there.");
+            return false;
+        }
+        // (a cell that holds nothing but a format is not in the way)
+        auto taken = [&](const QPair<quint32, quint32> &c) {
+            const std::optional<Cell> cell = o->sheet.cells.find(c.first, c.second);
+            return cell && (cell->hasFormula() || cell->type != CellType::Empty);
+        };
+        bool busy = taken(b.head(l));
+        for (int j = 0; j < n && !busy; ++j) busy = taken(b.cell(l, j));
+        if (busy) {
+            reason = QCoreApplication::translate("jp::ChartData", "The cells next to the chart's numbers already hold something, so a series can't be added there. Clear them, or move that data, and try again.");
+            return false;
+        }
+        QString name;
+        for (int k = l + 1; name.isEmpty(); ++k)
+            if (!was.seriesNames.contains(QCoreApplication::translate("jp::ChartData", "Series %1").arg(k))) name = QCoreApplication::translate("jp::ChartData", "Series %1").arg(k);
+        put(b.head(l), words(name, false));
+        for (int j = 0; j < n; ++j) put(b.cell(l, j), number(0));
+        ChartPlot &lastPlot = work.plots.last();
+        const ChartSeries like = lastPlot.series.isEmpty() ? ChartSeries() : lastPlot.series.last();
+        ChartSeries s = like;
+        s.trendlines.clear();
+        s.errorBars.clear();
+        s.pointColors.clear();
+        s.keptPoints.clear();
+        s.kept = ChartKept();
+        s.labelCellsRef.clear();
+        s.labelCellsText.clear();
+        s.filtered = false;
+        s.name = name;
+        s.values = QVector<double>(n, 0.0);
+        s.nameRef = prefix + absCellOf(b.head(l));
+        s.valueRef = blockRefOf(prefix, b.cell(l, 0), b.cell(l, n - 1));
+        s.color = chartStyleSeriesColor(work, l, l + 1);
+        s.colorFromFile = true;
+        lastPlot.series << s;
+        if (lists == 1 && work.plots.size() == 1 && !work.legend.shown) work.legend.shown = true;
+    } else {
+        // the later series move over by one, and the last one's cells are given up
+        for (int l = index; l + 1 < lists; ++l) {
+            put(b.head(l), words(was.seriesNames[l + 1], grid.nameNumber[l + 1]));
+            for (int j = 0; j < n; ++j) put(b.cell(l, j), number(was.values[l + 1][j]));
+        }
+        put(b.head(lists - 1), none);
+        for (int j = 0; j < n; ++j) put(b.cell(lists - 1, j), none);
+        ChartSeries *gone = p.series[p.lists[index].series];
+        for (ChartPlot &pl : work.plots)
+            for (int i = 0; i < pl.series.size(); ++i)
+                if (&pl.series[i] == gone) {
+                    pl.series.removeAt(i);
+                    break;
+                }
+        for (int i = int(work.plots.size()) - 1; i >= 0 && work.plots.size() > 1; --i)
+            if (work.plots[i].series.isEmpty()) work.plots.removeAt(i);
+        const QVector<ChartSeries *> rest = allSeries(work);
+        for (int l = 0; l < rest.size(); ++l) {
+            rest[l]->nameRef = prefix + absCellOf(b.head(l));
+            rest[l]->valueRef = blockRefOf(prefix, b.cell(l, 0), b.cell(l, n - 1));
+        }
+    }
+    SheetChanges &sheet = changes.sheets[o->index];
+    for (const auto &e : edits) sheet.cells.push_back(e.second);
+    QByteArray saved;
+    QString saveWhy;
+    if (!saveXlsx(o->book, changes, &saved, &saveWhy) || saved.isEmpty() || saved.size() > kMostEmbeddedWorkbookBytes) {
+        reason = tooLarge();
+        return false;
+    }
+    // what the chart stores must be what the saved cells hold
+    ChartData after;
+    if (reason = embeddedChartProblem(work, saved, &after); !reason.isEmpty()) return false;
+    const QVector<ChartSeries *> all = allSeries(work);
+    if (after.values.size() != all.size()) {
+        reason = rowsNotBlock();
+        return false;
+    }
+    for (int l = 0; l < all.size(); ++l) {
+        all[l]->values = after.values[l];
+        all[l]->name = after.seriesNames[l];
+    }
+    chart = work;
+    if (newWorkbook) *newWorkbook = saved;
     return true;
 }
 

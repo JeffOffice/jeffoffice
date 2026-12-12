@@ -6,6 +6,7 @@
 #include "core/export.h"
 #include "office/chart.h"
 #include "office/theme.h"
+#include "sheet/chartembed.h"
 #include "sheet/chartops.h"
 
 #include <QHash>
@@ -123,11 +124,23 @@ public:
     void selectData();
     // The data with rows and columns the other way (the series become the categories); false (with a notice) when it can't be.
     bool switchRowsAndColumns();
+    // Add Series, Remove Series, and Swap Rows and Columns on a chart whose numbers are in a workbook kept with it (plain cells laid out as a block), or are its own: one step each, the chart
+    // and its workbook changed together. The reason a command can't be made now, in a sentence (empty when it can, and for no chart): for the tooltip of a command that is off.
+    QString rowsProblem(jp::office::sheet::ChartRowsEdit how) const;
+    // Adds a series named "Series N" with a 0 for each point; false (with a notice) when it can't be.
+    bool addSeries();
+    // Takes away the series at `index` (0 for the first); -1 asks which one. False (with a notice) when it can't be, or when the person cancels.
+    bool removeSeries(int index = -1);
+    // Turns the three commands (chartdesign.switch, chartdesign.addSeries, chartdesign.removeSeries, found with `find`) on or off for the chart selected now, with the reason as the tooltip of one that is off.
+    void refreshRowsActions(bool editable, const std::function<QAction *(const QString &)> &find) const;
     void changeType();
     // Format Axis: the bounds, units, order, crossing, number format, and ticks of the horizontal or vertical axis.
     void formatAxis(bool horizontal);
     // Format Chart Part: the look of the chart area, the plot area, or a series (`part`: 0, 1, or 2 and on for the series).
     void formatPart(int part = 0);
+    // Format Chart Text: the font, size, bold, italic, and color of the title, each axis' title and labels, the legend, and the data labels, one element at a time (`part` is a ChartTextPart as a
+    // number, the one the box starts on). One step; nothing but the looks of those elements is changed.
+    void formatText(int part = 0);
 
     // Current Selection: the part of the chart the Format commands act on, one of the list of chartPartNames (the chart area, the plot area, and each series). It is chosen in the box
     // partBox() makes (every box of the window shows the same one) or by selectPart; Format Selection opens Format Chart Part at it, and Reset to Match Style takes away what was set on it
@@ -159,6 +172,7 @@ private:
         int nth = 0;        // which of the series that have the key (a chart can have two of one name)
     };
     void formatPartOf(const office::Chart &chart, int part);
+    bool rowsEdit(jp::office::sheet::ChartRowsEdit how, int index, const QString &label);
     int resolve(const QStringList &keys, const Pick &pick) const;
     // The chart as the box last showed it: false (and the box made right) when it is not the one that is selected now.
     bool partsAreCurrent(const office::Chart &chart);

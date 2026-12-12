@@ -225,6 +225,9 @@ void ChartActions::create()
     mk(QStringLiteral("chartdesign.switch"), QCoreApplication::translate("jp::ChartActions", "Swap Rows and Columns"), "arrow-left-right", [this] { m_design->switchRowsAndColumns(); });
     mk(QStringLiteral("chartdesign.changeType"), QCoreApplication::translate("jp::ChartActions", "Chart Kind…"), "chart-no-axes-combined", [this] { m_design->changeType(); });
     mk(QStringLiteral("chartdesign.formatPart"), QCoreApplication::translate("jp::ChartActions", "Format Chart Part…"), "paintbrush", [this] { m_design->formatPart(); });
+    mk(QStringLiteral("chartdesign.formatText"), QCoreApplication::translate("jp::ChartActions", "Format Chart Text…"), "type", [this] { m_design->formatText(); });
+    mk(QStringLiteral("chartdesign.addSeries"), QCoreApplication::translate("jp::ChartActions", "Add Series"), "plus", [this] { m_design->addSeries(); });
+    mk(QStringLiteral("chartdesign.removeSeries"), QCoreApplication::translate("jp::ChartActions", "Remove Series…"), "minus", [this] { m_design->removeSeries(); });
     mk(QStringLiteral("chartdesign.formatSelection"), QCoreApplication::translate("jp::ChartActions", "Format Selection…"), "paintbrush", [this] { m_design->formatSelection(); });
     mk(QStringLiteral("chartdesign.resetStyle"), QCoreApplication::translate("jp::ChartActions", "Reset to Match Style"), "rotate-ccw", [this] { m_design->resetSelectionToStyle(); });
     mk(QStringLiteral("chartdesign.axisH"), QCoreApplication::translate("jp::ChartActions", "Format Horizontal Axis…"), "ruler", [this] { m_design->formatAxis(true); });
@@ -288,17 +291,19 @@ bool ChartActions::refresh()
     auto act = m_hooks.find;
     // (the commands for the numbers are off for a chart whose numbers are not its own, and the tooltip says why)
     const QString problem = editable && !info.dataEditable ? m_design->dataRefusal() : QString();
-    for (const char *id : {"chart.editData", "chartdesign.editData", "chartdesign.selectData", "chartdesign.switch"}) {
+    for (const char *id : {"chart.editData", "chartdesign.editData", "chartdesign.selectData"}) {
         QAction *a = act(QString::fromLatin1(id));
         // (the numbers of a workbook kept with the chart are edited cell by cell: a row or column can't be added, taken away, or swapped)
-        const bool rearranges = info.dataFromWorkbook && (QLatin1String(id) == QLatin1String("chartdesign.selectData") || QLatin1String(id) == QLatin1String("chartdesign.switch"));
+        const bool rearranges = info.dataFromWorkbook && QLatin1String(id) == QLatin1String("chartdesign.selectData");
         // (Edit Data opens the workbook's sheet for a chart that has one it can show, whatever its cells hold)
         const bool inSheet = info.dataInSheet && (QLatin1String(id) == QLatin1String("chart.editData") || QLatin1String(id) == QLatin1String("chartdesign.editData"));
         a->setEnabled(editable && (info.dataEditable || inSheet) && !rearranges);
         a->setToolTip(plainToolTip(inSheet ? QString() : rearranges && editable ? ChartDesign::workbookShapeProblem() : problem));
     }
+    m_design->refreshRowsActions(editable, act);
     act(QStringLiteral("chartdesign.changeType"))->setEnabled(editable);
     act(QStringLiteral("chartdesign.formatPart"))->setEnabled(editable);
+    act(QStringLiteral("chartdesign.formatText"))->setEnabled(editable);
     act(QStringLiteral("chartdesign.formatSelection"))->setEnabled(editable);
     act(QStringLiteral("chartdesign.resetStyle"))->setEnabled(editable);
     m_design->refreshParts();

@@ -141,6 +141,7 @@ void CrunchWindow::createChartActions()
         changePickedChart(tr("Swap Rows and Columns"), [switched](Chart *c) { *c = switched; });
     }, false, false);
     mk("chartdesign.formatPart", tr("Format Chart Part…"), "paintbrush", QKeySequence(), [this] { m_design->formatPart(); }, false, false);
+    mk("chartdesign.formatText", tr("Format Chart Text…"), "type", QKeySequence(), [this] { m_design->formatText(); }, false, false);
     mk("chartdesign.formatSelection", tr("Format Selection…"), "paintbrush", QKeySequence(), [this] { m_design->formatSelection(); }, false, false);
     mk("chartdesign.resetStyle", tr("Reset to Match Style"), "rotate-ccw", QKeySequence(), [this] { m_design->resetSelectionToStyle(); }, false, false);
     mk("chartdesign.axisH", tr("Format Horizontal Axis…"), "ruler", QKeySequence(), [this] { formatAxisDialog(true); }, false, false);
@@ -929,7 +930,7 @@ void CrunchWindow::updateChartState()
     const bool chart = picked && m_objects->kindOf(m_sheet, id) == ObjectKind::Chart;
     bool editable = false;
     if (chart) editable = m_objects->canEditChart(m_sheet, id);
-    for (const char *name : {"chartdesign.selectData", "chartdesign.changeType", "chartdesign.switch", "chartdesign.formatPart", "chartdesign.formatSelection", "chartdesign.resetStyle"}) act(QString::fromLatin1(name))->setEnabled(editable);
+    for (const char *name : {"chartdesign.selectData", "chartdesign.changeType", "chartdesign.switch", "chartdesign.formatPart", "chartdesign.formatText", "chartdesign.formatSelection", "chartdesign.resetStyle"}) act(QString::fromLatin1(name))->setEnabled(editable);
     // (the chart is read once for this update: its elements and the Current Selection box are of that one read; while saving, or before a workbook is open, there is none)
     Chart current;
     const bool haveChart = chart && chartNow(&current);
@@ -1072,6 +1073,7 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
         menu->addAction(act(QStringLiteral("chartdesign.switch")));
         menu->addAction(act(QStringLiteral("chartdesign.changeType")));
         menu->addAction(act(QStringLiteral("chartdesign.formatPart")));
+        menu->addAction(act(QStringLiteral("chartdesign.formatText")));
         menu->addAction(act(QStringLiteral("chartdesign.axisH")));
         menu->addAction(act(QStringLiteral("chartdesign.axisV")));
         menu->addAction(act(QStringLiteral("chartdesign.saveAsPicture")));

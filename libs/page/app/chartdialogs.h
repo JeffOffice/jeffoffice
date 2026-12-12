@@ -190,6 +190,49 @@ private:
     QColor m_fill, m_line;
 };
 
+// Format Chart Text: the look of the words of one element of the chart at a time (its title, the title of each axis, the labels along each axis, the legend, or the data labels): font, size, bold,
+// italic, and color, each either "as the chart" or set. It lists only the elements the chart shows, is given the chart, and gives it back with the looks the person set; elements left alone are as
+// they were. A picture of the chart shows the looks as they are chosen.
+class JO_COMMON_EXPORT FormatChartTextDialog : public QDialog {
+    Q_OBJECT
+public:
+    // `part` is a jp::office::sheet::ChartTextPart as a number; the first element shown when the chart does not show it.
+    FormatChartTextDialog(const jp::office::Chart &chart, int part, QWidget *parent = nullptr);
+    jp::office::Chart result() const;
+    // For tests and the window: the elements shown (in the order of ChartTextPart), the one chosen, and what is set on it.
+    int partsShown() const;
+    int partAt(int index) const;
+    int currentIndex() const;
+    void choosePart(int index);
+    void setFamily(const QString &family);   // empty: the chart's own font
+    void setSize(double points);             // 0: the chart's size
+    void setBold(int state);                 // -1 as the chart, 0 off, 1 on
+    void setItalic(int state);
+    void setColor(const QColor &color);      // invalid: the chart's color
+    jp::office::ChartFont look() const;
+    // The picture of the chart as it is now with the looks chosen (for tests).
+    QImage previewShown() const;
+    // The names of the elements, as the box lists them.
+    static QString partName(int part);
+
+private:
+    void load(int index);
+    void store();
+    void refresh();
+    void pickColor();
+    jp::office::Chart m_chart;
+    QVector<int> m_parts;
+    QVector<jp::office::ChartFont> m_looks;
+    int m_index = -1;
+    QComboBox *m_choice = nullptr, *m_family = nullptr;
+    QDoubleSpinBox *m_size = nullptr;
+    QCheckBox *m_bold = nullptr, *m_italic = nullptr, *m_autoColor = nullptr;
+    QPushButton *m_colorButton = nullptr;
+    QLabel *m_preview = nullptr;
+    QColor m_color;
+    bool m_loading = false;
+};
+
 // Format Axis: the bounds and units (automatic or a number), the order, where the other axis crosses, the labels' number format, turn, and place, and the tick marks of one axis. It is given the
 // axis as it is and gives it back with those parts as the person set them.
 class JO_COMMON_EXPORT FormatAxisDialog : public QDialog {

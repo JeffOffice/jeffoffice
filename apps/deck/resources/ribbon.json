@@ -2643,6 +2643,14 @@
             {
               "large": "chartdesign.editData",
               "keytip": "ED"
+            },
+            {
+              "small": "chartdesign.addSeries",
+              "keytip": "AD"
+            },
+            {
+              "small": "chartdesign.removeSeries",
+              "keytip": "RM"
             }
           ]
         },
@@ -2685,6 +2693,10 @@
             {
               "small": "chartdesign.formatPart",
               "keytip": "FP"
+            },
+            {
+              "small": "chartdesign.formatText",
+              "keytip": "TX"
             },
             {
               "small": "chartdesign.axisH",

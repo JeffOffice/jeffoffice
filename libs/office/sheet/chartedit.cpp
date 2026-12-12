@@ -1203,3 +1203,103 @@ void resetPartToStyle(Chart *chart, ChartPart part, int series)
 }
 
 } // namespace jp::office::sheet
+
+namespace jp::office::sheet {
+
+namespace {
+
+bool sameLook(const ChartFont &a, const ChartFont &b)
+{
+    return a.size == b.size && a.bold == b.bold && a.italic == b.italic && a.color == b.color && a.family == b.family;
+}
+
+// The title or the labels of the axis an element names, or null.
+ChartAxis *textAxisOf(Chart *chart, ChartTextPart part)
+{
+    switch (part) {
+    case ChartTextPart::AxisTitleH:
+    case ChartTextPart::AxisLabelsH: return primaryAxis(chart, true);
+    case ChartTextPart::AxisTitleV:
+    case ChartTextPart::AxisLabelsV: return primaryAxis(chart, false);
+    default: return nullptr;
+    }
+}
+
+} // namespace
+
+bool chartTextPartApplies(const Chart &chart, ChartTextPart part)
+{
+    Chart copy = chart;
+    switch (part) {
+    case ChartTextPart::Title: return chart.title.present;
+    case ChartTextPart::Legend: return chart.legend.shown;
+    case ChartTextPart::DataLabels:
+        for (const ChartPlot &p : chart.plots)
+            for (const ChartSeries &s : p.series)
+                if (s.labels.shown()) return true;
+        return false;
+    case ChartTextPart::AxisTitleH:
+    case ChartTextPart::AxisTitleV: {
+        const ChartAxis *a = textAxisOf(&copy, part);
+        return a && a->title.present;
+    }
+    case ChartTextPart::AxisLabelsH:
+    case ChartTextPart::AxisLabelsV: {
+        const ChartAxis *a = textAxisOf(&copy, part);
+        return a && !a->deleted;
+    }
+    }
+    return false;
+}
+
+ChartFont textLookOf(const Chart &chart, ChartTextPart part)
+{
+    Chart copy = chart;
+    if (!chartTextPartApplies(chart, part)) return ChartFont();
+    switch (part) {
+    case ChartTextPart::Title: return chart.title.font;
+    case ChartTextPart::Legend: return chart.legend.font;
+    case ChartTextPart::DataLabels:
+        for (const ChartPlot &p : chart.plots)
+            for (const ChartSeries &s : p.series)
+                if (s.labels.shown()) return s.labels.font;
+        return ChartFont();
+    case ChartTextPart::AxisTitleH:
+    case ChartTextPart::AxisTitleV: return textAxisOf(&copy, part)->title.font;
+    case ChartTextPart::AxisLabelsH:
+    case ChartTextPart::AxisLabelsV: return textAxisOf(&copy, part)->font;
+    }
+    return ChartFont();
+}
+
+bool setTextLook(Chart *chart, ChartTextPart part, const ChartFont &look)
+{
+    if (!chartTextPartApplies(*chart, part)) return false;
+    ChartFont clean = look;
+    clean.size = clean.size > 0 ? std::clamp(clean.size, 1.0, 400.0) : 0;
+    clean.bold = clean.bold < 0 ? -1 : (clean.bold ? 1 : 0);
+    clean.italic = clean.italic < 0 ? -1 : (clean.italic ? 1 : 0);
+    clean.family = clean.family.left(200);
+    bool changed = false;
+    auto put = [&](ChartFont &f) {
+        if (sameLook(f, clean)) return;
+        f = clean;
+        changed = true;
+    };
+    switch (part) {
+    case ChartTextPart::Title: put(chart->title.font); break;
+    case ChartTextPart::Legend: put(chart->legend.font); break;
+    case ChartTextPart::DataLabels:
+        for (ChartPlot &p : chart->plots)
+            for (ChartSeries &s : p.series)
+                if (s.labels.shown()) put(s.labels.font);
+        break;
+    case ChartTextPart::AxisTitleH:
+    case ChartTextPart::AxisTitleV: put(textAxisOf(chart, part)->title.font); break;
+    case ChartTextPart::AxisLabelsH:
+    case ChartTextPart::AxisLabelsV: put(textAxisOf(chart, part)->font); break;
+    }
+    return changed;
+}
+
+} // namespace jp::office::sheet

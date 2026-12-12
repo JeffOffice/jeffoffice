@@ -1,0 +1,267 @@
+#pragma once
+// The tests of Format Chart Text and of Add Series, Remove Series, and Swap Rows and Columns on a chart whose numbers are in a workbook kept with it, the same in JeffWrite, JeffDeck, and JeffPub
+// (a side A as in tests/chartgrowthhelpers.h, which also has changeChart(fn), the chart changed as one step outside any dialog, and refreshed(), the window's commands brought up to date).
+
+#include "app/chartdesign.h"
+#include "app/chartdialogs.h"
+#include "sheet/chartedit.h"
+#include "sheet/chartembed.h"
+#include "withdialog.h"
+
+#include "app/theme.h"
+
+#include <QComboBox>
+#include <QScopeGuard>
+#include <QtTest>
+
+namespace jp::testing {
+
+template <class A>
+struct ChartTextRowsScenarios {
+    using Part = office::sheet::ChartTextPart;
+
+    static office::ChartFont look(A &a, Part part) { return office::sheet::textLookOf(a.chart(), part); }
+
+    // The chart with every element that has text on show: a title, a title for each axis, the legend, and the labels of the points.
+    static void showEveryElement(A &a)
+    {
+        QVERIFY(a.changeChart([](office::Chart *c) {
+            office::sheet::setChartTitle(c, office::sheet::TitleMode::Above);
+            office::sheet::setChartTitleText(c, QStringLiteral("Sales"));
+            office::sheet::setAxisTitleText(c, true, QStringLiteral("Months"));
+            office::sheet::setAxisTitleText(c, false, QStringLiteral("Amount"));
+            office::sheet::setLegend(c, QStringLiteral("r"));
+            office::sheet::setDataLabels(c, true);
+        }));
+        QVERIFY(a.refreshed());
+    }
+
+    static int indexOf(QDialog *d, Part part)
+    {
+        auto *dialog = static_cast<FormatChartTextDialog *>(d);
+        for (int i = 0; i < dialog->partsShown(); ++i)
+            if (dialog->partAt(i) == int(part)) return i;
+        return -1;
+    }
+
+    // Each element's text look is set on its own in one dialog and one step: the others keep what they had, Undo and Redo move them together, and the saved file reads back the same looks.
+    static void eachElementsTextLookIsSetOnItsOwn(A &a)
+    {
+        a.madeFresh();
+        showEveryElement(a);
+        const office::ChartFont before = look(a, Part::Legend);
+        QVERIFY(a.enabled("chartdesign.formatText", true));
+        const int steps = a.steps();
+        // (a visit that changes nothing is no step)
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            QCOMPARE(static_cast<FormatChartTextDialog *>(d)->partsShown(), office::sheet::kChartTextParts);
+        });
+        QCOMPARE(a.steps(), steps);
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            QCOMPARE(dialog->partsShown(), office::sheet::kChartTextParts);
+            dialog->choosePart(indexOf(d, Part::Title));
+            dialog->setSize(22);
+            dialog->setBold(1);
+            dialog->setFamily(QStringLiteral("Courier New"));
+            dialog->choosePart(indexOf(d, Part::AxisTitleH));
+            dialog->setItalic(1);
+            dialog->setSize(13);
+            dialog->choosePart(indexOf(d, Part::AxisTitleV));
+            dialog->setColor(QColor(0x20, 0x40, 0xC0));
+            dialog->choosePart(indexOf(d, Part::AxisLabelsH));
+            dialog->setSize(9);
+            dialog->choosePart(indexOf(d, Part::AxisLabelsV));
+            dialog->setSize(11);
+            dialog->setBold(1);
+            dialog->choosePart(indexOf(d, Part::Legend));
+            dialog->setItalic(1);
+            dialog->setSize(8);
+            dialog->choosePart(indexOf(d, Part::DataLabels));
+            dialog->setColor(QColor(0x00, 0x80, 0x30));
+            dialog->setSize(7);
+            // (what was set shows when the element is chosen again)
+            dialog->choosePart(indexOf(d, Part::Title));
+            QCOMPARE(dialog->look().size, 22.0);
+            QCOMPARE(dialog->look().bold, 1);
+        });
+        QCOMPARE(a.steps(), steps + 1);
+        auto checkAll = [&a](const QString &when) {
+            const office::ChartFont title = look(a, Part::Title), titleH = look(a, Part::AxisTitleH), titleV = look(a, Part::AxisTitleV), labelsH = look(a, Part::AxisLabelsH),
+                                    labelsV = look(a, Part::AxisLabelsV), legend = look(a, Part::Legend), labels = look(a, Part::DataLabels);
+            QVERIFY2(title.size == 22 && title.bold == 1 && title.family == QLatin1String("Courier New") && title.italic < 0 && !title.color.isValid(), qPrintable(when + QStringLiteral(": title")));
+            QVERIFY2(titleH.size == 13 && titleH.italic == 1 && titleH.bold < 0 && titleH.family.isEmpty(), qPrintable(when + QStringLiteral(": horizontal axis title")));
+            QVERIFY2(titleV.color == QColor(0x20, 0x40, 0xC0) && titleV.size == 0 && titleV.italic < 0, qPrintable(when + QStringLiteral(": vertical axis title")));
+            QVERIFY2(labelsH.size == 9 && labelsH.bold < 0 && !labelsH.color.isValid(), qPrintable(when + QStringLiteral(": horizontal axis labels")));
+            QVERIFY2(labelsV.size == 11 && labelsV.bold == 1, qPrintable(when + QStringLiteral(": vertical axis labels")));
+            QVERIFY2(legend.size == 8 && legend.italic == 1 && legend.bold < 0, qPrintable(when + QStringLiteral(": legend")));
+            QVERIFY2(labels.color == QColor(0x00, 0x80, 0x30) && labels.size == 7 && labels.bold < 0, qPrintable(when + QStringLiteral(": data labels")));
+        };
+        checkAll(QStringLiteral("after the dialog"));
+        // (With JO_SHOT_DIR set: the file as saved, for the other suite to open, and the dialog in the dark look.)
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) {
+            QVERIFY(a.saveTo(shots + QStringLiteral("/chart-text-looks") + a.ending()));
+            jp::applyUiTheme(1);
+            const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+            withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+                static_cast<FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Legend));
+                QApplication::processEvents();
+                QVERIFY(d->grab().save(shots + QStringLiteral("/chart-text-dialog-dark") + a.ending() + QStringLiteral(".png")));
+            }, false);
+        }
+        QCOMPARE(a.chart().title.text, QStringLiteral("Sales"));   // (the words are as they were)
+        a.undo();
+        QCOMPARE(look(a, Part::Legend).size, before.size);
+        QCOMPARE(look(a, Part::Title).size, 0.0);
+        a.redo();
+        checkAll(QStringLiteral("after redo"));
+        a.reopen();
+        checkAll(QStringLiteral("after save and open"));
+        // the same dialog on the opened file shows what was kept
+        QVERIFY(a.enabled("chartdesign.formatText", true));
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            dialog->choosePart(indexOf(d, Part::AxisLabelsV));
+            QCOMPARE(dialog->look().size, 11.0);
+            QCOMPARE(dialog->look().bold, 1);
+        }, false);
+    }
+
+    // The numbers the chart stores and the cells of its workbook hold: the same.
+    static void storedValuesAgreeWithTheWorkbook(A &a, const QString &when)
+    {
+        const office::Chart c = a.chart();
+        office::sheet::ChartData cells;
+        const QString why = office::sheet::embeddedChartProblem(c, a.book(), &cells);
+        QVERIFY2(why.isEmpty(), qPrintable(when + QStringLiteral(": ") + why));
+        const QVector<office::ChartSeries> series = office::sheet::chartAllSeries(c);
+        QCOMPARE(int(series.size()), int(cells.values.size()));
+        for (int k = 0; k < series.size(); ++k) {
+            QVERIFY2(series[k].values == cells.values[k], qPrintable(when + QStringLiteral(": values of series %1").arg(k)));
+            QCOMPARE(series[k].name, cells.seriesNames[k]);
+            QCOMPARE(series[k].categories, cells.categories);
+        }
+    }
+
+    static int seriesCount(A &a) { return int(a.info().data.seriesNames.size()); }
+
+    // Add, remove, and swap on a chart that reads a workbook: one step each, the cells and the chart's stored values change together, and Undo gives both back.
+    static void rowsOfAWorkbookChartAreAddedRemovedAndSwapped(A &a)
+    {
+        a.made();
+        showEveryElement(a);
+        QVERIFY(!a.chart().externalDataId.isEmpty());
+        const QByteArray book0 = a.book();
+        const int points = int(a.info().data.categories.size());
+        QCOMPARE(seriesCount(a), 2);
+        QVERIFY(a.enabled("chartdesign.addSeries", true));
+        QVERIFY(a.enabled("chartdesign.removeSeries", true));
+        QVERIFY(a.enabled("chartdesign.switch", true));
+        // Add Series
+        int steps = a.steps();
+        a.act("chartdesign.addSeries")->trigger();
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(seriesCount(a), 3);
+        QCOMPARE(a.info().data.seriesNames.last(), QStringLiteral("Series 3"));
+        QCOMPARE(a.info().data.values.last(), QVector<double>(points, 0.0));
+        QVERIFY(a.book() != book0);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after add"));
+        QCOMPARE(office::sheet::chartBookIsMarked(a.book()), office::sheet::chartBookIsMarked(book0));
+        a.undo();
+        QCOMPARE(seriesCount(a), 2);
+        QCOMPARE(a.book(), book0);
+        a.redo();
+        QCOMPARE(seriesCount(a), 3);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after redo of add"));
+        // Remove Series: the first one goes, the later ones move over, and the last one's cells are empty
+        const office::sheet::ChartData withThree = a.info().data;
+        steps = a.steps();
+        withDialog([&] { a.act("chartdesign.removeSeries")->trigger(); }, QStringLiteral("removeSeriesDialog"), [](QDialog *d) {
+            auto *list = d->findChild<QComboBox *>(QStringLiteral("removeSeriesChoice"));
+            QVERIFY(list);
+            QCOMPARE(list->count(), 3);
+            list->setCurrentIndex(0);
+        });
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(seriesCount(a), 2);
+        QCOMPARE(a.info().data.seriesNames, QStringList() << withThree.seriesNames[1] << withThree.seriesNames[2]);
+        QCOMPARE(a.info().data.values, QVector<QVector<double>>() << withThree.values[1] << withThree.values[2]);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after remove"));
+        a.undo();
+        QCOMPARE(seriesCount(a), 3);
+        QCOMPARE(a.info().data.values, withThree.values);
+        a.redo();
+        // Swap Rows and Columns: the cells stay as they are, the references turn
+        const QByteArray bookBeforeSwap = a.book();
+        const office::sheet::ChartData before = a.info().data;
+        steps = a.steps();
+        a.act("chartdesign.switch")->trigger();
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(a.book(), bookBeforeSwap);
+        QCOMPARE(a.info().data.seriesNames, before.categories);
+        QCOMPARE(a.info().data.categories, before.seriesNames);
+        QCOMPARE(int(a.info().data.values.size()), points);
+        for (int k = 0; k < points; ++k)
+            for (int l = 0; l < before.values.size(); ++l) QCOMPARE(a.info().data.values[k].value(l), before.values[l].value(k));
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after swap"));
+        a.undo();
+        QCOMPARE(a.info().data.seriesNames, before.seriesNames);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after undo of swap"));
+        a.redo();
+        a.reopen();
+        QCOMPARE(a.info().data.seriesNames, before.categories);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after save and open"));
+    }
+
+    // The limits are told: no series past the most a chart holds, and the last series stays.
+    static void rowsStopAtTheLimitsAndSayWhy(A &a)
+    {
+        a.made();
+        showEveryElement(a);
+        while (seriesCount(a) < office::sheet::kMostChartSeries) {
+            const int before = seriesCount(a);
+            QVERIFY(a.enabled("chartdesign.addSeries", true));
+            a.act("chartdesign.addSeries")->trigger();
+            QVERIFY(a.refreshed());
+            QCOMPARE(seriesCount(a), before + 1);
+        }
+        QVERIFY(a.enabled("chartdesign.addSeries", false));
+        QVERIFY2(a.act("chartdesign.addSeries")->toolTip().contains(QString::number(office::sheet::kMostChartSeries)), qPrintable(a.act("chartdesign.addSeries")->toolTip()));
+        QCOMPARE(seriesCount(a), office::sheet::kMostChartSeries);
+        storedValuesAgreeWithTheWorkbook(a, QStringLiteral("at the most"));
+        // (a chart of one series can't lose it)
+        a.madeFresh();
+        while (seriesCount(a) > 1) {
+            QVERIFY(a.enabled("chartdesign.removeSeries", true));
+            withDialog([&] { a.act("chartdesign.removeSeries")->trigger(); }, QStringLiteral("removeSeriesDialog"), [](QDialog *) {});
+            QVERIFY(a.refreshed());
+        }
+        QVERIFY(a.enabled("chartdesign.removeSeries", false));
+        QVERIFY(a.act("chartdesign.removeSeries")->toolTip().contains(QStringLiteral("at least one")));
+    }
+
+    // A chart that has no workbook behind it is added to, taken from, and swapped the same way (a fresh chart in JeffWrite holds its numbers itself).
+    static void rowsOfAFreshChartGoTheSameWay(A &a)
+    {
+        a.madeFresh();
+        const office::sheet::ChartData first = a.info().data;
+        const int steps = a.steps();
+        QVERIFY(a.enabled("chartdesign.addSeries", true));
+        a.act("chartdesign.addSeries")->trigger();
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(seriesCount(a), int(first.seriesNames.size()) + 1);
+        a.undo();
+        QCOMPARE(a.info().data.values, first.values);
+        a.act("chartdesign.switch")->trigger();
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.info().data.seriesNames, first.categories);
+        a.undo();
+        QCOMPARE(a.info().data.seriesNames, first.seriesNames);
+    }
+};
+
+} // namespace jp::testing
