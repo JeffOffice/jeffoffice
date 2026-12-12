@@ -1287,7 +1287,8 @@ private Q_SLOTS:
                 const QByteArray label = QByteArray(shape ? "shape " : "box ") + QByteArray::number(int(direction));
                 const int up = direction == TextDirection::Rotate270, down = direction == TextDirection::Rotate90;
                 QVERIFY2(content.contains(QStringLiteral("loext:writing-mode=\"bt-lr\"")) == bool(up), label.constData());
-                QVERIFY2(content.contains(QStringLiteral("style:writing-mode=\"tb-rl\"")) == bool(down), label.constData());
+                // (a shape's up is the extension's alone, which the other suite reads as up; a text box's frame holds no up for it, and reads down from the usual form)
+                QVERIFY2(content.contains(QStringLiteral("style:writing-mode=\"tb-rl\"")) == bool(down || (up && !shape)), label.constData());
                 std::unique_ptr<Document> back = deck::importOdp(deck::exportOdp(*r.ed.doc(), false, &err), &err);
                 QVERIFY(back);
                 Item *got = Rig::named(*back, QStringLiteral("Shape 1"));
