@@ -14858,8 +14858,8 @@ private Q_SLOTS:
         const QByteArray before = documentXml(doc->toDocx());
         textOptionsFill(win, [](QDialog *d) {
             auto *fit = optionBox<QComboBox>(d, "textFit");
-            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1));
-            QVERIFY(!textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
+            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1) && textoptions::choiceOn(fit, 2));
+            QVERIFY(!textoptions::choiceOn(fit, 3));
             auto *why = d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"));
             QVERIFY(why && !why->isHidden() && !why->text().isEmpty());
             QVERIFY(optionBox<QComboBox>(d, "textDirection")->isEnabled());
@@ -14980,8 +14980,8 @@ private Q_SLOTS:
         QMenu first;
         QMenu *fits = fitMenu(first);
         QVERIFY(fits);
-        QVERIFY(fits->findChild<QAction *>("text.fit0") && fits->findChild<QAction *>("text.fit1"));
-        QVERIFY(!fits->findChild<QAction *>("text.fit2") && !fits->findChild<QAction *>("text.fit3"));
+        QVERIFY(fits->findChild<QAction *>("text.fit0") && fits->findChild<QAction *>("text.fit1") && fits->findChild<QAction *>("text.fit2"));
+        QVERIFY(!fits->findChild<QAction *>("text.fit3"));
         QVERIFY(fits->findChild<QAction *>("text.fit0")->isChecked());
         const QByteArray before = documentXml(doc->toDocx());
         fits->findChild<QAction *>("text.fit1")->trigger();
@@ -15019,6 +15019,191 @@ private Q_SLOTS:
         QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("star5")));
         win.w.refreshNow();
         QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+    }
+
+    // ---- "Make the shape fit the text": the shape is as tall as its words need (the shared measure JeffPub and JeffDeck size their shapes by), when it is chosen and as the words are typed.
+    static QByteArray growBody(const QByteArray &words = "Words in a box")
+    {
+        QByteArray shape = wordShape(5, "rect", words, "", 100, 100, 240, 120);
+        return "<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>";
+    }
+    static void chooseFit(Win &win, int index)
+    {
+        textOptionsFill(win, [index](QDialog *d) { optionBox<QComboBox>(d, "textFit")->setCurrentIndex(index); });
+    }
+    static PictureInfo shapeInfo(Win &win) { return pictureAt(*win.w.document(), win.w.document()->story(), 6); }
+
+    void makeTheShapeFitTheTextFromTheTextOptionsBoxIsOneStepAndSizesTheShapeByTheSharedMeasure()
+    {
+        Win win(growBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        const QByteArray before = documentXml(doc->toDocx());
+        const PictureInfo was = shapeInfo(win);
+        QVERIFY(std::abs(was.height - 120) < 0.1);
+        chooseFit(win, 2);
+        const QByteArray grown = documentXml(doc->toDocx());
+        QVERIFY(grown.contains("<a:spAutoFit/>"));
+        const PictureInfo now = shapeInfo(win);
+        QVERIFY2(now.height < 60 && now.height > 20, qPrintable(QString::number(now.height)));   // (one line of words, and the room round it)
+        QVERIFY(std::abs(now.width - was.width) < 0.1);
+        // The size is what the shared measure says of the same words in a shape of the same width (JeffPub's and JeffDeck's form of a shape, in the page's own document).
+        {
+            const auto page = doc->pager().materialize(0);
+            QVERIFY(page);
+            const ItemList items = objectsOfPage(*doc);
+            QCOMPARE(items.size(), 1);
+            const auto &box = static_cast<const TextItem &>(*items[0]);
+            QCOMPARE(box.rect.height(), now.height);
+            auto shape = std::make_shared<ShapeItem>();
+            shape->id = QStringLiteral("grow-compare");
+            shape->shape = QStringLiteral("rect");
+            shape->rect = QRectF(0, 0, now.width, 500);
+            shape->insets = box.insets;
+            shape->storyId = box.storyId;
+            shape->stroke = Stroke::none();
+            page->doc->pages[0]->items.push_back(shape);
+            LayoutCache cache;
+            PaintContext ctx;
+            ctx.doc = page->doc.get();
+            ctx.cache = &cache;
+            const double need = Renderer::bodyNeed(ctx, *shape);
+            QVERIFY(need > 0);
+            QVERIFY2(std::abs(need - now.height) < 0.6, qPrintable(QStringLiteral("shape %1, Write %2").arg(need).arg(now.height)));
+        }
+        // One Undo gives the file's bytes back (the choice and the size together), Redo both again.
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(doc->redo());
+        QCOMPARE(documentXml(doc->toDocx()), grown);
+        // Choosing it again changes nothing; leaving it leaves the size where it is.
+        chooseFit(win, 2);
+        QCOMPARE(documentXml(doc->toDocx()), grown);
+        chooseFit(win, 0);
+        QVERIFY(std::abs(shapeInfo(win).height - now.height) < 0.1);
+    }
+
+    void aShapeThatFitsItsTextFollowsTheWordsAsTheyAreTypedAsOneStepAndTheTextWrapsRoundIt()
+    {
+        Win win(growBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        chooseFit(win, 2);
+        const QByteArray fitted = documentXml(doc->toDocx());
+        const double one = shapeInfo(win).height;
+        // Typing words that fill several lines (the editor opens on F2 and puts the words in the shape when it is left).
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(6);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = win.w.view()->shapeEditor();
+        QVERIFY(edit);
+        QTest::keyClick(edit, Qt::Key_End, Qt::ControlModifier);
+        QTest::keyClicks(edit, QStringLiteral(" and many more words that go on and on and on to fill a second line and then a third line of this shape"));
+        win.w.view()->endShapeTextEdit(true);
+        const double three = shapeInfo(win).height;
+        QVERIFY2(three > one * 1.8, qPrintable(QStringLiteral("%1 then %2").arg(one).arg(three)));
+        // (the page's own object is that tall, and the layout follows: the paragraph's text runs round it)
+        const ItemList items = objectsOfPage(*doc);
+        QCOMPARE(items.size(), 1);
+        QVERIFY(std::abs(items[0]->rect.height() - three) < 0.1);
+        // One Undo takes back what was typed and the size with it; Redo gives both.
+        const QByteArray typed = documentXml(doc->toDocx());
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), fitted);
+        QVERIFY(std::abs(shapeInfo(win).height - one) < 0.1);
+        QVERIFY(doc->redo());
+        QCOMPARE(documentXml(doc->toDocx()), typed);
+        // Words cut back to one line shrink the shape again.
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(6);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_F2);
+        edit = win.w.view()->shapeEditor();
+        QVERIFY(edit);
+        edit->selectAll();
+        QTest::keyClicks(edit, QStringLiteral("Few"));
+        win.w.view()->endShapeTextEdit(true);
+        QVERIFY(std::abs(shapeInfo(win).height - one) < 0.6);
+    }
+
+    void aShapeThatDoesNotFitItsTextKeepsItsSizeWhateverIsTyped()
+    {
+        Win win(growBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        win.w.view()->selectPicture(6);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = win.w.view()->shapeEditor();
+        QVERIFY(edit);
+        QTest::keyClicks(edit, QStringLiteral(" more more more more more more more more more more more more more more more more more more more more more more"));
+        win.w.view()->endShapeTextEdit(true);
+        QVERIFY(std::abs(shapeInfo(win).height - 120) < 0.1);
+        QVERIFY(!documentXml(doc->toDocx()).contains("spAutoFit"));
+    }
+
+    void theTextFitMenuMakesAShapeFitItsTextAndTheDirectionKeepsItFitted()
+    {
+        Win win(growBody());
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        QMenu menu;
+        win.w.fillContextMenu(menu);
+        QMenu *fits = nullptr;
+        for (QAction *a : menu.actions())
+            if (a->menu() && a->objectName() == QLatin1String("text.fit")) fits = a->menu();
+        QVERIFY(fits);
+        const QByteArray before = documentXml(doc->toDocx());
+        fits->findChild<QAction *>("text.fit2")->trigger();
+        const double across = shapeInfo(win).height;
+        QVERIFY(across < 60);
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        // Words turned a quarter run along the height (the shape's own, 120): the shape is as wide as they need, and the height stays.
+        textOptionsFill(win, [](QDialog *d) { optionBox<QComboBox>(d, "textDirection")->setCurrentIndex(1); });
+        chooseFit(win, 2);
+        const PictureInfo turned = shapeInfo(win);
+        QVERIFY2(turned.width < 240 && std::abs(turned.height - 120) < 0.1, qPrintable(QStringLiteral("%1 x %2").arg(turned.width).arg(turned.height)));
+        QVERIFY(doc->undo());
+        QVERIFY(std::abs(shapeInfo(win).width - 240) < 0.1 && std::abs(shapeInfo(win).height - 120) < 0.1);
+    }
+
+    void aShapeThatFitsItsTextKeepsTheChoiceInDocxAndOdtAndRtfSaysItCannot_data()
+    {
+        QTest::addColumn<QString>("ending");
+        for (const char *ending : {".docx", ".odt", ".rtf"}) QTest::newRow(ending) << QString::fromLatin1(ending);
+    }
+    void aShapeThatFitsItsTextKeepsTheChoiceInDocxAndOdtAndRtfSaysItCannot()
+    {
+        QFETCH(QString, ending);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win(growBody());
+        QStringList told;
+        win.w.setNotifier([&](const QString &, const QString &text) { told << text; });
+        QVERIFY(pickShape(win) >= 0);
+        QTRY_VERIFY(win.w.act("shape.textOptions")->isEnabled());
+        chooseFit(win, 2);
+        const double fitted = shapeInfo(win).height;
+        QVERIFY2(fitted < 60 && fitted > 20, qPrintable(QString::number(fitted)));   // (it fits its one line of words)
+        const QString file = dir.filePath(QStringLiteral("fit") + ending);
+        QVERIFY(win.w.saveTo(file));
+        if (ending == QLatin1String(".rtf")) {
+            // (the format has no place for a drawn shape at all: it says so, and nothing of the choice is claimed)
+            QVERIFY2(told.join('|').contains(QStringLiteral("drawings, shapes, and text boxes")), qPrintable(told.join('|')));
+            return;
+        }
+        Win back;
+        QVERIFY(back.w.openFile(file));
+        back.w.view()->refresh();
+        int at = -1;   // (a .docx keeps the shape where it was; an .odt anchors it to its paragraph)
+        for (int i = 0; i < 12 && at < 0; ++i)
+            if (write::textBoxTakesOptions(*back.w.document(), i)) at = i;
+        QVERIFY(at >= 0);
+        QCOMPARE(int(write::textBoxOptions(*back.w.document(), at).fit), int(office::TextBodyOptions::Fit::Grow));
+        const PictureInfo now = pictureAt(*back.w.document(), back.w.document()->story(), at);
+        QVERIFY2(std::abs(now.height - fitted) < 1.5, qPrintable(QString::number(now.height) + QStringLiteral(" of ") + QString::number(fitted)));
     }
 
     // Pictures for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it).
