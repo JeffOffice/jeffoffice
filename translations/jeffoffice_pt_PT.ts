@@ -32296,7 +32296,7 @@ Origem: %3</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-80"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+41"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+42"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+49"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Isto não pode ser feito em vários intervalos de uma vez. Selecione um intervalo e tente novamente.</translation>
     </message>
@@ -32656,7 +32656,7 @@ O ficheiro não existe.</translation>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
         <source>Cancel</source>
@@ -82032,12 +82032,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
 <context>
     <name>jp::crunch::PrintJob</name>
     <message>
-        <location filename="../apps/crunch/core/printjob.cpp" line="+228"/>
+        <location filename="../apps/crunch/core/printjob.cpp" line="+234"/>
         <source>Cell %1: </source>
         <translation type="unfinished">Célula %1: </translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+146"/>
         <source>This sheet has no cells to print.</source>
         <translation type="unfinished">Esta folha não tem células para imprimir.</translation>
     </message>
@@ -82048,7 +82048,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+158"/>
+        <location line="+163"/>
         <source>There is nothing to print.</source>
         <translation type="unfinished">Não há nada para imprimir.</translation>
     </message>

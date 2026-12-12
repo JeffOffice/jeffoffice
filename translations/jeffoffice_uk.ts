@@ -31386,7 +31386,7 @@ The file that was there is as it was.</source>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-351"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-131"/>
         <source>Cancel</source>
@@ -31819,7 +31819,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-137"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+31"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-26"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-27"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Це неможливо зробити для кількох діапазонів одночасно. Виділіть один діапазон і спробуйте ще раз.</translation>
     </message>
@@ -35044,7 +35044,7 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+120"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+121"/>
         <location line="+5"/>
         <location line="+11"/>
         <location line="+35"/>
@@ -36196,12 +36196,12 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Точка</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-213"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-214"/>
         <source>The workbook is still being opened. It can be printed when it is open.</source>
         <translation type="unfinished">Книгу ще відкривають. Її можна надрукувати після відкриття.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
         <translation type="unfinished">Формули ще обчислюються. Експортуйте, коли в рядку стану з&apos;явиться напис «Готово».</translation>
     </message>
@@ -82151,12 +82151,12 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::PrintJob</name>
     <message>
-        <location filename="../apps/crunch/core/printjob.cpp" line="+228"/>
+        <location filename="../apps/crunch/core/printjob.cpp" line="+234"/>
         <source>Cell %1: </source>
         <translation type="unfinished">Комірка %1: </translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+146"/>
         <source>This sheet has no cells to print.</source>
         <translation type="unfinished">На цьому аркуші немає комірок для друку.</translation>
     </message>
@@ -82167,7 +82167,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+158"/>
+        <location line="+163"/>
         <source>There is nothing to print.</source>
         <translation type="unfinished">Немає чого друкувати.</translation>
     </message>

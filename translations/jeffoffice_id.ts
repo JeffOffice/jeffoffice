@@ -30985,7 +30985,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-351"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-131"/>
         <source>Cancel</source>
@@ -31344,7 +31344,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-137"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+31"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-26"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-27"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Itu tidak bisa dilakukan pada beberapa rentang sekaligus. Pilih satu rentang, lalu coba lagi.</translation>
     </message>
@@ -34504,7 +34504,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+120"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+121"/>
         <location line="+5"/>
         <location line="+11"/>
         <location line="+35"/>
@@ -35672,12 +35672,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Titik</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-213"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-214"/>
         <source>The workbook is still being opened. It can be printed when it is open.</source>
         <translation type="unfinished">Buku kerja masih dibuka. Buku kerja dapat dicetak setelah terbuka.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>The formulas are still being worked out. Export when the status bar says Ready.</source>
         <translation type="unfinished">Rumus masih dihitung. Ekspor saat bilah status menampilkan Siap.</translation>
     </message>
@@ -81913,12 +81913,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::crunch::PrintJob</name>
     <message>
-        <location filename="../apps/crunch/core/printjob.cpp" line="+228"/>
+        <location filename="../apps/crunch/core/printjob.cpp" line="+234"/>
         <source>Cell %1: </source>
         <translation type="unfinished">Sel %1: </translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+146"/>
         <source>This sheet has no cells to print.</source>
         <translation type="unfinished">Lembar ini tidak memiliki sel untuk dicetak.</translation>
     </message>
@@ -81929,7 +81929,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+158"/>
+        <location line="+163"/>
         <source>There is nothing to print.</source>
         <translation type="unfinished">Tidak ada yang dapat dicetak.</translation>
     </message>

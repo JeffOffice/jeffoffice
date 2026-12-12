@@ -32296,7 +32296,7 @@ Quelle: %3</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-80"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+41"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+42"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+49"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
         <translation type="unfinished">Das kann nicht auf mehreren Bereichen gleichzeitig ausgeführt werden. Wählen Sie einen Bereich aus und versuchen Sie es erneut.</translation>
     </message>
@@ -32656,7 +32656,7 @@ Die Datei ist nicht vorhanden.</translation>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
-        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
+        <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
         <source>Cancel</source>
@@ -82032,12 +82032,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::PrintJob</name>
     <message>
-        <location filename="../apps/crunch/core/printjob.cpp" line="+228"/>
+        <location filename="../apps/crunch/core/printjob.cpp" line="+234"/>
         <source>Cell %1: </source>
         <translation type="unfinished">Zelle %1: </translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+146"/>
         <source>This sheet has no cells to print.</source>
         <translation type="unfinished">Dieses Blatt enthält keine Zellen zum Drucken.</translation>
     </message>
@@ -82048,7 +82048,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+158"/>
+        <location line="+163"/>
         <source>There is nothing to print.</source>
         <translation type="unfinished">Es gibt nichts zu drucken.</translation>
     </message>
