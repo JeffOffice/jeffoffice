@@ -2393,7 +2393,7 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Equazione</translation>
     </message>
     <message>
-        <location line="+1042"/>
+        <location line="+1061"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Inserire il testo qui</translation>
     </message>
@@ -14486,7 +14486,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1096"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Questa immagine è troppo complessa da disegnare.</translation>
     </message>
@@ -82284,7 +82284,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+493"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">un disegno che non è stato possibile leggere (%1)</translation>
     </message>

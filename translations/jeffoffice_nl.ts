@@ -2393,7 +2393,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Vergelijking</translation>
     </message>
     <message>
-        <location line="+1042"/>
+        <location line="+1061"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Uw tekst hier</translation>
     </message>
@@ -14486,7 +14486,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1096"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Deze afbeelding is te complex om te tekenen.</translation>
     </message>
@@ -82284,7 +82284,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+493"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">een tekening die niet kon worden gelezen (%1)</translation>
     </message>

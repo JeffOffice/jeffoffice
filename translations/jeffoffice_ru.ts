@@ -2394,7 +2394,7 @@ Back page story	4</source>
         <translation type="unfinished">Формула</translation>
     </message>
     <message>
-        <location line="+1042"/>
+        <location line="+1061"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Ваш текст здесь</translation>
     </message>
@@ -14515,7 +14515,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1096"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Этот рисунок слишком сложен для отрисовки.</translation>
     </message>
@@ -82404,7 +82404,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+493"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">рисунок, который не удалось прочитать (%1)</translation>
     </message>

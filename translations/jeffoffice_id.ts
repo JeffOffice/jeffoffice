@@ -2392,7 +2392,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Persamaan</translation>
     </message>
     <message>
-        <location line="+1042"/>
+        <location line="+1061"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Teks Anda di Sini</translation>
     </message>
@@ -14457,7 +14457,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1126"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1096"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Gambar ini terlalu rumit untuk digambar.</translation>
     </message>
@@ -82164,7 +82164,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+495"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+493"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">gambar yang tidak dapat dibaca (%1)</translation>
     </message>
