@@ -20,6 +20,7 @@ struct XlsChartRead {
     office::Chart chart;
     bool read = false;     // the chart has a kind of drawing the model holds and a series to draw
     bool lost = false;     // something of it was left out (a group of another kind, a 3-D look, series past the limit)
+    bool surface = false;  // a surface group was read as columns of its values (the model has no surface): told apart from `lost`, so that the person is told the kind changed
 };
 
 // Reads the records of the chart substream at [from, to) of `data` (the bytes of the workbook's stream; the range begins after the start of the substream). `cx` is what the

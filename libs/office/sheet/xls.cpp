@@ -598,7 +598,7 @@ private:
     qint64 m_nameChars = 0;
     int m_externals = 0;
     QString m_placeProblem;
-    bool m_charts = false, m_chartParts = false, m_pivots = false, m_comments = false;
+    bool m_charts = false, m_chartParts = false, m_chartSurface = false, m_pivots = false, m_comments = false;
     bool m_drawingsInSheets = false;
     // The records of the charts in the sheets, read in finish() when the names and the list of sheets are known.
     struct ChartSpan {
@@ -1283,6 +1283,7 @@ private:
             ic.part = office::writeChartPart(cr.chart);
             chartBytes += ic.part.size();
             if (cr.lost) m_chartParts = true;
+            if (cr.surface) m_chartSurface = true;
             ic.col1 = span.anchor.col1;
             ic.row1 = span.anchor.row1;
             ic.col2 = span.anchor.col2;
@@ -1296,6 +1297,7 @@ private:
         }
         if (m_charts) book->m_skipped << QCoreApplication::translate("Sheet", "charts");
         if (m_chartParts) book->m_skipped << QCoreApplication::translate("Sheet", "parts of charts");
+        if (m_chartSurface) book->m_skipped << QCoreApplication::translate("Sheet", "surface charts, which are shown as column charts");
         if (m_drawings || m_drawingsInSheets) book->m_skipped << QCoreApplication::translate("Sheet", "pictures and other drawing objects");
         if (m_pivots) book->m_skipped << QCoreApplication::translate("Sheet", "pivot tables");
         if (m_comments) book->m_skipped << QCoreApplication::translate("Sheet", "comments");

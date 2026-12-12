@@ -399,15 +399,25 @@ private Q_SLOTS:
         int count = -1;
         const QByteArray surface = rec(0x103F, W().u16(0).u16(0));
         const QByteArray s = series(0, named(0, 1), 1) + series(0, named(0, 2), 2);
-        QVERIFY2(readCharts(bookWith(chartBody(s, columnParents(group(surface + rec(0x103A, zeros(14)))))), &wb, 0, &charts, &why, &count), qPrintable(why));
+        QVERIFY2(readCharts(bookWith(chartBody(s, columnParents(group(surface + rec(0x103A, zeros(14)))), textBlock(3, QStringLiteral("Across")) + textBlock(2, QStringLiteral("Depth")) + textBlock(7, QStringLiteral("Height")))), &wb, 0, &charts, &why, &count), qPrintable(why));
         QCOMPARE(count, 1);
         QCOMPARE(charts[0].plots.size(), 1);
         QCOMPARE(charts[0].plots[0].type, ChartType::Bar);   // (the chart part a workbook holds is written from the model: a kind not drawn yet is written as columns)
         QCOMPARE(charts[0].plots[0].series.size(), 2);
         QCOMPARE(charts[0].plots[0].series[0].valueRef, QStringLiteral("Data!$B$2:$B$4"));
         QVERIFY(!charts[0].axes.isEmpty());
-        QVERIFY(wb.skippedFeatures().contains(QStringLiteral("parts of charts")));
+        // the vertical axis of a surface is the z axis: its title is the one linked as 7, not the series axis's (linked as 2)
+        const jp::office::ChartAxis *cat = charts[0].axis(charts[0].plots[0].axisIds[0]), *val = charts[0].axis(charts[0].plots[0].axisIds[1]);
+        QVERIFY(cat && val);
+        QCOMPARE(cat->title.text, QStringLiteral("Across"));
+        QCOMPARE(val->title.text, QStringLiteral("Height"));
+        QVERIFY(wb.skippedFeatures().contains(QStringLiteral("surface charts, which are shown as column charts")));
         QVERIFY(!wb.skippedFeatures().contains(QStringLiteral("charts")));
+        // a chart that is not a surface does not say it
+        Workbook plain;
+        QVector<Chart> plainCharts;
+        QVERIFY2(readCharts(bookWith(chartBody(s, columnParents(group(bar())))), &plain, 0, &plainCharts, &why), qPrintable(why));
+        QVERIFY(!plain.skippedFeatures().contains(QStringLiteral("surface charts, which are shown as column charts")));
         // saved as the XML form, the chart is still there with its values
         QByteArray out;
         QVERIFY2(saveXlsx(wb, SaveChanges(), &out, &why), qPrintable(why));

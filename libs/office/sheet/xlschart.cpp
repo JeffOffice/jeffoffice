@@ -292,6 +292,14 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                 a.titleRef = textRef;
             }
             break;
+        case 7:   // (the title of the z axis: the vertical one of a surface, whose link 2 is the series axis the model has no place for)
+            if (textHas || !textRef.isEmpty()) {
+                RawAxis &a = axes[p][2];
+                a.hasTitle = true;
+                a.title = textString;
+                a.titleRef = textRef;
+            }
+            break;
         default: break;
         }
     };
@@ -626,7 +634,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
     // ---- the model
     Chart c = blankChart(defaultTheme());
     if (seriesTooMany) res.lost = true;
-    bool any3d = false;
+    bool any3d = false, anySurface = false;
     QVector<int> planOf(groups.size(), -1);
     for (int gi = 0; gi < groups.size(); ++gi) {
         const RawGroup &g = groups[gi];
@@ -636,6 +644,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             continue;
         }
         if (g.is3d) any3d = true;
+        if (g.kind == 0x103F) anySurface = true;
         ChartPlot p;
         switch (g.kind) {
         case 0x1017:
@@ -667,7 +676,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         case 0x103F:   // surface: the model has no surface, so it is the kind the XML reader makes of one (drawn as columns of its values), and what it looked like is named
             p.type = ChartType::Other;
             p.grouping = ChartGrouping::Standard;
-            res.lost = true;
+            res.surface = true;
             break;
         default:
             p.type = ChartType::Scatter;
@@ -684,6 +693,13 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         planOf[gi] = int(c.plots.size());
         c.plots.append(p);
     }
+    // a surface's vertical axis is the z axis: its title is the one linked as 7, and the one linked as 2 belongs to the series axis
+    if (anySurface)
+        for (int side = 0; side < 2; ++side) {
+            axes[side][1].hasTitle = axes[side][2].hasTitle;
+            axes[side][1].title = axes[side][2].title;
+            axes[side][1].titleRef = axes[side][2].titleRef;
+        }
     // the series, each in its group
     QVector<bool> markerSeen(c.plots.size(), false), markerOn(c.plots.size(), false), lineOn(c.plots.size(), false), smoothOn(c.plots.size(), false);
     QVector<int> unjoined(c.plots.size(), 0);   // the series of each plot that say they have no line
