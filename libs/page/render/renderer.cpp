@@ -983,7 +983,8 @@ QImage Renderer::processedImage(const Document &doc, const PictureItem &pic, con
         }
         return out;
     };
-    const auto effectsKeyFor = [&](bool slideFor, const QVector<BlipEffect> &fx) { return fx.isEmpty() ? QString() : (slideFor ? QStringLiteral("s") : QStringLiteral("p")) + blipEffectsKey(fx); };
+    // (A slide's picture is changed in other ways than a publication's, whatever its effects: the same bytes in one and in the other are two copies.)
+    const auto effectsKeyFor = [&](bool slideFor, const QVector<BlipEffect> &fx) { return (slideFor ? QStringLiteral("s") : QStringLiteral("p")) + (fx.isEmpty() ? QString() : blipEffectsKey(fx)); };
     const bool slideKnown = doc.slidePictures && (pic.recolor == PictureItem::NoRecolor || pic.recolor == PictureItem::Grayscale || pic.recolor == PictureItem::BlackWhite);
     if (knownSize.isValid()) {
         const QVector<BlipEffect> fx = slideKnown ? pic.colorEffects() : pic.blipEffects;
