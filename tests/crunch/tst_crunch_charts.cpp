@@ -1657,6 +1657,193 @@ private Q_SLOTS:
         QCOMPARE(partLookOf(again, ChartPart::Series, 0).line.width, 2.5);
     }
 
+    // Format Chart Text is on the Chart tab and in the chart's menu; through the window it sets the look of the text of the chart's elements, one element at a time, as one step of Undo (none for a
+    // visit that changes nothing), and the saved file, opened again in the window, has it.
+    void formatChartTextSetsTheLookOfEachElementOfAChartOnASheet()
+    {
+        using Part = jp::office::sheet::ChartTextPart;
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Column));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QVERIFY(e.win.w.changePickedChart(QStringLiteral("Elements"), [](Chart *c) {
+            jp::office::sheet::setChartTitle(c, jp::office::sheet::TitleMode::Above);
+            jp::office::sheet::setChartTitleText(c, QStringLiteral("Sales"));
+            jp::office::sheet::setAxisTitleText(c, false, QStringLiteral("Amount"));
+            jp::office::sheet::setLegend(c, QStringLiteral("r"));
+        }));
+        QAction *format = e.win.w.act(QStringLiteral("chartdesign.formatText"));
+        QVERIFY(format);
+        QTRY_VERIFY(format->isEnabled());
+        Ribbon *r = e.win.w.ribbon();
+        r->showTab(r->tab(QStringLiteral("Chart")));
+        QVERIFY(tabHasButtonFor(r->tab(QStringLiteral("Chart")), format));
+        std::unique_ptr<QMenu> menu(e.win.w.buildObjectMenu(0, &e.win.w));
+        QVERIFY(menu->actions().contains(format));
+        auto look = [&e](Part part) { return jp::office::sheet::textLookOf(chartOf(e), part); };
+        auto indexOf = [](QDialog *d, Part part) {
+            auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+            for (int i = 0; i < dialog->partsShown(); ++i)
+                if (dialog->partAt(i) == int(part)) return i;
+            return -1;
+        };
+        const int steps = e.win.w.session()->undoStack()->index();
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [](QDialog *) {});
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps);   // (a visit that changes nothing is no step)
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+            QCOMPARE(dialog->partsShown(), 5);   // (the title, the vertical axis title, the labels of both axes, and the legend: no data labels, no horizontal axis title)
+            QVERIFY(indexOf(d, Part::Title) >= 0 && indexOf(d, Part::DataLabels) < 0 && indexOf(d, Part::AxisTitleH) < 0);
+            dialog->choosePart(indexOf(d, Part::Title));
+            dialog->setSize(24);
+            dialog->setBold(1);
+            dialog->setFamily(QStringLiteral("Courier New"));
+            dialog->choosePart(indexOf(d, Part::Legend));
+            dialog->setItalic(1);
+            dialog->setColor(QColor(0x20, 0x40, 0xC0));
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps + 1);
+        auto checkAll = [&](const QString &when) {
+            const jp::office::ChartFont title = look(Part::Title), legend = look(Part::Legend), axis = look(Part::AxisTitleV);
+            QVERIFY2(title.size == 24 && title.bold == 1 && title.family == QLatin1String("Courier New") && title.italic < 0, qPrintable(when + QStringLiteral(": title")));
+            QVERIFY2(legend.italic == 1 && legend.color == QColor(0x20, 0x40, 0xC0) && legend.size == 0 && legend.bold < 0, qPrintable(when + QStringLiteral(": legend")));
+            QVERIFY2(axis.size == 0 && axis.bold < 0 && axis.italic < 0 && !axis.color.isValid(), qPrintable(when + QStringLiteral(": vertical axis title is as it was")));
+        };
+        checkAll(QStringLiteral("after the dialog"));
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(look(Part::Title).size, 0.0);
+        QCOMPARE(look(Part::Legend).italic, -1);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.redo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.redo"))->trigger();
+        checkAll(QStringLiteral("after redo"));
+        QVERIFY(save(e));
+        const QVector<SavedChart> charts = savedCharts(e.path);
+        QCOMPARE(charts.size(), 1);
+        QCOMPARE(jp::office::sheet::textLookOf(charts[0].chart, Part::Title).size, 24.0);
+        QCOMPARE(jp::office::sheet::textLookOf(charts[0].chart, Part::Legend).color, QColor(0x20, 0x40, 0xC0));
+        Window second;
+        QVERIFY(second.open(e.copyOfFile()));
+        crunch::SheetObjects *o = second.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        const Chart again = o->chartNow(0, 0);
+        QCOMPARE(jp::office::sheet::textLookOf(again, Part::Title).family, QStringLiteral("Courier New"));
+        QCOMPARE(jp::office::sheet::textLookOf(again, Part::Title).bold, 1);
+        QCOMPARE(jp::office::sheet::textLookOf(again, Part::Legend).italic, 1);
+    }
+
+    // The look set on each element is kept by a copy saved as .ods too: opened again, every element has it.
+    void formatChartTextLooksAreKeptByAnOpenDocumentSpreadsheet()
+    {
+        using Part = jp::office::sheet::ChartTextPart;
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Column));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        jp::office::ChartFont f;
+        f.size = 18;
+        f.bold = 1;
+        f.italic = 1;
+        f.color = QColor(0x20, 0x40, 0xC0);
+        f.family = QStringLiteral("Courier New");
+        QVERIFY(e.win.w.changePickedChart(QStringLiteral("Elements"), [&f](Chart *c) {
+            jp::office::sheet::setChartTitle(c, jp::office::sheet::TitleMode::Above);
+            jp::office::sheet::setChartTitleText(c, QStringLiteral("Sales"));
+            jp::office::sheet::setAxisTitleText(c, true, QStringLiteral("Months"));
+            jp::office::sheet::setAxisTitleText(c, false, QStringLiteral("Amount"));
+            jp::office::sheet::setLegend(c, QStringLiteral("r"));
+            jp::office::sheet::setDataLabels(c, true);
+            for (int i = 0; i < jp::office::sheet::kChartTextParts; ++i) jp::office::sheet::setTextLook(c, Part(i), f);
+        }));
+        const QString copy = e.folder.dir.filePath(QStringLiteral("looks.ods"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return copy; });
+        QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveCopy());
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+        QVERIFY(made.first().at(1).toBool());
+        QFile file(copy);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        EditWindow second;
+        QVERIFY(second.open(file.readAll(), QStringLiteral("looks.ods")));
+        QVERIFY(second.settle());
+        crunch::SheetObjects *o = second.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        const Chart again = o->chartNow(0, 0);
+        QStringList lost;
+        for (int i = 0; i < jp::office::sheet::kChartTextParts; ++i) {
+            const jp::office::ChartFont g = jp::office::sheet::textLookOf(again, Part(i));
+            if (!(g.size == 18 && g.bold == 1 && g.italic == 1 && g.color == f.color && g.family == f.family))
+                lost << QStringLiteral("element %1: size %2 bold %3 italic %4 color %5 family %6").arg(i).arg(g.size).arg(g.bold).arg(g.italic).arg(g.color.name(), g.family);
+        }
+        QVERIFY2(lost.isEmpty(), qPrintable(lost.join(QStringLiteral("; "))));
+    }
+
+    // A chart on a sheet reads the sheet's own cells, so it has no Add Series or Remove Series of its own: Chart Data adds and takes away its series (as references to cells), and Swap Rows and Columns
+    // turns the references. None of the three writes a cell, and the numbers the chart stores are what the cells hold.
+    void aChartOnASheetAddsRemovesAndSwapsSeriesWithoutTouchingTheCells()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Column));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QVERIFY(!e.win.w.act(QStringLiteral("chartdesign.addSeries")));      // (the sheet's own cells are the rows: the sheet is where a row is added)
+        QVERIFY(!e.win.w.act(QStringLiteral("chartdesign.removeSeries")));
+        QAction *swap = e.win.w.act(QStringLiteral("chartdesign.switch"));
+        QAction *select = e.win.w.act(QStringLiteral("chartdesign.selectData"));
+        QTRY_VERIFY(swap->isEnabled() && select->isEnabled());
+        auto cellsOfBook = [&e] {
+            QStringList out;
+            for (quint32 row = 0; row < 6; ++row)
+                for (quint32 col = 0; col < 5; ++col) out << e.win.w.objects()->cells()->text(0, row, col);
+            return out;
+        };
+        const QStringList cells0 = cellsOfBook();
+        auto storedAgree = [&e](const Chart &c, const QString &when) {
+            // (what the chart stores beside each reference is what the cells hold: B2:B4 are 10, 20, 30 and C2:C4 are 5, 10, 15)
+            for (const ChartSeries &s : seriesOf(c)) {
+                QVERIFY2(!s.valueRef.isEmpty(), qPrintable(when));
+                const QVector<double> expect = s.valueRef == QLatin1String("Sheet1!$B$2:$B$4") ? QVector<double>{10, 20, 30} : s.valueRef == QLatin1String("Sheet1!$C$2:$C$4") ? QVector<double>{5, 10, 15} : QVector<double>();
+                if (!expect.isEmpty()) QVERIFY2(s.values == expect, qPrintable(when + QStringLiteral(": ") + s.valueRef));
+            }
+        };
+        // Chart Data takes the second series away
+        QCOMPARE(seriesCount(chartOf(e)), 2);
+        bool asked = false;
+        e.win.w.setSelectDataAsker([&](const SelectDataRequest &request, Chart *result) -> bool {
+            asked = true;
+            jp::SelectDataDialog d(request);
+            d.removeSeries(1);
+            *result = d.result();
+            return true;
+        });
+        select->trigger();
+        QVERIFY(asked);
+        QCOMPARE(seriesCount(chartOf(e)), 1);
+        QCOMPARE(cellsOfBook(), cells0);
+        storedAgree(chartOf(e), QStringLiteral("after remove"));
+        pressUndo(&e.win.w);
+        QCOMPARE(seriesCount(chartOf(e)), 2);
+        // Swap Rows and Columns: the cells stay, the series are the rows
+        swap->trigger();
+        Chart c = chartOf(e);
+        QCOMPARE(seriesCount(c), 3);
+        QCOMPARE(cellsOfBook(), cells0);
+        storedAgree(c, QStringLiteral("after swap"));
+        QCOMPARE(seriesOf(c)[0].values, (QVector<double>{10, 5}));
+        pressUndo(&e.win.w);
+        QCOMPARE(seriesCount(chartOf(e)), 2);
+        QCOMPARE(cellsOfBook(), cells0);
+    }
+
     // Current Selection lists the chart's parts, Format Selection opens the format pane at the one chosen, and Reset to Match Style takes away what was set on it (one step of Undo, none when the part
     // already matches); a save and a reopen keep what the reset left and what it did not touch.
     void currentSelectionAndResetToMatchStyleInTheSpreadsheet()

@@ -9,6 +9,7 @@
 #include "core/deckcompare.h"
 #include "app/chartactions.h"
 #include "app/chartdesign.h"
+#include "app/lossywarning.h"
 #include "app/ribbon.h"
 #include "app/theme.h"
 #include "app/chartdialogs.h"
@@ -1743,6 +1744,18 @@ private Q_SLOTS:
     }
 
     // Format Chart Text and the rows of a workbook chart, through the Deck window (see tests/charttextrowshelpers.h).
+    void eachChartElementsTextLookSurvivesAnOpenDocumentFileInDeck()
+    {
+        DeckSide a;
+        // (a save as .odp says what that kind of file leaves out before it writes, and waits for the answer: the answer is given, and the sentence kept to be read)
+        QStringList told;
+        jp::setLossyStandIn([&told](const jp::LossyAsk &ask, bool *) {
+            told = ask.lost;
+            return jp::LossyChoice::SaveAnyway;
+        });
+        const auto clear = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
+        DeckTextRows::eachElementsTextLookSurvivesTheOpenDocumentFile(a, QStringLiteral(".odp"));
+    }
     void eachChartElementsTextLookIsSetOnItsOwnInDeck()
     {
         DeckSide a;

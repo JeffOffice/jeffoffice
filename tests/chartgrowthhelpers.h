@@ -212,6 +212,16 @@ struct PageChartSide {
         win = std::move(back);
         select();
     }
+    // Saved as the file kind `ending` names (".odp"), and opened again in a new window.
+    void reopenAs(const QString &ending)
+    {
+        const QString file = dir.filePath(QStringLiteral("other%1").arg(++opened) + ending);
+        QVERIFY(win->saveTo(file));
+        std::unique_ptr<W> back(new W);
+        QVERIFY(back->openFile(file));
+        win = std::move(back);
+        select();
+    }
     void reopen()
     {
         const QString file = dir.filePath(QStringLiteral("again%1").arg(++opened) + E::ext());

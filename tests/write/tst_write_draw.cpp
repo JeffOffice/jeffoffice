@@ -1212,6 +1212,16 @@ struct WriteSide {
         w().view()->refresh();
         refresh();
     }
+    void reopenAs(const QString &ending)
+    {
+        const QString file = dir.filePath(QStringLiteral("other%1").arg(++opened) + ending);
+        QVERIFY(w().saveTo(file));
+        std::unique_ptr<Win> back(new Win);
+        QVERIFY(back->w.openFile(file));
+        win = std::move(back);
+        w().view()->refresh();
+        refresh();
+    }
     void reopen()
     {
         const QString file = dir.filePath(QStringLiteral("again%1.docx").arg(++opened));
@@ -12049,6 +12059,11 @@ private Q_SLOTS:
     {
         WriteSide a;
         WriteTextRows::rowsStopAtTheLimitsAndSayWhy(a);
+    }
+    void eachChartElementsTextLookSurvivesAnOpenDocumentFileInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::eachElementsTextLookSurvivesTheOpenDocumentFile(a, QStringLiteral(".odt"));
     }
     void rowsOfAFreshChartGoTheSameWayInWrite()
     {

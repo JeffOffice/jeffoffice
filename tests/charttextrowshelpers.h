@@ -6,11 +6,15 @@
 #include "app/chartdialogs.h"
 #include "sheet/chartedit.h"
 #include "sheet/chartembed.h"
+#include "office/chart.h"
+#include "io/zip.h"
 #include "withdialog.h"
 
 #include "app/theme.h"
 
 #include <QComboBox>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QScopeGuard>
 #include <QtTest>
 
@@ -127,6 +131,44 @@ struct ChartTextRowsScenarios {
         }, false);
     }
 
+    // The look set on each element is kept by a save in the OpenDocument kind of the program (.odt or .odp) and read back: every element's look, as set.
+    static void eachElementsTextLookSurvivesTheOpenDocumentFile(A &a, const QString &ending)
+    {
+        a.madeFresh();
+        showEveryElement(a);
+        office::ChartFont f;
+        f.size = 18;
+        f.bold = 1;
+        f.italic = 1;
+        f.color = QColor(0x20, 0x40, 0xC0);
+        f.family = QStringLiteral("Courier New");
+        QVERIFY(a.changeChart([&f](office::Chart *c) {
+            for (int i = 0; i < office::sheet::kChartTextParts; ++i) office::sheet::setTextLook(c, Part(i), f);
+        }));
+        QVERIFY(a.refreshed());
+        a.reopenAs(ending);
+        // (the opened file's chart as its own kind of file saves it again: the chart of any file is read the same way)
+        QTemporaryDir out;
+        const QString path = out.filePath(QStringLiteral("again") + a.ending());
+        QVERIFY(a.saveTo(path));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(readZip(file.readAll(), parts));
+        office::Chart chart;
+        bool found = false;
+        for (auto it = parts.cbegin(); it != parts.cend() && !found; ++it)
+            if (it.key().contains(QStringLiteral("charts/chart")) && it.key().endsWith(QLatin1String(".xml"))) found = office::readChart(it.value(), office::Theme(), office::ColorMap(), &chart);
+        QVERIFY2(found, qPrintable(ending + QStringLiteral(": no chart in the file saved again")));
+        QStringList lost;
+        for (int i = 0; i < office::sheet::kChartTextParts; ++i) {
+            const office::ChartFont g = office::sheet::textLookOf(chart, Part(i));
+            if (!(g.size == 18 && g.bold == 1 && g.italic == 1 && g.color == f.color && g.family == f.family))
+                lost << QStringLiteral("element %1: size %2 bold %3 italic %4 color %5 family %6").arg(i).arg(g.size).arg(g.bold).arg(g.italic).arg(g.color.name(), g.family);
+        }
+        QVERIFY2(lost.isEmpty(), qPrintable(ending + QStringLiteral(" lost: ") + lost.join(QStringLiteral("; "))));
+    }
+
     // The numbers the chart stores and the cells of its workbook hold: the same.
     static void storedValuesAgreeWithTheWorkbook(A &a, const QString &when)
     {
@@ -141,6 +183,12 @@ struct ChartTextRowsScenarios {
             QCOMPARE(series[k].name, cells.seriesNames[k]);
             QCOMPARE(series[k].categories, cells.categories);
         }
+    }
+
+    // (With JO_SHOT_DIR set: the file as saved, for another program to open and read the same numbers from.)
+    static void saveForOtherSuite(A &a, const QString &name)
+    {
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) QVERIFY(a.saveTo(shots + QLatin1Char('/') + name + a.ending()));
     }
 
     static int seriesCount(A &a) { return int(a.info().data.seriesNames.size()); }
@@ -167,6 +215,7 @@ struct ChartTextRowsScenarios {
         QCOMPARE(a.info().data.values.last(), QVector<double>(points, 0.0));
         QVERIFY(a.book() != book0);
         storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after add"));
+        saveForOtherSuite(a, QStringLiteral("rows-after-add"));
         QCOMPARE(office::sheet::chartBookIsMarked(a.book()), office::sheet::chartBookIsMarked(book0));
         a.undo();
         QCOMPARE(seriesCount(a), 2);
@@ -189,6 +238,7 @@ struct ChartTextRowsScenarios {
         QCOMPARE(a.info().data.seriesNames, QStringList() << withThree.seriesNames[1] << withThree.seriesNames[2]);
         QCOMPARE(a.info().data.values, QVector<QVector<double>>() << withThree.values[1] << withThree.values[2]);
         storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after remove"));
+        saveForOtherSuite(a, QStringLiteral("rows-after-remove"));
         a.undo();
         QCOMPARE(seriesCount(a), 3);
         QCOMPARE(a.info().data.values, withThree.values);
@@ -207,6 +257,7 @@ struct ChartTextRowsScenarios {
         for (int k = 0; k < points; ++k)
             for (int l = 0; l < before.values.size(); ++l) QCOMPARE(a.info().data.values[k].value(l), before.values[l].value(k));
         storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after swap"));
+        saveForOtherSuite(a, QStringLiteral("rows-after-swap"));
         a.undo();
         QCOMPARE(a.info().data.seriesNames, before.seriesNames);
         storedValuesAgreeWithTheWorkbook(a, QStringLiteral("after undo of swap"));
