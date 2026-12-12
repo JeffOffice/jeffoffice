@@ -116,6 +116,13 @@ void carryRuns(const Styles &styles, const RichText &in, RichText *plain, RichTe
     for (FontSpec &f : resolved->fonts) resolveColor(styles, f.color);
 }
 
+// A reason that ends a sentence, as it reads inside parentheses (no full stop before the closing one).
+QString inParentheses(QString why)
+{
+    while (why.endsWith(QLatin1Char('.'))) why.chop(1);
+    return why;
+}
+
 } // namespace
 
 void EditSession::setTransferCapForTest(qint64 cells) { g_transferCap.store(cells); }
@@ -490,9 +497,9 @@ QStringList EditSession::transferRefusals(const SheetExport &data) const
 {
     QStringList out;
     QString why;
-    if ((!data.notes.empty() || !data.links.empty()) && !bookTakesNotes(&why)) out << tr("notes and links (%1)").arg(why);
+    if ((!data.notes.empty() || !data.links.empty()) && !bookTakesNotes(&why)) out << tr("notes and links (%1)").arg(inParentheses(why));
     if (!data.condRules.isEmpty())
-        if (const QString converted = condConvertedRefusal(); !converted.isEmpty()) out << tr("conditional formats (%1)").arg(converted);
+        if (const QString converted = condConvertedRefusal(); !converted.isEmpty()) out << tr("conditional formats (%1)").arg(inParentheses(converted));
     return out;
 }
 
@@ -787,7 +794,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 }
                 if (!runs.richChanges.empty()) {
                     const Outcome done = pushSheetEdit(std::move(runs), tr("Copy Sheet to Another Workbook"));
-                    if (!done.ok) notPut << tr("formatting inside the text of cells (%1)").arg(done.problem);
+                    if (!done.ok) notPut << tr("formatting inside the text of cells (%1)").arg(inParentheses(done.problem));
                 }
             }
             if (!data.sparks.isEmpty()) {
@@ -797,15 +804,15 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                     for (Sparkline &sp : g.sparklines) sp.source = own(sp.source);
                 }
                 const Outcome done = setSparklines(sheet, groups, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("sparklines (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("sparklines (%1)").arg(inParentheses(done.problem));
             }
             if (!data.ignoredErrors.isEmpty()) {
                 const Outcome done = setIgnoredErrors(sheet, data.ignoredErrors, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("cells left out of Error Checking (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("cells left out of Error Checking (%1)").arg(inParentheses(done.problem));
             }
             if (!data.scenarios.isEmpty()) {
                 const Outcome done = setScenarios(sheet, data.scenarios, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("scenarios (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("scenarios (%1)").arg(inParentheses(done.problem));
             }
             if (!data.condRules.isEmpty()) {
                 QVector<CondManaged> list;
@@ -821,7 +828,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                     list.push_back(std::move(m));
                 }
                 const Outcome done = setManagedCondRules(sheet, list);
-                if (!done.ok) notPut << tr("conditional formats (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("conditional formats (%1)").arg(inParentheses(done.problem));
             }
             if (!data.validations.isEmpty()) {
                 QVector<Validation> rules = data.validations;
@@ -830,12 +837,12 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                     v.formula2 = own(v.formula2);
                 }
                 const Outcome done = setValidations(sheet, rules, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(inParentheses(done.problem));
             }
             if (!data.notes.empty() || !data.links.empty()) {
                 QString noteWhy;
                 if (!canEditNotes(sheet, &noteWhy)) {
-                    notPut << tr("notes and links (%1)").arg(noteWhy);
+                    notPut << tr("notes and links (%1)").arg(inParentheses(noteWhy));
                 } else {
                     SideEdit side;
                     side.sheet = sheet;
@@ -858,15 +865,15 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
             }
             if (data.hasFilter) {
                 const Outcome done = setFilter(sheet, data.filter, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("filter (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("filter (%1)").arg(inParentheses(done.problem));
             }
             if (data.page != PageSetup() && sheet < m_pages.sheetCount()) {
                 const Outcome done = setPageSetup(sheet, data.page, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("page setup and print settings (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("page setup and print settings (%1)").arg(inParentheses(done.problem));
             }
             if (data.tabColor.isSet()) {
                 const Outcome done = setTabColor(sheet, sameTheme ? data.tabColor : data.tabColorResolved);
-                if (!done.ok) notPut << tr("color of the tab (%1)").arg(done.problem);
+                if (!done.ok) notPut << tr("color of the tab (%1)").arg(inParentheses(done.problem));
             }
             for (const SheetExport::OwnName &n : data.ownNames) {
                 NameDraft d;
@@ -876,7 +883,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 d.comment = n.comment;
                 d.hidden = n.hidden;
                 const Outcome done = defineName(d);
-                if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, done.problem);
+                if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, inParentheses(done.problem));
             }
         }
         // (what was said before, in the check, is not said again; a part refused that was not said before is a surprise: a move does not go on with it)

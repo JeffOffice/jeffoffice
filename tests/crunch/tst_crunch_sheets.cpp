@@ -1331,6 +1331,11 @@ private Q_SLOTS:
                 seen = true;
                 to->setCurrentIndex(1);
                 said = note->text();
+                if (!accept && !qEnvironmentVariableIsEmpty("JC_SHOT_DIR")) {
+                    applyUiTheme(1);
+                    box->adjustSize();
+                    saveShot(box, QStringLiteral("move-to-csv-will-be-lost"));
+                }
                 if (accept) box->accept();
                 else box->reject();
             });
