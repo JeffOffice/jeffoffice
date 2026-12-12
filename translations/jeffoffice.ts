@@ -17916,7 +17916,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1322"/>
+        <location line="+1344"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+774"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished"></translation>
@@ -27790,8 +27790,8 @@ Source: %3</source>
 <context>
     <name>jp::CrunchWindow</name>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+208"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+215"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+229"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+219"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -27919,7 +27919,7 @@ Source: %3</source>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+370"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+371"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+308"/>
         <location line="+22"/>
@@ -27938,7 +27938,7 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
@@ -27999,7 +27999,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+104"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="+37"/>
         <location line="+10"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-291"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-292"/>
         <location line="+35"/>
         <location line="+14"/>
         <location line="+5"/>
@@ -28007,7 +28007,7 @@ Source: %3</source>
         <location line="+4"/>
         <location line="+55"/>
         <location line="+73"/>
-        <location line="+34"/>
+        <location line="+35"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-108"/>
         <location line="+26"/>
         <location line="+5"/>
@@ -28029,7 +28029,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-128"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
         <source>Save a Copy…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -28046,8 +28046,8 @@ Source: %3</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+243"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-436"/>
-        <location line="+56"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-439"/>
+        <location line="+59"/>
         <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
@@ -28094,12 +28094,12 @@ Source: %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1022"/>
+        <location line="-1026"/>
         <source>End</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+409"/>
+        <location line="+413"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished"></translation>
@@ -30869,7 +30869,7 @@ Source: %3</source>
         <location line="+22"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-60"/>
         <location line="+54"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+86"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+87"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+0"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3
@@ -30909,7 +30909,7 @@ The file that was there is as it was.</source>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-351"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-126"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-127"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -31161,13 +31161,18 @@ The file that was there is as it was.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-191"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-192"/>
         <source>Undo %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Undo %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Undo can&apos;t go back past your last save here, because the deleted rows, columns, or cells held things it can&apos;t fully put back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -35666,7 +35671,7 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+123"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+124"/>
         <source>Saved %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -35750,7 +35755,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-11"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-12"/>
         <source>Some versions kept before couldn&apos;t be given the new password, and stay as they were.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -35878,13 +35883,13 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+112"/>
         <source>Saved %1. Rows, columns, cells, and objects deleted before this save can&apos;t be undone now, nor can what you did before that.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-191"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-59"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-60"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
         <source>The workbook could not be protected with the password.</source>
@@ -74308,7 +74313,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/editfind.cpp" line="+97"/>
-        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+82"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+88"/>
         <source>Type the text to look for.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74640,7 +74645,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-42"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-48"/>
         <source>This sheet has more notes than JeffCrunch changes (%1). It shows them, and keeps them, but doesn&apos;t put notes on it or take them off.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74652,7 +74657,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
-        <location line="+171"/>
+        <location line="+177"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-931"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+399"/>
         <source>That cell is outside the sheet.</source>
@@ -74725,20 +74730,20 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-180"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-186"/>
         <source>Notes can&apos;t be added to a workbook opened from this kind of file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+39"/>
+        <location line="+45"/>
         <location line="+40"/>
         <location line="+64"/>
         <source>This sheet is protected, so its notes can&apos;t be changed. Take the protection off first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-148"/>
         <source>A note needs some words. To take a note away, delete it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -74749,18 +74754,18 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+92"/>
+        <location line="+98"/>
         <location line="+51"/>
         <source>This note is a conversation of comments. Change it with the commands in Comments, on the Review tab.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-148"/>
         <source>A sheet can have up to %1 notes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+51"/>
         <source>Replacing in the note in %1 would leave it with no words. Nothing was replaced.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -83267,7 +83272,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1795"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1817"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -84649,14 +84654,14 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Save</name>
     <message>
-        <location filename="../libs/office/sheet/notesave.cpp" line="+70"/>
-        <location line="+211"/>
+        <location filename="../libs/office/sheet/notesave.cpp" line="+88"/>
+        <location line="+300"/>
         <location filename="../libs/office/sheet/threadsave.cpp" line="+112"/>
         <source>There are more changes to notes than a sheet&apos;s notes are saved with.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-189"/>
+        <location line="-278"/>
         <location line="+19"/>
         <location line="+7"/>
         <source>The notes part of the file is cut off.</source>
@@ -84679,8 +84684,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+166"/>
-        <location line="+11"/>
+        <location line="+211"/>
+        <location line="+12"/>
         <source>The drawing of the notes in the file is not in the form this program changes.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -85059,7 +85064,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/notes.cpp" line="+519"/>
+        <location filename="../libs/office/sheet/notes.cpp" line="+601"/>
         <source>%n note(s) left out, because the workbook has more note text than this program keeps.</source>
         <translation type="unfinished">
             <numerusform></numerusform>

@@ -571,7 +571,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+652"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+656"/>
         <source>Redid %1 of %n action(s)</source>
         <translation>
             <numerusform>Redid %1 of %n action</numerusform>
@@ -1211,7 +1211,7 @@
 <context>
     <name>jp::office::sheet::Save</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/notes.cpp" line="+519"/>
+        <location filename="../libs/office/sheet/notes.cpp" line="+601"/>
         <source>%n note(s) left out, because the workbook has more note text than this program keeps.</source>
         <translation>
             <numerusform>%n note was left out, because the workbook has more note text than this program keeps.</numerusform>
