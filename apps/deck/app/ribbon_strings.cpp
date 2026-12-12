@@ -62,6 +62,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Edit Theme"),
     QT_TRANSLATE_NOOP("Ribbon", "Editing"),
     QT_TRANSLATE_NOOP("Ribbon", "Effect Options"),
+    QT_TRANSLATE_NOOP("Ribbon", "Effects"),
     QT_TRANSLATE_NOOP("Ribbon", "Equation"),
     QT_TRANSLATE_NOOP("Ribbon", "Equation Tools"),
     QT_TRANSLATE_NOOP("Ribbon", "Field"),

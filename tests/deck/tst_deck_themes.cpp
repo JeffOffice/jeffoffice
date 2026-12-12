@@ -1710,7 +1710,8 @@ private Q_SLOTS:
         QMenu *fonts = menu->findChild<QMenu *>(QStringLiteral("variantFonts"));
         QMenu *styles = menu->findChild<QMenu *>(QStringLiteral("variantBackgrounds"));
         QVERIFY(colors && fonts && styles);
-        QCOMPARE(menu->actions().size(), 3);
+        QVERIFY(menu->findChild<QMenu *>(QStringLiteral("variantEffects")));
+        QCOMPARE(menu->actions().size(), 4);   // (Colors, Fonts, Effects, Background Styles)
         Q_EMIT colors->aboutToShow();
         QVERIFY(colors->findChild<ThemeColors *>());   // the presentation's own twelve
         QList<QAction *> schemes;

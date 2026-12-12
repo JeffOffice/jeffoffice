@@ -273,7 +273,7 @@ void ThemeEffectsGallery::setSets(const QVector<ThemeEffects> &sets, const Theme
         auto *it = new QListWidgetItem(themeEffectsIcon(sets[i], now), sets[i].name);
         it->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
         it->setSizeHint(gridSize());
-        it->setToolTip(now ? QCoreApplication::translate("jp::ThemeDialogs", "%1 (current)").arg(sets[i].name) : sets[i].name);
+        it->setToolTip(plainToolTip(now ? QCoreApplication::translate("jp::ThemeDialogs", "%1 (current)").arg(sets[i].name) : sets[i].name));
         it->setData(Qt::AccessibleTextRole, sets[i].name);
         if (now) it->setData(Qt::AccessibleDescriptionRole, QCoreApplication::translate("jp::ThemeDialogs", "Current"));
         addItem(it);
