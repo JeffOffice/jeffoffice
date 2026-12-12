@@ -1057,6 +1057,91 @@ private Q_SLOTS:
         }
     }
 
+    // What a sheet holds inside its cells and beside them comes with it: runs of formatting inside a cell's text, sparklines made in the app (those that read other sheets are told), the cells left out
+    // of Error Checking, and scenarios (those that name a number format of the first workbook are told). Saved by the app, and the saved parts hold them.
+    void formattingInsideTextSparklinesIgnoredErrorsAndScenariosComeAlong()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::EditSession *s = src.win.w.session();
+        RichText rich;
+        rich.text = QStringLiteral("text");
+        FontSpec bold;
+        bold.name = QStringLiteral("Calibri");
+        bold.size = 11;
+        bold.bold = true;
+        bold.color = ColorSpec::fromRgb(0xFF0000);
+        FontSpec unused = bold;
+        unused.italic = true;
+        rich.fonts = {unused, bold};
+        rich.runs = {{0, 1}, {2, RichRun::kCellFont}};
+        QVERIFY(s->setRichText(0, 1, 0, rich, QStringLiteral("Format Text")).ok);
+        SparklineGroup near, far;
+        near.type = SparklineGroup::Type::Column;
+        near.series = ColorSpec::fromRgb(0x336699);
+        near.sparklines.append({0, 4, QStringLiteral("Data!A1:B1")});
+        far.sparklines.append({1, 4, QStringLiteral("Other!A1:A3")});
+        QVERIFY(s->setSparklines(0, {near, far}, QStringLiteral("Create Sparklines")).ok);
+        IgnoredError ignored;
+        ignored.ranges.append(rangeOf(QStringLiteral("A1:B2")));
+        ignored.kinds = IgnoredError::NumberStoredAsText;
+        QVERIFY(s->setIgnoredErrors(0, {ignored}, QStringLiteral("Ignore")).ok);
+        ScenarioList scenarios;
+        scenarios.list = {Scenario{QStringLiteral("High"), QStringLiteral("Pat"), QString(), false, false, {{QStringLiteral("A1"), QStringLiteral("9")}}}};
+        scenarios.sqref = QStringLiteral("A1");
+        QVERIFY(s->setScenarios(0, scenarios, QStringLiteral("Scenarios")).ok);
+        QVERIFY(src.settle());
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("sparklines that read other sheets")), qPrintable(told));
+        QVERIFY2(!told.contains(QStringLiteral("scenarios")) && !told.contains(QStringLiteral("ignored")), qPrintable(told));
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 3);
+        crunch::EditSession *to = dst.win.w.session();
+        const std::optional<RichText> got = to->richOf(2, 1, 0);
+        QVERIFY(got.has_value());
+        QCOMPARE(got->runs.size(), 2);
+        QCOMPARE(got->fonts.size(), 1);   // (only the font a run names comes)
+        QVERIFY(got->fonts[0].bold);
+        QCOMPARE(got->runs[0].font, quint32(0));
+        QCOMPARE(got->runs[1].font, RichRun::kCellFont);
+        QCOMPARE(to->sparklinesOf(2).size(), 1);
+        QCOMPARE(to->sparklinesOf(2)[0].sparklines[0].source, QStringLiteral("'Data (2)'!A1:B1"));
+        QVERIFY(to->sparklinesOf(2)[0].series == ColorSpec::fromRgb(0x336699));
+        QCOMPARE(to->ignoredErrorsOf(2).size(), 1);
+        QCOMPARE(to->ignoredErrorsOf(2)[0].kinds, quint16(IgnoredError::NumberStoredAsText));
+        QCOMPARE(to->scenariosOf(2).list.size(), 1);
+        QCOMPARE(to->scenariosOf(2).list[0].name, QStringLiteral("High"));
+        // the first workbook is as it was, and one Undo there takes all of it away
+        QVERIFY(s->richOf(0, 1, 0).has_value());
+        QCOMPARE(dst.win.w.undoStack()->undoText(), QStringLiteral("Copy Sheet to Another Workbook"));
+        // saved by the app: the parts hold them
+        QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        QFile file(dst.path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(file.readAll(), parts));
+        QString all;
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it)
+            if (it.key().startsWith(QStringLiteral("xl/worksheets/sheet")) || it.key() == QStringLiteral("xl/sharedStrings.xml")) all += QString::fromUtf8(it.value());
+        QVERIFY2(all.contains(QStringLiteral("<ignoredError ")), qPrintable(QString::fromUtf8(parts.value(QStringLiteral("xl/worksheets/sheet3.xml")))));
+        QVERIFY(all.contains(QStringLiteral("<scenario ")));
+        QVERIFY(all.contains(QStringLiteral("sparkline>")));
+        QVERIFY(all.contains(QStringLiteral("<r><rPr>")));
+        // a scenario that names a number format of the first workbook is not carried, and is told
+        ScenarioList custom = scenarios;
+        custom.list[0].cells[0].numFmtId = 170;
+        QVERIFY(s->setScenarios(0, custom, QStringLiteral("Scenarios")).ok);
+        src.win.told.clear();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        QVERIFY2(src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("scenarios")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(to->scenariosOf(3).list.isEmpty());
+    }
+
     // A move never takes the sheet out before everything on it is in the other workbook. What the other workbook can't hold is said in the box, with Cancel, before anything is done; Cancel leaves both
     // workbooks as they were; OK goes on with what was said. A part the other workbook refuses that the box did not say undoes the whole move: the sheet stays, nothing is left to redo.
     void aMoveSaysWhatWillBeLostBeforeAndNeverDeletesTheSheetFirst()

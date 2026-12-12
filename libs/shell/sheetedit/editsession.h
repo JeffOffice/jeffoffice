@@ -1173,6 +1173,7 @@ public:
         jp::calc::Value shown;                                // what the cell showed (a formula's result)
         qint32 look = -1;                                     // the place in `SheetExport::looks` of its format (-1: the first format)
         bool freeze = false;                                  // the cell comes as the value it shows (it uses a name, a table, or is part of an array)
+        std::optional<jp::office::sheet::RichText> rich, richResolved;   // a text with formatting inside it: the runs, with the fonts they name (the second: with the colors given as the colors they show, when that differs)
         bool link = false;                                    // the formula reads another sheet of the first workbook (it becomes a link, and shows what the first workbook shows now)
     };
     struct SheetExport {
@@ -1210,6 +1211,9 @@ public:
             bool hidden = false;
         };
         std::vector<OwnName> ownNames;
+        QVector<jp::office::sheet::SparklineGroup> sparks, sparksResolved;   // the sparklines that read only the sheet itself (and the sheets it goes with), also with the colors given as the colors they show
+        QVector<jp::office::sheet::IgnoredError> ignoredErrors;              // the cells left out of Error Checking
+        jp::office::sheet::ScenarioList scenarios;
         QStringList notCopied;          // what the copy will not have, as words
         QStringList frozenKinds;        // what the cells that come as values were (a fixed list of phrases, in a fixed order; empty when there are none)
         qint64 frozen = 0;              // the cells that come as values

@@ -94,6 +94,28 @@ CondRule resolvedRule(const Styles &source, CondRule r)
     return r;
 }
 
+// The runs of a cell's text with only the fonts they name (renumbered), and the same with the colors of those fonts given as the colors they show.
+void carryRuns(const Styles &styles, const RichText &in, RichText *plain, RichText *resolved)
+{
+    QHash<quint32, quint32> renumbered;
+    plain->text = in.text;
+    for (RichRun r : in.runs) {
+        if (r.font != RichRun::kCellFont) {
+            if (r.font >= quint32(in.fonts.size())) {
+                r.font = RichRun::kCellFont;
+            } else {
+                auto found = renumbered.constFind(r.font);
+                if (found == renumbered.constEnd()) found = renumbered.insert(r.font, quint32(plain->fonts.size()));
+                if (found.value() == quint32(plain->fonts.size())) plain->fonts.push_back(in.fonts[int(r.font)]);
+                r.font = found.value();
+            }
+        }
+        plain->runs.push_back(r);
+    }
+    *resolved = *plain;
+    for (FontSpec &f : resolved->fonts) resolveColor(styles, f.color);
+}
+
 } // namespace
 
 void EditSession::setTransferCapForTest(qint64 cells) { g_transferCap.store(cells); }
@@ -221,6 +243,15 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             c.editable = true;
             ++out.frozen;
         }
+        if (!tc.freeze && !c.isFormula && c.value.isText()) {
+            // (formatting inside the text: carried with the cell)
+            if (const std::optional<RichText> runs = richOf(sheet, row, col); runs && !runs->isEmpty()) {
+                RichText plain, resolved;
+                carryRuns(styles, *runs, &plain, &resolved);
+                if (resolved.fonts != plain.fonts) tc.richResolved = std::move(resolved);
+                tc.rich = std::move(plain);
+            }
+        }
         c.hasHeld = false;
         c.copied = false;
         c.sharedString = -1;
@@ -319,6 +350,39 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         if (!left.contains(what)) left << what;
     };
     for (const QString &d : drawn) add(d);
+    // sparklines that read only this sheet (and those it goes with) are carried; ignored-error marks and scenarios too, unless a scenario names a number format of this workbook
+    left.removeAll(tr("sparklines"));
+    {
+        bool stays = s.sparklinesLossy || (s.sparklineGroups.isEmpty() && calc->sheet(sheet).notKept.contains(QLatin1String("sparklines"))), far = false;
+        auto reads = [&](const QString &ref) {
+            if (!ref.contains(QLatin1Char('!'))) return false;
+            SheetLinkFacts facts;
+            linkSheetsInFormula(ref, out.sheetName, out.sheetName, 1, &facts, jp::calc::ParseLimits(), &mates);
+            return facts.readsOthers || facts.threeD || facts.readsLinks || facts.unreadable;
+        };
+        for (const SparklineGroup &g : s.sparklineGroups) {
+            bool outside = reads(g.dateRange);
+            for (const Sparkline &sp : g.sparklines) outside = outside || reads(sp.source);
+            if (outside) {
+                far = true;
+                continue;
+            }
+            SparklineGroup shown = g;
+            for (ColorSpec *c : {&shown.series, &shown.negativeColor, &shown.axisColor, &shown.markerColor, &shown.firstColor, &shown.lastColor, &shown.highColor, &shown.lowColor}) resolveColor(styles, *c);
+            out.sparks.push_back(g);
+            out.sparksResolved.push_back(std::move(shown));
+        }
+        if (stays) add(tr("sparklines"));
+        else if (far) add(tr("sparklines that read other sheets"));
+    }
+    out.ignoredErrors = s.ignoredErrors;
+    {
+        bool custom = false;
+        for (const Scenario &sc : s.scenarios.list)
+            for (const ScenarioCell &cell : sc.cells) custom = custom || cell.numFmtId >= 164;
+        if (custom) add(tr("scenarios"));
+        else out.scenarios = s.scenarios;
+    }
     // the rules of conditional formatting that read nothing outside the sheet
     {
         qint64 stayed = 0;
@@ -676,6 +740,41 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
         QStringList notPut;
         {
             const bool sameTheme = data.themeKey == themeKeyOf(m_book->book->styles());
+            {
+                // (the formatting inside the text of cells: one step for the sheet)
+                SheetEdit runs;
+                runs.kind = SheetEdit::Kind::RichText;
+                runs.sheet = sheet;
+                for (const TransferCell &src : data.cells) {
+                    if (!src.rich) continue;
+                    SheetEdit::RichChange change;
+                    change.key = markOf(sheet, src.row, src.col);
+                    if (change.key == kNoKey) continue;
+                    change.after = !sameTheme && src.richResolved ? *src.richResolved : *src.rich;
+                    runs.richChanges.push_back(std::move(change));
+                }
+                if (!runs.richChanges.empty()) {
+                    const Outcome done = pushSheetEdit(std::move(runs), tr("Copy Sheet to Another Workbook"));
+                    if (!done.ok) notPut << tr("formatting inside the text of cells (%1)").arg(done.problem);
+                }
+            }
+            if (!data.sparks.isEmpty()) {
+                QVector<SparklineGroup> groups = sameTheme ? data.sparks : data.sparksResolved;
+                for (SparklineGroup &g : groups) {
+                    g.dateRange = own(g.dateRange);
+                    for (Sparkline &sp : g.sparklines) sp.source = own(sp.source);
+                }
+                const Outcome done = setSparklines(sheet, groups, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("sparklines (%1)").arg(done.problem);
+            }
+            if (!data.ignoredErrors.isEmpty()) {
+                const Outcome done = setIgnoredErrors(sheet, data.ignoredErrors, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("cells left out of Error Checking (%1)").arg(done.problem);
+            }
+            if (!data.scenarios.isEmpty()) {
+                const Outcome done = setScenarios(sheet, data.scenarios, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("scenarios (%1)").arg(done.problem);
+            }
             if (!data.condRules.isEmpty()) {
                 QVector<CondManaged> list;
                 for (int k = 0; k < data.condRules.size(); ++k) {

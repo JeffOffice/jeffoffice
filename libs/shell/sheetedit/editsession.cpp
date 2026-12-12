@@ -2212,13 +2212,15 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
             }
         }
         for (const int sheet : m_ignoredChanged) {
-            if (!written(sheet)) continue;
+            // (a sheet made here has them put in as well: its skeleton has none)
+            if (sheet < 0 || sheet >= listed.sheets.size() || listed.sheets[sheet].deleted) continue;
             SheetChanges &sc = changes.sheets[sheet];
             sc.replaceIgnoredErrors = true;
             sc.ignoredErrors = calc->sheet(sheet).ignoredErrors;
         }
         for (const int sheet : m_scenariosChanged) {
-            if (!written(sheet)) continue;
+            // (a sheet made here has them put in as well: its skeleton has none)
+            if (sheet < 0 || sheet >= listed.sheets.size() || listed.sheets[sheet].deleted) continue;
             SheetChanges &sc = changes.sheets[sheet];
             sc.replaceScenarios = true;
             sc.scenarios = calc->sheet(sheet).scenarios;
