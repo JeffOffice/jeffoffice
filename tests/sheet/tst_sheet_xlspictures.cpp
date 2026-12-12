@@ -504,6 +504,25 @@ private Q_SLOTS:
             QVERIFY2(s.importedDrawing.anchors.size() == 1, qPrintable(QString::number(at)));
         }
     }
+    // A picture is drawn from its frame (place and size), so the frame is what the cells it lies between make of it: a hidden column adds nothing, a wider one adds more, and a turned picture keeps its
+    // frame and says how far it is turned.
+    void theFrameOfAPictureIsWhatItsCellsMakeOfIt()
+    {
+        const QByteArray cols = colinfo(1, 1, 0, 0, 1) + colinfo(2, 2, 40 * 256);
+        const QByteArray rows = rowRec(2, 0, 0x20 | 0x40) + rowRec(3, 600, 0x40);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(cols + rows + pictureShape(1, {0, 100, 1, 50, 3, 512, 5, 128}, {{0x0004, 0x001E0000}}) + drawnObject(8, 1)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        const NoteGrid grid(s);
+        const auto x = [&](quint32 col, int part) { qint64 v = 0; for (quint32 c = 0; c < col; ++c) v += grid.columnPixels(c); return (v + NoteGrid::pixelsOf(part, grid.columnPixels(col), 1024)) * 9525; };
+        const auto y = [&](quint32 row, int part) { qint64 v = 0; for (quint32 r = 0; r < row; ++r) v += grid.rowPixels(r); return (v + NoteGrid::pixelsOf(part, grid.rowPixels(row), 256)) * 9525; };
+        const QString xml = QString::fromUtf8(s.importedDrawing.anchors[0]);
+        const QString expected = QStringLiteral("rot=\"1800000\"><a:off x=\"%1\" y=\"%2\"/><a:ext cx=\"%3\" cy=\"%4\"/>").arg(x(0, 100)).arg(y(1, 50)).arg(x(3, 512) - x(0, 100)).arg(y(5, 128) - y(1, 50));
+        QVERIFY2(xml.contains(expected), qPrintable(expected + QLatin1Char('\n') + xml));
+        QVERIFY(x(3, 512) - x(0, 100) > 0 && y(5, 128) - y(1, 50) > 0);
+    }
+
 };
 
 JP_TEST_CLASS(SheetXlsPictureTests)

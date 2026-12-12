@@ -243,7 +243,7 @@ QByteArray oldBookWithChart(int groupKind, bool threeD)
 }
 
 // An old workbook with one picture on its sheet (a small PNG in the store), and `more` records after it (other drawn objects, say).
-QByteArray oldBookWithPicture(const QByteArray &more = QByteArray())
+QByteArray oldBookWithPicture(const QByteArray &more = QByteArray(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>())
 {
     QImage image(8, 6, QImage::Format_RGB32);
     image.fill(QColor(30, 160, 90));
@@ -253,7 +253,7 @@ QByteArray oldBookWithPicture(const QByteArray &more = QByteArray())
     image.save(&buffer, "PNG");
     xlstest::Book b;
     b.after(xlstest::pictureStore({png}));
-    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + xlstest::pictureShape(1, {1, 0, 2, 0, 4, 0, 6, 0}) + xlstest::drawnObject(8, 1) + more);
+    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + xlstest::pictureShape(1, {1, 0, 2, 0, 4, 0, 6, 0}, properties) + xlstest::drawnObject(8, 1) + more);
     return b.file();
 }
 
@@ -1053,11 +1053,18 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
         QVERIFY(!o.lossQuestions.isEmpty());
         QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: pictures")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
-        // (an OpenDocument copy does not hold them either)
+        // (an OpenDocument copy holds the picture, and says nothing is left out)
         o.lossQuestions.clear();
         QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.ods")), true));
         QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
-        QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: pictures")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        QVERIFY2(o.lossQuestions.isEmpty(), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        {
+            QFile ods(o.folder.dir.filePath(QStringLiteral("copy.ods")));
+            QVERIFY(ods.open(QIODevice::ReadOnly));
+            QMap<QString, QByteArray> odsParts;
+            QVERIFY(jp::readZip(ods.readAll(), odsParts));
+            QVERIFY(odsParts.value(QStringLiteral("content.xml")).contains("draw:image"));
+        }
         o.answer = o.folder.dir.filePath(QStringLiteral("now.xlsx"));
         QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
         QVERIFY(o.win.w.save());
@@ -1069,6 +1076,45 @@ private Q_SLOTS:
         QString why;
         QVERIFY2(pkg.readLazy(file.readAll(), &why), qPrintable(why));
         QVERIFY(pkg.hasPart(QStringLiteral("/xl/media/image1.png")));
+    }
+
+    // A picture that is turned in an old workbook is saved as an .xlsx with its frame (the place and size its cells make) and how far it is turned, and the saved file opens with the picture, drawn.
+    void aTurnedPictureIsSavedWithItsFrameAndTurnAndComesBack()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture(QByteArray(), {{0x0004, 0x001E0000}})));
+        o.told.clear();
+        o.answer = o.folder.dir.filePath(QStringLiteral("turned.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile file(o.answer);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray bytes = file.readAll();
+        file.close();
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(bytes, parts));
+        const QString drawing = QString::fromUtf8(parts.value(QStringLiteral("xl/drawings/drawing1.xml")));
+        QVERIFY2(drawing.contains(QStringLiteral("rot=\"1800000\"")), qPrintable(drawing));
+        QVERIFY2(!drawing.contains(QStringLiteral("cx=\"0\"")) && !drawing.contains(QStringLiteral("cy=\"0\"")), qPrintable(drawing));
+        // opened again through the window, the picture is there and draws something in the middle of its box
+        OldWindow back;
+        QVERIFY(back.open(bytes, QStringLiteral("back.xlsx")));
+        crunch::SheetObjects *objects = back.win.w.objects();
+        QVERIFY(objects);
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        QCOMPARE(int(objects->describe(0)[0].kind), int(jp::office::sheet::ObjectKind::Picture));
+        std::vector<jp::grid::LayerObject> drawn = objects->printObjects(0);
+        QCOMPARE(int(drawn.size()), 1);
+        jp::grid::RenderRequest request;
+        request.pixels = QSize(96, 48);
+        request.units = QSizeF(96, 48);
+        request.inner = QRectF(0, 0, 96, 48);
+        if (drawn[0].settle) drawn[0].settle(&drawn[0]);
+        QVERIFY(drawn[0].render);
+        const QImage image = drawn[0].render(request);
+        QVERIFY(!image.isNull());
+        QVERIFY2(image.pixelColor(48, 24).alpha() > 0, "the picture draws nothing");
     }
 
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.

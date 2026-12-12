@@ -185,6 +185,15 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
     *out = ImportedDrawing();
     if (pictures.isEmpty()) return;
     const NoteGrid grid(sheet);
+    // where each column and row begins, in pixels, as far as the pictures reach: the frame of a picture (its place and size, which a picture is drawn from) is what its cells make of it
+    quint32 lastCol = 0, lastRow = 0;
+    for (const XlsSheetPicture &sp : pictures) {
+        lastCol = std::max(lastCol, std::min<quint32>(std::max(sp.shape.anchor.col1, sp.shape.anchor.col2), kMaxColumns - 1));
+        lastRow = std::max(lastRow, std::min<quint32>(std::max(sp.shape.anchor.row1, sp.shape.anchor.row2), kMaxRows - 1));
+    }
+    QVector<qint64> colStart(qsizetype(lastCol) + 1), rowStart(qsizetype(lastRow) + 1);
+    for (quint32 c = 1; c <= lastCol; ++c) colStart[c] = colStart[c - 1] + grid.columnPixels(c - 1);
+    for (quint32 r = 1; r <= lastRow; ++r) rowStart[r] = rowStart[r - 1] + grid.rowPixels(r - 1);
     // the pictures, as the file names them: a file for each that a shape uses
     QVector<int> relOfMedia(media.size(), -1);
     int shapeId = 1000;   // (past the numbers of the sheet's charts, which a save of the sheet writes in the same drawing)
@@ -237,7 +246,10 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
         if (s.turn > 0) xml += " rot=\"" + number(s.turn) + "\"";
         if (s.flipH) xml += " flipH=\"1\"";
         if (s.flipV) xml += " flipV=\"1\"";
-        xml += "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
+        // (a picture that is turned is still the frame the cells give: it is turned about the middle of it)
+        const qint64 x1 = colStart[anchor.from.col] * kEmuPerPixel + anchor.from.colOff, y1 = rowStart[anchor.from.row] * kEmuPerPixel + anchor.from.rowOff;
+        const qint64 x2 = colStart[anchor.to.col] * kEmuPerPixel + anchor.to.colOff, y2 = rowStart[anchor.to.row] * kEmuPerPixel + anchor.to.rowOff;
+        xml += "><a:off x=\"" + number(x1) + "\" y=\"" + number(y1) + "\"/><a:ext cx=\"" + number(std::max<qint64>(0, x2 - x1)) + "\" cy=\"" + number(std::max<qint64>(0, y2 - y1)) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
         out->anchors.append(objectAnchorXml(anchor, QByteArray(), xml));
     }
 }
