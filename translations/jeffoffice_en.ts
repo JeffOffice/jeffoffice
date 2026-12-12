@@ -26,7 +26,7 @@
 <context>
     <name>Export</name>
     <message numerus="yes">
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2501"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2509"/>
         <source>%n object(s) couldn&apos;t be saved to .pub</source>
         <translation>
             <numerusform>%n object couldn&apos;t be saved to .pub</numerusform>
@@ -246,7 +246,7 @@
 <context>
     <name>PptxImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/pptximport.cpp" line="+2204"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2205"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -496,7 +496,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+493"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+494"/>
         <source>%n icon(s) inserted</source>
         <translation>
             <numerusform>%n icon inserted</numerusform>
@@ -563,7 +563,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+780"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+785"/>
         <source>%n style(s) here have the same names as styles in %1, with another look. Replace them with the ones from %1?</source>
         <translation>
             <numerusform>%n style here has the same name as a style in %1, with another look. Replace it with the one from %1?</numerusform>
@@ -834,7 +834,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1329"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1328"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
