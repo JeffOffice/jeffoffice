@@ -3,6 +3,20 @@
 
 The **Data** tab has the tools that work on a list of values: getting text from a file, putting a list in order, cutting text into columns, and taking out repeated rows.
 
+## Import Text Into Sheet
+
+**Import Text Into Sheet** is in the **Get Data** group, next to **From Text/CSV**. From Text/CSV opens a file as a new workbook. This one puts the file's values into the sheet you are working in, with the first value in the cell you selected. Choose a file, and the same window opens to set how the file is split into columns and what each column holds (see below). The values go in as one step of **Undo**, and they replace what those cells held.
+
+Some limits, and you are told when one is met:
+
+- Only a text file of values is read (.csv, .tsv, or .txt). A workbook or any other kind of file is refused, even if its name ends in .csv. To look at it, use **Open**.
+- A field stays text unless it is a plain number, so a code such as 007 keeps its zeros. A field that begins with an equals sign becomes a formula only when **Read formulas** is ticked and the file did not come from outside, such as a download. A file from outside keeps such fields as text, and you are told.
+- One step takes in at most 100,000 cells. Lines that do not fit are left out.
+- The sheet ends at its last row and column. Columns and lines past that edge are left out. If the selected cell is so far along that nothing fits, nothing is brought in, and you are asked to select a cell nearer the start.
+- Only the first 32 megabytes of a file are read, and you are told when the rest was left out.
+
+When something is left out, the message gives how many lines and columns, and reminds you that **Open Text File** on the File tab opens the whole file as a workbook of its own.
+
 ## From Text/CSV
 
 **From Text/CSV** opens a text file (.csv, .tsv, or .txt). It is the same as **Open Text File** on the File tab. JeffCrunch asks how the file is split into columns and what each column holds, then shows it as a new workbook. The same window opens when you open a text file or use **Paste Text Import**.
