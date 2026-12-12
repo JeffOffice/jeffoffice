@@ -920,7 +920,7 @@
         <translation type="unfinished">Este sistema de janelas coloca as janelas por si, por isso um programa não as pode organizar.</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+163"/>
         <source>Read-Only</source>
         <translation type="unfinished">Só de Leitura</translation>
     </message>
@@ -27991,7 +27991,7 @@ Origem: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
-        <location line="+234"/>
+        <location line="+235"/>
         <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
@@ -28003,8 +28003,8 @@ Origem: %3</translation>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+371"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+375"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+161"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+308"/>
         <location line="+22"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
@@ -28188,7 +28188,7 @@ Origem: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-305"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-306"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28225,19 +28225,19 @@ Origem: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+104"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="+37"/>
         <location line="+10"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-292"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-296"/>
         <location line="+35"/>
         <location line="+14"/>
         <location line="+5"/>
         <location line="+70"/>
         <location line="+4"/>
-        <location line="+55"/>
-        <location line="+73"/>
+        <location line="+58"/>
+        <location line="+74"/>
         <location line="+35"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-108"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-112"/>
         <location line="+26"/>
         <location line="+5"/>
-        <location line="+14"/>
+        <location line="+18"/>
         <location line="+62"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
@@ -29042,7 +29042,7 @@ Origem: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+301"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+302"/>
         <source>Calculating…</source>
         <translation type="unfinished">A calcular…</translation>
     </message>
@@ -30926,50 +30926,54 @@ Origem: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+286"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+64"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+74"/>
+        <location line="+55"/>
         <source>Hiding columns</source>
         <translation type="unfinished">Ocultar colunas</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+55"/>
+        <location line="+59"/>
+        <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+164"/>
         <source>Changing column width</source>
         <translation type="unfinished">Alterar largura da coluna</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-45"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
+        <location line="+55"/>
         <source>Hiding rows</source>
         <translation type="unfinished">Ocultar linhas</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+55"/>
+        <location line="+58"/>
+        <location line="+12"/>
         <source>Changing row height</source>
         <translation type="unfinished">Alterar altura da linha</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-32"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-45"/>
-        <location line="+18"/>
-        <location line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
+        <location line="+19"/>
+        <location line="+36"/>
         <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+1"/>
         <source>Column Width</source>
         <translation type="unfinished">Largura da Coluna</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+18"/>
-        <location line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+19"/>
+        <location line="+36"/>
         <source>Row Height</source>
         <translation type="unfinished">Altura da Linha</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-20"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-28"/>
         <source>Column width</source>
         <translation type="unfinished">Largura da coluna</translation>
     </message>
@@ -30979,7 +30983,7 @@ Origem: %3</translation>
         <translation type="unfinished">Altura da linha</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+46"/>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
@@ -31045,7 +31049,7 @@ Origem: %3</translation>
         <translation>Linhas</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+134"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
@@ -32301,7 +32305,7 @@ Origem: %3</translation>
         <location line="+7"/>
         <location line="+51"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-242"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-307"/>
         <location line="+26"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-465"/>
         <location line="+31"/>
@@ -32426,7 +32430,7 @@ O ficheiro não existe.</translation>
         <translation type="unfinished">A calcular… %1%</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-157"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-161"/>
         <source>Nothing to save: %1 is as it was.</source>
         <translation type="unfinished">Nada para guardar: %1 não foi alterado.</translation>
     </message>
@@ -32590,7 +32594,7 @@ O ficheiro não existe.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-104"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-108"/>
         <source>Save Without Macros</source>
         <translation type="unfinished">Guardar Sem Macros</translation>
     </message>
@@ -32620,13 +32624,13 @@ O ficheiro não existe.</translation>
         <translation type="unfinished">Pode guardar o seu trabalho como uma cópia e manter ambos, ou substituir o ficheiro.</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+130"/>
         <source>Saved %1. Rows, columns, cells, and objects deleted before this save can&apos;t be undone now, nor can what you did before that.</source>
         <translation type="unfinished">Guardado %1. As linhas, colunas, células e objetos eliminados antes desta gravação já não podem ser anulados, nem o que fez antes disso.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="-785"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-125"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Guardar uma Cópia…</translation>
     </message>
@@ -32637,8 +32641,8 @@ O ficheiro não existe.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+64"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
         <source>The workbook could not be protected with the password.</source>
         <translation type="unfinished">Não foi possível proteger o livro com a palavra-passe.</translation>
@@ -32654,7 +32658,7 @@ O ficheiro não existe.</translation>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+39"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-63"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancelar</translation>
     </message>
@@ -32785,7 +32789,7 @@ O ficheiro não existe.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-29"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+123"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+29"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+33"/>
         <source>Saving %1…</source>
         <translation type="unfinished">A guardar %1…</translation>
     </message>
@@ -36156,7 +36160,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Gráfico dinâmico inserido</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-121"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-125"/>
         <source>%1 copy</source>
         <translation type="unfinished">%1 cópia</translation>
     </message>
@@ -36191,7 +36195,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">A guardar uma cópia quando o cálculo terminar…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+25"/>
         <source>Saving a copy as %1…</source>
         <translation type="unfinished">A guardar uma cópia como %1…</translation>
     </message>

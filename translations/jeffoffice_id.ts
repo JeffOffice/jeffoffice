@@ -920,7 +920,7 @@
         <translation type="unfinished">Sistem jendela ini menempatkan jendela-jendelanya sendiri, sehingga program tidak dapat mengaturnya.</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+163"/>
         <source>Read-Only</source>
         <translation type="unfinished">Hanya Baca</translation>
     </message>
@@ -27969,7 +27969,7 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
-        <location line="+234"/>
+        <location line="+235"/>
         <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
@@ -27981,8 +27981,8 @@ Sumber: %3</translation>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+143"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+163"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+371"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+157"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+375"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+161"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="+308"/>
         <location line="+22"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="+98"/>
@@ -28039,7 +28039,7 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-305"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-306"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28061,19 +28061,19 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+104"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="+37"/>
         <location line="+10"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-292"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-296"/>
         <location line="+35"/>
         <location line="+14"/>
         <location line="+5"/>
         <location line="+70"/>
         <location line="+4"/>
-        <location line="+55"/>
-        <location line="+73"/>
+        <location line="+58"/>
+        <location line="+74"/>
         <location line="+35"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-108"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-112"/>
         <location line="+26"/>
         <location line="+5"/>
-        <location line="+14"/>
+        <location line="+18"/>
         <location line="+62"/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
@@ -28091,7 +28091,7 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-133"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Simpan Salinan…</translation>
     </message>
@@ -28494,7 +28494,7 @@ Sumber: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+301"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+302"/>
         <source>Calculating…</source>
         <translation type="unfinished">Menghitung…</translation>
     </message>
@@ -29139,50 +29139,54 @@ Sumber: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+286"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+64"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+74"/>
+        <location line="+55"/>
         <source>Hiding columns</source>
         <translation type="unfinished">Menyembunyikan kolom</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+55"/>
+        <location line="+59"/>
+        <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+164"/>
         <source>Changing column width</source>
         <translation type="unfinished">Mengubah lebar kolom</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-45"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
+        <location line="+55"/>
         <source>Hiding rows</source>
         <translation type="unfinished">Menyembunyikan baris</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+46"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+55"/>
+        <location line="+58"/>
+        <location line="+12"/>
         <source>Changing row height</source>
         <translation type="unfinished">Mengubah tinggi baris</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-32"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-45"/>
-        <location line="+18"/>
-        <location line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
+        <location line="+19"/>
+        <location line="+36"/>
         <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+1"/>
         <source>Column Width</source>
         <translation type="unfinished">Lebar Kolom</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-46"/>
-        <location line="+18"/>
-        <location line="+28"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-55"/>
+        <location line="+19"/>
+        <location line="+36"/>
         <source>Row Height</source>
         <translation type="unfinished">Tinggi Baris</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-20"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-28"/>
         <source>Column width</source>
         <translation type="unfinished">Lebar kolom</translation>
     </message>
@@ -29192,7 +29196,7 @@ Sumber: %3</translation>
         <translation type="unfinished">Tinggi baris</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+46"/>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
@@ -29258,7 +29262,7 @@ Sumber: %3</translation>
         <translation>Baris</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+88"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+134"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
@@ -30850,7 +30854,7 @@ Sumber: %3</translation>
     <message>
         <location line="+20"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+72"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+63"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+67"/>
         <source>Saving %1…</source>
         <translation type="unfinished">Menyimpan %1…</translation>
     </message>
@@ -30983,7 +30987,7 @@ File yang ada sebelumnya tidak berubah.</translation>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-351"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-127"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-131"/>
         <source>Cancel</source>
         <translation type="unfinished">Batal</translation>
     </message>
@@ -35756,7 +35760,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+124"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="+128"/>
         <source>Saved %1</source>
         <translation type="unfinished">%1 disimpan</translation>
     </message>
@@ -35903,7 +35907,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Lembar ini dilindungi dan tidak memungkinkan sel yang tidak terkunci dipilih.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-276"/>
+        <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-280"/>
         <source>This workbook is open for reading only, so it is saved under a new name.</source>
         <translation type="unfinished">Buku kerja ini hanya terbuka untuk dibaca, jadi disimpan dengan nama baru.</translation>
     </message>
@@ -35924,7 +35928,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-104"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-108"/>
         <source>Save Without Macros</source>
         <translation type="unfinished">Simpan Tanpa Makro</translation>
     </message>
@@ -35969,14 +35973,14 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Tidak tersimpan: %1 diubah oleh program lain.</translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+116"/>
         <source>Saved %1. Rows, columns, cells, and objects deleted before this save can&apos;t be undone now, nor can what you did before that.</source>
         <translation type="unfinished">%1 telah disimpan. Baris, kolom, sel, dan objek yang dihapus sebelum penyimpanan ini tidak dapat dibatalkan sekarang, begitu pula yang Anda lakukan sebelumnya.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-192"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-60"/>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+78"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_versions.cpp" line="-6"/>
         <source>The workbook could not be protected with the password.</source>
         <translation type="unfinished">Buku kerja tidak dapat dilindungi dengan kata sandi tersebut.</translation>
@@ -35987,7 +35991,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">%1 menyimpan &quot;%2&quot;, tetapi tidak dapat membacanya kembali: %3</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-93"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-97"/>
         <source>%1 copy</source>
         <translation type="unfinished">Salinan %1</translation>
     </message>
@@ -36022,7 +36026,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Menyimpan salinan saat perhitungan selesai…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+25"/>
         <source>Saving a copy as %1…</source>
         <translation type="unfinished">Menyimpan salinan sebagai %1…</translation>
     </message>
