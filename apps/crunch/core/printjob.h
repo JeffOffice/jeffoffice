@@ -105,6 +105,11 @@ struct PrintLink {
     QString target, location;
 };
 
+// Sizes a window gives columns and rows over the workbook's (a workbook open for reading only), in the grid's pixels at 100%: what the person sees, so what is printed.
+struct PrintViewSizes {
+    std::map<qint64, int> cols, rows;
+};
+
 // What a job reads of a workbook.
 class PrintSource {
 public:
@@ -118,6 +123,8 @@ public:
     virtual bool isChartSheet(int sheet) const { Q_UNUSED(sheet); return false; }
     virtual jp::grid::GridData data(int sheet) const = 0;
     virtual jp::office::sheet::PageSetup page(int sheet) const = 0;
+    // The sizes the window gives a sheet's columns and rows over the sheet's own (none for a source that is not a window's).
+    virtual PrintViewSizes viewSizes(int sheet) const { Q_UNUSED(sheet); return {}; }
     virtual std::vector<jp::grid::LayerObject> objects(int sheet) = 0;
     // The notes on the cells of a sheet, in the order of the cells (down the rows, across each).
     virtual std::vector<PrintNote> notes(int sheet) const { Q_UNUSED(sheet); return {}; }
@@ -143,6 +150,8 @@ public:
     bool isChartSheet(int sheet) const override;
     jp::grid::GridData data(int sheet) const override;
     jp::office::sheet::PageSetup page(int sheet) const override;
+    PrintViewSizes viewSizes(int sheet) const override;
+    void setViewSizes(std::map<int, PrintViewSizes> sizes) { m_viewSizes = std::move(sizes); }
     std::vector<jp::grid::LayerObject> objects(int sheet) override;
     std::vector<PrintNote> notes(int sheet) const override;
     std::vector<PrintLink> links(int sheet) const override;
@@ -156,6 +165,7 @@ private:
     const PageSettings *m_pages;
     SheetObjects *m_objects;
     const CellAnchors *m_anchors;
+    std::map<int, PrintViewSizes> m_viewSizes;   // by sheet
 };
 
 class PrintJob {

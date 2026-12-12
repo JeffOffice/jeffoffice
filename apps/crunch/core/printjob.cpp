@@ -86,6 +86,12 @@ PageSetup BookPrintSource::page(int sheet) const
     return m_book->preview && sheet == m_book->previewSheet ? m_book->preview->page : PageSetup();
 }
 
+PrintViewSizes BookPrintSource::viewSizes(int sheet) const
+{
+    const auto it = m_viewSizes.find(sheet);
+    return it == m_viewSizes.end() ? PrintViewSizes() : it->second;
+}
+
 std::vector<jp::grid::LayerObject> BookPrintSource::objects(int sheet) { return m_objects ? m_objects->printObjects(sheet) : std::vector<jp::grid::LayerObject>(); }
 
 std::vector<PrintNote> BookPrintSource::notes(int sheet) const
@@ -311,6 +317,13 @@ private:
 
 } // namespace
 
+// The sizes the window gave (in pixels) put over an axis kept in 1/`fine` of a pixel; a hidden place stays hidden.
+static void giveViewSizes(jp::grid::Axis &axis, const std::map<qint64, int> &sizes, int fine)
+{
+    for (const auto &s : sizes)
+        if (s.first >= 0 && s.first < axis.count() && axis.size(s.first) != 0) axis.setSize(s.first, s.second * fine);
+}
+
 struct PrintJob::Build {
     enum class Stage { Sheet, Rows, Spill, Pages, Finish };
     QVector<int> sheets;
@@ -323,6 +336,7 @@ struct PrintJob::Build {
     jp::grid::PrintRequest request;     // (its axes are the two above)
     std::unique_ptr<jp::grid::RowAxisTask> rowTask;
     GridData data;
+    PrintViewSizes view;                // (the window's own sizes for the sheet being cut)
     std::unique_ptr<SpillScan> spill;
     std::unique_ptr<jp::grid::PaginateTask> paginateTask;
 };
@@ -421,6 +435,10 @@ PrintJob::BuildState PrintJob::buildStep(jp::grid::Work &work, QString *why)
             info.cols = jp::grid::printColumnAxis(*data.sheet, *data.styles);   // (what the page is drawn by; the cuts are made by the finer ones below)
             info.rows = jp::grid::printRowAxis(*data.sheet, 1, true);
             b.cutCols = jp::grid::printColumnAxis(*data.sheet, *data.styles, jp::grid::kCutFine);
+            b.view = m_source->viewSizes(sheet);
+            giveViewSizes(info.cols, b.view.cols, 1);
+            giveViewSizes(info.rows, b.view.rows, 1);
+            giveViewSizes(b.cutCols, b.view.cols, jp::grid::kCutFine);
             std::vector<jp::grid::ObjectBox> boxes;
             {
                 PageObjectPainter objects(m_source->objects(sheet), info.rows, info.cols);
@@ -454,6 +472,7 @@ PrintJob::BuildState PrintJob::buildStep(jp::grid::Work &work, QString *why)
         case Build::Stage::Rows:
             if (!b.rowTask->step(work)) return BuildState::Working;
             b.cutRows = b.rowTask->take();
+            giveViewSizes(b.cutRows, b.view.rows, jp::grid::kCutFine);
             b.rowTask.reset();
             // (a sheet with a print area, or a selection, is printed as it is told: nothing is looked for)
             if (!b.request.onlySelection && !(b.request.setup.hasPrintArea() && !b.request.ignorePrintArea) && b.data.strings && !b.request.setup.draft)

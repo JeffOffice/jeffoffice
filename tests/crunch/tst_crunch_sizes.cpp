@@ -11,6 +11,8 @@
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "grid/gridview.h"
+#include "core/printjob.h"
+#include "findbooks.h"
 
 #include <QAction>
 #include <QRegularExpression>
@@ -380,6 +382,64 @@ private Q_SLOTS:
         QVERIFY(!e.win.w.isModified());
         QCOMPARE(e.win.w.undoStack()->count(), 0);
         QVERIFY(!e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
+        QCOMPARE(bytesOf(), file);
+    }
+
+    // A date in a column too narrow for it shows as #######. A person widens the column in a window open for reading only, and what is printed (the pages, the Print Preview, a PDF) has the
+    // widened column and the date, as the window shows; another window on the same workbook prints its own sizes; the workbook is not touched.
+    void aReadOnlyWindowPrintsTheSizesItShows()
+    {
+        const QByteArray book = buildXlsx({worksheet(rowsOfSpecs({"A1=@2026-03-15", "B1=x"}), QString(), QStringLiteral("<cols><col min=\"1\" max=\"1\" width=\"3\" customWidth=\"1\"/></cols>"))},
+                                          QByteArray(), QString(), QString(), findStyles());
+        EditWindow e, other, editable;
+        const QString path = e.folder.write(QStringLiteral("held.xlsx"), book);
+        const auto bytesOf = [&] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const QByteArray file = bytesOf();
+        QVERIFY(e.win.open(path, OpenHow::ReadOnly));
+        QVERIFY(other.win.open(other.folder.write(QStringLiteral("held.xlsx"), book), OpenHow::ReadOnly));   // (a copy: the same workbook is not opened twice)
+        QVERIFY(editable.win.open(editable.folder.write(QStringLiteral("edit.xlsx"), book)));
+        const auto page = [](EditWindow &w, QSize *size = nullptr) {
+            QString why;
+            std::unique_ptr<crunch::PrintJob> job = w.win.w.makePrintJob(crunch::PrintJobOptions(), &why);
+            if (!job) qWarning("%s", qPrintable(why));
+            if (size && job) *size = job->pageSize(0).toSize();
+            return job ? job->preview(0, 1224) : QImage();
+        };
+        const QImage narrow = page(e);
+        QVERIFY(!narrow.isNull());
+        // widen column A (a real drag of its border) in the read-only window, and in the editable one the same through Column Width
+        const grid::GridLayout &L = e.view()->sheet().layout();
+        QWidget *vp = e.view()->viewport();
+        const int edge = L.xEdge(1, false), y = L.headerHeight() / 2, was = columnPx(e, 0);
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge, y));
+        QTest::mouseMove(vp, QPoint(edge + 60, y));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge + 60, y));
+        QCOMPARE(columnPx(e, 0), was + 60);
+        editable.view()->selectColumns(0, 0);
+        // (the width in characters that comes to the same pixels as the drag)
+        double chars = 3;
+        editable.win.w.setSizeAsker([&](CrunchWindow::SizeRequest *r) {
+            r->value = chars;
+            return true;
+        });
+        for (; chars < 30 && columnPx(editable, 0) != was + 60; chars += 0.05) editable.win.w.act(QStringLiteral("format.columnWidth"))->trigger();
+        QCOMPARE(columnPx(editable, 0), was + 60);
+        const QImage widened = page(e);
+        QVERIFY(!widened.isNull());
+        QVERIFY(widened != narrow);             // (the page changed: the wider column is on it)
+        QVERIFY(page(other) == narrow);         // (a second window on the same workbook prints its own sizes)
+        QVERIFY(page(editable) != narrow);      // (the workbook widened the same: its page has the wider column too)
+        // a PDF made from the window goes through the same job
+        const QString pdf = e.folder.dir.filePath(QStringLiteral("out.pdf"));
+        QString why;
+        QVERIFY2(e.win.w.exportPdfTo(pdf, crunch::PrintJobOptions(), QString(), &why), qPrintable(why));
+        QVERIFY(QFileInfo(pdf).size() > 0);
+        // nothing of the workbook changed
+        QVERIFY(!e.win.w.isModified());
+        QCOMPARE(e.win.w.undoStack()->count(), 0);
         QCOMPARE(bytesOf(), file);
     }
 

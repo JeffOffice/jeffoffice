@@ -23,6 +23,13 @@
 
 namespace jp {
 
+std::map<int, crunch::PrintViewSizes> CrunchWindow::printViewSizes() const
+{
+    std::map<int, crunch::PrintViewSizes> out;
+    for (const auto &v : m_view->viewSizes()) out[v.first] = crunch::PrintViewSizes{v.second.cols, v.second.rows};
+    return out;
+}
+
 std::unique_ptr<crunch::PrintJob> CrunchWindow::makePrintJob(crunch::PrintJobOptions options, QString *why)
 {
     if (!m_loaded || !m_loaded->book || !m_haveCalc || !m_loaded->calc) {
@@ -45,6 +52,7 @@ std::unique_ptr<crunch::PrintJob> CrunchWindow::makePrintJob(crunch::PrintJobOpt
         options.selection = selectedRange();
     }
     auto source = std::make_unique<crunch::BookPrintSource>(m_loaded.get(), &m_values, m_session ? &m_session->pages() : nullptr, m_objects.get(), m_session ? &m_session->anchors() : nullptr);
+    source->setViewSizes(printViewSizes());
     auto job = std::make_unique<crunch::PrintJob>(std::move(source), options);
     if (!job->build(why)) return nullptr;
     return job;
@@ -305,6 +313,7 @@ void CrunchWindow::updatePageBreaks()
     options.fileName = m_path.isEmpty() ? displayName() : QFileInfo(m_path).fileName();
     options.folder = m_path.isEmpty() ? QString() : QFileInfo(m_path).absolutePath();
     auto source = std::make_unique<crunch::BookPrintSource>(m_loaded.get(), &m_values, m_session ? &m_session->pages() : nullptr, m_objects.get());
+    source->setViewSizes(printViewSizes());
     auto job = std::make_unique<crunch::PrintJob>(std::move(source), options);
     if (!job->beginBuild()) {
         if (m_view->hasPageBreaks()) m_view->setPageBreaks({}, {});

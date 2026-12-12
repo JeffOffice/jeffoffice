@@ -150,6 +150,7 @@ namespace crunch {
 class PrintJob;
 struct PrintChoices;
 struct PrintJobOptions;
+struct PrintViewSizes;
 class SheetObjects;
 struct ObjectClip;
 struct ControlOperation;
@@ -670,6 +671,8 @@ public:
     // ---- printing (crunchwindow_print.cpp)
     // A job for what the options say, of the workbook as it is now: the sheet in view is the active sheet, and the selection the grid's if the options name none. Null, with the reason in
     // `why`, when there is nothing to print or the workbook is not open whole.
+    // The sizes this window gave columns and rows (read-only workbook), for a print job to cut and draw by.
+    std::map<int, crunch::PrintViewSizes> printViewSizes() const;
     std::unique_ptr<crunch::PrintJob> makePrintJob(crunch::PrintJobOptions options, QString *why = nullptr);
     // Puts the job's pages (all, or those of the range text) in a PDF file; the work is done here, with the wait cursor. False, with the reason, if it could not be done.
     bool exportPdfTo(const QString &path, crunch::PrintJobOptions options, const QString &pageRange = QString(), QString *why = nullptr, bool *cancelled = nullptr,
