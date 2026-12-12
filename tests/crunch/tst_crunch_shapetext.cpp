@@ -27,6 +27,8 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include "app/shapetextedit.h"
+#include <QRegularExpression>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -628,6 +630,40 @@ private Q_SLOTS:
             jp::office::TextBodyOptions o;
             QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
             QVERIFY2(o.direction == 2, extension);
+        }
+    }
+
+    // Down is written to an .ods as the other suite's own files have it (the paragraph's writing mode as well as the graphic's: it reads a shape with the graphic's alone as across), and up
+    // with the graphic's alone (a paragraph's tb-rl would read it down); both come back as they were.
+    void anOdsWritesDownAndUpAsTheOtherSuiteReadsThem()
+    {
+        for (const int index : {1, 2}) {
+            EditWindow e;
+            QVERIFY(open(e, boxBook(QString(), QString(), QStringLiteral("Words"), false, QString(), white(), square())));
+            QVERIFY(pick(e));
+            textOptions(e, [index](QDialog *d) { field<QComboBox>(d, "textDirection")->setCurrentIndex(index); });
+            const QString target = e.folder.dir.filePath(QStringLiteral("direction.ods"));
+            QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.saveAs(target, true));
+            QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 60000);
+            QFile f(target);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            f.close();
+            QMap<QString, QByteArray> zip;
+            QString err;
+            QVERIFY(readZip(bytes, zip, &err));
+            const QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
+            const bool paragraphDown = content.contains(QRegularExpression(QStringLiteral("<style:paragraph-properties[^>]*style:writing-mode=\"tb-rl\"")));
+            QVERIFY2(paragraphDown == (index == 1), index == 1 ? "down: the paragraph says it" : "up: the paragraph does not say tb-rl");
+            QVERIFY(content.contains(QStringLiteral("loext:writing-mode=\"bt-lr\"")) == (index == 2));
+            EditWindow again;
+            QVERIFY(open(again, bytes, QStringLiteral("again.ods")));
+            QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
+            QVERIFY(pick(again));
+            jp::office::TextBodyOptions o;
+            QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
+            QCOMPARE(o.direction, index);
         }
     }
 

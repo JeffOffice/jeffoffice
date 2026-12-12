@@ -317,10 +317,11 @@ void Exporter::writeTextBox(X &x, Scope &sc, const TextItem &t)
         children = QStringLiteral("<style:columns fo:column-count=\"%1\" fo:column-gap=\"%2\"/>").arg(std::clamp(t.columns, 1, 16)).arg(cm(t.columnGap));
         extra += attrOf("jo:columns", QString::number(std::clamp(t.columns, 1, 16))) + attrOf("jo:column-gap", cm(t.columnGap));
     }
-    // (Turned 270 degrees is the writing mode "bt-lr" of the extension namespace, as well as the standard tb-rl: a reader that only knows the standard turns it 90.)
+    // (Turned 270 degrees is the writing mode "bt-lr" of the extension namespace, in the graphic properties only: the other suite lets a paragraph's tb-rl win and reads it
+    // down. Turned 90 degrees is the standard tb-rl, in the paragraph's.)
     const bool back = t.vertical && t.turnedBack;
     if (back) extra += attrOf("loext:writing-mode", QStringLiteral("bt-lr"));
-    const QString paragraph = attrOf("style:writing-mode", t.vertical ? QStringLiteral("tb-rl") : QStringLiteral("lr-tb")) + (back ? attrOf("loext:writing-mode", QStringLiteral("bt-lr")) : QString());
+    const QString paragraph = back ? QString() : attrOf("style:writing-mode", t.vertical ? QStringLiteral("tb-rl") : QStringLiteral("lr-tb"));
     const QString style = frameStyle(sc, t, cls, extra, children, paragraph);
 
     x.open("draw:frame");
@@ -414,10 +415,10 @@ void Exporter::writeShape(X &x, Scope &sc, const ShapeItem &s)
         columns = QStringLiteral("<style:columns fo:column-count=\"%1\" fo:column-gap=\"%2\"/>").arg(std::clamp(s.columns, 1, 16)).arg(cm(s.columnGap));
         extra += attrOf("jo:columns", QString::number(std::clamp(s.columns, 1, 16))) + attrOf("jo:column-gap", cm(s.columnGap));
     }
-    // (Turned 270 degrees is the writing mode "bt-lr" of the extension namespace, as well as the standard tb-rl, as a text box's is.)
+    // (Turned 270 degrees is the writing mode "bt-lr" of the extension namespace in the graphic properties only, as a text box's is.)
     const bool back = s.vertical && s.turnedBack;
     if (back) extra += attrOf("loext:writing-mode", QStringLiteral("bt-lr"));
-    const QString style = frameStyle(sc, s, QString(), extra, columns, attrOf("style:writing-mode", s.vertical ? QStringLiteral("tb-rl") : QStringLiteral("lr-tb")) + (back ? attrOf("loext:writing-mode", QStringLiteral("bt-lr")) : QString()), true);
+    const QString style = frameStyle(sc, s, QString(), extra, columns, back ? QString() : attrOf("style:writing-mode", s.vertical ? QStringLiteral("tb-rl") : QStringLiteral("lr-tb")), true);
 
     x.open("draw:custom-shape").attr("draw:style-name", style);
     if (hasText) x.attr("draw:text-style-name", slideLinesStyle(sc));
