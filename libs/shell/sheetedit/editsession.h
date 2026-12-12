@@ -429,6 +429,8 @@ public:
     const QList<QStringList> &customLists() const { return m_customLists; }
 
     QUndoStack *undoStack() { return &m_undo; }
+    // Takes back every step after `index` and forgets them, so nothing is left to Redo (a step made only to take a snapshot, then not kept).
+    void undoAndDiscard(int index);
     // The workbook and its calculation, to be read (on the window's thread, and not while an edit is being made).
     const jp::office::sheet::Calculation *calculation() const { return m_book ? m_book->calc.get() : nullptr; }
     const jp::office::sheet::Workbook *workbook() const { return m_book ? m_book->book.get() : nullptr; }
@@ -1684,7 +1686,6 @@ private:
     std::vector<std::weak_ptr<const QByteArray>> m_themeParts;   // the theme parts the steps of Undo hold (see sharedThemePart)
     // A step could not be undone or done again: every step is forgotten (the workbook is not as the stack says), and `stepFailed` says so.
     void giveUpUndo(const QString &stepText, bool redoing);
-    void undoAndDiscard(int index);
     // Forgets every step that is done (and what each holds): Undo does not go back over them.
     void forgetStepsDone();
     // Makes the changes (forward: to `after`; else back to `before`) with the worker held back. False if the worker could not be held.

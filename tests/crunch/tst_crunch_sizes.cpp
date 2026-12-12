@@ -404,6 +404,63 @@ private Q_SLOTS:
         QVERIFY(!e.win.w.isModified());
         QCOMPARE(e.win.w.undoStack()->count(), 0);
     }
+
+    // Enable Editing makes the sizes a read-only window gave the workbook's own, as one step of Undo (and the workbook is then changed); Save a Copy puts them in the copy and leaves the
+    // workbook open for reading only, not changed, with its sizes.
+    void theSizesOfAReadOnlyWindowGoToTheWorkbookAndTheCopy()
+    {
+        const QByteArray book = sheetOf({"A1=a rather long piece of text", "B1=1", "A2=x"});
+        EditWindow e;
+        const QString path = e.folder.write(QStringLiteral("held.xlsx"), book);
+        const auto bytesOf = [&] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const QByteArray file = bytesOf();
+        QVERIFY(e.win.open(path, OpenHow::ReadOnly));
+        const int was = columnPx(e, 0), rowWas = rowPx(e, 1);
+        e.view()->selectColumns(0, 0);
+        e.win.w.setSizeAsker([](CrunchWindow::SizeRequest *r) {
+            r->value = r->column ? 30 : 40;
+            return true;
+        });
+        e.win.w.act(QStringLiteral("format.columnWidth"))->trigger();
+        const int wide = columnPx(e, 0);
+        QVERIFY(wide > was);
+        e.view()->selectRows(1, 1);
+        e.win.w.act(QStringLiteral("format.rowHeight"))->trigger();
+        const int tall = rowPx(e, 1);
+        QVERIFY(tall > rowWas);
+        // a copy
+        const QString copy = e.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        {
+            QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.saveAs(copy, true));
+            QVERIFY(exported.count() > 0 || exported.wait(20000));
+            QVERIFY(exported.first().at(1).toBool());
+        }
+        QVERIFY(e.win.w.isReadOnly());
+        QVERIFY(!e.win.w.isModified());
+        QCOMPARE(e.win.w.undoStack()->count(), 0);
+        QCOMPARE(bytesOf(), file);
+        QCOMPARE(columnPx(e, 0), wide);
+        {
+            EditWindow other;
+            QVERIFY(other.win.open(copy));
+            QCOMPARE(columnPx(other, 0), wide);
+            QCOMPARE(rowPx(other, 1), tall);
+        }
+        // Enable Editing
+        e.win.w.setReadOnly(false);
+        QCOMPARE(columnPx(e, 0), wide);
+        QCOMPARE(rowPx(e, 1), tall);
+        QVERIFY(e.win.w.isModified());
+        QCOMPARE(e.win.w.undoStack()->count(), 1);
+        e.win.w.undoStack()->undo();
+        QCOMPARE(columnPx(e, 0), was);
+        QCOMPARE(rowPx(e, 1), rowWas);
+        QVERIFY(!e.win.w.isModified());
+    }
 };
 
 JP_TEST_CLASS(CrunchSizesTests)

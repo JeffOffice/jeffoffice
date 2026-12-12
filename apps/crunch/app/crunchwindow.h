@@ -1019,6 +1019,8 @@ private:
     // saving
     bool startSave(const QString &path);
     bool startCopy(const QString &path);
+    // The sizes a read-only window gave columns and rows (see GridView::setViewSizes) put in the workbook as one step of Undo; the step's place before it was made (-1: there were none).
+    int carryViewSizes(bool keep = false);
     QString m_copyAsKind;   // the kind a copy being made is saved as, when it is not the kind of the ending alone (a template made from a workbook with macros)
     void onWorkbookCopyMade(bool ok, const QString &message, const QString &path);
     void onSaved(bool ok, const QString &message, const QString &path, const QByteArray &bytes, const std::shared_ptr<crunch::EditSession::Snapshot> &snapshot);

@@ -90,7 +90,11 @@ bool CrunchWindow::startCopy(const QString &path)
     syncPanes();
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;
-    if (!m_session->takeSnapshot(snapshot.get(), &why, true, path)) {
+    // (a workbook open for reading only: the copy has the sizes this window gave, and the workbook goes back to how it was, those sizes being only this window's)
+    const int viewStep = isReadOnly() ? carryViewSizes(true) : -1;
+    const bool took = m_session->takeSnapshot(snapshot.get(), &why, true, path);
+    if (viewStep >= 0) m_session->undoAndDiscard(viewStep);
+    if (!took) {
         notice(tr("Save"), why);
         return false;
     }

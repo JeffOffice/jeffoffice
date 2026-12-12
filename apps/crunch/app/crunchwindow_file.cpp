@@ -160,6 +160,7 @@ void CrunchWindow::browseAndOpen(OpenHow how)
 
 void CrunchWindow::setReadOnly(bool on)
 {
+    if (!on && isReadOnly()) carryViewSizes();   // (Enable Editing: the sizes the person gave are the workbook's now)
     AppWindow::setReadOnly(on);
     if (on) hideFillOptions();   // (Fill Options takes a fill back: a window open for reading only has no such button)
     if (!m_actions.isEmpty()) {

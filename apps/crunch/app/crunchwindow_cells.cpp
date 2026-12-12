@@ -603,6 +603,39 @@ void CrunchWindow::defaultSizeDialog(bool column)
     if (!o.ok) notice(column ? tr("Default Width") : tr("Default Row Height"), o.problem);
 }
 
+// The sizes this read-only window gave columns and rows are made the workbook's own, as one step of Undo (the workbook is then changed, and says so); the window's own sizes are let go, the
+// workbook holds the same now (unless `keep`: a step made to be taken back). Returns the place of the Undo list before the step, or -1 when there was nothing to carry.
+int CrunchWindow::carryViewSizes(bool keep)
+{
+    if (!m_session || m_view->viewSizes().empty()) return -1;
+    const std::map<int, grid::GridView::ViewSizes> sizes = m_view->viewSizes();
+    QUndoStack *stack = m_session->undoStack();
+    const int before = stack->index();
+    const int mdw = m_view->sheet().looks().maxDigitWidth();
+    bool anyColumn = false;
+    for (const auto &s : sizes) anyColumn = anyColumn || !s.second.cols.empty();
+    stack->beginMacro(anyColumn ? tr("Changing column width") : tr("Changing row height"));
+    for (const auto &s : sizes) {
+        for (const bool column : {true, false}) {
+            const std::map<qint64, int> &lines = column ? s.second.cols : s.second.rows;
+            for (auto it = lines.begin(); it != lines.end();) {
+                // (a run of lines side by side with the same size is one change)
+                auto end = std::next(it);
+                while (end != lines.end() && end->second == it->second && end->first == std::prev(end)->first + 1) ++end;
+                crunch::EditSession::SizeChange by;
+                by.setSize = true;
+                by.size = column ? grid::GridSheet::widthForPixels(it->second, mdw) : grid::GridSheet::pointsForPixels(it->second);
+                if (column) m_session->resizeColumns(s.first, quint32(it->first), quint32(std::prev(end)->first), by, tr("Changing column width"));
+                else m_session->resizeRows(s.first, quint32(it->first), quint32(std::prev(end)->first), by, tr("Changing row height"));
+                it = end;
+            }
+        }
+    }
+    stack->endMacro();
+    if (!keep) m_view->clearViewSizes();
+    return before;
+}
+
 // Fit: the columns (rows) of the selection each get the size that holds what is in them (one that holds nothing keeps its size).
 void CrunchWindow::fitSelection(bool column)
 {

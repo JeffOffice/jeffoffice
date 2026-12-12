@@ -258,10 +258,14 @@ bool CrunchWindow::startSave(const QString &path)
     }
     auto snapshot = std::make_shared<crunch::EditSession::Snapshot>();
     QString why;
+    // (a workbook open for reading only, saved under a new name: the file has the sizes this window gave)
+    const int viewStep = isReadOnly() ? carryViewSizes(true) : -1;
     if (!m_session->takeSnapshot(snapshot.get(), &why, true, path)) {
+        if (viewStep >= 0) m_session->undoAndDiscard(viewStep);
         notice(tr("Save"), why);
         return false;
     }
+    if (viewStep >= 0) m_view->clearViewSizes();   // (the file has them now, and so has the workbook)
     // (the kind of the file follows the ending chosen: a template may be saved as a workbook, and an add-in or a macro template as a workbook with macros)
     {
         const QString ending = QFileInfo(path).suffix().toLower();
