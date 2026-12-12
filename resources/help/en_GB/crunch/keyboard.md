@@ -39,6 +39,7 @@ On a Mac, the **Command** key (⌘) does what **Ctrl** does in the tables below,
 | Tab, Shift+Tab | Keep the entry, and move right or left |
 | Esc | Give the entry up |
 | Alt+Enter | Start a new line in the cell |
+| Ctrl+Shift+U | Make the formula bar four lines tall, or one line again |
 | Delete | Clear the selected cells |
 | Ctrl+Q (Control+Q on a Mac) | Open Quick Analysis for the selected cells |
 | {key:Undo}, {key:Redo} | Undo, redo |

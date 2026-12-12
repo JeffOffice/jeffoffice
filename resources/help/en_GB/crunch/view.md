@@ -21,7 +21,7 @@ Use the slider at the bottom right, the **Zoom** button on the View tab, or hold
 
 ## Show and hide
 
-In the **Show** group, turn the **Gridlines** (the pale lines between cells), the **Headings** (the column letters and row numbers), and the **Formula Bar** on or off. A workbook can ask for its gridlines or headings to be off; this choice is yours to change.
+In the **Show** group, turn the **Gridlines** (the pale lines between cells), the **Headings** (the column letters and row numbers), and the **Formula Bar** on or off. A workbook can ask for its gridlines or headings to be off; this choice is yours to change. **Expand Formula Bar** (**Ctrl+Shift+U**) makes the formula bar four lines tall, for a long formula or a cell with several lines.
 
 Two more choices are in the same group. **Collapse the Ribbon** (**Ctrl+F1**) folds the ribbon up so that it shows only the tab names, which leaves more room for the cells. Click it again, or click a tab, to bring it back. **Full Screen** (**Ctrl+Shift+F1**) makes the window fill the whole screen. Click it again to go back.
 

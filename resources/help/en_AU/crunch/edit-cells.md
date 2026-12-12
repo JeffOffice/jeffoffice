@@ -1,5 +1,5 @@
 # Type in cells
-<!-- keywords: symbol, symbol font, special characters, shortcut key for a symbol, autocorrect, smart quotes, dash, fraction, link, address, bold word, part of a cell, rich text, format part of text, color a word, runs, type, typing, enter, edit, change, cell, entry, formula bar, F2, double click, Tab, Escape, give up, undo, redo, delete, clear, percent, currency, money, date, time, number, text, apostrophe, formula, equals, replace, limit, characters, colour a word -->
+<!-- keywords: expanded formula bar, tall formula bar, several lines, Ctrl+Shift+U, symbol, symbol font, special characters, shortcut key for a symbol, autocorrect, smart quotes, dash, fraction, link, address, bold word, part of a cell, rich text, format part of text, color a word, runs, type, typing, enter, edit, change, cell, entry, formula bar, F2, double click, Tab, Escape, give up, undo, redo, delete, clear, percent, currency, money, date, time, number, text, apostrophe, formula, equals, replace, limit, characters, colour a word -->
 
 To put something in a cell, select the cell and start typing. What you type replaces what the cell held. Press **Enter** to keep it, or **Esc** to give it up and leave the cell as it was.
 
@@ -8,6 +8,8 @@ To put something in a cell, select the cell and start typing. What you type repl
 - **Type over the cell.** Select a cell and type. The first character you type starts the entry, and the cell shows what you type as you go.
 - **Edit what is in the cell.** Press **F2**, or double-click the cell. The cell opens with its contents, and the cursor is at the end. Use the arrow keys to move in the text.
 - **Use the formula bar.** Click in the formula bar, which is next to the Name box, and type there. The cell shows what you type too.
+
+The formula bar has one line. For a long formula or a cell with several lines of text, make it taller: press **Ctrl+Shift+U**, click the arrow at the right end of the bar, or choose **Expand Formula Bar** in the **Show** group on the View tab. A box of four lines then takes the place of the bar. It shows the same entry, so you can type in either one, and it follows the cell you select. In the box, **Enter** keeps the entry, **Alt+Enter** starts a new line, and **Esc** gives the entry up, as in the bar. Press **Ctrl+Shift+U** again, or click the arrow, to go back to one line. JeffCrunch remembers your choice for the next time you start it. The box does not colour the cell addresses in a formula, as the one-line bar does.
 
 When you type over a cell, an arrow key finishes the entry and moves the selection. When you edit what is in the cell, the arrow keys move in the text. Press **F2** to change from one to the other.
 
@@ -52,7 +54,7 @@ Some words in a cell can look different from the rest. For example, one word can
 3. Use **Bold**, **Italic**, **Underline**, **Strikethrough**, **Font**, **Font Size**, or **Font Colour** on the **Home** tab, or Ctrl+B, Ctrl+I, and Ctrl+U.
 4. Press Enter.
 
-Only the words you selected change. The rest of the cell keeps the cell's own look. The entry box shows the words in one look while you edit, and the cell shows each part in its own look when you press Enter. If you type or delete words later, the formatting moves with the words. Choosing a font or size with no words selected changes the whole cell, as always.
+Only the words you selected change. The rest of the cell keeps the cell's own look. While you edit, the cell, the formula bar, and the expanded formula bar show each part in its own look. A formula, and an entry longer than 20,000 characters, show in one look until you press Enter. If you type or delete words later, the formatting moves with the words. Choosing a font or size with no words selected changes the whole cell, as always.
 
 ## The mini toolbar
 
