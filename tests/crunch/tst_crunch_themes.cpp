@@ -20,6 +20,8 @@
 #include "../chartmenu.h"
 #include "app/chartdialogs.h"
 #include "app/ribbon.h"
+#include "app/theme.h"
+#include "app/themedialogs.h"
 #include <QComboBox>
 #include "../withdialog.h"
 #include "office/chart.h"
@@ -471,6 +473,85 @@ private Q_SLOTS:
         Theme inFile;
         QVERIFY(readTheme(saved.value(QStringLiteral("xl/theme/theme1.xml")), &inFile));
         QCOMPARE(inFile.colors[Theme::Accent1], set.colors[Theme::Accent1]);
+    }
+
+    // Page Layout > Effects: the effect styles of the theme change in one step that Undo and Redo go through; a shape whose style names one is drawn with the new look; the choice is kept through
+    // the window's own save and open; a workbook whose effects are not touched is saved with its theme part as it was.
+    void theEffectsGalleryChangesShapeLooksInOneStepThatSavesAndReopens()
+    {
+        const Theme ours = ourTheme();
+        QString shape = shapeElement(2, QStringLiteral("Box"));
+        shape.replace(QStringLiteral("</xdr:spPr>"), QStringLiteral("</xdr:spPr><xdr:style><a:lnRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:lnRef><a:fillRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:fillRef>"
+                                                                  "<a:effectRef idx=\"2\"><a:schemeClr val=\"accent1\"/></a:effectRef><a:fontRef idx=\"minor\"/></xdr:style>"));
+        const QByteArray book = withThemePart(bookWithDrawing({dataSheet()}, drawingPart(twoCell(6, 2, 9, 6, shape)), {}), ours);
+        EditWindow e;
+        QVERIFY(e.open(book));
+        QVERIFY(e.settle());
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        const int id = o->idsOf(0).front();
+        QVERIFY(!o->shapeEffectsOf(0, id).shadow.on);
+        auto *menu = e.win.w.findChild<QMenu *>(QStringLiteral("themeEffectsMenu"));
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        auto *gallery = menu->findChild<ThemeEffectsGallery *>();
+        QVERIFY(gallery);
+        QCOMPARE(gallery->count(), builtinThemeEffects().size());
+        QCOMPARE(gallery->currentSet(), 0);
+        QVERIFY(!gallery->item(0)->data(Qt::AccessibleDescriptionRole).toString().isEmpty());
+        for (int mode : {1, 2}) {
+            jp::applyUiTheme(mode);
+            menu->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            shotOf(menu, mode == 1 ? QStringLiteral("crunch-theme-effects-gallery-light") : QStringLiteral("crunch-theme-effects-gallery-dark"));
+            menu->hide();
+        }
+        jp::applyUiTheme(0);
+        menu->popup(QPoint(40, 40));
+        QTRY_VERIFY(menu->isVisible());
+        gallery = menu->findChild<ThemeEffectsGallery *>();   // (a menu makes its entries again each time it shows)
+        QVERIFY(gallery);
+        const int raised = 2;
+        QCOMPARE(builtinThemeEffects().at(raised).name, QStringLiteral("Raised"));
+        const int steps = e.win.w.undoStack()->count();
+        QTest::mouseClick(gallery->viewport(), Qt::LeftButton, Qt::NoModifier, gallery->visualItemRect(gallery->item(raised)).center());
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QVERIFY(themeEffectsOf(e.win.w.session()->theme()) == builtinThemeEffects().at(raised));
+        QVERIFY(o->shapeEffectsOf(0, id).shadow.on);
+        e.win.w.undoStack()->undo();
+        QVERIFY(!o->shapeEffectsOf(0, id).shadow.on);
+        QVERIFY(themeEffectsOf(e.win.w.session()->theme()) == builtinThemeEffects().first());
+        e.win.w.undoStack()->redo();
+        QVERIFY(o->shapeEffectsOf(0, id).shadow.on);
+        QVERIFY(saveNow(e));
+        const QMap<QString, QByteArray> saved = partsOf(e.path);
+        Theme inFile;
+        QVERIFY(readTheme(saved.value(QStringLiteral("xl/theme/theme1.xml")), &inFile));
+        QVERIFY(themeEffectsOf(inFile) == builtinThemeEffects().at(raised));
+        // (With JO_SHOT_DIR set, the saved file is kept there for the other suite to open.)
+        if (const QString keep = qEnvironmentVariable("JO_SHOT_DIR"); !keep.isEmpty()) {
+            QFile::remove(keep + QStringLiteral("/effects-crunch.xlsx"));
+            QFile::copy(e.path, keep + QStringLiteral("/effects-crunch.xlsx"));
+        }
+
+        EditWindow again;
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(f.readAll()));
+        QVERIFY(again.settle());
+        crunch::SheetObjects *o2 = again.win.w.objects();
+        QTRY_VERIFY(o2->shownSheet() == 0 && o2->layer()->count() == 1);
+        QVERIFY(o2->shapeEffectsOf(0, o2->idsOf(0).front()).shadow.on);
+        // not touched: the part is saved as the file had it
+        EditWindow plain;
+        QVERIFY(plain.open(book));
+        QVERIFY(plain.settle());
+        plain.select(QStringLiteral("D5"));
+        plain.enter(QStringLiteral("edited"));
+        QVERIFY(saveNow(plain));
+        QMap<QString, QByteArray> original;
+        QVERIFY(jp::readZip(book, original));
+        QCOMPARE(partsOf(plain.path).value(QStringLiteral("xl/theme/theme1.xml")), original.value(QStringLiteral("xl/theme/theme1.xml")));
     }
 
     // After a theme change the part box, Format Selection, and Reset to Match Style work on the chart as it is read again: a series reset takes the new theme's color, the chart area the new theme's

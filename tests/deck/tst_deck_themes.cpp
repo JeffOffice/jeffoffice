@@ -7,6 +7,7 @@
 #include "office/themelib.h"
 #include "io/presentationdefaults.h"
 #include "core/decktemplates.h"
+#include "core/shapestyles.h"
 #include "io/deckoutput.h"
 #include "app/filescreen.h"
 #include "app/theme.h"
@@ -1950,6 +1951,117 @@ private Q_SLOTS:
         QCOMPARE(deck::themeOf(*ed->doc()).headingFont, QStringLiteral("Zephyr Heading"));
         Q_EMIT colors->aboutToShow();
         QVERIFY(colors->findChild<QAction *>(QStringLiteral("resetThemeColors"))->isEnabled());
+    }
+
+    // The Effects gallery (the Design tab's Variants menu and the Slide Master tab's Effects): a choice changes the effect styles of every slide master's theme in one step, a shape that takes its
+    // look from a style (and has not had its shadow set by hand) shows the new one, and the choice is kept through a saved presentation and opened again; Reset gives the opened ones back.
+    void theEffectsGalleryChangesShapeLooksInOneStepThatSavesAndReopens()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.show();
+        Document *d = ed->doc();
+        // a shape of the Moderate style (the second effect style) and one whose shadow was set by hand
+        const deck::ShapeStyle style = deck::shapeStyleById(QStringLiteral("moderate:accent1"));
+        QVERIFY(style.ref.on && style.ref.effect.idx == 2);
+        auto styled = [&](bool byHand) {
+            auto shape = std::make_shared<ShapeItem>();
+            shape->shape = QStringLiteral("rect");
+            shape->rect = QRectF(100, 100, 200, 100);
+            d->pages[0]->items.push_back(shape);
+            deck::applyShapeStyle(*d, *shape, style.ref, *deck::styleResolverOf(*d, deck::themeMasterOf(*d, 0, QString())));
+            if (byHand) {
+                shape->fx.shadow.on = true;
+                shape->fx.shadow.blur = 11;
+            }
+            return int(d->pages[0]->items.size()) - 1;
+        };
+        // (an undo puts the presentation back from its saved form, so the shapes are found again by place)
+        const int plainAt = styled(false), customAt = styled(true);
+        auto plain = [&]() -> Item & { return *ed->doc()->pages[0]->items[plainAt]; };
+        auto custom = [&]() -> Item & { return *ed->doc()->pages[0]->items[customAt]; };
+        QVERIFY(plain().fx.shadow.on);   // (the default theme's second effect style is a soft shadow)
+        const office::ThemeEffects opened = deck::effectsOf(*d);
+        QVERIFY(opened == office::builtinThemeEffects().at(1));
+        const office::ThemeEffects flat = office::builtinThemeEffects().at(0), glow = office::builtinThemeEffects().at(3);
+        QVERIFY(flat.name == QLatin1String("Flat") && glow.name == QLatin1String("Glow"));
+        QVERIFY(!w.themeChanged());
+        // the gallery in both menus, the current set marked
+        auto *variants = w.findChild<VariantGallery *>();
+        QMenu *menu = variants->moreButton()->menu();
+        QMenu *effects = menu->findChild<QMenu *>(QStringLiteral("variantEffects"));
+        QVERIFY(effects);
+        Q_EMIT effects->aboutToShow();
+        auto *gallery = effects->findChild<ThemeEffectsGallery *>();
+        QVERIFY(gallery);
+        QCOMPARE(gallery->count(), office::builtinThemeEffects().size());
+        QCOMPARE(gallery->currentSet(), 1);
+        QCOMPARE(gallery->item(1)->data(Qt::AccessibleDescriptionRole).toString(), QStringLiteral("Current"));
+        QVERIFY(!gallery->item(0)->data(Qt::AccessibleTextRole).toString().isEmpty());
+        for (int mode : {1, 2}) {
+            jp::applyUiTheme(mode);
+            effects->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            shotOf(effects, mode == 1 ? QStringLiteral("deck-theme-effects-gallery-light") : QStringLiteral("deck-theme-effects-gallery-dark"));
+            effects->hide();
+        }
+        jp::applyUiTheme(0);
+        // choosing Flat with a click: one step
+        effects->popup(QPoint(40, 40));
+        QTRY_VERIFY(effects->isVisible());
+        gallery = effects->findChild<ThemeEffectsGallery *>();   // (a menu makes its entries again each time it shows)
+        QVERIFY(gallery);
+        const int undoBefore = ed->undoStack()->count();
+        QTest::mouseClick(gallery->viewport(), Qt::LeftButton, Qt::NoModifier, gallery->visualItemRect(gallery->item(0)).center());
+        QCOMPARE(ed->undoStack()->count(), undoBefore + 1);
+        QVERIFY(deck::effectsOf(*ed->doc()) == flat);
+        QVERIFY(!plain().fx.shadow.on);
+        QVERIFY(custom().fx.shadow.on && custom().fx.shadow.blur == 11);   // (set by hand: kept)
+        QVERIFY(w.themeChanged());
+        // saved and opened again: the part says Flat, and the shape is drawn without a shadow
+        QString err;
+        const QByteArray bytes = deck::exportPresentation(*ed->doc(), &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        auto back = deck::importPresentation(bytes, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(deck::effectsOf(*back) == flat);
+        if (const QString keep = qEnvironmentVariable("JO_SHOT_DIR"); !keep.isEmpty()) {   // (kept for the other suite to open)
+            QFile f(keep + QStringLiteral("/effects-deck.pptx"));
+            if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(bytes);
+        }
+        // Undo and Redo
+        ed->undo();
+        QVERIFY(deck::effectsOf(*ed->doc()) == opened);
+        QVERIFY(plain().fx.shadow.on);
+        ed->redo();
+        QVERIFY(deck::effectsOf(*ed->doc()) == flat);
+        QVERIFY(!plain().fx.shadow.on);
+        // a glow set, then Reset gives the opened one back, in one step
+        w.chooseThemeEffects(glow);
+        QVERIFY(deck::effectsOf(*ed->doc()) == glow);
+        QVERIFY(plain().fx.glow.on && !plain().fx.shadow.on);
+        QVERIFY(w.resetTheme());
+        QVERIFY(deck::effectsOf(*ed->doc()) == opened);
+        QVERIFY(plain().fx.shadow.on && !plain().fx.glow.on);
+        QVERIFY(!w.themeChanged());
+        // a part kept from a file stays as the file wrote it until the effects are chosen
+        auto source = deck::importPresentation(pack(samplePptx()), &err);
+        QVERIFY2(source, qPrintable(err));
+        auto filed = deckToRestyle();
+        QVERIFY(deck::applyThemeToAll(*filed, *source));
+        Exported before;
+        QVERIFY2(unpack(deck::exportPresentation(*filed, &err), &before, &err), qPrintable(err));
+        QCOMPARE(before.zip.value(QStringLiteral("ppt/theme/theme1.xml")), themeXml());
+        const office::ThemeEffects raised = office::builtinThemeEffects().at(2);
+        QVERIFY(deck::applyEffects(*filed, raised));
+        Exported after;
+        QVERIFY2(unpack(deck::exportPresentation(*filed, &err), &after, &err), qPrintable(err));
+        const QByteArray part = after.zip.value(QStringLiteral("ppt/theme/theme1.xml"));
+        office::Theme read;
+        QVERIFY(office::readTheme(part, &read));
+        QVERIFY(office::themeEffectsOf(read) == raised);
+        QVERIFY(part != themeXml());
+        QCOMPARE(read.colors[4], deck::themeOf(*source).colors[4]);
     }
 
     void saveCurrentThemeWritesAThemeFileAndBrowseTakesItOrADocumentsTheme()

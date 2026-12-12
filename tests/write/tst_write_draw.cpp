@@ -1923,6 +1923,100 @@ private Q_SLOTS:
         QVERIFY(!applyThemeFonts(*doc, {QStringLiteral("x"), QStringLiteral("Zephyr Body"), QStringLiteral("Zephyr Body")}));
     }
 
+    // Design > Effects: the effect styles of the theme change as one step; a shape whose style points at one is drawn with the new look, Undo and Redo go back and forth, and the choice
+    // is kept through the window's own save and open. A document whose effects are not touched keeps its theme part byte for byte.
+    void theEffectsGalleryChangesTheShapesLooksInOneStepThatSavesAndReopens()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray style = "<wps:style><a:lnRef idx=\"1\"><a:srgbClr val=\"3366CC\"/></a:lnRef><a:fillRef idx=\"1\"><a:srgbClr val=\"3366CC\"/></a:fillRef>"
+                                 "<a:effectRef idx=\"2\"><a:srgbClr val=\"3366CC\"/></a:effectRef><a:fontRef idx=\"minor\"/></wps:style>";
+        const QByteArray body = shapeDrawing("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", QByteArray(), 1270000, 635000, style);
+        const office::Theme theme = office::defaultTheme();
+        const QByteArray original = themedDocx(body, QByteArray(), QByteArray(), QByteArray(), theme);
+        const QString path = dir.filePath(QStringLiteral("shape.docx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(original) > 0);
+        }
+        auto fxOfShape = [](WriteDoc &doc) {
+            const ItemList items = objectsOfPage(doc);
+            return items.empty() ? Effects() : items.front()->fx;
+        };
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QVERIFY(w.openFile(path));
+        auto *menu = w.findChild<QMenu *>(QStringLiteral("themeEffectsMenu"));
+        QVERIFY(menu);
+        const QByteArray partBefore = partOf(original, QStringLiteral("/word/theme/theme1.xml"));
+        // nothing touched: the part is saved as it was, and the shape has no shadow
+        QCOMPARE(partOf(w.document()->toDocx(), QStringLiteral("/word/theme/theme1.xml")), partBefore);
+        QVERIFY(!fxOfShape(*w.document()).shadow.on);
+        QVERIFY(office::themeEffectsOf(documentTheme(*w.document())) == office::builtinThemeEffects().first());   // (the plain scheme is Flat)
+        // the open gallery: each set is a sample over its name, the current one marked
+        Q_EMIT menu->aboutToShow();
+        auto *gallery = menu->findChild<ThemeEffectsGallery *>();
+        QVERIFY(gallery);
+        QCOMPARE(gallery->count(), office::builtinThemeEffects().size());
+        QCOMPARE(gallery->currentSet(), 0);
+        QCOMPARE(gallery->item(0)->data(Qt::AccessibleTextRole).toString(), office::builtinThemeEffects().at(0).name);
+        QVERIFY(!gallery->item(0)->data(Qt::AccessibleDescriptionRole).toString().isEmpty());
+        QVERIFY(gallery->item(1)->data(Qt::AccessibleDescriptionRole).toString().isEmpty());
+        for (int mode : {1, 2}) {
+            jp::applyUiTheme(mode);
+            menu->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            shotOf(menu, mode == 1 ? QStringLiteral("write-theme-effects-gallery-light") : QStringLiteral("write-theme-effects-gallery-dark"));
+            menu->hide();
+        }
+        jp::applyUiTheme(0);
+        // choosing Raised with a click on its tile
+        const int raised = 2;
+        QCOMPARE(office::builtinThemeEffects().at(raised).name, QStringLiteral("Raised"));
+        menu->popup(QPoint(40, 40));
+        QTRY_VERIFY(menu->isVisible());
+        gallery = menu->findChild<ThemeEffectsGallery *>();   // (a menu makes its entries again each time it shows)
+        QVERIFY(gallery);
+        const int stepsBefore = int(w.document()->lastStepSerial());
+        QTest::mouseClick(gallery->viewport(), Qt::LeftButton, Qt::NoModifier, gallery->visualItemRect(gallery->item(raised)).center());
+        QCOMPARE(int(w.document()->lastStepSerial()), stepsBefore + 1);   // one step
+        QVERIFY(office::themeEffectsOf(documentTheme(*w.document())) == office::builtinThemeEffects().at(raised));
+        QVERIFY(fxOfShape(*w.document()).shadow.on);
+        // saved and opened again through the window
+        const QString saved = dir.filePath(QStringLiteral("saved.docx"));
+        QVERIFY(w.saveTo(saved));
+        // (With JO_SHOT_DIR set, the saved file is kept there for the other suite to open.)
+        if (const QString keep = qEnvironmentVariable("JO_SHOT_DIR"); !keep.isEmpty()) {
+            QFile::remove(keep + QStringLiteral("/effects-write.docx"));
+            QFile::copy(saved, keep + QStringLiteral("/effects-write.docx"));
+        }
+        {
+            WriteWindow v;
+            v.setNotifier([](const QString &, const QString &) {});
+            QVERIFY(v.openFile(saved));
+            QVERIFY(office::themeEffectsOf(documentTheme(*v.document())) == office::builtinThemeEffects().at(raised));
+            QVERIFY(fxOfShape(*v.document()).shadow.on);
+            Q_EMIT v.findChild<QMenu *>(QStringLiteral("themeEffectsMenu"))->aboutToShow();
+            QCOMPARE(v.findChild<ThemeEffectsGallery *>()->currentSet(), raised);
+        }
+        // Undo takes it all back, Redo does it again
+        QVERIFY(w.document()->undo());
+        QVERIFY(!fxOfShape(*w.document()).shadow.on);
+        QCOMPARE(partOf(w.document()->toDocx(), QStringLiteral("/word/theme/theme1.xml")), partBefore);
+        QVERIFY(w.document()->redo());
+        QVERIFY(fxOfShape(*w.document()).shadow.on);
+        // the same set again changes nothing
+        QVERIFY(!applyThemeEffects(*w.document(), office::builtinThemeEffects().at(raised)));
+    }
+
+    void aDocumentWithNoThemeTakesNoEffects()
+    {
+        auto doc = open(makeDocx("<w:p><w:r><w:t>words</w:t></w:r></w:p>"));
+        QVERIFY(!applyThemeEffects(*doc, office::builtinThemeEffects().at(1)));
+    }
+
     void theDesignTabListsThemesColorsAndFontsAndTheyApplyInOneStep()
     {
         QTemporaryDir store;
