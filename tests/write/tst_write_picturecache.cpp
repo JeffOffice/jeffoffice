@@ -79,6 +79,13 @@ struct PictureCachesEmpty {
     }
 };
 
+// Starts the process's peak resident memory (VmHWM) again from what it holds now, so that an earlier test's peak is not this one's. False where this cannot be done (not Linux).
+bool startPeakMemoryAgain()
+{
+    QFile f(QStringLiteral("/proc/self/clear_refs"));
+    return f.open(QIODevice::WriteOnly) && f.write("5") == 1 && f.flush() && statusKb("VmHWM:") > 0;
+}
+
 } // namespace
 
 void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
@@ -93,6 +100,7 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write(docxOfPhotos(count));
     }
+    const bool peakMeasured = startPeakMemoryAgain();
     const qint64 d0 = jp::pictureDecodesForTest();
     WriteWindow win;
     QVERIFY(win.openFile(path));
@@ -122,7 +130,7 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
         most = std::max(most, Document::sharedDecodeBytesForTest());
     }
     QVERIFY2(pages >= count / 2, qPrintable(QString::number(pages)));
-    QVERIFY2(most > 0 && most <= kMostSharedDecodeBytes, qPrintable(QString::number(most)));
+    QVERIFY2(most > 0 && most <= (512LL << 20), qPrintable(QString::number(most)));   // (512 MB, written out: raising the constant does not raise this)
     QCOMPARE(jp::pictureDecodesForTest() - d0, qint64(count));   // (each decoded once on the way)
     // The last page again: its pictures are still held, nothing is decoded for it.
     const qint64 before = jp::pictureDecodesForTest();
@@ -131,6 +139,11 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
     // Back at the first: its pictures were let go and are decoded again, and the page is the same, pixel for pixel.
     QCOMPARE(view.pageImage(0, 816), first);
     QCOMPARE(jp::pictureDecodesForTest() - before, qint64(2));
-    // (The peak of the whole process stays far under what the decodes come to.)
-    QVERIFY2(statusKb("VmHWM:") < (3LL << 20), qPrintable(QString::number(statusKb("VmHWM:"))));
+    // (Where the system tells it, the peak of the whole process since this test began stays far under what the decodes come to: 200 of 48 MB are 9 GB. The counted checks above are the proof on every system.)
+    if (peakMeasured) {
+        qInfo("Peak memory %lld MB", statusKb("VmHWM:") >> 10);
+        QVERIFY2(statusKb("VmHWM:") < (3LL << 20), qPrintable(QString::number(statusKb("VmHWM:"))));
+    }
+    else
+        qInfo("Peak memory not measured here: this system gives no way to read or restart it.");
 }
