@@ -17648,7 +17648,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">El archivo no contiene ningún libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1471"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1518"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">No existe esa hoja.</translation>
@@ -17948,7 +17948,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1377"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1424"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -28011,7 +28011,7 @@ Origen: %3</translation>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
         <location line="+235"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <location line="+150"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -28053,10 +28053,10 @@ Origen: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-484"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-485"/>
         <location line="+123"/>
         <location line="+77"/>
-        <location line="+80"/>
+        <location line="+81"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
@@ -28207,7 +28207,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="-840"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
@@ -29071,7 +29071,7 @@ Origen: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+302"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+303"/>
         <source>Calculating…</source>
         <translation type="unfinished">Calculando…</translation>
     </message>
@@ -32362,7 +32362,7 @@ Origen: %3</translation>
         <translation type="unfinished">Deshecho: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-476"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-477"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 no puede abrir &quot;%2&quot;.
@@ -32370,12 +32370,12 @@ El archivo no existe.</translation>
     </message>
     <message>
         <location line="+74"/>
-        <location line="+211"/>
+        <location line="+212"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Abrir y reparar</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-212"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 no puede reparar &quot;%2&quot;.
@@ -32404,7 +32404,7 @@ El archivo no existe.</translation>
 %3</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>Copy of %1</source>
         <translation type="unfinished">Copia de %1</translation>
     </message>
@@ -32684,7 +32684,7 @@ El archivo no existe.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-409"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-410"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
@@ -33181,7 +33181,7 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">Nueva hoja</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_sheets.cpp" line="+54"/>
+        <location filename="../apps/crunch/app/crunchwindow_sheets.cpp" line="+55"/>
         <location line="+144"/>
         <location line="+6"/>
         <location line="+7"/>
@@ -33201,41 +33201,46 @@ El archivo existente no se ha modificado.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+360"/>
+        <location line="+451"/>
         <location line="+8"/>
         <source>Hide Sheet</source>
         <translation type="unfinished">Ocultar hoja</translation>
     </message>
     <message>
-        <location line="-367"/>
-        <location line="+380"/>
+        <location line="-458"/>
+        <location line="+471"/>
         <location line="+4"/>
         <location line="+63"/>
         <source>Tab Color</source>
         <translation type="unfinished">Color de pestaña</translation>
     </message>
     <message>
-        <location line="-446"/>
-        <location line="+425"/>
+        <location line="-537"/>
+        <location line="+516"/>
         <location line="+27"/>
         <source>Unhide Sheet</source>
         <translation type="unfinished">Mostrar hoja</translation>
     </message>
     <message>
-        <location line="-445"/>
+        <location line="-536"/>
         <location line="+1"/>
         <source>New sheet</source>
         <translation>Hoja nueva</translation>
     </message>
     <message>
         <location line="+83"/>
-        <location line="+173"/>
-        <location line="+15"/>
+        <location line="+175"/>
+        <location line="+17"/>
+        <location line="+4"/>
+        <location line="+33"/>
+        <location line="+22"/>
+        <location line="+13"/>
+        <location line="+18"/>
         <source>Move Sheet</source>
         <translation type="unfinished">Mover hoja</translation>
     </message>
     <message>
-        <location line="-144"/>
+        <location line="-238"/>
         <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then delete these.</source>
         <translation type="unfinished">Un libro debe tener al menos una hoja visible. Muestre otra hoja o agregue una y, después, elimine estas.</translation>
     </message>
@@ -33295,12 +33300,22 @@ El archivo existente no se ha modificado.</translation>
         <translation type="unfinished">(este libro de trabajo)</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+2"/>
+        <source>(new workbook)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>That workbook has been closed.</source>
         <translation type="unfinished">Ese libro de trabajo se ha cerrado.</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+10"/>
+        <source>The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Copy Sheets</source>
         <translation type="unfinished">Copiar hojas</translation>
     </message>
@@ -33312,41 +33327,61 @@ El archivo existente no se ha modificado.</translation>
     <message>
         <location line="+7"/>
         <location line="+3"/>
-        <location line="+17"/>
+        <location line="+14"/>
         <location line="+4"/>
-        <location line="+9"/>
-        <location line="+16"/>
-        <location line="+8"/>
+        <location line="+33"/>
+        <location line="+22"/>
+        <location line="+31"/>
         <source>Copy Sheet</source>
         <translation type="unfinished">Copiar hoja</translation>
     </message>
     <message>
-        <location line="-42"/>
-        <source>Moving a sheet to another workbook is not done yet. Choose Copy, and then delete the sheet here if you do not need it.</source>
-        <translation type="unfinished">Mover una hoja a otro libro de trabajo todavía no está disponible. Elija Copiar y, después, elimine aquí la hoja si no la necesita.</translation>
+        <location line="-90"/>
+        <source>The other workbook was closed, so nothing was done.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
+        <source>nothing was moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>nothing was copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This workbook was closed or replaced while the new workbook was opening, so %1.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>The other workbook was closed, so nothing was copied.</source>
-        <translation type="unfinished">El otro libro de trabajo se cerró, así que no se copió nada.</translation>
+        <source>A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Move Sheets to Another Workbook</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>The sheet was copied, but could not be taken out of this workbook: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-108"/>
         <source>The other workbook can&apos;t be changed now. It may be open for reading only, or still opening.</source>
         <translation type="unfinished">El otro libro de trabajo no se puede modificar ahora. Puede estar abierto solo para lectura o todavía abriéndose.</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <source>Copy Sheets to Another Workbook</source>
-        <translation type="unfinished">Copiar hojas a otro libro de trabajo</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Copy Sheet to Another Workbook</source>
-        <translation type="unfinished">Copiar hoja a otro libro de trabajo</translation>
-    </message>
-    <message>
-        <location line="+33"/>
+        <location line="+140"/>
         <source>pictures and charts</source>
         <translation type="unfinished">imágenes y gráficos</translation>
     </message>
@@ -38494,7 +38529,7 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">No se pudo conservar una copia de su trabajo sin guardar para recuperarlo. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+134"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+135"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
@@ -74327,12 +74362,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Esta hoja está protegida, por lo que no se puede cambiar si sus celdas están bloqueadas ni si sus fórmulas están ocultas. Desproteja primero la hoja (Revisar, Desproteger hoja).</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+310"/>
+        <location filename="../libs/shell/sheetedit/editcond.cpp" line="+309"/>
         <source>Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.</source>
         <translation type="unfinished">El formato condicional de un libro abierto desde este tipo de archivo se conserva al guardarlo como libro .xlsx. Guárdelo así y después cambie las reglas.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+12"/>
         <location line="+75"/>
         <source>This sheet has more rules than JeffCrunch changes (%1).</source>
         <translation type="unfinished">Esta hoja tiene más reglas de las que JeffCrunch puede modificar (%1).</translation>
@@ -74370,13 +74405,13 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+94"/>
-        <location line="+290"/>
+        <location line="+297"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+295"/>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+218"/>
         <location filename="../libs/shell/sheetedit/edittables.cpp" line="+413"/>
         <location line="+89"/>
         <location line="+127"/>
-        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+371"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+673"/>
         <source>The workbook is busy. Try again in a moment.</source>
         <translation type="unfinished">El libro está ocupado. Vuelva a intentarlo en un momento.</translation>
     </message>
@@ -75025,8 +75060,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+278"/>
         <location filename="../libs/shell/sheetedit/editrecommend.cpp" line="+18"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-782"/>
-        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-66"/>
-        <location line="+80"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-140"/>
+        <location line="+163"/>
         <source>The workbook is still being opened. It can be changed when it is open.</source>
         <translation type="unfinished">El libro todavía se está abriendo. Podrá modificarlo cuando esté abierto.</translation>
     </message>
@@ -75099,7 +75134,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Esta hoja no tiene celdas que cambiar.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+41"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+49"/>
         <source>This sheet has more notes than JeffCrunch changes (%1). It shows them, and keeps them, but doesn&apos;t put notes on it or take them off.</source>
         <translation type="unfinished">Esta hoja tiene más notas de las que JeffCrunch puede cambiar (%1). Las muestra y las conserva, pero no permite agregar ni quitar notas.</translation>
     </message>
@@ -75184,12 +75219,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Un libro puede tener hasta %1 comentarios en hilos.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-186"/>
+        <location filename="../libs/shell/sheetedit/editnotes.cpp" line="-199"/>
         <source>Notes can&apos;t be added to a workbook opened from this kind of file.</source>
         <translation type="unfinished">No se pueden añadir notas a un libro abierto desde este tipo de archivo.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+24"/>
         <location line="+45"/>
         <location line="+40"/>
         <location line="+64"/>
@@ -75446,7 +75481,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este libro no se abrió desde un archivo que JeffCrunch pueda sobrescribir.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-744"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-751"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">El nombre de una hoja no puede estar vacío.</translation>
     </message>
@@ -75496,7 +75531,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+0"/>
         <location line="+1"/>
         <location line="+0"/>
-        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-106"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-342"/>
         <source>notes</source>
         <translation type="unfinished">notas</translation>
     </message>
@@ -75507,12 +75542,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+16"/>
+        <location line="+23"/>
         <source>pivot tables</source>
         <translation type="unfinished">tablas dinámicas</translation>
     </message>
     <message>
-        <location line="-15"/>
+        <location line="-22"/>
         <location line="+0"/>
         <source>form controls</source>
         <translation type="unfinished">controles de formulario</translation>
@@ -75524,7 +75559,14 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">segmentaciones de datos</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+12"/>
+        <source>pictures in headers and footers</source>
+        <translation type="unfinished">imágenes en encabezados y pies de página</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+7"/>
+        <location line="+21"/>
         <source>sparklines</source>
         <translation type="unfinished">minigráficos</translation>
     </message>
@@ -75545,16 +75587,17 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+4"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-27"/>
         <source>names that belong to the sheet alone (a print area, say)</source>
         <translation type="unfinished">nombres que pertenecen solo a la hoja (por ejemplo, un área de impresión)</translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-49"/>
         <source>The copy does not have the %1: those are not copied yet.</source>
         <translation type="unfinished">La copia no incluye %1: todavía no se copian.</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+95"/>
         <source>Insert Sheet</source>
         <translation type="unfinished">Insertar hoja</translation>
     </message>
@@ -77581,7 +77624,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Algunas de las celdas donde van los totales forman parte de celdas combinadas. Sepárelas o seleccione otras celdas.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-234"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="-309"/>
         <source>%1 and %2</source>
         <translation type="unfinished">%1 y %2</translation>
     </message>
@@ -77598,28 +77641,28 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">%1 y %2</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+89"/>
         <source>The workbook is still being opened. It can be copied from when it is open.</source>
         <translation type="unfinished">El libro de trabajo todavía se está abriendo. Se podrá copiar cuando esté abierto.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+18"/>
         <source>This sheet has a table. JeffCrunch does not yet copy tables to another workbook.</source>
         <translation type="unfinished">Esta hoja tiene una tabla. JeffCrunch todavía no copia tablas a otro libro de trabajo.</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+269"/>
+        <location line="+458"/>
         <source>This sheet has more merged cells than JeffCrunch copies to another workbook at once.</source>
         <translation type="unfinished">Esta hoja tiene más celdas combinadas de las que JeffCrunch copia a otro libro de trabajo de una vez.</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-386"/>
         <source>A formula of this sheet adds up a block of sheets (such as Sheet1:Sheet3). JeffCrunch does not yet copy such a sheet to another workbook.</source>
         <translation type="unfinished">Una fórmula de esta hoja suma un bloque de hojas (como Hoja1:Hoja3). JeffCrunch todavía no copia una hoja así a otro libro de trabajo.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+63"/>
         <source>This sheet has more cells than JeffCrunch copies to another workbook at once (%1). Copy part of it with Copy and Paste.</source>
         <translation type="unfinished">Esta hoja tiene más celdas de las que JeffCrunch copia a otro libro de trabajo de una vez (%1). Copie una parte con Copiar y Pegar.</translation>
     </message>
@@ -77629,44 +77672,59 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Esta hoja tiene más filas con un tamaño propio de las que JeffCrunch copia a otro libro de trabajo de una vez.</translation>
     </message>
     <message>
-        <location line="+32"/>
-        <source>conditional formats</source>
-        <translation type="unfinished">formatos condicionales</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>rules for what can be typed</source>
-        <translation type="unfinished">reglas de validación de datos</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+97"/>
         <source>protection</source>
         <translation type="unfinished">protección</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+10"/>
         <source>filter</source>
         <translation type="unfinished">filtro</translation>
     </message>
     <message>
+        <location line="-50"/>
+        <source>sparklines that read other sheets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>scenarios</source>
+        <translation type="unfinished">escenarios</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>rules of conditional formatting that read other sheets, names, or tables</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>rules for what can be typed that read other sheets, names, or tables</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>conversations of comments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
-        <source>links to web pages and places</source>
-        <translation type="unfinished">vínculos a páginas web y lugares</translation>
+        <source>notes past the first %1 of the sheet</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>color of the tab</source>
-        <translation type="unfinished">color de la pestaña</translation>
+        <location line="+13"/>
+        <source>links to places in the workbook that point outside the sheet</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>names of the cell styles (the cells look the same)</source>
-        <translation type="unfinished">nombres de los estilos de celda (las celdas se ven igual)</translation>
+        <location line="+22"/>
+        <source>names that belong to the sheet alone and read other sheets or names</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>page setup and print settings</source>
-        <translation type="unfinished">configuración de página y de impresión</translation>
+        <location line="+2"/>
+        <source>names of the cell styles: the cells look the same</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
@@ -77699,7 +77757,29 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">tienen fórmulas que JeffCrunch no pudo leer</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+8"/>
+        <location line="+365"/>
+        <source>notes and links (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-363"/>
+        <location line="+349"/>
+        <source>conditional formats (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-340"/>
+        <source>Notes and links: a workbook opened from this kind of file can&apos;t hold them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Conditional formats: save that workbook as an .xlsx workbook first to keep them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+47"/>
         <source>The two workbooks count dates from different years (1900 and 1904), so a sheet can&apos;t be copied between them yet.</source>
         <translation type="unfinished">Los dos libros de trabajo cuentan las fechas desde años distintos (1900 y 1904), así que todavía no se puede copiar una hoja entre ellos.</translation>
     </message>
@@ -77720,16 +77800,81 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>These will not be copied: %1.</source>
-        <translation type="unfinished">No se copiarán: %1.</translation>
+        <source>This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can&apos;t come with it. Copy the sheet instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>These will be lost:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>These will not be copied:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now. They change when the links are updated, with Update Values in Edit Links.</source>
-        <translation type="unfinished">Las fórmulas que leen otras hojas de %1 se convierten en vínculos a su archivo. La copia muestra los valores que %1 tiene ahora. Cambian al actualizar los vínculos con Actualizar valores en Editar vínculos.</translation>
+        <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+239"/>
+        <source>formatting inside the text of cells (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>sparklines (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>cells left out of Error Checking (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>scenarios (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>rules for what can be typed (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>filter (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>page setup and print settings (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>color of the tab (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>the name %1 (%2)</source>
+        <translation type="unfinished">el nombre %1 (%2)</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The sheet was not moved, because this workbook can&apos;t take all of it: %1. Nothing was changed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>These could not be copied: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-337"/>
         <source>The links read the saved file once they are updated, so save %1 to keep these values.</source>
         <translation type="unfinished">Los vínculos leen el archivo guardado al actualizarlos, así que guarde %1 para conservar estos valores.</translation>
     </message>
@@ -77755,15 +77900,48 @@ No se pudo aplicar la contraseña al archivo.</translation>
         </translation>
     </message>
     <message>
-        <location line="+29"/>
-        <location line="+82"/>
-        <location line="+31"/>
-        <location line="+26"/>
+        <location line="+35"/>
+        <source>A sheet that reads the sheets it goes with can&apos;t be put in without them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>A workbook can&apos;t have two sheets with the same name.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location line="+120"/>
+        <location line="+32"/>
+        <location line="+19"/>
+        <location line="+10"/>
+        <location line="+4"/>
+        <location line="+4"/>
+        <location line="+25"/>
+        <location line="+24"/>
+        <location line="+4"/>
+        <location line="+4"/>
+        <location line="+55"/>
         <source>Copy Sheet to Another Workbook</source>
         <translation type="unfinished">Copiar hoja a otro libro</translation>
     </message>
     <message>
-        <location line="-119"/>
+        <location line="-301"/>
+        <source>Move Sheets to Another Workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Move Sheet to Another Workbook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Copy Sheets to Another Workbook</source>
+        <translation type="unfinished">Copiar hojas a otro libro de trabajo</translation>
+    </message>
+    <message>
+        <location line="+39"/>
         <source>This workbook can&apos;t take more formats. Nothing was copied.</source>
         <translation type="unfinished">Este libro no admite más formatos. No se copió nada.</translation>
     </message>

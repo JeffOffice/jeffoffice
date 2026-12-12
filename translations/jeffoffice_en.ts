@@ -1065,7 +1065,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+328"/>
+        <location filename="../libs/shell/sheetedit/sheettransfer.cpp" line="+587"/>
         <source>%n cell comes as the value it shows, not as a formula.</source>
         <translation>
             <numerusform>%n cell comes as the value it shows, not as a formula.</numerusform>

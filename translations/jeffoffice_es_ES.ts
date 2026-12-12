@@ -3150,10 +3150,6 @@ No se pudo aplicar la contraseña al fichero.</translation>
         <translation type="unfinished">Las fórmulas de esta hoja leen otras hojas de %1, así que la copia debe conservar un vínculo a su fichero. Guarde primero %1 como fichero de tipo .xlsx y luego copie la hoja.</translation>
     </message>
     <message>
-        <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now. They change when the links are updated, with Update Values in Edit Links.</source>
-        <translation type="unfinished">Las fórmulas que leen otras hojas de %1 se convierten en vínculos a su fichero. La copia muestra los valores que %1 tiene ahora. Cambian al actualizar los vínculos con Actualizar valores en Editar vínculos.</translation>
-    </message>
-    <message>
         <source>The links read the saved file once they are updated, so save %1 to keep these values.</source>
         <translation type="unfinished">Los vínculos leen el fichero guardado al actualizarlos, así que guarde %1 para conservar estos valores.</translation>
     </message>
