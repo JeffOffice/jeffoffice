@@ -68,7 +68,7 @@ An **effect** is a look added around an object. Each section has a box to turn i
 **Text Box** shows for text boxes and shapes, and sets all that are picked:
 
 - **Vertical alignment** puts the text at the top, middle, or bottom. The **Centred** choices also put the block of text in the middle across the box.
-- **Text direction** turns all the text a quarter turn. It is for text boxes, and dimmed when only shapes are picked.
+- **Text direction** turns all the text a quarter turn. It is for text boxes and for shapes with words.
 - **Fit** says what happens when there is more text than room: **Leave the text as it is** lets it run over, **Shrink the text to fit the shape** makes the letters smaller, and **Make the shape fit the text** makes the box taller or shorter. Each choice goes to the boxes and shapes that can take it.
 - **Left margin**, **Right margin**, **Top margin**, and **Bottom margin** are the room between the edge and the text.
 - **Wrap text in shape**: when it is on, a line of text breaks at the edge. When it is off, the line goes on until you press Enter.
