@@ -427,8 +427,13 @@ public:
     struct TextPolicy {
         bool shapeShrink = false;     // a shape that says its words shrink to fit has them shrunk, by the search a text box's are (a slide's always are, in the program's steps)
         bool shapeHyphenate = true;   // a shape's words are hyphenated at the end of a line (a slide's never are)
-        bool shapeUpright = false;    // a flip mirrors the shape and not its words (a flip top to bottom turns them 180 degrees, as the file formats say)
-        bool operator==(const TextPolicy &o) const { return shapeShrink == o.shapeShrink && shapeHyphenate == o.shapeHyphenate && shapeUpright == o.shapeUpright; }
+        bool shapeUpright = false;    // a flip mirrors the shape and not its words
+        bool shapeFlipVTurns = false; // with shapeUpright: a flip top to bottom turns the words 180 degrees, as a workbook's shapes do (else they stay readable, as a word processor's do)
+        bool operator==(const TextPolicy &o) const { return shapeShrink == o.shapeShrink && shapeHyphenate == o.shapeHyphenate && shapeUpright == o.shapeUpright && shapeFlipVTurns == o.shapeFlipVTurns; }
+        // A word processor's page: Shrink drawn, no hyphenation, words kept readable under any flip.
+        static TextPolicy wordPage() { TextPolicy p; p.shapeShrink = true; p.shapeHyphenate = false; p.shapeUpright = true; return p; }
+        // A workbook's drawing: the same, but a flip top to bottom turns the words 180 degrees.
+        static TextPolicy sheet() { TextPolicy p = wordPage(); p.shapeFlipVTurns = true; return p; }
     };
     TextPolicy textPolicy;
     bool shapesShrinkWords() const { return slideText || textPolicy.shapeShrink; }

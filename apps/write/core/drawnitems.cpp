@@ -1,5 +1,6 @@
 #include "core/drawnitems.h"
 #include "render/textbody.h"
+#include "core/document.h"
 #include "core/items.h"
 
 #include "core/shapetypes.h"
@@ -295,8 +296,9 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
         // (A word processor's page draws a shape's Shrink as a text box's, and its line takes no room from the words.)
         BodyKind kind;
         kind.wordText = true;
-        kind.shrinkDrawn = true;
-        kind.hyphenates = false;   // (the page's own boxes and shapes are not hyphenated: Paginator::addObjects)
+        const jp::Document::TextPolicy policy = jp::Document::TextPolicy::wordPage();   // (the policy of the page the paginator makes: Shrink drawn, never hyphenated)
+        kind.shrinkDrawn = policy.shapeShrink;
+        kind.hyphenates = policy.shapeHyphenate;
         shapeAsBox(box, from, kind, QMarginsF(s.inset[0], s.inset[1], s.inset[2], s.inset[3]));
     } else if (ref.type() == ItemType::Text) {
         const auto &from = static_cast<const TextItem &>(ref);

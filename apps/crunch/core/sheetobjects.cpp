@@ -136,13 +136,11 @@ QImage nothing(const RenderRequest &q)
 }
 
 // The document a sheet's drawings are set in. Its text policy is what a workbook's shapes do with their words: the words shrink where the shape says they do (as a text box's
-// do), are not hyphenated (a text box's from a workbook are not), and stay readable in a flipped shape.
+// do), are not hyphenated (a text box's from a workbook are not), stay upright in a shape flipped left to right, and turn 180 degrees in one flipped top to bottom.
 std::unique_ptr<jp::Document> newDrawingDocument()
 {
     auto doc = std::make_unique<jp::Document>();
-    doc->textPolicy.shapeShrink = true;
-    doc->textPolicy.shapeHyphenate = false;
-    doc->textPolicy.shapeUpright = true;
+    doc->textPolicy = Document::TextPolicy::sheet();
     return doc;
 }
 

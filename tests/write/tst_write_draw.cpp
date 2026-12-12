@@ -14216,6 +14216,46 @@ private Q_SLOTS:
         }
     }
 
+    // A word processor's page keeps the words of a shape readable under every flip (a workbook's turn 180 degrees when flipped top to bottom: aFlippedShapesWordsFollowTheFlip
+    // in the JeffCrunch tests): the page's text policy says so, and the words of a right arrow flipped top to bottom are the words of one that is not.
+    void aShapeFlippedTopToBottomKeepsItsWordsReadableOnAWordPage()
+    {
+        QImage seen[2];
+        for (int flipped = 0; flipped < 2; ++flipped) {
+            QByteArray shape = wordShape(5, "rightArrow", "Lp Lp go", "", 100, 100, 240, 160);
+            if (flipped) shape.replace("<a:xfrm>", "<a:xfrm flipV=\"1\">");
+            auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
+            QVERIFY(doc);
+            const auto page0 = doc->pager().materialize(0);
+            QVERIFY(page0->doc->textPolicy == Document::TextPolicy::wordPage());
+            QVERIFY(!page0->doc->textPolicy.shapeFlipVTurns);
+            const ItemList items = objectsOfPage(*doc);
+            QCOMPARE(items.size(), 1);
+            const QRectF at = items[0]->rect;
+            PageView view;
+            view.resize(1000, 700);
+            view.setDocument(doc.get());
+            view.show();
+            const QImage page = view.pageImage(0, 816);
+            const double scale = page.width() / page0->doc->setup.size.width();
+            const QImage band = page.copy(QRect(int(at.left() * scale), int(at.top() * scale), int(at.width() * scale), int(at.height() * scale)));
+            const QRect ink = colorBoundsOf(band, QColor(255, 0, 0));
+            QVERIFY(!ink.isNull());
+            seen[flipped] = band.copy(ink);
+        }
+        // (the same words the same way up: not turned, which would put the same ink the other way round)
+        QVERIFY2(qAbs(seen[0].width() - seen[1].width()) <= 1 && qAbs(seen[0].height() - seen[1].height()) <= 1, "the words differ in size");
+        const QImage turned = seen[0].mirrored(true, true);
+        auto distance = [](const QImage &a, const QImage &b) {
+            long long d = 0;
+            const int w = std::min(a.width(), b.width()), h = std::min(a.height(), b.height());
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) d += qAbs(qRed(a.pixel(x, y)) - qRed(b.pixel(x, y))) + qAbs(qGreen(a.pixel(x, y)) - qGreen(b.pixel(x, y)));
+            return d;
+        };
+        QVERIFY2(distance(seen[0], seen[1]) * 4 < distance(seen[0], turned), "the words of the flipped arrow are not the way up they were");
+    }
+
     void theBoxOfAFlippedShapePutsItsWordsWhereTheFlipPutsTheRoomAndDoesNotMirrorThem()
     {
         TextItem box;

@@ -2138,6 +2138,7 @@ std::unique_ptr<MaterializedPage> Paginator::materialize(int index)
     d->fonts = m_doc->env.fonts;
     d->defaultTabStop = m_doc->env.defaultTab;
     d->wordText = m_doc->env.wordLines;
+    if (d->wordText) d->textPolicy = Document::TextPolicy::wordPage();
     d->wordNoHang = m_doc->env.wordNoHang;
     d->wordSpaceSums = m_doc->env.wordSpaceSums;
     d->wordNoHangStop = m_doc->env.wordNoHangStop;
