@@ -95,6 +95,15 @@ public:
     // Shows the formulas of the cells in place of their results (or the results again). The columns with formulas are widened to show them whole, up to a limit, while they are shown; the
     // widths the sheet has are put back when they are not (a view change, not saved).
     void setShowFormulas(bool on);
+    // Sizes this window gives columns and rows over the workbook's (a workbook open for reading only: what the person sees, never the workbook's). In the grid's pixels at 100%; kept for
+    // each sheet, put over the workbook's sizes at every refresh. A size the workbook already has is no override.
+    struct ViewSizes {
+        std::map<qint64, int> cols, rows;
+        bool empty() const { return cols.empty() && rows.empty(); }
+    };
+    void setViewSizes(bool column, qint64 first, qint64 last, int pixels);
+    const std::map<int, ViewSizes> &viewSizes() const { return m_viewSizes; }
+    void clearViewSizes();
     // Formulas were typed (or changed) in these cells: while the formulas show, a column is widened to the longest of them if it is not wide enough. Nothing else is measured.
     void formulaCellsChanged(const std::vector<std::pair<quint32, quint32>> &cells);
     // The first rows and columns held in place, now (a view change, not saved).
@@ -443,6 +452,9 @@ private:
     };
     std::vector<Widened> m_widened;
     std::map<qint64, int> m_formulaFit;   // the width each column in view needed for its formulas, measured once for the sheet shown
+    std::map<int, ViewSizes> m_viewSizes;   // by sheet
+    std::map<int, ViewSizes> m_viewBase;    // the sizes the workbook gave the same places (what an override is measured against)
+    void applyViewSizes();
     void applyFormulaFit(qint64 column, int wanted);   // the columns widened for the formulas shown: the width they had and the one they were given
     void applySheetView();
     void widenForFormulas();

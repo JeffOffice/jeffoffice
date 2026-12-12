@@ -240,7 +240,7 @@ bool AppWindow::commandAllowedReadOnly(const QString &id)
 {
     // The commands that only look, find, copy, open, save elsewhere, or leave: each named, so a command that is added later is refused until it is put here. (Save and Save As are here
     // because each of them handles a document open for reading only itself: a new name, never the file's own.) The commands a person can reach in a read-only document and that
-    // change it are not here: Replace, the slide show's set-up, its timings, its custom shows, freezing panes. (Pub's Info command only opens the Info page, which shows a read-only file's facts.)
+    // change it are not here: Replace, the slide show's set-up, its timings, its custom shows. (Crunch's Column Width, Row Height, and Fit only change this window's own view of a read-only workbook.) (Pub's Info command only opens the Info page, which shows a read-only file's facts.)
     static const QSet<QString> allowed = [] {
         QSet<QString> ids;
         for (const char *id : {
@@ -248,6 +248,7 @@ bool AppWindow::commandAllowedReadOnly(const QString &id)
                  "file.openDialog", "file.openText", "file.options", "file.properties", "file.print", "file.printNow", "file.save", "file.save.jpub", "file.save.pub", "file.saveAs", "file.saveAsPub",
                  "file.saveCopy", "file.saveTemplate",
                  "find.find", "find.goto", "find.gotoSpecial", "find.next",
+                 "format.columnWidth", "format.rowHeight", "format.fitColumn", "format.fitRow",
                  "help.feedback", "help.shortcuts", "help.show", "help.whatsNew", "view.pageMovement.sideToSide", "view.pageMovement.vertical", "view.readMode", "view.draft", "view.webLayout", "view.split",
                  "show.fromCurrent", "show.fromStart", "show.presenterView",
                  "view.baselines", "view.boundaries", "view.collapseRibbon", "view.fullScreen", "view.fields", "view.fit", "view.formulaBar", "view.formulas", "view.graphics", "view.gridlines", "view.guides",

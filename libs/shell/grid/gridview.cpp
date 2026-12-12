@@ -165,6 +165,7 @@ void GridView::setData(const GridData &data, bool keepView)
     m_sheet.layout().setViewport(viewport()->size());
     m_widened.clear();   // (the sizes are the data's again)
     if (!keepView) m_formulaFit.clear();
+    applyViewSizes();
     if (keepView) {
         setViewState(kept);
         widenForFormulas();
@@ -193,6 +194,50 @@ void GridView::setShowFormulas(bool on)
     widenForFormulas();
     m_sheet.invalidateTexts();
     layoutChanged();
+}
+
+void GridView::applyViewSizes()
+{
+    const auto it = m_viewSizes.find(m_sheet.data().sheetIndex);
+    if (it == m_viewSizes.end()) return;
+    GridLayout &L = m_sheet.layout();
+    for (const auto &c : it->second.cols) L.cols.setSize(c.first, c.second);
+    for (const auto &r : it->second.rows) L.rows.setSize(r.first, r.second);
+}
+
+void GridView::setViewSizes(bool column, qint64 first, qint64 last, int pixels)
+{
+    GridLayout &L = m_sheet.layout();
+    const int sheet = m_sheet.data().sheetIndex;
+    Axis &axis = column ? L.cols : L.rows;
+    pixels = std::clamp(pixels, 1, int(Axis::kMaxSize));
+    for (qint64 i = std::max<qint64>(0, first); i <= last && i < axis.count(); ++i) {
+        if (axis.size(i) == 0) continue;   // (a hidden one stays hidden)
+        ViewSizes &mine = m_viewSizes[sheet];
+        ViewSizes &base = m_viewBase[sheet];
+        auto &over = column ? mine.cols : mine.rows;
+        auto &was = column ? base.cols : base.rows;
+        if (!over.count(i)) was[i] = axis.size(i);
+        if (pixels == was[i]) {
+            over.erase(i);
+            was.erase(i);
+        } else {
+            over[i] = pixels;
+        }
+        axis.setSize(i, pixels);
+    }
+    if (const auto it = m_viewSizes.find(sheet); it != m_viewSizes.end() && it->second.empty()) {
+        m_viewSizes.erase(it);
+        m_viewBase.erase(sheet);
+    }
+    m_sheet.invalidateTexts();
+    layoutChanged();
+}
+
+void GridView::clearViewSizes()
+{
+    m_viewSizes.clear();
+    m_viewBase.clear();
 }
 
 void GridView::applyFormulaFit(qint64 column, int wanted)

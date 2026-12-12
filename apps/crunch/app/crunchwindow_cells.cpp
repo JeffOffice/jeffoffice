@@ -477,11 +477,21 @@ void CrunchWindow::onSizesChanged(int sheet)
 void CrunchWindow::resizeDragged(bool column, qint64 index, int size)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
-    if (m_edit.active || !editingAllowed()) return;
+    // (a workbook open for reading only: the size is this window's own, and the workbook is not touched)
+    const bool viewOnly = isReadOnly() && m_loaded;
+    if (m_edit.active || (!viewOnly && !editingAllowed())) return;
+    if (viewOnly && size <= 0) {
+        editingAllowed();   // (hiding has no view-only way back: the reason is said)
+        return;
+    }
     const grid::Selection &sel = m_view->selection();
     quint32 first = quint32(index), last = quint32(index);
     const bool whole = column ? (sel.whole == grid::Selection::Whole::Columns || sel.whole == grid::Selection::Whole::All) : (sel.whole == grid::Selection::Whole::Rows || sel.whole == grid::Selection::Whole::All);
     if (whole && index >= (column ? sel.range.col1 : sel.range.row1) && index <= (column ? sel.range.col2 : sel.range.row2)) selectedLines(column, &first, &last);
+    if (viewOnly) {
+        m_view->setViewSizes(column, first, last, size);
+        return;
+    }
     crunch::EditSession::SizeChange by;
     if (size <= 0) {
         by.setHidden = true;
@@ -498,7 +508,8 @@ void CrunchWindow::resizeDragged(bool column, qint64 index, int size)
 void CrunchWindow::setSizeDialog(bool column)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
-    if (m_edit.active || !editingAllowed()) return;
+    const bool viewOnly = isReadOnly() && m_loaded;
+    if (m_edit.active || (!viewOnly && !editingAllowed())) return;
     quint32 first = 0, last = 0;
     selectedLines(column, &first, &last);
     const int mdw = m_view->sheet().looks().maxDigitWidth();
@@ -525,6 +536,14 @@ void CrunchWindow::setSizeDialog(bool column)
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() != QDialog::Accepted) return;
         request.value = value->value();
+    }
+    if (viewOnly) {
+        if (request.value <= 0) {
+            editingAllowed();   // (hiding has no view-only way back: the reason is said)
+            return;
+        }
+        m_view->setViewSizes(column, first, last, column ? grid::GridSheet::columnPixels(grid::GridSheet::widthOfShown(request.value, mdw), mdw) : grid::GridSheet::rowPixels(request.value));
+        return;
     }
     crunch::EditSession::SizeChange by;
     if (request.value <= 0) {
@@ -588,6 +607,19 @@ void CrunchWindow::defaultSizeDialog(bool column)
 void CrunchWindow::fitSelection(bool column)
 {
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
+    if (isReadOnly() && m_loaded) {
+        // (this window's own sizes: what each column (row) of the selection needs, as the Fit command measures it; one that holds nothing keeps its size)
+        quint32 first = 0, last = 0;
+        selectedLines(column, &first, &last);
+        const grid::GridSheet &gs = m_view->sheet();
+        const int mdw = gs.looks().maxDigitWidth();
+        for (quint32 i = first; i <= last && i - first < 20000; ++i) {
+            const double size = column ? gs.fitWidth(i) : gs.fitHeight(i);
+            if (size > 0) m_view->setViewSizes(column, i, i, column ? grid::GridSheet::columnPixels(size, mdw) : grid::GridSheet::rowPixels(size));
+            if (i == 0xFFFFFFFFu) break;
+        }
+        return;
+    }
     if (m_edit.active || !editingAllowed()) return;
     const crunch::SheetCommands::Result o = m_ctl.commands()->perform(column ? QStringLiteral("format.fitColumn") : QStringLiteral("format.fitRow"));
     if (o.done && !o.outcome.ok) notice(o.title, o.outcome.problem);

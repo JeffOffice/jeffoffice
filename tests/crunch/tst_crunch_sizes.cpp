@@ -318,6 +318,70 @@ private Q_SLOTS:
         // Undo goes back over the sizes after a save (they are not moves of cells)
         QVERIFY(e.win.w.session()->canUndo());
     }
+
+    // A workbook open for reading only: borders dragged, a double click, and the Column Width, Row Height, and Fit commands change this window's sizes and nothing of the workbook: it is not
+    // marked changed, nothing is saved, and Undo has no step.
+    void aReadOnlyWindowSizesColumnsAndRowsForItself()
+    {
+        EditWindow e;
+        const QString path = e.folder.write(QStringLiteral("held.xlsx"), sheetOf({"A1=a rather long piece of text", "B1=1", "A2=x", "A3=x"}));
+        const auto bytesOf = [&] {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        const QByteArray file = bytesOf();
+        QVERIFY(e.win.open(path, OpenHow::ReadOnly));
+        QVERIFY(e.win.w.isReadOnly());
+        const grid::GridLayout &L = e.view()->sheet().layout();
+        QWidget *vp = e.view()->viewport();
+        const int was = columnPx(e, 0), y = L.headerHeight() / 2;
+        // a border dragged (real press, move, release)
+        const int edge = L.xEdge(1, false);
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge, y));
+        QTest::mouseMove(vp, QPoint(edge + 30, y));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge + 30, y));
+        QCOMPARE(columnPx(e, 0), was + 30);
+        // (the cell under the pointer is where the wider column puts it: hit-testing follows the sizes)
+        QCOMPARE(e.view()->sheet().layout().hit(QPoint(L.xEdge(1, false) + 5, L.headerHeight() + 5)).col, 1);
+        const int rowWas = rowPx(e, 0), x = L.headerWidth() / 2, rowEdge = L.yEdge(1, false);
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, QPoint(x, rowEdge));
+        QTest::mouseMove(vp, QPoint(x, rowEdge + 12));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, QPoint(x, rowEdge + 12));
+        QCOMPARE(rowPx(e, 0), rowWas + 12);
+        // a drag to nothing would hide, which a read-only window does not do
+        const int edge2 = L.xEdge(1, false);
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge2, y));
+        QTest::mouseMove(vp, QPoint(edge2 - 900, y));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, QPoint(edge2 - 900, y));
+        QCOMPARE(columnPx(e, 0), was + 30);
+        // a double click on the border fits the column to its text
+        QTest::mouseDClick(vp, Qt::LeftButton, Qt::NoModifier, QPoint(L.xEdge(1, false), y));
+        const double text = e.view()->sheet().shown(0, 0, *e.view()->sheet().cellAt(0, 0)).width;
+        QVERIFY2(columnPx(e, 0) >= text && columnPx(e, 0) <= text + 12, qPrintable(QStringLiteral("%1 against %2").arg(columnPx(e, 0)).arg(text)));
+        // the dialogs' commands
+        e.win.w.setSizeAsker([](CrunchWindow::SizeRequest *r) {
+            r->value = 20;
+            return true;
+        });
+        e.view()->selectColumns(2, 2);
+        e.win.w.act(QStringLiteral("format.columnWidth"))->trigger();
+        QCOMPARE(columnPx(e, 2), grid::GridSheet::columnPixels(grid::GridSheet::widthOfShown(20, mdw(e)), mdw(e)));
+        e.view()->selectRows(1, 1);
+        e.win.w.act(QStringLiteral("format.rowHeight"))->trigger();
+        QCOMPARE(rowPx(e, 1), grid::GridSheet::rowPixels(20));
+        e.view()->selectColumns(2, 2);
+        QVERIFY(e.win.w.act(QStringLiteral("format.fitColumn"))->isEnabled());
+        e.win.w.act(QStringLiteral("format.fitColumn"))->trigger();
+        // the sizes are kept when the sheet is shown again
+        const int fitted = columnPx(e, 0);
+        e.view()->setData(e.view()->sheet().data(), true);
+        QCOMPARE(columnPx(e, 0), fitted);
+        // nothing of the workbook changed
+        QVERIFY(!e.win.w.isModified());
+        QCOMPARE(e.win.w.undoStack()->count(), 0);
+        QVERIFY(!e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
+        QCOMPARE(bytesOf(), file);
+    }
 };
 
 JP_TEST_CLASS(CrunchSizesTests)
