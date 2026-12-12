@@ -7736,8 +7736,9 @@
        "heading": "d0ecdc550aeb3a63f67b8cf1614fc21f2a4d6ea719ed9f6a9c3d6d229dad5416",
        "items": [
         {
-         "status": "todo",
-         "text": "ade972496fa63926f3b3f29511adfd6bded3848194146a0d8ee1cfa3658277cc"
+         "hide_soon": true,
+         "status": "done",
+         "text": "499b07e63ac450128d6f6a51b3bd17c43bd4f6623248b5ed99ee7e3bb622ce40"
         }
        ]
       },
@@ -14077,6 +14078,18 @@
    "en": "Mark the selected words, or all the words of the selected objects, with the Text Highlight Color button and its sixteen colors on the Home tab. The button remembers the last color, and with nothing selected it turns on a highlighter that marks what the mouse selects until you press `Esc`. Copy Formatting carries the highlight and Clear All Formatting removes it. Highlights show in the slide show, thumbnails, print, and PDF, and are kept in `.pptx` and `.odp` files as the file has them.",
    "es": "Marque las palabras seleccionadas, o todas las palabras de los objetos seleccionados, con el botón Color de resaltado del texto y sus dieciséis colores en la pestaña Inicio. El botón recuerda el último color y, sin nada seleccionado, activa un resaltador que marca lo que seleccione con el ratón hasta que pulse `Esc`. Copiar formato lleva el resaltado y Borrar todo el formato lo quita. Los resaltados se ven en la presentación, las miniaturas, la impresión y el PDF, y se conservan en los archivos `.pptx` y `.odp` tal como los tiene el archivo.",
    "fr": "Marquez les mots sélectionnés, ou tous les mots des objets sélectionnés, avec le bouton Couleur de surlignage du texte et ses seize couleurs dans l’onglet Accueil. Le bouton mémorise la dernière couleur et, sans sélection, active un surligneur qui marque ce que vous sélectionnez à la souris jusqu’à ce que vous appuyiez sur `Échap`. Reproduire la mise en forme transmet le surlignage et Effacer toute la mise en forme le supprime. Les surlignages apparaissent dans le diaporama, les miniatures, l’impression et le PDF, et sont conservés dans les fichiers `.pptx` et `.odp` tels que le fichier les contient.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "499b07e63ac450128d6f6a51b3bd17c43bd4f6623248b5ed99ee7e3bb622ce40": {
+   "drop": false,
+   "en": "Pictures are decoded only when first drawn, not when the file opens, and scaled copies are cached, so scrolling back to a page with large or many pictures stays smooth. Pages, prints, and saved files are unchanged.",
+   "es": "Las imágenes se decodifican solo cuando se dibujan por primera vez, no al abrir el documento, y las copias escaladas se guardan en caché, de modo que al volver a una página con imágenes grandes o numerosas el desplazamiento sigue siendo fluido. Las páginas, las impresiones y los documentos guardados no cambian.",
+   "fr": "Les images ne sont décodées qu’à leur premier affichage, et non à l’ouverture du fichier, et les copies redimensionnées sont mises en cache : le défilement reste fluide quand vous revenez à une page contenant des images grandes ou nombreuses. Les pages, les impressions et les fichiers enregistrés restent inchangés.",
    "soon": {
     "drop": true,
     "en": "",
@@ -21246,18 +21259,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ade972496fa63926f3b3f29511adfd6bded3848194146a0d8ee1cfa3658277cc": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Large and numerous pictures decoded as needed, with scaled copies cached",
-    "es": "Imágenes grandes y numerosas decodificadas según se necesitan, con copias escaladas en caché",
-    "fr": "Images volumineuses et nombreuses décodées à la demande, avec copies redimensionnées mises en cache"
    }
   },
   "adecd0505ae4dca01117529e89d986c76d18040faaa41603cc679739d7208f57": {
