@@ -137,7 +137,7 @@ QByteArray x14Value(const CondValue &v)
 
 } // namespace
 
-QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions, int idBase)
+QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions, int idBase, const std::function<qint32(qint32)> &dxfOf)
 {
     using T = CondRule::Type;
     QByteArray out;
@@ -176,7 +176,7 @@ QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *ext
         case T::AboveAverage: type = "aboveAverage"; break;
         }
         rule += attr("type", type);
-        if (r.dxf >= 0) rule += attr("dxfId", num(r.dxf));
+        if (r.dxf >= 0) rule += attr("dxfId", num(dxfOf ? dxfOf(r.dxf) : r.dxf));
         rule += attr("priority", num(r.priority > 0 ? r.priority : 1));
         if (r.stopIfTrue) rule += attr("stopIfTrue", "1");
         QByteArray children;
@@ -334,7 +334,7 @@ QByteArray validationsXml(const QVector<Validation> &rules)
     return "<dataValidations" + attr("count", num(count)) + ">" + items + "</dataValidations>";
 }
 
-QByteArray newSheetSkeleton(const Sheet &sheet)
+QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint32)> &dxfOf)
 {
     const SheetView &v = sheet.view;
     QByteArray o = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
@@ -381,7 +381,7 @@ QByteArray newSheetSkeleton(const Sheet &sheet)
     if (f.outlineLevelCol > 0) fmt += attr("outlineLevelCol", num(f.outlineLevelCol));
     o += fmt + "/><sheetData/>";
     QByteArray extensions;
-    o += conditionalFormatsXml(sheet.conditionalFormats, &extensions);
+    o += conditionalFormatsXml(sheet.conditionalFormats, &extensions, 0, dxfOf);
     o += validationsXml(sheet.validations);
     o += "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>";
     const QByteArray spark = sheet.sparklinesLossy ? QByteArray() : sparklineExtensionXml(sheet.sparklineGroups);

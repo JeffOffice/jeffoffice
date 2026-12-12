@@ -2152,7 +2152,7 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
             changes.sheets[sheet];   // (made, though the sheet is empty)
             model.cells.forEach([&](quint32 cellRow, quint32 cellCol, const Cell &c) { addCell(sheet, cellRow, cellCol); });
             SheetChanges &sc = changes.sheets[sheet];
-            sc.skeleton = newSheetSkeleton(model);
+            sc.skeleton = newSheetSkeleton(model, [&book](qint32 place) { return book.dxfForFile(place); });   // (the looks of its rules have the places the file gives them)
             sc.isProtected = model.isProtected;
             if (const CopyPoint *copy = copyPointOf(sheet)) {
                 // a copy: its file begins as the file of the sheet it was copied from (the first sheet of the chain of copies that has a part), moved by the edits to rows and columns made to

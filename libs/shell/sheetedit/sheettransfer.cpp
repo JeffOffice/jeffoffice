@@ -54,6 +54,45 @@ bool linkable(const QString &path)
     return suffix == QLatin1String("xlsx") || suffix == QLatin1String("xlsm") || suffix == QLatin1String("xltx") || suffix == QLatin1String("xltm");
 }
 
+// Whether a formula of a rule, a validation, a name, or a link reads anything that stays behind: another sheet, another workbook, a table, a block of sheets, or a name of the first workbook.
+bool readsOutside(const QString &formula, const QString &own, const QSet<QString> &names)
+{
+    if (formula.isEmpty()) return false;
+    if (formula.contains(QLatin1Char('['))) return true;
+    SheetLinkFacts facts;
+    linkSheetsInFormula(formula, own, own, 1, &facts);
+    if (facts.threeD || facts.readsOthers || facts.readsLinks || facts.unreadable) return true;
+    if (names.isEmpty()) return false;
+    static const QRegularExpression word(QStringLiteral("[\\p{L}_\\\\][\\p{L}\\p{N}_.\\\\]*"));
+    for (auto it = word.globalMatch(formula); it.hasNext();) {
+        const QString w = it.next().captured(0);
+        if (names.contains(w.toCaseFolded()) && formulaUsesName(formula, w)) return true;
+    }
+    return false;
+}
+
+void resolveColor(const Styles &source, ColorSpec &c)
+{
+    if (c.kind == ColorSpec::Kind::Theme || c.kind == ColorSpec::Kind::Indexed) c = ColorSpec::fromRgb(source.resolve(c, 0));
+}
+
+DifferentialFormat resolvedDxf(const Styles &source, DifferentialFormat d)
+{
+    resolveColor(source, d.fontColor);
+    resolveColor(source, d.fill.fg);
+    resolveColor(source, d.fill.bg);
+    for (GradientStop &g : d.fill.stops) resolveColor(source, g.color);
+    for (BorderSide *side : {&d.border.left, &d.border.right, &d.border.top, &d.border.bottom, &d.border.diagonal}) resolveColor(source, side->color);
+    return d;
+}
+
+CondRule resolvedRule(const Styles &source, CondRule r)
+{
+    for (ColorSpec &c : r.colors) resolveColor(source, c);
+    for (ColorSpec *c : {&r.negativeColor, &r.borderColor, &r.negativeBorderColor, &r.axisColor}) resolveColor(source, *c);
+    return r;
+}
+
 } // namespace
 
 void EditSession::setTransferCapForTest(qint64 cells) { g_transferCap.store(cells); }
@@ -268,19 +307,93 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     out.format.summaryEdited = !out.format.summaryBelow || !out.format.summaryRight;
     // what the copy will not have
     QStringList left = notCopiedKinds(sheet);
+    left.removeAll(tr("notes"));   // (carried below: only what could not be is told)
+    left.removeAll(tr("names that belong to the sheet alone (a print area, say)"));
     auto add = [&left](const QString &what) {
         if (!left.contains(what)) left << what;
     };
     for (const QString &d : drawn) add(d);
-    if (!s.conditionalFormats.isEmpty()) add(tr("conditional formats"));
-    if (!s.validations.isEmpty()) add(tr("rules for what can be typed"));
+    // the rules of conditional formatting that read nothing outside the sheet
+    {
+        qint64 stayed = 0;
+        for (const CondRule &r : calc->sheet(sheet).conditionalFormats) {
+            bool outside = readsOutside(r.formula1, out.sheetName, names) || readsOutside(r.formula2, out.sheetName, names);
+            for (const CondValue &v : r.values) outside = outside || (v.type == CondValue::Type::Formula && readsOutside(v.value, out.sheetName, names));
+            if (outside) {
+                ++stayed;
+                continue;
+            }
+            CondRule c = r;
+            c.uid = 0;
+            c.origPriority = c.replaces = 0;
+            c.extId.clear();
+            const DifferentialFormat look = condLookOf(c);
+            out.condLooks.push_back(look);
+            out.condLooksResolved.push_back(resolvedDxf(styles, look));
+            out.condRulesResolved.push_back(resolvedRule(styles, c));
+            out.condRules.push_back(std::move(c));
+        }
+        if (stayed > 0) add(tr("rules of conditional formatting that read other sheets, names, or tables"));
+    }
+    {
+        bool stayed = false;
+        for (const Validation &v : s.validations) {
+            if (readsOutside(v.formula1, out.sheetName, names) || readsOutside(v.formula2, out.sheetName, names)) stayed = true;
+            else out.validations.push_back(v);
+        }
+        if (stayed) add(tr("rules for what can be typed that read other sheets, names, or tables"));
+    }
     if (s.isProtected) add(tr("protection"));
     if (s.autoFilter.ref.valid) add(tr("filter"));
-    if (!m_anchors.notes(sheet).empty()) add(tr("notes"));
-    if (!m_anchors.links(sheet).empty()) add(tr("links to web pages and places"));
-    if (s.tabColor.isSet()) add(tr("color of the tab"));
+    {
+        bool threads = false;
+        for (const auto &[place, note] : m_anchors.notes(sheet)) {
+            if (note.threaded) {
+                threads = true;
+                continue;
+            }
+            NoteInfo n = note;
+            n.shape.clear();
+            out.notes.emplace_back(place, std::move(n));
+        }
+        if (threads) add(tr("conversations of comments"));
+    }
+    {
+        bool stayed = false;
+        for (const LinkSpec &l : m_anchors.links(sheet)) {
+            if (l.outside() || (l.location.contains(QLatin1Char('!')) && !readsOutside(l.location, out.sheetName, names))) {
+                LinkSpec c = l;
+                c.relId.clear();
+                out.links.push_back(std::move(c));
+            } else {
+                stayed = true;
+            }
+        }
+        if (stayed) add(tr("links to places in the workbook that point outside the sheet"));
+    }
+    out.tabColor = s.tabColor;
+    out.tabColorResolved = s.tabColor;
+    resolveColor(styles, out.tabColorResolved);
+    if (sheet >= 0 && sheet < m_pages.sheetCount()) {
+        out.page = m_pages.sheet(sheet);
+        out.page.background.part.clear();
+        out.page.background.rel.clear();
+    }
+    {
+        bool stayed = false;
+        for (int id = 0; id < m_nameTable.slots(); ++id) {
+            const NameEntry &e = m_nameTable.at(id);
+            if (!e.alive || e.scope != sheet) continue;
+            QString text;
+            if (!calc->nameText(e.scope, e.name, &text) || readsOutside(text, out.sheetName, names)) {
+                stayed = true;
+                continue;
+            }
+            out.ownNames.push_back({e.name, text, e.comment, e.hidden});
+        }
+        if (stayed) add(tr("names that belong to the sheet alone and read other sheets or names"));
+    }
     if (followsStyle) add(tr("names of the cell styles (the cells look the same)"));
-    add(tr("page setup and print settings"));
     out.notCopied = left;
     // the kinds of cell that come as values, from a fixed list in a fixed order
     if (kindNames) out.frozenKinds << tr("use names of the other workbook");
@@ -362,6 +475,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
         return refuse(problem);
     };
     int sheet = -1;
+    QString lateNote;
     Outcome inserted = insertSheetOfKind(before, nm, &sheet, false, &data.view, &data.format);
     if (!inserted.ok) return giveUp(inserted.problem);
     // the formats: each of the first workbook's, as this workbook's
@@ -469,6 +583,80 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
         sizes.sizes.push_back(std::move(e));
     }
     if (!sizes.sizes.empty()) pushNoGrowth(std::move(sizes), tr("Copy Sheet to Another Workbook"));
+    // what the sheet holds besides cells: each part that the other workbook refuses is told, with the rest carried
+    QStringList notPut;
+    {
+        const bool sameTheme = data.themeKey == themeKeyOf(m_book->book->styles());
+        auto own = [&](const QString &formula) { return formula.isEmpty() ? formula : linkSheetsInFormula(formula, data.sheetName, nm, link); };
+        if (!data.condRules.isEmpty()) {
+            QVector<CondManaged> list;
+            for (int i = 0; i < data.condRules.size(); ++i) {
+                CondManaged m;
+                m.rule = sameTheme ? data.condRules[i] : data.condRulesResolved[i];
+                m.rule.formula1 = own(m.rule.formula1);
+                m.rule.formula2 = own(m.rule.formula2);
+                for (CondValue &v : m.rule.values)
+                    if (v.type == CondValue::Type::Formula) v.value = own(v.value);
+                m.changed = m.newLook = true;
+                m.look = sameTheme ? data.condLooks[size_t(i)] : data.condLooksResolved[size_t(i)];
+                list.push_back(std::move(m));
+            }
+            const Outcome done = setManagedCondRules(sheet, list);
+            if (!done.ok) notPut << tr("conditional formats (%1)").arg(done.problem);
+        }
+        if (!data.validations.isEmpty()) {
+            QVector<Validation> rules = data.validations;
+            for (Validation &v : rules) {
+                v.formula1 = own(v.formula1);
+                v.formula2 = own(v.formula2);
+            }
+            const Outcome done = setValidations(sheet, rules, tr("Copy Sheet to Another Workbook"));
+            if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(done.problem);
+        }
+        if (!data.notes.empty() || !data.links.empty()) {
+            QString why;
+            if (!canEditNotes(sheet, &why)) {
+                notPut << tr("notes and links (%1)").arg(why);
+            } else {
+                SideEdit side;
+                side.sheet = sheet;
+                for (const auto &[place, note] : data.notes) {
+                    SideEdit::Note n;
+                    n.row = quint32(place >> 32);
+                    n.col = quint32(place & 0xFFFFFFFFu);
+                    n.after = note;
+                    side.notes.push_back(std::move(n));
+                }
+                for (const LinkSpec &l : data.links) {
+                    LinkSpec c = l;
+                    if (!c.location.isEmpty()) c.location = own(c.location);
+                    side.linksAdded.push_back(std::move(c));
+                }
+                Step notes;
+                notes.sides.push_back(std::move(side));
+                pushNoGrowth(std::move(notes), tr("Copy Sheet to Another Workbook"));
+            }
+        }
+        if (data.page != PageSetup() && sheet < m_pages.sheetCount()) {
+            const Outcome done = setPageSetup(sheet, data.page, tr("Copy Sheet to Another Workbook"));
+            if (!done.ok) notPut << tr("page setup and print settings (%1)").arg(done.problem);
+        }
+        if (data.tabColor.isSet()) {
+            const Outcome done = setTabColor(sheet, sameTheme ? data.tabColor : data.tabColorResolved);
+            if (!done.ok) notPut << tr("color of the tab (%1)").arg(done.problem);
+        }
+        for (const SheetExport::OwnName &n : data.ownNames) {
+            NameDraft d;
+            d.name = n.name;
+            d.scope = sheet;
+            d.text = QLatin1Char('=') + formulaToLocale(own(n.text), formulaLocale());
+            d.comment = n.comment;
+            d.hidden = n.hidden;
+            const Outcome done = defineName(d);
+            if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, done.problem);
+        }
+    }
+    if (!notPut.isEmpty()) lateNote = tr("These could not be copied: %1.").arg(notPut.join(QStringLiteral("; ")));
     // the values the link holds are those the cells show, so that a program that opens the saved copy without reading the first file shows the same numbers: the saved file's when the open workbook
     // has no changes that are not saved
     if (link > 0 && !data.bookChanged) updateExternalValues(link, data.bookPath);
@@ -508,7 +696,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
     m_undo.endMacro();
     if (made) *made = sheet;
     out = Outcome();
-    out.problem = note;
+    out.problem = lateNote.isEmpty() ? note : (note.isEmpty() ? lateNote : note + QLatin1Char(' ') + lateNote);
     return out;
 }
 

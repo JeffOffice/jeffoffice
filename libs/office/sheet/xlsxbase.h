@@ -9,6 +9,7 @@
 #include <QString>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 namespace jp::office::sheet {
@@ -50,11 +51,12 @@ QByteArray xfXml(const CellFormat &format, int xfId, bool cellFormat);
 QByteArray colorXml(const char *name, const ColorSpec &color);
 // The XML a sheet that a person added begins as: its view, default sizes, and tab color, an empty sheetData, and the rules of conditional formatting and validation it has (its cells, rows,
 // columns, and merged ranges are put in by the changes: see SheetChanges::skeleton).
-QByteArray newSheetSkeleton(const Sheet &sheet);
+// `dxfOf`: the place in the file of a differential format, by its place in the model (empty: the same place).
+QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint32)> &dxfOf = std::function<qint32(qint32)>());
 // The conditionalFormatting and dataValidations elements of the rules, as the file writes them. With `extensions`, the data bars that look other than the plain one are written with their
 // extension too: the list of extensions (which ends the sheet) is put there, empty if there is none.
 // With `extensions`, the 2010 entries the data bars need go there (an extension list); their ids are numbered from `idBase` + 1.
-QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions = nullptr, int idBase = 0);
+QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions = nullptr, int idBase = 0, const std::function<qint32(qint32)> &dxfOf = std::function<qint32(qint32)>());
 QByteArray validationsXml(const QVector<Validation> &rules);
 // A differential format (a look a conditional format applies) as a `dxf` element; its number format, if it has one, is written with the place `numberFormatId`.
 QByteArray differentialFormatXml(const DifferentialFormat &format, int numberFormatId);

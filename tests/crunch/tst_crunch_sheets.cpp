@@ -7,6 +7,7 @@
 #include "editwindow.h"
 #include "grid/gridview.h"
 #include "io/zip.h"
+#include "sheetedit/formatfind.h"
 
 #include <QLineEdit>
 #include <QMenu>
@@ -119,6 +120,102 @@ void copyManyToOther(EditWindow &from, EditWindow *to, const QSet<int> &sheets)
     from.win.w.sheetTabs()->setSelectedTabs(sheets);
     from.win.w.setActiveSheet(*sheets.begin());
     from.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+}
+
+// What the first sheet of dataBook() holds besides cells: two rules of conditional formatting that stay on the sheet (a bold red look, and a formula that names the sheet itself) and one that reads
+// the other sheet, a rule for whole numbers, a note, a link to a web page, a print setup, a tab color, a name of the sheet that reads the sheet itself, and one that reads the other sheet.
+void dressDataSheet(EditWindow &src)
+{
+    crunch::EditSession *s = src.win.w.session();
+    CondRule big;
+    big.type = CondRule::Type::CellIs;
+    big.op = CondRule::Operator::GreaterThan;
+    big.formula1 = QStringLiteral("3");
+    big.ranges.append(rangeOf(QStringLiteral("A1:B1")));
+    DifferentialFormat boldRed;
+    boldRed.bold = true;
+    boldRed.fontColor = ColorSpec::fromRgb(0xFF0000);
+    QVERIFY(s->addCondRule(0, big, boldRed).ok);
+    CondRule own;
+    own.type = CondRule::Type::Expression;
+    own.formula1 = QStringLiteral("Data!$A$1>1");
+    own.ranges.append(rangeOf(QStringLiteral("A2:A3")));
+    DifferentialFormat italic;
+    italic.italic = true;
+    QVERIFY(s->addCondRule(0, own, italic).ok);
+    CondRule far;
+    far.type = CondRule::Type::Expression;
+    far.formula1 = QStringLiteral("Other!$A$1>1");
+    far.ranges.append(rangeOf(QStringLiteral("A4")));
+    QVERIFY(s->addCondRule(0, far, italic).ok);
+    Validation v;
+    v.type = Validation::Type::Whole;
+    v.compare = Validation::Compare::Between;
+    v.formula1 = QStringLiteral("1");
+    v.formula2 = QStringLiteral("10");
+    v.showError = true;
+    v.ranges.push_back(rangeOf(QStringLiteral("A5")));
+    QVERIFY(s->setValidations(0, {v}, QStringLiteral("Validation")).ok);
+    QVERIFY(s->setNote(0, 1, 0, QStringLiteral("check this"), QStringLiteral("Ann"), false, QStringLiteral("Note")).ok);
+    LinkSpec link;
+    link.range = rangeOf(QStringLiteral("A3"));
+    link.target = QStringLiteral("https://example.org/");
+    QVERIFY(s->setLink(0, link.range, link, QStringLiteral("Link")).ok);
+    PageSetup page = s->pages().sheet(0);
+    page.orientation = PageOrientation::Landscape;
+    page.scale = 80;
+    page.printArea.append(rangeOf(QStringLiteral("A1:B3")));
+    QVERIFY(s->setPageSetup(0, page, QStringLiteral("Page")).ok);
+    QVERIFY(s->setTabColor(0, ColorSpec::fromRgb(0x336699)).ok);
+    crunch::EditSession::NameDraft near, away;
+    near.name = QStringLiteral("Local");
+    near.scope = 0;
+    near.text = QStringLiteral("=Data!$A$1");
+    away.name = QStringLiteral("Faraway");
+    away.scope = 0;
+    away.text = QStringLiteral("=Other!$A$1");
+    QVERIFY(s->defineName(near).ok);
+    QVERIFY(s->defineName(away).ok);
+    QVERIFY(src.settle());
+}
+
+// The sheet `sheet` of the window has what dressDataSheet gave the first sheet (`name`: what the copy is called), apart from the parts a file kind may not hold (`strict` false).
+void checkDressedSheet(EditWindow &e, int sheet, const QString &name, bool strict)
+{
+    crunch::EditSession *s = e.win.w.session();
+    const QVector<CondRule> rules = s->condRules(sheet);
+    QCOMPARE(rules.size(), 2);
+    const CondRule *big = nullptr, *own = nullptr;
+    for (const CondRule &r : rules) (r.type == CondRule::Type::CellIs ? big : own) = &r;
+    QVERIFY(big && own);
+    const DifferentialFormat look = s->condLookOf(*big);
+    QVERIFY2(look.bold.value_or(false), qPrintable(QStringLiteral("dxf %1 italic %2 rgb %3 kind %4 sheet %5 own %6").arg(big->dxf).arg(look.italic.value_or(false)).arg(look.fontColor.rgb).arg(int(look.fontColor.kind)).arg(sheet).arg(own->dxf)));
+    QCOMPARE(look.fontColor.rgb, quint32(0xFF0000));
+    QVERIFY2(own->formula1.contains(QStringLiteral("'") + name + QStringLiteral("'!$A$1")) || own->formula1.contains(name + QStringLiteral("!$A$1")), qPrintable(own->formula1));
+    QCOMPARE(s->validationsOf(sheet).size(), 1);
+    QCOMPARE(s->validationsOf(sheet).first().formula2, QStringLiteral("10"));
+    const NoteInfo *note = s->anchors().noteAt(sheet, 1, 0);
+    QVERIFY(note);
+    QCOMPARE(note->text, QStringLiteral("check this"));
+    QCOMPARE(s->anchors().links(sheet).size(), size_t(1));
+    QCOMPARE(s->anchors().links(sheet).front().target, QStringLiteral("https://example.org/"));
+    QCOMPARE(s->pages().sheet(sheet).orientation, PageOrientation::Landscape);
+    QCOMPARE(s->pages().sheet(sheet).scale, 80);
+    QCOMPARE(s->pages().sheet(sheet).printArea.size(), 1);
+    QCOMPARE(e.win.w.calculation()->sheet(sheet).tabColor.rgb, quint32(0x336699));
+    if (!strict) return;
+    bool local = false, far = false;
+    for (int id = 0; id < s->names().slots(); ++id) {
+        const crunch::NameEntry &n = s->names().at(id);
+        if (!n.alive || n.scope != sheet) continue;
+        if (n.name == QLatin1String("Local")) {
+            local = true;
+            QVERIFY2(s->nameTextOf(id).contains(name), qPrintable(s->nameTextOf(id)));
+        }
+        far = far || n.name == QLatin1String("Faraway");
+    }
+    QVERIFY(local);
+    QVERIFY(!far);
 }
 
 // A workbook of two sheets and a look:
@@ -463,7 +560,7 @@ private Q_SLOTS:
         crunch::EditSession *to = dst.win.w.session();
         const int sheetsBefore = dst.win.w.calculation()->sheetCount();
         copyToOther(src, dst, 0);
-        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("will not be copied")) && src.win.told.last().contains(QStringLiteral("become links")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("become links")), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QVERIFY(dst.settle());
         QCOMPARE(dst.win.w.calculation()->sheetCount(), sheetsBefore + 1);
         const int made = sheetsBefore;
@@ -516,6 +613,123 @@ private Q_SLOTS:
         // (the part names the sheet the formulas read: a part with no sheet names is not one a spreadsheet program opens)
         QVERIFY2(QString::fromUtf8(parts.value(QStringLiteral("xl/externalLinks/externalLink1.xml"))).contains(QStringLiteral("<sheetName val=\"Other\"/>")), "the link part names the sheet");
         QVERIFY2(QString::fromUtf8(parts.value(QStringLiteral("xl/externalLinks/externalLink1.xml"))).contains(QStringLiteral("<v>100</v>")), "the link holds the value it read");
+    }
+
+    // What a sheet holds besides its cells goes with it: rules of conditional formatting (their looks are the second workbook's, their formulas name the copy), rules for what can be entered, notes,
+    // links, the print setup, the tab color, and the names of the sheet; what reads other sheets stays behind and is told. One step of Undo there, and the first workbook is not changed. Saved by
+    // the app as an .xlsx and as an .ods, and opened again.
+    void aSheetKeepsItsRulesNotesNamesAndPrintSetupInAnotherWorkbook()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        dressDataSheet(src);
+        QVERIFY(dst.settle());
+        const int srcSteps = src.win.w.undoStack()->index();
+        const int dstSteps = dst.win.w.undoStack()->index();
+        src.win.told.clear();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const int made = 2;
+        QCOMPARE(dst.win.w.loaded()->book->info().sheets[made].name, QStringLiteral("Data (2)"));
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("rules of conditional formatting that read other sheets, names, or tables")), qPrintable(told));
+        QVERIFY2(told.contains(QStringLiteral("names that belong to the sheet alone and read other sheets or names")), qPrintable(told));
+        QVERIFY2(!told.contains(QStringLiteral("page setup")) && !told.contains(QStringLiteral("notes,")), qPrintable(told));
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        checkDressedSheet(dst, made, QStringLiteral("Data (2)"), true);
+        // Undo takes all of it away, Redo gives it back
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 2);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        dst.win.w.undoStack()->redo();
+        QVERIFY(dst.settle());
+        checkDressedSheet(dst, made, QStringLiteral("Data (2)"), true);
+        // saved as an .xlsx by the app, and opened again
+        QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        {
+            QFile f(dst.path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            EditWindow again;
+            QVERIFY(again.open(bytes));
+            QVERIFY(again.settle());
+            checkDressedSheet(again, made, QStringLiteral("Data (2)"), true);
+        }
+        // and as an .ods copy
+        const QString ods = QFileInfo(dst.path).absolutePath() + QStringLiteral("/copy.ods");
+        QSignalSpy copied(&dst.win.w, &CrunchWindow::copyExported);
+        dst.win.w.setSavePicker([&](const QString &, const QString &) { return ods; });
+        QVERIFY(dst.win.w.saveCopy());
+        QVERIFY(copied.count() > 0 || copied.wait(60000));
+        QVERIFY(copied.first().at(1).toBool());
+        {
+            QFile f(ods);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            EditWindow again;
+            QVERIFY(again.open(f.readAll(), QStringLiteral("copy.ods")));
+            QVERIFY(again.settle());
+            checkDressedSheet(again, made, QStringLiteral("Data (2)"), false);
+        }
+    }
+
+    // The looks of the rules come as the colors they show when the two workbooks have other themes (the same as for the cells), and as they are when the themes are the same.
+    void theLooksOfRulesFollowTheThemeOfTheWorkbookTheyGoTo()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        CondRule r;
+        r.type = CondRule::Type::CellIs;
+        r.op = CondRule::Operator::GreaterThan;
+        r.formula1 = QStringLiteral("3");
+        r.ranges.append(rangeOf(QStringLiteral("A1")));
+        DifferentialFormat themed;
+        themed.fontColor.kind = ColorSpec::Kind::Theme;
+        themed.fontColor.index = 4;
+        QVERIFY(src.win.w.session()->addCondRule(0, r, themed).ok);
+        CondRule scale;
+        scale.type = CondRule::Type::ColorScale;
+        scale.ranges.append(rangeOf(QStringLiteral("B1:B3")));
+        for (const CondValue::Type t : {CondValue::Type::Min, CondValue::Type::Max}) {
+            CondValue v;
+            v.type = t;
+            scale.values.append(v);
+            ColorSpec c;
+            c.kind = ColorSpec::Kind::Theme;
+            c.index = 5;
+            scale.colors.append(c);
+        }
+        QVERIFY(src.win.w.session()->addCondRule(0, scale, DifferentialFormat()).ok);
+        QVERIFY(src.settle());
+        auto scaleOf = [](const QVector<CondRule> &rules) {
+            for (const CondRule &x : rules)
+                if (x.type == CondRule::Type::ColorScale) return x;
+            return CondRule();
+        };
+        crunch::EditSession::SheetExport data = src.win.w.session()->exportSheet(0, src.path);
+        QVERIFY(data.ok);
+        QCOMPARE(data.condLooks.size(), size_t(2));
+        QCOMPARE(data.condLooks[1].fontColor.kind, ColorSpec::Kind::Theme);
+        QCOMPARE(data.condLooksResolved[1].fontColor.kind, ColorSpec::Kind::Rgb);
+        data.themeKey = QStringLiteral("another theme");   // (the second workbook's theme is not this one)
+        QVERIFY(dst.win.w.session()->importSheet(data, -1, QString()).ok);
+        QVERIFY(dst.settle());
+        const QVector<CondRule> got = dst.win.w.session()->condRules(2);
+        QCOMPARE(got.size(), 2);
+        QCOMPARE(scaleOf(got).colors.size(), 2);
+        QCOMPARE(scaleOf(got).colors[0].kind, ColorSpec::Kind::Rgb);
+        const DifferentialFormat look = dst.win.w.session()->condLookOf(got.last().type == CondRule::Type::CellIs ? got.last() : got.first());
+        QCOMPARE(look.fontColor.kind, ColorSpec::Kind::Rgb);
+        QCOMPARE(look.fontColor.rgb, data.condLooksResolved[1].fontColor.rgb);
+        data.themeKey = crunch::themeKeyOf(dst.win.w.loaded()->book->styles());
+        QVERIFY(dst.win.w.session()->importSheet(data, -1, QString()).ok);
+        QVERIFY(dst.settle());
+        const QVector<CondRule> same = dst.win.w.session()->condRules(3);
+        QCOMPARE(scaleOf(same).colors[0].kind, ColorSpec::Kind::Theme);
+        QCOMPARE(dst.win.w.session()->condLookOf(same.last().type == CondRule::Type::CellIs ? same.last() : same.first()).fontColor.kind, ColorSpec::Kind::Theme);
     }
 
     // What can't be carried is refused in words and nothing changes (a workbook that was never saved, dates counted from another year, a sheet past the cap); moving to another workbook is not done

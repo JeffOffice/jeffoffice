@@ -1192,6 +1192,20 @@ public:
         std::vector<qint32> columnLook, rowLook;   // the place in `looks` of each column's and row's own format, by place in `columns` and `rows` (-1: none)
         jp::office::sheet::SheetView view;          // how the sheet is shown: frozen panes, zoom, gridlines, headings, zeros, and the way it reads (where the cursor is and what is scrolled to is not kept)
         jp::office::sheet::SheetFormat format;      // its default row height and column width
+        // what else the sheet holds and the copy has: rules of conditional formatting and the looks they apply (each also with its colors given as the colors they show, for a workbook with another
+        // theme), rules of validation, notes (by place of the cell), links in cells, the sheet's print setup, its tab color, and the names that belong to it alone (as a file writes them)
+        QVector<jp::office::sheet::CondRule> condRules, condRulesResolved;
+        std::vector<jp::office::sheet::DifferentialFormat> condLooks, condLooksResolved;
+        QVector<jp::office::sheet::Validation> validations;
+        std::vector<std::pair<quint64, jp::office::sheet::NoteInfo>> notes;
+        std::vector<jp::office::sheet::LinkSpec> links;
+        jp::office::sheet::PageSetup page;
+        jp::office::sheet::ColorSpec tabColor, tabColorResolved;
+        struct OwnName {
+            QString name, text, comment;
+            bool hidden = false;
+        };
+        std::vector<OwnName> ownNames;
         QStringList notCopied;          // what the copy will not have, as words
         QStringList frozenKinds;        // what the cells that come as values were (a fixed list of phrases, in a fixed order; empty when there are none)
         qint64 frozen = 0;              // the cells that come as values
