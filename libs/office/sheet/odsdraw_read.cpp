@@ -819,6 +819,17 @@ private:
             item->shrinks = fit == TextItem::ShrinkOnOverflow;
             item->growsBox = fit == TextItem::GrowBox;
         }
+        {
+            // (how the words run, read as a text box's are)
+            QString styleMode = props.value(QStringLiteral("graphic:style:writing-mode")), extensionMode = props.value(QStringLiteral("graphic:loext:writing-mode"));
+            if (styleMode.isEmpty() && extensionMode.isEmpty()) {
+                styleMode = props.value(QStringLiteral("para:style:writing-mode"));
+                extensionMode = props.value(QStringLiteral("para:loext:writing-mode"));
+            }
+            const TextDirection direction = textDirectionFromOdf(styleMode, extensionMode);
+            item->vertical = direction != TextDirection::Horizontal;
+            item->turnedBack = direction == TextDirection::Rotate270;
+        }
         item->flipH = geometry && geometry->attrs.value(QStringLiteral("draw:mirror-horizontal")) == QLatin1String("true");
         item->flipV = geometry && geometry->attrs.value(QStringLiteral("draw:mirror-vertical")) == QLatin1String("true");
         p->item = item;

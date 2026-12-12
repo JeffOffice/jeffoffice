@@ -30,7 +30,9 @@ TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin)
     const QRectF r(QPointF(0, 0), s.rect.size());
     const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
     TextBody b;
-    b.size = tr.size();
+    b.size = s.vertical ? QSizeF(tr.height(), tr.width()) : tr.size();
+    b.vertical = s.vertical;
+    b.turnedBack = s.turnedBack;
     b.insets = s.insets;
     if (const double d = s.stroke.textShift(); d > 0 && !kind.wordText) b.insets += QMarginsF(d, d, d, d);
     b.valign = s.valign;
@@ -47,6 +49,8 @@ TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin)
     // and the words are set at their size.
     if (s.shrinks && (kind.slideText || kind.shrinkDrawn)) {
         b.fit.kind = kind.slideText ? (s.fitAsStored ? FitRule::AsStored : FitRule::Steps) : FitRule::Search;
+        // (Best Fit may draw the words larger: up to 8 times, as a text box's does, until it is picked again after a file's own fit.)
+        if (!kind.slideText && s.bestFit && !s.fitAsStored) b.fit.upTo = 8.0;
         b.fit.scale = std::clamp(s.fitScale, 0.01, 1.0);
         b.fit.cut = std::clamp(s.fitLineCut, 0.0, 99.0);
         b.fit.fromFile = s.fitAsStored;
@@ -54,8 +58,28 @@ TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin)
     return b;
 }
 
+QTransform shapeTextMap(const ShapeItem &s)
+{
+    const QRectF r(QPointF(0, 0), s.rect.size());
+    const QRectF tr = s.customPath.isEmpty() ? shapeTextRect(s.shape, r.size(), s.adj) : r;
+    QTransform t;
+    t.translate(tr.left(), tr.top());
+    if (s.vertical) {
+        if (s.turnedBack) {
+            t.translate(0, tr.height());
+            t.rotate(-90);
+        } else {
+            t.translate(tr.width(), 0);
+            t.rotate(90);
+        }
+    }
+    return t;
+}
+
 void takeBody(TextItem &box, const TextBody &body)
 {
+    box.vertical = body.vertical;
+    box.turnedBack = body.turnedBack;
     box.columns = body.columns;
     if (body.columns > 1) box.columnGap = body.gap;
     box.valign = body.valign;

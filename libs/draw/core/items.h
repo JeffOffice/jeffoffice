@@ -297,7 +297,17 @@ public:
     bool shrinks = false;
     bool fitAsStored = false;   // the fit is the one the file stored, kept until the text is edited here (see TextItem::fitAsStored)
     double fitScale = 1.0, fitLineCut = 0;
+    bool bestFit = false;       // with `shrinks`: Best Fit, the text drawn as large as fits, up to 8 times its size (a text box's Best Fit: only JeffPub offers it, and its files keep it)
     bool growsBox = false;      // the shape grows and shrinks in height to hold its text (a:spAutoFit)
+    // Which way the words run in the shape's text area (see TextItem::vertical): across, or turned a quarter either way.
+    bool vertical = false, turnedBack = false;
+    QString keptVert;           // the file's body value for the direction when it is not one this program writes (kept, and written back, until the direction changes)
+    void setDirection(TextDirection direction)
+    {
+        vertical = direction != TextDirection::Horizontal;
+        turnedBack = direction == TextDirection::Rotate270;
+        keptVert.clear();
+    }
     // The text in columns (one when it is not), and the space between them in points.
     int columns = 1;
     double columnGap = 0;

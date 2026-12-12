@@ -387,6 +387,9 @@ private:
             sh->valign = verticalAlign(p);
             sh->noWrap = p.value(0x0085, 0) == 2;
             sh->centerBlock = ctx.presentation && centeredBlock(p);
+            const quint32 flow = p.value(0x0088, 0);
+            sh->vertical = flow == 1 || flow == 2 || flow == 3 || flow == 5;
+            sh->turnedBack = flow == 2;
             item = sh;
         }
         item->name = p.text(0x0380);

@@ -708,6 +708,10 @@ QJsonObject ShapeItem::toJson() const
         o["columnGap"] = columnGap;
     }
     if (growsBox) o["growsBox"] = true;
+    if (vertical) o["vertical"] = true;
+    if (turnedBack) o["turnedBack"] = true;
+    if (!keptVert.isEmpty()) o["keptVert"] = keptVert;
+    if (bestFit) o["bestFit"] = true;
     if (fitAsStored) o["fitStored"] = true;
     if (shrinks) {
         o["shrinks"] = true;
@@ -751,6 +755,10 @@ void ShapeItem::fromJson(const QJsonObject &o)
     columnGap = std::clamp(o["columnGap"].toDouble(), 0.0, 1000.0);
     shrinks = o["shrinks"].toBool();
     growsBox = o["growsBox"].toBool();
+    vertical = o["vertical"].toBool();
+    turnedBack = o["turnedBack"].toBool();
+    keptVert = o["keptVert"].toString().left(32);
+    bestFit = o["bestFit"].toBool();
     fitAsStored = o["fitStored"].toBool();
     fitScale = o["fitScale"].toDouble(1.0);
     fitLineCut = o["fitLineCut"].toDouble();

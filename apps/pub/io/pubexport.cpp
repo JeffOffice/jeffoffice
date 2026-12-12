@@ -1757,6 +1757,8 @@ QByteArray PubWriter::write(QStringList *skipped)
                 const int tid = textId++;
                 addStory(tid, sd);
                 shapeText[sh->id] = qMakePair(tid, int(m_frames.size()));
+                // (The words of a shape keep their fit as a text box's do: the story's own setting, Best Fit or Shrink.)
+                if (sh->shrinks) m_autofit[tid] = sh->bestFit ? TextItem::BestFit : TextItem::ShrinkOnOverflow;
                 m_frames << QVector<Frame>{Frame{sh->rect, QMarginsF(), false}};
                 return;
             }
@@ -1946,6 +1948,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                 // direction field at 0, and a text box leaves it out too unless
                 // its text runs top to bottom.
                 if (!hasText) body << u32(0x34, 0);
+                else if (s->vertical) body << u32(0x34, 2);   // (words that run turned, as a text box's)
                 if (hasText && s->valign != VAlign::Top) body << u32(0x35, s->valign == VAlign::Middle ? 1 : 2);
                 body << u32(0xaa, quint32(emu(box.width()))) << u32(0xab, quint32(emu(box.height()))) << u32(0xb7, 0);
                 cw.put(seq, {0x01, surfaceSeq[pi], body});
@@ -1972,6 +1975,8 @@ QByteArray PubWriter::write(QStringList *skipped)
                     opt[2].value = quint32(emu(m.right()));
                     opt[3].value = quint32(emu(m.bottom()));
                     opt << Prop{0x0080, quint32(stx->first)};
+                    // (Turned words: text flow 1 down, 2 up, as a text box's.)
+                    if (s->vertical) opt << Prop{0x0088, s->turnedBack ? quint32(2) : quint32(1)};
                     m_frames[stx->second][0] = Frame{frame, m, false};
                     m_textShapes << TextShape{stx->first, 0, seq};
                 }
@@ -2002,6 +2007,9 @@ QByteArray PubWriter::write(QStringList *skipped)
                     const double d = s->stroke.textShift();
                     tb->insets = s->insets + QMarginsF(d, d, d, d);
                     tb->valign = s->valign;
+                    // (Words that run turned are a text box's turned words in the file: the box is the text area, so it is the box that is turned.)
+                    tb->vertical = s->vertical;
+                    tb->turnedBack = s->turnedBack;
                     tb->fill = Fill::none();
                     tb->stroke = Stroke::none();
                     tb->wrap = s->wrap;

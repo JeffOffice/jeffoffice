@@ -49,34 +49,35 @@ office::TextBodyOptions textOptionsOf(const Item &it, bool bestFit)
         o.columns = s.columns;
         o.columnSpacing = s.columnGap;
         o.centerBlock = s.centerBlock;
+        o.direction = s.vertical ? (s.turnedBack ? 2 : 1) : 0;
     }
     // (a box with one column and no space between columns starts with the usual space, for the person who asks for more)
     if (o.columns <= 1 && o.columnSpacing <= 0) o.columnSpacing = kUsualColumnSpace;
     return o;
 }
 
-// What a text box or shape can take (a shape's words are shrunk where the page is a slide; the layout of a page keeps them as they are; Best Fit and turning the words are a text box's).
+// What a text box or shape can take (the words of a shape are shrunk wherever the page's policy says so, as a text box's are; Best Fit is JeffPub's, for both).
 static bool takesFit(const Editor *ed, const Item &it, int fit, bool bestFit)
 {
     if (it.type() == ItemType::Text) return fit != 3 || bestFit;
     if (it.type() != ItemType::Shape) return false;
-    return fit == 0 || fit == 2 || (fit == 1 && ed->doc()->slideText);
+    return fit == 0 || fit == 2 || (fit == 1 && ed->doc()->shapesShrinkWords()) || (fit == 3 && bestFit && ed->doc()->shapesShrinkWords());
 }
 
 TextOptionsAbilities textOptionsAbilitiesFor(Editor *ed, const QVector<Item *> &boxes, bool bestFit)
 {
     // A choice works when it works for at least one of the boxes picked, and is made for those (the others are left as they are).
     TextOptionsAbilities can;
-    bool texts = false, shapes = false, shrinkable = false;
+    bool texts = false, shapes = false, best = false;
     for (const Item *it : boxes) {
         texts = texts || it->type() == ItemType::Text;
         shapes = shapes || it->type() == ItemType::Shape;
-        shrinkable = shrinkable || takesFit(ed, *it, 1, bestFit);
+        best = best || takesFit(ed, *it, 3, bestFit);
     }
-    can.shrink = shrinkable ? TextOptionsWhy::None : TextOptionsWhy::ShapeNoShrink;
+    can.shrink = TextOptionsWhy::None;
     can.grow = TextOptionsWhy::None;
-    can.best = bestFit && texts ? TextOptionsWhy::None : TextOptionsWhy::BestFitBoxesOnly;
-    can.direction = texts ? TextOptionsWhy::None : TextOptionsWhy::ShapeRunsAcross;
+    can.best = best ? TextOptionsWhy::None : TextOptionsWhy::BestFitPubOnly;
+    can.direction = TextOptionsWhy::None;
     can.centerBlock = TextOptionsWhy::None;
     can.maxColumns = texts || !shapes ? kMostBoxColumns : office::kMaxBodyColumns;
     return can;
@@ -145,6 +146,7 @@ void applyTextOptions(Editor *ed, Item &it, const office::TextBodyOptions &was, 
         if (want.anchor != was.anchor) s.valign = VAlign(std::clamp(want.anchor, 0, 2));
         if (want.centerBlock != was.centerBlock) s.centerBlock = want.centerBlock;
         if (want.wrap != was.wrap) s.noWrap = !want.wrap;
+        if (want.direction != was.direction) s.setDirection(TextDirection(std::clamp(want.direction, 0, 2)));
         margins(s.insets);
         columns(s.columns, s.columnGap);
         if (s.growsBox) ed->autoGrowShape(&s);

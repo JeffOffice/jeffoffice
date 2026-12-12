@@ -1693,7 +1693,7 @@ private Q_SLOTS:
             field<QCheckBox>(d, "textWrap")->setChecked(false);
             auto *fit = field<QComboBox>(d, "textFit");
             QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1) && textoptions::choiceOn(fit, 2));
-            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape's words run across it, and the box says why)
+            QVERIFY(field<QComboBox>(d, "textDirection")->isEnabled());   // (a shape's words can be turned, as a box's)
         });
         QVERIFY(r.shape(0)->valign == VAlign::Bottom && !r.shape(0)->centerBlock);
         QVERIFY(r.shape(0)->noWrap && r.shape(0)->columns == 2 && r.shape(0)->columnGap == 15);

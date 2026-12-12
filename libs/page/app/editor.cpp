@@ -1814,7 +1814,7 @@ int Editor::textFitOf(const Item &it, bool bestFit)
     }
     if (it.type() == ItemType::Shape) {
         const auto &s = static_cast<const ShapeItem &>(it);
-        return s.growsBox ? 2 : s.shrinks ? 1 : 0;
+        return s.growsBox ? 2 : s.shrinks ? (s.bestFit && bestFit ? 3 : 1) : 0;
     }
     return -1;
 }
@@ -1828,9 +1828,10 @@ void Editor::setTextFit(Item &it, int how)
         t.fitScale = 1.0;
         t.fitLineCut = 0;
         if (how == 2) autoGrowText(&t);
-    } else if (it.type() == ItemType::Shape && how <= 2) {
+    } else if (it.type() == ItemType::Shape) {
         auto &s = static_cast<ShapeItem &>(it);
-        s.shrinks = how == 1;
+        s.shrinks = how == 1 || how == 3;
+        s.bestFit = how == 3;
         s.growsBox = how == 2;
         s.fitAsStored = false;
         s.fitScale = 1.0;
@@ -1849,7 +1850,10 @@ void Editor::autoGrowShape(ShapeItem *s)
     ctx.pageNumber = surfacePageNumber();
     const double need = Renderer::bodyNeed(ctx, *s);
     if (need < 0) return;
-    if (std::abs(need - s->rect.height()) > 0.5) s->rect.setHeight(need);
+    // (Turned words: the shape grows in width.)
+    if (s->vertical) {
+        if (std::abs(need - s->rect.width()) > 0.5) s->rect.setWidth(need);
+    } else if (std::abs(need - s->rect.height()) > 0.5) s->rect.setHeight(need);
 }
 
 void Editor::fitTableRows(TableItem *t)

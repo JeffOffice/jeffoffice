@@ -48,6 +48,18 @@ constexpr double kMaxPoint = 1e6;
 
 
 double position(double v) { return std::isfinite(v) ? std::clamp(v, -kMaxPoint, kMaxPoint) : 0.0; }
+
+// How the words of a shape run, read as a text box's are: the writing mode of its style (the standard's, or the extension namespace's for the turn the other way).
+void shapeDirection(const Bag &bag, ShapeItem *s)
+{
+    const QString mode = bag.get(Para, "style:writing-mode");
+    QString extensionMode = bag.get(Para, "loext:writing-mode");
+    if (extensionMode.isEmpty()) extensionMode = bag.get(Graphic, "loext:writing-mode");
+    const bool turnedFlag = bag.get(Graphic, "jo:turned-back") == QLatin1String("true");
+    const TextDirection direction = textDirectionFromOdf(mode, extensionMode, turnedFlag);
+    s->vertical = direction != TextDirection::Horizontal;
+    s->turnedBack = direction == TextDirection::Rotate270 || (s->vertical && turnedFlag);
+}
 double extent(double v) { return std::isfinite(v) ? std::clamp(v, 0.0, kMaxPoint) : 0.0; }
 
 double turn(double degrees)
@@ -961,6 +973,7 @@ ItemPtr Reader::readCustomShape(const QDomElement &e, Scope &sc, const QTransfor
     // Text that shrinks to fit is read at the size it was shrunk to, as a text box's is (see readTextBox).
     base.shrinks = bag.get(Graphic, "style:shrink-to-fit") == QLatin1String("true") || bag.get(Graphic, "draw:fit-to-size") == QLatin1String("shrink");
     base.growsBox = !base.shrinks && bag.get(Graphic, "draw:auto-grow-height") == QLatin1String("true");
+    shapeDirection(bag, &base);
     base.columns = std::clamp(bag.get(Graphic, "jo:columns").toInt(), 1, 16);
     if (base.columns > 1) base.columnGap = std::clamp(lengthOr(bag.get(Graphic, "jo:column-gap"), 0), 0.0, 1000.0);
     base.shape = QStringLiteral("rect");
@@ -1014,6 +1027,7 @@ ItemPtr Reader::readCustomShape(const QDomElement &e, Scope &sc, const QTransfor
     if (text) {
         shape.storyId = m_doc.createStory();
         TextEnv env = textEnvFor(sc, a, bag, QString());
+        env.vertical = shape.vertical;
         fillStory(shape.storyId, e, env);
     }
     if (!geometry.isEmpty()) result = withGeometry(result, geometry, base.fill, base.stroke);
@@ -1045,6 +1059,7 @@ ItemPtr Reader::readBasicShape(const QDomElement &e, Scope &sc, const QTransform
     s->noWrap = bag.get(Graphic, "fo:wrap-option") == QLatin1String("no-wrap");
     s->shrinks = bag.get(Graphic, "style:shrink-to-fit") == QLatin1String("true");
     s->growsBox = !s->shrinks && bag.get(Graphic, "draw:auto-grow-height") == QLatin1String("true");
+    shapeDirection(bag, s.get());
     s->columns = std::clamp(bag.get(Graphic, "jo:columns").toInt(), 1, 16);
     if (s->columns > 1) s->columnGap = std::clamp(lengthOr(bag.get(Graphic, "jo:column-gap"), 0), 0.0, 1000.0);
     if (tag == QLatin1String("draw:rect") || tag == QLatin1String("draw:caption")) {
@@ -1203,7 +1218,9 @@ ItemPtr Reader::readPathShape(const QDomElement &e, Scope &sc, const QTransform 
     if (tag == QLatin1String("draw:polyline") && !s->stroke.isNone()) s->fill = Fill();
     if (hasText(e)) {
         s->storyId = m_doc.createStory();
-        fillStory(s->storyId, e, textEnvFor(sc, a, bag, QString()));
+        TextEnv env = textEnvFor(sc, a, bag, QString());
+        env.vertical = s->vertical;
+        fillStory(s->storyId, e, env);
     }
     return s;
 }

@@ -710,6 +710,7 @@ private:
             if (s.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
             QString columns;
             bodyExtras(s.shrinks, s.growsBox, s.columns, s.columnGap, &props, &columns);
+            props += textDirectionOdfAttributes(!s.vertical ? TextDirection::Horizontal : s.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90);
             // (the other suite shrinks a shape's words only when the shape also says it keeps its size and wraps)
             if (s.shrinks) props += QStringLiteral(" draw:auto-grow-height=\"false\"") + (s.noWrap ? QString() : QStringLiteral(" fo:wrap-option=\"wrap\""));
             const QString words = paragraphs(s.storyId.isEmpty() ? nullptr : m_stories[s.storyId].get());

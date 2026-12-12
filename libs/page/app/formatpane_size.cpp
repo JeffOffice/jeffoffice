@@ -251,10 +251,10 @@ void buildSizePage(FormatPane *pane, PanePage *page)
             const auto o = textOptionsOf(it, bestFit);
             return o.anchor * 2 + (o.centerBlock ? 1 : 0);
         }, [=](Item &it, int i) { if (takes(it)) setTextOptionsOf(ed, it, bestFit, [i](office::TextBodyOptions &o) { o.anchor = i / 2; o.centerBlock = i % 2; }); });
-        // Text turned a quarter is a text box's; a shape's text is laid out across it.
-        bindChoice(pane, direction, label, [=](const Item &it) -> std::optional<int> { return it.type() == ItemType::Text ? std::optional<int>(textOptionsOf(it, bestFit).direction) : nullopt; },
-                   [=](Item &it, int i) { if (it.type() == ItemType::Text) setTextOptionsOf(ed, it, bestFit, [i](office::TextBodyOptions &o) { o.direction = i; }); });
-        // Shrinking and growing for a text box and for a shape; Best Fit for a text box.
+        // Text turned a quarter, for a text box and for a shape.
+        bindChoice(pane, direction, label, [=](const Item &it) -> std::optional<int> { return takes(it) ? std::optional<int>(textOptionsOf(it, bestFit).direction) : nullopt; },
+                   [=](Item &it, int i) { if (takes(it)) setTextOptionsOf(ed, it, bestFit, [i](office::TextBodyOptions &o) { o.direction = i; }); });
+        // Shrinking and growing and Best Fit for a text box and for a shape.
         bindChoice(pane, autofit, label, [=](const Item &it) -> std::optional<int> {
             const int how = Editor::textFitOf(it, bestFit);
             return how < 0 ? nullopt : std::optional<int>(how);
@@ -276,12 +276,11 @@ void buildSizePage(FormatPane *pane, PanePage *page)
             }
             text->setVisible(any);
             // (a choice works when it works for at least one of the boxes selected: it is set on those that can take it)
-            direction->setEnabled(texts);
+            direction->setEnabled(texts || shapes);
             if (auto *model = qobject_cast<QStandardItemModel *>(autofit->model())) {
                 const TextFitChoices can = textFitChoicesFor(ed, s->items(), bestFit);
                 for (int how = 0; how < autofit->count(); ++how) model->item(how)->setEnabled(can.can[how]);
             }
-            Q_UNUSED(shapes);
         });
     }
 

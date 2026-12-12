@@ -686,6 +686,9 @@ ItemPtr Reader::drawn(const QDomElement &e, const QDomElement &nv, const QVector
     base.centerBlock = props.centerBlock;
     base.columns = props.columns;
     base.columnGap = props.columnGap;
+    base.vertical = props.vertical;
+    base.turnedBack = props.turnedBack;
+    base.keptVert = props.keptVert;
     // Text the program shrank to fit keeps the scale it was given (a:normAutofit's fontScale and lnSpcReduction).
     base.shrinks = props.autofit == TextItem::ShrinkOnOverflow;
     base.fitAsStored = base.shrinks;
