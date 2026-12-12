@@ -239,6 +239,12 @@ QImage sharedDecodeFor(const QString &key, const QByteArray &bytes)
 }
 } // namespace
 
+void Document::clearSharedDecodesForTest()
+{
+    QMutexLocker locked(&sharedDecodesLock());
+    sharedDecodes().clear();
+}
+
 qint64 Document::sharedDecodeBytesForTest()
 {
     QMutexLocker locked(&sharedDecodesLock());

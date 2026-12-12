@@ -68,10 +68,22 @@ qint64 statusKb(const char *name)
     return 0;
 }
 
+// Empties what the picture caches hold from other tests when it is made and again when it goes (a test that counts decodes starts with none of its bytes held, and leaves none).
+struct PictureCachesEmpty {
+    PictureCachesEmpty() { clear(); }
+    ~PictureCachesEmpty() { clear(); }
+    static void clear()
+    {
+        Document::clearSharedDecodesForTest();
+        Renderer::clearScaledCopiesForTest();
+    }
+};
+
 } // namespace
 
 void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
 {
+    PictureCachesEmpty emptyCaches;
     const int count = qEnvironmentVariableIntValue("JW_PHOTOS") > 0 ? qEnvironmentVariableIntValue("JW_PHOTOS") : 200;
     QTemporaryDir dir;
     QVERIFY(dir.isValid());

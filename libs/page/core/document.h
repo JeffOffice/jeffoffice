@@ -607,6 +607,8 @@ public:
     static qint64 imageDecodesForTest();
     // The bytes of big pictures' decodes held for every document together (never more than kMostSharedDecodeBytes), for tests.
     static qint64 sharedDecodeBytesForTest();
+    // Empties the decodes all documents share, so that a test starts and ends with none of another's: call it first and last in a test that counts decodes.
+    static void clearSharedDecodesForTest();
     static qint64 imageBytesComparedForTest();
     static qint64 svgLoadsForTest();
     // The items forEachItem has handed out on this thread since the program began: a count for tests of cost (a walk of the whole document for each item is the square).

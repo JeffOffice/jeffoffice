@@ -950,13 +950,26 @@ static bool pngHasProfile(const QByteArray &png)
     return false;
 }
 
+// (256 MB: 64 megapixels at 4 bytes a pixel.)
+static QCache<QString, QImage> &scaledCopies()
+{
+    constexpr int kMostScaledCopyKb = 256 * 1024;
+    static QCache<QString, QImage> cache(kMostScaledCopyKb);   // KB
+    return cache;
+}
+
+void Renderer::clearScaledCopiesForTest()
+{
+    jp::threadcheck::guiOnlyCache();
+    scaledCopies().clear();
+}
+
 QImage Renderer::processedImage(const Document &doc, const PictureItem &pic, const QSizeF &deviceSize, const QSizeF &exactSize, const QColor &removalTint, bool waitForFilters)
 {
     jp::threadcheck::guiOnlyCache();
     // The scaled and adjusted copies of pictures, kept up to kMostScaledCopyKb in all (256 MB: 64 megapixels at 4 bytes a pixel), the one used longest ago going first. A copy is named by the
     // picture's bytes, not by its id in a document (a page of a long text document is a document of its own, made again each time), and by the size it was made for (zoom, level, and print each get theirs).
-    constexpr int kMostScaledCopyKb = 256 * 1024;
-    static QCache<QString, QImage> cache(kMostScaledCopyKb);   // KB
+    QCache<QString, QImage> &cache = scaledCopies();
     const auto stored = doc.images.constFind(pic.imageId);
     const QString ident = stored != doc.images.cend() && !stored->bytes.isEmpty() ? QString::fromLatin1(stored->contentKey().toHex()) : pic.imageId;
     const QSize knownSize = stored != doc.images.cend() && stored->pixelSize.isValid() ? stored->pixelSize : QSize();

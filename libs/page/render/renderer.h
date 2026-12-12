@@ -216,6 +216,8 @@ public:
     // kept for the next paint): for tests of cost.
     static qint64 largestEffectBufferForTest();
     static qint64 effectLayersMadeForTest();
+    // Empties the cache of scaled and adjusted copies of pictures (named by the picture's bytes, so one test's copy can stand in for another's), for tests.
+    static void clearScaledCopiesForTest();
     static void keepEffectLayersForTest(bool on);   // off: every paint makes them again (to time what keeping them saves)
     static qint64 textArtOutlinesMadeForTest();
     static qint64 linearFormsMadeForTest();
