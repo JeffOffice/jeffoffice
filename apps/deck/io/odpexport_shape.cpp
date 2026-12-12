@@ -414,7 +414,10 @@ void Exporter::writeShape(X &x, Scope &sc, const ShapeItem &s)
         columns = QStringLiteral("<style:columns fo:column-count=\"%1\" fo:column-gap=\"%2\"/>").arg(std::clamp(s.columns, 1, 16)).arg(cm(s.columnGap));
         extra += attrOf("jo:columns", QString::number(std::clamp(s.columns, 1, 16))) + attrOf("jo:column-gap", cm(s.columnGap));
     }
-    const QString style = frameStyle(sc, s, QString(), extra, columns, attrOf("style:writing-mode", QStringLiteral("lr-tb")), true);
+    // (Turned 270 degrees is the writing mode "bt-lr" of the extension namespace, as well as the standard tb-rl, as a text box's is.)
+    const bool back = s.vertical && s.turnedBack;
+    if (back) extra += attrOf("loext:writing-mode", QStringLiteral("bt-lr"));
+    const QString style = frameStyle(sc, s, QString(), extra, columns, attrOf("style:writing-mode", s.vertical ? QStringLiteral("tb-rl") : QStringLiteral("lr-tb")) + (back ? attrOf("loext:writing-mode", QStringLiteral("bt-lr")) : QString()), true);
 
     x.open("draw:custom-shape").attr("draw:style-name", style);
     if (hasText) x.attr("draw:text-style-name", slideLinesStyle(sc));

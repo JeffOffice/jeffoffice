@@ -2156,14 +2156,14 @@ private Q_SLOTS:
         QCOMPARE(ed->undoStack()->count(), 1);
         QCOMPARE(a->autofit, jp::TextItem::BestFit);
         QCOMPARE(b->autofit, jp::TextItem::BestFit);
-        // A shape: no Best Fit (shown off, with the reason), and the box shows the shape's own fit.
+        // A shape: Best Fit and the direction are offered as for a box, and the box shows the shape's own fit.
         ed->select(s->id);
         textoptions::drive(cmd, [](QDialog *d) {
             auto *fit = textoptions::field<QComboBox>(d, "textFit");
-            QVERIFY(!textoptions::choiceOn(fit, 3));
+            QVERIFY(textoptions::choiceOn(fit, 3));
             QVERIFY(textoptions::choiceOn(fit, 2));
-            QVERIFY(!textoptions::field<QComboBox>(d, "textDirection")->isEnabled());
-            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
+            QVERIFY(textoptions::field<QComboBox>(d, "textDirection")->isEnabled());
+            QVERIFY(d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
         }, false);
         const QJsonObject shape0 = s->toJson();
         ed->undoStack()->clear();
@@ -2292,32 +2292,32 @@ private Q_SLOTS:
         QCOMPARE(ed->undoStack()->count(), 1);
         QCOMPARE(box->insets.left(), 30.0);
         QCOMPARE(shape->insets.left(), 30.0);
-        // Turning the words is for the box (the field is on while one is picked, and the shape's words stay across).
+        // Turning the words goes to both.
         QVERIFY(direction->isEnabled());
         direction->setCurrentIndex(1);
         w.formatPane()->session()->finish();
         QVERIFY(box->vertical);
-        // Best Fit is the box's; the shape beside it keeps what it had.
+        QVERIFY(shape->vertical && !shape->turnedBack);
+        // Best Fit goes to both, and so does shrinking.
         auto *model = qobject_cast<QStandardItemModel *>(fit->model());
         QVERIFY(model && model->item(3)->isEnabled());
         fit->setCurrentIndex(3);
         w.formatPane()->session()->finish();
         QCOMPARE(int(box->autofit), int(jp::TextItem::BestFit));
-        QVERIFY(!shape->shrinks && !shape->growsBox);
-        // Shrinking is for a shape on a slide; on a page it is the box's, and the shape keeps what it had.
+        QVERIFY(shape->shrinks && shape->bestFit && !shape->growsBox);
         fit->setCurrentIndex(1);
         w.formatPane()->session()->finish();
         QCOMPARE(int(box->autofit), int(jp::TextItem::ShrinkOnOverflow));
-        QVERIFY(!shape->shrinks && !shape->growsBox);
+        QVERIFY(shape->shrinks && !shape->bestFit && !shape->growsBox);
         // Make the shape fit its words goes to both.
         fit->setCurrentIndex(2);
         w.formatPane()->session()->finish();
         QCOMPARE(int(box->autofit), int(jp::TextItem::GrowBox));
         QVERIFY(shape->growsBox);
-        // A shape alone: no direction, no Best Fit.
+        // A shape alone: the direction and Best Fit are offered.
         ed->select(shape->id);
-        QTRY_VERIFY(!direction->isEnabled());
-        QVERIFY(!model->item(3)->isEnabled());
+        QTRY_VERIFY(direction->isEnabled());
+        QVERIFY(model->item(3)->isEnabled());
     }
 
     // Choosing the fit a box already has changes nothing (an imported Best Fit box keeps its stored fit); changed away and back, it fits fully.

@@ -502,6 +502,8 @@ TextBody Renderer::bodyOf(const Document &doc, const TextItem &t)
 {
     TextBody b;
     b.size = t.vertical ? QSizeF(t.rect.height(), t.rect.width()) : t.rect.size();
+    b.vertical = t.vertical;
+    b.turnedBack = t.turnedBack;
     b.insets = t.insets;
     b.insets += boxTextArea(t);
     // (A word processor's box has its text inside its insets alone: its line is drawn over the edge and takes no room from the text.)
@@ -1517,7 +1519,7 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
                 p->scale(turns || s.flipH ? -1 : 1, !turns && s.flipV ? -1 : 1);
                 p->translate(-room.center());
             }
-            p->translate(origin);
+            p->setTransform(shapeTextMap(s), true);   // (its text area's corner, and turned a quarter where the words run turned)
             if (ctx.aroundText) ctx.aroundText(p, s, *lay, 0, [&](QPainter *pp) { lay->paint(pp, 0, po); });
             else lay->paint(p, 0, po);
             paintInlineObjects(p, ctx, *lay, 0);
@@ -1562,11 +1564,13 @@ double Renderer::bodyNeed(const PaintContext &ctx, const Item &it)
         ItemPtr copy = s.clone();
         auto *c = static_cast<ShapeItem *>(copy.get());
         c->id = s.id + QStringLiteral("#grow");
-        c->rect.setHeight(1e5);
+        // (Turned words run along the shape's height: what they need is its width.)
+        if (s.vertical) c->rect.setWidth(1e5);
+        else c->rect.setHeight(1e5);
         c->valign = VAlign::Top;
         const StoryLayout *lay = shapeTextLayout(ctx, *c, nullptr);
         if (!lay) return -1;
-        return std::max(18.0, lay->usedHeight(0) + (r.height() - tr.height()));
+        return std::max(18.0, lay->usedHeight(0) + (s.vertical ? r.width() - tr.width() : r.height() - tr.height()));
     }
     return -1;
 }

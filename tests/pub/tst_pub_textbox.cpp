@@ -540,23 +540,22 @@ private Q_SLOTS:
         shape->storyId = ed->doc()->createStory(QStringLiteral("Words"));
         ed->addItem(shape, false);
         ed->select(QStringList{box->id, shape->id});
-        QTRY_VERIFY(w.act(QStringLiteral("fit.best"))->isEnabled());   // (a text box takes it, though the shape does not)
+        QTRY_VERIFY(w.act(QStringLiteral("fit.best"))->isEnabled());
         QVERIFY(w.act(QStringLiteral("fit.grow"))->isEnabled() && w.act(QStringLiteral("fit.none"))->isChecked());
         ed->undoStack()->clear();
         w.act(QStringLiteral("fit.best"))->trigger();
         QCOMPARE(int(box->autofit), int(TextItem::BestFit));
-        QVERIFY(!shape->shrinks && !shape->growsBox);
-        // Shrinking is for a shape on a slide; on a page the shape beside the box keeps what it had.
+        QVERIFY(shape->shrinks && shape->bestFit && !shape->growsBox);   // (Best Fit goes to the shape too)
         w.act(QStringLiteral("fit.shrink"))->trigger();
         QCOMPARE(int(box->autofit), int(TextItem::ShrinkOnOverflow));
-        QVERIFY(!shape->shrinks && !shape->growsBox);
+        QVERIFY(shape->shrinks && !shape->bestFit && !shape->growsBox);
         w.act(QStringLiteral("fit.grow"))->trigger();
-        QVERIFY(box->autofit == TextItem::GrowBox && shape->growsBox);
+        QVERIFY(box->autofit == TextItem::GrowBox && shape->growsBox && !shape->shrinks);
         QCOMPARE(ed->undoStack()->count(), 3);
-        // A shape alone: Make the shape fit works, Best Fit and shrinking do not.
+        // A shape alone has every choice a box has.
         ed->select(shape->id);
-        QTRY_VERIFY(!w.act(QStringLiteral("fit.best"))->isEnabled());
-        QVERIFY(!w.act(QStringLiteral("fit.shrink"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isChecked());
+        QTRY_VERIFY(w.act(QStringLiteral("fit.best"))->isEnabled());
+        QVERIFY(w.act(QStringLiteral("fit.shrink"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isEnabled() && w.act(QStringLiteral("fit.grow"))->isChecked());
     }
 
     // The lengths of the box are in the unit the program is set to: 0.04 inch shows as that, 0.5 inch typed is 36 points, and in centimeters the same box shows centimeters.
@@ -758,7 +757,7 @@ private Q_SLOTS:
             QVERIFY(d->findChild<QPushButton *>(QStringLiteral("textOptionsButton")));
             for (QComboBox *c : d->findChildren<QComboBox *>()) QVERIFY(c->itemText(0) != QCoreApplication::translate("Dialogs", "Do Not Fit"));
         }, false);
-        // A shape: the direction and Best Fit are off with the reason, and shrinking too (a page's shape keeps its words as they are).
+        // A shape: shrinking, Best Fit, and the direction are on, as for a text box.
         auto shape = std::make_shared<ShapeItem>();
         shape->rect = QRectF(72, 400, 200, 100);
         shape->storyId = ed->doc()->createStory(QStringLiteral("Words"));
@@ -767,10 +766,9 @@ private Q_SLOTS:
         QTRY_VERIFY(cmd->isEnabled());
         textoptions::drive(cmd, [](QDialog *d) {
             auto *fit = field<QComboBox>(d, "textFit");
-            QVERIFY(textoptions::choiceOn(fit, 2));
-            QVERIFY(!textoptions::choiceOn(fit, 1) && !textoptions::choiceOn(fit, 3));
-            QVERIFY(!field<QComboBox>(d, "textDirection")->isEnabled());
-            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
+            QVERIFY(textoptions::choiceOn(fit, 1) && textoptions::choiceOn(fit, 2) && textoptions::choiceOn(fit, 3));
+            QVERIFY(field<QComboBox>(d, "textDirection")->isEnabled());
+            QVERIFY(d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().isEmpty());
         }, false);
     }
 
@@ -889,7 +887,7 @@ private Q_SLOTS:
         QVERIFY(bigger > 1.5 && !framesOverflow(lay, roomy));
     }
 
-    void aShapesShrinkIsDrawnOnASlideAndKeptOtherwise()
+    void aShapesShrinkIsDrawnOnASlideInStepsAndOnAPageBySearch()
     {
         auto page = Document::blank(QSizeF(612, 792));
         auto slide = Document::blank(QSizeF(612, 792));
@@ -897,7 +895,7 @@ private Q_SLOTS:
         ShapeItem s;
         s.shrinks = true;
         s.rect = QRectF(0, 0, 100, 50);
-        QCOMPARE(int(Renderer::bodyOf(*page, s).fit.kind), int(FitRule::None));
+        QCOMPARE(int(Renderer::bodyOf(*page, s).fit.kind), int(FitRule::Search));
         QCOMPARE(int(Renderer::bodyOf(*slide, s).fit.kind), int(FitRule::Steps));
         s.fitAsStored = true;
         s.fitScale = 0.8;

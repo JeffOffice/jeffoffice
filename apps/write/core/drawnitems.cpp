@@ -313,9 +313,12 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
             box.fitAsStored = from.fitAsStored;
         }
     }
-    const int direction = bodyDirection(s);
-    box.vertical = direction != 0;
-    box.turnedBack = direction == 2;
+    // (A shape's words run as its body says, through shapeAsBox above; a text box's direction is read from the drawing here.)
+    if (ref.type() != ItemType::Shape) {
+        const int direction = bodyDirection(s);
+        box.vertical = direction != 0;
+        box.turnedBack = direction == 2;
+    }
 }
 
 ItemPtr textArtItem(const Shape &s)

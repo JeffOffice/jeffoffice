@@ -425,7 +425,7 @@ public:
     // Where the document kind draws the words in a shape (not a text box) as the others do not, said once here and read where the words are set (Renderer::bodyOf).
     // A slide takes its values from slideText; any other kind is as set here. Set by the app that makes the document; not saved.
     struct TextPolicy {
-        bool shapeShrink = false;     // a shape that says its words shrink to fit has them shrunk, by the search a text box's are (a slide's always are, in the program's steps)
+        bool shapeShrink = true;      // a shape that says its words shrink to fit has them shrunk, by the search a text box's are (a slide's always are, in the program's steps); every kind of document draws it
         bool shapeHyphenate = true;   // a shape's words are hyphenated at the end of a line (a slide's never are)
         bool shapeUpright = false;    // a flip mirrors the shape and not its words
         bool shapeFlipVTurns = false; // with shapeUpright: a flip top to bottom turns the words 180 degrees, as a workbook's shapes do (else they stay readable, as a word processor's do)

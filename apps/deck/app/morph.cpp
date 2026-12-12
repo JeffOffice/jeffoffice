@@ -610,6 +610,7 @@ struct MorphFrames::Impl {
         const Item &a = *w.a, &b = *w.b;
         if ((a.type() != ItemType::Text && a.type() != ItemType::Shape) || a.flipH || a.flipV) return nullptr;
         if (a.type() == ItemType::Text && (static_cast<const TextItem &>(a).vertical || static_cast<const TextItem &>(b).vertical)) return nullptr;
+        if (a.type() == ItemType::Shape && (static_cast<const ShapeItem &>(a).vertical || (b.type() == ItemType::Shape && static_cast<const ShapeItem &>(b).vertical))) return nullptr;
         const QTextDocument *sa = doc->storyDoc(storyIdOf(a)), *sb = doc->storyDoc(storyIdOf(b));
         if (!sa || !sb || sa->characterCount() > kMorphMaxTextCharacters || sb->characterCount() > kMorphMaxTextCharacters) return nullptr;
         const ItemPtr boxA = boxOf(a), boxB = boxOf(b);

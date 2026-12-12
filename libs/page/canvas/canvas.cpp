@@ -923,8 +923,7 @@ bool Canvas::caretInfo(QLineF *pageLine, QString *frameId, int atPos) const
         const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *static_cast<ShapeItem *>(it), &o);
         int fi;
         if (!lay || !lay->caretRect(pos, &fi, &r)) return false;
-        r.translate(o);
-        t = it->transform();
+        t = shapeTextMap(*static_cast<ShapeItem *>(it)) * it->transform();   // (the words may run turned)
         if (frameId) *frameId = it->id;
     } else if (it->type() == ItemType::Table) {
         QPointF o;
@@ -1434,7 +1433,7 @@ int Canvas::textPosAt(const QString &itemId, const QPointF &page, int row, int c
     if (it->type() == ItemType::Shape) {
         QPointF o;
         const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *static_cast<ShapeItem *>(it), &o);
-        return lay ? lay->hitTest(0, local - o) : -1;
+        return lay ? lay->hitTest(0, shapeTextMap(*static_cast<ShapeItem *>(it)).inverted().map(local)) : -1;
     }
     if (it->type() == ItemType::Table) {
         QPointF o;
@@ -1488,7 +1487,8 @@ QVector<QPair<int, QPolygonF>> Canvas::numberShapes(const QString &itemId) const
         QPointF o;
         const StoryLayout *lay = Renderer::shapeTextLayout(ctx, *static_cast<ShapeItem *>(it), &o);
         if (!lay) return out;
-        for (const auto &m : lay->markerRects(0)) out.push_back({m.first, it->transform().map(QPolygonF(m.second.translated(o).adjusted(-1, 0, 1, 0)))});
+        const QTransform words = shapeTextMap(*static_cast<ShapeItem *>(it)) * it->transform();
+        for (const auto &m : lay->markerRects(0)) out.push_back({m.first, words.map(QPolygonF(m.second.adjusted(-1, 0, 1, 0)))});
     }
     return out;
 }
@@ -3387,6 +3387,7 @@ Ruler::TextRuler Ruler::textRuler() const
         right = cr.right() - cell.margins.right();
     } else if (it->type() == ItemType::Shape) {
         auto *s = static_cast<ShapeItem *>(it);
+        if (s->vertical) return tr;
         const QRectF r = shapeTextRect(s->shape, s->rect.size(), s->adj);
         left = r.left() + s->insets.left();
         right = r.right() - s->insets.right();

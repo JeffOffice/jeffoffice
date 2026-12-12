@@ -17,16 +17,14 @@ namespace jp {
 enum class TextOptionsWhy {
     None,              // the choice works
     NoShapeResize,     // this program keeps a shape's size as it was set: it does not make a shape fit its words
-    ShapeNoShrink,     // shrinking is done for text boxes here, not for shapes
-    BestFitBoxesOnly,  // Best Fit is a text box's, in JeffPub only
-    ShapeRunsAcross,   // the words of a shape that is not a text box always run across it
+    BestFitPubOnly,    // Best Fit (the biggest text that fits) is JeffPub's: its files keep it, the others' do not
     NoBlockCenter,     // this program does not center the block of words as a whole
 };
 
 struct TextOptionsAbilities {
     TextOptionsWhy shrink = TextOptionsWhy::None;
     TextOptionsWhy grow = TextOptionsWhy::None;
-    TextOptionsWhy best = TextOptionsWhy::BestFitBoxesOnly;
+    TextOptionsWhy best = TextOptionsWhy::BestFitPubOnly;
     TextOptionsWhy direction = TextOptionsWhy::None;
     TextOptionsWhy centerBlock = TextOptionsWhy::NoBlockCenter;
     int maxColumns = office::kMaxBodyColumns;

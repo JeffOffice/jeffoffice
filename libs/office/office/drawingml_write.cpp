@@ -956,6 +956,9 @@ void writeForm(QXmlStreamWriter &w, const ShapeItem &s, DrawingWriteContext &ctx
     body.centerBlock = s.centerBlock;
     body.columns = s.columns;
     body.columnGap = s.columnGap;
+    body.vertical = s.vertical;
+    body.turnedBack = s.turnedBack;
+    body.keptVert = s.keptVert;
     if (s.shrinks) {
         body.autofit = TextItem::ShrinkOnOverflow;
         body.fitScale = s.fitScale;

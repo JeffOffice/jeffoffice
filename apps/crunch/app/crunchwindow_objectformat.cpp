@@ -1080,7 +1080,7 @@ bool CrunchWindow::pickedTextOptions(jp::office::TextBodyOptions *options)
     if (!takesTextOptions(sp)) return false;
     if (options) {
         *options = jp::office::readTextBodyOptions(childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr")));
-        options->direction = isTextBoxElement(sp) ? int(directionOfBody(sp)) : 0;
+        options->direction = int(directionOfBody(sp));
     }
     return true;
 }
@@ -1105,8 +1105,8 @@ bool CrunchWindow::setTextOptions(const jp::office::TextBodyOptions &options)
             body.insertBefore(props, body.firstChild());
         }
         bool changed = jp::office::applyTextBodyOptions(props, options, [&](const QString &name) { return doc.createElementNS(kA, QStringLiteral("a:") + name); });
-        // (a text box's direction goes in the same step; a value that is none of ours reads as across and stays until a direction is picked)
-        if (isTextBoxElement(el) && options.direction != int(directionOfBody(el))) {
+        // (the direction of the words goes in the same step, for a shape as for a text box; a value that is none of ours reads as across and stays until a direction is picked)
+        if (options.direction != int(directionOfBody(el))) {
             const TextDirection direction = TextDirection(std::clamp(options.direction, 0, 2));
             if (direction == TextDirection::Horizontal) props.removeAttribute(QStringLiteral("vert"));
             else props.setAttribute(QStringLiteral("vert"), QString::fromLatin1(textDirectionVert(direction)));
@@ -1127,8 +1127,6 @@ void CrunchWindow::editTextOptions()
     jp::TextOptionsAbilities can;
     can.grow = jp::TextOptionsWhy::NoShapeResize;
     can.inUnits = false;   // (this program sizes its objects in points)
-    TextDirection direction = TextDirection::Horizontal;
-    if (!pickedTextBoxDirection(&direction)) can.direction = jp::TextOptionsWhy::ShapeRunsAcross;
     if (!jp::textOptionsDialog(this, &options, can)) return;
     setTextOptions(options);
 }

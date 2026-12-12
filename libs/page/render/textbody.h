@@ -4,6 +4,8 @@
 
 #include "text/textengine.h"
 
+#include <QTransform>
+
 class QTextDocument;
 
 namespace jp {
@@ -31,6 +33,7 @@ struct TextBody {
     bool noWrap = false, centerBlock = false;
     bool hyphenate = true;
     double hyphenZone = 18;
+    bool vertical = false, turnedBack = false;   // the words run turned a quarter (`size` is then the room on its side: its height is the lines' length)
     bool runsOver = false;       // all the words are shown, running out of a box that is too small (a slide's)
     FitRule fit;                 // what the drawing does about words that do not fit
     // The spec every kind of box starts from; a text box adds what is its own (guides, wrap, notices).
@@ -47,6 +50,10 @@ struct BodyKind {
     bool hyphenates = true;      // a shape's words are hyphenated at the end of a line (a slide's never are, whatever this says)
     bool shrinkDrawn = false;    // a shape's Shrink is drawn by the search a text box's is, on a page that is not a slide (a slide's is always drawn)
 };
+
+// Where the words of a shape sit in the shape and how they are turned: from the shape's own place to the place the words are laid out in (their origin at the text area's top left,
+// turned a quarter about the middle of the area when the words run turned). The same for painting, for the caret, and for a click.
+QTransform shapeTextMap(const ShapeItem &s);
 
 // The body of a shape's words (`origin` gets where its text area begins in the shape): the one function Renderer::bodyOf(doc, ShapeItem) and the text-box form of a shape call.
 TextBody shapeBody(const ShapeItem &s, const BodyKind &kind, QPointF *origin = nullptr);

@@ -40,13 +40,13 @@ Choose **Text Box > Text > Text Options…**, or right-click the box and choose 
 - **Shrink the text to fit the shape:** draws the text smaller only when it does not fit.
 - **Make the shape fit the text:** changes the height of the box to match the text.
 
-The same box also sets **Up and down**, **Text direction**, the four margins, and the **Columns** (up to 63 in a text box) with the space between them. All of it is one step you can undo. A choice that does not work for the box is shown dimmed with the reason under it. For example, **Best Fit** is only for text boxes, not shapes.
+The same box also sets **Up and down**, **Text direction**, the four margins, and the **Columns** (up to 63 in a text box) with the space between them. All of it is one step you can undo. A choice that does not work for the box is shown dimmed with the reason under it. A shape that holds words has the same choices as a text box: its words shrink, grow with **Best Fit**, and turn the same way.
 
 **Best Fit** and **Shrink the text to fit the shape** work only on a box that is not linked to another. They change how large the text is drawn, not the font size you set.
 
 ## Turn text sideways
 
-Click **Text Box > Text > Text Direction** and choose **Horizontal**, **Rotate all text 90°**, or **Rotate all text 270°**. At 90° the lines run from top to bottom, and at 270° from bottom to top. The box keeps its size, and you can type in the turned words as they are. Each choice is one step you can undo. A .pub file keeps all three.
+Click **Text Box > Text > Text Direction** and choose **Horizontal**, **Rotate all text 90°**, or **Rotate all text 270°**. At 90° the lines run from top to bottom, and at 270° from bottom to top. The box keeps its size, and you can type in the turned words as they are. Each choice is one step you can undo. A .pub file keeps all three. The words of a shape turn the same way, from **Text Options…**; a .pub file keeps them turned, in a text box over the shape.
 
 ## When the text does not fit
 
