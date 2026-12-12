@@ -30,6 +30,10 @@ fi
 if ! DISC=$(python3 tools/check_disconnect.py 2>&1); then
   echo "FAIL!  : check_disconnect: $(echo "$DISC" | tail -1)" >> "$L"; echo "DISCONNECT CHECK FAILED" >> "$L"; echo DONE >> "$L"; exit 1
 fi
+# (the picture compare helpers use sees one changed pixel, a changed block, other sizes, and alpha: a compare that says "same" for pictures that differ fails the gate at once)
+if ! PICCMP=$(python3 -I tools/test_compare_pictures.py 2>&1); then
+  echo "FAIL!  : test_compare_pictures: $(echo "$PICCMP" | tail -1)" >> "$L"; echo "PICTURE COMPARE TEST FAILED" >> "$L"; echo DONE >> "$L"; exit 1
+fi
 # (a test program CMake defines that the gate or a CI system does not run: a problem fails the gate at once)
 if ! SLISTS=$(python3 tools/check_suite_lists.py 2>&1); then
   echo "FAIL!  : check_suite_lists: $(echo "$SLISTS" | tail -1)" >> "$L"; echo "SUITE LISTS CHECK FAILED" >> "$L"; echo DONE >> "$L"; exit 1

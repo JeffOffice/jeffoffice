@@ -659,6 +659,11 @@ jobs:
           python3 -I tools/test_translate_languages.py
           python3 tools/check_plurals.py
 
+      # The picture compare helpers use (tools/compare_pictures.py) sees one changed pixel, a changed block, other sizes, and alpha.
+      - name: Picture compare test
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 -I tools/test_compare_pictures.py
+
       # No text from a file, the clipboard, or the network is handed to a label, tip, or message box that may take it for markup (and read a picture it names).
       - name: Plain text check
         if: runner.os == 'Linux' && matrix.part == 'checks'
