@@ -797,6 +797,11 @@ void ChartDesign::formatText(int part)
     FormatChartTextDialog dialog(chart, part, m_host->chartParent());
     if (dialog.exec() != QDialog::Accepted) return;
     const Chart made = dialog.result();
+    // (a visit that sets nothing new is no step, in every program)
+    Chart probe = chart;
+    bool changed = false;
+    for (int i = 0; i < kChartTextParts; ++i) changed = setTextLook(&probe, ChartTextPart(i), textLookOf(made, ChartTextPart(i))) || changed;
+    if (!changed) return;
     m_host->changeChart(tr("Format Chart Text"), [made](Chart *c) {
         for (int i = 0; i < kChartTextParts; ++i) setTextLook(c, ChartTextPart(i), textLookOf(made, ChartTextPart(i)));
     });
