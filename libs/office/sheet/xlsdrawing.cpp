@@ -26,7 +26,19 @@ struct ShapeWalk {
 
 void walk(ShapeWalk &w, qsizetype from, qsizetype to, int depth, bool inShape)
 {
-    for (const OdrawRecord &r : odrawRecords(w.data, from, to)) {
+    // (not odrawRecords: the containers of a sheet's drawing records count the shapes of the records after them, so one reaches past the record it begins in, and is followed as far as the record goes)
+    qsizetype at = from;
+    while (at >= 0 && at + 8 <= to) {
+        OdrawRecord r;
+        const quint16 verInst = odraw::u16(w.data, at);
+        r.version = verInst & 0x0F;
+        r.instance = verInst >> 4;
+        r.type = odraw::u16(w.data, qint64(at) + 2);
+        r.length = odraw::u32(w.data, qint64(at) + 4);
+        r.offset = at + 8;
+        const qint64 end = qint64(r.offset) + r.length;
+        if (r.version != 0xF && end > to) return;   // (an atom cut short by the record's end)
+        at = qsizetype(std::min<qint64>(end, to));
         if (++w.records > kMaxShapeRecords) return;
         if (r.version == 0xF) {
             if (depth >= kMaxShapeDepth) continue;
@@ -36,7 +48,7 @@ void walk(ShapeWalk &w, qsizetype from, qsizetype to, int depth, bool inShape)
                 *w.out = XlsShape();
                 w.out->found = true;
             }
-            walk(w, r.offset, qsizetype(qint64(r.offset) + r.length), depth + 1, shape || inShape);
+            walk(w, r.offset, qsizetype(std::min<qint64>(end, to)), depth + 1, shape || inShape);
             continue;
         }
         if (!inShape || !w.out->found) continue;

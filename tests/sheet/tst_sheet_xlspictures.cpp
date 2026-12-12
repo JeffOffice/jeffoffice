@@ -58,6 +58,24 @@ QByteArray shapeWithProperties(int levels, int junk, quint32 pib = 1)
     return rec(0x00EC, atomOf(0xF, 0, 0xF002, atomOf(0, 1, 0xF008, W().u32(2).u32(0x800)) + atomOf(0xF, 0, 0xF003, group + atomOf(0xF, 0, 0xF004, shape))));
 }
 
+// The same drawing record with the length of every container made longer than the record: a sheet's containers count the shapes of the records that follow, which are not in this one.
+QByteArray withContainersReachingPastTheRecord(QByteArray body, quint32 more = 5000)
+{
+    qsizetype at = 0;
+    while (at + 8 <= body.size()) {
+        const quint16 verInst = quint16(quint8(body[at]) | (quint8(body[at + 1]) << 8));
+        quint32 length = quint32(quint8(body[at + 4])) | (quint32(quint8(body[at + 5])) << 8) | (quint32(quint8(body[at + 6])) << 16) | (quint32(quint8(body[at + 7])) << 24);
+        if ((verInst & 0xF) == 0xF) {
+            length += more;
+            for (int k = 0; k < 4; ++k) body[at + 4 + k] = char((length >> (8 * k)) & 0xFF);
+            at += 8;
+        } else {
+            at += 8 + qsizetype(length);
+        }
+    }
+    return body;
+}
+
 QString texts(const QStringList &list) { return list.join(QStringLiteral("|")); }
 
 } // namespace
@@ -540,6 +558,18 @@ private Q_SLOTS:
             QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(cut == 8224 ? 1 : 0));
             if (cut == 8224) QCOMPARE(s.importedDrawing.media[0].bytes, file);
         }
+    }
+
+    // The containers of a sheet's drawing records say they hold more than the record does (they count the shapes of the records after it): the shape in the record is still read, as the files of
+    // real workbooks have them.
+    void containersReachingPastTheirRecordAreStillRead()
+    {
+        const QByteArray body = shapeWithProperties(0, 0).mid(4);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(rec(0x00EC, withContainersReachingPastTheRecord(body)) + drawnObject(8, 1) + rec(0x00EC, withContainersReachingPastTheRecord(body)) + drawnObject(8, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(2));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
     }
 
 };
