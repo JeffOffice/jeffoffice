@@ -952,7 +952,7 @@ private Q_SLOTS:
         delete two.data();
     }
 
-    // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks for "Create a copy", and says before it happens what a copy leaves behind and what a move does.
+    // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks whether to copy them or leave the originals, and says before it happens what a copy leaves behind and what a move does.
     // With JC_SHOT_DIR set, pictures of the box are kept there.
     void theMoveOrCopyBoxOffersTheOtherWorkbooksAndANewOne()
     {
@@ -1003,7 +1003,7 @@ private Q_SLOTS:
         QCOMPARE(items.size(), 3);
         QCOMPARE(items.first(), QStringLiteral("(this workbook)"));
         QCOMPARE(items.last(), QStringLiteral("(new workbook)"));
-        QVERIFY2(copyText.contains(QStringLiteral("Create a copy")), qPrintable(copyText));
+        QVERIFY2(copyText.contains(QStringLiteral("Copy them")), qPrintable(copyText));
         QVERIFY2(noteDst.contains(QStringLiteral("become links")), qPrintable(noteDst));
         QVERIFY2(noteDst.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteDst));
         QVERIFY2(noteNew.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteNew));

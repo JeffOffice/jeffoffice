@@ -250,7 +250,7 @@ void CrunchWindow::moveCopyCommand()
         end->setData(Qt::UserRole, -1);
         list->setCurrentItem(end);
         layout->addWidget(list);
-        auto *copy = new QCheckBox(tr("&Create a copy"));
+        auto *copy = new QCheckBox(tr("&Copy them, and leave the originals where they are"));
         copy->setObjectName(QStringLiteral("makeCopy"));
         layout->addWidget(copy);
         // (the other workbooks that are open: a copy can go to one of them)
