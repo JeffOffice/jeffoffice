@@ -7858,8 +7858,9 @@ private Q_SLOTS:
         return QPair<int, int>(wrong, total);
     }
 
-    // A shape of the older format's drawing (the .doc reader makes these: its flip is "flip:y") turns its words half way round when flipped top to bottom, and keeps them when flipped left to right.
-    void aFlippedShapeOfTheOlderFormatTurnsItsWordsAsTheNewerOnesDo()
+    // A shape of the older format's drawing (the .doc reader makes these: its flip is "flip:y" or "flip:x") keeps its words readable under every flip, as the reference shows them in
+    // a .doc: flipped left to right, top to bottom, and both.
+    void aFlippedShapeOfTheOlderFormatKeepsItsWordsReadable()
     {
         const QByteArray vml = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"";
         auto make = [&](const char *flip) {
@@ -7873,16 +7874,55 @@ private Q_SLOTS:
         const QImage inkFirst = redInkOf(first);
         const QRect bounds = colorBoundsOf(first, QColor(255, 0, 0));
         QVERIFY(bounds.width() > 8);
-        for (const bool down : {false, true}) {
-            auto flipped = make(down ? ";flip:y" : ";flip:x");
+        for (const char *flip : {";flip:x", ";flip:y", ";flip:x y"}) {
+            auto flipped = make(flip);
             QVERIFY(flipped);
             const QImage page = renderFirstPage(*flipped, &scale);
             const QRect at = colorBoundsOf(page, QColor(255, 0, 0));
             QVERIFY(at.width() > 8);
-            const auto same = inkApart(inkFirst, bounds, redInkOf(page), at, down), other = inkApart(inkFirst, bounds, redInkOf(page), at, !down);
-            QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("down %1: %2 of %3").arg(down).arg(same.first).arg(same.second)));
-            QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("down %1 (the other way): %2 of %3").arg(down).arg(other.first).arg(other.second)));
+            const auto same = inkApart(inkFirst, bounds, redInkOf(page), at, false), other = inkApart(inkFirst, bounds, redInkOf(page), at, true);
+            QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("%1: %2 of %3").arg(QLatin1String(flip)).arg(same.first).arg(same.second)));
+            QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("%1 (turned): %2 of %3").arg(QLatin1String(flip)).arg(other.first).arg(other.second)));
         }
+    }
+
+    // A newer-kind shape whose body says upright="1" (a flipped panel of a real file) keeps its words, and the pictures set in them, readable under every flip; without it a flip top to
+    // bottom turns them (aFlipTopToBottomTurnsTheWordsOfAShapeAndLeftToRightKeepsThem).
+    void aNewerShapeThatSaysUprightKeepsItsWordsReadableWhenFlipped()
+    {
+        auto make = [&](const QByteArray &flip, const QByteArray &body) {
+            QByteArray shape = wordShape(5, "roundRect", "Lamp", body, 100, 100, 220, 150);
+            if (!flip.isEmpty()) shape.replace("<a:xfrm>", "<a:xfrm " + flip + ">");
+            return open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
+        };
+        const QByteArray body = "anchor=\"ctr\" lIns=\"0\" rIns=\"0\" tIns=\"0\" bIns=\"0\"";
+        double scale = 1;
+        auto plain = make("", body + " upright=\"1\"");
+        QVERIFY(plain);
+        const QImage first = renderFirstPage(*plain, &scale);
+        const QImage inkFirst = redInkOf(first);
+        const QRect bounds = colorBoundsOf(first, QColor(255, 0, 0));
+        QVERIFY(bounds.width() > 8);
+        for (const char *flip : {"flipV=\"1\"", "flipH=\"1\" flipV=\"1\"", "flipH=\"1\""}) {
+            auto doc = make(flip, body + " upright=\"1\"");
+            QVERIFY(doc);
+            const ItemList items = objectsOfPage(*doc);
+            QCOMPARE(items.size(), 1);
+            const auto &box = static_cast<const TextItem &>(*items[0]);
+            QVERIFY(box.upright && !box.uprightTurnsV);
+            const QImage page = renderFirstPage(*doc, &scale);
+            const QRect at = colorBoundsOf(page, QColor(255, 0, 0));
+            QVERIFY(at.width() > 8);
+            const auto same = inkApart(inkFirst, bounds, redInkOf(page), at, false), other = inkApart(inkFirst, bounds, redInkOf(page), at, true);
+            QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("%1: %2 of %3").arg(QLatin1String(flip)).arg(same.first).arg(same.second)));
+            QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("%1 (turned): %2 of %3").arg(QLatin1String(flip)).arg(other.first).arg(other.second)));
+        }
+        // The same shape without upright: flipped top to bottom, its box turns the words.
+        auto turned = make("flipV=\"1\"", body);
+        QVERIFY(turned);
+        const ItemList items = objectsOfPage(*turned);
+        QCOMPARE(items.size(), 1);
+        QVERIFY(static_cast<const TextItem &>(*items[0]).uprightTurnsV);
     }
 
     // A picture read from a file with a flip is drawn mirrored (in line, set at a place, cut, and turned), by where its four colored quarters are.
@@ -14353,11 +14393,11 @@ private Q_SLOTS:
         auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
         QVERIFY(doc);
         const auto page0 = doc->pager().materialize(0);
-        QVERIFY(page0->doc->textPolicy.shapeFlipVTurns);
+        QVERIFY(!page0->doc->textPolicy.shapeFlipVTurns);   // (the page's policy keeps words readable; the drawn box of a newer-kind shape turns them unless its body says upright)
         const ItemList items = objectsOfPage(*doc);
         QCOMPARE(items.size(), 1);
         // (JeffWrite's drawn shape reads the word page's policy for this: the box turns its words exactly when the policy says so.)
-        QVERIFY(Document::TextPolicy::wordPage().shapeUpright && Document::TextPolicy::wordPage().shapeFlipVTurns);
+        QVERIFY(Document::TextPolicy::wordPage().shapeUpright && !Document::TextPolicy::wordPage().shapeFlipVTurns && Document::TextPolicy::sheet().shapeFlipVTurns);
         const auto &box = static_cast<const TextItem &>(*items[0]);
         QVERIFY(box.upright && box.uprightTurnsV && box.flipV && !box.flipH);
         double sx = 1, sy = 1;
