@@ -73,6 +73,8 @@
 #include <QLabel>
 #include <QPointer>
 #include <QSet>
+#include <QInputMethodEvent>
+#include <QTextCharFormat>
 #include <QTimer>
 #include <atomic>
 #include <functional>
@@ -1738,6 +1740,10 @@ private:
     // The formatting inside the text of the entry being made, and as it was when the entry began (the entry's text is `m_editRich.text`).
     jp::office::sheet::RichText m_editRich, m_editRichFirst;
     void adjustEditRuns(const QString &now);
+    // The parts of the entry that have a look of their own (m_editRich), as the formats a line takes (relative to its cursor at `caret`), and as the box of the expanded bar takes them (crunchwindow_format.cpp).
+    QList<QInputMethodEvent::Attribute> entryLookAttributes(int caret) const;
+    QTextCharFormat entryLookOf(const jp::office::sheet::FontSpec &spec, const QFont &lineFont) const;
+    void showEntryLooksInBox();
     bool applyRunFormat(const jp::office::sheet::FormatChange &change, QLineEdit *into = nullptr);
     quint64 m_objectsToken = 0;
     bool m_chartSheetShown = false;   // the sheet in view is a chart sheet: no command that works on cells is on
@@ -2002,7 +2008,7 @@ private:
     // The expanded formula bar (crunchwindow_formulabar.cpp): a box of several lines in the place of the one-line bar, which stays as the model (hidden), the two kept the same.
     QPlainTextEdit *m_formulaBox = nullptr;
     QToolButton *m_expandButton = nullptr;
-    bool m_syncingBox = false;
+    bool m_syncingBox = false, m_boxLooked = false;
     void buildExpandedFormulaBar(QHBoxLayout *row);
     bool boxKey(QKeyEvent *key);
     crunch::SheetTabBar *m_tabs = nullptr;
