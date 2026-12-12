@@ -2093,7 +2093,6 @@ bool WriteDoc::drawnObjects(const Inline &atom, const QString &part, QTextCharFo
                 }
                 auto box = std::make_shared<TextItem>();
                 box->upright = jp::Document::TextPolicy::wordPage().shapeUpright;   // (as drawnitems.cpp: the word page's policy decides)
-                box->uprightTurnsV = jp::Document::TextPolicy::wordPage().shapeFlipVTurns;
                 box->rect = QRectF(0, 0, s.width, s.height);
                 box->vertical = s.textFlow != 0;
                 box->turnedBack = s.textFlow == 2;

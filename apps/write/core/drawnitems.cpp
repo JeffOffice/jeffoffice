@@ -282,6 +282,21 @@ static int bodyDirection(const Shape &s)
     return 0;
 }
 
+// Whether the shape's body asks for its words to stay upright (bodyPr's upright="1"): the reference then never turns them with a flip.
+static bool bodyKeepsWordsUpright(const Shape &s)
+{
+    QDomDocument doc;
+    if (s.wsp.isEmpty() || !office::parseXml(s.wsp, &doc)) return false;
+    const QDomElement root = doc.documentElement();
+    const QDomElement shape = root.localName() == QLatin1String("wsp") ? root : root.firstChildElement();
+    for (QDomElement e = shape.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) {
+        if (e.localName() != QLatin1String("bodyPr")) continue;
+        const QString v = e.attribute(QStringLiteral("upright"));
+        return v == QLatin1String("1") || v == QLatin1String("true");
+    }
+    return false;
+}
+
 void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
 {
     box.fill = ref.fill;
@@ -291,7 +306,8 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
     box.flipH = ref.flipH;
     box.flipV = ref.flipV;
     box.upright = jp::Document::TextPolicy::wordPage().shapeUpright;   // (the one place that says how a flip treats a shape's words on a word page)
-    box.uprightTurnsV = jp::Document::TextPolicy::wordPage().shapeFlipVTurns;
+    // (A newer-kind shape turns its words with a flip top to bottom as a workbook's do, unless its body says upright; the older format's shapes and boxes keep them readable.)
+    box.uprightTurnsV = jp::Document::TextPolicy::sheet().shapeFlipVTurns && !bodyKeepsWordsUpright(s);
     if (ref.type() == ItemType::Shape) {
         const auto &from = static_cast<const ShapeItem &>(ref);
         // (A word processor's page draws a shape's Shrink as a text box's, and its line takes no room from the words.)

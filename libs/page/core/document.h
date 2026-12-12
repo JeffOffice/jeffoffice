@@ -447,10 +447,11 @@ public:
         bool shapeUpright = false;    // a flip mirrors the shape and not its words
         bool shapeFlipVTurns = false; // with shapeUpright: a flip top to bottom turns the words 180 degrees, as a workbook's shapes do (else they stay readable under every flip)
         bool operator==(const TextPolicy &o) const { return shapeShrink == o.shapeShrink && shapeHyphenate == o.shapeHyphenate && shapeUpright == o.shapeUpright && shapeFlipVTurns == o.shapeFlipVTurns; }
-        // A word processor's page: Shrink drawn, no hyphenation, a flip top to bottom turns the words 180 degrees and one left to right leaves them readable (as the reference programs do).
-        static TextPolicy wordPage() { TextPolicy p; p.shapeShrink = true; p.shapeHyphenate = false; p.shapeUpright = true; p.shapeFlipVTurns = true; return p; }
-        // A workbook's drawing: the same.
-        static TextPolicy sheet() { return wordPage(); }
+        // A word processor's page: Shrink drawn, no hyphenation, words kept readable under any flip. (A newer-kind shape of a word page that does not ask to keep its words upright
+        // is the exception: JeffWrite's drawn box turns them as a workbook's do, see applyDrawnLook.)
+        static TextPolicy wordPage() { TextPolicy p; p.shapeShrink = true; p.shapeHyphenate = false; p.shapeUpright = true; return p; }
+        // A workbook's drawing: the same, but a flip top to bottom turns the words 180 degrees.
+        static TextPolicy sheet() { TextPolicy p = wordPage(); p.shapeFlipVTurns = true; return p; }
     };
     TextPolicy textPolicy;
     // How a flip treats a shape's words: a slide's are as a workbook's (flipped left to right alone they stay readable, flipped top to bottom alone or turned they are turned 180 degrees).
