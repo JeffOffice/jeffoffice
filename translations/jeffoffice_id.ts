@@ -2307,7 +2307,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">%1 (Naungan %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+604"/>
+        <location filename="../libs/page/core/document.cpp" line="+692"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nama Organisasi</translation>
     </message>
@@ -14468,7 +14468,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1098"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1141"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Gambar ini terlalu rumit untuk digambar.</translation>
     </message>

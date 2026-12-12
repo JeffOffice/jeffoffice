@@ -2308,7 +2308,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">%1 (ombre %2 %)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+604"/>
+        <location filename="../libs/page/core/document.cpp" line="+692"/>
         <source>Organization Name</source>
         <translation type="unfinished">Nom de l&apos;organisation</translation>
     </message>
@@ -14497,7 +14497,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1098"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1141"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Cette image est trop complexe pour être dessinée.</translation>
     </message>

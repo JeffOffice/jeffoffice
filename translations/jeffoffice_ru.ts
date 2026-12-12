@@ -2309,7 +2309,7 @@ Back page story	4</source>
         <translation type="unfinished">%1 (затемнение %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+604"/>
+        <location filename="../libs/page/core/document.cpp" line="+692"/>
         <source>Organization Name</source>
         <translation type="unfinished">Название организации</translation>
     </message>
@@ -14526,7 +14526,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1098"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1141"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Этот рисунок слишком сложен для отрисовки.</translation>
     </message>

@@ -2308,7 +2308,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">%1 (donkerder %2%)</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+604"/>
+        <location filename="../libs/page/core/document.cpp" line="+692"/>
         <source>Organization Name</source>
         <translation type="unfinished">Naam organisatie</translation>
     </message>
@@ -14497,7 +14497,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>Renderer</name>
     <message>
-        <location filename="../libs/page/render/renderer.cpp" line="+1098"/>
+        <location filename="../libs/page/render/renderer.cpp" line="+1141"/>
         <source>This picture is too complex to draw.</source>
         <translation type="unfinished">Deze afbeelding is te complex om te tekenen.</translation>
     </message>
