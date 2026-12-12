@@ -14571,7 +14571,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+5"/>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+77"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+79"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+80"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+86"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+72"/>
         <source>Help</source>
@@ -14693,7 +14693,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-70"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-71"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-76"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-62"/>
         <source>Adjust</source>
@@ -14926,7 +14926,7 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+2"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+3"/>
         <source>Comments</source>
         <translation>Коментарі</translation>
     </message>
@@ -14934,7 +14934,7 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+3"/>
         <source>Convert</source>
         <translation type="unfinished">Перетворити</translation>
     </message>
@@ -15002,19 +15002,21 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+5"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+6"/>
         <source>Editing</source>
         <translation type="unfinished">Редагування</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Effects</source>
         <translation type="unfinished">Ефекти</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Equation</source>
@@ -15128,7 +15130,7 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+2"/>
         <source>Illustrations</source>
         <translation type="unfinished">Ілюстрації</translation>
     </message>
@@ -15718,9 +15720,9 @@ Download it from %2 now? (%3, once.)</source>
         <translation>Масштаб</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-169"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-170"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-185"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-152"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-153"/>
         <source>About</source>
         <translation type="unfinished">Про програму</translation>
     </message>
@@ -15786,7 +15788,7 @@ Download it from %2 now? (%3, once.)</source>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+30"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+26"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+27"/>
         <source>Colors</source>
         <translation>Кольори</translation>
     </message>
@@ -15853,14 +15855,14 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Параметри ефекту</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Field</source>
         <translation type="unfinished">Поле</translation>
     </message>
     <message>
         <location line="+3"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+24"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+23"/>
         <source>Format</source>
         <translation>Формат</translation>
     </message>
@@ -15998,7 +16000,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+69"/>
         <source>Shapes</source>
         <translation type="unfinished">Фігури</translation>
     </message>
@@ -16160,7 +16162,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-131"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-132"/>
         <source>Breaks</source>
         <translation type="unfinished">Розриви</translation>
     </message>
@@ -16170,7 +16172,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Перемістити вперед</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-146"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-147"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Built-In Equations</source>
@@ -16356,7 +16358,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="+37"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+75"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+76"/>
         <source>Options</source>
         <translation type="unfinished">Параметри</translation>
     </message>
@@ -16504,7 +16506,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Водяний знак</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-141"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-142"/>
         <source>Accounting Number Format</source>
         <translation type="unfinished">Грошовий числовий формат</translation>
     </message>
@@ -16567,27 +16569,27 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Очистити</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Conditional Formatting</source>
         <translation type="unfinished">Умовне форматування</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+6"/>
         <source>Data Bars</source>
         <translation type="unfinished">Гістограми</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-9"/>
         <source>Color Scales</source>
         <translation type="unfinished">Колірні шкали</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+42"/>
         <source>Icon Sets</source>
         <translation type="unfinished">Набори значків</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-32"/>
         <source>Data Tools</source>
         <translation type="unfinished">Засоби роботи з даними</translation>
     </message>
@@ -16607,7 +16609,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Редагувати дані</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Financial</source>
         <translation type="unfinished">Фінансовий</translation>
     </message>
@@ -16687,20 +16689,20 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Штрихкод</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Controls</source>
         <translation type="unfinished">Елементи керування</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Form Controls</source>
         <translation type="unfinished">Елементи керування формою</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+46"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+51"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+52"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+65"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+23"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+24"/>
         <source>Layouts</source>
         <translation type="unfinished">Макети</translation>
     </message>
@@ -22383,7 +22385,7 @@ Desktop publishing</source>
         <translation type="unfinished">Відвідане гіперпосилання</translation>
     </message>
     <message>
-        <location line="+238"/>
+        <location line="+420"/>
         <source>The file is not a package.</source>
         <translation type="unfinished">Файл не є пакетом.</translation>
     </message>
@@ -26253,7 +26255,7 @@ Source: %3</source>
     <message>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+160"/>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="+353"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="+354"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
         <translation type="unfinished">Вставити все</translation>
@@ -38912,6 +38914,11 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Шрифти теми</translation>
     </message>
     <message>
+        <location line="+18"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
         <source>Paste Options. Use the arrow keys and Enter to choose, or Esc to leave them.</source>
         <translation type="unfinished">Параметри вставлення. Використовуйте клавіші зі стрілками та Enter, щоб вибрати, або Esc, щоб залишити їх без змін.</translation>
@@ -40484,12 +40491,12 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Немає слайдів для друку.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-276"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-277"/>
         <source>Presentation1</source>
         <translation type="unfinished">Презентація 1</translation>
     </message>
     <message>
-        <location line="+220"/>
+        <location line="+221"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
@@ -40583,7 +40590,7 @@ The file can&apos;t be read.</source>
         <location filename="../apps/deck/app/deckwindow_comments.cpp" line="+33"/>
         <location filename="../apps/deck/app/deckwindow_master.cpp" line="+36"/>
         <location line="+4"/>
-        <location line="+289"/>
+        <location line="+294"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="+1"/>
         <location line="+7"/>
         <source>Delete</source>
@@ -41823,12 +41830,18 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Файли тем (*.thmx)</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+30"/>
         <source>Reset Theme</source>
         <translation type="unfinished">Скинути тему</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+44"/>
+        <location line="+4"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Variant</source>
         <translation type="unfinished">Варіант</translation>
     </message>
@@ -41853,7 +41866,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Ця презентація</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+109"/>
         <source>Colors</source>
         <translation>Кольори</translation>
     </message>
@@ -41861,6 +41874,11 @@ The file can&apos;t be read.</source>
         <location line="+4"/>
         <source>Fonts</source>
         <translation type="unfinished">Шрифти</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Effects</source>
+        <translation type="unfinished">Ефекти</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -42879,26 +42897,26 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Вставити піктограми</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-185"/>
-        <location line="+241"/>
+        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-190"/>
+        <location line="+246"/>
         <source>Insert Slide Master</source>
         <translation type="unfinished">Вставити зразок слайдів</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+253"/>
+        <location line="-245"/>
+        <location line="+258"/>
         <source>Insert Layout</source>
         <translation type="unfinished">Вставити макет</translation>
     </message>
     <message>
-        <location line="-246"/>
+        <location line="-251"/>
         <location line="+4"/>
-        <location line="+294"/>
+        <location line="+299"/>
         <source>Rename</source>
         <translation type="unfinished">Перейменувати</translation>
     </message>
     <message>
-        <location line="-294"/>
+        <location line="-299"/>
         <source>Slide master name:</source>
         <translation type="unfinished">Назва зразка слайдів:</translation>
     </message>
@@ -42909,18 +42927,18 @@ The file can&apos;t be read.</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+298"/>
+        <location line="+303"/>
         <source>Preserve</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
-        <location line="-297"/>
-        <location line="+333"/>
+        <location line="-302"/>
+        <location line="+338"/>
         <source>Master Layout</source>
         <translation type="unfinished">Макет зразка</translation>
     </message>
     <message>
-        <location line="-325"/>
+        <location line="-330"/>
         <source>Content</source>
         <translation type="unfinished">Вміст</translation>
     </message>
@@ -42959,25 +42977,25 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-412"/>
         <location filename="../apps/deck/app/deckwindow_master.cpp" line="+5"/>
-        <location line="+300"/>
+        <location line="+305"/>
         <source>Title</source>
         <translation>Назва</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-299"/>
-        <location line="+306"/>
+        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-304"/>
+        <location line="+311"/>
         <source>Footers</source>
         <translation type="unfinished">Колонтитули</translation>
     </message>
     <message>
-        <location line="-305"/>
-        <location line="+322"/>
+        <location line="-310"/>
+        <location line="+327"/>
         <location line="+6"/>
         <source>Hide Background Graphics</source>
         <translation type="unfinished">Приховати фонову графіку</translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-331"/>
         <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="+24"/>
         <source>Close Master View</source>
         <translation type="unfinished">Закрити режим зразків</translation>
@@ -42993,7 +43011,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Зберегти поточну тему…</translation>
     </message>
     <message>
-        <location line="+201"/>
+        <location line="+206"/>
         <source>There is nothing to delete.</source>
         <translation type="unfinished">Немає чого видаляти.</translation>
     </message>
@@ -64882,7 +64900,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::ThemeDialogs</name>
     <message>
-        <location filename="../libs/shell/app/themedialogs.cpp" line="+113"/>
+        <location filename="../libs/shell/app/themedialogs.cpp" line="+120"/>
         <source>Heading</source>
         <translation type="unfinished">Заголовок</translation>
     </message>
@@ -64908,13 +64926,28 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+3"/>
-        <location line="+198"/>
+        <location line="+332"/>
         <location line="+39"/>
         <source>Custom</source>
         <translation type="unfinished">Користувацький</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-270"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>%1 (current)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Create New Theme Colors</source>
         <translation type="unfinished">Створити нові кольори теми</translation>
     </message>
@@ -64984,11 +65017,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+7"/>
         <location line="+39"/>
+        <location line="+30"/>
         <source>Reset to the Template&apos;s Theme</source>
         <translation type="unfinished">Скинути до теми шаблону</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-59"/>
         <source>%1  (%2 / %3)</source>
         <translation type="unfinished">%1  (%2 / %3)</translation>
     </message>
@@ -65001,6 +65035,11 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+8"/>
         <source>Delete Custom Fonts</source>
         <translation type="unfinished">Видалити користувацькі шрифти</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>This File&apos;s Own</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -82453,7 +82492,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location line="+509"/>
+        <location line="+517"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">Малюнки, що позначають рівняння, перевищують %1, тому рівняння понад цю кількість зберігаються лише як математичні формули.</translation>
     </message>

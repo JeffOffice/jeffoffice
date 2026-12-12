@@ -14718,7 +14718,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location line="+2"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+5"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+8"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+6"/>
         <source>Convert</source>
         <translation type="unfinished">Converter</translation>
     </message>
@@ -14778,19 +14778,21 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+6"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+7"/>
         <source>Editing</source>
         <translation type="unfinished">Edição</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Effects</source>
         <translation type="unfinished">Efeitos</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+2"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Equation</source>
@@ -14896,7 +14898,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+2"/>
         <source>Illustrations</source>
         <translation type="unfinished">Ilustrações</translation>
     </message>
@@ -15499,7 +15501,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-98"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-97"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-106"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-87"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-88"/>
         <source>Help</source>
         <translation type="unfinished">Ajuda</translation>
     </message>
@@ -15608,7 +15610,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Mostrar a Barra de Ferramentas Rápida Abaixo do Friso</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-71"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-72"/>
         <source>Accessibility</source>
         <translation type="unfinished">Acessibilidade</translation>
     </message>
@@ -15669,7 +15671,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+30"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+14"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-39"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-38"/>
         <source>Colors</source>
         <translation>Cores</translation>
     </message>
@@ -15744,14 +15746,14 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Opções de Efeitos</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Field</source>
         <translation type="unfinished">Campo</translation>
     </message>
     <message>
         <location line="+3"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+15"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+23"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+22"/>
         <source>Format</source>
         <translation>Formato</translation>
     </message>
@@ -15889,7 +15891,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+69"/>
         <source>Shapes</source>
         <translation type="unfinished">Formas</translation>
     </message>
@@ -16065,9 +16067,9 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Limites e Sombreado</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-166"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-167"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-12"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-143"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-144"/>
         <source>About</source>
         <translation type="unfinished">Acerca de</translation>
     </message>
@@ -16271,7 +16273,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+45"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+43"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+44"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+7"/>
         <source>Legend</source>
         <translation type="unfinished">Legenda</translation>
@@ -16294,7 +16296,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="+37"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+75"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+76"/>
         <source>Options</source>
         <translation type="unfinished">Opções</translation>
     </message>
@@ -16436,7 +16438,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Marca de Água</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-126"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-127"/>
         <source>Cell Styles</source>
         <translation type="unfinished">Estilos de Célula</translation>
     </message>
@@ -16462,7 +16464,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-52"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-55"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-56"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-155"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+16"/>
         <source>Chart</source>
@@ -16498,12 +16500,12 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+14"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+16"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+18"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+12"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+10"/>
         <source>Data</source>
         <translation>Dados</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+15"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+17"/>
         <source>Format Cells</source>
         <translation type="unfinished">Formatar Células</translation>
     </message>
@@ -16534,9 +16536,9 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+32"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+35"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+36"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+47"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+10"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+11"/>
         <source>Layouts</source>
         <translation type="unfinished">Esquemas</translation>
     </message>
@@ -16635,7 +16637,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-20"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-28"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-50"/>
-        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-52"/>
+        <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-53"/>
         <source>Gridlines</source>
         <translation type="unfinished">Linhas de Grelha</translation>
     </message>
@@ -16660,12 +16662,12 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Cálculos</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Conditional Formatting</source>
         <translation type="unfinished">Formatação Condicional</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+7"/>
         <source>Data Tools</source>
         <translation type="unfinished">Ferramentas de Dados</translation>
     </message>
@@ -16685,7 +16687,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Editar Dados</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Financial</source>
         <translation type="unfinished">Financeiras</translation>
     </message>
@@ -16735,32 +16737,32 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Código de Barras</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>Data Bars</source>
         <translation type="unfinished">Barras de Dados</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-9"/>
         <source>Color Scales</source>
         <translation type="unfinished">Escalas de Cores</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+42"/>
         <source>Icon Sets</source>
         <translation type="unfinished">Conjuntos de Ícones</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-38"/>
         <source>Controls</source>
         <translation type="unfinished">Controlos</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>Form Controls</source>
         <translation type="unfinished">Controlos de Formulário</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Line Style</source>
         <translation type="unfinished">Estilo de Linha</translation>
     </message>
@@ -22345,7 +22347,7 @@ Paginação eletrónica</translation>
         <translation type="unfinished">Hiperligação Visitada</translation>
     </message>
     <message>
-        <location line="+238"/>
+        <location line="+420"/>
         <source>The file is not a package.</source>
         <translation type="unfinished">O ficheiro não é um pacote.</translation>
     </message>
@@ -26209,7 +26211,7 @@ Origem: %3</translation>
     <message>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+160"/>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="+353"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="+354"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
         <translation type="unfinished">Colar Tudo</translation>
@@ -38845,6 +38847,11 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Tipos de Letra do Tema</translation>
     </message>
     <message>
+        <location line="+18"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
         <source>Paste Options. Use the arrow keys and Enter to choose, or Esc to leave them.</source>
         <translation type="unfinished">Opções de Colagem. Use as teclas de seta e Enter para escolher, ou Esc para as deixar.</translation>
@@ -40417,12 +40424,12 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Não existem diapositivos para imprimir.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-276"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-277"/>
         <source>Presentation1</source>
         <translation type="unfinished">Apresentação1</translation>
     </message>
     <message>
-        <location line="+220"/>
+        <location line="+221"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
@@ -40530,7 +40537,7 @@ Não é possível ler o ficheiro.</translation>
         <location filename="../apps/deck/app/deckwindow_comments.cpp" line="+33"/>
         <location filename="../apps/deck/app/deckwindow_master.cpp" line="+36"/>
         <location line="+4"/>
-        <location line="+289"/>
+        <location line="+294"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="+1"/>
         <location line="+7"/>
         <source>Delete</source>
@@ -42740,26 +42747,26 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Sem contorno</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-185"/>
-        <location line="+241"/>
+        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-190"/>
+        <location line="+246"/>
         <source>Insert Slide Master</source>
         <translation type="unfinished">Inserir Modelo Global de Diapositivos</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+253"/>
+        <location line="-245"/>
+        <location line="+258"/>
         <source>Insert Layout</source>
         <translation type="unfinished">Inserir Esquema</translation>
     </message>
     <message>
-        <location line="-246"/>
+        <location line="-251"/>
         <location line="+4"/>
-        <location line="+294"/>
+        <location line="+299"/>
         <source>Rename</source>
         <translation type="unfinished">Mudar o Nome</translation>
     </message>
     <message>
-        <location line="-294"/>
+        <location line="-299"/>
         <source>Slide master name:</source>
         <translation type="unfinished">Nome do modelo global de diapositivos:</translation>
     </message>
@@ -42770,18 +42777,18 @@ Não é possível ler o ficheiro.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+298"/>
+        <location line="+303"/>
         <source>Preserve</source>
         <translation type="unfinished">Preservar</translation>
     </message>
     <message>
-        <location line="-297"/>
-        <location line="+333"/>
+        <location line="-302"/>
+        <location line="+338"/>
         <source>Master Layout</source>
         <translation type="unfinished">Esquema do Modelo Global</translation>
     </message>
     <message>
-        <location line="-325"/>
+        <location line="-330"/>
         <source>Content</source>
         <translation type="unfinished">Conteúdo</translation>
     </message>
@@ -42820,25 +42827,25 @@ Não é possível ler o ficheiro.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-412"/>
         <location filename="../apps/deck/app/deckwindow_master.cpp" line="+5"/>
-        <location line="+300"/>
+        <location line="+305"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-299"/>
-        <location line="+306"/>
+        <location filename="../apps/deck/app/deckwindow_master.cpp" line="-304"/>
+        <location line="+311"/>
         <source>Footers</source>
         <translation type="unfinished">Rodapés</translation>
     </message>
     <message>
-        <location line="-305"/>
-        <location line="+322"/>
+        <location line="-310"/>
+        <location line="+327"/>
         <location line="+6"/>
         <source>Hide Background Graphics</source>
         <translation type="unfinished">Ocultar Gráficos de Fundo</translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-331"/>
         <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="+24"/>
         <source>Close Master View</source>
         <translation type="unfinished">Fechar Vista Modelo Global</translation>
@@ -42854,7 +42861,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Guardar Tema Atual…</translation>
     </message>
     <message>
-        <location line="+201"/>
+        <location line="+206"/>
         <source>There is nothing to delete.</source>
         <translation type="unfinished">Não há nada para eliminar.</translation>
     </message>
@@ -44165,12 +44172,18 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Ficheiros de Tema (*.thmx)</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+30"/>
         <source>Reset Theme</source>
         <translation type="unfinished">Repor Tema</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+44"/>
+        <location line="+4"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Variant</source>
         <translation type="unfinished">Variante</translation>
     </message>
@@ -44190,19 +44203,24 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Estilo de fundo</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+118"/>
         <source>Colors</source>
         <translation>Cores</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-109"/>
         <source>This Presentation</source>
         <translation type="unfinished">Esta apresentação</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+113"/>
         <source>Fonts</source>
         <translation type="unfinished">Tipos de letra</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Effects</source>
+        <translation type="unfinished">Efeitos</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -64789,7 +64807,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
 <context>
     <name>jp::ThemeDialogs</name>
     <message>
-        <location filename="../libs/shell/app/themedialogs.cpp" line="+113"/>
+        <location filename="../libs/shell/app/themedialogs.cpp" line="+120"/>
         <source>Heading</source>
         <translation type="unfinished">Título</translation>
     </message>
@@ -64815,13 +64833,28 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
     </message>
     <message>
         <location line="+3"/>
-        <location line="+198"/>
+        <location line="+332"/>
         <location line="+39"/>
         <source>Custom</source>
         <translation type="unfinished">Personalizado</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-270"/>
+        <source>Theme Effects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>%1 (current)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Create New Theme Colors</source>
         <translation type="unfinished">Criar Novas Cores do Tema</translation>
     </message>
@@ -64891,11 +64924,12 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
     <message>
         <location line="+7"/>
         <location line="+39"/>
+        <location line="+30"/>
         <source>Reset to the Template&apos;s Theme</source>
         <translation type="unfinished">Repor o Tema do Modelo</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-59"/>
         <source>%1  (%2 / %3)</source>
         <translation type="unfinished">%1  (%2 / %3)</translation>
     </message>
@@ -64908,6 +64942,11 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <location line="+8"/>
         <source>Delete Custom Fonts</source>
         <translation type="unfinished">Eliminar Tipos de Letra Personalizados</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>This File&apos;s Own</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -82327,7 +82366,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         </translation>
     </message>
     <message>
-        <location line="+814"/>
+        <location line="+822"/>
         <source>The charts made or changed here since the last save already hold as many numbers as JeffCrunch keeps (%1). Save the workbook first.</source>
         <translation type="unfinished">Os gráficos criados ou alterados aqui desde a última gravação já contêm tantos números quantos o JeffCrunch mantém (%1). Guarde primeiro o livro.</translation>
     </message>
@@ -82386,12 +82425,12 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">%1 objetos novos é o máximo que o JeffCrunch guarda de uma só vez. Guarde o livro e depois adicione mais.</translation>
     </message>
     <message>
-        <location line="-2367"/>
+        <location line="-2375"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">um diagrama que não pôde ser apresentado</translation>
     </message>
     <message>
-        <location line="+1076"/>
+        <location line="+1084"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">As imagens que representam equações excedem %1, por isso as equações além desse limite são guardadas apenas como matemática.</translation>
     </message>

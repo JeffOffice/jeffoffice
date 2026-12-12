@@ -1103,7 +1103,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+1938"/>
+        <location line="+1946"/>
         <source>The file stores this chart together with %n other(s), so it can&apos;t be changed here.</source>
         <translation>
             <numerusform>The file stores this chart together with %n other chart, so it can&apos;t be changed here.</numerusform>
