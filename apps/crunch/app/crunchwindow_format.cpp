@@ -26,6 +26,10 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QTextEdit>
+#include <QTextCharFormat>
+#include <QTextCursor>
+#include <QPlainTextEdit>
 #include <QUndoStack>
 #include <QWidgetAction>
 
@@ -279,6 +283,7 @@ bool CrunchWindow::formatSelection(const FormatChange &change, const QString &te
         return true;
     }
     if (m_edit.active && applyRunFormat(change)) {
+        updatePointViews();   // (the part shows its look at once, in the cell and in the bar)
         updateFormatState();
         return true;
     }
@@ -1086,6 +1091,70 @@ void CrunchWindow::adjustEditRuns(const QString &now) { crunch::adjustRuns(&m_ed
 
 // Bold, italic, underline, strikethrough, a font, a size, or a color, on the text selected in the entry (the cell editor or the formula bar): that stretch gets runs of its own. False when no
 // text is selected, or when the change is of more than the font: the entry is then put in the cell as always. (`into` is the line the text is selected in, when that is not the one with the focus.)
+// What one part of an entry looks like, as a line or a box takes it: the part's own font, size (in proportion to the size of the cell's font, so the entry keeps the size it has at this zoom), bold, italic,
+// lines, shift, and color. Only what differs from the cell's font is set.
+QTextCharFormat CrunchWindow::entryLookOf(const FontSpec &f, const QFont &lineFont) const
+{
+    QTextCharFormat fmt;
+    const FormatView v = viewOfActiveCell();
+    if (!f.name.isEmpty() && f.name != v.fontName) fmt.setFontFamilies({f.name});
+    const double base = v.fontSize > 0 ? v.fontSize : 11;
+    const double ratio = (f.size > 0 ? f.size : base) / base * (f.vertAlign ? 0.65 : 1.0);
+    if (ratio != 1.0) {
+        if (lineFont.pixelSize() > 0) fmt.setFontPointSize(std::max(1.0, lineFont.pixelSize() * 0.75 * ratio));
+        else fmt.setFontPointSize(std::max(1.0, lineFont.pointSizeF() * ratio));
+    }
+    if (f.bold != v.bold) fmt.setFontWeight(f.bold ? QFont::Bold : QFont::Normal);
+    if (f.italic != v.italic) fmt.setFontItalic(f.italic);
+    if (f.underline != v.underline) fmt.setFontUnderline(f.underline != jp::office::sheet::Underline::None);
+    if (f.strike != v.strike) fmt.setFontStrikeOut(f.strike);
+    if (f.vertAlign) fmt.setVerticalAlignment(f.vertAlign == 1 ? QTextCharFormat::AlignSuperScript : QTextCharFormat::AlignSubScript);
+    if (f.color.isSet() && f.color.kind != jp::office::sheet::ColorSpec::Kind::Auto && m_loaded && m_loaded->book) fmt.setForeground(QColor::fromRgb(m_loaded->book->styles().resolve(f.color, 0x000000)));
+    return fmt;
+}
+
+QList<QInputMethodEvent::Attribute> CrunchWindow::entryLookAttributes(int caret) const
+{
+    QList<QInputMethodEvent::Attribute> attrs;
+    if (!m_edit.active || m_editRich.isEmpty() || m_editRich.text.size() > 20000) return attrs;   // (a longer entry shows in one look: the work is bounded)
+    const QFont lineFont = m_cellEditor->font();
+    for (int i = 0; i < m_editRich.runs.size(); ++i) {
+        const quint32 font = m_editRich.runs[i].font;
+        if (font == jp::office::sheet::RichRun::kCellFont || font >= quint32(m_editRich.fonts.size())) continue;
+        const int from = int(std::min<qsizetype>(m_editRich.runs[i].start, m_editRich.text.size()));
+        const int to = i + 1 < m_editRich.runs.size() ? int(std::min<qsizetype>(m_editRich.runs[i + 1].start, m_editRich.text.size())) : int(m_editRich.text.size());
+        if (to > from) attrs.append(QInputMethodEvent::Attribute(QInputMethodEvent::TextFormat, from - caret, to - from, entryLookOf(m_editRich.fonts[int(font)], lineFont)));
+    }
+    return attrs;
+}
+
+// The box of the expanded bar shows the same looks (it is a text box, so the parts are given their formats in its document; formatting it is not typing, so what the box tells the bar is left alone).
+void CrunchWindow::showEntryLooksInBox()
+{
+    if (!m_formulaBox) return;
+    const bool want = m_edit.active && !m_editRich.isEmpty() && m_formulaBox->toPlainText() == m_editRich.text && m_editRich.text.size() <= 20000 && !m_editRich.text.startsWith(QLatin1Char('='));
+    if (!want && !m_boxLooked) return;
+    m_syncingBox = true;
+    QTextCursor all(m_formulaBox->document());
+    all.select(QTextCursor::Document);
+    all.setCharFormat(QTextCharFormat());
+    if (want) {
+        for (int i = 0; i < m_editRich.runs.size(); ++i) {
+            const quint32 font = m_editRich.runs[i].font;
+            if (font == jp::office::sheet::RichRun::kCellFont || font >= quint32(m_editRich.fonts.size())) continue;
+            const int from = int(std::min<qsizetype>(m_editRich.runs[i].start, m_editRich.text.size()));
+            const int to = i + 1 < m_editRich.runs.size() ? int(std::min<qsizetype>(m_editRich.runs[i + 1].start, m_editRich.text.size())) : int(m_editRich.text.size());
+            if (to <= from) continue;
+            QTextCursor c(m_formulaBox->document());
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            c.mergeCharFormat(entryLookOf(m_editRich.fonts[int(font)], m_formulaBox->font()));
+        }
+    }
+    m_syncingBox = false;
+    m_boxLooked = want;
+}
+
 bool CrunchWindow::applyRunFormat(const FormatChange &c, QLineEdit *into)
 {
     using jp::office::sheet::RichRun;

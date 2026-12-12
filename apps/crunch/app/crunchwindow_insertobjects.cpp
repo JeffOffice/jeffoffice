@@ -211,6 +211,7 @@ bool CrunchWindow::insertSymbolInCell(const QString &ch, const QString &font)
         jp::office::sheet::FormatChange change;
         change.fontName = font;
         applyRunFormat(change, line);
+        updatePointViews();
         line->deselect();
         line->setCursorPosition(to);
     }

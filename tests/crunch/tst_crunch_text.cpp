@@ -984,6 +984,75 @@ private Q_SLOTS:
         QVERIFY(e.win.w.grab().save(shotDir + QStringLiteral("/expanded-formula-bar.png")));
         e.win.w.setFormulaBarExpanded(false);
     }
+
+    // ---- rich text shown while the entry is being made: in the cell's line, in the formula bar, and in the box of the expanded bar
+
+    static int caretX(QLineEdit *line) { return line->inputMethodQuery(Qt::ImCursorRectangle).toRect().x(); }
+
+    void aBoldWordIsShownBoldWhileTheEntryIsStillBeingEdited()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=Hello world"})));
+        QVERIFY(e.settle());
+        auto &w = e.win.w;
+        e.select(QStringLiteral("A1"));
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QVERIFY(w.cellEditor()->isVisible());
+        const int plainCell = caretX(w.cellEditor());
+        w.cellEditor()->setCursorPosition(11);
+        const int endPlain = caretX(w.cellEditor()), endBarPlain = [&] { w.formulaBar()->setCursorPosition(11); return caretX(w.formulaBar()); }();
+        w.cellEditor()->setSelection(0, 5);
+        w.act(QStringLiteral("fmt.bold"))->trigger();
+        w.cellEditor()->setCursorPosition(11);
+        w.formulaBar()->setCursorPosition(11);
+        // the letters of the bold word take more room, so the end of the text is further along, in the cell's line and in the bar
+        QVERIFY2(caretX(w.cellEditor()) > endPlain, qPrintable(QString::number(caretX(w.cellEditor())) + QStringLiteral(" vs ") + QString::number(endPlain)));
+        QVERIFY2(caretX(w.formulaBar()) > endBarPlain, qPrintable(QString::number(caretX(w.formulaBar()))));
+        Q_UNUSED(plainCell);
+        // the box of the expanded bar shows the same word in bold
+        w.setFormulaBarExpanded(true);
+        auto boldAt = [&](int pos) {
+            QTextCursor c(w.expandedFormulaBox()->document());
+            c.setPosition(pos);
+            return c.charFormat().fontWeight() == QFont::Bold;
+        };
+        QTRY_VERIFY(boldAt(5));
+        QVERIFY(!boldAt(6) && !boldAt(11));
+        w.setFormulaBarExpanded(false);
+        // the entry ends as it did: the cell holds the runs, and a cell with none is shown in one look
+        e.key(Qt::Key_Return);
+        QVERIFY(e.settle());
+        QVERIFY(w.session()->richOf(0, 0, 0).has_value());
+        e.select(QStringLiteral("A1"));
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QVERIFY2(w.cellEditor()->isVisible(), "edit again");
+        w.cellEditor()->setCursorPosition(11);
+        QVERIFY(caretX(w.cellEditor()) > endPlain);   // (a cell that has runs shows them when it is opened to edit)
+        w.act(QStringLiteral("edit.undo"));
+        QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
+    }
+
+    void theRichEntryPictureForTheDocs()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the picture");
+        jp::applyUiTheme(1);
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=Quarterly totals for the north region"})));
+        QVERIFY(e.settle());
+        auto &w = e.win.w;
+        w.resize(900, 400);
+        e.select(QStringLiteral("A1"));
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        w.cellEditor()->setSelection(0, 9);
+        w.act(QStringLiteral("fmt.bold"))->trigger();
+        w.cellEditor()->setSelection(19, 5);
+        w.act(QStringLiteral("fmt.italic"))->trigger();
+        w.cellEditor()->deselect();
+        QTest::qWait(300);
+        QVERIFY(w.grab().save(shotDir + QStringLiteral("/rich-text-while-editing.png")));
+        QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
+    }
 };
 
 JP_TEST_CLASS(CrunchTextTests)

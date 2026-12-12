@@ -283,6 +283,8 @@ void CrunchWindow::updatePointViews()
                 attrs.append(QInputMethodEvent::Attribute(QInputMethodEvent::TextFormat, refs[i].start - caret, refs[i].length, f));
             }
         }
+        // (a text with parts of its own look, in an entry that is not a formula: each part is drawn as it is, in the cell and in the bar)
+        if (!formula && l->text() == m_editRich.text) attrs << entryLookAttributes(caret);
         if (attrs.isEmpty() && !m_coloredLines.contains(l)) continue;
         m_coloring = true;
         QInputMethodEvent ev(QString(), attrs);
@@ -291,6 +293,7 @@ void CrunchWindow::updatePointViews()
         if (attrs.isEmpty()) m_coloredLines.remove(l);
         else m_coloredLines.insert(l);
     }
+    showEntryLooksInBox();
     updatePointStatus();
 }
 

@@ -89,8 +89,10 @@ void CrunchWindow::setFormulaBarExpanded(bool expanded, bool remember)
         m_syncingBox = true;
         m_formulaBox->setPlainText(m_formulaBar->text());
         m_syncingBox = false;
+        m_boxLooked = false;
         m_formulaBar->hide();
         m_formulaBox->show();
+        showEntryLooksInBox();
         m_formulaBar->setFocusProxy(m_formulaBox);
         if (had) m_formulaBox->setFocus(Qt::OtherFocusReason);
     } else {
