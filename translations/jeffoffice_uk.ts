@@ -28154,7 +28154,7 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1445"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29778,30 +29778,30 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1088"/>
+        <location line="+1089"/>
         <source>Bring to Front</source>
         <translation type="unfinished">Перемістити на передній план</translation>
     </message>
     <message>
-        <location line="-1087"/>
-        <location line="+1087"/>
+        <location line="-1088"/>
+        <location line="+1088"/>
         <source>Bring Forward</source>
         <translation type="unfinished">Перемістити вперед</translation>
     </message>
     <message>
-        <location line="-1086"/>
-        <location line="+1086"/>
+        <location line="-1087"/>
+        <location line="+1087"/>
         <source>Send Backward</source>
         <translation type="unfinished">Перемістити назад</translation>
     </message>
     <message>
-        <location line="-1085"/>
-        <location line="+1085"/>
+        <location line="-1086"/>
+        <location line="+1086"/>
         <source>Send to Back</source>
         <translation type="unfinished">Перемістити на задній план</translation>
     </message>
     <message>
-        <location line="-995"/>
+        <location line="-996"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -30121,17 +30121,17 @@ Source: %3</source>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
-        <location line="+163"/>
+        <location line="+164"/>
         <source>Order</source>
         <translation>Порядок</translation>
     </message>
     <message>
-        <location line="-148"/>
+        <location line="-149"/>
         <source>Chart Parts</source>
         <translation type="unfinished">Частини діаграми</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>A slicer can&apos;t be cut or copied yet.</source>
         <translation type="unfinished">Зріз поки що не можна вирізати чи копіювати.</translation>
     </message>
@@ -32871,9 +32871,9 @@ This file is protected with a password. Password:</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+24"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-812"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-851"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>No Fill</source>
         <translation type="unfinished">Без заливки</translation>
     </message>
@@ -33723,7 +33723,7 @@ This file is protected with a password. Password:</source>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-789"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">«%1» не є малюнком, який може прочитати JeffCrunch, або він надто великий.</translation>
     </message>
@@ -34148,20 +34148,20 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Заливка фігури</translation>
     </message>
     <message>
-        <location line="-959"/>
+        <location line="-998"/>
         <location line="+26"/>
-        <location line="+935"/>
+        <location line="+974"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Без контуру</translation>
     </message>
     <message>
-        <location line="-962"/>
+        <location line="-1001"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="+105"/>
@@ -34191,24 +34191,24 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+752"/>
+        <location line="+791"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Скинути малюнок і розмір</translation>
     </message>
     <message>
-        <location line="-752"/>
-        <location line="+751"/>
+        <location line="-791"/>
+        <location line="+790"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Скинути малюнок</translation>
     </message>
     <message>
-        <location line="-722"/>
-        <location line="+717"/>
+        <location line="-761"/>
+        <location line="+756"/>
         <source>Change Picture</source>
         <translation type="unfinished">Змінити малюнок</translation>
     </message>
     <message>
-        <location line="-688"/>
+        <location line="-727"/>
         <source>Flip</source>
         <translation type="unfinished">Віддзеркалити</translation>
     </message>
@@ -34244,12 +34244,12 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+622"/>
+        <location line="+661"/>
         <source>Fit</source>
         <translation type="unfinished">Розмістити</translation>
     </message>
     <message>
-        <location line="-600"/>
+        <location line="-639"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Обрізати за фігурою</translation>
     </message>
@@ -34275,27 +34275,27 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Застосувати до всіх малюнків на цьому аркуші</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+42"/>
         <source>Text Direction</source>
         <translation type="unfinished">Напрямок тексту</translation>
     </message>
     <message>
-        <location line="+49"/>
-        <location line="+33"/>
+        <location line="+82"/>
+        <location line="+34"/>
         <source>Text Options</source>
         <translation type="unfinished">Параметри тексту</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+12"/>
         <location line="+13"/>
         <location line="+77"/>
-        <location line="+44"/>
+        <location line="+48"/>
         <location line="+42"/>
         <source>Edit Text</source>
         <translation type="unfinished">Редагувати текст</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-163"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">Текст цієї фігури тут не можна редагувати.</translation>
     </message>
@@ -34305,8 +34305,8 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Текст цієї фігури тут не можна редагувати: він містить більше, ніж може обробити редактор (посилання, рівняння або дуже багато абзаців).</translation>
     </message>
     <message>
-        <location line="-37"/>
-        <location line="+147"/>
+        <location line="-36"/>
+        <location line="+150"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">Текст розміщується у фігурі або текстовому полі. Спершу виберіть один з них.</translation>
     </message>
@@ -34568,8 +34568,8 @@ This file is protected with a password. Password:</source>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-78"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-208"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-670"/>
-        <location line="+621"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-709"/>
+        <location line="+660"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -64713,11 +64713,6 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <name>jp::TextOptions</name>
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
-        <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished">Ця програма зберігає фігуру того розміру, який ви їй задали, тому не може підлаштувати фігуру під текст.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Best Fit is only in JeffPub.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -82686,7 +82681,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ця діаграма посилається на частину, якої немає у файлі, тому її не можна зберегти для скасування.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+66"/>
         <location line="+13"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Такого аркуша немає.</translation>

@@ -28060,7 +28060,7 @@ Sumber: %3</translation>
     <message>
         <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1445"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29510,30 +29510,30 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1088"/>
+        <location line="+1089"/>
         <source>Bring to Front</source>
         <translation type="unfinished">Bawa ke Depan</translation>
     </message>
     <message>
-        <location line="-1087"/>
-        <location line="+1087"/>
+        <location line="-1088"/>
+        <location line="+1088"/>
         <source>Bring Forward</source>
         <translation type="unfinished">Maju Satu Tingkat</translation>
     </message>
     <message>
-        <location line="-1086"/>
-        <location line="+1086"/>
+        <location line="-1087"/>
+        <location line="+1087"/>
         <source>Send Backward</source>
         <translation type="unfinished">Mundur Satu Tingkat</translation>
     </message>
     <message>
-        <location line="-1085"/>
-        <location line="+1085"/>
+        <location line="-1086"/>
+        <location line="+1086"/>
         <source>Send to Back</source>
         <translation type="unfinished">Kirim ke Belakang</translation>
     </message>
     <message>
-        <location line="-995"/>
+        <location line="-996"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -29850,17 +29850,17 @@ Sumber: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
-        <location line="+163"/>
+        <location line="+164"/>
         <source>Order</source>
         <translation>Urutan</translation>
     </message>
     <message>
-        <location line="-148"/>
+        <location line="-149"/>
         <source>Chart Parts</source>
         <translation type="unfinished">Bagian Bagan</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>A slicer can&apos;t be cut or copied yet.</source>
         <translation type="unfinished">Pengiris belum dapat dipotong atau disalin.</translation>
     </message>
@@ -32450,9 +32450,9 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+24"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-812"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-851"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>No Fill</source>
         <translation type="unfinished">Tanpa Isian</translation>
     </message>
@@ -34004,8 +34004,8 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+48"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-42"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-670"/>
-        <location line="+621"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-709"/>
+        <location line="+660"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -34302,7 +34302,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Lembar ini memiliki garis besar. Ganti dengan yang dibuat dari rumus?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-940"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-979"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-149"/>
@@ -36444,7 +36444,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Hapus Sparkline</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1148"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1149"/>
         <location line="+30"/>
         <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-767"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
@@ -36703,20 +36703,20 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Isian Bentuk</translation>
     </message>
     <message>
-        <location line="-959"/>
+        <location line="-998"/>
         <location line="+26"/>
-        <location line="+935"/>
+        <location line="+974"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Tanpa Garis Tepi</translation>
     </message>
     <message>
-        <location line="-736"/>
+        <location line="-775"/>
         <source>Flip</source>
         <translation type="unfinished">Balik</translation>
     </message>
@@ -36761,16 +36761,16 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Terapkan ke semua gambar di lembar ini</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+170"/>
         <location line="+13"/>
         <location line="+77"/>
-        <location line="+44"/>
+        <location line="+48"/>
         <location line="+42"/>
         <source>Edit Text</source>
         <translation type="unfinished">Edit Teks</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-163"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">Teks bentuk ini tidak dapat diedit di sini.</translation>
     </message>
@@ -36780,8 +36780,8 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Teks bentuk ini tidak dapat diedit di sini: teksnya berisi lebih dari yang dapat ditampung editor (tautan, persamaan, atau banyak paragraf sekaligus).</translation>
     </message>
     <message>
-        <location line="-37"/>
-        <location line="+147"/>
+        <location line="-36"/>
+        <location line="+150"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">Teks harus berada di dalam bentuk atau kotak teks. Pilih salah satu terlebih dahulu.</translation>
     </message>
@@ -36848,7 +36848,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Biru Muda</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-746"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-785"/>
         <source>Picture Style</source>
         <translation type="unfinished">Gaya Gambar</translation>
     </message>
@@ -36859,24 +36859,24 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+752"/>
+        <location line="+791"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Atur Ulang Gambar dan Ukuran</translation>
     </message>
     <message>
-        <location line="-752"/>
-        <location line="+751"/>
+        <location line="-791"/>
+        <location line="+790"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Atur Ulang Gambar</translation>
     </message>
     <message>
-        <location line="-722"/>
-        <location line="+717"/>
+        <location line="-761"/>
+        <location line="+756"/>
         <source>Change Picture</source>
         <translation type="unfinished">Ganti Gambar</translation>
     </message>
     <message>
-        <location line="-649"/>
+        <location line="-688"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Gambar ini tidak dapat diubah di sini.</translation>
@@ -36888,28 +36888,28 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+622"/>
+        <location line="+661"/>
         <source>Fit</source>
         <translation type="unfinished">Pas</translation>
     </message>
     <message>
-        <location line="-600"/>
+        <location line="-639"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Potong ke Bentuk</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+171"/>
         <source>Text Direction</source>
         <translation type="unfinished">Arah Teks</translation>
     </message>
     <message>
-        <location line="+49"/>
-        <location line="+33"/>
+        <location line="+82"/>
+        <location line="+34"/>
         <source>Text Options</source>
         <translation type="unfinished">Opsi Teks</translation>
     </message>
     <message>
-        <location line="+285"/>
+        <location line="+288"/>
         <source>Light Green</source>
         <translation type="unfinished">Hijau Muda</translation>
     </message>
@@ -37877,7 +37877,7 @@ Berkas tidak dapat dibaca.</translation>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-789"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">&quot;%1&quot; bukan gambar yang dapat dibaca JeffCrunch, atau ukurannya terlalu besar.</translation>
     </message>
@@ -64527,11 +64527,6 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <name>jp::TextOptions</name>
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
-        <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished">Program ini mempertahankan bentuk sesuai ukuran yang Anda berikan, sehingga tidak dapat membuat bentuk menyesuaikan diri dengan teks.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Best Fit is only in JeffPub.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -82404,7 +82399,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bagan ini merujuk ke bagian yang tidak dimiliki berkas, sehingga tidak dapat disimpan untuk Urungkan.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+66"/>
         <location line="+13"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Lembar tersebut tidak ada.</translation>
@@ -82422,7 +82417,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">%1 objek baru adalah jumlah yang disimpan JeffCrunch sekaligus. Simpan buku kerja, lalu tambahkan lagi.</translation>
     </message>
     <message>
-        <location line="-2375"/>
+        <location line="-2396"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">diagram yang tidak dapat ditampilkan</translation>
     </message>
@@ -82462,7 +82457,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bentuk hanya dapat menampilkan satu sel, bukan rentang sel.</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+223"/>
         <location line="+19"/>
         <location line="+221"/>
         <source>The workbook has as many objects as JeffCrunch holds (%1).</source>

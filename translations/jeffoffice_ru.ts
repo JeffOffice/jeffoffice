@@ -28154,7 +28154,7 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1445"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29616,30 +29616,30 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1088"/>
+        <location line="+1089"/>
         <source>Bring to Front</source>
         <translation type="unfinished">На передний план</translation>
     </message>
     <message>
-        <location line="-1087"/>
-        <location line="+1087"/>
+        <location line="-1088"/>
+        <location line="+1088"/>
         <source>Bring Forward</source>
         <translation type="unfinished">На один уровень вперёд</translation>
     </message>
     <message>
-        <location line="-1086"/>
-        <location line="+1086"/>
+        <location line="-1087"/>
+        <location line="+1087"/>
         <source>Send Backward</source>
         <translation type="unfinished">На один уровень назад</translation>
     </message>
     <message>
-        <location line="-1085"/>
-        <location line="+1085"/>
+        <location line="-1086"/>
+        <location line="+1086"/>
         <source>Send to Back</source>
         <translation type="unfinished">На задний план</translation>
     </message>
     <message>
-        <location line="-995"/>
+        <location line="-996"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -29956,17 +29956,17 @@ Source: %3</source>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
-        <location line="+163"/>
+        <location line="+164"/>
         <source>Order</source>
         <translation>Порядок</translation>
     </message>
     <message>
-        <location line="-148"/>
+        <location line="-149"/>
         <source>Chart Parts</source>
         <translation type="unfinished">Части диаграммы</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>A slicer can&apos;t be cut or copied yet.</source>
         <translation type="unfinished">Срез пока нельзя вырезать или копировать.</translation>
     </message>
@@ -32570,9 +32570,9 @@ This file is protected with a password. Password:</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+24"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-812"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-851"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>No Fill</source>
         <translation type="unfinished">Без заливки</translation>
     </message>
@@ -34136,8 +34136,8 @@ This file is protected with a password. Password:</source>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+48"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-42"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-670"/>
-        <location line="+621"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-709"/>
+        <location line="+660"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -34434,7 +34434,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">На этом листе есть структура. Заменить её структурой, созданной по формулам?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-940"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-979"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-149"/>
@@ -36576,7 +36576,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Очистить спарклайны</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1148"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1149"/>
         <location line="+30"/>
         <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-767"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
@@ -36835,20 +36835,20 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+939"/>
+        <location line="+978"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Заливка фигуры</translation>
     </message>
     <message>
-        <location line="-959"/>
+        <location line="-998"/>
         <location line="+26"/>
-        <location line="+935"/>
+        <location line="+974"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Без контура</translation>
     </message>
     <message>
-        <location line="-736"/>
+        <location line="-775"/>
         <source>Flip</source>
         <translation type="unfinished">Отразить</translation>
     </message>
@@ -36893,16 +36893,16 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Применить ко всем рисункам на этом листе</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+170"/>
         <location line="+13"/>
         <location line="+77"/>
-        <location line="+44"/>
+        <location line="+48"/>
         <location line="+42"/>
         <source>Edit Text</source>
         <translation type="unfinished">Изменить текст</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-163"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">Текст этой фигуры здесь нельзя изменить.</translation>
     </message>
@@ -36912,8 +36912,8 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Текст этой фигуры здесь нельзя изменить: он содержит больше, чем может обработать редактор (ссылку, уравнение или очень много абзацев).</translation>
     </message>
     <message>
-        <location line="-37"/>
-        <location line="+147"/>
+        <location line="-36"/>
+        <location line="+150"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">Текст помещается в фигуру или текстовое поле. Сначала выберите один из них.</translation>
     </message>
@@ -36980,7 +36980,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Светло-синий</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-746"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-785"/>
         <source>Picture Style</source>
         <translation type="unfinished">Стиль рисунка</translation>
     </message>
@@ -36991,24 +36991,24 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+752"/>
+        <location line="+791"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Сбросить рисунок и размер</translation>
     </message>
     <message>
-        <location line="-752"/>
-        <location line="+751"/>
+        <location line="-791"/>
+        <location line="+790"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Сбросить рисунок</translation>
     </message>
     <message>
-        <location line="-722"/>
-        <location line="+717"/>
+        <location line="-761"/>
+        <location line="+756"/>
         <source>Change Picture</source>
         <translation type="unfinished">Заменить рисунок</translation>
     </message>
     <message>
-        <location line="-649"/>
+        <location line="-688"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Этот рисунок здесь нельзя изменить.</translation>
@@ -37020,28 +37020,28 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+622"/>
+        <location line="+661"/>
         <source>Fit</source>
         <translation type="unfinished">Вписать</translation>
     </message>
     <message>
-        <location line="-600"/>
+        <location line="-639"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Обрезать по фигуре</translation>
     </message>
     <message>
-        <location line="+169"/>
+        <location line="+171"/>
         <source>Text Direction</source>
         <translation type="unfinished">Направление текста</translation>
     </message>
     <message>
-        <location line="+49"/>
-        <location line="+33"/>
+        <location line="+82"/>
+        <location line="+34"/>
         <source>Text Options</source>
         <translation type="unfinished">Параметры текста</translation>
     </message>
     <message>
-        <location line="+285"/>
+        <location line="+288"/>
         <source>Light Green</source>
         <translation type="unfinished">Светло-зелёный</translation>
     </message>
@@ -38009,7 +38009,7 @@ The file can&apos;t be read.</source>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-789"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">«%1» не является рисунком, который может прочитать JeffCrunch, или он слишком большой.</translation>
     </message>
@@ -64713,11 +64713,6 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <name>jp::TextOptions</name>
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
-        <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished">Эта программа сохраняет фигуру того размера, который вы задали, поэтому она не может подогнать фигуру под текст.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Best Fit is only in JeffPub.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -82646,7 +82641,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Эта диаграмма ссылается на часть, которой нет в файле, поэтому её нельзя сохранить для отмены.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+66"/>
         <location line="+13"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Такого листа нет.</translation>
@@ -82664,7 +82659,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">%1 новых объектов — столько, сколько JeffCrunch сохраняет за один раз. Сохраните книгу и добавьте остальные.</translation>
     </message>
     <message>
-        <location line="-2375"/>
+        <location line="-2396"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">диаграмму, которую не удалось показать</translation>
     </message>
@@ -82704,7 +82699,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Фигура может отображать одну ячейку, но не диапазон ячеек.</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+223"/>
         <location line="+19"/>
         <location line="+221"/>
         <source>The workbook has as many objects as JeffCrunch holds (%1).</source>
