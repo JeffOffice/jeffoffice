@@ -630,7 +630,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
     QVector<int> planOf(groups.size(), -1);
     for (int gi = 0; gi < groups.size(); ++gi) {
         const RawGroup &g = groups[gi];
-        const bool known = g.kind == 0x1017 || g.kind == 0x1018 || g.kind == 0x1019 || g.kind == 0x101A || g.kind == 0x103E || g.kind == 0x1040 || g.kind == 0x101B;
+        const bool known = g.kind == 0x1017 || g.kind == 0x1018 || g.kind == 0x1019 || g.kind == 0x101A || g.kind == 0x103E || g.kind == 0x1040 || g.kind == 0x101B || g.kind == 0x103F;
         if (!known) {
             res.lost = true;
             continue;
@@ -663,6 +663,11 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             p.type = ChartType::Radar;
             p.grouping = ChartGrouping::Standard;
             p.filled = g.kind == 0x1040;
+            break;
+        case 0x103F:   // surface: the model has no surface, so it is the kind the XML reader makes of one (drawn as columns of its values), and what it looked like is named
+            p.type = ChartType::Other;
+            p.grouping = ChartGrouping::Standard;
+            res.lost = true;
             break;
         default:
             p.type = ChartType::Scatter;

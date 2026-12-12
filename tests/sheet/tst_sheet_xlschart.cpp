@@ -378,8 +378,8 @@ private Q_SLOTS:
         QString why;
         QVector<Chart> charts;
         int count = -1;
-        const QByteArray radar = rec(0x103F, W().u16(0).u16(0));
-        QVERIFY2(readCharts(bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(radar)))), &wb, 0, &charts, &why, &count), qPrintable(why));
+        const QByteArray pieOfPie = rec(0x1061, W().u16(0).u16(0));
+        QVERIFY2(readCharts(bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(pieOfPie)))), &wb, 0, &charts, &why, &count), qPrintable(why));
         QCOMPARE(count, 0);
         QVERIFY(wb.skippedFeatures().contains(QStringLiteral("charts")));
         // a chart that is read whole is not said to be skipped
@@ -388,6 +388,32 @@ private Q_SLOTS:
         QVERIFY2(readCharts(bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(bar())))), &wb3, 0, &one, &why, &count), qPrintable(why));
         QCOMPARE(count, 1);
         QVERIFY(!wb3.skippedFeatures().contains(QStringLiteral("charts")));
+    }
+
+    // A surface group is read as the .xlsx reader reads one (a plot of a kind not drawn yet, drawn as columns of its values), and the shape it has is named as left out.
+    void aSurfaceGroupIsReadAsAKindNotDrawnYet()
+    {
+        Workbook wb;
+        QString why;
+        QVector<Chart> charts;
+        int count = -1;
+        const QByteArray surface = rec(0x103F, W().u16(0).u16(0));
+        const QByteArray s = series(0, named(0, 1), 1) + series(0, named(0, 2), 2);
+        QVERIFY2(readCharts(bookWith(chartBody(s, columnParents(group(surface + rec(0x103A, zeros(14)))))), &wb, 0, &charts, &why, &count), qPrintable(why));
+        QCOMPARE(count, 1);
+        QCOMPARE(charts[0].plots.size(), 1);
+        QCOMPARE(charts[0].plots[0].type, ChartType::Bar);   // (the chart part a workbook holds is written from the model: a kind not drawn yet is written as columns)
+        QCOMPARE(charts[0].plots[0].series.size(), 2);
+        QCOMPARE(charts[0].plots[0].series[0].valueRef, QStringLiteral("Data!$B$2:$B$4"));
+        QVERIFY(!charts[0].axes.isEmpty());
+        QVERIFY(wb.skippedFeatures().contains(QStringLiteral("parts of charts")));
+        QVERIFY(!wb.skippedFeatures().contains(QStringLiteral("charts")));
+        // saved as the XML form, the chart is still there with its values
+        QByteArray out;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &out, &why), qPrintable(why));
+        Package pkg;
+        QVERIFY2(pkg.readLazy(out, &why), qPrintable(why));
+        QVERIFY(pkg.hasPart(QStringLiteral("/xl/charts/chart1.xml")));
     }
 
     // Saved as the XML form, the chart is a chart part under a drawing of its sheet, with the references and the place.
