@@ -95,6 +95,8 @@ QString shotDir()
 class DeckNumClickTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
+    void initTestCase() { initDeckTestCase(); }
+
     void aClickOnABulletPicksTheBulletsOfThatLevelAndTheLookCommandsChangeThemAlone()
     {
         DeckWindow w;

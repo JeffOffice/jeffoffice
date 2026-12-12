@@ -152,6 +152,8 @@ class DeckLines11Tests : public QObject {
     Q_OBJECT
 
 private Q_SLOTS:
+    void initTestCase() { initDeckTestCase(); }
+
     // (the filters' kept pictures are the program's: each test starts with none, and no job of the one before)
     void init() { jp::resetBlipFiltersForTest(); }
 

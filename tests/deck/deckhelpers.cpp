@@ -1,5 +1,6 @@
 // The helpers declared in deckhelpers.h.
 #include "deckhelpers.h"
+#include "app/theme.h"
 #include "../chartembedhelpers.h"
 
 #include "io/crypto.h"
@@ -1695,4 +1696,5 @@ void initDeckTestCase()
     QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, settingsDir.path());
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
     initCore();
+    jp::applyUiTheme(0);   // (the app always has its style sheet: a class that runs without it is not the app, and one that applies a theme leaves it on for the classes after it)
 }

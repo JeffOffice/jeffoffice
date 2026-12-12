@@ -73,11 +73,7 @@ private Q_SLOTS:
         QCOMPARE(quick, (QList<QAction *>{w.act(QStringLiteral("file.open")), w.act(QStringLiteral("file.save")), w.act(QStringLiteral("file.print")), w.act(QStringLiteral("edit.undo")), w.act(QStringLiteral("edit.redo")), w.act(QStringLiteral("edit.cut")), w.act(QStringLiteral("edit.copy")), w.act(QStringLiteral("edit.paste"))}));
     }
 
-    void initTestCase()
-    {
-        initDeckTestCase();
-        jp::applyUiTheme(0);   // (the window the app has always has its style sheet: a test that runs without it is not the app)
-    }
+    void initTestCase() { initDeckTestCase(); }
 
     // A new layout moves the placeholders to its places, by kind, and keeps
     // their text; its places that nothing filled get empty placeholders.

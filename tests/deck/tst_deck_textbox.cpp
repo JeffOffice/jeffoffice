@@ -63,6 +63,8 @@ QByteArray bytesOf(const QString &path)
 class DeckTextBoxTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
+    void initTestCase() { initDeckTestCase(); }
+
     void aDragDrawsATextBoxOfTheDraggedSizeInOneStep()
     {
         DeckWindow w;
