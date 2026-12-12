@@ -373,7 +373,7 @@
         },
         {
          "status": "partly",
-         "text": "19f7ceb1866b68c60aed97dc6a745eecf431d34d64bf0e938235bb1746786ffa"
+         "text": "c940e5fb6af5a7e54b686b05d595f696d84fe53e0241b13b2c921c63c3e00d37"
         },
         {
          "hide_soon": true,
@@ -6280,7 +6280,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "ed3968cc5538f36d299404a2effafc47a78606949ff1abc7bddfef6c25d2170c"
+         "text": "ce36758b2c5a60c6d736cca3e9fecc7e30e60a50c5e8288b770919a73d7c71ef"
         },
         {
          "hide_soon": true,
@@ -10009,18 +10009,6 @@
    "en": "",
    "es": "",
    "fr": "",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "19f7ceb1866b68c60aed97dc6a745eecf431d34d64bf0e938235bb1746786ffa": {
-   "drop": false,
-   "en": "A Security page controls how files open. Macros are kept in the file and never run, and a link that would start a program is always refused. Files from the internet or another computer open read-only first, or normally. Links to other workbooks update when a workbook opens, never, or after a question.",
-   "es": "Una página de seguridad controla cómo se abren los archivos. Las macros se conservan en el archivo y nunca se ejecutan, y un vínculo que iniciaría un programa siempre se rechaza. Los archivos de internet o de otro equipo se abren primero como solo lectura, o normalmente. Los vínculos a otros libros se actualizan al abrir un libro, nunca, o tras una pregunta.",
-   "fr": "Une page Sécurité contrôle l’ouverture des fichiers. Les macros sont conservées dans le fichier et ne s’exécutent jamais, et un lien qui lancerait un programme est toujours refusé. Les fichiers provenant d’internet ou d’un autre ordinateur s’ouvrent d’abord en lecture seule, ou normalement. Les liens vers d’autres classeurs se mettent à jour à l’ouverture d’un classeur, jamais, ou après une question.",
    "soon": {
     "drop": true,
     "en": "",
@@ -23060,6 +23048,18 @@
     "fr": ""
    }
   },
+  "c940e5fb6af5a7e54b686b05d595f696d84fe53e0241b13b2c921c63c3e00d37": {
+   "drop": false,
+   "en": "The Options Security page controls how files from outside open. Macros are kept in the file and never run, and a link that would start a program is always refused. Files from the internet or another computer open as read-only first, and `Enable Editing` allows editing for that one file during the session. Links to other workbooks are updated when a workbook opens, never, or after a question.",
+   "es": "La página Seguridad de Opciones controla cómo se abren los archivos de origen externo. Las macros se conservan en el archivo y nunca se ejecutan, y un vínculo que iniciaría un programa siempre se rechaza. Los archivos de internet o de otro equipo se abren primero en modo de solo lectura, y `Enable Editing` permite editar ese archivo durante la sesión. Los vínculos a otros libros se actualizan al abrir un libro, nunca, o después de una pregunta.",
+   "fr": "La page Sécurité des Options contrôle l’ouverture des fichiers provenant de l’extérieur. Les macros sont conservées dans le fichier et ne sont jamais exécutées, et un lien qui lancerait un programme est toujours refusé. Les fichiers provenant d’internet ou d’un autre ordinateur s’ouvrent d’abord en lecture seule, et `Enable Editing` autorise la modification de ce seul fichier pendant la session. Les liens vers d’autres classeurs sont mis à jour à l’ouverture d’un classeur, jamais, ou après une question.",
+   "soon": {
+    "drop": false,
+    "en": "External data connections and Store add-ins: security settings",
+    "es": "Conexiones de datos externas y complementos de la tienda: opciones de seguridad",
+    "fr": "Connexions de données externes et compléments du Store : paramètres de sécurité"
+   }
+  },
   "c94816baa4fb5e204fa98870a15e4a6b2449428b8bda3dc7c726a0c7d3bc03ff": {
    "drop": false,
    "en": "Animation and transition effects are saved in the standard presentation format, so other presentation programs list each by its own name.",
@@ -23466,6 +23466,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "ce36758b2c5a60c6d736cca3e9fecc7e30e60a50c5e8288b770919a73d7c71ef": {
+   "drop": false,
+   "en": "The Options Security page controls how files from outside open. Macros are kept in the file and never run, and a link that would start a program is always refused. Files from the internet or another computer open as read-only first, and `Enable Editing` allows editing for that one file during the session.",
+   "es": "La página Seguridad de Opciones controla cómo se abren los archivos de origen externo. Las macros se conservan en el archivo y nunca se ejecutan, y un vínculo que iniciaría un programa siempre se rechaza. Los archivos de internet o de otro equipo se abren primero en modo de solo lectura, y `Enable Editing` permite editar ese archivo durante la sesión.",
+   "fr": "La page Sécurité des Options contrôle l’ouverture des fichiers provenant de l’extérieur. Les macros sont conservées dans le fichier et ne sont jamais exécutées, et un lien qui lancerait un programme est toujours refusé. Les fichiers provenant d’internet ou d’un autre ordinateur s’ouvrent d’abord en lecture seule, et `Enable Editing` autorise la modification de ce seul fichier pendant la session.",
+   "soon": {
+    "drop": false,
+    "en": "Linked files and linked media: read and set options",
+    "es": "Archivos vinculados y medios vinculados: lectura y opciones",
+    "fr": "Fichiers liés et médias liés : lecture et options"
    }
   },
   "ce4e017e0e4483f4e35032b973de31c6c281995a6491279ca8bddb94b9736a31": {
@@ -25998,18 +26010,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ed3968cc5538f36d299404a2effafc47a78606949ff1abc7bddfef6c25d2170c": {
-   "drop": false,
-   "en": "Options has a Security page. Macros are kept in the file and never run, and a link that would start a program is always refused. Files from the internet or another computer open as read-only first or normally, as set. A bar under a held-back file has Enable Editing for that one file in this session.",
-   "es": "Opciones tiene una página de Seguridad. Las macros se conservan en el archivo y nunca se ejecutan, y un vínculo que iniciaría un programa siempre se rechaza. Los archivos de Internet o de otro equipo se abren primero como de solo lectura o normalmente, según se configure. Una barra bajo un archivo retenido tiene Habilitar edición para ese archivo durante la sesión.",
-   "fr": "Options comporte une page Sécurité. Les macros sont conservées dans le fichier et jamais exécutées, et un lien qui lancerait un programme est toujours refusé. Les fichiers provenant d’Internet ou d’un autre ordinateur s’ouvrent d’abord en lecture seule ou normalement, selon le réglage. Une barre sous un fichier retenu propose Activer la modification pour ce fichier pendant la session.",
-   "soon": {
-    "drop": false,
-    "en": "Settings for linked files and linked media",
-    "es": "Ajustes para archivos vinculados y medios vinculados",
-    "fr": "Réglages pour les fichiers liés et les médias liés"
    }
   },
   "ed84a85c956f18e986d513269017e82b57bdbf8a47fb06bfc14bca8fae119e24": {
