@@ -72,6 +72,13 @@ To start a workbook from your template, click **File > New**. Your templates are
 On the **Open** page, click **More Ways to Open**. You can also right-click a name in the Recent list.
 
 - **Open Read-Only** opens the workbook for reading only. You can look, scroll, search, and copy, but you can't change a cell. The title bar says "Read-Only". If you press **Save**, JeffCrunch asks for a new name, so the file you opened is not changed.
+- **The bar at the top of a file open for reading only** says why, in one sentence, and what to do next. It starts with **Read-Only** and has a **Save a Copy** button. The sentence is one of these:
+  - "You opened this file with Open Read-Only. To make changes, use Save a Copy."
+  - "This file came from the internet or another computer. If you trust it, choose Enable Editing." The bar also has an **Enable Editing** button.
+  - "The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final."
+  - "This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only."
+  - "This file is already open in another window. Make your changes there." This is the window you get from **View > New Window**.
+  - "This file can't be changed here. To make changes, use Save a Copy."
 - **Open as Copy** opens the workbook with no file of its own. **Save** asks where to put it. The file you opened is never changed.
 - **Open in New Window** opens the workbook in a window of its own, even when the window you are in is empty.
 - **Open and Repair** is for an .xlsx or .xls file that is damaged. See below.

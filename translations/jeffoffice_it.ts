@@ -915,7 +915,7 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+188"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+190"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Questa finestra gestisce da sola il posizionamento delle finestre, quindi un programma non può disporle.</translation>
     </message>
@@ -925,37 +925,42 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>This file is open for reading only, because you opened it that way.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>This file is marked as final, so it is open for reading only.</source>
+        <location line="+7"/>
+        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open for reading only.</source>
+        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes, so it is open for reading only.</source>
+        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is already open in another window. Make your changes there.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file is open for reading only.</source>
+        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+87"/>
         <source>Enable Editing</source>
         <translation type="unfinished">Abilita modifica</translation>
     </message>
@@ -965,7 +970,7 @@
         <translation type="unfinished">Salva una copia</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <location filename="../apps/deck/app/presenterview.cpp" line="+250"/>
         <location filename="../apps/write/app/writewindow_view.cpp" line="+67"/>
         <location line="+2"/>
@@ -22353,12 +22358,7 @@ Desktop publishing</translation>
 <context>
     <name>Trust</name>
     <message>
-        <location filename="../libs/shell/app/trust.cpp" line="+233"/>
-        <source>This file came from the internet or another computer, so it is open for reading only.</source>
-        <translation type="unfinished">Questo file proviene da Internet o da un altro computer, quindi è aperto solo in lettura.</translation>
-    </message>
-    <message>
-        <location line="+41"/>
+        <location filename="../libs/shell/app/trust.cpp" line="+269"/>
         <source>Yes</source>
         <translation type="unfinished">Sì</translation>
     </message>

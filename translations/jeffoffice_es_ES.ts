@@ -1418,10 +1418,6 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Trust</name>
     <message>
-        <source>This file came from the internet or another computer, so it is open for reading only.</source>
-        <translation type="unfinished">Este fichero procede de Internet u otro equipo, así que solo se puede abrir para lectura.</translation>
-    </message>
-    <message>
         <source>Pictures that are linked to a file instead of kept in the publication. Only a file in the publication's own folder is read when it opens, and no other is ever read.</source>
         <translation type="unfinished">Imágenes vinculadas a un fichero en lugar de guardadas en la publicación. Solo se lee un fichero de la carpeta propia de la publicación al abrirla; nunca se lee ningún otro.</translation>
     </message>
