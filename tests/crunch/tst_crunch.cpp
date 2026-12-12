@@ -589,6 +589,58 @@ private Q_SLOTS:
         QVERIFY2(keys.contains(QKeySequence(QKeySequence::Open).toString(QKeySequence::NativeText)), qPrintable(keys.left(2000)));   // (Ctrl+O, or the Mac's own)
     }
 
+    // The table of keys in the keyboard topic lists exactly the keys the commands have: every command with a key is a row with those keys, and no row is without a command. A key changed on a command is
+    // changed in the table, with nothing else to edit.
+    void theKeyboardTopicTableListsExactlyTheKeysTheCommandsHave()
+    {
+        CrunchWindow w;
+        auto expected = [&] {
+            QSet<QString> rows;
+            for (const QString &id : w.actionIds()) {
+                QAction *a = w.act(id);
+                if (!a || a->shortcuts().isEmpty()) continue;
+                QString name = a->text();
+                name.remove(QLatin1Char('&'));
+                if (name.endsWith(QLatin1String("..."))) name.chop(3);
+                name = name.simplified();
+                QStringList keys;
+                for (const QKeySequence &k : a->shortcuts()) keys << k.toString(QKeySequence::NativeText);
+                if (!name.isEmpty()) rows.insert(name + QStringLiteral(" => ") + keys.join(QStringLiteral(", ")));
+            }
+            return rows;
+        };
+        auto shown = [&] {
+            QSet<QString> rows;
+            const QString md = help::displayMarkdown(help::topic(QStringLiteral("keyboard")), &w);
+            const QString head = QStringLiteral("| ") + QCoreApplication::translate("Help", "Command") + QStringLiteral(" | ");
+            const qsizetype at = md.indexOf(head);
+            if (at < 0) return rows;
+            const QStringList lines = md.mid(at).split(QLatin1Char('\n'));
+            for (qsizetype i = 2; i < lines.size() && lines[i].startsWith(QLatin1Char('|')); ++i) {
+                QString line = lines[i];
+                line.replace(QStringLiteral("\\|"), QString(QChar(0x1)));
+                const QStringList cells = line.split(QLatin1Char('|'));
+                if (cells.size() < 4) continue;
+                rows.insert(QString(cells[1]).replace(QChar(0x1), QLatin1Char('|')).trimmed() + QStringLiteral(" => ") + QString(cells[2]).replace(QChar(0x1), QLatin1Char('|')).trimmed());
+            }
+            return rows;
+        };
+        const QSet<QString> before = expected();
+        QVERIFY2(before.size() > 20, "the window has commands with keys");
+        QCOMPARE(shown(), before);
+        // a command's key changed: the table follows it, and the old row is gone
+        QAction *chosen = w.act(QStringLiteral("fmt.bold"));
+        QVERIFY(chosen);
+        const QList<QKeySequence> old = chosen->shortcuts();
+        chosen->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+Shift+F11")));
+        const QSet<QString> after = expected();
+        QVERIFY(after != before);
+        QCOMPARE(shown(), after);
+        QVERIFY(shown() != before);
+        chosen->setShortcuts(old);
+        QCOMPARE(shown(), before);
+    }
+
     // The names that belong to other companies' programs are not on screen or in Help in any language: a string of the program that has one (in tr(), translate(), or QT_TRANSLATE_NOOP) and a Help
     // file that has one are found. (A name that comes from a user's file is not in a string of this kind.)
     void trademarkedFeatureNamesAreNotOnScreenOrInHelp()
