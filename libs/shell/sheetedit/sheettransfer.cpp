@@ -445,6 +445,8 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             out.notes.emplace_back(place, std::move(n));
         }
         if (threads) add(tr("conversations of comments"));
+        // (a sheet with more notes than JeffCrunch changes holds only the first of them here: the rest stay in the file)
+        if (m_anchors.truncated(sheet)) add(tr("notes past the first %1 of the sheet").arg(jp::systemLocale().toString(qint64(jp::office::sheet::kMaxModelNotes))));
     }
     {
         bool stayed = false;
@@ -633,7 +635,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
     }
     // (everything that can be refused is asked before anything is changed; the formats a refused or undone copy leaves are bounded by the same room: a format is never made twice)
     const int start = m_undo.index();
-    m_undo.beginMacro(count > 1 ? tr("Copy Sheets to Another Workbook") : tr("Copy Sheet to Another Workbook"));
+    m_undo.beginMacro(strict ? (count > 1 ? tr("Move Sheets to Another Workbook") : tr("Move Sheet to Another Workbook")) : (count > 1 ? tr("Copy Sheets to Another Workbook") : tr("Copy Sheet to Another Workbook")));
     std::shared_ptr<const Workbook::FormatMark> formatsBefore;   // (set once the formats are about to be added)
     bool holding = false;
     auto giveUp = [&](const QString &problem) {

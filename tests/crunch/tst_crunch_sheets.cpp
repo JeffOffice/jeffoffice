@@ -917,6 +917,7 @@ private Q_SLOTS:
         QCOMPARE(valueOf(dst, 3, QStringLiteral("A1")), QStringLiteral("n:100"));
         QVERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
         QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        QCOMPARE(dst.win.w.undoStack()->undoText(), QStringLiteral("Move Sheet to Another Workbook"));
         QCOMPARE(src.win.w.undoStack()->index(), srcSteps + 1);
         // the sheet that is left is the last that is shown: it can't be moved too
         src.win.told.clear();
@@ -1495,6 +1496,51 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!src.win.told.isEmpty(), 20000);
         QVERIFY2(src.win.told.last().contains(QStringLiteral("closed or replaced while the new workbook was opening, so nothing was copied.")), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QTRY_VERIFY(newWindows(before).isEmpty());
+    }
+
+    // A sheet with more notes than JeffCrunch changes holds only the first of them: the copy is told before, and a move says they will be lost.
+    void aSheetWithMoreNotesThanAreKeptIsToldBeforeTheCopy()
+    {
+        QByteArray comments = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>Ann</author></authors><commentList>";
+        for (int r = 1; r <= 20050; ++r) comments += "<comment ref=\"E" + QByteArray::number(r) + "\" authorId=\"0\" shapeId=\"0\"><text><t>n" + QByteArray::number(r) + "</t></text></comment>";
+        comments += "</commentList></comments>";
+        ExtraPart part;
+        part.name = QStringLiteral("xl/comments1.xml");
+        part.data = comments;
+        part.contentType = QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml");
+        part.sheet = 0;
+        part.relId = QStringLiteral("rIdC");
+        part.relType = QStringLiteral("comments");
+        part.relTarget = QStringLiteral("../comments1.xml");
+        EditWindow src, dst;
+        QVERIFY(src.open(withParts(dataBook(), {part})));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QVERIFY(src.win.w.session()->anchors().truncated(0));
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("notes past the first")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+    }
+
+    // A note keeps the place and size of its box in a copy.
+    void aNoteKeepsItsBoxInACopy()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::EditSession *s = src.win.w.session();
+        QVERIFY(s->setNote(0, 0, 0, QStringLiteral("hello"), QStringLiteral("Ann"), true, QStringLiteral("Note")).ok);
+        const NoteBox box = {true, 0, 2, 5, 10, 3, 4, 8, 20};
+        QVERIFY(s->setNoteBox(0, 0, 0, box, QStringLiteral("Size")).ok);
+        const int made = dst.win.w.calculation()->sheetCount();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const NoteInfo *copied = dst.win.w.session()->anchors().noteAt(made, 0, 0);
+        QVERIFY(copied);
+        QVERIFY(copied->box == box);
     }
 
     // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks whether to copy them or leave the originals, and says before it happens what a copy leaves behind and what a move does.
