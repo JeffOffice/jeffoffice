@@ -459,7 +459,7 @@
         },
         {
          "status": "partly",
-         "text": "008962f94e3d2128edce15b8daeaadc68377a2eb48780d82db04e905ac9a658a"
+         "text": "13dd3b2671df7cb601cd2fccdd8cb32902c39786789ea2e400b719399de9bcbc"
         }
        ]
       },
@@ -1351,7 +1351,7 @@
       },
       {
        "status": "partly",
-       "text": "e935df1f9f79e1f38d439283b9d44129327e98a71e518b8a882cf9b0ec07f5f9"
+       "text": "89ff4b711be6cadafa4a5abbd675d88f200db86165153cdbc8817ebb91aca59a"
       },
       {
        "hide_soon": true,
@@ -2051,7 +2051,7 @@
         },
         {
          "status": "partly",
-         "text": "c83cf9316c02b2690c8f8b7fc99b972565bd318e3bf06cf68a7aadc5c49e7ef4"
+         "text": "cd1e9d1b012038c2dd9b8ef8ab663cf409c5c70200588f35ed64b728751f630e"
         },
         {
          "hide_soon": true,
@@ -2305,7 +2305,7 @@
         },
         {
          "status": "partly",
-         "text": "acb570f4de240d9fa5efa376f2aecb24bbbdff9d5084b1a1e07e658a6ee04eff"
+         "text": "bb3a1305fe1eaa6905fbb030ddeb8210685e14db91088c87d9ea349483c39f54"
         },
         {
          "hide_soon": true,
@@ -8001,18 +8001,6 @@
     "fr": ""
    }
   },
-  "008962f94e3d2128edce15b8daeaadc68377a2eb48780d82db04e905ac9a658a": {
-   "drop": false,
-   "en": "Format part of a cell’s text with bold, italic, underline, strikethrough, color, font, size, and superscript or subscript. Select words while editing (`F2`, or in the formula bar) and use the font commands: only those words change, the formatting moves with the words as text is typed or deleted, and the whole entry is one step of Undo. Rich text is kept in the file and shown in the cell, wrapped or not.",
-   "es": "Dé formato a parte del texto de una celda con negrita, cursiva, subrayado, tachado, color, fuente, tamaño y superíndice o subíndice. Seleccione palabras mientras edita (`F2` o en la barra de fórmulas) y use los comandos de fuente: solo cambian esas palabras, el formato se mueve con las palabras al escribir o borrar texto, y toda la entrada es un solo paso de deshacer. El texto con formato se conserva en el archivo y se muestra en la celda, con ajuste de texto o sin él.",
-   "fr": "Mettez en forme une partie du texte d’une cellule : gras, italique, souligné, barré, couleur, police, taille, exposant ou indice. Sélectionnez des mots pendant la modification (`F2`, ou dans la barre de formule) et utilisez les commandes de police : seuls ces mots changent, la mise en forme suit les mots lorsque le texte est saisi ou supprimé, et toute la saisie est une seule étape d’annulation. Le texte enrichi est conservé dans le fichier et affiché dans la cellule, avec ou sans retour à la ligne.",
-   "soon": {
-    "drop": false,
-    "en": "Mixed formatting shown in the entry box while editing, and in cells turned at an angle",
-    "es": "Formato mixto visible en el cuadro de entrada durante la edición y en celdas giradas en ángulo",
-    "fr": "Mise en forme mixte visible dans la zone de saisie pendant la modification et dans les cellules inclinées"
-   }
-  },
   "00a4fb5484e8c072662174815ca185b250d0ed972f9f69f73f84cf434b7165ee": {
    "drop": false,
    "en": "Protect with Password encrypts `.xlsx` files when they are saved.",
@@ -9643,6 +9631,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "13dd3b2671df7cb601cd2fccdd8cb32902c39786789ea2e400b719399de9bcbc": {
+   "drop": false,
+   "en": "Format part of a cell’s text (a bold word, a colored phrase, a superscript) and see it drawn in the cell, kept when saved, and edited in the cell and in the formula bar. Select words while editing and use the font commands to change only those words; the formatting moves with the words as text is typed or deleted, and the whole change is one step of Undo.",
+   "es": "Aplique formato a una parte del texto de una celda (una palabra en negrita, una frase de color, un superíndice) y véalo dibujado en la celda, conservado al guardar y editable en la celda y en la barra de fórmulas. Seleccione palabras mientras edita y use los comandos de fuente para cambiar solo esas palabras; el formato se desplaza con las palabras al escribir o borrar texto, y todo el cambio es un solo paso de Deshacer.",
+   "fr": "Mettez en forme une partie du texte d’une cellule (un mot en gras, une phrase en couleur, un exposant) et voyez-la dessinée dans la cellule, conservée à l’enregistrement et modifiable dans la cellule et dans la barre de formule. Sélectionnez des mots pendant la modification et utilisez les commandes de police pour ne changer que ces mots ; la mise en forme suit les mots lorsque vous saisissez ou supprimez du texte, et toute la modification forme une seule étape d’annulation.",
+   "soon": {
+    "drop": false,
+    "en": "Rich text in cells turned at an angle: each part’s look",
+    "es": "Texto enriquecido en celdas giradas en ángulo: aspecto de cada parte",
+    "fr": "Texte enrichi dans les cellules inclinées : aspect de chaque partie"
    }
   },
   "13e8ce171926e635898a582e4790e8b8a9adfe87e36db0900987dca29707b078": {
@@ -18861,6 +18861,18 @@
     "fr": ""
    }
   },
+  "89ff4b711be6cadafa4a5abbd675d88f200db86165153cdbc8817ebb91aca59a": {
+   "drop": false,
+   "en": "The Help tab has Help, Keyboard Shortcuts (opens the shortcuts page), What’s New, and Feedback.",
+   "es": "La pestaña Ayuda incluye Ayuda, Métodos abreviados de teclado (abre la página de métodos abreviados), Novedades y Comentarios.",
+   "fr": "L’onglet Aide comprend Aide, Raccourcis clavier (ouvre la page des raccourcis), Nouveautés et Commentaires.",
+   "soon": {
+    "drop": false,
+    "en": "About with Check for Updates",
+    "es": "Acerca de con búsqueda de actualizaciones",
+    "fr": "À propos avec recherche de mises à jour"
+   }
+  },
   "8a595c96ab44d0fa7af9d6110397e80bd6dbe8fe9376ce2b2cfbc295d8385524": {
    "drop": false,
    "en": "Start from a blank page size, choose more blank page sizes, or create a new page size.",
@@ -21165,18 +21177,6 @@
     "fr": ""
    }
   },
-  "acb570f4de240d9fa5efa376f2aecb24bbbdff9d5084b1a1e07e658a6ee04eff": {
-   "drop": false,
-   "en": "Text import supports columns of fixed width, with break lines set on the preview or typed in as positions. You can choose the decimal mark and the thousands mark (point, comma, space, or apostrophe) for a file, and trailing minus signs are read as negative numbers.",
-   "es": "La importación de texto admite columnas de ancho fijo, con líneas de separación definidas en la vista previa o escritas como posiciones. Usted puede elegir la marca decimal y la marca de millares (punto, coma, espacio o apóstrofo) para un archivo, y los signos menos al final se leen como números negativos.",
-   "fr": "L’importation de texte prend en charge les colonnes de largeur fixe, avec des lignes de séparation placées sur l’aperçu ou saisies sous forme de positions. Vous pouvez choisir le séparateur décimal et le séparateur de milliers (point, virgule, espace ou apostrophe) pour un fichier, et les signes moins placés après le nombre sont lus comme des nombres négatifs.",
-   "soon": {
-    "drop": false,
-    "en": "Text import: open into the current sheet",
-    "es": "Importación de texto: abrir en la hoja actual",
-    "fr": "Importation de texte : ouverture dans la feuille actuelle"
-   }
-  },
   "aceb9c4ebae21a4259ab6f5d7c7c49296da47a04db701286e305ef5bf376d6aa": {
    "drop": false,
    "en": "Go to the next or previous footnote or endnote from the References tab. Double-click a footnote mark, or use Go to Footnote on its right-click menu, to edit the note where it stands. Show Notes moves from a footnote mark to its note and back, and from the text to the note of the nearest mark.",
@@ -22089,6 +22089,18 @@
     "fr": ""
    }
   },
+  "bb3a1305fe1eaa6905fbb030ddeb8210685e14db91088c87d9ea349483c39f54": {
+   "drop": false,
+   "en": "Import text with columns of fixed width, setting break lines by clicking between characters on the preview or typing the positions. Choose the decimal and thousands marks (point, comma, space, or apostrophe) and allow a minus sign after the number. Import Text Into Sheet on the Data tab brings a text file in at the selected cell through the same window, as one step of Undo, up to 100,000 cells at a time; what does not fit is reported. Fields stay text unless they are plain numbers.",
+   "es": "Importe texto con columnas de ancho fijo, definiendo las líneas de separación al hacer clic entre caracteres en la vista previa o escribiendo las posiciones. Elija las marcas decimal y de millares (punto, coma, espacio o apóstrofo) y admita un signo menos después del número. Importar texto en la hoja, en la pestaña Datos, inserta un archivo de texto en la celda seleccionada con la misma ventana, como un solo paso de Deshacer, hasta 100 000 celdas por vez; se informa de lo que no cabe. Los campos siguen siendo texto salvo que sean números simples.",
+   "fr": "Importez du texte à colonnes de largeur fixe, en définissant les lignes de séparation par un clic entre deux caractères sur l’aperçu ou en saisissant les positions. Choisissez les séparateurs décimal et des milliers (point, virgule, espace ou apostrophe) et autorisez un signe moins après le nombre. Importer du texte dans la feuille, dans l’onglet Données, insère un fichier texte à la cellule sélectionnée via la même fenêtre, en une seule étape d’annulation, jusqu’à 100 000 cellules à la fois ; ce qui ne tient pas est signalé. Les champs restent du texte sauf s’il s’agit de nombres simples.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "bb7f7d357aeb3a0c50832d81ef7603494e0c0921d7e97ea3a2d232896b609cf3": {
    "drop": false,
    "en": "Add captions to a video from a WebVTT (`.vtt`) file for each language, and remove them again, on the Playback tab. Captions appear over the bottom of the video in the slide show and in the editor, follow playback, and scale with the video. A file that is damaged, too large (over 4 MB, 20,000 cues, or 2,000 characters in a cue), or not WebVTT is refused with a message.",
@@ -22953,18 +22965,6 @@
     "fr": ""
    }
   },
-  "c83cf9316c02b2690c8f8b7fc99b972565bd318e3bf06cf68a7aadc5c49e7ef4": {
-   "drop": false,
-   "en": "Edit a cell with `F2` or a double-click: references are colored in the formula and outlined on the sheet. Clicking or arrowing to a cell, dragging over cells, or clicking a row or column heading writes the address, `F4` cycles absolute and relative references, and `Ctrl+Shift+Enter` enters an array formula.",
-   "es": "Edite una celda con `F2` o con doble clic: las referencias se muestran en color en la fórmula y se resaltan en la hoja. Al hacer clic en una celda o moverse a ella con las flechas, arrastrar sobre celdas o hacer clic en el encabezado de una fila o columna se escribe la dirección; `F4` alterna entre referencias absolutas y relativas, y `Ctrl+Shift+Enter` introduce una fórmula matricial.",
-   "fr": "Modifiez une cellule avec `F2` ou un double-clic : les références sont colorées dans la formule et entourées sur la feuille. Cliquer sur une cellule ou s’y déplacer avec les flèches, faire glisser sur des cellules ou cliquer sur un en-tête de ligne ou de colonne écrit l’adresse ; `F4` alterne entre références absolues et relatives, et `Ctrl+Shift+Enter` saisit une formule matricielle.",
-   "soon": {
-    "drop": false,
-    "en": "Expanded formula bar for long formulas",
-    "es": "Barra de fórmulas expandida para fórmulas largas",
-    "fr": "Barre de formule étendue pour les formules longues"
-   }
-  },
   "c83d1940c2e2be214eb60d0bd064b10018b3fef9d22bc3115fa614462fa9dbfb": {
    "drop": false,
    "en": "Help tab",
@@ -23383,6 +23383,18 @@
     "en": "Slides from Outline: `.odt` files",
     "es": "Diapositivas desde esquema: archivos `.odt`",
     "fr": "Diapositives depuis un plan : fichiers `.odt`"
+   }
+  },
+  "cd1e9d1b012038c2dd9b8ef8ab663cf409c5c70200588f35ed64b728751f630e": {
+   "drop": false,
+   "en": "Edit a cell with `F2` or a double-click. References are colored in the formula text and outlined on the sheet in the same color. Click or arrow to a cell, drag over cells, click a row or column heading, or click another sheet’s tab to write the address; `Ctrl`-click adds one. `F4` cycles absolute and relative references, and `F2` switches between pointing and editing. The status bar shows Point, Enter, or Edit. Clicking a pivot table cell writes `GETPIVOTDATA`. `Ctrl+Shift+Enter` enters an array formula. `Ctrl+Shift+U`, or the arrow at the end of the bar, opens an expanded formula bar of four lines, with `Enter`, `Alt+Enter`, and `Esc`.",
+   "es": "Edite una celda con `F2` o con doble clic. Las referencias se colorean en el texto de la fórmula y se resaltan en la hoja con el mismo color. Haga clic o use las flechas para ir a una celda, arrastre sobre celdas, haga clic en el encabezado de una fila o columna, o en la pestaña de otra hoja para escribir la dirección; `Ctrl`+clic agrega una. `F4` alterna entre referencias absolutas y relativas, y `F2` cambia entre señalar y editar. La barra de estado muestra Señalar, Introducir o Editar. Al hacer clic en una celda de una tabla dinámica se escribe `GETPIVOTDATA`. `Ctrl+Shift+Enter` introduce una fórmula matricial. `Ctrl+Shift+U`, o la flecha al final de la barra, abre una barra de fórmulas ampliada de cuatro líneas, con `Enter`, `Alt+Enter` y `Esc`.",
+   "fr": "Modifiez une cellule avec `F2` ou un double-clic. Les références sont colorées dans le texte de la formule et entourées sur la feuille de la même couleur. Cliquez ou utilisez les flèches pour aller à une cellule, faites glisser sur des cellules, cliquez sur un en-tête de ligne ou de colonne, ou sur l’onglet d’une autre feuille pour écrire l’adresse ; `Ctrl`+clic en ajoute une. `F4` alterne entre références absolues et relatives, et `F2` bascule entre pointage et modification. La barre d’état indique Pointer, Entrer ou Modifier. Un clic sur une cellule de tableau croisé dynamique écrit `GETPIVOTDATA`. `Ctrl+Shift+Enter` saisit une formule matricielle. `Ctrl+Shift+U`, ou la flèche à la fin de la barre, ouvre une barre de formule étendue de quatre lignes, avec `Enter`, `Alt+Enter` et `Esc`.",
+   "soon": {
+    "drop": false,
+    "en": "Colored references in the expanded formula bar",
+    "es": "Referencias coloreadas en la barra de fórmulas ampliada",
+    "fr": "Références colorées dans la barre de formule étendue"
    }
   },
   "cd7254e44c15e8bb8a48d6699bace2eeafbd19a76431a21d4ea5977cb2f2ec54": {
@@ -25699,18 +25711,6 @@
     "en": "Nested tables without a depth limit",
     "es": "Tablas anidadas sin límite de profundidad",
     "fr": "Tableaux imbriqués sans limite de profondeur"
-   }
-  },
-  "e935df1f9f79e1f38d439283b9d44129327e98a71e518b8a882cf9b0ec07f5f9": {
-   "drop": false,
-   "en": "The Help tab has Help, Keyboard Shortcuts (opens the shortcuts page), What's New, and Feedback. About with Check for Updates is on the File screen.",
-   "es": "La pestaña Ayuda tiene Ayuda, Métodos abreviados de teclado (abre la página de métodos abreviados), Novedades y Comentarios. Acerca de, con Buscar actualizaciones, está en la pantalla Archivo.",
-   "fr": "L’onglet Aide contient Aide, Raccourcis clavier (ouvre la page des raccourcis), Nouveautés et Commentaires. À propos, avec Rechercher des mises à jour, se trouve dans l’écran Fichier.",
-   "soon": {
-    "drop": false,
-    "en": "Keyboard Shortcuts: a table made from the commands themselves",
-    "es": "Métodos abreviados de teclado: una tabla generada a partir de los propios comandos",
-    "fr": "Raccourcis clavier : un tableau généré à partir des commandes elles-mêmes"
    }
   },
   "e93dd02567211f5c201895cd57292358bd05ebafa82f7c3f0ec0edef442a8459": {
