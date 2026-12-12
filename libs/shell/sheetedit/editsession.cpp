@@ -2301,7 +2301,8 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
         for (const jp::office::sheet::CellRange &m : calc->mergesOf(sheet)) sc.merges.push_back(m);
     }
     for (const int sheet : m_filtersChanged) {
-        if (!written(sheet)) continue;
+        // (a sheet made here has its filter put in as well: its skeleton has none)
+        if (sheet < 0 || sheet >= listed.sheets.size() || listed.sheets[sheet].deleted) continue;
         SheetChanges &sc = changes.sheets[sheet];
         sc.replaceAutoFilter = true;
         sc.autoFilter = calc->autoFilterOf(sheet);

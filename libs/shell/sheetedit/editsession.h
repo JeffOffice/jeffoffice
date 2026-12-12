@@ -1199,6 +1199,8 @@ public:
         QVector<jp::office::sheet::Validation> validations;
         std::vector<std::pair<quint64, jp::office::sheet::NoteInfo>> notes;
         std::vector<jp::office::sheet::LinkSpec> links;
+        jp::office::sheet::AutoFilter filter;       // the sheet's filter, when it has one the copy can have (its range, and the conditions of its columns by value, text, number, or date)
+        bool hasFilter = false;
         jp::office::sheet::PageSetup page;
         jp::office::sheet::ColorSpec tabColor, tabColorResolved;
         struct OwnName {

@@ -344,7 +344,18 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         if (stayed) add(tr("rules for what can be typed that read other sheets, names, or tables"));
     }
     if (s.isProtected) add(tr("protection"));
-    if (s.autoFilter.ref.valid) add(tr("filter"));
+    if (s.autoFilter.ref.valid) {
+        // (a filter by color or icon names a look of the first workbook: it stays behind, and is told)
+        bool plain = true;
+        for (const FilterColumn &c : s.autoFilter.columns)
+            if (c.kind == FilterColumn::Kind::Color || c.kind == FilterColumn::Kind::Icon || c.dxf >= 0 || c.iconBad) plain = false;
+        if (plain) {
+            out.filter = s.autoFilter;
+            out.hasFilter = true;
+        } else {
+            add(tr("filter"));
+        }
+    }
     {
         bool threads = false;
         for (const auto &[place, note] : m_anchors.notes(sheet)) {
@@ -577,6 +588,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
             RowSpec r = data.rows[i];
             r.style = data.rowLook[i] >= 0 ? styleOf[size_t(data.rowLook[i])] : 0;
             r.customFormat = data.rowLook[i] >= 0;
+            if (r.filtered && data.hasFilter) r.hidden = r.hand;   // (the filter is put on again below, and hides the rows it hides)
             r.filtered = false;
             e.rowsAfter.push_back(r);
         }
@@ -636,6 +648,10 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
                 notes.sides.push_back(std::move(side));
                 pushNoGrowth(std::move(notes), tr("Copy Sheet to Another Workbook"));
             }
+        }
+        if (data.hasFilter) {
+            const Outcome done = setFilter(sheet, data.filter, tr("Copy Sheet to Another Workbook"));
+            if (!done.ok) notPut << tr("filter (%1)").arg(done.problem);
         }
         if (data.page != PageSetup() && sheet < m_pages.sheetCount()) {
             const Outcome done = setPageSetup(sheet, data.page, tr("Copy Sheet to Another Workbook"));

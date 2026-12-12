@@ -656,6 +656,7 @@ private Q_SLOTS:
         checkDressedSheet(dst, made, QStringLiteral("Data (2)"), true);
         // saved as an .xlsx by the app, and opened again
         QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        keepFile(dst.path, QStringLiteral("sheet-copy.xlsx"));
         {
             QFile f(dst.path);
             QVERIFY(f.open(QIODevice::ReadOnly));
@@ -680,6 +681,49 @@ private Q_SLOTS:
             QVERIFY(again.settle());
             checkDressedSheet(again, made, QStringLiteral("Data (2)"), false);
         }
+    }
+
+    // A filter that hides rows goes with the sheet: the copy has the filter, and hides the same rows (also after the copy is saved and opened again).
+    void aFilterGoesWithTheSheetAndHidesTheSameRows()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        AutoFilter f;
+        f.ref = rangeOf(QStringLiteral("A1:A3"));
+        FilterColumn c;
+        c.kind = FilterColumn::Kind::Values;
+        c.column = 0;
+        c.values = QStringList{QStringLiteral("text")};
+        f.columns.append(c);
+        QVERIFY(src.win.w.session()->setFilter(0, f, QStringLiteral("Filtering")).ok);
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        auto hidden = [](EditWindow &e, int sheet, quint32 row) {
+            for (const RowSpec &spec : e.win.w.session()->calculation()->rowSpecsIn(sheet, row, row))
+                if (spec.row == row) return spec.hidden;
+            return false;
+        };
+        QVERIFY(hidden(src, 0, 2));
+        QVERIFY(!hidden(src, 0, 1));
+        src.win.told.clear();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        QVERIFY2(!src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("filter")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(dst.win.w.calculation()->autoFilterOf(2).valid());
+        QCOMPARE(dst.win.w.calculation()->autoFilterOf(2).columns.size(), 1);
+        QVERIFY(hidden(dst, 2, 2));
+        QVERIFY(!hidden(dst, 2, 1));
+        QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        QFile file(dst.path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        EditWindow again;
+        const QByteArray saved = file.readAll();
+        QVERIFY(again.open(saved));
+        QVERIFY(again.settle());
+        QVERIFY(again.win.w.calculation()->autoFilterOf(2).valid());
+        QVERIFY(hidden(again, 2, 2));
+        QVERIFY(!hidden(again, 2, 1));
     }
 
     // The looks of the rules come as the colors they show when the two workbooks have other themes (the same as for the cells), and as they are when the themes are the same.
@@ -1148,7 +1192,7 @@ private Q_SLOTS:
         QVERIFY(fillTo(room, kMaxCellFormatsWritten - 3));
         const int count = roomy.win.w.calculation()->sheetCount();
         copyToOther(src, roomy, 0);
-        QVERIFY2(src.win.told.size() == 1 && !src.win.told.last().contains(QStringLiteral("Nothing was copied")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.size() <= 1 && (src.win.told.isEmpty() || !src.win.told.last().contains(QStringLiteral("Nothing was copied"))), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QVERIFY(roomy.settle());
         QCOMPARE(roomy.win.w.calculation()->sheetCount(), count + 1);
         const qint64 after = room.styles().formats.size();
