@@ -1270,11 +1270,12 @@ static void paintText(QPainter *p, const PaintContext &ctx, const TextItem &t)
         if (ctx.opt.grammar.contains(sid)) po.grammar = ctx.opt.grammar.value(sid);
         if (ctx.opt.found.contains(sid)) po.found = ctx.opt.found.value(sid);
         p->save();
-        if (t.upright && (t.flipH || t.flipV)) {
-            // (The box is mirrored but its words are not: they are set back the way round about the middle of their room, so that they sit in the room the flip puts the outline's text area in.)
+        double upX = 1, upY = 1;
+        if (t.wordsTakeBack(&upX, &upY)) {
+            // (The box is mirrored but its words are not, or only turned half way round: they are set back about the middle of their room, so that they sit in the room the flip puts the outline's text area in.)
             const QPointF c = t.textRoom().center();
             p->translate(c);
-            p->scale(t.flipH ? -1 : 1, t.flipV ? -1 : 1);
+            p->scale(upX, upY);
             p->translate(-c);
         }
         if (t.vertical) {

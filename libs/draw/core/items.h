@@ -116,6 +116,7 @@ public:
     Autofit autofit = NoAutofit;
     bool vertical = false;       // text direction rotated 90°
     bool upright = false;        // a flip mirrors the box (its outline, fill, and place) but not its words: they stay readable (see textTransform)
+    bool uprightTurnsV = false;  // with upright: a flip top to bottom turns the words 180 degrees instead (left to right alone leaves them readable; both flips turn them 180)
     bool turnedBack = false;     // with `vertical`: rotated 270° (it reads upward) instead
     QString keptVert;            // the file's body value for the direction when it is not one this program writes (kept, and written back, until the direction changes)
     // Picking a direction: the words run that way, and a value the file had that this program does not know is let go.
@@ -131,13 +132,29 @@ public:
     QMarginsF textAreaMargins() const;   // how far the room is inside the frame on each side
     // Where the box's text is on the page: the box's own turn and place. A flip mirrors the box but not its words (upright): they stay readable and sit in the room the flip
     // puts the outline's text area in, so the flip is taken back about the middle of that room.
+    // What is taken back of the flip about the middle of the words' room (false: nothing). With uprightTurnsV, seen after the box's own flip, a flip top to bottom
+    // alone turns the words 180 degrees (a left-to-right mirror of them remains), a flip left to right alone leaves them readable, and both turn them 180 (nothing to take back).
+    bool wordsTakeBack(double *sx, double *sy) const
+    {
+        if (!upright || (!flipH && !flipV)) return false;
+        if (uprightTurnsV) {
+            if (flipH == flipV) return false;
+            *sx = -1;
+            *sy = 1;
+            return true;
+        }
+        *sx = flipH ? -1 : 1;
+        *sy = flipV ? -1 : 1;
+        return true;
+    }
     QTransform textTransform() const
     {
-        if (!upright || (!flipH && !flipV)) return transform();
+        double sx = 1, sy = 1;
+        if (!wordsTakeBack(&sx, &sy)) return transform();
         const QPointF c = textRoom().center();
         QTransform t = transform();
         t.translate(c.x(), c.y());
-        t.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+        t.scale(sx, sy);
         t.translate(-c.x(), -c.y());
         return t;
     }

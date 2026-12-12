@@ -290,7 +290,8 @@ void applyDrawnLook(TextItem &box, const Item &ref, const Shape &s)
     box.rotation = ref.rotation;
     box.flipH = ref.flipH;
     box.flipV = ref.flipV;
-    box.upright = jp::Document::TextPolicy::wordPage().shapeUpright;   // (the one place that says a flip keeps a shape's words readable on a word page)
+    box.upright = jp::Document::TextPolicy::wordPage().shapeUpright;   // (the one place that says how a flip treats a shape's words on a word page)
+    box.uprightTurnsV = jp::Document::TextPolicy::wordPage().shapeFlipVTurns;
     if (ref.type() == ItemType::Shape) {
         const auto &from = static_cast<const ShapeItem &>(ref);
         // (A word processor's page draws a shape's Shrink as a text box's, and its line takes no room from the words.)

@@ -7802,52 +7802,86 @@ private Q_SLOTS:
         QCOMPARE(documentXml(turned->toDocx()), was);
     }
 
-    // Flip mirrors the outline, the fill, and the place of a shape or text box, never its words: they stay readable, left to right and upright.
-    void flipNeverMirrorsTheWordsOfAShapeOrTextBox()
+    // Flip mirrors the outline, the fill, and the place of a shape or text box, never its words. A flip left to right leaves them readable; a flip top to bottom turns them 180 degrees,
+    // and both flips turn them 180 degrees (as the reference programs do).
+    void aFlipTopToBottomTurnsTheWordsOfAShapeAndLeftToRightKeepsThem()
     {
-        for (const char *preset : {"ellipse", "wedgeEllipseCallout", "rect"}) {
-            const QByteArray body = "<w:p><w:r><w:t>Before</w:t></w:r>" + wordShape(5, preset, "Hi", "", 100, 100, 200, 150) + "</w:p>";
+        for (const char *preset : {"ellipse", "rightArrow", "rect"}) {
+            const QByteArray body = "<w:p><w:r><w:t>Before</w:t></w:r>" + wordShape(5, preset, "Lamp", "anchor=\"ctr\" lIns=\"0\" rIns=\"0\" tIns=\"0\" bIns=\"0\"", 100, 100, 200, 150) + "</w:p>";
             auto doc = open(makeDocx(body));
             QVERIFY(doc);
             QVERIFY(pictureAt(*doc, doc->story(), 6).valid);
             double scale = 1;
             const QImage before = renderFirstPage(*doc, &scale);
             const QImage inkBefore = redInkOf(before);
-            const QRect boundsBefore = colorBoundsOf(before, QColor(255, 0, 0));
-            QVERIFY2(boundsBefore.width() > 8, preset);
-            int inkPixels = 0;
-            for (int y = 0; y < inkBefore.height(); ++y)
-                for (int x = 0; x < inkBefore.width(); ++x) inkPixels += inkBefore.pixel(x, y) & 0xFF ? 1 : 0;
-            QVERIFY2(inkPixels > 50, preset);
-            for (const bool horizontal : {true, false}) {
-                QVERIFY(flipObject(*doc, 6, horizontal));
-                QVERIFY(horizontal ? pictureAt(*doc, doc->story(), 6).flipH : pictureAt(*doc, doc->story(), 6).flipV);
+            const QRect bounds = colorBoundsOf(before, QColor(255, 0, 0));
+            QVERIFY2(bounds.width() > 8, preset);
+            // How many ink pixels of the picture are not where the words of the first picture are, as they are (turned = false) or turned half way round about the middle of their bounds.
+            auto apart = [&](const QImage &ink, const QRect &at, bool turned) { return inkApart(inkBefore, bounds, ink, at, turned); };
+            struct Flip { bool across, down, turned; };
+            for (const Flip flip : {Flip{true, false, false}, Flip{false, true, true}}) {
+                if (flip.across) QVERIFY(flipObject(*doc, 6, true));
+                if (flip.down) QVERIFY(flipObject(*doc, 6, false));
+                const QString what = QStringLiteral("%1 across %2 down %3").arg(QLatin1String(preset)).arg(flip.across).arg(flip.down);
                 const QImage after = renderFirstPage(*doc, &scale);
-                const QString what = QStringLiteral("%1 %2").arg(QLatin1String(preset)).arg(horizontal);
-                // The same letters in the same boxes, in the same order: the picture of them is the same (but for the edge pixels of a letter drawn again, a tenth of it at most; the
-                // letters turned about would be most of it).
                 const QRect boundsAfter = colorBoundsOf(after, QColor(255, 0, 0));
-                QVERIFY2(std::abs(boundsAfter.left() - boundsBefore.left()) <= 1 && std::abs(boundsAfter.top() - boundsBefore.top()) <= 1 && std::abs(boundsAfter.right() - boundsBefore.right()) <= 1 &&
-                             std::abs(boundsAfter.bottom() - boundsBefore.bottom()) <= 1, qPrintable(what));
-                const QImage inkAfter = redInkOf(after);
-                // (How the ink is spread over the columns and over the rows: letters turned about put it in the opposite order, and the same letters drawn again only move an edge pixel.)
-                auto spread = [&](const QImage &mask, bool columns) {
-                    QVector<int> count(columns ? boundsBefore.width() + 6 : boundsBefore.height() + 6, 0);
-                    for (int y = boundsBefore.top() - 3; y <= boundsBefore.bottom() + 3; ++y)
-                        for (int x = boundsBefore.left() - 3; x <= boundsBefore.right() + 3; ++x)
-                            if (mask.pixel(x, y) & 0xFF) ++count[columns ? x - boundsBefore.left() + 3 : y - boundsBefore.top() + 3];
-                    return count;
-                };
-                for (const bool columns : {true, false}) {
-                    const QVector<int> was = spread(inkBefore, columns), now = spread(inkAfter, columns);
-                    int apart = 0;
-                    for (int i = 0; i < was.size(); ++i) apart += std::abs(was[i] - now[i]);
-                    QVERIFY2(apart * 2 <= inkPixels, qPrintable(QStringLiteral("%1: the ink is spread differently over the %2 (%3 of %4)").arg(what, columns ? QStringLiteral("columns") : QStringLiteral("rows")).arg(apart).arg(inkPixels)));
-                }
-                // (The callout's tail goes to the other side: the picture as a whole is not the same.)
-                if (preset == QLatin1String("wedgeEllipseCallout")) QVERIFY2(after != before, preset);
-                QVERIFY(flipObject(*doc, 6, horizontal));
+                // (The same words, as wide and as high; across alone they are where they were.)
+                QVERIFY2(std::abs(boundsAfter.width() - bounds.width()) <= 1 && std::abs(boundsAfter.height() - bounds.height()) <= 1, qPrintable(what));
+                if (!flip.turned && preset != QLatin1String("rightArrow")) QVERIFY2(std::abs(boundsAfter.left() - bounds.left()) <= 1 && std::abs(boundsAfter.top() - bounds.top()) <= 1, qPrintable(what));
+                const QImage ink = redInkOf(after);
+                const auto same = apart(ink, boundsAfter, flip.turned), other = apart(ink, boundsAfter, !flip.turned);
+                QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("%1: %2 of %3 ink pixels are not where they should be").arg(what).arg(same.first).arg(same.second)));
+                QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("%1: the words are also like the other way round (%2 of %3)").arg(what).arg(other.first).arg(other.second)));
+                if (flip.across) QVERIFY(flipObject(*doc, 6, true));
+                if (flip.down) QVERIFY(flipObject(*doc, 6, false));
             }
+            // Both flips: turned half way round.
+            QVERIFY(flipObject(*doc, 6, true));
+            QVERIFY(flipObject(*doc, 6, false));
+            const QImage pageBoth = renderFirstPage(*doc, &scale);
+            const auto both = apart(redInkOf(pageBoth), colorBoundsOf(pageBoth, QColor(255, 0, 0)), true);
+            QVERIFY2(both.first * 4 <= both.second, qPrintable(QStringLiteral("%1 both: %2 of %3").arg(QLatin1String(preset)).arg(both.first).arg(both.second)));
+        }
+    }
+
+    // How many ink pixels (of `ink`, within `at`) are not where the ink of a first picture is, as it is or turned half way round (the first picture's ink in `bounds`), and how many that has.
+    static QPair<int, int> inkApart(const QImage &inkBefore, const QRect &bounds, const QImage &ink, const QRect &at, bool turned)
+    {
+        int wrong = 0, total = 0;
+        for (int y = at.top(); y <= at.bottom(); ++y)
+            for (int x = at.left(); x <= at.right(); ++x) {
+                const int fx = turned ? bounds.right() - (x - at.left()) : bounds.left() + (x - at.left()), fy = turned ? bounds.bottom() - (y - at.top()) : bounds.top() + (y - at.top());
+                const bool now = ink.pixel(x, y) & 0xFF, was = inkBefore.pixel(fx, fy) & 0xFF;
+                wrong += now != was;
+                total += was;
+            }
+        return QPair<int, int>(wrong, total);
+    }
+
+    // A shape of the older format's drawing (the .doc reader makes these: its flip is "flip:y") turns its words half way round when flipped top to bottom, and keeps them when flipped left to right.
+    void aFlippedShapeOfTheOlderFormatTurnsItsWordsAsTheNewerOnesDo()
+    {
+        const QByteArray vml = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"";
+        auto make = [&](const char *flip) {
+            return open(makeDocx("<w:p><w:r><w:t>Text</w:t></w:r><w:r><w:pict " + vml + "><v:shape id=\"t\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:10pt;margin-top:20pt;width:200pt;height:80pt;z-index:3" + flip +
+                                 "\" fillcolor=\"#336699\"><v:textbox inset=\"0,0,0,0\"><w:txbxContent><w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:rPr><w:color w:val=\"FF0000\"/><w:sz w:val=\"40\"/></w:rPr><w:t>Lamp</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"));
+        };
+        auto plain = make("");
+        QVERIFY(plain);
+        double scale = 1;
+        const QImage first = renderFirstPage(*plain, &scale);
+        const QImage inkFirst = redInkOf(first);
+        const QRect bounds = colorBoundsOf(first, QColor(255, 0, 0));
+        QVERIFY(bounds.width() > 8);
+        for (const bool down : {false, true}) {
+            auto flipped = make(down ? ";flip:y" : ";flip:x");
+            QVERIFY(flipped);
+            const QImage page = renderFirstPage(*flipped, &scale);
+            const QRect at = colorBoundsOf(page, QColor(255, 0, 0));
+            QVERIFY(at.width() > 8);
+            const auto same = inkApart(inkFirst, bounds, redInkOf(page), at, down), other = inkApart(inkFirst, bounds, redInkOf(page), at, !down);
+            QVERIFY2(same.first * 4 <= same.second, qPrintable(QStringLiteral("down %1: %2 of %3").arg(down).arg(same.first).arg(same.second)));
+            QVERIFY2(other.first * 2 > other.second, qPrintable(QStringLiteral("down %1 (the other way): %2 of %3").arg(down).arg(other.first).arg(other.second)));
         }
     }
 
@@ -14310,46 +14344,26 @@ private Q_SLOTS:
         }
     }
 
-    // A word processor's page keeps the words of a shape readable under every flip (a workbook's turn 180 degrees when flipped top to bottom: aFlippedShapesWordsFollowTheFlip
-    // in the JeffCrunch tests): the page's text policy says so, and the words of a right arrow flipped top to bottom are the words of one that is not.
-    void aShapeFlippedTopToBottomKeepsItsWordsReadableOnAWordPage()
+    // A word processor's page turns the words of a shape 180 degrees when it is flipped top to bottom (as a workbook's do: aFlippedShapesWordsFollowTheFlip in the JeffCrunch tests):
+    // the page's text policy says so and the shape's box takes it (the picture of the words is aFlipTopToBottomTurnsTheWordsOfAShapeAndLeftToRightKeepsThem).
+    void aShapeFlippedTopToBottomTurnsItsWordsOnAWordPage()
     {
-        QImage seen[2];
-        for (int flipped = 0; flipped < 2; ++flipped) {
-            QByteArray shape = wordShape(5, "rightArrow", "Lp Lp go", "", 100, 100, 240, 160);
-            if (flipped) shape.replace("<a:xfrm>", "<a:xfrm flipV=\"1\">");
-            auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
-            QVERIFY(doc);
-            const auto page0 = doc->pager().materialize(0);
-            QVERIFY(!page0->doc->textPolicy.shapeFlipVTurns);
-            const ItemList items = objectsOfPage(*doc);
-            QCOMPARE(items.size(), 1);
-            // (JeffWrite's drawn shape reads the word page's policy for this: the box keeps its words readable exactly when the policy says so.)
-            QVERIFY(Document::TextPolicy::wordPage().shapeUpright);
-            QVERIFY(static_cast<const TextItem &>(*items[0]).upright);
-            const QRectF at = items[0]->rect;
-            PageView view;
-            view.resize(1000, 700);
-            view.setDocument(doc.get());
-            view.show();
-            const QImage page = view.pageImage(0, 816);
-            const double scale = page.width() / page0->doc->setup.size.width();
-            const QImage band = page.copy(QRect(int(at.left() * scale), int(at.top() * scale), int(at.width() * scale), int(at.height() * scale)));
-            const QRect ink = colorBoundsOf(band, QColor(255, 0, 0));
-            QVERIFY(!ink.isNull());
-            seen[flipped] = band.copy(ink);
-        }
-        // (the same words the same way up: not turned, which would put the same ink the other way round)
-        QVERIFY2(qAbs(seen[0].width() - seen[1].width()) <= 1 && qAbs(seen[0].height() - seen[1].height()) <= 1, "the words differ in size");
-        const QImage turned = seen[0].mirrored(true, true);
-        auto distance = [](const QImage &a, const QImage &b) {
-            long long d = 0;
-            const int w = std::min(a.width(), b.width()), h = std::min(a.height(), b.height());
-            for (int y = 0; y < h; ++y)
-                for (int x = 0; x < w; ++x) d += qAbs(qRed(a.pixel(x, y)) - qRed(b.pixel(x, y))) + qAbs(qGreen(a.pixel(x, y)) - qGreen(b.pixel(x, y)));
-            return d;
-        };
-        QVERIFY2(distance(seen[0], seen[1]) * 4 < distance(seen[0], turned), "the words of the flipped arrow are not the way up they were");
+        QByteArray shape = wordShape(5, "rightArrow", "Lp Lp go", "", 100, 100, 240, 160);
+        shape.replace("<a:xfrm>", "<a:xfrm flipV=\"1\">");
+        auto doc = open(makeDocx("<w:p><w:r><w:t>Before</w:t></w:r>" + shape + "</w:p>"));
+        QVERIFY(doc);
+        const auto page0 = doc->pager().materialize(0);
+        QVERIFY(page0->doc->textPolicy.shapeFlipVTurns);
+        const ItemList items = objectsOfPage(*doc);
+        QCOMPARE(items.size(), 1);
+        // (JeffWrite's drawn shape reads the word page's policy for this: the box turns its words exactly when the policy says so.)
+        QVERIFY(Document::TextPolicy::wordPage().shapeUpright && Document::TextPolicy::wordPage().shapeFlipVTurns);
+        const auto &box = static_cast<const TextItem &>(*items[0]);
+        QVERIFY(box.upright && box.uprightTurnsV && box.flipV && !box.flipH);
+        double sx = 1, sy = 1;
+        QVERIFY(box.wordsTakeBack(&sx, &sy));
+        QCOMPARE(sx, -1.0);   // (seen after the box's own flip, a mirror side to side: the words are turned half way round)
+        QCOMPARE(sy, 1.0);
     }
 
     void theBoxOfAFlippedShapePutsItsWordsWhereTheFlipPutsTheRoomAndDoesNotMirrorThem()
