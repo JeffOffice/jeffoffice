@@ -4,6 +4,8 @@
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
 #include "app/textimportdialog.h"
+#include "app/theme.h"
+#include "app/trust.h"
 #include "core/appinfo.h"
 #include "sheetedit/clipdata.h"
 #include "core/fonts.h"
@@ -715,6 +717,173 @@ private Q_SLOTS:
             QCOMPARE(e.shownAt(QStringLiteral("D6")), QStringLiteral("007"));
             QCOMPARE(e.shownAt(QStringLiteral("E6")), QStringLiteral("5"));
         }
+    }
+
+    // ---- a text file brought INTO the sheet at the selected cell (Data > Import Text Into Sheet), as against opened as a workbook of its own
+
+    // The asker the tests give: the dialog's own answer for the file (the guess of each column's kind), with the choices a test adds.
+    static std::function<bool(TextImportRequest *)> intoAsker(const std::function<void(jp::office::sheet::CsvImport *)> &more = nullptr)
+    {
+        return [more](TextImportRequest *r) {
+            if (more) more(&r->choices);   // (before the dialog: a ticked Read formulas is what the guess then leaves alone)
+            TextImportDialog dialog(*r);
+            r->choices = dialog.choices();
+            return true;
+        };
+    }
+
+    void aTextFileGoesIntoTheSheetAtTheSelectedCellAsOneStepOfUndo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep", "C3=old"})));
+        const QString file = e.folder.write(QStringLiteral("in.csv"), "name,qty,note\nPear,007,=1+1\nFig,5,+cmd\n-5,@x,2\n");
+        e.win.w.anchorHooks().textImportAsker = intoAsker();
+        e.select(QStringLiteral("C3"));
+        const int steps = e.win.w.undoStack()->count();
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C3")), QStringLiteral("s:name"));
+        QCOMPARE(e.valueAt(QStringLiteral("C4")), QStringLiteral("s:Pear"));
+        QCOMPARE(e.valueAt(QStringLiteral("D4")), QStringLiteral("s:007"));
+        // a field that begins like a formula, a command, or a function is text; a plain number is a number
+        QCOMPARE(e.valueAt(QStringLiteral("E4")), QStringLiteral("s:=1+1"));
+        QCOMPARE(e.valueAt(QStringLiteral("E5")), QStringLiteral("s:+cmd"));
+        QCOMPARE(e.valueAt(QStringLiteral("C6")), QStringLiteral("n:-5"));
+        QCOMPARE(e.valueAt(QStringLiteral("D6")), QStringLiteral("s:@x"));
+        QCOMPARE(e.valueAt(QStringLiteral("A1")), QStringLiteral("s:keep"));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C3")), QStringLiteral("s:old"));
+        QCOMPARE(e.valueAt(QStringLiteral("C4")), QStringLiteral("-"));
+        // cancelled: nothing changes
+        e.win.w.anchorHooks().textImportAsker = [](TextImportRequest *) { return false; };
+        QVERIFY(!e.win.w.importTextFile(file));
+        QCOMPARE(e.valueAt(QStringLiteral("C4")), QStringLiteral("-"));
+    }
+
+    // The kinds are guessed from the first 200 rows; a field further down that begins like a formula is still text.
+    void aFieldPastTheRowsTheGuessLooksAtIsTextToo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep"})));
+        QByteArray csv;
+        for (int i = 0; i < 205; ++i) csv += "1,x\n";
+        csv += "=2+2,+cmd\n-3,@y\n";
+        const QString file = e.folder.write(QStringLiteral("late.csv"), csv);
+        e.win.w.anchorHooks().textImportAsker = intoAsker([](jp::office::sheet::CsvImport *c) { c->separators = QStringLiteral(","); });
+        e.select(QStringLiteral("C1"));
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C206")), QStringLiteral("s:=2+2"));
+        QCOMPARE(e.valueAt(QStringLiteral("D206")), QStringLiteral("s:+cmd"));
+        QCOMPARE(e.valueAt(QStringLiteral("C207")), QStringLiteral("n:-3"));
+        QCOMPARE(e.valueAt(QStringLiteral("D207")), QStringLiteral("s:@y"));
+    }
+
+    void readFormulasMakesFormulasOnlyForAFileThatDidNotComeFromOutside()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep"})));
+        const QString file = e.folder.write(QStringLiteral("f.csv"), "a,b\n=1+1,x\n");
+        e.win.w.anchorHooks().textImportAsker = intoAsker([](jp::office::sheet::CsvImport *c) { c->readFormulas = true; });
+        trust::setOutsideStandIn([](const QString &) { return false; });
+        e.select(QStringLiteral("C1"));
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("C2")), QStringLiteral("n:2"));
+        // the same file marked as from outside: the box is ticked, the field stays text, and the person is told
+        trust::setOutsideStandIn([](const QString &) { return true; });
+        e.select(QStringLiteral("C5"));
+        const int told = e.win.told.size();
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        trust::setOutsideStandIn(nullptr);
+        QCOMPARE(e.valueAt(QStringLiteral("C6")), QStringLiteral("s:=1+1"));
+        QVERIFY(e.win.told.size() == told + 1 && e.win.told.last().contains(QStringLiteral("came from outside")));
+    }
+
+    void aFileThatIsNotDelimitedTextIsNeverReadIntoTheSheet()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep"})));
+        const QString zip = e.folder.write(QStringLiteral("z.csv"), QByteArray("PK\x03\x04", 4) + QByteArray(100, 'x'));
+        const QString page = e.folder.write(QStringLiteral("p.csv"), "<html><body>a,b\n1,2</body></html>");
+        bool asked = false;
+        e.win.w.anchorHooks().textImportAsker = [&asked](TextImportRequest *) {
+            asked = true;
+            return true;
+        };
+        for (const QString &bad : {zip, page}) {
+            const int told = e.win.told.size();
+            QVERIFY(!e.win.w.importTextFile(bad));
+            QCOMPARE(e.win.told.size(), told + 1);
+        }
+        QVERIFY(!asked);
+        QCOMPARE(e.valueAt(QStringLiteral("A2")), QStringLiteral("-"));
+    }
+
+    // A file of 200,000 rows: the split makes no more fields than one step holds, and says where it stopped; the sheet gets what fits, and the person is told how many lines were left out.
+    void aFileTooBigForOneStepBringsInWhatFitsAndSaysWhatWasLeftOut()
+    {
+        QString text;
+        text.reserve(200000 * 6);
+        for (int i = 0; i < 200000; ++i) text += QStringLiteral("a,b,c\n");
+        jp::office::sheet::CsvImport how;
+        how.separators = QStringLiteral(",");
+        crunch::SplitLimits limits;
+        limits.maxFields = crunch::kMaxCellsPerEdit;
+        limits.fileRules = true;
+        crunch::SplitReport report;
+        const QVector<QStringList> rows = crunch::splitDelimitedText(text, how, &limits, &report);
+        QVERIFY(report.cut);
+        QVERIFY2(report.fields <= crunch::kMaxCellsPerEdit + 3 && report.fields >= crunch::kMaxCellsPerEdit - 3, qPrintable(QString::number(report.fields)));   // (the work is the budget, not the file)
+        QCOMPARE(report.stoppedAt, qsizetype(rows.size()) * 6);
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep"})));
+        const QString file = e.folder.write(QStringLiteral("big.csv"), text.toUtf8());
+        e.win.w.anchorHooks().textImportAsker = intoAsker([](jp::office::sheet::CsvImport *c) { c->separators = QStringLiteral(","); });
+        e.select(QStringLiteral("B2"));
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        const qint64 rowsIn = crunch::kMaxCellsPerEdit / 3;
+        QCOMPARE(e.valueAt(QStringLiteral("B%1").arg(rowsIn + 1)), QStringLiteral("s:a"));
+        QCOMPARE(e.valueAt(QStringLiteral("B%1").arg(rowsIn + 2)), QStringLiteral("-"));
+        QVERIFY2(e.win.w.lastTextImportFields() <= crunch::kMaxCellsPerEdit + 3, qPrintable(QString::number(e.win.w.lastTextImportFields())));
+        QVERIFY(e.win.told.last().contains(QLocale().toString(200000 - rowsIn)));
+        QVERIFY(e.win.told.last().contains(QStringLiteral("Lines left out")));
+    }
+
+    // Rows and columns past the sheet's last are told, not dropped silently.
+    void whatIsPastTheEdgeOfTheSheetIsToldAndTheRestComesIn()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=keep"})));
+        const QString file = e.folder.write(QStringLiteral("edge.csv"), "1,2,3,4,5\n6,7,8,9,10\n11,12,13,14,15\n");
+        e.win.w.anchorHooks().textImportAsker = intoAsker([](jp::office::sheet::CsvImport *c) { c->separators = QStringLiteral(","); });
+        e.select(QStringLiteral("XFC1048575"));   // (two columns and two rows are left)
+        QVERIFY(e.win.w.importTextFile(file));
+        QVERIFY(e.settle());
+        QCOMPARE(e.valueAt(QStringLiteral("XFD1048576")), QStringLiteral("n:7"));
+        const QString said = e.win.told.last();
+        QVERIFY2(said.contains(QStringLiteral("Columns left out: 3")) && said.contains(QStringLiteral("Lines left out: 1")), qPrintable(said));
+    }
+
+    void theImportWindowForASheetTakesItsOwnTitleForThePictures()
+    {
+        const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
+        TextImportRequest req;
+        req.title = QStringLiteral("Import a Text File Into This Sheet");
+        req.head = "name,qty\nPear,3\n";
+        req.size = req.head.size();
+        req.locale = QLocale();
+        req.guessKinds = true;
+        TextImportDialog dialog(req);
+        QCOMPARE(dialog.windowTitle(), req.title);
+        if (shotDir.isEmpty()) QSKIP("set JC_SHOT_DIR to take the picture");
+        jp::applyUiTheme(1);
+        dialog.show();
+        QVERIFY(dialog.grab().save(shotDir + QStringLiteral("/import-text-into-sheet.png")));
     }
 };
 

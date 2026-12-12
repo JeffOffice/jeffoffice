@@ -250,6 +250,11 @@ public:
     void replaceFonts();
     // What the notes and links ask through, and how an address is opened (a test gives its own: nothing is ever opened but by a click or a command).
     AnchorHooks &anchorHooks();
+    // Data > Import Text Into Sheet: asks for a text file, then brings it in at the selected cell as one step of Undo (importTextFile, which tests call with a path). False when nothing was brought in.
+    bool importTextIntoSheet();
+    bool importTextFile(const QString &path);
+    // The fields the last importTextFile split out of the file (for tests: the work is the budget of one step, not the size of the file).
+    qint64 lastTextImportFields() const { return m_lastImportFields; }
     // Whether opening a .csv, .tsv, or .txt file asks how it is read (the program turns it on; a window made for a test leaves it off, and the file is detected). Open Text File asks always.
     void setPromptForText(bool on) { m_promptForText = on; }
     // How a text file of values is read when the command line said (--separator, --encoding, --decimal): no question is asked for it.
@@ -2190,6 +2195,7 @@ private:
     void protectWithPassword();
     void forgetFilePassword();
     bool m_promptForText = false, m_forceTextPrompt = false;
+    qint64 m_lastImportFields = 0;
     std::shared_ptr<const jp::office::sheet::CsvImport> m_textImport;
     // ---- automatic row heights (crunchwindow_autoheight.cpp)
     void scheduleAutoHeights();

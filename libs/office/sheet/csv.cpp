@@ -1339,6 +1339,38 @@ bool scanHead(const QByteArray &file, const QString &fileName, const CsvImport &
 
 } // namespace
 
+QString decodeDelimitedText(const QByteArray &file, const QString &fileName, const CsvImport &choices, const EntryLocale &locale, qint64 maxBytes, bool *cut)
+{
+    if (cut) *cut = false;
+    const QByteArray head = file.left(kCsvPreviewBytes);
+    CsvForm form = detectCsvForm(head, fileName, locale);
+    if (!choices.separators.isEmpty()) form.delimiter = choices.separators[0];
+    if (choices.encodingSet) {
+        form.encoding = choices.encoding;
+        form.codePage = choices.codePage;
+    }
+    if (head.isEmpty() || (!head.startsWith("\xFF\xFE") && !head.startsWith("\xFE\xFF") && head.left(8192).contains('\0'))) return QString();
+    qint64 skip = markLength(form.encoding, head);
+    if (form.sepLine) {
+        const qsizetype nl = head.indexOf('\n', skip);
+        skip = nl < 0 ? head.size() : nl + 1;
+    }
+    const bool wide = form.encoding == CsvEncoding::Utf16Le || form.encoding == CsvEncoding::Utf16Be;
+    qint64 count = file.size() - skip;
+    if (count > maxBytes) {
+        count = maxBytes;
+        if (cut) *cut = true;
+    }
+    if (wide) count &= ~qint64(1);
+    QString text = decodeSample(file, skip, count, form);
+    if (cut && *cut) {
+        // (the text ends at a line end: a line cut in the middle is not half a row)
+        const qsizetype end = std::max<qsizetype>(text.lastIndexOf(QLatin1Char('\n')), text.lastIndexOf(QLatin1Char('\r')));
+        if (end >= 0) text.truncate(end + 1);
+    }
+    return text;
+}
+
 QVector<QStringList> csvPreview(const QByteArray &file, const QString &fileName, const CsvImport &choices, const EntryLocale &locale, CsvForm *formOut, int *columnsOut)
 {
     QVector<QStringList> rows;

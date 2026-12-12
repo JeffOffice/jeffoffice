@@ -51,6 +51,11 @@ int legacyCodePageFor(const QLocale &locale);
 // kCsvPreviewBytes of the file. `form`, if given, gets the form the choices (or the file) come to; `columns` the number of columns the widest row has.
 QVector<QStringList> csvPreview(const QByteArray &file, const QString &fileName, const CsvImport &choices, const EntryLocale &locale, CsvForm *form = nullptr, int *columns = nullptr);
 
+// The text of the file as `choices` (and, for what they leave open, the file's own form) say it is encoded, without its byte order mark or a `sep=` line, for text that is split by something other than
+// the file reader (a file brought into cells that are already there). At most `maxBytes` of the file are decoded; when more was there, `cut` is set and the text ends at a line end. Empty when the file is empty
+// or is no text.
+QString decodeDelimitedText(const QByteArray &file, const QString &fileName, const CsvImport &choices, const EntryLocale &locale, qint64 maxBytes, bool *cut);
+
 // The kind each column of a file should be read as, guessed from its first kCsvGuessRows rows (not the row of names when `firstRowNames`), for the import preview to propose. Only what the data proves:
 //  - As typed (a number) only when every value that is there is a number in the marks `choices` names, with no plus sign, no zero in front of more digits, no more than 15 digits, and no exponent (1E5);
 //  - a date in an order only when every value is three numbers with a slash, dash, dot, or space between that read as a date in that order and in no other; a column whose dates fit more than one order
