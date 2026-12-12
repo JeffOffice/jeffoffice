@@ -231,19 +231,66 @@ QString sharedKeyOf(const ImageData &d, bool again = false)
     if (again) d.contentKeyAt = nullptr;   // (bytes that borrow a buffer can be written over at the same place and size: a decode is looked for under what they are now)
     return QString::fromLatin1(d.contentKey().toHex());
 }
+// Pictures that could not be decoded, by key, so that a repaint does not try them again (kept up to kMostFailedDecodesKept; the lock covers it with the decodes).
+constexpr int kMostFailedDecodesKept = 256;
+QSet<QString> &failedDecodes()
+{
+    static QSet<QString> failed;
+    return failed;
+}
+// Keys of big decodes that a bigger newcomer let go: one of them wanted back is a sign that two pictures that cannot both be held are being drawn in turn (kept up to 256: more than any page shows).
+QSet<QString> &letGoDecodes()
+{
+    static QSet<QString> gone;
+    return gone;
+}
 QImage sharedDecodeFor(const QString &key, const QByteArray &bytes)
 {
     QMutexLocker locked(&sharedDecodesLock());
     const SharedDecode *kept = sharedDecodes().object(key);
     return kept && (kept->bytes.constData() == bytes.constData() ? kept->bytes.size() == bytes.size() : kept->bytes == bytes) ? kept->image : QImage();
 }
-} // namespace
-
-void Document::clearSharedDecodesForTest()
+bool decodeFailedBefore(const QString &key)
+{
+    QMutexLocker locked(&sharedDecodesLock());
+    return failedDecodes().contains(key);
+}
+void noteDecodeFailed(const QString &key)
+{
+    QMutexLocker locked(&sharedDecodesLock());
+    if (failedDecodes().size() >= kMostFailedDecodesKept) failedDecodes().clear();
+    failedDecodes().insert(key);
+}
+// Holds a decode. Room is made by this one, after it succeeded and its size is known: what a failed decode needed is never let go. A decode of more than half the budget that comes back after it was
+// let go by another of the kind is not held (it would let that one go again: two such pictures on a page would be decoded at every draw): the first of them stays.
+void holdSharedDecode(const QString &key, const QByteArray &bytes, const QImage &image)
+{
+    const qint64 cost = image.sizeInBytes();
+    if (cost > kMostSharedDecodeBytes) return;
+    QMutexLocker locked(&sharedDecodesLock());
+    auto &cache = sharedDecodes();
+    const bool big = cost > kMostSharedDecodeBytes / 2;
+    const bool needsRoom = qint64(cache.totalCost()) * 1024 + cost > kMostSharedDecodeBytes;
+    if (big && needsRoom && letGoDecodes().contains(key)) return;
+    const QList<QString> before = big && needsRoom ? cache.keys() : QList<QString>();
+    cache.insert(key, new SharedDecode{bytes, image}, int(cost / 1024) + 1);
+    letGoDecodes().remove(key);
+    if (!before.isEmpty()) {
+        if (letGoDecodes().size() >= 256) letGoDecodes().clear();
+        for (const QString &k : before)
+            if (!cache.contains(k)) letGoDecodes().insert(k);
+    }
+}
+void forgetSharedDecodes()
 {
     QMutexLocker locked(&sharedDecodesLock());
     sharedDecodes().clear();
+    failedDecodes().clear();
+    letGoDecodes().clear();
 }
+} // namespace
+
+void Document::clearSharedDecodesForTest() { forgetSharedDecodes(); }
 
 qint64 Document::sharedDecodeBytesForTest()
 {
@@ -329,19 +376,15 @@ QImage ImageData::image() const
     // (A picture that would take more work to decode than a picture may keeps its bytes and shows as a placeholder.)
     if (tooSlowToDecode()) return QImage();
     // (The header says what the decode would take, and a picture past the limits is not decoded.)
-    // Room is made in the shared decodes first, so that the one being made does not come on top of a full cache.
-    if (const PictureHeader header = pictureHeaderOf(rd); header.size.isValid() && header.heldBytes < kMostSharedDecodeBytes) {
-        QMutexLocker locked(&sharedDecodesLock());
-        sharedDecodes().setMaxCost(int((kMostSharedDecodeBytes - header.heldBytes) / 1024));   // (drops what does not leave room)
-        sharedDecodes().setMaxCost(int(kMostSharedDecodeBytes / 1024));
-    }
+    // (A picture that failed to decode is not tried again, and a failure lets nothing go: room is made only by a decode that was made.)
+    if (decodeFailedBefore(decodedKey)) return QImage();
     const QImage made = readPictureWithinLimits(rd);
-    if (made.isNull()) return made;
-    if (qint64(made.width()) * made.height() <= kMostPixelsHeldByADocument) cache = made;
-    if (made.sizeInBytes() <= kMostSharedDecodeBytes) {
-        QMutexLocker locked(&sharedDecodesLock());
-        sharedDecodes().insert(decodedKey, new SharedDecode{bytes, made}, int(made.sizeInBytes() / 1024) + 1);
+    if (made.isNull()) {
+        noteDecodeFailed(decodedKey);
+        return made;
     }
+    if (qint64(made.width()) * made.height() <= kMostPixelsHeldByADocument) cache = made;
+    holdSharedDecode(decodedKey, bytes, made);
     return made;
 }
 

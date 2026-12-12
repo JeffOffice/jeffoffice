@@ -37,6 +37,54 @@ QByteArray withComment(const QByteArray &jpeg, int n)
     return out + jpeg.mid(2);
 }
 
+// A picture of `side` by `side` pixels as a JPEG (smooth, the pattern depends on `seed`): over half of the shared budget when `side` is 9,000 (324 MB).
+QByteArray squareJpeg(int side, int seed)
+{
+    QImage image(side, side, QImage::Format_RGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+        for (int x = 0; x < image.width(); ++x) line[x] = qRgb((x / 64 + seed * 70) & 255, (y / 48 + seed * 40) & 255, ((x + y) / 96 + seed * 90) & 255);
+    }
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    QImageWriter writer(&buffer, "JPEG");
+    writer.setQuality(50);
+    writer.write(image);
+    return bytes;
+}
+
+// The CRC-32 of a PNG chunk.
+quint32 pngCrc(const char *data, int size)
+{
+    quint32 crc = 0xFFFFFFFFu;
+    for (int i = 0; i < size; ++i) {
+        crc ^= quint8(data[i]);
+        for (int bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1)));
+    }
+    return ~crc;
+}
+
+// A cut-short PNG whose header says it is `side` by `side` pixels (a real picture of 64 by 64 with its size changed, and the end of its pixels gone): its header reads, its pixels do not.
+QByteArray cutShortPngClaiming(int side)
+{
+    QImage small(64, 64, QImage::Format_RGB32);
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x) small.setPixel(x, y, qRgb(x * 4, y * 4, (x + y) * 2));
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    small.save(&buffer, "PNG");
+    // (the header chunk starts at byte 8: length, name, then width and height, and its CRC after the 13 bytes of data)
+    for (int i = 0; i < 4; ++i) {
+        bytes[16 + i] = char(side >> (24 - 8 * i));
+        bytes[20 + i] = char(side >> (24 - 8 * i));
+    }
+    const quint32 crc = pngCrc(bytes.constData() + 12, 17);
+    for (int i = 0; i < 4; ++i) bytes[29 + i] = char(crc >> (24 - 8 * i));
+    return bytes.left(bytes.size() - 40);
+}
+
 // A document of `count` pictures, each 400 by 300 points in a paragraph of its own (two to a page).
 QByteArray docxOfPhotos(int count)
 {
@@ -146,4 +194,49 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
     }
     else
         qInfo("Peak memory not measured here: this system gives no way to read or restart it.");
+}
+
+// A picture that cannot be decoded lets go of nothing that is held and is not tried again: a cut-short PNG whose header claims 100 megapixels (400 MB at four bytes a pixel) must not push
+// the pictures held out of the shared decodes, once or at every repaint.
+void WriteTests::aFailedBigDecodeLetsGoOfNothingAndIsNotTriedAgain()
+{
+    PictureCachesEmpty emptyCaches;
+    Document doc;
+    QStringList held;
+    for (int i = 0; i < 4; ++i) held << doc.addImage(withComment(photoJpeg(i), i), QStringLiteral("jpeg"));
+    for (const QString &id : held) QVERIFY(!doc.image(id).isNull());
+    const qint64 heldBytes = Document::sharedDecodeBytesForTest();
+    QVERIFY2(heldBytes >= 4 * 48'000'000LL, qPrintable(QString::number(heldBytes)));
+    const QString broken = doc.addImage(cutShortPngClaiming(10000), QStringLiteral("png"));
+    QVERIFY(!broken.isEmpty());
+    const qint64 d0 = jp::pictureDecodesForTest();
+    for (int repaint = 0; repaint < 6; ++repaint) {
+        QVERIFY(doc.image(broken).isNull());
+        QCOMPARE(Document::sharedDecodeBytesForTest(), heldBytes);
+    }
+    QCOMPARE(jp::pictureDecodesForTest() - d0, qint64(1));   // (tried once, then known)
+    // The pictures that were held are still held: showing them decodes nothing.
+    for (const QString &id : held) QVERIFY(!doc.image(id).isNull());
+    QCOMPARE(jp::pictureDecodesForTest() - d0, qint64(1));
+    QCOMPARE(Document::sharedDecodeBytesForTest(), heldBytes);
+}
+
+// Two pictures that cannot be held together (324 MB each, 512 MB for all) drawn in turn: the one held first stays, and the other is the only one decoded again. Ten rounds of both are
+// 2 decodes in the first round and one a round after: 11, not the 20 of each letting the other go.
+void WriteTests::twoPicturesTooBigToHoldTogetherAreNotLetGoOfByEachOther()
+{
+    PictureCachesEmpty emptyCaches;
+    Document doc;
+    const QString a = doc.addImage(squareJpeg(9000, 0), QStringLiteral("jpeg"));
+    const QString b = doc.addImage(squareJpeg(9000, 1), QStringLiteral("jpeg"));
+    QVERIFY(!a.isEmpty() && !b.isEmpty());
+    const qint64 d0 = jp::pictureDecodesForTest();
+    for (int round = 0; round < 10; ++round) {
+        QVERIFY(!doc.image(a).isNull());
+        QVERIFY(!doc.image(b).isNull());
+        QVERIFY(Document::sharedDecodeBytesForTest() <= (512LL << 20));
+    }
+    const qint64 decodes = jp::pictureDecodesForTest() - d0;
+    QVERIFY2(decodes >= 2 && decodes <= 11, qPrintable(QString::number(decodes)));
+    QVERIFY(Document::sharedDecodeBytesForTest() > 0);
 }
