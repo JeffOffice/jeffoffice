@@ -4,6 +4,7 @@
 #include "sheet/notes.h"
 
 #include <QBuffer>
+#include "core/syslocale.h"
 #include <QCoreApplication>
 #include <QDate>
 #include <QDataStream>
@@ -838,7 +839,7 @@ QString fileNumber(const QString &field, const jp::office::sheet::CsvImport &cho
     static const QRegularExpression plain(QStringLiteral("^[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?$"));
     QString t = field.trimmed();
     if (choices.trailingMinus && t.size() > 1 && t.endsWith(QLatin1Char('-')) && !t.startsWith(QLatin1Char('-')) && !t.startsWith(QLatin1Char('+'))) t = QLatin1Char('-') + t.left(t.size() - 1);
-    const QLocale person;   // (marks the person did not choose are the language's own)
+    const QLocale person = jp::workerLocale();   // (marks the person did not choose are the language's own)
     const QChar thousands = choices.thousandsMark.isNull() ? person.groupSeparator().front() : choices.thousandsMark;
     const QChar decimal = choices.decimalMark.isNull() ? person.decimalPoint().front() : choices.decimalMark;
     if (thousands != decimal) t.remove(thousands);
