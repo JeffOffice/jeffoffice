@@ -382,6 +382,28 @@ private Q_SLOTS:
         QVERIFY(!e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
         QCOMPARE(bytesOf(), file);
     }
+
+    // Freezing panes in a workbook open for reading only holds rows and columns for this window: the commands are on, nothing of the workbook is marked changed, Undo has no step.
+    void aReadOnlyWindowFreezesAndUnfreezesPanes()
+    {
+        EditWindow e;
+        const QString path = e.folder.write(QStringLiteral("held.xlsx"), sizedBook());
+        QVERIFY(e.win.open(path, OpenHow::ReadOnly));
+        for (const char *id : {"view.freeze", "view.freezeRow", "view.freezeCol", "view.unfreeze"}) QVERIFY2(e.win.w.act(QString::fromLatin1(id))->isEnabled(), id);
+        e.win.w.act(QStringLiteral("view.freezeRow"))->trigger();
+        QCOMPARE(e.view()->viewState().frozenRows, 1);
+        e.win.w.act(QStringLiteral("view.freezeCol"))->trigger();
+        QCOMPARE(e.view()->viewState().frozenCols, 1);
+        e.win.w.act(QStringLiteral("view.unfreeze"))->trigger();
+        QCOMPARE(e.view()->viewState().frozenRows, 0);
+        QCOMPARE(e.view()->viewState().frozenCols, 0);
+        e.view()->selectCell(2, 2);
+        e.win.w.act(QStringLiteral("view.freeze"))->trigger();
+        QCOMPARE(e.view()->viewState().frozenRows, 2);
+        QCOMPARE(e.view()->viewState().frozenCols, 2);
+        QVERIFY(!e.win.w.isModified());
+        QCOMPARE(e.win.w.undoStack()->count(), 0);
+    }
 };
 
 JP_TEST_CLASS(CrunchSizesTests)
