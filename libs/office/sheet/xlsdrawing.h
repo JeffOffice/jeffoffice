@@ -26,7 +26,7 @@ constexpr int kMaxXlsPicturesPerBook = 50000;
 // One picture's bytes once read (a compressed metafile is inflated to this at most), and all the pictures of a workbook (the XML form's limits, as the other old formats keep them).
 constexpr qint64 kMaxXlsPictureBytes = qint64(32) << 20;
 constexpr qint64 kMaxXlsPictureTotal = qint64(256) << 20;
-// The pictures of the store that are looked at, whatever the file says it holds.
+// The pictures of the store that are looked at, whatever the file says it holds (the store's reader keeps to the same number).
 constexpr int kMaxXlsStoreEntries = 100000;
 
 // The last shape of a drawing record (the record before an object holds that object's shape; the first of a sheet also begins the drawing, with its group).

@@ -9,6 +9,7 @@
 
 #include <QBuffer>
 #include <QImage>
+#include <tuple>
 
 using namespace jp::office::sheet;
 
@@ -41,6 +42,21 @@ QByteArray picture(int pib, const QList<int> &anchor, const QList<QPair<int, qui
 }
 
 const QList<int> kWhere = {1, 512, 2, 128, 4, 0, 6, 64};
+
+
+QByteArray atomOf(int version, int instance, int type, const QByteArray &data) { return W().u16(version | (instance << 4)).u16(type).u32(quint32(data.size())).raw(data); }
+
+// A drawing record of one picture whose shape's properties (the picture's place in the store) lie `levels` containers deep, after `junk` records that say nothing, with the anchor at the shape's own level.
+QByteArray shapeWithProperties(int levels, int junk, quint32 pib = 1)
+{
+    QByteArray props = atomOf(3, 1, 0xF00B, W().u16(0x0104).u32(pib));
+    for (int i = 0; i < levels; ++i) props = atomOf(0xF, 0, 0xF003, props);
+    QByteArray fill;
+    for (int i = 0; i < junk; ++i) fill += atomOf(0, 0, 0xF011, QByteArray());
+    const QByteArray shape = atomOf(2, 75, 0xF00A, W().u32(0x400).u32(0x0A00)) + fill + props + atomOf(0, 0, 0xF010, W().u16(0).u16(1).u16(0).u16(2).u16(0).u16(3).u16(0).u16(4).u16(0));
+    const QByteArray group = atomOf(0xF, 0, 0xF004, atomOf(1, 0, 0xF009, QByteArray(16, '\0')) + atomOf(2, 0, 0xF00A, W().u32(0x400).u32(5)));
+    return rec(0x00EC, atomOf(0xF, 0, 0xF002, atomOf(0, 1, 0xF008, W().u32(2).u32(0x800)) + atomOf(0xF, 0, 0xF003, group + atomOf(0xF, 0, 0xF004, shape))));
+}
 
 QString texts(const QStringList &list) { return list.join(QStringLiteral("|")); }
 
@@ -363,6 +379,130 @@ private Q_SLOTS:
         QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("pictures and other drawing objects")), qPrintable(texts(wb.skippedFeatures())));
         QVERIFY(s.importedDrawing.isEmpty());
         QVERIFY(!wb.hasImportedPictures(0));
+    }
+    // A store whose container says it has more entries than the limit is read as far as the limit, and no further.
+    void aStoreOfAbsurdlyManyEntriesIsKeptToTheLimit()
+    {
+        QByteArray entries;
+        const QByteArray header = W().u8(6).u8(6).raw(QByteArray(16, 'u')).u16(0xFF).u32(0).u32(1).u32(0).u8(0).u8(0).u8(0).u8(0).bytes();
+        const QByteArray one = atomOf(2, 6, 0xF007, header);
+        entries.reserve(qsizetype(one.size()) * (kMaxXlsStoreEntries + 5));
+        for (int i = 0; i < kMaxXlsStoreEntries + 5; ++i) entries += one;
+        const QByteArray group = atomOf(0xF, 0, 0xF000, atomOf(0xF, 0xFFF, 0xF001, entries));
+        XlsPictureStore store(group);
+        QCOMPARE(store.entries(), kMaxXlsStoreEntries);
+        XlsPictureStore::Why why;
+        QVERIFY(!store.get(kMaxXlsStoreEntries, &why));
+        QCOMPARE(int(why), int(XlsPictureStore::Why::Unreadable));
+        QVERIFY(!store.get(kMaxXlsStoreEntries + 1, &why));
+        QCOMPARE(int(why), int(XlsPictureStore::Why::NoSuchPicture));
+    }
+
+    // One picture of more than the most a picture may be is left out and told as past the limits, and the sheet's other picture is read.
+    void aPictureOfTooManyBytesIsToldThroughTheWorkbook()
+    {
+        const QByteArray big(int(kMaxXlsPictureBytes) + 1, 'x');
+        Book b;
+        b.after(pictureStoreInChunks({big, pngOf(10)}));
+        b.sheet(QStringLiteral("S"), dimensions(40, 8) + picture(1, kWhere, {}, 1) + picture(2, kWhere, {}, 2));
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(b, &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QCOMPARE(s.importedDrawing.media.size(), qsizetype(1));
+        QCOMPARE(s.importedDrawing.media[0].bytes, pngOf(10));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("pictures past the limits on their number and size; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(!wb.skippedFeatures().contains(QStringLiteral("pictures that could not be read; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A drawing record cut short anywhere gives either the picture or a told one, never both and never neither; and the record after it is read as it always is.
+    void aDrawingRecordCutShortAnywhereIsReadOrToldNeverLost()
+    {
+        const QByteArray whole = shapeWithProperties(0, 0);
+        const QByteArray body = whole.mid(4);
+        int shown = 0, told = 0;
+        for (int cut = 0; cut <= body.size(); cut += 3) {
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(bookOf(rec(0x00EC, body.left(cut)) + drawnObject(8, 1) + picture(1, kWhere, {}, 2)), &wb, &s));
+            const int anchors = int(s.importedDrawing.anchors.size());
+            const bool saidUnread = wb.skippedFeatures().contains(QStringLiteral("pictures that could not be read; 1 in all"));
+            QVERIFY2(anchors == 1 || anchors == 2, qPrintable(QString::number(cut)));
+            QVERIFY2((anchors == 2) != saidUnread, qPrintable(QString::number(cut) + QLatin1Char(' ') + texts(wb.skippedFeatures())));
+            anchors == 2 ? ++shown : ++told;
+        }
+        QVERIFY(shown > 0 && told > 0);
+        // (the same record, whole, is the picture)
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(whole + drawnObject(8, 1)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+    }
+
+    // Lengths that reach past the record or the stream, and counts that say far more than there is, are never followed: the picture is read or told, and the next one is read.
+    void lengthsAndCountsPastTheDataAreNotFollowed()
+    {
+        QByteArray body = shapeWithProperties(0, 0).mid(4);
+        // every atom's length (the four bytes after its type) set to the most, one atom at a time
+        QList<int> lengthAt;
+        for (int at = 0; at + 8 <= body.size(); ++at)
+            if ((quint8(body[at + 3]) == 0xF0) && ((quint8(body[at + 2]) >= 0x00 && quint8(body[at + 2]) <= 0x11) && (body[at] & 0x0F) <= 0xF)) lengthAt.append(at);
+        QVERIFY(lengthAt.size() >= 6);
+        for (int at : std::as_const(lengthAt)) {
+            for (const quint32 length : {quint32(0x7FFFFFF0), quint32(0xFFFFFFFF), quint32(body.size())}) {
+                QByteArray lie = body;
+                for (int k = 0; k < 4; ++k) lie[at + 4 + k] = char((length >> (8 * k)) & 0xFF);
+                Workbook wb;
+                Sheet s;
+                QVERIFY(read(bookOf(rec(0x00EC, lie) + drawnObject(8, 1) + picture(1, kWhere, {}, 2)), &wb, &s));
+                const int anchors = int(s.importedDrawing.anchors.size());
+                const bool saidUnread = wb.skippedFeatures().contains(QStringLiteral("pictures that could not be read; 1 in all"));
+                QVERIFY2(anchors >= 1 && (anchors == 2) != saidUnread, qPrintable(QString::number(at) + QLatin1Char(' ') + texts(wb.skippedFeatures())));
+            }
+        }
+        // a table that says it has 4,095 properties
+        QByteArray many = body;
+        for (int at = 0; at + 8 <= many.size(); ++at)
+            if (quint8(many[at + 2]) == 0x0B && quint8(many[at + 3]) == 0xF0) {
+                many[at] = char(0x03 | 0xF0);
+                many[at + 1] = char(0xFF);
+            }
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(rec(0x00EC, many) + drawnObject(8, 1) + picture(1, kWhere, {}, 2)), &wb, &s));
+        QVERIFY(s.importedDrawing.anchors.size() >= 1);
+    }
+
+    // The containers inside containers of a shape are followed only so far, and so are the records of one drawing record: past it the shape's properties are not read, and the picture is told.
+    void shapesNestedOrCrowdedPastTheLimitsAreTold()
+    {
+        for (const auto &[levels, junk, shown] : {std::tuple<int, int, bool>{3, 0, true}, {60, 0, false}, {0, 100, true}, {0, 5000, false}}) {
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(bookOf(shapeWithProperties(levels, junk) + drawnObject(8, 1)), &wb, &s));
+            QVERIFY2(int(s.importedDrawing.anchors.size()) == (shown ? 1 : 0), qPrintable(QString::number(levels) + QLatin1Char('/') + QString::number(junk)));
+            QCOMPARE(wb.skippedFeatures().contains(QStringLiteral("pictures that could not be read; 1 in all")), !shown);
+        }
+    }
+
+    // The drawing group and a shape may go on in the records that continue them, cut at any place: the picture is the same.
+    void recordsContinuedAtAnyPlaceGiveTheSamePicture()
+    {
+        const QByteArray png = pngOf(10);
+        const int groupSize = pictureStore({png}).size() - 4;
+        for (int at = 1; at < groupSize; at += 5) {
+            Workbook wb;
+            Sheet s;
+            QVERIFY2(read(bookOf(picture(1, kWhere), {png}, at), &wb, &s), qPrintable(QString::number(at)));
+            QVERIFY2(s.importedDrawing.anchors.size() == 1 && s.importedDrawing.media[0].bytes == png, qPrintable(QString::number(at)));
+        }
+        const QByteArray body = shapeWithProperties(0, 0).mid(4);
+        for (int at = 1; at < body.size(); at += 5) {
+            Workbook wb;
+            Sheet s;
+            QVERIFY2(read(bookOf(rec(0x00EC, body.left(at)) + rec(0x003C, body.mid(at)) + drawnObject(8, 1)), &wb, &s), qPrintable(QString::number(at)));
+            QVERIFY2(s.importedDrawing.anchors.size() == 1, qPrintable(QString::number(at)));
+        }
     }
 };
 

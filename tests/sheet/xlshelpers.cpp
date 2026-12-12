@@ -270,6 +270,20 @@ QByteArray pictureStore(const QList<QByteArray> &files, int kind, int splitAt)
     return rec(0x00EB, group.left(splitAt)) + rec(0x003C, group.mid(splitAt));
 }
 
+QByteArray pictureStoreInChunks(const QList<QByteArray> &files, int chunk)
+{
+    QByteArray entries;
+    for (const QByteArray &file : files) {
+        const QByteArray blip = atom(0, 0x6E0, 0xF01E, QByteArray(16, 'u') + QByteArray(1, '\xFF') + file);
+        const QByteArray header = W().u8(6).u8(6).raw(QByteArray(16, 'u')).u16(0xFF).u32(quint32(file.size())).u32(1).u32(0).u8(0).u8(0).u8(0).u8(0);
+        entries += atom(2, 6, 0xF007, header + blip);
+    }
+    const QByteArray group = atom(0xF, 0, 0xF000, atom(0, 0, 0xF006, QByteArray(16, '\0')) + atom(0xF, int(files.size()), 0xF001, entries));
+    QByteArray out;
+    for (qsizetype at = 0; at < group.size(); at += chunk) out += rec(at == 0 ? 0x00EB : 0x003C, group.mid(at, chunk));
+    return out;
+}
+
 QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int anchorFlag, int shapeFlags, const QString &name, const QString &description)
 {
     QList<QPair<int, quint32>> all;

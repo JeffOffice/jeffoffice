@@ -109,6 +109,8 @@ QByteArray defaultRowHeight(int flags, int twips);
 // 256ths, last column, 1024ths, last row, 256ths) with the picture's place in the store, and the extra properties (id, value) the shape has; the object record of a kind (8 picture, 6 text box,
 // 1 line, 2 rectangle, 7 button, 0 group, 0x14 drop-down).
 QByteArray pictureStore(const QList<QByteArray> &files, int kind = 6, int splitAt = 0);
+// The same store as records of at most `chunk` bytes (the first the group's, the rest records that continue it), so that one may hold more than a record can.
+QByteArray pictureStoreInChunks(const QList<QByteArray> &files, int chunk = 8000);
 QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int anchorFlag = 0, int shapeFlags = 0x0A00, const QString &name = QString(), const QString &description = QString());
 QByteArray drawnObject(int type, int id = 1);
 QByteArray noteObjects(int id, const QStringList &pieces, int count, const QList<int> &anchor = QList<int>(), int runBytes = 16, bool textBox = true);

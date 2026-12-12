@@ -114,8 +114,7 @@ XlsPictureStore::XlsPictureStore(const QByteArray &group)
         if (k.type != 0xF000) continue;
         for (const OdrawRecord &c : odrawRecords(group, k.offset, qsizetype(qint64(k.offset) + k.length)))
             if (c.type == 0xF001) {
-                m_entries = odrawStore(group.mid(qsizetype(c.offset) - 8, qsizetype(8 + qint64(c.length))));
-                if (m_entries.size() > kMaxXlsStoreEntries) m_entries.resize(kMaxXlsStoreEntries);
+                m_entries = odrawStore(group.mid(qsizetype(c.offset) - 8, qsizetype(8 + qint64(c.length))));   // (it keeps at most kMaxXlsStoreEntries: its own limit is the same)
                 return;
             }
     }
