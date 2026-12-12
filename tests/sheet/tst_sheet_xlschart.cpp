@@ -411,13 +411,14 @@ private Q_SLOTS:
         QVERIFY(cat && val);
         QCOMPARE(cat->title.text, QStringLiteral("Across"));
         QCOMPARE(val->title.text, QStringLiteral("Height"));
-        QVERIFY(wb.skippedFeatures().contains(QStringLiteral("surface charts, which are shown as column charts")));
+        QVERIFY(wb.hasSurfaceCharts());   // (told on its own: it is read and shown, so it is not among what is left out)
+        QVERIFY(wb.skippedFeatures().filter(QStringLiteral("surface")).isEmpty());
         QVERIFY(!wb.skippedFeatures().contains(QStringLiteral("charts")));
         // a chart that is not a surface does not say it
         Workbook plain;
         QVector<Chart> plainCharts;
         QVERIFY2(readCharts(bookWith(chartBody(s, columnParents(group(bar())))), &plain, 0, &plainCharts, &why), qPrintable(why));
-        QVERIFY(!plain.skippedFeatures().contains(QStringLiteral("surface charts, which are shown as column charts")));
+        QVERIFY(!plain.hasSurfaceCharts());
         // saved as the XML form, the chart is still there with its values
         QByteArray out;
         QVERIFY2(saveXlsx(wb, SaveChanges(), &out, &why), qPrintable(why));
