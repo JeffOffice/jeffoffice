@@ -17502,7 +17502,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="-82"/>
         <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1297"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1298"/>
         <source>charts</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
@@ -17547,7 +17547,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">функция LET (формула сохранит выданное ею значение)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+3"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
@@ -17570,7 +17570,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-23"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3204"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -17658,7 +17658,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Файл повреждён или был изменён после установки защиты: её защищённое содержимое не может быть прочитано.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3128"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3130"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Часть файла содержит больше параметров для одного элемента, чем допускает любой настоящий файл, поэтому её невозможно прочитать.</translation>
     </message>
@@ -17787,7 +17787,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-764"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-766"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">В книге больше имён, чем в любом настоящем файле.</translation>
     </message>
@@ -17842,7 +17842,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1810"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1812"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Лист содержит больше объединённых диапазонов, чем допускается в любом реальном файле.</translation>
     </message>
@@ -18007,7 +18007,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Этот файл является составным файлом, но книги в нём нет.</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+127"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
         <source>embedded objects</source>
         <translation type="unfinished">внедренные объекты</translation>
@@ -18025,7 +18025,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Части листа нет в файле.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2290"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2292"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -18095,12 +18095,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Два листа книги используют общие данные, чего не бывает в реальных файлах.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+101"/>
         <source>parts of charts</source>
         <translation type="unfinished">части диаграмм</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>comments</source>
         <translation type="unfinished">примечания</translation>
     </message>
@@ -28067,7 +28067,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
         <location line="+235"/>
         <location line="+81"/>
-        <location line="+149"/>
+        <location line="+150"/>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
@@ -28103,11 +28103,11 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-484"/>
         <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
-        <location line="+3"/>
+        <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
         <source>Open</source>
@@ -28135,7 +28135,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-306"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28859,7 +28859,7 @@ Source: %3</source>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-12"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+196"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+197"/>
         <source>Calculation</source>
         <translation type="unfinished">Вычисления</translation>
     </message>
@@ -31092,7 +31092,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-351"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-352"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-131"/>
@@ -31469,12 +31469,12 @@ The file isn&apos;t there.</source>
     </message>
     <message>
         <location line="+74"/>
-        <location line="+210"/>
+        <location line="+211"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Открыть и восстановить</translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-211"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 не может восстановить «%2».
@@ -31552,7 +31552,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Эта книга была файлом .%1 с макросами. Её копия — книга с макросами (.xlsm), так как копия в формате .%1 не может хранить макросы. Исходный файл .%1 не изменён.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>&quot;%1&quot; was opened as a repaired copy. Save it under a name of its own.
 
 %2</source>
@@ -38529,7 +38529,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Не удалось сохранить копию несохранённой работы для восстановления. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-265"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-266"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>
@@ -81891,7 +81891,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Эти части файла не войдут в копию: %1.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+2"/>
+        <source>Surface charts are saved as column charts in the copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>&quot;%1&quot; is the file this workbook was opened from, and it is not written to. Give the copy another name.</source>
         <translation type="unfinished">«%1» — файл, из которого открыта эта книга, и в него ничего не записывается. Укажите другое имя для копии.</translation>
     </message>
@@ -81916,7 +81921,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Отслеживаемые изменения сохранены в копии, сохранённой как файл того же типа (%1), но не отображаются и не используются. Копия, сохранённая в файле другого типа, их содержать не будет.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>These had to be changed to open this workbook, and are changed in a copy saved from here: %1.</source>
         <translation type="unfinished">Эти части пришлось изменить, чтобы открыть книгу; в копии, сохранённой отсюда, они изменены: %1.</translation>
     </message>
@@ -83733,7 +83743,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1817"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1819"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85651,7 +85661,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Укажите имя стиля таблицы.</translation>
     </message>

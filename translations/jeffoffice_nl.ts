@@ -17435,14 +17435,14 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Dit bestand is een spreadsheet die als platte tekst is geschreven en is opgeslagen met de naam .%1. Dit programma kan dat soort bestanden nog niet openen.</translation>
     </message>
     <message>
-        <location line="+407"/>
+        <location line="+409"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation type="unfinished">ingesloten objecten</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2321"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2323"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
     </message>
@@ -17464,7 +17464,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1810"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1812"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Het blad bevat meer samengevoegde bereiken dan een echt bestand.</translation>
     </message>
@@ -17629,7 +17629,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Dit bestand is een samengesteld bestand, maar er zit geen werkmap in.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1516"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1518"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17637,8 +17637,8 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het bestand bevat geen werkmap.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1469"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2273"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1471"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
     </message>
@@ -17649,7 +17649,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het onderdeel van het blad staat niet in het bestand.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2287"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2289"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Deze werkmap heeft een bestandsindeling die ouder is dan dit programma kan lezen.</translation>
@@ -17711,7 +17711,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Twee bladen van de werkmap delen gegevens, wat in geen enkel echt bestand voorkomt.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+101"/>
         <source>parts of charts</source>
         <translation type="unfinished">onderdelen van grafieken</translation>
     </message>
@@ -17874,7 +17874,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">de functie LET (de formule behoudt de waarde die hij heeft opgeleverd)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+3"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">afbeeldingen en andere tekenobjecten</translation>
     </message>
@@ -27995,7 +27995,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
         <location line="+235"/>
         <location line="+81"/>
-        <location line="+149"/>
+        <location line="+150"/>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
@@ -28036,11 +28036,11 @@ Bron: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-484"/>
         <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
-        <location line="+3"/>
+        <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
         <source>Open</source>
@@ -28190,7 +28190,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-306"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -30006,7 +30006,7 @@ Bron: %3</translation>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-12"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+196"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+197"/>
         <source>Calculation</source>
         <translation type="unfinished">Berekening</translation>
     </message>
@@ -32335,7 +32335,7 @@ Bron: %3</translation>
         <translation type="unfinished">Ongedaan gemaakt: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-475"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-476"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kan &quot;%2&quot; niet openen.
@@ -32343,12 +32343,12 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="+74"/>
-        <location line="+210"/>
+        <location line="+211"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Openen en herstellen</translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-211"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 kan &quot;%2&quot; niet herstellen.
@@ -32397,7 +32397,7 @@ Het bestand bestaat niet.</translation>
         <translation type="unfinished">Deze werkmap was een .%1-bestand met macro&apos;s erin. De kopie is een werkmap met macro&apos;s (.xlsm), omdat een kopie in de .%1-vorm hier de macro&apos;s niet kan bevatten. Het oorspronkelijke .%1-bestand is niet gewijzigd.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>&quot;%1&quot; was opened as a repaired copy. Save it under a name of its own.
 
 %2</source>
@@ -32657,7 +32657,7 @@ Het bestand bestaat niet.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-409"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
@@ -81772,7 +81772,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze onderdelen van het bestand komen niet in de kopie: %1.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+2"/>
+        <source>Surface charts are saved as column charts in the copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>&quot;%1&quot; is the file this workbook was opened from, and it is not written to. Give the copy another name.</source>
         <translation type="unfinished">&quot;%1&quot; is het bestand waaruit deze werkmap is geopend en daarnaar wordt niet geschreven. Geef de kopie een andere naam.</translation>
     </message>
@@ -81797,7 +81802,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De bijgehouden wijzigingen worden bewaard in een kopie die is opgeslagen als hetzelfde soort bestand (%1), zonder dat ze worden getoond of gebruikt. Een kopie die als een ander soort bestand is opgeslagen, heeft ze niet.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>These had to be changed to open this workbook, and are changed in a copy saved from here: %1.</source>
         <translation type="unfinished">Het volgende moest worden gewijzigd om deze werkmap te openen en is ook gewijzigd in een kopie die hiervandaan wordt opgeslagen: %1.</translation>
     </message>
@@ -83609,7 +83619,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-440"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-442"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85516,7 +85526,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Geef de tabelstijl een naam.</translation>
     </message>

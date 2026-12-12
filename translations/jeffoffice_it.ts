@@ -17435,14 +17435,14 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Questo file è un foglio di calcolo scritto come testo semplice e salvato con un nome .%1. Questo programma non può ancora aprire questo tipo di file.</translation>
     </message>
     <message>
-        <location line="+407"/>
+        <location line="+409"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation type="unfinished">oggetti incorporati</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2321"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2323"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Il foglio richiederebbe più memoria di quella di qualsiasi file reale.</translation>
     </message>
@@ -17464,7 +17464,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1810"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1812"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Il foglio contiene più intervalli uniti di qualsiasi file reale.</translation>
     </message>
@@ -17629,7 +17629,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Questo file è un file composito, ma non contiene alcuna cartella di lavoro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1516"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1518"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17637,8 +17637,8 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Il file non contiene alcuna cartella di lavoro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1469"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2273"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1471"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Il foglio non esiste.</translation>
     </message>
@@ -17649,7 +17649,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">La parte del foglio non è presente nel file.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2287"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2289"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Questa cartella di lavoro è in un formato di file più vecchio di quelli letti dal programma.</translation>
@@ -17711,7 +17711,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Due fogli della cartella di lavoro condividono dati, cosa che nessun file reale presenta.</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+101"/>
         <source>parts of charts</source>
         <translation type="unfinished">parti dei grafici</translation>
     </message>
@@ -17874,7 +17874,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">la funzione LET (la formula conserva il valore prodotto)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+3"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">immagini e altri oggetti di disegno</translation>
     </message>
@@ -27995,7 +27995,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
         <location line="+235"/>
         <location line="+81"/>
-        <location line="+149"/>
+        <location line="+150"/>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
@@ -28036,11 +28036,11 @@ Origine: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-484"/>
         <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
-        <location line="+3"/>
+        <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
         <source>Open</source>
@@ -28190,7 +28190,7 @@ Origine: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-306"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -30006,7 +30006,7 @@ Origine: %3</translation>
         <location line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-12"/>
         <location line="+118"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+196"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+197"/>
         <source>Calculation</source>
         <translation type="unfinished">Calcolo</translation>
     </message>
@@ -32335,7 +32335,7 @@ Origine: %3</translation>
         <translation type="unfinished">Annullato: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-475"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-476"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 non può aprire &quot;%2&quot;.
@@ -32343,12 +32343,12 @@ Il file non esiste.</translation>
     </message>
     <message>
         <location line="+74"/>
-        <location line="+210"/>
+        <location line="+211"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Apri e ripara</translation>
     </message>
     <message>
-        <location line="-210"/>
+        <location line="-211"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 non può riparare &quot;%2&quot;.
@@ -32397,7 +32397,7 @@ Il file non esiste.</translation>
         <translation type="unfinished">Questa cartella di lavoro era un file .%1 con macro. La sua copia è una cartella di lavoro con macro (.xlsm), perché una copia nella forma .%1 non può contenere le macro in questo caso. Il file originale .%1 non è stato modificato.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>&quot;%1&quot; was opened as a repaired copy. Save it under a name of its own.
 
 %2</source>
@@ -32657,7 +32657,7 @@ Il file non esiste.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-408"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-409"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
@@ -81772,7 +81772,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Queste parti del file non saranno incluse nella copia: %1.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+2"/>
+        <source>Surface charts are saved as column charts in the copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>&quot;%1&quot; is the file this workbook was opened from, and it is not written to. Give the copy another name.</source>
         <translation type="unfinished">&quot;%1&quot; è il file da cui è stata aperta questa cartella di lavoro e non viene sovrascritto. Assegnare un altro nome alla copia.</translation>
     </message>
@@ -81797,7 +81802,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Le modifiche registrate sono conservate in una copia salvata con lo stesso tipo di file (%1), senza essere mostrate o usate. Una copia salvata con un altro tipo non le conterrà.</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>These had to be changed to open this workbook, and are changed in a copy saved from here: %1.</source>
         <translation type="unfinished">Questi elementi sono stati modificati per aprire la cartella di lavoro e risulteranno modificati in una copia salvata da qui: %1.</translation>
     </message>
@@ -83609,7 +83619,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-440"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-442"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85516,7 +85526,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Assegna un nome allo stile tabella.</translation>
     </message>
