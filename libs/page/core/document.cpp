@@ -226,7 +226,11 @@ QCache<QString, SharedDecode> &sharedDecodes()
     static QCache<QString, SharedDecode> cache(int(kMostSharedDecodeBytes / 1024));   // KB
     return cache;
 }
-QString sharedKeyOf(const ImageData &d) { return QString::fromLatin1(d.contentKey().toHex()); }
+QString sharedKeyOf(const ImageData &d, bool again = false)
+{
+    if (again) d.contentKeyAt = nullptr;   // (bytes that borrow a buffer can be written over at the same place and size: a decode is looked for under what they are now)
+    return QString::fromLatin1(d.contentKey().toHex());
+}
 QImage sharedDecodeFor(const QString &key, const QByteArray &bytes)
 {
     QMutexLocker locked(&sharedDecodesLock());
@@ -304,7 +308,7 @@ QImage ImageData::image() const
     case PictureKind::Raster: break;
     }
     // A picture that was decoded before, from these same bytes, is the same picture (a header's picture is in the document of each page that shows it: the one decode is shared, so that a PDF stores it once).
-    const QString decodedKey = sharedKeyOf(*this);
+    const QString decodedKey = sharedKeyOf(*this, true);
     if (const QImage kept = sharedDecodeFor(decodedKey, bytes); !kept.isNull()) {
         if (qint64(kept.width()) * kept.height() <= kMostPixelsHeldByADocument) cache = kept;
         return kept;
