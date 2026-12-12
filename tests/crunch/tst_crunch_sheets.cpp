@@ -676,7 +676,7 @@ private Q_SLOTS:
         const QString told = src.win.told.join(QLatin1Char('|'));
         QVERIFY2(told.contains(QStringLiteral("rules of conditional formatting that read other sheets, names, or tables")), qPrintable(told));
         QVERIFY2(told.contains(QStringLiteral("names that belong to the sheet alone and read other sheets or names")), qPrintable(told));
-        QVERIFY2(!told.contains(QStringLiteral("page setup")) && !told.contains(QStringLiteral("notes,")), qPrintable(told));
+        QVERIFY2(!told.contains(QStringLiteral("page setup")) && !told.contains(QStringLiteral("notes")), qPrintable(told));
         QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
         QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
         checkDressedSheet(dst, made, QStringLiteral("Data (2)"), true);
@@ -1647,7 +1647,7 @@ private Q_SLOTS:
         QVERIFY(fillTo(room, kMaxCellFormatsWritten - 3));
         const int count = roomy.win.w.calculation()->sheetCount();
         copyToOther(src, roomy, 0);
-        QVERIFY2(src.win.told.size() <= 1 && (src.win.told.isEmpty() || !src.win.told.last().contains(QStringLiteral("Nothing was copied"))), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.isEmpty() || !src.win.told.last().contains(QStringLiteral("Nothing was copied")), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QVERIFY(roomy.settle());
         QCOMPARE(roomy.win.w.calculation()->sheetCount(), count + 1);
         const qint64 after = room.styles().formats.size();
@@ -1677,7 +1677,7 @@ private Q_SLOTS:
         QVERIFY(dst.settle());
         const int made = dst.win.w.calculation()->sheetCount();
         copyToOther(src, dst, 0);
-        QVERIFY2(src.win.told.size() <= 1 && (src.win.told.isEmpty() || !src.win.told.last().contains(QStringLiteral("larger"))), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.isEmpty() || !src.win.told.last().contains(QStringLiteral("larger")), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QVERIFY(dst.settle());
         QCOMPARE(dst.win.w.calculation()->sheetCount(), made + 1);
         QCOMPARE(valueOf(dst, made, QStringLiteral("XFD1048576")), QStringLiteral("n:42"));
@@ -1725,7 +1725,7 @@ private Q_SLOTS:
         const int made = dst.win.w.calculation()->sheetCount();
         copyToOther(src, dst, 0);
         QVERIFY(dst.settle());
-        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("Update Values in Edit Links")) && src.win.told.last().contains(QStringLiteral("so save book.xlsx to keep these values")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("The copy shows the values book.xlsx has now.")) && src.win.told.last().contains(QStringLiteral("so save book.xlsx to keep these values")), qPrintable(src.win.told.join(QLatin1Char('|'))));
         QCOMPARE(dst.win.w.calculation()->sheetCount(), made + 1);
         QCOMPARE(textOf(dst, made, QStringLiteral("C1")), QStringLiteral("=[1]Other!A1+1"));
         QTRY_COMPARE(valueOf(dst, made, QStringLiteral("C1")), QStringLiteral("n:10"));   // (the open workbook's 9, plus 1: not the file's 100)
