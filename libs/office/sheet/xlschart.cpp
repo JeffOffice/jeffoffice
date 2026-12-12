@@ -178,8 +178,9 @@ bool readXlsAnchor(const QByteArray &data, qsizetype from, qsizetype to, XlsAnch
         const quint32 len = b.u32();
         if ((verInst & 0xF) == 0xF) continue;
         if (type == 0xF010 && len >= 18 && b.left() >= 18) {
-            b.u16();
+            const quint16 flag = b.u16();
             XlsAnchor a;
+            a.mode = flag == 2 || flag == 3 ? quint8(flag) : quint8(0);
             const quint32 col1 = b.u16();
             const qint16 dx1 = qint16(b.u16());
             const quint32 row1 = b.u16();

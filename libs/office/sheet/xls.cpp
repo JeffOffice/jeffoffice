@@ -12,6 +12,8 @@
 #include "sheet/xlscodepage.h"
 #include "sheet/xlsprint.h"
 #include "sheet/xlschart.h"
+#include "sheet/xlsdrawing.h"
+#include "core/syslocale.h"
 #include "office/cfbsalvage.h"
 #include "office/chart_write.h"
 #include "io/cfb.h"
@@ -69,6 +71,7 @@ enum : quint16 {
     kMsoDrawingGroup = 0x00EB,
     kMsoDrawing = 0x00EC,
     kObj = 0x005D,
+    kAutoFilterInfo = 0x009D,
     kNote = 0x001C,
     kTxo = 0x01B6,
     kSxView = 0x00B0,
@@ -551,7 +554,10 @@ public:
                 // (a group that stores no pictures is only the numbering of the shapes of notes)
                 {
                     const Logical group = joined(m_d, sc, r, true);   // (the store of pictures may lie in a record that continues it)
-                    if (holdsPictureStore(group.data, 0, group.data.size())) m_drawings = true;
+                    if (holdsPictureStore(group.data, 0, group.data.size())) {
+                        m_drawings = true;
+                        m_store = XlsPictureStore(group.data);
+                    }
                 }
                 break;
             default: break;
@@ -600,6 +606,12 @@ private:
     QString m_placeProblem;
     bool m_charts = false, m_chartParts = false, m_chartSurface = false, m_pivots = false, m_comments = false;
     bool m_drawingsInSheets = false;
+    // The drawn objects of the worksheets that are told apart (xlsdrawing.h): the pictures' shapes of each sheet (read at the open, with the store's pictures, so that what is over a limit or
+    // cannot be read is told as the workbook opens), and how many objects of each other kind the whole workbook has.
+    XlsPictureStore m_store;
+    QVector<QVector<XlsPictureShape>> m_pictureShapes;   // by the sheet's place
+    qint64 m_objectCounts[8] = {0, 0, 0, 0, 0, 0, 0, 0};   // by XlsObjectKind
+    qint64 m_picturesPastLimit = 0, m_picturesWithLinks = 0, m_picturesKept = 0;
     // The records of the charts in the sheets, read in finish() when the names and the list of sheets are known.
     struct ChartSpan {
         int sheet = 0;
@@ -1067,7 +1079,11 @@ private:
             // the drawing record before an object gives its place; the substream of a chart follows the record of the chart object
             XlsAnchor lastAnchor, chartAnchor;
             bool haveAnchor = false, pendingDrawing = false, afterNote = false;
+            XlsShape lastShape;
+            qint64 dropDowns = 0;
+            bool autoFilter = false;
             qsizetype chartFrom = -1;
+            m_pictureShapes.resize(m_places.size());
             while (sc.next(&r)) {
                 budget -= 4 + r.len;
                 if (budget < 0) {
@@ -1114,11 +1130,15 @@ private:
                         // (the text box of a note, which is not a drawing of its own: the record after the object, if it is one; a file without it goes on to the next drawing)
                         if (r.len >= 4 && quint8(m_d[r.pos + 2]) == 0x0D && quint8(m_d[r.pos + 3]) == 0xF0) break;
                     }
-                    if (pendingDrawing) m_drawingsInSheets = true;
-                    pendingDrawing = true;
                     {
-                        XlsAnchor a;
                         const Logical drawing = joined(m_d, sc, r, true);   // (an anchor may lie in a record that continues it)
+                        const XlsShape shape = m_biff >= 8 ? readXlsShape(drawing.data) : XlsShape();
+                        // (a record with no shape in it holds the words of the box before it, or nothing: it is not the drawing of an object)
+                        if (m_biff >= 8 && !shape.found) break;
+                        if (pendingDrawing) m_drawingsInSheets = true;
+                        pendingDrawing = true;
+                        lastShape = shape;
+                        XlsAnchor a;
                         if (readXlsAnchor(drawing.data, 0, drawing.data.size(), &a)) {
                             lastAnchor = a;
                             haveAnchor = true;
@@ -1126,30 +1146,46 @@ private:
                     }
                     break;
                 case kObj: {
-                    bool chartObject = false;
+                    bool typed = false;
+                    quint16 objectType = 0;
                     if (depth == 0 && m_biff >= 8) {
                         Bytes ob(m_d, r.pos, r.pos + r.len);
                         const quint16 ft = ob.u16();
                         ob.u16();
-                        const quint16 ot = ob.u16();
-                        chartObject = !ob.bad() && ft == 0x15 && ot == 5;
+                        objectType = ob.u16();
+                        typed = !ob.bad() && ft == 0x15;
                     }
-                    bool noteObject = false;
-                    if (depth == 0 && m_biff >= 8) {
-                        Bytes ob(m_d, r.pos, r.pos + r.len);
-                        const quint16 ft = ob.u16();
-                        ob.u16();
-                        const quint16 ot = ob.u16();
-                        noteObject = !ob.bad() && ft == 0x15 && ot == 0x19;
-                    }
+                    const bool chartObject = typed && objectType == 5, noteObject = typed && objectType == 0x19;
                     afterNote = noteObject;
                     if (!chartObject && !noteObject) {
-                        m_drawingsInSheets = true;
                         haveAnchor = false;
+                        if (!typed) {
+                            m_drawingsInSheets = true;   // (an object of the older forms, or one of a chart's own: only said to be there)
+                        } else {
+                            const XlsObjectKind kind = xlsObjectKind(objectType);
+                            if (kind == XlsObjectKind::DropDown) {
+                                ++dropDowns;
+                            } else if (kind == XlsObjectKind::Picture) {
+                                XlsPictureShape pic;
+                                if (!pendingDrawing || !pictureOfShape(lastShape, &pic)) {
+                                    ++m_objectCounts[int(XlsObjectKind::Picture)];
+                                } else if (m_pictureShapes[i].size() >= kMaxXlsPicturesPerSheet || m_picturesKept >= kMaxXlsPicturesPerBook) {
+                                    ++m_picturesPastLimit;
+                                } else {
+                                    m_pictureShapes[i].append(pic);
+                                    ++m_picturesKept;
+                                }
+                            } else {
+                                ++m_objectCounts[int(kind)];
+                            }
+                        }
                     }
                     pendingDrawing = false;
                     break;
                 }
+                case kAutoFilterInfo:
+                    if (depth == 0) autoFilter = true;
+                    break;
                 case kNote:
                     if (m_biff < 8) m_comments = true;   // (the notes of the later form of the format are read)
                     break;
@@ -1188,6 +1224,8 @@ private:
                 }
             }
             if (pendingDrawing) m_drawingsInSheets = true;
+            // (a drop-down on a sheet that has a filter is the filter's own button; any other is a control)
+            if (dropDowns > 0 && !autoFilter) m_objectCounts[int(XlsObjectKind::FormControl)] += dropDowns;
             if ((nestedChart || p.type == 0x20) && m_biff < 8) m_charts = true;
             (void)ended;
             if (p.type != 0x06) spans.append({p.offset, last});
@@ -1298,7 +1336,46 @@ private:
         if (m_charts) book->m_skipped << QCoreApplication::translate("Sheet", "charts");
         if (m_chartParts) book->m_skipped << QCoreApplication::translate("Sheet", "parts of charts");
         book->m_surfaceCharts = m_chartSurface;   // (shown as another kind, so told on its own and not among what is left out)
-        if (m_drawings || m_drawingsInSheets) book->m_skipped << QCoreApplication::translate("Sheet", "pictures and other drawing objects");
+        // the pictures: each store entry is decoded once however many shapes name it, and what cannot be read or is over a limit is counted
+        qint64 unreadable = m_objectCounts[int(XlsObjectKind::Picture)], pastLimit = m_picturesPastLimit;
+        book->m_pictures.resize(m_sheets.size());
+        book->m_media.resize(m_sheets.size());
+        for (int i = 0; i < m_pictureShapes.size() && i < m_sheets.size(); ++i) {
+            QHash<int, int> mediaOf;   // the place in the store -> the place among the sheet's pictures
+            for (const XlsPictureShape &shape : std::as_const(m_pictureShapes[i])) {
+                if (shape.hasLink) ++m_picturesWithLinks;
+                XlsPictureStore::Why why = XlsPictureStore::Why::Fine;
+                const XlsPictureStore::Picture *picture = m_store.get(shape.store, &why);
+                if (!picture) {
+                    if (why == XlsPictureStore::Why::TooLarge || why == XlsPictureStore::Why::OverTotal) ++pastLimit;
+                    else ++unreadable;
+                    continue;
+                }
+                int media = mediaOf.value(shape.store, -1);
+                if (media < 0) {
+                    media = int(book->m_media[i].size());
+                    book->m_media[i].append(*picture);
+                    mediaOf.insert(shape.store, media);
+                }
+                book->m_pictures[i].append(XlsSheetPicture{shape, media});
+            }
+        }
+        const auto counted = [](const QString &what, qint64 n) { return QCoreApplication::translate("Sheet", "%1; %2 in all").arg(what, jp::systemLocale().toString(n)); };
+        if (unreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures that could not be read"), unreadable);
+        if (pastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures past the limits on their number and size"), pastLimit);
+        if (m_picturesWithLinks > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "links on pictures"), m_picturesWithLinks);
+        const std::pair<XlsObjectKind, const char *> kinds[] = {{XlsObjectKind::TextBox, QT_TRANSLATE_NOOP("Sheet", "text boxes")}, {XlsObjectKind::Shape, QT_TRANSLATE_NOOP("Sheet", "shapes")},
+                                                                {XlsObjectKind::Line, QT_TRANSLATE_NOOP("Sheet", "lines")}, {XlsObjectKind::Group, QT_TRANSLATE_NOOP("Sheet", "groups of objects")},
+                                                                {XlsObjectKind::FormControl, QT_TRANSLATE_NOOP("Sheet", "form controls")}, {XlsObjectKind::Other, QT_TRANSLATE_NOOP("Sheet", "other drawn objects")}};
+        bool sawObjects = m_picturesKept > 0 || unreadable > 0 || pastLimit > 0;
+        for (const auto &k : kinds) {
+            const qint64 n = m_objectCounts[int(k.first)];
+            if (n <= 0) continue;
+            sawObjects = true;
+            book->m_skipped << counted(QCoreApplication::translate("Sheet", k.second), n);
+        }
+        // (a store that holds pictures no sheet's object used, or objects of the older forms that are only said to be there, are named as they always were)
+        if (m_drawingsInSheets || (m_drawings && !sawObjects)) book->m_skipped << QCoreApplication::translate("Sheet", "pictures and other drawing objects");
         if (m_pivots) book->m_skipped << QCoreApplication::translate("Sheet", "pivot tables");
         if (m_comments) book->m_skipped << QCoreApplication::translate("Sheet", "comments");
         if (hasMacros) book->m_skipped << QCoreApplication::translate("Sheet", "macros");
@@ -1754,6 +1831,7 @@ public:
         if (m_haveWidth) m_format.defaultColWidth = m_standardWidth;
         m_s.format = m_format;
         finishNotes();
+        finishPictures();
         // (a split that is not frozen is not kept)
         if (m_view.frozen && m_pane.present && (m_pane.x > 0 || m_pane.y > 0)) {
             m_view.frozenCols = m_pane.x;
@@ -1886,6 +1964,13 @@ private:
         m_noteAnchors.clear();
         const int dropped = int(std::min<qint64>(m_notesDropped, 0x7fffffff));
         if (dropped > 0) m_s.notKept << QCoreApplication::translate("Sheet", "%n note(s) in the file could not be read, and were left out.", nullptr, dropped);
+    }
+
+    // The sheet's pictures as the drawing the XML form keeps, in the sizes of the sheet's own columns and rows.
+    void finishPictures()
+    {
+        if (m_index < 0 || m_index >= m_book.m_pictures.size()) return;
+        xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing);
     }
 
     bool fail(const QString &why)

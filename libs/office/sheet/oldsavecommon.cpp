@@ -205,6 +205,8 @@ void Features::note(const Sheet &sheet, const QString &sheetName)
     if (m_kind == CopyKind::Ods && (sheet.page.blackAndWhite || sheet.page.draft || sheet.page.errors != PrintErrors::Displayed || sheet.page.comments == PrintComments::AtEnd))
         add(QT_TRANSLATE_NOOP("Sheet", "print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)"));
     if (!sheet.importedCharts.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (read from the older form, and written only to an .xlsx)
+    // (the pictures of a workbook of the older binary form are written to an .xlsx; neither of the other copies writes them yet)
+    if (!sheet.importedDrawing.isEmpty() && !m_book.foreignBook()) add(QT_TRANSLATE_NOOP("Sheet", "pictures"));
     for (const QString &s : sheet.notKept) {
         m_found.insert(s);
         if (!sheetName.isEmpty()) countOn(s, sheetName, 0);

@@ -941,7 +941,7 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
 {
     if (heldOut) heldOut->reset();
     const ForeignBook *foreign = book.foreignBook();
-    if (!foreign) return nullptr;
+    if (!foreign && !book.isConverted()) return nullptr;   // (a workbook of the older binary form has its pictures here too: its sheets' importedDrawing)
     auto held = std::make_shared<std::vector<std::vector<HeldObject>>>(size_t(book.info().sheets.size()));
     ole::ObjectBudget heldBudget;
     bool anyHeld = false;
@@ -950,7 +950,7 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
     int drawings = 0, mediaFiles = 0, chartFiles = 0, objectFiles = 0;
     const QString chartType = QString(kRelNs) + QStringLiteral("/chart");
     for (int i = 0; i < book.info().sheets.size(); ++i) {
-        if (!foreign->mayHaveDrawings(i)) continue;
+        if (foreign ? !foreign->mayHaveDrawings(i) : !book.hasImportedPictures(i)) continue;
         Sheet sheet;
         if (!book.readSheet(i, &sheet) || sheet.importedDrawing.isEmpty()) continue;
         for (const ImportedFrame &f : std::as_const(sheet.importedDrawing.frames))
@@ -1131,7 +1131,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
     if (const ForeignBook *foreign = book.foreignBook()) {
         for (int i = 0; i < info.sheets.size(); ++i) {
             if (cancel && cancel->load(std::memory_order_relaxed)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
-            const bool wantDrawing = drawingOf[size_t(i)] == 0 && foreign->mayHaveDrawings(i), wantNotes = foreign->mayHaveNotes(i);
+            const bool wantDrawing = foreign->mayHaveDrawings(i), wantNotes = foreign->mayHaveNotes(i);
             if (!wantDrawing && !wantNotes) continue;
             Sheet look;
             if (!book.readSheet(i, &look)) continue;
@@ -1152,11 +1152,25 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             importedOf[size_t(i)] = std::move(look.importedDrawing);
             if (!keepOdfObjects && dropForeignObjects(&importedOf[size_t(i)]) && notes && !notes->contains(foreignNote)) notes->append(foreignNote);
             readFirst[size_t(i)] = std::make_unique<Sheet>(std::move(look));
-            drawingOf[size_t(i)] = ++drawings;
+            if (drawingOf[size_t(i)] == 0) drawingOf[size_t(i)] = ++drawings;
             for (const ImportedMedia &m : std::as_const(importedOf[size_t(i)].media)) mediaExtensions.insert(m.name.mid(m.name.lastIndexOf(QLatin1Char('.')) + 1).toLower());
             firstImportedChart[size_t(i)] = charts + 1;
             for (const ImportedObject &o : std::as_const(importedOf[size_t(i)].objects)) objectExtensions.insert(isOurObject(o) ? ole::extensionOf(ole::kindOfProgId(o.progId)) : QStringLiteral("bin"));
             charts += int(importedOf[size_t(i)].charts.size());
+        }
+    } else if (book.isConverted()) {
+        // The pictures of a workbook of the older binary form: a sheet that has some is read to find them (and kept, so that it is read once). A sheet that has charts too has them in the same drawing:
+        // the charts first, then the pictures, as the sheet's drawing writes both below.
+        for (int i = 0; i < info.sheets.size(); ++i) {
+            if (!book.hasImportedPictures(i)) continue;
+            if (cancel && cancel->load(std::memory_order_relaxed)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
+            Sheet look;
+            if (!book.readSheet(i, &look) || look.importedDrawing.isEmpty()) continue;
+            importedOf[size_t(i)] = std::move(look.importedDrawing);
+            readFirst[size_t(i)] = std::make_unique<Sheet>(std::move(look));
+            if (drawingOf[size_t(i)] == 0) drawingOf[size_t(i)] = ++drawings;
+            for (const ImportedMedia &m : std::as_const(importedOf[size_t(i)].media)) mediaExtensions.insert(m.name.mid(m.name.lastIndexOf(QLatin1Char('.')) + 1).toLower());
+            firstImportedChart[size_t(i)] = charts + 1;
         }
     }
     // the links to other workbooks of a workbook read from another form (the list its reader handed over): a part for each (its sheets, no stored values) and the address in its relationships, numbered as
@@ -1273,12 +1287,14 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         const bool ok = writer.write();
         zip.endStream();
         if (!ok) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
+        // (a sheet's drawing holds its charts, and the pictures or other objects it was read with: one part, written once below)
+        QByteArray anchors;
+        QByteArray drawingRels = kXmlHead;
+        drawingRels += "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
+        const bool sheetHasDrawing = !sheet.importedCharts.isEmpty() || !sheet.importedDrawing.isEmpty();
         if (!sheet.importedCharts.isEmpty()) {
             // the charts of the older form: one drawing for the sheet, a part for each chart, and the relationships between them
             if (sheet.importedCharts.size() != book.importedChartCount(i)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "A sheet's charts changed while the workbook was being saved."));
-            QByteArray anchors;
-            QByteArray drawingRels = kXmlHead;
-            drawingRels += "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
             int k = 0;
             const ChartGrid grid(sheet);
             for (const ImportedChart &chart : std::as_const(sheet.importedCharts)) {
@@ -1288,18 +1304,10 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 zip.add(QStringLiteral("xl/charts/chart%1.xml").arg(number), chart.part, true);
                 drawingRels += "<Relationship Id=\"rId" + num(k) + "\" Type=\"" + kRelNs + "/chart\" Target=\"../charts/chart" + num(number) + ".xml\"/>";
             }
-            drawingRels += "</Relationships>";
-            const int drawing = drawingOf[size_t(i)];
-            zip.add(QStringLiteral("xl/drawings/drawing%1.xml").arg(drawing), newDrawingXml(anchors), true);
-            zip.add(QStringLiteral("xl/drawings/_rels/drawing%1.xml.rels").arg(drawing), drawingRels, true);
-            sheetRels += "<Relationship Id=\"rId1\" Type=\"" + QByteArray(kRelNs) + "/drawing\" Target=\"../drawings/drawing" + num(drawing) + ".xml\"/>";
         }
         if (!sheet.importedDrawing.isEmpty()) {
-            // the drawing objects of an OpenDocument sheet: their anchors, and the relationships to the pictures (each picture a file of its own in the package's folder of media)
-            QByteArray anchors;
+            // the drawing objects of an OpenDocument sheet (or the pictures of one of the older binary form): their anchors, and the relationships to the pictures (each picture a file of its own in the package's folder of media)
             for (const QByteArray &a : std::as_const(sheet.importedDrawing.anchors)) anchors += a;
-            QByteArray drawingRels = kXmlHead;
-            drawingRels += "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
             QVector<int> fileOfMedia(sheet.importedDrawing.media.size(), 0);
             for (int m = 0; m < sheet.importedDrawing.media.size(); ++m) {
                 const ImportedMedia &media = sheet.importedDrawing.media[m];
@@ -1332,6 +1340,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 const QString extension = name.mid(name.lastIndexOf(QLatin1Char('.')) + 1).toLower();
                 drawingRels += "<Relationship Id=\"" + rel.id.toUtf8() + "\" Type=\"" + kRelNs + "/image\" Target=\"../media/image" + num(fileOfMedia[rel.media]) + "." + extension.toUtf8() + "\"/>";
             }
+        }
+        if (sheetHasDrawing) {
             drawingRels += "</Relationships>";
             const int drawing = drawingOf[size_t(i)];
             zip.add(QStringLiteral("xl/drawings/drawing%1.xml").arg(drawing), newDrawingXml(anchors), true);

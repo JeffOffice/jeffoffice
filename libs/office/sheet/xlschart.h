@@ -33,6 +33,7 @@ struct XlsAnchor {
     quint32 col1 = 0, row1 = 0, col2 = 0, row2 = 0;
     quint32 dx1 = 0, dy1 = 0, dx2 = 0, dy2 = 0;
     bool absolute = false;   // a chart sheet's chart: no cells, the size of a page
+    quint8 mode = 0;         // what the object does when cells change size: 0 moves and sizes with them, 2 moves only, 3 stays where it is (the record's flag word)
 };
 bool readXlsAnchor(const QByteArray &data, qsizetype from, qsizetype to, XlsAnchor *out);
 

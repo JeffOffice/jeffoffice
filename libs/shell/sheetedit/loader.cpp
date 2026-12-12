@@ -435,8 +435,8 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
     }
     book->pivots();   // (the same for the pivot tables: only where they are is read here; GETPIVOTDATA asks the book from the worker)
     book->tables();   // (read now: the worker looks at the tables as it works formulas out, and the window changes them, neither of which may be the first to read them)
-    // (an OpenDocument spreadsheet's drawing objects are shown from a package made of them: the window's objects are read from one)
-    if (book->foreignBook()) {
+    // (the drawing objects of an OpenDocument spreadsheet, and the pictures of a workbook of the older binary form, are shown from a package made of them: the window's objects are read from one)
+    if (book->isConverted()) {
         std::shared_ptr<const std::vector<std::vector<jp::office::sheet::HeldObject>>> held;
         book->setObjectPackage(jp::office::sheet::makeObjectPackage(*book, &held));
         book->setHeldObjects(held);   // (the objects the file held are the window's objects: a file written from it has them as such)

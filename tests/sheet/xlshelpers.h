@@ -104,6 +104,13 @@ QByteArray defaultRowHeight(int flags, int twips);
 // The records of one note's object as the format has them: the shape (its anchor is the eight numbers column, across, row, down for each corner; none given: a drawing record with no place),
 // the object, the text box, the record that gives the count of characters, the records that hold the characters (one piece each, in the width each needs, an empty one allowed), and the
 // formatting runs (`runBytes` bytes that do not read as characters; none for 0).
+// ---- drawn objects. A picture store (the drawing group's record, or its first part when `splitAt` > 0, with the rest in a record that continues it) holding the given picture files (a PNG's bytes,
+// or a JPEG's, by `kind` 6 or 5) as entries 1, 2, ...; the shape of a picture (the drawing record before its object) at the cells `anchor` gives (first column, how far into it in 1024ths, first row,
+// 256ths, last column, 1024ths, last row, 256ths) with the picture's place in the store, and the extra properties (id, value) the shape has; the object record of a kind (8 picture, 6 text box,
+// 1 line, 2 rectangle, 7 button, 0 group, 0x14 drop-down).
+QByteArray pictureStore(const QList<QByteArray> &files, int kind = 6, int splitAt = 0);
+QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int anchorFlag = 0, int shapeFlags = 0x0A00, const QString &name = QString(), const QString &description = QString());
+QByteArray drawnObject(int type, int id = 1);
 QByteArray noteObjects(int id, const QStringList &pieces, int count, const QList<int> &anchor = QList<int>(), int runBytes = 16, bool textBox = true);
 // The record near the end of the sheet that names the note's object.
 QByteArray noteRec(int row, int col, bool shown, int id, const QString &author);

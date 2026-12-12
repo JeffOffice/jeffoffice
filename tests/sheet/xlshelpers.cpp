@@ -253,6 +253,54 @@ QByteArray selection(int pane, int row, int col) { return rec(0x001D, W().u8(pan
 QByteArray defColWidth(int w) { return rec(0x0055, W().u16(w)); }
 QByteArray defaultRowHeight(int flags, int twips) { return rec(0x0225, W().u16(flags).u16(twips)); }
 
+namespace {
+QByteArray atom(int version, int instance, int type, const QByteArray &data) { return W().u16(version | (instance << 4)).u16(type).u32(quint32(data.size())).raw(data); }
+} // namespace
+
+QByteArray pictureStore(const QList<QByteArray> &files, int kind, int splitAt)
+{
+    QByteArray entries;
+    for (const QByteArray &file : files) {
+        const QByteArray blip = atom(0, kind == 6 ? 0x6E0 : 0x46A, kind == 6 ? 0xF01E : 0xF01D, QByteArray(16, 'u') + QByteArray(1, '\xFF') + file);
+        const QByteArray header = W().u8(kind).u8(kind).raw(QByteArray(16, 'u')).u16(0xFF).u32(quint32(file.size())).u32(1).u32(0).u8(0).u8(0).u8(0).u8(0);
+        entries += atom(2, kind, 0xF007, header + blip);
+    }
+    const QByteArray group = atom(0xF, 0, 0xF000, atom(0, 0, 0xF006, QByteArray(16, '\0')) + atom(0xF, int(files.size()), 0xF001, entries));
+    if (splitAt <= 0 || splitAt >= group.size()) return rec(0x00EB, group);
+    return rec(0x00EB, group.left(splitAt)) + rec(0x003C, group.mid(splitAt));
+}
+
+QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int anchorFlag, int shapeFlags, const QString &name, const QString &description)
+{
+    QList<QPair<int, quint32>> all;
+    if (pib > 0) all.append({0x0104, quint32(pib)});
+    all += properties;
+    QByteArray table, tail;
+    QList<QPair<int, quint32>> sorted = all;
+    int count = int(sorted.size());
+    for (const auto &p : sorted) table += W().u16(p.first).u32(p.second);
+    auto complexText = [&](int id, const QString &text) {
+        if (text.isEmpty()) return;
+        QByteArray utf16;
+        for (const QChar c : text) utf16 += W().u16(c.unicode());
+        utf16 += W().u16(0);
+        table += W().u16(id | 0x8000).u32(quint32(utf16.size()));
+        tail += utf16;
+        ++count;
+    };
+    complexText(0x0380, name);
+    complexText(0x0381, description);
+    W a;
+    a.u16(anchorFlag);
+    for (int v : anchor) a.u16(v);
+    const QByteArray shape = atom(2, 75, 0xF00A, W().u32(0x400).u32(quint32(shapeFlags))) + atom(3, count, 0xF00B, table + tail) + atom(0, 0, 0xF010, a);
+    const QByteArray group = atom(0xF, 0, 0xF004, atom(1, 0, 0xF009, QByteArray(16, '\0')) + atom(2, 0, 0xF00A, W().u32(0x400).u32(5)));
+    const QByteArray drawing = atom(0xF, 0, 0xF002, atom(0, 1, 0xF008, W().u32(2).u32(0x800)) + atom(0xF, 0, 0xF003, group + atom(0xF, 0, 0xF004, shape)));
+    return rec(0x00EC, drawing);
+}
+
+QByteArray drawnObject(int type, int id) { return rec(0x005D, W().u16(0x15).u16(0x12).u16(type).u16(id).u16(0x6011).u32(0).u32(0).u32(0).u16(0).u16(0)); }
+
 QByteArray noteObjects(int id, const QStringList &pieces, int count, const QList<int> &anchor, int runBytes, bool textBox)
 {
     QByteArray out;

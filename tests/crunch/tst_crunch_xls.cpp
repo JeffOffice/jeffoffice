@@ -17,6 +17,7 @@
 #include "sheetedit/editsession.h"
 #include "core/fonts.h"
 #include "grid/gridview.h"
+#include "core/sheetobjects.h"
 
 #include "office/odfcrypt.h"
 #include "office/macroparts.h"
@@ -29,6 +30,8 @@
 #include "ole/embedobj.h"
 #include "sheet/oldkept.h"
 #include <QApplication>
+#include <QBuffer>
+#include <QImage>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -236,6 +239,21 @@ QByteArray oldBookWithChart(int groupKind, bool threeD)
     for (int r = 1; r <= 3; ++r) cells += xlstest::label(r, 0, QStringLiteral("c%1").arg(r)) + xlstest::number(r, 1, r * 10) + xlstest::number(r, 2, r * 3);
     cells += drawing + object + rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6)) + body + rec(0x000A);
     b.sheet(QStringLiteral("Data"), cells);
+    return b.file();
+}
+
+// An old workbook with one picture on its sheet (a small PNG in the store), and `more` records after it (other drawn objects, say).
+QByteArray oldBookWithPicture(const QByteArray &more = QByteArray())
+{
+    QImage image(8, 6, QImage::Format_RGB32);
+    image.fill(QColor(30, 160, 90));
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    xlstest::Book b;
+    b.after(xlstest::pictureStore({png}));
+    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + xlstest::pictureShape(1, {1, 0, 2, 0, 4, 0, 6, 0}) + xlstest::drawnObject(8, 1) + more);
     return b.file();
 }
 
@@ -997,6 +1015,55 @@ private Q_SLOTS:
             QVERIFY(o.open(bookWith(QByteArray()), QStringLiteral("plain.xlsx")));
             QVERIFY2(!o.told.join(QLatin1Char('|')).contains(QLatin1String("Surface")), qPrintable(o.told.join(QLatin1Char('|'))));
         }
+    }
+
+    // A picture of an old workbook is read and shown on its sheet as the opening ends, and the open says nothing is left out.
+    void aPictureOfAnOldWorkbookIsShown()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture()));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        QCOMPARE(int(objects->describe(0)[0].kind), int(jp::office::sheet::ObjectKind::Picture));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+    }
+
+    // The objects that are still not read are named in the words after the open, each with how many, beside the picture that is.
+    void theObjectsNotReadAreNamedWithTheirCountsAsItOpens()
+    {
+        OldWindow o;
+        const QByteArray more = xlstest::pictureShape(0, {2, 0, 3, 0, 4, 0, 5, 0}) + xlstest::drawnObject(6, 2) + xlstest::pictureShape(0, {2, 0, 3, 0, 4, 0, 5, 0}) + xlstest::drawnObject(1, 3)
+                                + xlstest::pictureShape(0, {2, 0, 3, 0, 4, 0, 5, 0}) + xlstest::drawnObject(7, 4);
+        QVERIFY(o.open(oldBookWithPicture(more)));
+        QCOMPARE(o.told.size(), 1);
+        QVERIFY2(o.told[0].contains(QLatin1String("text boxes; 1 in all, lines; 1 in all, form controls; 1 in all")), qPrintable(o.told[0]));
+        QVERIFY2(!o.told[0].contains(QLatin1String("pictures")), qPrintable(o.told[0]));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+    }
+
+    // A copy saved as .xls does not hold the pictures, and says so before it is made; one saved as .xlsx holds them.
+    void theCopiesSayWhatBecomesOfThePictures()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture()));
+        o.told.clear();
+        o.lossQuestions.clear();
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.xls")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY(!o.lossQuestions.isEmpty());
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: pictures")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        o.answer = o.folder.dir.filePath(QStringLiteral("now.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY2(!o.told.join(QLatin1Char('|')).contains(QLatin1String("pictures")), qPrintable(o.told.join(QLatin1Char('|'))));
+        QFile file(o.answer);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        jp::office::Package pkg;
+        QString why;
+        QVERIFY2(pkg.readLazy(file.readAll(), &why), qPrintable(why));
+        QVERIFY(pkg.hasPart(QStringLiteral("/xl/media/image1.png")));
     }
 
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.

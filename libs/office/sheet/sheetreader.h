@@ -308,6 +308,8 @@ public:
     bool isConverted() const { return m_xls || m_foreign; }
     // How many charts a sheet of a workbook of the older binary form has (0 for any other): known before the sheet is read, so that a file can be laid out first.
     int importedChartCount(int sheet) const;
+    // Whether sheet `sheet` of a workbook read from the older binary form has pictures (its importedDrawing, once the sheet is read).
+    bool hasImportedPictures(int sheet) const;
     QString convertedKind() const;
     // The links to other workbooks of a workbook read from the older binary form or an OpenDocument file, in the order its formulas number them (none for any other); one that has no address has an
     // empty one. The only way a reader hands links over: ExternalBooks::read lists them, and every save and the sheet window go on from that list.

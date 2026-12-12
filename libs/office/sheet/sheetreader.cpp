@@ -3262,6 +3262,8 @@ QStringList Workbook::changedFeatures() const { return m_foreign ? m_foreign->ch
 
 int Workbook::importedChartCount(int sheet) const { return m_xls ? m_xls->chartCount(sheet) : 0; }
 
+bool Workbook::hasImportedPictures(int sheet) const { return m_xls && m_xls->hasPictures(sheet); }
+
 std::vector<ExternalLinkInfo> Workbook::convertedLinks() const
 {
     if (m_xls) return m_xls->links();

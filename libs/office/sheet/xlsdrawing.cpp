@@ -1,0 +1,246 @@
+// The drawn objects of a worksheet in the old binary format (xlsdrawing.h).
+
+#include "sheet/xlsdrawing.h"
+
+#include "sheet/drawing.h"
+#include "sheet/drawingadd.h"
+#include "sheet/notes.h"
+
+#include "office/odraw_read.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace jp::office::sheet {
+
+namespace {
+
+constexpr int kMaxShapeDepth = 16;     // the containers inside containers of one drawing record (real ones are 4 deep)
+constexpr int kMaxShapeRecords = 4096; // the records of one drawing record looked at
+
+struct ShapeWalk {
+    const QByteArray &data;
+    XlsShape *out;
+    int records = 0;
+};
+
+void walk(ShapeWalk &w, qsizetype from, qsizetype to, int depth, bool inShape)
+{
+    for (const OdrawRecord &r : odrawRecords(w.data, from, to)) {
+        if (++w.records > kMaxShapeRecords) return;
+        if (r.version == 0xF) {
+            if (depth >= kMaxShapeDepth) continue;
+            const bool shape = r.type == 0xF004;
+            if (shape) {
+                // (a shape container begins the shape: the last one of the record is the one it is for)
+                *w.out = XlsShape();
+                w.out->found = true;
+            }
+            walk(w, r.offset, qsizetype(qint64(r.offset) + r.length), depth + 1, shape || inShape);
+            continue;
+        }
+        if (!inShape || !w.out->found) continue;
+        if (r.type == 0xF00A && r.length >= 8) w.out->flags = odraw::u16(w.data, qint64(r.offset) + 4);
+        else if (r.type == 0xF00B || r.type == 0xF121 || r.type == 0xF122) w.out->props.add(w.data, r);
+    }
+}
+
+// A property's fraction of a picture cut off, kept to the picture (a negative one is room around it, which is not read).
+double cropOf(const odraw::Props &p, quint16 id) { return std::clamp(p.fixed(id, 0.0), 0.0, 1.0); }
+
+} // namespace
+
+XlsShape readXlsShape(const QByteArray &record)
+{
+    XlsShape shape;
+    ShapeWalk w{record, &shape};
+    walk(w, 0, record.size(), 0, false);
+    if (shape.found) {
+        XlsAnchor a;
+        if (readXlsAnchor(record, 0, record.size(), &a)) {
+            shape.anchor = a;
+            shape.haveAnchor = true;
+        }
+    }
+    return shape;
+}
+
+bool pictureOfShape(const XlsShape &shape, XlsPictureShape *out)
+{
+    if (!shape.found || !shape.haveAnchor) return false;
+    const odraw::Props &p = shape.props;
+    XlsPictureShape pic;
+    pic.anchor = shape.anchor;
+    pic.store = int(std::min<quint32>(p.value(0x0104, 0), quint32(kMaxXlsStoreEntries)));
+    pic.crop[0] = cropOf(p, 0x0102);   // left
+    pic.crop[1] = cropOf(p, 0x0100);   // top
+    pic.crop[2] = cropOf(p, 0x0103);   // right
+    pic.crop[3] = cropOf(p, 0x0101);   // bottom
+    // (a cut that takes the whole picture, or more, is no crop)
+    if (pic.crop[0] + pic.crop[2] >= 1.0) pic.crop[0] = pic.crop[2] = 0;
+    if (pic.crop[1] + pic.crop[3] >= 1.0) pic.crop[1] = pic.crop[3] = 0;
+    const double degrees = std::fmod(p.fixed(0x0004, 0.0), 360.0);
+    if (std::isfinite(degrees)) pic.turn = qint64(std::llround((degrees < 0 ? degrees + 360.0 : degrees) * 60000.0)) % 21600000;
+    pic.flipH = shape.flags & 0x40;
+    pic.flipV = shape.flags & 0x80;
+    pic.hidden = p.flag(0x03BF, 0x2, false);
+    pic.hasLink = p.has(0x0382);
+    pic.name = p.text(0x0380).left(255);
+    pic.description = p.text(0x0381).left(1000);
+    *out = pic;
+    return true;
+}
+
+XlsObjectKind xlsObjectKind(quint16 t)
+{
+    switch (t) {
+    case 0x08: return XlsObjectKind::Picture;
+    case 0x06: return XlsObjectKind::TextBox;
+    case 0x01: return XlsObjectKind::Line;
+    case 0x02: case 0x03: case 0x04: case 0x09: case 0x1E: return XlsObjectKind::Shape;
+    case 0x00: return XlsObjectKind::Group;
+    case 0x07: case 0x0B: case 0x0C: case 0x0D: case 0x0E: case 0x0F: case 0x10: case 0x11: case 0x12: case 0x13: return XlsObjectKind::FormControl;
+    case 0x14: return XlsObjectKind::DropDown;
+    default: return XlsObjectKind::Other;
+    }
+}
+
+// ---- the store
+
+XlsPictureStore::XlsPictureStore(const QByteArray &group)
+{
+    // The group's container holds the store's container; the entries of the store are read as the other old formats read theirs.
+    for (const OdrawRecord &k : odrawRecords(group, 0, group.size())) {
+        if (k.type != 0xF000) continue;
+        for (const OdrawRecord &c : odrawRecords(group, k.offset, qsizetype(qint64(k.offset) + k.length)))
+            if (c.type == 0xF001) {
+                m_entries = odrawStore(group.mid(qsizetype(c.offset) - 8, qsizetype(8 + qint64(c.length))));
+                if (m_entries.size() > kMaxXlsStoreEntries) m_entries.resize(kMaxXlsStoreEntries);
+                return;
+            }
+    }
+}
+
+const XlsPictureStore::Picture *XlsPictureStore::get(int place, Why *why)
+{
+    auto say = [&](Why w) {
+        if (why) *why = w;
+    };
+    if (place < 1 || place > m_entries.size()) {
+        say(Why::NoSuchPicture);
+        return nullptr;
+    }
+    auto it = m_slots.find(place);
+    if (it == m_slots.end()) {
+        Slot slot;
+        slot.done = true;
+        QString format;
+        QByteArray bytes;
+        const QByteArray &blip = m_entries[place - 1].embedded;
+        if (blip.isEmpty()) {
+            slot.why = Why::Unreadable;
+        } else {
+            bytes = odrawBlip(blip, &format, &m_pictureWork);
+            if (bytes.isEmpty() || format.isEmpty()) slot.why = Why::Unreadable;
+            else if (bytes.size() > kMaxXlsPictureBytes) slot.why = Why::TooLarge;
+            else if (m_bytes + bytes.size() > m_totalLimit) slot.why = Why::OverTotal;
+        }
+        if (slot.why == Why::Fine) {
+            m_bytes += bytes.size();
+            slot.picture.bytes = bytes;
+            slot.picture.extension = format;
+        }
+        ++m_decoded;
+        it = m_slots.insert(place, slot);
+    }
+    say(it->why);
+    return it->why == Why::Fine ? &it->picture : nullptr;
+}
+
+// ---- the drawing
+
+namespace {
+
+QByteArray number(qint64 v) { return QByteArray::number(v); }
+
+QByteArray escaped(const QString &text)
+{
+    QByteArray out;
+    for (const QChar c : text) {
+        const ushort u = c.unicode();
+        if (u < 0x20 && u != 9 && u != 10 && u != 13) continue;   // (a control character is not allowed in XML)
+        if (u == '&') out += "&amp;";
+        else if (u == '<') out += "&lt;";
+        else if (u == '>') out += "&gt;";
+        else if (u == '"') out += "&quot;";
+        else if (u >= 0xD800 && u <= 0xDFFF) continue;
+        else out += QString(c).toUtf8();
+    }
+    return out;
+}
+
+} // namespace
+
+void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out)
+{
+    *out = ImportedDrawing();
+    if (pictures.isEmpty()) return;
+    const NoteGrid grid(sheet);
+    // the pictures, as the file names them: a file for each that a shape uses
+    QVector<int> relOfMedia(media.size(), -1);
+    int shapeId = 1000;   // (past the numbers of the sheet's charts, which a save of the sheet writes in the same drawing)
+    for (const XlsSheetPicture &sp : pictures) {
+        if (sp.media < 0 || sp.media >= media.size()) continue;
+        const XlsPictureShape &s = sp.shape;
+        if (relOfMedia[sp.media] < 0) {
+            ImportedMedia m;
+            m.name = QStringLiteral("image%1.%2").arg(out->media.size() + 1).arg(media[sp.media].extension);
+            m.bytes = media[sp.media].bytes;
+            relOfMedia[sp.media] = int(out->rels.size());
+            ImportedRel rel;
+            rel.id = QStringLiteral("rIdP%1").arg(out->rels.size() + 1);
+            rel.media = int(out->media.size());
+            out->media.append(m);
+            out->rels.append(rel);
+        }
+        const QString relId = out->rels[relOfMedia[sp.media]].id;
+        const XlsAnchor &a = s.anchor;
+        DrawingAnchor anchor;
+        anchor.from.col = std::min<quint32>(a.col1, kMaxColumns - 1);
+        anchor.from.row = std::min<quint32>(a.row1, kMaxRows - 1);
+        anchor.to.col = std::min<quint32>(a.col2, kMaxColumns - 1);
+        anchor.to.row = std::min<quint32>(a.row2, kMaxRows - 1);
+        anchor.from.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx1, 1023), grid.columnPixels(anchor.from.col), 1024)) * kEmuPerPixel;
+        anchor.from.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy1, 255), grid.rowPixels(anchor.from.row), 256)) * kEmuPerPixel;
+        anchor.to.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx2, 1023), grid.columnPixels(anchor.to.col), 1024)) * kEmuPerPixel;
+        anchor.to.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy2, 255), grid.rowPixels(anchor.to.row), 256)) * kEmuPerPixel;
+        // (the far corner is never before the near one)
+        if (anchor.to.col < anchor.from.col) anchor.to.col = anchor.from.col, anchor.to.colOff = anchor.from.colOff;
+        if (anchor.to.row < anchor.from.row) anchor.to.row = anchor.from.row, anchor.to.rowOff = anchor.from.rowOff;
+        if (anchor.to.col == anchor.from.col && anchor.to.colOff < anchor.from.colOff) anchor.to.colOff = anchor.from.colOff;
+        if (anchor.to.row == anchor.from.row && anchor.to.rowOff < anchor.from.rowOff) anchor.to.rowOff = anchor.from.rowOff;
+        anchor.editAs = a.mode == 2 ? AnchorKind::OneCell : a.mode == 3 ? AnchorKind::Absolute : AnchorKind::TwoCell;
+        ++shapeId;
+        const QString name = s.name.isEmpty() ? QStringLiteral("Picture %1").arg(shapeId - 1000) : s.name;
+        QByteArray xml = "<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"" + number(shapeId) + "\" name=\"" + escaped(name) + "\"";
+        if (!s.description.isEmpty()) xml += " descr=\"" + escaped(s.description) + "\"";
+        if (s.hidden) xml += " hidden=\"1\"";
+        xml += "/><xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed=\"" + relId.toUtf8() + "\"/>";
+        if (s.crop[0] > 0 || s.crop[1] > 0 || s.crop[2] > 0 || s.crop[3] > 0) {
+            xml += "<a:srcRect";
+            if (s.crop[0] > 0) xml += " l=\"" + number(qRound64(s.crop[0] * 100000)) + "\"";
+            if (s.crop[1] > 0) xml += " t=\"" + number(qRound64(s.crop[1] * 100000)) + "\"";
+            if (s.crop[2] > 0) xml += " r=\"" + number(qRound64(s.crop[2] * 100000)) + "\"";
+            if (s.crop[3] > 0) xml += " b=\"" + number(qRound64(s.crop[3] * 100000)) + "\"";
+            xml += "/>";
+        }
+        xml += "<a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm";
+        if (s.turn > 0) xml += " rot=\"" + number(s.turn) + "\"";
+        if (s.flipH) xml += " flipH=\"1\"";
+        if (s.flipV) xml += " flipV=\"1\"";
+        xml += "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
+        out->anchors.append(objectAnchorXml(anchor, QByteArray(), xml));
+    }
+}
+
+} // namespace jp::office::sheet

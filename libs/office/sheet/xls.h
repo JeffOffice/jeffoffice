@@ -5,11 +5,12 @@
 // The sheets are found by their place in the stream and read one at a time when asked for, as the XML reader does. Every length and count a file gives is checked
 // against the bytes there are and against the limits, nothing recurses, and nothing is made in the size a file claims before the bytes for it are seen.
 //
-// The charts of a BIFF8 workbook are read into the chart model (sheet/xlschart.h), and written as charts when the workbook is saved as the XML form. Not read (kept out of the way, and
-// said so by skipped()): the parts of a chart the model does not hold, drawing objects and pictures, pivot tables, the notes of a workbook of the earlier forms (the later form's are read), and the macros of a workbook. A workbook that is encrypted
+// The charts of a BIFF8 workbook are read into the chart model (sheet/xlschart.h), and written as charts when the workbook is saved as the XML form. The pictures of a BIFF8 sheet are read (sheet/xlsdrawing.h) into the sheet's importedDrawing. Not read (kept out of the way, and
+// said so by skipped()): the parts of a chart the model does not hold, the other drawn objects (text boxes, shapes, lines, form controls), pivot tables, the notes of a workbook of the earlier forms (the later form's are read), and the macros of a workbook. A workbook that is encrypted
 // is refused.
 
 #include "sheet/sheetreader.h"
+#include "sheet/xlsdrawing.h"
 #include "sheet/xlsformula.h"
 
 #include <QByteArray>
@@ -55,6 +56,8 @@ public:
     // 4 for BIFF3 and BIFF4 (one sheet to a workbook), 5 for BIFF5, 8 for BIFF8.
     int version() const { return m_biff; }
     // The charts read from sheet `index` at the open (their number is known before the sheet is read).
+    // Whether sheet `index` has pictures that were read (shown, and written to the XML form: they are the sheet's importedDrawing).
+    bool hasPictures(int index) const { return index >= 0 && index < m_pictures.size() && !m_pictures[index].isEmpty(); }
     int chartCount(int index) const { return index >= 0 && index < m_charts.size() ? int(m_charts[index].size()) : 0; }
     // The other workbooks the formulas read, in the order the formulas number them ("[1]", "[2]"): each one's address (empty if it is not a file's address) and the sheets it lists.
     std::vector<ExternalLinkInfo> links() const;
@@ -77,6 +80,8 @@ private:
     QStringList m_skipped;
     bool m_surfaceCharts = false;
     QVector<QVector<ImportedChart>> m_charts;   // by the sheet's place: the charts read at the open
+    QVector<QVector<XlsSheetPicture>> m_pictures;          // by the sheet's place: its pictures, in the order they are drawn
+    QVector<QVector<XlsPictureStore::Picture>> m_media;    // by the sheet's place: the pictures they show, each once
     XlsContext m_cx;
     QVector<FontSpec> m_fonts;   // the fonts as the model numbers them (and the file does), for the runs of formatting in the texts of cells
     qint64 m_sharedStringCount = 0;

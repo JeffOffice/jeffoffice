@@ -467,6 +467,35 @@ private Q_SLOTS:
         QCOMPARE(one.value(QStringLiteral("xl/drawings/drawing1.xml")), two.value(QStringLiteral("xl/drawings/drawing1.xml")));
     }
 
+    // A sheet that has a chart and a picture saves both in its one drawing: the chart's part, the picture's file, and a relationship for each, with no id taken twice.
+    void aSheetWithAChartAndAPictureSavesBoth()
+    {
+        const QByteArray file = QByteArray("\x89PNG\r\n\x1a\n") + QByteArray(40, 'p');
+        const QByteArray body = chartBody(series(0, named(0, 1), 1), columnParents(group(bar())));
+        Book b = bookWith(body, 0, true, QStringLiteral("Data"), anchorRecord(3, 512, 1, 128, 9, 0, 16, 0), pictureShape(1, {0, 0, 20, 0, 2, 0, 22, 0}) + drawnObject(8, 3));
+        b.after(pictureStore({file}));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        QByteArray bytes;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &bytes, &why), qPrintable(why));
+        Package pkg;
+        QVERIFY2(pkg.readLazy(bytes, &why), qPrintable(why));
+        QVERIFY(pkg.hasPart(QStringLiteral("/xl/charts/chart1.xml")));
+        QCOMPARE(pkg.part(QStringLiteral("/xl/media/image1.png")), file);
+        Workbook back;
+        QVERIFY2(back.open(pkg, &why), qPrintable(why));
+        SheetDrawing d;
+        QVERIFY2(readDrawing(pkg, drawingPartOf(pkg, back.info().sheets[0].part), &d, &why), qPrintable(why));
+        QCOMPARE(d.objects.size(), 2);
+        QCOMPARE(int(d.objects[0].kind), int(jp::office::sheet::ObjectKind::Chart));
+        QCOMPARE(int(d.objects[1].kind), int(jp::office::sheet::ObjectKind::Picture));
+        // and the sheet's own part names the drawing once
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(bytes, parts));
+        QCOMPARE(parts.value(QStringLiteral("xl/worksheets/_rels/sheet1.xml.rels")).count("/drawing\""), 1);
+    }
+
     // The content types stay the first entry of the file, and a workbook with no chart has the entries it always had.
     void theEntriesOfTheFileKeepTheirOrder()
     {
