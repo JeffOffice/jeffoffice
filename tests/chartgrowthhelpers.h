@@ -220,7 +220,7 @@ struct PageChartSide {
         std::unique_ptr<W> back(new W);
         QVERIFY(back->openFile(file));
         win = std::move(back);
-        select();
+        if (chartOn(ed())) select();
     }
     void reopen()
     {

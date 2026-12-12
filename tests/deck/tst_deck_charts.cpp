@@ -1744,17 +1744,21 @@ private Q_SLOTS:
     }
 
     // Format Chart Text and the rows of a workbook chart, through the Deck window (see tests/charttextrowshelpers.h).
-    void eachChartElementsTextLookSurvivesAnOpenDocumentFileInDeck()
+    // A .odp holds no chart that opens as one: the save says the charts become pictures before anything is written, so the look of a chart's text is not lost without word.
+    void aChartsTextLooksAreToldToBePicturesWhenSavedAsAnOdp()
     {
         DeckSide a;
-        // (a save as .odp says what that kind of file leaves out before it writes, and waits for the answer: the answer is given, and the sentence kept to be read)
+        a.madeFresh();
+        DeckTextRows::showEveryElement(a);
         QStringList told;
         jp::setLossyStandIn([&told](const jp::LossyAsk &ask, bool *) {
             told = ask.lost;
             return jp::LossyChoice::SaveAnyway;
         });
         const auto clear = qScopeGuard([] { jp::setLossyStandIn(nullptr); });
-        DeckTextRows::eachElementsTextLookSurvivesTheOpenDocumentFile(a, QStringLiteral(".odp"));
+        a.reopenAs(QStringLiteral(".odp"));
+        QVERIFY2(told.join(QLatin1Char(' ')).contains(QStringLiteral("hart")), qPrintable(told.join(QLatin1Char(';'))));
+        QCOMPARE(a.chartCount(), 0);
     }
     void eachChartElementsTextLookIsSetOnItsOwnInDeck()
     {
