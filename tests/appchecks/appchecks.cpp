@@ -323,6 +323,21 @@ static bool activate(QWidget *w)
     });
 }
 
+bool pressShortcut(QWidget *w, QAction *a, const QKeySequence &key, const std::function<void()> &beforeSend, int tries)
+{
+    bool arrived = false;
+    const QMetaObject::Connection link = QObject::connect(a, &QAction::triggered, a, [&arrived] { arrived = true; }, Qt::DirectConnection);
+    for (int i = 0; i < tries && !arrived; ++i) {
+        w->raise();
+        if (!activate(w)) break;   // (only a hang)
+        if (beforeSend) beforeSend();
+        if (QApplication::activeWindow() == w) QTest::keySequence(w, key);
+        else QTest::qWait(20);   // (the activation went again: asked for again, a counted round later)
+    }
+    QObject::disconnect(link);
+    return arrived;
+}
+
 void drain()
 {
     for (int i = 0; i < 20; ++i) {
@@ -655,7 +670,7 @@ QStringList checkStandardCommands(Adapter &app, const QHash<QString, QList<QKeyS
                 fail(QStringLiteral("can't be tried by its shortcut: the window did not become the active one"));
                 continue;
             }
-            const Outcome p = observe(app, k.get(), b, watch, [&] { QTest::keySequence(k.get(), key); });
+            const Outcome p = observe(app, k.get(), b, watch, [&] { pressShortcut(k.get(), b, key); });
             const QString pressed = key.toString(QKeySequence::PortableText);
             if (!p.changed) fail(QStringLiteral("does nothing when its shortcut ") + pressed + QLatin1String(" is pressed"));
             // (the same thing as the command: the same kind of change, the same dialogs, the same windows)
@@ -1003,10 +1018,7 @@ QStringList runEveryAction(Adapter &app, bool fromFile, QStringList *report)
                 }
                 // (the keys of a window go to it when it is the active one)
                 // (asked again at every look, for as long as a busy machine needs: a key sent to a window that is not yet the active one reaches no shortcut, and the command then seems to do nothing)
-                w->raise();
-                activate(w.get());
-                drain();
-                QTest::keySequence(w.get(), key);
+                pressShortcut(w.get(), a, key);
             }, quiet || !waits);
             offered = std::max(offered, int(last.offered.size()));
             if (last.changed) workedIn[k + 1].insert(id);

@@ -975,6 +975,39 @@ private Q_SLOTS:
         QCOMPARE(again.windows, 0);
     }
 
+    // A key that is sent when the window is not the active one reaches no shortcut, and the command then seems to do nothing (Dec 12: F7 of Spelling "did nothing" on the Windows runner, and
+    // Nov 23 in a loaded gate): the key is sent again, to a count, until the command's own signal says it arrived. The first send here has the activation taken away just before it.
+    void aKeySentWhileTheWindowIsNotActiveIsSentAgain()
+    {
+        std::unique_ptr<AppWindow> w(m_app.launch());
+        std::unique_ptr<AppWindow> other(m_app.launch());
+        QVERIFY(w && other);
+        w->show();
+        other->show();
+        QAction probe(w.get());   // (a command of its own, so that nothing the program does is run)
+        probe.setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F11));
+        probe.setShortcutContext(Qt::WindowShortcut);
+        w->addAction(&probe);
+        QAction *a = &probe;
+        int sends = 0;
+        int triggered = 0;
+        connect(a, &QAction::triggered, this, [&] { ++triggered; });
+        const bool arrived = pressShortcut(w.get(), a, a->shortcuts().first(), [&] {
+            if (++sends == 1) {
+                other->activateWindow();
+                QTRY_COMPARE(QApplication::activeWindow(), static_cast<QWidget *>(other.get()));
+            }
+        });
+        QVERIFY(arrived);
+        QCOMPARE(triggered, 1);
+        QVERIFY(sends >= 2);
+        // (and a key that no command has is given up on, at the count)
+        QAction none(w.get());
+        int rounds = 0;
+        QVERIFY(!pressShortcut(w.get(), &none, QKeySequence(Qt::Key_F24), [&] { ++rounds; }, 5));
+        QCOMPARE(rounds, 5);
+    }
+
     // ---- 3. every command
     void everyCommandOnABlankDocument()
     {

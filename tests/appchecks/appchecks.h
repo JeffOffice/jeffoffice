@@ -137,6 +137,10 @@ bool waitFor(const std::function<bool()> &done, int ceiling = 300000);
 
 // Runs the events that are waiting, and those they make, until there are none.
 void drain();
+// Presses `key` in `w` so that it reaches the command `a`: the window is made the active one and the key is sent in the same turn (nothing runs between the two, which could take the
+// activation away again: a closing box hands it on a moment late), and the command's own triggered signal says whether the key arrived. A key that did not arrive is sent again, to a
+// count of `tries`; `beforeSend` runs just before each send (a test's way to take the activation away). Returns whether the command was triggered.
+bool pressShortcut(QWidget *w, QAction *a, const QKeySequence &key, const std::function<void()> &beforeSend = {}, int tries = 50);
 
 // Windows made a few at a time: what a window finishes by itself after it is shown (a count of words, a first layout) is done by timers, and the windows wait for them together.
 class Pool {
