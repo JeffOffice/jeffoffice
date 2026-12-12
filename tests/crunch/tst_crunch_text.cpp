@@ -1032,33 +1032,6 @@ private Q_SLOTS:
         QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
     }
 
-
-    void zzDiag()
-    {
-        EditWindow e;
-        QVERIFY(e.open(sheetOf({"A1=Hello world"})));
-        QVERIFY(e.settle());
-        auto &w = e.win.w;
-        e.select(QStringLiteral("A1"));
-        QTest::keyClick(e.view(), Qt::Key_F2);
-        auto info = [&](const char *tag) {
-            for (QLineEdit *l : {static_cast<QLineEdit *>(w.cellEditor()), w.formulaBar()}) {
-                QFontMetrics fm(l->font());
-                qWarning("DIAG %s %s vis=%d w=%d fam=%s px=%d pt=%g wt=%d fmW(Hello)=%d fmW(bold Hello)=%d caret11=%d text=%s", tag, qPrintable(l->objectName()), int(l->isVisible()), l->width(), qPrintable(QFontInfo(l->font()).family()), l->font().pixelSize(), l->font().pointSizeF(), int(l->font().weight()), fm.horizontalAdvance(QStringLiteral("Hello")), QFontMetrics([&] { QFont f = l->font(); f.setBold(true); return f; }()).horizontalAdvance(QStringLiteral("Hello")), (l->setCursorPosition(11), caretX(l)), qPrintable(l->text()));
-            }
-        };
-        info("plain");
-        w.cellEditor()->setSelection(0, 5);
-        w.act(QStringLiteral("fmt.bold"))->trigger();
-        info("bold");
-        w.formulaBar()->setCursorPosition(11);
-        qWarning("DIAG bar after setCursor %d", caretX(w.formulaBar()));
-        w.grab().save(QStringLiteral("C:/jo/diag-win.png"));
-        w.formulaBar()->grab().save(QStringLiteral("C:/jo/diag-bar.png"));
-        w.cellEditor()->grab().save(QStringLiteral("C:/jo/diag-cell.png"));
-        QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
-    }
-
     void theRichEntryPictureForTheDocs()
     {
         const QString shotDir = QString::fromLocal8Bit(qgetenv("JC_SHOT_DIR"));
