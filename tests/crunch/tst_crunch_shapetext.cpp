@@ -45,13 +45,13 @@ namespace {
 const char *kWords = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta";
 
 // A workbook whose only drawing is one text box 240 by 120 points at the top left of the cells, with these body properties and words (no fill unless given, black words, so the ink is the words; a rectangle is a text box whatever it is called, so a shape is given another geometry: a rounded rectangle with no rounding).
-QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords), bool textBox = true, const QString &frameAttributes = QString(), const QString &fill = QStringLiteral("<a:noFill/>"), const QString &geometry = QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"))
+QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords), bool textBox = true, const QString &frameAttributes = QString(), const QString &fill = QStringLiteral("<a:noFill/>"), const QString &geometry = QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"), const std::function<QString(const QString &)> &anchorIt = {})
 {
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Box\"/><xdr:cNvSpPr %4/></xdr:nvSpPr><xdr:spPr><a:xfrm %5><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
                                        "%7%6</xdr:spPr><xdr:txBody><a:bodyPr %1>%2</a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>%3</a:t></a:r></a:p></xdr:txBody></xdr:sp>")
                            .arg(bodyAttributes, bodyChildren, words, textBox ? QStringLiteral("txBox=\"1\"") : QString(), frameAttributes, fill, geometry);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
-    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(0, 0, 3048000, 1524000, sp)), {});
+    return bookWithDrawing({worksheet(rows)}, drawingPart(anchorIt ? anchorIt(sp) : absolute(0, 0, 3048000, 1524000, sp)), {});
 }
 
 struct Ink {
@@ -121,6 +121,12 @@ class CrunchShapeTextTests : public QObject {
         for (int i = 0; i < layer->count(); ++i)
             if (!layer->isDeleted(layer->object(i).id)) return layer->object(i).id;
         return -1;
+    }
+    // The size the picked shape has on the sheet now, in points (the grid's unit is three quarters of a point).
+    static QSizeF sizePt(EditWindow &e)
+    {
+        const grid::ObjectBox b = e.win.w.objects()->layer()->boxNow(liveId(e));
+        return QSizeF(b.w * 0.75, b.h * 0.75);
     }
     // The dark pixels inside the shape's frame.
     static Ink inkOf(EditWindow &e)
@@ -319,6 +325,226 @@ private Q_SLOTS:
         for (const char *want : {"draw:textarea-vertical-align=\"middle\"", "fo:column-count=\"2\""}) QVERIFY2(fromXlsx.contains(want), want);
     }
 
+    // ---- Resize shape to fit text
+
+    static void chooseFit(EditWindow &e, int how)
+    {
+        textOptions(e, [how](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(how); });
+    }
+    static QString short_() { return QStringLiteral("Short words"); }
+
+    // Choosing it from the Text Options box is one step: the box is made as tall as its words, the same width, the words are not stretched, and Undo and Redo give the whole back.
+    void makeTheShapeFitTheTextIsOneStepAndTheTextBoxAndTheShapeComeToTheSameHeight()
+    {
+        double heights[2] = {0, 0};
+        for (const bool textBox : {true, false}) {
+            EditWindow e;
+            QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords), textBox, QString(), white(), square())));
+            QVERIFY(pick(e));
+            QUndoStack *stack = e.win.w.session()->undoStack();
+            const int steps = stack->count();
+            const QString before = elementOf(e, liveId(e));
+            QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);
+            chooseFit(e, 2);
+            QVERIFY(pick(e));
+            QCOMPARE(stack->count(), steps + 1);
+            const QSizeF now = sizePt(e);
+            const QString element = elementOf(e, liveId(e));
+            QVERIFY(element.contains(QStringLiteral("spAutoFit")));
+            QVERIFY2(now.height() > 25 && now.height() < 118, qPrintable(QString::number(now.height())));
+            QVERIFY(std::abs(now.width() - 240) < 0.1);
+            // (the drawn size the file keeps is the new one: the words are drawn at their size, not stretched into the new box)
+            const QRegularExpression ext(QStringLiteral("<a:ext [^>]*cx=\"(\\d+)\" cy=\"(\\d+)\""));
+            const auto m = ext.match(element);
+            QVERIFY2(m.hasMatch(), qPrintable(element));
+            QVERIFY2(std::abs(m.captured(2).toDouble() / 12700.0 - now.height()) < 0.2, qPrintable(element));
+            heights[textBox ? 0 : 1] = now.height();
+            // Choosing it again changes nothing.
+            chooseFit(e, 2);
+            QCOMPARE(stack->count(), steps + 1);
+            // One Undo gives back the choice and the size; Redo both.
+            stack->undo();
+            QVERIFY(e.settle());
+            QVERIFY(pick(e));
+            QCOMPARE(elementOf(e, liveId(e)), before);
+            QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);
+            stack->redo();
+            QVERIFY(e.settle());
+            QVERIFY(pick(e));
+            QCOMPARE(elementOf(e, liveId(e)), element);
+            QVERIFY(std::abs(sizePt(e).height() - now.height()) < 0.1);
+        }
+        // (a text box and a shape of the same width and words are set by one measure: the same height)
+        QVERIFY2(std::abs(heights[0] - heights[1]) < 0.6, qPrintable(QStringLiteral("box %1, shape %2").arg(heights[0]).arg(heights[1])));
+    }
+
+    // Words that run turned make the shape as wide as they need, and the height stays.
+    void turnedWordsMakeTheShapeAsWideAsTheyNeed()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords), false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        textOptions(e, [](QDialog *d) {
+            field<QComboBox>(d, "textDirection")->setCurrentIndex(1);
+            field<QComboBox>(d, "textFit")->setCurrentIndex(2);
+        });
+        QVERIFY(pick(e));
+        const QSizeF now = sizePt(e);
+        QVERIFY2(now.width() < 235 && now.width() > 25, qPrintable(QString::number(now.width())));
+        QVERIFY(std::abs(now.height() - 120) < 0.1);
+    }
+
+    // A shape that does not say it keeps its size whatever words go in (the control).
+    void aShapeThatDoesNotFitItsTextKeepsItsSize()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), short_(), false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        QTest::keyClicks(edit, QString::fromLatin1(kWords));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);
+    }
+
+    // A shape that fits its words grows and shrinks to the words that go in, as the same step as the edit, not one step more.
+    void aShapeThatFitsItsTextFollowsTheWordsThatGoInAsOneStep()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QStringLiteral("<a:spAutoFit/>"), short_(), false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);   // (opened: the stored size is kept until an edit)
+        const QString before = elementOf(e, liveId(e));
+        const int steps = stack->count();
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        QTest::keyClick(edit, Qt::Key_End, Qt::ControlModifier);
+        QTest::keyClicks(edit, QStringLiteral(" ") + QString::fromLatin1(kWords) + QStringLiteral(" ") + QString::fromLatin1(kWords));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QCOMPARE(stack->count(), steps + 1);
+        const double three = sizePt(e).height();
+        QVERIFY2(three > 60 && std::abs(three - 120) > 5, qPrintable(QString::number(three)));
+        const QString grown = elementOf(e, liveId(e));
+        // Cut back to a little, the shape shrinks.
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        edit->selectAll();
+        QTest::keyClicks(edit, short_());
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QVERIFY2(sizePt(e).height() < three - 5, qPrintable(QStringLiteral("%1 then %2").arg(three).arg(sizePt(e).height())));
+        stack->undo();
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QCOMPARE(elementOf(e, liveId(e)), grown);
+        stack->undo();
+        QVERIFY(e.settle());
+        QVERIFY(pick(e));
+        QCOMPARE(elementOf(e, liveId(e)), before);
+        QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);
+    }
+
+    // Each way a shape can be tied to the cells keeps its way when its size changes: the kind of anchor and what it does when cells change are the same, and the anchor holds the new size.
+    void theAnchorToTheCellsIsKeptWhenTheSizeChanges()
+    {
+        using jp::office::sheet::AnchorKind;
+        struct Case {
+            const char *name;
+            std::function<QString(const QString &)> wrap;
+            AnchorKind kind, editAs;
+        };
+        const QVector<Case> cases{
+            {"moves and sizes with cells", [](const QString &sp) { return twoCell(0, 0, 6, 8, sp); }, AnchorKind::TwoCell, AnchorKind::TwoCell},
+            {"moves but does not size", [](const QString &sp) { return twoCell(0, 0, 6, 8, sp, QStringLiteral("oneCell")); }, AnchorKind::TwoCell, AnchorKind::OneCell},
+            {"neither moves nor sizes", [](const QString &sp) { return twoCell(0, 0, 6, 8, sp, QStringLiteral("absolute")); }, AnchorKind::TwoCell, AnchorKind::Absolute},
+            {"one cell", [](const QString &sp) { return oneCell(0, 0, 3048000, 1524000, sp); }, AnchorKind::OneCell, AnchorKind::OneCell},
+            {"absolute", [](const QString &sp) { return absolute(0, 0, 3048000, 1524000, sp); }, AnchorKind::Absolute, AnchorKind::Absolute},
+        };
+        for (const Case &c : cases) {
+            EditWindow e;
+            QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords), false, QString(), white(), square(), c.wrap)));
+            QVERIFY(pick(e));
+            const auto was = e.win.w.objects()->anchorOf(0, liveId(e));
+            const double wasHeight = sizePt(e).height();
+            chooseFit(e, 2);
+            QVERIFY(pick(e));
+            const auto now = e.win.w.objects()->anchorOf(0, liveId(e));
+            QVERIFY2(int(now.kind) == int(was.kind) && int(now.editAs) == int(was.editAs), qPrintable(QStringLiteral("%1: now %2/%3 was %4/%5").arg(QLatin1String(c.name)).arg(int(now.kind)).arg(int(now.editAs)).arg(int(was.kind)).arg(int(was.editAs))));
+            const double nowHeight = sizePt(e).height();
+            QVERIFY2(std::abs(nowHeight - wasHeight) > 5, c.name);
+            if (was.kind == AnchorKind::TwoCell) QVERIFY2(now.to.row != was.to.row || now.to.rowOff != was.to.rowOff, c.name);
+            if (was.kind != AnchorKind::TwoCell) QVERIFY2(std::abs(double(now.cy) / 12700.0 - nowHeight) < 0.3, c.name);
+            QCOMPARE(now.from.row, was.from.row);
+            QCOMPARE(now.from.col, was.from.col);
+        }
+    }
+
+    // Saved through the window and opened again, the choice and the size are kept in .xlsx and .ods; the old .xls form holds no text boxes, and the save says so.
+    void aShapeThatFitsItsTextKeepsTheChoiceInXlsxAndOdsAndXlsSaysItCannot()
+    {
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QString(), QString(), QString::fromLatin1(kWords), false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        // (what a save and reopen does to the width by itself, with nothing fitted, after an edit that is no fit: an .ods holds the place as cells and its own column widths round it)
+        double baseWidth = 0;
+        {
+            textOptions(e, [](QDialog *d) { field<QDoubleSpinBox>(d, "marginTop")->setValue(5); });
+            QVERIFY(pick(e));
+            const QString path = folder.filePath(QStringLiteral("plain.ods"));
+            QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+            e.win.w.saveAs(path, true);
+            QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            f.close();
+            EditWindow plain;
+            QVERIFY(plain.open(bytes, QStringLiteral("plain.ods")) && plain.settle());
+            QVERIFY(pick(plain));
+            baseWidth = sizePt(plain).width();
+        }
+        chooseFit(e, 2);
+        QVERIFY(pick(e));
+        const double fitted = sizePt(e).height();
+        QVERIFY2(fitted < 118 && fitted > 25, qPrintable(QString::number(fitted)));
+        for (const char *name : {"fit.xlsx", "fit.ods"}) {
+            const QString path = folder.filePath(QString::fromLatin1(name));
+            QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+            e.win.w.saveAs(path, true);
+            QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
+            QVERIFY(copied.first().at(1).toBool());
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            f.close();
+            EditWindow again;
+            QVERIFY(again.open(bytes, QString::fromLatin1(name)) && again.settle());
+            QVERIFY(pick(again));
+            jp::office::TextBodyOptions o;
+            QTRY_VERIFY(again.win.w.pickedTextOptions(&o));
+            QVERIFY2(int(o.fit) == int(jp::office::TextBodyOptions::Fit::Grow), name);
+            QVERIFY2(std::abs(sizePt(again).height() - fitted) < 0.6, qPrintable(QStringLiteral("%1: %2 then %3").arg(QLatin1String(name)).arg(fitted).arg(sizePt(again).height())));
+            QVERIFY2(std::abs(sizePt(again).width() - (QLatin1String(name).endsWith(QLatin1String("ods")) ? baseWidth : 240)) < 0.6, qPrintable(QStringLiteral("%1 width %2, plain %3").arg(QLatin1String(name)).arg(sizePt(again).width()).arg(baseWidth)));
+        }
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+        e.win.told.clear();
+        e.win.w.saveAs(folder.filePath(QStringLiteral("fit.xls")), true);
+        QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 30000);
+        const QString said = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(said.contains(QStringLiteral("text boxes")), qPrintable(said));
+    }
+
     // The old .xls form has no text boxes: the save says so, in words that name them.
     void anXlsSaveSaysItLeavesOutTheTextBox()
     {
@@ -355,7 +581,7 @@ private Q_SLOTS:
         QMenu *fits = fitMenu(menu);
         QVERIFY(fits);
         QVERIFY(fits->findChild<QAction *>(QStringLiteral("text.fit0")) && fits->findChild<QAction *>(QStringLiteral("text.fit1")));
-        QVERIFY(!fits->findChild<QAction *>(QStringLiteral("text.fit2")) && !fits->findChild<QAction *>(QStringLiteral("text.fit3")));
+        QVERIFY(fits->findChild<QAction *>(QStringLiteral("text.fit2")) && !fits->findChild<QAction *>(QStringLiteral("text.fit3")));
         QVERIFY(fits->findChild<QAction *>(QStringLiteral("text.fit0"))->isChecked());
         QCOMPARE(fitNow(), int(jp::office::TextBodyOptions::Fit::None));
         const int steps = stack->count();
@@ -388,21 +614,23 @@ private Q_SLOTS:
         QCOMPARE(stack->count(), steps + 2);
     }
 
-    // A file whose shape grows to its words keeps saying so through a change of something else, and the box shows the choice it can't do here.
+    // A file whose shape grows to its words keeps its stored size when it is opened, shows the choice as one that works, and a change in its box is the edit that makes it fit.
     void aFilesGrowToFitIsShownAndKept()
     {
         EditWindow e;
         QVERIFY(open(e, boxBook(QString(), QStringLiteral("<a:spAutoFit/>"))));
         QVERIFY(pick(e));
+        QVERIFY(std::abs(sizePt(e).height() - 120) < 0.1);   // (opened: the stored size stays)
         textOptions(e, [](QDialog *d) {
             auto *fit = field<QComboBox>(d, "textFit");
             QCOMPARE(fit->count(), 4);
             QCOMPARE(fit->currentIndex(), 2);
-            QVERIFY(fit->itemText(2).contains(QStringLiteral("the file says so")));
+            QVERIFY(!fit->itemText(2).contains(QStringLiteral("the file says so")));
             QVERIFY(textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
             field<QDoubleSpinBox>(d, "marginTop")->setValue(10);
         });
         QVERIFY(elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")));
+        QVERIFY(std::abs(sizePt(e).height() - 120) > 5);   // (the edit made it fit)
         textOptions(e, [](QDialog *d) { field<QComboBox>(d, "textFit")->setCurrentIndex(0); });
         QVERIFY2(!elementOf(e, liveId(e)).contains(QStringLiteral("spAutoFit")) && elementOf(e, liveId(e)).contains(QStringLiteral("noAutofit")), qPrintable(elementOf(e, liveId(e))));
     }
@@ -415,11 +643,11 @@ private Q_SLOTS:
         QVERIFY(pick(e));
         textOptions(e, [](QDialog *d) {
             auto *fit = field<QComboBox>(d, "textFit");
-            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1));
-            QVERIFY(!textoptions::choiceOn(fit, 2) && !textoptions::choiceOn(fit, 3));
+            QVERIFY(textoptions::choiceOn(fit, 0) && textoptions::choiceOn(fit, 1) && textoptions::choiceOn(fit, 2));
+            QVERIFY(!textoptions::choiceOn(fit, 3));
             auto *why = d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"));
             QVERIFY(why && !why->isHidden());
-            QVERIFY(why->text().contains(QStringLiteral("make the shape fit the text")));
+            QVERIFY(!why->text().contains(QStringLiteral("make the shape fit the text")));
             QVERIFY(field<QComboBox>(d, "textDirection")->isEnabled());   // (this shape is a text box)
             QVERIFY(!field<QCheckBox>(d, "textCenterBlock")->isEnabled());
         });
