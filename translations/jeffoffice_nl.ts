@@ -922,42 +922,37 @@
     <message>
         <location line="+162"/>
         <source>Read-Only</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alleen-lezen</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <location line="+6"/>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished">Dit bestand is alleen voor lezen geopend, omdat u het zo hebt geopend.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished">Dit bestand is als definitief gemarkeerd, dus het is alleen geopend voor lezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished">Dit bestand is ingesteld om altijd alleen voor lezen te worden geopend.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished">Dit bestand is beveiligd tegen wijzigingen, dus het is alleen geopend voor lezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished">Dit is een tweede venster op een bestand dat open is, dus het is alleen geopend voor lezen.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished">Dit bestand is alleen geopend voor lezen.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -6209,7 +6204,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="-822"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+826"/>
@@ -7425,12 +7420,12 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="+2498"/>
         <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de opgeslagen lettertypen die niet alle tekens hebben die de tekst nu gebruikt (%1); ze worden opgeslagen zoals ze waren, zodat het andere programma die tekens in een ander lettertype toont</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de lettertypen die in het bestand zijn opgeslagen en niet behouden kunnen blijven (%1)</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
@@ -7463,7 +7458,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+2"/>
         <source>text boxes and shapes whose words sit in columns, don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken en vormen waarvan de woorden in kolommen staan, niet aan de zijkanten afbreken, als blok gecentreerd zijn, of waarbij de vorm op de tekst is aangepast, konden niet worden opgeslagen als .pub</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17817,7 +17812,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="-30"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">afbeeldingen, vormen, tekstvakken en andere tekenobjecten</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18634,17 +18629,17 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bijgehouden wijzigingen (wie welke cel heeft gewijzigd, en wanneer)</translation>
     </message>
     <message>
         <location line="+213"/>
         <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bijgehouden wijzigingen (rijen, kolommen of werkbladen waarnaar ze verwijzen, zijn gewijzigd sinds het bestand is geopend, dus ze komen niet meer overeen)</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>tracked changes (too many to keep)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bijgehouden wijzigingen (te veel om te bewaren)</translation>
     </message>
 </context>
 <context>
@@ -33596,7 +33591,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="-40"/>
         <source>This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit is een hersteld exemplaar, dus de koppelingen naar andere werkmappen worden niet bijgewerkt. Gebruik Koppelingen bewerken om ze bij te werken.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -33611,67 +33606,67 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is een webadres. Werkmappen op het web worden nooit gelezen. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sla deze werkmap eerst op, zodat naar &quot;%1&quot; ernaast gezocht kan worden. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is geen bestand op deze computer, dus het wordt niet gelezen. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; staat op een andere computer, dus een formule leest het niet. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; kan niet worden gevonden, dus het kan niet worden gelezen. Open het, of controleer de naam en map. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Link to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koppeling naar andere werkmap</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Your formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Uw formule</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>&quot;%1&quot; was not read, because you did not allow it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is niet gelezen, omdat u dat niet hebt toegestaan. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="-5"/>
         <source>Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="-4"/>
         <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is een naam die dit programma niet leest. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Reading &quot;%1&quot;...</source>
-        <translation type="unfinished">Bezig met lezen van &quot;%1&quot;...</translation>
+        <translation type="unfinished">&quot;%1&quot; wordt gelezen...</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Stopped. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gestopt. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; could not be read (%2). Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; kon niet worden gelezen (%2). Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -36644,12 +36639,12 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="-651"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze afbeelding kan hier niet worden gewijzigd.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>A turned or flipped picture can&apos;t be cropped with handles. Turn it back to upright first, or use the choices in the Crop menu.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een gedraaide of gespiegelde afbeelding kan niet met grepen worden bijgesneden. Zet hem eerst weer recht, of gebruik de opties in het menu Bijsnijden.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36671,7 +36666,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+49"/>
         <location line="+33"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties</translation>
     </message>
     <message>
         <location line="+287"/>
@@ -36731,7 +36726,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -36756,7 +36751,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+1"/>
         <source>Crop With Handles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bijsnijden met grepen</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -40827,7 +40822,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+4"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49725,7 +49720,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+2"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+52"/>
@@ -55450,7 +55445,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+7"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -60795,12 +60790,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="-1747"/>
         <source>some fonts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sommige lettertypen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>%1, and more</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, en meer</translation>
     </message>
     <message>
         <location line="+2562"/>
@@ -60855,7 +60850,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de lettertypen die in het bestand zijn opgeslagen en niet behouden kunnen blijven (%1)</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -64461,27 +64456,27 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit programma laat een vorm op het formaat dat u hebt opgegeven, dus het kan de vorm niet op de tekst laten passen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Here, shrinking the text to fit works for text boxes, not for shapes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hier werkt het verkleinen van de tekst om te passen alleen voor tekstvakken, niet voor vormen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit is only for text boxes in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beste passing is alleen voor tekstvakken in JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The words of a shape always run straight across it. Only a text box can turn them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De woorden van een vorm lopen altijd recht over de vorm. Alleen een tekstvak kan ze draaien.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This program can&apos;t center the block of words as a whole.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit programma kan het blok woorden niet als geheel centreren.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -64492,27 +64487,27 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+62"/>
         <source>Leave the text as it is</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst ongewijzigd laten</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink the text to fit the shape</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst verkleinen zodat deze in de vorm past</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Make the shape fit the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De vorm laten passen op de tekst</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit: the biggest text that fits</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beste passing: de grootst mogelijke tekst die past</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textoptions.cpp" line="+136"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties</translation>
     </message>
 </context>
 <context>
@@ -68250,7 +68245,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+10"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -68708,12 +68703,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>This picture can&apos;t be cropped with handles. Set a turned or flipped picture upright first, or use Crop by Percent.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze afbeelding kan niet met grepen worden bijgesneden. Zet een gedraaide of gespiegelde afbeelding eerst recht, of gebruik Bijsnijden op percentage.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Crop by Percent…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bijsnijden op percentage…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -72077,7 +72072,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+8"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stijl van doeltabel aanhouden</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -77323,7 +77318,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+55"/>
         <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een werkmap die niet open is, kan alleen worden gekoppeld door de naam zelf in een cel te typen. Er is niets ingevoerd.</translation>
     </message>
     <message>
         <location line="+114"/>
@@ -81731,7 +81726,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+2"/>
         <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De bijgehouden wijzigingen worden bewaard in een kopie die is opgeslagen als hetzelfde soort bestand (%1), zonder dat ze worden getoond of gebruikt. Een kopie die als een ander soort bestand is opgeslagen, heeft ze niet.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -90670,7 +90665,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+724"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Stijl van doeltabel aanhouden</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -90994,7 +90989,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+3"/>
         <source>With their look</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Met hun eigen uiterlijk</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -92252,27 +92247,27 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/core/insertops.cpp" line="+108"/>
         <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De tabel op het klembord is groter dan JeffWrite als tabel plakt, dus hij is als tekst geplakt.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Pictures in the pasted cells were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afbeeldingen in de geplakte cellen zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige geplakte cellen zijn weggelaten: een geplakte tabel kan hoogstens %1 rijen en %2 kolommen hebben, en de tabellen van één keer plakken hoogstens %3 cellen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige woorden in de geplakte tabellen zijn weggelaten: een keer plakken kan in de tabellen hoogstens %1 tekens en %2 alinea&apos;s bevatten.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige tabellen binnen tabellen zijn weggelaten: een tabel kan hoogstens %1 niveaus diep zijn.</translation>
     </message>
 </context>
 <context>

@@ -922,42 +922,37 @@
     <message>
         <location line="+162"/>
         <source>Read-Only</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Лише читання</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <location line="+6"/>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished">Цей файл відкрито лише для читання, оскільки ви відкрили його саме так.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished">Цей файл позначено як остаточний, тому його відкрито лише для читання.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished">Для цього файлу встановлено відкриття лише для читання.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished">Цей файл захищено від змін, тому його відкрито лише для читання.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished">Це друге вікно файла, який уже відкрито, тому його відкрито лише для читання.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished">Цей файл відкрито лише для читання.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -6370,7 +6365,7 @@ Back page story	4</source>
     <message>
         <location line="-822"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+826"/>
@@ -7427,12 +7422,12 @@ Back page story	4</source>
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="+2498"/>
         <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">збережені шрифти, які не містять усіх символів, що їх тепер використовує текст (%1); їх збережено як було, тож інша програма показуватиме ці символи іншим шрифтом</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">шрифти, збережені у файлі, які не можна зберегти (%1)</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
@@ -7466,7 +7461,7 @@ Back page story	4</source>
     <message>
         <location line="+2"/>
         <source>text boxes and shapes whose words sit in columns, don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстові поля та фігури, у яких слова розміщено в колонках, не переносяться по краях, центруються як блок або змушують фігуру підлаштовуватися під текст, не можна зберегти у форматі .pub</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17757,7 +17752,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+40"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">малюнки, фігури, текстові поля та інші графічні об&apos;єкти</translation>
     </message>
     <message>
         <location line="+131"/>
@@ -18672,17 +18667,17 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">відстежувані зміни (хто і коли змінив яку комірку)</translation>
     </message>
     <message>
         <location line="+213"/>
         <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">відстежувані зміни (рядки, стовпці або аркуші, на які вони посилаються, було змінено після відкриття файла, тому вони більше не відповідатимуть)</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>tracked changes (too many to keep)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">відстежувані зміни (їх забагато, щоб зберегти)</translation>
     </message>
 </context>
 <context>
@@ -31476,7 +31471,7 @@ The file that was there is as it was.</source>
     <message>
         <location line="-40"/>
         <source>This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це відновлена копія, тому її зв&apos;язки з іншими книгами не оновлено. Щоб їх оновити, скористайтеся командою Змінити зв&apos;язки.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -31491,67 +31486,67 @@ The file that was there is as it was.</source>
     <message>
         <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» є веб-адресою. Книги в мережі ніколи не зчитуються. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Спочатку збережіть цю книгу, щоб можна було шукати «%1» поруч із нею. Нічого не введено.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» не є файлом на цьому комп&apos;ютері, тому його не зчитано. Нічого не введено.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» розміщено на іншому комп&apos;ютері, тому формула його не зчитує. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» не вдається знайти, тому його не можна зчитати. Відкрийте його або перевірте назву та папку. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Link to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зв&apos;язок з іншою книгою</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Your formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ваша формула</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>&quot;%1&quot; was not read, because you did not allow it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» не зчитано, оскільки ви цього не дозволили. Нічого не введено.</translation>
     </message>
     <message>
         <location line="-5"/>
         <source>Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нічого не введено.</translation>
     </message>
     <message>
         <location line="-4"/>
         <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» є ім&apos;ям, яке ця програма не зчитує. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>Reading &quot;%1&quot;...</source>
-        <translation type="unfinished">Читання «%1»...</translation>
+        <translation type="unfinished">Читання «%1»…</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Stopped. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зупинено. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; could not be read (%2). Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» не вдалося прочитати (%2). Нічого не введено.</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -34177,12 +34172,12 @@ This file is protected with a password. Password:</source>
         <location line="+32"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей малюнок тут не можна змінити.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>A turned or flipped picture can&apos;t be cropped with handles. Turn it back to upright first, or use the choices in the Crop menu.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Повернутий або віддзеркалений малюнок не можна обрізати маркерами. Спочатку поверніть його у вертикальне положення або скористайтеся командами меню Обрізати.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -34225,7 +34220,7 @@ This file is protected with a password. Password:</source>
         <location line="+49"/>
         <location line="+33"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -34372,7 +34367,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+1"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -34397,7 +34392,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+1"/>
         <source>Crop With Handles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Обрізати маркерами</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -40880,7 +40875,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+4"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49801,7 +49796,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+2"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+52"/>
@@ -55625,7 +55620,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+7"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -60883,12 +60878,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="-1747"/>
         <source>some fonts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">деякі шрифти</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>%1, and more</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 та інші</translation>
     </message>
     <message>
         <location line="+2562"/>
@@ -60943,7 +60938,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">шрифти, збережені у файлі, які не можна зберегти (%1)</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -64554,27 +64549,27 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця програма зберігає фігуру того розміру, який ви їй задали, тому не може підлаштувати фігуру під текст.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Here, shrinking the text to fit works for text boxes, not for shapes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Тут зменшення тексту до розміру фігури працює для текстових полів, а не для фігур.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit is only for text boxes in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найкраще розташування доступне лише для текстових полів у JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The words of a shape always run straight across it. Only a text box can turn them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Слова у фігурі завжди розташовуються прямо. Повернути їх може лише текстове поле.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This program can&apos;t center the block of words as a whole.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця програма не може центрувати блок слів як ціле.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -64585,27 +64580,27 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+62"/>
         <source>Leave the text as it is</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Залишити текст без змін</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink the text to fit the shape</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зменшити текст до розміру фігури</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Make the shape fit the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Підлаштувати фігуру під текст</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit: the biggest text that fits</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Найкраще розташування: найбільший текст, що поміщається</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textoptions.cpp" line="+136"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту</translation>
     </message>
 </context>
 <context>
@@ -68826,7 +68821,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+8"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Як у стилі цільової таблиці</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -71646,7 +71641,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+10"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Параметри тексту…</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -72136,12 +72131,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>This picture can&apos;t be cropped with handles. Set a turned or flipped picture upright first, or use Crop by Percent.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей малюнок не можна обрізати маркерами. Спочатку поверніть повернутий або віддзеркалений малюнок у вертикальне положення або скористайтеся командою Обрізати за відсотками.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Crop by Percent…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Обрізати за відсотками…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -74814,7 +74809,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+55"/>
         <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книгу, яку не відкрито, можна пов&apos;язати лише вводом її назви в комірку вручну. Нічого не введено.</translation>
     </message>
     <message>
         <location line="+114"/>
@@ -81850,7 +81845,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+2"/>
         <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відстежувані зміни збережено в копії, збереженій як файл того самого типу (%1), без показу та використання. Копія, збережена як файл іншого типу, їх не матиме.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -90813,7 +90808,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+724"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Як у стилі цільової таблиці</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -91137,7 +91132,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>With their look</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зі стилем джерела</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -92397,27 +92392,27 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/core/insertops.cpp" line="+108"/>
         <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Таблиця з буфера обміну завелика, щоб JeffWrite вставив її як таблицю, тому її вставлено як текст.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Pictures in the pasted cells were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнки у вставлених комірках пропущено.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі вставлені комірки пропущено: вставлена таблиця може мати щонайбільше %1 рядків і %2 стовпців, а таблиці однієї вставки — щонайбільше %3 комірок.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Частину слів у вставлених таблицях пропущено: вставка може містити щонайбільше %1 символів і %2 абзаців у своїх таблицях.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі таблиці всередині таблиць пропущено: таблиця може бути вкладена щонайбільше на %1 рівнів.</translation>
     </message>
 </context>
 <context>

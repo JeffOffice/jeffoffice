@@ -922,42 +922,37 @@
     <message>
         <location line="+162"/>
         <source>Read-Only</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sola lettura</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <location line="+6"/>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished">Questo file è aperto solo in lettura, perché lo hai aperto in questo modo.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished">Questo file è contrassegnato come finale, quindi è aperto solo in lettura.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished">Questo file è impostato per essere sempre aperto solo in lettura.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished">Questo file è protetto da modifiche, quindi è aperto solo in lettura.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished">Questa è una seconda finestra di un file già aperto, quindi è aperta solo in lettura.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished">Questo file è aperto solo in lettura.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -6209,7 +6204,7 @@ Articolo dell&apos;ultima pagina	4</translation>
     <message>
         <location line="-822"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+826"/>
@@ -7425,12 +7420,12 @@ Articolo dell&apos;ultima pagina	4</translation>
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="+2498"/>
         <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">i caratteri memorizzati che non contengono tutti i caratteri usati ora dal testo (%1); vengono salvati così come sono, quindi l&apos;altro programma mostra quei caratteri con un altro carattere</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">i caratteri memorizzati nel file che non possono essere conservati (%1)</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
@@ -7463,7 +7458,7 @@ Articolo dell&apos;ultima pagina	4</translation>
     <message>
         <location line="+2"/>
         <source>text boxes and shapes whose words sit in columns, don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">caselle di testo e forme le cui parole sono disposte in colonne, non vanno a capo ai lati, sono centrate come blocco o fanno adattare la forma al testo non possono essere salvate in .pub</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17817,7 +17812,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location line="-30"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">immagini, forme, caselle di testo e altri oggetti di disegno</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18634,17 +18629,17 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">modifiche registrate (chi ha modificato quale cella e quando)</translation>
     </message>
     <message>
         <location line="+213"/>
         <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">modifiche registrate (righe, colonne o fogli a cui puntano sono stati modificati dopo l&apos;apertura del file, quindi non corrisponderebbero più)</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>tracked changes (too many to keep)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">modifiche registrate (troppe da conservare)</translation>
     </message>
 </context>
 <context>
@@ -33596,7 +33591,7 @@ Il file esistente non è stato modificato.</translation>
     <message>
         <location line="-40"/>
         <source>This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questa è una copia recuperata, quindi i suoi collegamenti ad altre cartelle di lavoro non vengono aggiornati. Usa Modifica collegamenti per aggiornarli.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -33611,52 +33606,52 @@ Il file esistente non è stato modificato.</translation>
     <message>
         <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; è un indirizzo web. Le cartelle di lavoro sul web non vengono mai lette. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Salva prima questa cartella di lavoro, così &quot;%1&quot; può essere cercato accanto a essa. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; non è un file di questo computer, quindi non viene letto. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; si trova su un altro computer, quindi una formula non lo legge. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; non può essere trovato, quindi non può essere letto. Aprilo oppure controlla il nome e la cartella. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Link to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Collega a un&apos;altra cartella di lavoro</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Your formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La tua formula</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>&quot;%1&quot; was not read, because you did not allow it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; non è stato letto, perché non lo hai consentito. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="-5"/>
         <source>Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="-4"/>
         <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; è un nome che questo programma non legge. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -33666,12 +33661,12 @@ Il file esistente non è stato modificato.</translation>
     <message>
         <location line="+0"/>
         <source>Stopped. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Interrotto. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; could not be read (%2). Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; non è stato possibile leggerlo (%2). Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -36644,12 +36639,12 @@ Impossibile leggere il file.</translation>
         <location line="-651"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questa immagine non può essere modificata qui.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>A turned or flipped picture can&apos;t be cropped with handles. Turn it back to upright first, or use the choices in the Crop menu.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un&apos;immagine ruotata o capovolta non può essere ritagliata con i quadratini. Riportala prima in posizione normale, oppure usa le opzioni del menu Ritaglia.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36671,7 +36666,7 @@ Impossibile leggere il file.</translation>
         <location line="+49"/>
         <location line="+33"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo</translation>
     </message>
     <message>
         <location line="+287"/>
@@ -36731,7 +36726,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+1"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -36756,7 +36751,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+1"/>
         <source>Crop With Handles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ritaglia con quadratini</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -40827,7 +40822,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+4"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49725,7 +49720,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+2"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+52"/>
@@ -55450,7 +55445,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+7"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -60795,12 +60790,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="-1747"/>
         <source>some fonts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">alcuni caratteri</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>%1, and more</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, e altri</translation>
     </message>
     <message>
         <location line="+2562"/>
@@ -60855,7 +60850,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">i caratteri memorizzati nel file che non possono essere conservati (%1)</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -64461,27 +64456,27 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo programma mantiene una forma della dimensione che le hai dato, quindi non può farla adattare al testo.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Here, shrinking the text to fit works for text boxes, not for shapes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Qui, la riduzione del testo per adattarlo funziona per le caselle di testo, non per le forme.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit is only for text boxes in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Adattamento ottimale vale solo per le caselle di testo in JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The words of a shape always run straight across it. Only a text box can turn them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le parole di una forma seguono sempre una direzione orizzontale. Solo una casella di testo può ruotarle.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This program can&apos;t center the block of words as a whole.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo programma non può centrare l&apos;intero blocco di parole.</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -64492,27 +64487,27 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+62"/>
         <source>Leave the text as it is</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lascia il testo così com&apos;è</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink the text to fit the shape</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Riduci il testo per adattarlo alla forma</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Make the shape fit the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Fai adattare la forma al testo</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit: the biggest text that fits</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Adattamento ottimale: il testo più grande che entra</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textoptions.cpp" line="+136"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo</translation>
     </message>
 </context>
 <context>
@@ -68250,7 +68245,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+10"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opzioni testo…</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -68708,12 +68703,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+1"/>
         <source>This picture can&apos;t be cropped with handles. Set a turned or flipped picture upright first, or use Crop by Percent.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questa immagine non può essere ritagliata con i quadratini. Prima imposta un&apos;immagine ruotata o capovolta in posizione normale, oppure usa Ritaglia per percentuale.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Crop by Percent…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ritaglia per percentuale…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -72077,7 +72072,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+8"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Applica lo stile tabella di destinazione</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -77323,7 +77318,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+55"/>
         <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Una cartella di lavoro non aperta può essere collegata solo digitando tu stesso il suo nome in una cella. Nulla è stato inserito.</translation>
     </message>
     <message>
         <location line="+114"/>
@@ -81731,7 +81726,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+2"/>
         <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le modifiche registrate sono conservate in una copia salvata con lo stesso tipo di file (%1), senza essere mostrate o usate. Una copia salvata con un altro tipo non le conterrà.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -90670,7 +90665,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+724"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Applica lo stile tabella di destinazione</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -90994,7 +90989,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+3"/>
         <source>With their look</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Con i loro stili</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -92252,27 +92247,27 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location filename="../apps/write/core/insertops.cpp" line="+108"/>
         <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La tabella negli Appunti è più grande di quanto JeffWrite incolla come tabella, quindi è stata incollata come testo.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Pictures in the pasted cells were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le immagini nelle celle incollate sono state omesse.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcune celle incollate sono state omesse: una tabella incollata può avere al massimo %1 righe e %2 colonne, e le tabelle di un&apos;unica incollatura al massimo %3 celle.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcune parole nelle tabelle incollate sono state omesse: un&apos;incollatura può contenere al massimo %1 caratteri e %2 paragrafi nelle sue tabelle.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcune tabelle all&apos;interno di altre tabelle sono state omesse: una tabella può essere annidata al massimo a %1 livelli di profondità.</translation>
     </message>
 </context>
 <context>

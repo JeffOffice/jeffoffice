@@ -4,6 +4,30 @@
 <context>
     <name>AppWindow</name>
     <message>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished">Este fichero se abrió solo para lectura, porque lo abrió de esa manera.</translation>
+    </message>
+    <message>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished">Este fichero está marcado como final, así que solo se puede abrir para lectura.</translation>
+    </message>
+    <message>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished">Este fichero está configurado para abrirse siempre solo para lectura.</translation>
+    </message>
+    <message>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished">Este fichero está protegido contra cambios, así que solo se puede abrir para lectura.</translation>
+    </message>
+    <message>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished">Esta es una segunda ventana de un fichero que está abierto, así que solo se puede abrir para lectura.</translation>
+    </message>
+    <message>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished">Este fichero solo se puede abrir para lectura.</translation>
+    </message>
+    <message>
         <source>This file is open for reading only. Use Save a Copy, or Save As, to make a copy you can change.</source>
         <translation type="unfinished">Este fichero está abierto solo para lectura. Use Guardar una copia o Guardar como para crear una copia que pueda modificar.</translation>
     </message>
@@ -83,6 +107,10 @@
     <message>
         <source>the download isn't the file expected</source>
         <translation type="unfinished">la descarga no es el fichero esperado</translation>
+    </message>
+    <message>
+        <source>the fonts stored in the file that can't be kept (%1)</source>
+        <translation type="unfinished">las fuentes almacenadas en el fichero que no se pueden conservar (%1)</translation>
     </message>
     <message>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect were saved as the finished pictures, so the effect can't be changed or taken off in a .pub file</source>
@@ -1373,6 +1401,10 @@ Download it from %2 now? (%3, once.)</source>
         <source>pictures the file does not hold</source>
         <translation type="unfinished">imágenes que el fichero no contiene</translation>
     </message>
+    <message>
+        <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
+        <translation type="unfinished">cambios controlados (las filas, columnas u hojas a las que apuntan se cambiaron desde que se abrió el fichero, así que ya no coincidirían)</translation>
+    </message>
 </context>
 <context>
     <name>SheetBackground</name>
@@ -1743,6 +1775,10 @@ El fichero existente no se ha modificado.</translation>
     <message>
         <source>This picture would make the pictures of the workbook (backgrounds, headers, and footers) larger than a file can keep, %1 MB. Delete a background you don't need first, or use a smaller picture.</source>
         <translation type="unfinished">Esta imagen haría que las imágenes del libro (fondos, encabezados y pies de página) superen lo que puede guardar un fichero, %1 MB. Elimine primero un fondo que no necesite o use una imagen más pequeña.</translation>
+    </message>
+    <message>
+        <source>"%1" is not a file on this computer, so it is not read. Nothing was entered.</source>
+        <translation type="unfinished">"%1" no es un fichero de este equipo, así que no se lee. No se introdujo nada.</translation>
     </message>
     <message>
         <source>Workbook File</source>
@@ -2651,6 +2687,10 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
         <source>the macro project the file held (it is never run, and a new %1 file does not keep it)</source>
         <translation type="unfinished">el proyecto de macros que contenía el fichero (nunca se ejecuta, y un nuevo fichero %1 no lo conserva)</translation>
     </message>
+    <message>
+        <source>the fonts stored in the file that can't be kept (%1)</source>
+        <translation type="unfinished">las fuentes almacenadas en el fichero que no se pueden conservar (%1)</translation>
+    </message>
 </context>
 <context>
     <name>jp::ReusePane</name>
@@ -3185,6 +3225,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>"%1" is the file this workbook was opened from, and it is not written to. Give the copy another name.</source>
         <translation type="unfinished">"%1" es el fichero desde el que se abrió este libro y no se sobrescribe. Asigne otro nombre a la copia.</translation>
+    </message>
+    <message>
+        <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
+        <translation type="unfinished">Los cambios controlados se guardan en una copia guardada como el mismo tipo de fichero (%1), sin mostrarse ni usarse. Una copia guardada como otro tipo no los tendrá.</translation>
     </message>
 </context>
 <context>

@@ -922,42 +922,37 @@
     <message>
         <location line="+162"/>
         <source>Read-Only</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hanya Baca</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <location line="+6"/>
+        <source>This file is open for reading only, because you opened it that way.</source>
+        <translation type="unfinished">Berkas ini dibuka hanya untuk dibaca, karena Anda membukanya dengan cara itu.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <location line="+2"/>
+        <source>This file is marked as final, so it is open for reading only.</source>
+        <translation type="unfinished">Berkas ini ditandai sebagai final, sehingga hanya dapat dibuka untuk dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is set to always open for reading only.</source>
+        <translation type="unfinished">Berkas ini diatur untuk selalu dibuka hanya untuk dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is protected against changes, so it is open for reading only.</source>
+        <translation type="unfinished">Berkas ini dilindungi dari perubahan, sehingga hanya dapat dibuka untuk dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <source>This is a second window on a file that is open, so it is open for reading only.</source>
+        <translation type="unfinished">Ini adalah jendela kedua untuk berkas yang sedang dibuka, sehingga hanya dapat dibuka untuk dibaca.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <source>This file is open for reading only.</source>
+        <translation type="unfinished">Berkas ini hanya dapat dibuka untuk dibaca.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -6208,7 +6203,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="-822"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+826"/>
@@ -7423,12 +7418,12 @@ Berita halaman belakang	4</translation>
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="+2498"/>
         <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">font tersimpan yang tidak memiliki semua karakter yang kini digunakan teks (%1); font tersebut disimpan seperti semula, sehingga program lain menampilkan karakter tersebut dengan font lain</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">font yang tersimpan dalam berkas dan tidak dapat dipertahankan (%1)</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
@@ -7460,7 +7455,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="+2"/>
         <source>text boxes and shapes whose words sit in columns, don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks dan bentuk yang kata-katanya tersusun dalam kolom, tidak patah di sisi, diratakan tengah sebagai satu blok, atau membuat bentuk menyesuaikan diri dengannya tidak dapat disimpan ke .pub</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17416,7 +17411,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="-30"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gambar, bentuk, kotak teks, dan objek gambar lainnya</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18596,17 +18591,17 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location filename="../libs/office/sheet/trackedchanges.cpp" line="+96"/>
         <source>tracked changes (who changed which cell, and when)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">perubahan yang dilacak (siapa mengubah sel mana, dan kapan)</translation>
     </message>
     <message>
         <location line="+213"/>
         <source>tracked changes (rows, columns, or sheets they point at were changed since the file was opened, so they would no longer match)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">perubahan yang dilacak (baris, kolom, atau lembar yang dirujuknya telah diubah sejak berkas dibuka, sehingga tidak lagi cocok)</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>tracked changes (too many to keep)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">perubahan yang dilacak (terlalu banyak untuk disimpan)</translation>
     </message>
 </context>
 <context>
@@ -31051,7 +31046,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location line="-40"/>
         <source>This is a recovered copy, so its links to other workbooks are not updated. Use Edit Links to update them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ini adalah salinan yang dipulihkan, sehingga tautannya ke buku kerja lain tidak diperbarui. Gunakan Edit Tautan untuk memperbaruinya.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -31066,52 +31061,52 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location line="+19"/>
         <source>&quot;%1&quot; is a web address. Workbooks on the web are never read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; adalah alamat web. Buku kerja di web tidak pernah dibaca. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Save this workbook first, so that &quot;%1&quot; can be looked for beside it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simpan buku kerja ini terlebih dahulu, agar &quot;%1&quot; dapat dicari di sebelahnya. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="-1"/>
         <source>&quot;%1&quot; is not a file on this computer, so it is not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; bukan berkas di komputer ini, sehingga tidak dibaca. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>&quot;%1&quot; is on another computer, so a formula does not read it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; berada di komputer lain, sehingga rumus tidak membacanya. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; can&apos;t be found, so it can&apos;t be read. Open it, or check its name and folder. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; tidak dapat ditemukan, sehingga tidak dapat dibaca. Buka berkas tersebut, atau periksa nama dan foldernya. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Link to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tautan ke Buku Kerja Lain</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Your formula</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus Anda</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>&quot;%1&quot; was not read, because you did not allow it. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; tidak dibaca, karena Anda tidak mengizinkannya. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="-5"/>
         <source>Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="-4"/>
         <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; adalah nama yang tidak dibaca oleh program ini. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -31121,12 +31116,12 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location line="+0"/>
         <source>Stopped. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dihentikan. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; could not be read (%2). Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; tidak dapat dibaca (%2). Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -36821,12 +36816,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <location line="-651"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar ini tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>A turned or flipped picture can&apos;t be cropped with handles. Turn it back to upright first, or use the choices in the Crop menu.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar yang diputar atau dibalik tidak dapat dipotong dengan pegangan. Kembalikan dulu ke posisi tegak, atau gunakan pilihan di menu Potong.</translation>
     </message>
     <message>
         <location line="+39"/>
@@ -36848,7 +36843,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <location line="+49"/>
         <location line="+33"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks</translation>
     </message>
     <message>
         <location line="+287"/>
@@ -36908,7 +36903,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+1"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -36933,7 +36928,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+1"/>
         <source>Crop With Handles</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Potong dengan Pegangan</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -40760,7 +40755,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+4"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49649,7 +49644,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+2"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+52"/>
@@ -56007,7 +56002,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-311"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+311"/>
@@ -60707,12 +60702,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../apps/pub/io/pubexport.cpp" line="-1747"/>
         <source>some fonts</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">beberapa font</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>%1, and more</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1, dan lainnya</translation>
     </message>
     <message>
         <location line="+2562"/>
@@ -60767,7 +60762,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+2"/>
         <source>the fonts stored in the file that can&apos;t be kept (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">font yang tersimpan dalam berkas dan tidak dapat dipertahankan (%1)</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -64368,58 +64363,58 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>This program keeps a shape the size you gave it, so it can&apos;t make the shape fit the text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Program ini mempertahankan bentuk sesuai ukuran yang Anda berikan, sehingga tidak dapat membuat bentuk menyesuaikan diri dengan teks.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Here, shrinking the text to fit works for text boxes, not for shapes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Di sini, memperkecil teks agar pas hanya berlaku untuk kotak teks, bukan untuk bentuk.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit is only for text boxes in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pas Terbaik hanya untuk kotak teks di JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The words of a shape always run straight across it. Only a text box can turn them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kata-kata dalam bentuk selalu berjalan lurus melintang. Hanya kotak teks yang dapat memutarnya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This program can&apos;t center the block of words as a whole.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Program ini tidak dapat meratakan tengah blok kata secara keseluruhan.</translation>
     </message>
     <message>
         <location line="+17"/>
         <location filename="../libs/page/app/textoptions.cpp" line="+103"/>
         <source>Text Fit</source>
-        <translation type="unfinished">Pas Teks</translation>
+        <translation type="unfinished">Penyesuaian Teks</translation>
     </message>
     <message>
         <location line="+62"/>
         <source>Leave the text as it is</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Biarkan teks apa adanya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink the text to fit the shape</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perkecil teks agar pas dengan bentuk</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Make the shape fit the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buat bentuk pas dengan teks</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Best Fit: the biggest text that fits</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pas Terbaik: teks terbesar yang muat</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textoptions.cpp" line="+136"/>
         <source>Text Options</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks</translation>
     </message>
 </context>
 <context>
@@ -68573,7 +68568,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+8"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sesuaikan dengan Gaya Tabel Tujuan</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -71664,7 +71659,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+10"/>
         <source>Text Options…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opsi Teks…</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -72128,12 +72123,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>This picture can&apos;t be cropped with handles. Set a turned or flipped picture upright first, or use Crop by Percent.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar ini tidak dapat dipotong dengan pegangan. Atur dulu gambar yang diputar atau dibalik ke posisi tegak, atau gunakan Potong menurut Persen.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Crop by Percent…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Potong menurut Persen…</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -77206,7 +77201,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+55"/>
         <source>A workbook that is not open can be linked only by typing its name in a cell yourself. Nothing was entered.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja yang tidak terbuka hanya dapat ditautkan dengan mengetik namanya di sel sendiri. Tidak ada yang dimasukkan.</translation>
     </message>
     <message>
         <location line="+114"/>
@@ -81612,7 +81607,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+2"/>
         <source>The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perubahan yang dilacak disimpan dalam salinan yang disimpan sebagai jenis berkas yang sama (%1), tanpa ditampilkan atau digunakan. Salinan yang disimpan sebagai jenis lain tidak akan memilikinya.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -90527,7 +90522,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+724"/>
         <source>Match Destination Table Style</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sesuaikan dengan Gaya Tabel Tujuan</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -90851,7 +90846,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3"/>
         <source>With their look</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dengan tampilannya</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -92107,27 +92102,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/core/insertops.cpp" line="+108"/>
         <source>The table on the clipboard is larger than JeffWrite pastes as a table, so it was pasted as words.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tabel di papan klip lebih besar daripada yang dapat ditempel JeffWrite sebagai tabel, sehingga ditempel sebagai teks.</translation>
     </message>
     <message>
         <location line="+21"/>
         <source>Pictures in the pasted cells were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar di sel yang ditempel dibiarkan keluar.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the pasted cells were left out: a pasted table has at most %1 rows and %2 columns, and the tables of one paste at most %3 cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian sel yang ditempel dibiarkan keluar: tabel yang ditempel paling banyak memiliki %1 baris dan %2 kolom, dan tabel dalam satu tempelan paling banyak %3 sel.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some of the words in the pasted tables were left out: a paste can hold at most %1 characters and %2 paragraphs in its tables.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian kata dalam tabel yang ditempel dibiarkan keluar: satu tempelan paling banyak dapat memuat %1 karakter dan %2 paragraf dalam tabelnya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Some tables inside tables were left out: a table can stand at most %1 levels deep.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian tabel di dalam tabel dibiarkan keluar: tabel paling banyak dapat berada %1 tingkat di dalam.</translation>
     </message>
 </context>
 <context>
