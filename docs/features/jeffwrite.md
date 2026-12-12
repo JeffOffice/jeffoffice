@@ -575,7 +575,7 @@ What a right-click offers depends on what is under the pointer. The commands are
 - [ ] **later** East Asian line breaking (kinsoku), ruby, vertical text, and half- and full-width forms *(kept in the file unchanged in 1.0; drawing and editing are after 1.0)*
 
 ### Speed
-- [ ] **1.0** Large pictures and many of them are decoded as needed, and scaled copies are cached, so scrolling stays smooth
+- [x] **1.0** Large pictures and many of them are decoded as needed, and scaled copies are cached, so scrolling stays smooth *(done: a picture is decoded when it is first drawn, never when the file opens; the decodes of pictures over 2 million pixels are held once for all documents, up to 512 MB, the one used longest ago going first, and the scaled copies the page is drawn from are kept up to 256 MB, named by the picture's bytes and the size they were made for, so a page scrolled back to is not decoded again; pages, prints, and saved files are unchanged; shared: libs/page, used by JeffWrite, JeffPub, JeffDeck, and JeffCrunch)*
 
 ### Platform and accessibility
 - [x] **first release** Light and dark interface, following the system's setting, and Windows high contrast *(shared: libs/shell theme)*
