@@ -925,34 +925,39 @@
         <translation type="unfinished">Только чтение</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>This file is open for reading only, because you opened it that way.</source>
-        <translation type="unfinished">Этот файл открыт только для чтения, потому что вы открыли его в таком режиме.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>This file is marked as final, so it is open for reading only.</source>
-        <translation type="unfinished">Этот файл помечен как окончательный, поэтому он открыт только для чтения.</translation>
+        <location line="+7"/>
+        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open for reading only.</source>
-        <translation type="unfinished">Для этого файла задано открытие только для чтения.</translation>
+        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes, so it is open for reading only.</source>
-        <translation type="unfinished">Этот файл защищён от изменений, поэтому он открыт только для чтения.</translation>
+        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This is a second window on a file that is open, so it is open for reading only.</source>
-        <translation type="unfinished">Это второе окно файла, который уже открыт, поэтому оно открыто только для чтения.</translation>
+        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is already open in another window. Make your changes there.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file is open for reading only.</source>
-        <translation type="unfinished">Этот файл открыт только для чтения.</translation>
+        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+87"/>
@@ -2437,7 +2442,7 @@ Back page story	4</source>
 <context>
     <name>CustomShows</name>
     <message>
-        <location filename="../apps/deck/core/showsettings.cpp" line="+173"/>
+        <location filename="../apps/deck/core/showsettings.cpp" line="+188"/>
         <source>Custom Show %1</source>
         <translation type="unfinished">Произвольный показ %1</translation>
     </message>
@@ -10422,27 +10427,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Разделы нельзя сохранить в этом формате файла.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">Цвет пера для показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет красным.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">Цвет лазерной указки для показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет красным.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished">Параметр воспроизведения закадрового текста в показе не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет выключен.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished">Параметр отображения полосы прокрутки в окне показа не может быть сохранён в этом формате файла, поэтому при повторном открытии здесь он будет включён.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+23"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">Последний слайд диапазона показа нельзя сохранить; показ идёт до конца.</translation>
     </message>
@@ -10748,7 +10733,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">В диаграмме больше точек, чем может отобразить её рисунок, поэтому рисунок построен по части из них.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+536"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+538"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Читаются только первые %1 комментариев и ответов на слайде.</translation>
     </message>
@@ -12320,14 +12305,19 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+434"/>
+        <location line="+435"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Не удалось собрать файл презентации.</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-451"/>
+        <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+302"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">Слайд %1 содержит объектов больше, чем сохраняет этот формат файла (%2 на слайде, %3 всего). Не перенесённые объекты: %4.</translation>
     </message>
@@ -39295,7 +39285,7 @@ The file can&apos;t be read.</source>
 <context>
     <name>jp::CustomShowEditDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="+221"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="+222"/>
         <source>Define Custom Show</source>
         <translation type="unfinished">Определение произвольного показа</translation>
     </message>
@@ -62367,7 +62357,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::SetUpShowDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="-419"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="-420"/>
         <source>Set Up Show</source>
         <translation type="unfinished">Настройка показа</translation>
     </message>

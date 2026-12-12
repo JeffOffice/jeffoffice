@@ -925,34 +925,39 @@
         <translation type="unfinished">Hanya Baca</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>This file is open for reading only, because you opened it that way.</source>
-        <translation type="unfinished">Berkas ini dibuka hanya untuk dibaca, karena Anda membukanya dengan cara itu.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>This file is marked as final, so it is open for reading only.</source>
-        <translation type="unfinished">Berkas ini ditandai sebagai final, sehingga hanya dapat dibuka untuk dibaca.</translation>
+        <location line="+7"/>
+        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open for reading only.</source>
-        <translation type="unfinished">Berkas ini diatur untuk selalu dibuka hanya untuk dibaca.</translation>
+        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes, so it is open for reading only.</source>
-        <translation type="unfinished">Berkas ini dilindungi dari perubahan, sehingga hanya dapat dibuka untuk dibaca.</translation>
+        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This is a second window on a file that is open, so it is open for reading only.</source>
-        <translation type="unfinished">Ini adalah jendela kedua untuk berkas yang sedang dibuka, sehingga hanya dapat dibuka untuk dibaca.</translation>
+        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is already open in another window. Make your changes there.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file is open for reading only.</source>
-        <translation type="unfinished">Berkas ini hanya dapat dibuka untuk dibaca.</translation>
+        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+87"/>
@@ -2435,7 +2440,7 @@ Berita halaman belakang	4</translation>
 <context>
     <name>CustomShows</name>
     <message>
-        <location filename="../apps/deck/core/showsettings.cpp" line="+173"/>
+        <location filename="../apps/deck/core/showsettings.cpp" line="+188"/>
         <source>Custom Show %1</source>
         <translation type="unfinished">Tayangan Kustom %1</translation>
     </message>
@@ -10384,27 +10389,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Bagian tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">Warna pena untuk presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan berwarna merah saat berkas dibuka kembali di sini.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">Warna penunjuk laser untuk presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan berwarna merah saat berkas dibuka kembali di sini.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished">Pilihan untuk memutar narasi dalam presentasi tidak dapat disimpan dalam jenis berkas ini, sehingga akan nonaktif saat berkas dibuka kembali di sini.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished">Pilihan untuk menampilkan bilah gulir dalam presentasi di jendela tidak dapat disimpan dalam jenis berkas ini, sehingga akan aktif saat berkas dibuka kembali di sini.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+23"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">Slaid terakhir dari rentang yang akan ditampilkan tidak dapat disimpan; tayangan berjalan sampai akhir.</translation>
     </message>
@@ -10708,7 +10693,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Bagan memiliki lebih banyak titik daripada yang dapat ditampilkan oleh gambarnya, sehingga gambarnya dibuat dari sebagian titik tersebut.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+536"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+538"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Hanya %1 komentar dan balasan pertama pada slaid yang dibaca.</translation>
     </message>
@@ -12268,14 +12253,19 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+434"/>
+        <location line="+435"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Berkas presentasi tidak dapat disusun.</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-451"/>
+        <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+302"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">Slaid %1 memuat lebih banyak objek daripada yang dipertahankan jenis berkas ini (%2 per slaid, %3 seluruhnya). Objek yang dilewati: %4.</translation>
     </message>
@@ -39161,7 +39151,7 @@ Berkas tidak dapat dibaca.</translation>
 <context>
     <name>jp::CustomShowEditDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="+221"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="+222"/>
         <source>Define Custom Show</source>
         <translation type="unfinished">Tentukan Presentasi Slaid Kustom</translation>
     </message>
@@ -62187,7 +62177,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::SetUpShowDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="-419"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="-420"/>
         <source>Set Up Show</source>
         <translation type="unfinished">Atur Presentasi</translation>
     </message>

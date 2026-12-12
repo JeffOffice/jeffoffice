@@ -925,34 +925,39 @@
         <translation type="unfinished">Lecture seule</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>This file is open for reading only, because you opened it that way.</source>
-        <translation type="unfinished">Ce fichier est ouvert en lecture seule, car vous l&apos;avez ouvert ainsi.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>This file is marked as final, so it is open for reading only.</source>
-        <translation type="unfinished">Ce fichier est marqué comme final, il est donc ouvert en lecture seule.</translation>
+        <location line="+7"/>
+        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is set to always open for reading only.</source>
-        <translation type="unfinished">Ce fichier est défini pour toujours s&apos;ouvrir en lecture seule.</translation>
+        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This file is protected against changes, so it is open for reading only.</source>
-        <translation type="unfinished">Ce fichier est protégé contre les modifications, il est donc ouvert en lecture seule.</translation>
+        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>This is a second window on a file that is open, so it is open for reading only.</source>
-        <translation type="unfinished">Il s&apos;agit d&apos;une deuxième fenêtre sur un fichier déjà ouvert, elle est donc ouverte en lecture seule.</translation>
+        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is already open in another window. Make your changes there.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>This file is open for reading only.</source>
-        <translation type="unfinished">Ce fichier est ouvert en lecture seule.</translation>
+        <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+87"/>
@@ -2436,7 +2441,7 @@ Article de dernière page	4</translation>
 <context>
     <name>CustomShows</name>
     <message>
-        <location filename="../apps/deck/core/showsettings.cpp" line="+173"/>
+        <location filename="../apps/deck/core/showsettings.cpp" line="+188"/>
         <source>Custom Show %1</source>
         <translation type="unfinished">Diaporama personnalisé %1</translation>
     </message>
@@ -10413,27 +10418,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Les sections ne peuvent pas être enregistrées dans ce type de fichier.</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>The color of the pen for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">La couleur du stylo pour un diaporama ne peut pas être enregistrée dans ce type de fichier ; il sera donc rouge à la prochaine ouverture du fichier ici.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The color of the laser pointer for a show can&apos;t be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">La couleur du pointeur laser pour un diaporama ne peut pas être enregistrée dans ce type de fichier ; il sera donc rouge à la prochaine ouverture du fichier ici.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to play narration in a show can&apos;t be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished">Le choix de lire la narration pendant un diaporama ne peut pas être enregistré dans ce type de fichier ; il sera donc désactivé à la prochaine ouverture du fichier ici.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The choice to show a scroll bar in a show in a window can&apos;t be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished">Le choix d&apos;afficher une barre de défilement pendant un diaporama dans une fenêtre ne peut pas être enregistré dans ce type de fichier ; il sera donc activé à la prochaine ouverture du fichier ici.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+23"/>
         <source>The last slide of the range to show can&apos;t be saved; the show runs to the end.</source>
         <translation type="unfinished">La dernière diapositive de la plage à afficher ne peut pas être enregistrée ; le diaporama se poursuit jusqu&apos;à la fin.</translation>
     </message>
@@ -10728,7 +10713,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
         <translation type="unfinished">Un graphique contient plus de points que son image ne peut en afficher ; son image est donc dessinée à partir d&apos;une partie d&apos;entre eux.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+536"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+538"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Seuls les %1 premiers commentaires et réponses d&apos;une diapositive sont lus.</translation>
     </message>
@@ -12294,14 +12279,19 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+434"/>
+        <location line="+435"/>
         <location line="+8"/>
         <location line="+11"/>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">Impossible d&apos;assembler le fichier de présentation.</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-451"/>
+        <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+302"/>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
         <translation type="unfinished">La diapositive %1 contient plus d&apos;objets que ce type de fichier n&apos;en conserve (%2 par diapositive, %3 au total). Objets omis : %4.</translation>
     </message>
@@ -39228,7 +39218,7 @@ Le fichier est illisible.</translation>
 <context>
     <name>jp::CustomShowEditDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="+221"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="+222"/>
         <source>Define Custom Show</source>
         <translation type="unfinished">Définir un diaporama personnalisé</translation>
     </message>
@@ -62277,7 +62267,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
 <context>
     <name>jp::SetUpShowDialog</name>
     <message>
-        <location filename="../apps/deck/app/showdialogs.cpp" line="-419"/>
+        <location filename="../apps/deck/app/showdialogs.cpp" line="-420"/>
         <source>Set Up Show</source>
         <translation type="unfinished">Configurer le diaporama</translation>
     </message>

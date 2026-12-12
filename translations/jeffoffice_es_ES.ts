@@ -4,30 +4,6 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <source>This file is open for reading only, because you opened it that way.</source>
-        <translation type="unfinished">Este fichero se abrió solo para lectura, porque lo abrió de esa manera.</translation>
-    </message>
-    <message>
-        <source>This file is marked as final, so it is open for reading only.</source>
-        <translation type="unfinished">Este fichero está marcado como final, así que solo se puede abrir para lectura.</translation>
-    </message>
-    <message>
-        <source>This file is set to always open for reading only.</source>
-        <translation type="unfinished">Este fichero está configurado para abrirse siempre solo para lectura.</translation>
-    </message>
-    <message>
-        <source>This file is protected against changes, so it is open for reading only.</source>
-        <translation type="unfinished">Este fichero está protegido contra cambios, así que solo se puede abrir para lectura.</translation>
-    </message>
-    <message>
-        <source>This is a second window on a file that is open, so it is open for reading only.</source>
-        <translation type="unfinished">Esta es una segunda ventana de un fichero que está abierto, así que solo se puede abrir para lectura.</translation>
-    </message>
-    <message>
-        <source>This file is open for reading only.</source>
-        <translation type="unfinished">Este fichero solo se puede abrir para lectura.</translation>
-    </message>
-    <message>
         <source>This file is open for reading only. Use Save a Copy, or Save As, to make a copy you can change.</source>
         <translation type="unfinished">Este fichero está abierto solo para lectura. Use Guardar una copia o Guardar como para crear una copia que pueda modificar.</translation>
     </message>
@@ -472,22 +448,6 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>Sections can't be saved in this kind of file.</source>
         <translation type="unfinished">Las secciones no se pueden guardar en este tipo de fichero.</translation>
-    </message>
-    <message>
-        <source>The color of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">El color del bolígrafo de una presentación no se puede guardar en este tipo de fichero, así que será rojo al volver a abrir el fichero aquí.</translation>
-    </message>
-    <message>
-        <source>The color of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again.</source>
-        <translation type="unfinished">El color del puntero láser de una presentación no se puede guardar en este tipo de fichero, así que será rojo al volver a abrir el fichero aquí.</translation>
-    </message>
-    <message>
-        <source>The choice to play narration in a show can't be saved in this kind of file, so it is off when the file is opened here again.</source>
-        <translation type="unfinished">La opción de reproducir la narración en una presentación no se puede guardar en este tipo de fichero, así que estará desactivada al volver a abrir el fichero aquí.</translation>
-    </message>
-    <message>
-        <source>The choice to show a scroll bar in a show in a window can't be saved in this kind of file, so it is on when the file is opened here again.</source>
-        <translation type="unfinished">La opción de mostrar una barra de desplazamiento en una presentación dentro de una ventana no se puede guardar en este tipo de fichero, así que estará activada al volver a abrir el fichero aquí.</translation>
     </message>
     <message>
         <source>Embedded objects past the %1 a file may have, or the size they may come to together, are saved as their pictures.</source>
