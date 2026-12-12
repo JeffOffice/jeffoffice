@@ -523,6 +523,25 @@ private Q_SLOTS:
         QVERIFY(x(3, 512) - x(0, 100) > 0 && y(5, 128) - y(1, 50) > 0);
     }
 
+    // A drawing group longer than a record goes on in a record of its own kind as well as in the records that continue it: the picture after the cut is read.
+    void aDrawingGroupContinuedInRecordsOfItsOwnKindIsRead()
+    {
+        const QByteArray file = pngOf(10) + QByteArray(9000, 'p');
+        const QByteArray group = pictureStore({file}).mid(4);
+        QVERIFY(group.size() > 8224 + 100);
+        for (const int cut : {8224, 8224 + 1}) {
+            Book b;
+            b.after(rec(0x00EB, group.left(cut)) + rec(0x00EB, group.mid(cut)));
+            b.sheet(QStringLiteral("S"), dimensions(40, 8) + picture(1, kWhere));
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(b, &wb, &s));
+            // (only a record as long as a record can be goes on in the next: a shorter one is whole, and what follows it is not part of it)
+            QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(cut == 8224 ? 1 : 0));
+            if (cut == 8224) QCOMPARE(s.importedDrawing.media[0].bytes, file);
+        }
+    }
+
 };
 
 JP_TEST_CLASS(SheetXlsPictureTests)

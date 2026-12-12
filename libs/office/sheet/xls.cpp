@@ -127,6 +127,9 @@ bool holdsPictureStore(const QByteArray &data, qsizetype from, qsizetype to)
 
 std::atomic<qint64> g_noteChecks{0}, g_noteShapeChars{0};
 
+// The most bytes a record of the format holds; what needs more goes on in the next record.
+constexpr qsizetype kMaxRecordLength = 8224;
+
 struct Rec {
     quint16 id = 0;
     qsizetype pos = 0;   // where the bytes of the record begin
@@ -553,7 +556,16 @@ public:
             case kMsoDrawingGroup:
                 // (a group that stores no pictures is only the numbering of the shapes of notes)
                 {
-                    const Logical group = joined(m_d, sc, r, true);   // (the store of pictures may lie in a record that continues it)
+                    Logical group = joined(m_d, sc, r, true);   // (the store of pictures may lie in a record that continues it)
+                    // (a group that fills a record to its largest size may go on in a record of its own kind, with the records that continue that one)
+                    Rec more;
+                    while (group.data.size() - (group.ends.size() > 1 ? group.ends[group.ends.size() - 2] : 0) == kMaxRecordLength && sc.peek(&more) && more.id == kMsoDrawingGroup) {
+                        sc.next(&more);
+                        const Logical rest = joined(m_d, sc, more, true);
+                        const qsizetype before = group.data.size();
+                        group.data += rest.data;
+                        for (qsizetype end : rest.ends) group.ends << before + end;
+                    }
                     if (holdsPictureStore(group.data, 0, group.data.size())) {
                         m_drawings = true;
                         m_store = XlsPictureStore(group.data);
