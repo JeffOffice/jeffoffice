@@ -45,13 +45,13 @@ namespace {
 const char *kWords = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta";
 
 // A workbook whose only drawing is one text box 240 by 120 points at the top left of the cells, with these body properties and words (no fill unless given, black words, so the ink is the words; a rectangle is a text box whatever it is called, so a shape is given another geometry: a rounded rectangle with no rounding).
-QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords), bool textBox = true, const QString &frameAttributes = QString(), const QString &fill = QStringLiteral("<a:noFill/>"), const QString &geometry = QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"), const std::function<QString(const QString &)> &anchorIt = {})
+QByteArray boxBook(const QString &bodyAttributes, const QString &bodyChildren = QString(), const QString &words = QString::fromLatin1(kWords), bool textBox = true, const QString &frameAttributes = QString(), const QString &fill = QStringLiteral("<a:noFill/>"), const QString &geometry = QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"), const std::function<QString(const QString &)> &anchorIt = {}, qint64 at = 0)
 {
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Box\"/><xdr:cNvSpPr %4/></xdr:nvSpPr><xdr:spPr><a:xfrm %5><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
                                        "%7%6</xdr:spPr><xdr:txBody><a:bodyPr %1>%2</a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>%3</a:t></a:r></a:p></xdr:txBody></xdr:sp>")
                            .arg(bodyAttributes, bodyChildren, words, textBox ? QStringLiteral("txBox=\"1\"") : QString(), frameAttributes, fill, geometry);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
-    return bookWithDrawing({worksheet(rows)}, drawingPart(anchorIt ? anchorIt(sp) : absolute(0, 0, 3048000, 1524000, sp)), {});
+    return bookWithDrawing({worksheet(rows)}, drawingPart(anchorIt ? anchorIt(sp) : absolute(at, at, 3048000, 1524000, sp)), {});
 }
 
 struct Ink {
@@ -779,6 +779,38 @@ private Q_SLOTS:
             QVERIFY2(qAbs(now.box.left() - was.box.left()) <= 6 && qAbs(now.box.right() - was.box.right()) <= 6 && qAbs(now.box.top() - was.box.top()) <= 6 && qAbs(now.box.bottom() - was.box.bottom()) <= 6,
                      qPrintable(QStringLiteral("%1,%2 %3x%4, want about %5,%6 %7x%8").arg(now.box.left()).arg(now.box.top()).arg(now.box.width()).arg(now.box.height()).arg(was.box.left()).arg(was.box.top()).arg(was.box.width()).arg(was.box.height())));
         }
+    }
+
+    // A shape turned in the sheet is drawn at its own proportions: its anchor holds the frame as the file has it, and the turn is drawn around that (it once was squeezed into the frame's box, and
+    // came out about half as thick). Turning does not change how much of the sheet the shape covers.
+    void aTurnedShapeIsDrawnAtItsOwnProportionsAndWholeInTheSheet()
+    {
+        auto covered = [&](const QString &flips, QRect *seen) {
+            EditWindow e;
+            if (!open(e, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), QString(), false, flips, QStringLiteral("<a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill>"), square(), {}, 1270000))) return -1;   // (a hundred points in: the turned corners are in the sheet)
+            e.win.w.objects()->layer()->prepareAll();
+            QApplication::processEvents();
+            e.view()->viewport()->repaint();
+            const QImage img = e.view()->viewport()->grab().toImage();
+            int count = 0;
+            *seen = QRect();
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) {
+                    const QRgb c = img.pixel(x, y);
+                    if (qBlue(c) < 200 || qRed(c) > 60 || qGreen(c) > 60) continue;
+                    ++count;
+                    *seen = seen->isNull() ? QRect(x, y, 1, 1) : seen->united(QRect(x, y, 1, 1));
+                }
+            return count;
+        };
+        QRect plainBox, turnedBox, flippedBox;
+        const int plain = covered(QString(), &plainBox), turned = covered(QStringLiteral("rot=\"1800000\""), &turnedBox), flipped = covered(QStringLiteral("rot=\"1800000\" flipV=\"1\""), &flippedBox);
+        QVERIFY2(plain > 1000, qPrintable(QString::number(plain)));
+        for (const int got : {turned, flipped}) QVERIFY2(got > plain * 0.9 && got < plain * 1.1, qPrintable(QStringLiteral("%1 pixels turned, %2 not").arg(got).arg(plain)));
+        // (Whole: the corners the turn puts outside the frame are drawn too, so the picture is as wide as the turned frame reaches.)
+        const double radians = 30 * 3.14159265358979323846 / 180;
+        const double wide = plainBox.width() * std::cos(radians) + plainBox.height() * std::sin(radians), high = plainBox.width() * std::sin(radians) + plainBox.height() * std::cos(radians);
+        for (const QRect &box : {turnedBox, flippedBox}) QVERIFY2(qAbs(box.width() - wide) < 6 && qAbs(box.height() - high) < 6, qPrintable(QStringLiteral("%1x%2, want about %3x%4").arg(box.width()).arg(box.height()).arg(wide).arg(high)));
     }
 
     // Words that shrink to fit keep doing so through a save as an .ods and a reopen (the format has its own attribute for it).
