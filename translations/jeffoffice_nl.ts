@@ -27919,7 +27919,7 @@ Bron: %3</translation>
     <name>jp::CrunchWindow</name>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+374"/>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+755"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+760"/>
         <location filename="../apps/crunch/app/crunchwindow_windows.cpp" line="+108"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -27970,7 +27970,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+62"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+63"/>
         <source>Cell editor</source>
         <translation type="unfinished">Celeditor</translation>
     </message>
@@ -27995,8 +27995,8 @@ Bron: %3</translation>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location line="-290"/>
-        <location line="+309"/>
+        <location line="-291"/>
+        <location line="+310"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
@@ -28031,12 +28031,12 @@ Bron: %3</translation>
         <translation type="unfinished">Gereed</translation>
     </message>
     <message>
-        <location line="-309"/>
+        <location line="-310"/>
         <source>End</source>
         <translation type="unfinished">Einde</translation>
     </message>
     <message>
-        <location line="+346"/>
+        <location line="+347"/>
         <source>Zoom</source>
         <translation>Zoomen</translation>
     </message>
@@ -28120,12 +28120,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-64"/>
-        <location line="+424"/>
+        <location line="+426"/>
         <source>New Workbooks</source>
         <translation type="unfinished">Nieuwe werkmappen</translation>
     </message>
     <message>
-        <location line="-418"/>
+        <location line="-420"/>
         <location line="+2"/>
         <source>Font of a new workbook</source>
         <translation>Lettertype van een nieuwe werkmap</translation>
@@ -28142,12 +28142,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+392"/>
+        <location line="+394"/>
         <source>Display</source>
         <translation type="unfinished">Weergave</translation>
     </message>
     <message>
-        <location line="-387"/>
+        <location line="-389"/>
         <location line="+8"/>
         <location line="+3"/>
         <source>Gridline color</source>
@@ -28166,7 +28166,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+323"/>
+        <location line="+325"/>
         <source>Privacy</source>
         <translation type="unfinished">Privacy</translation>
     </message>
@@ -28196,7 +28196,7 @@ Bron: %3</translation>
         <translation type="unfinished">De naam %1 verwijst nu naar de geselecteerde cellen.</translation>
     </message>
     <message>
-        <location line="+175"/>
+        <location line="+184"/>
         <source>That text is too long to put in. Copy less of it, and try again.</source>
         <translation type="unfinished">Die tekst is te lang om in te voegen. Kopieer minder ervan en probeer het opnieuw.</translation>
     </message>
@@ -28206,9 +28206,10 @@ Bron: %3</translation>
         <translation type="unfinished">Sluit het venster wanneer Doelzoeken of Scenariosamenvatting klaar is.</translation>
     </message>
     <message>
-        <location line="-829"/>
+        <location line="-840"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-307"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1445"/>
+        <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Alle bestanden (*)</translation>
@@ -28225,12 +28226,13 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <source>Text files (*.csv *.tsv *.txt)</source>
         <translation type="unfinished">Tekstbestanden (*.csv *.tsv *.txt)</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+637"/>
+        <location line="+639"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
@@ -28262,7 +28264,7 @@ Bron: %3</translation>
         <translation type="unfinished">Opslaan</translation>
     </message>
     <message>
-        <location line="-636"/>
+        <location line="-638"/>
         <source>Save As…</source>
         <translation type="unfinished">Opslaan als…</translation>
     </message>
@@ -28384,12 +28386,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+482"/>
+        <location line="+484"/>
         <source>Editing</source>
         <translation type="unfinished">Bewerken</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-479"/>
         <location line="+4"/>
         <source>After pressing Enter, move the selection</source>
         <translation>Selectie verplaatsen na drukken op Enter</translation>
@@ -28436,12 +28438,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+36"/>
-        <location line="+308"/>
+        <location line="+310"/>
         <source>Custom Lists</source>
         <translation type="unfinished">Aangepaste lijsten</translation>
     </message>
     <message>
-        <location line="-305"/>
+        <location line="-307"/>
         <source>A custom list is a row of words that Fill goes through, like the days of the week. Type one list on each line, with commas between the words. Type the first word in a cell and drag the fill handle to get the rest.</source>
         <translation type="unfinished">Een aangepaste lijst is een reeks woorden die Opvulling doorloopt, zoals de dagen van de week. Typ elke lijst op een aparte regel, met komma&apos;s tussen de woorden. Typ het eerste woord in een cel en sleep de vulgreep om de rest te krijgen.</translation>
     </message>
@@ -28462,6 +28464,14 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+14"/>
+        <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="+43"/>
+        <location line="+1"/>
+        <location line="+60"/>
+        <source>Expand Formula Bar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Page Lines</source>
         <translation type="unfinished">Pagina-einden</translation>
     </message>
@@ -28974,7 +28984,7 @@ Bron: %3</translation>
         <translation type="unfinished">Alles selecteren</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-190"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-192"/>
         <source>Gridlines</source>
         <translation type="unfinished">Rasterlijnen</translation>
     </message>
@@ -29019,7 +29029,7 @@ Bron: %3</translation>
         <translation type="unfinished">Pagina-einde verplaatsen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+2"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+4"/>
         <source>Show Formulas</source>
         <translation type="unfinished">Formules weergeven</translation>
     </message>
@@ -29077,7 +29087,7 @@ Bron: %3</translation>
         <translation type="unfinished">Knippen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+386"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+395"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-34"/>
         <location line="+17"/>
         <location line="+12"/>
@@ -29092,7 +29102,7 @@ Bron: %3</translation>
         <translation type="unfinished">Plakken</translation>
     </message>
     <message>
-        <location line="-873"/>
+        <location line="-884"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-159"/>
         <location line="+1"/>
         <location line="+43"/>
@@ -29449,7 +29459,7 @@ Bron: %3</translation>
         <translation type="unfinished">Procentnotatie</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-824"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-825"/>
         <source>New Cell Style…</source>
         <translation type="unfinished">Nieuwe celstijl…</translation>
     </message>
@@ -29500,7 +29510,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-51"/>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+887"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
         <source>General</source>
         <translation type="unfinished">Standaard</translation>
     </message>
@@ -29641,19 +29651,19 @@ Bron: %3</translation>
         <translation type="unfinished">Inhoud wissen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-491"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-492"/>
         <source>Format Cells…</source>
         <translation type="unfinished">Celeigenschappen…</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+707"/>
+        <location line="+708"/>
         <location line="+29"/>
         <source>Copy Formatting</source>
         <translation type="unfinished">Opmaak kopiëren</translation>
     </message>
     <message>
-        <location line="-735"/>
+        <location line="-736"/>
         <source>Copy Formatting: copies the format of the selected cells to the cells you select next. Double-click to paint more than once.</source>
         <translation type="unfinished">Opmaak kopiëren: kopieert de opmaak van de geselecteerde cellen naar de cellen die u hierna selecteert. Dubbelklik om de opmaak meerdere keren toe te passen.</translation>
     </message>
@@ -29669,7 +29679,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+862"/>
+        <location line="+863"/>
         <source>More Number Formats…</source>
         <translation type="unfinished">Meer getalnotaties…</translation>
     </message>
@@ -30394,7 +30404,7 @@ Bron: %3</translation>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-132"/>
         <location line="+6"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+491"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+493"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-74"/>
         <location line="+8"/>
         <location line="+4"/>
@@ -31472,7 +31482,7 @@ Bron: %3</translation>
         <translation type="unfinished">De cellen die de tabel moet beslaan (de eerste cel blijft behouden):</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-664"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-666"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="-484"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+59"/>
         <source>Count</source>
@@ -32219,7 +32229,7 @@ Bron: %3</translation>
         <translation type="unfinished">Lege cellen overslaan</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+554"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+556"/>
         <source>&quot;%1&quot; is not an address JeffCrunch can go to.</source>
         <translation type="unfinished">&quot;%1&quot; is geen adres waar JeffCrunch naartoe kan gaan.</translation>
     </message>
@@ -32234,7 +32244,7 @@ Bron: %3</translation>
         <translation type="unfinished"> (alleen-lezen)</translation>
     </message>
     <message>
-        <location line="+187"/>
+        <location line="+196"/>
         <source>Calculation stopped</source>
         <translation type="unfinished">Berekening gestopt</translation>
     </message>
@@ -32429,7 +32439,7 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+833"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+834"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Een tekstvak kan niet op een grafiekblad, dat alleen de grafiek bevat.</translation>
     </message>
@@ -32648,7 +32658,7 @@ Het bestand bestaat niet.</translation>
         <translation type="unfinished">%1 opgeslagen. Rijen, kolommen, cellen en objecten die vóór dit opslaan zijn verwijderd, kunnen nu niet meer ongedaan worden gemaakt, evenmin als wat je daarvóór deed.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-785"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-796"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Kopie opslaan…</translation>
@@ -33586,7 +33596,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation type="unfinished">Uit tekst/CSV</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <location line="+175"/>
         <location line="+23"/>
         <location line="+7"/>
@@ -33697,7 +33707,12 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation type="unfinished">Er is niets ingevoerd.</translation>
     </message>
     <message>
-        <location line="-4"/>
+        <location line="-155"/>
+        <source>Import Text Into Sheet…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+151"/>
         <source>&quot;%1&quot; is a name this program does not read. Nothing was entered.</source>
         <translation type="unfinished">&quot;%1&quot; is een naam die dit programma niet leest. Er is niets ingevoerd.</translation>
     </message>
@@ -36313,7 +36328,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1083"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-766"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-767"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -37897,7 +37912,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Die toets is gereserveerd voor het systeem en voor typen.</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;All files (*)</source>
         <translation type="unfinished">Afbeeldingen (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;Alle bestanden (*)</translation>
     </message>
@@ -38902,6 +38917,92 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+12"/>
         <source>Keep Source Formatting</source>
         <translation>Bronopmaak behouden</translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="-74"/>
+        <source>Formula bar, expanded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What the selected cell holds, in several lines. Type here to change it, and press Enter. Alt+Enter starts a new line.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Collapse Formula Bar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
+        <source>Import a Text File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Import Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 can&apos;t read &quot;%2&quot;.
+The file can&apos;t be opened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>&quot;%1&quot; is not a text file of values, so it can&apos;t be brought into this sheet. To see what it holds, use Open.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Import a Text File Into This Sheet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>&quot;%1&quot; has no text to bring in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>&quot;%1&quot; has no rows to bring in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
+        <translation type="unfinished">Dan zou de rand van het werkblad worden overschreden. Selecteer een cel dichter bij het begin.</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Lines left out: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Columns left out: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The file came from outside, so a field that begins with = was kept as text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&quot;%1&quot; was brought into the sheet.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -83117,7 +83218,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::TextOptions</name>
     <message>
-        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+1054"/>
+        <location filename="../libs/shell/sheetedit/clipdata.cpp" line="+1109"/>
         <source>The separator is empty. Use comma, semicolon, tab, space, bar, or one character.</source>
         <translation type="unfinished">Het scheidingsteken is leeg. Gebruik komma, puntkomma, tab, spatie, streep of één teken.</translation>
     </message>
