@@ -128,10 +128,10 @@ QChar csvSeparatorFor(const QLocale &locale)
     return locale.decimalPoint() == QLatin1String(",") ? QLatin1Char(';') : QLatin1Char(',');
 }
 
-QString saveAsExplanation(const QString &fileName, const QString &kind, const QStringList &notRead, const QStringList &changed)
+QString saveAsExplanation(const QString &fileName, const QString &kind, const QStringList &notRead, const QStringList &changed, bool surfaceCharts)
 {
     const QString k = kind.toLower();
-    if (k == QLatin1String(".xls") || k.isEmpty()) return saveAsExplanation(fileName, notRead);
+    if (k == QLatin1String(".xls") || k.isEmpty()) return saveAsExplanation(fileName, notRead, surfaceCharts);
     QString text;
     if (k == QLatin1String(".ods") || k == QLatin1String(".fods")) {
         text = QCoreApplication::translate("jp::crunch::OtherFormats", "\"%1\" is an OpenDocument spreadsheet (%2), and this program saves workbooks as .xlsx (or, if you choose that kind of file, as an .xls or .ods copy). It will ask you for a new name to save a copy under. "

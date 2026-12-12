@@ -47,7 +47,7 @@ static QString carriedSentence()
     return QCoreApplication::translate("jp::crunch::OldFormat", "The macros are kept in a copy saved as .xls or .xlsm, without being run or shown. A copy saved as .xlsx or .ods will not have them.");
 }
 
-QString saveAsExplanation(const QString &fileName, const QStringList &notRead)
+QString saveAsExplanation(const QString &fileName, const QStringList &notRead, bool surfaceCharts)
 {
     QString text = QCoreApplication::translate("jp::crunch::OldFormat", "\"%1\" is in an older file format (.xls), and this program saves workbooks as .xlsx (or, if you choose that kind of file, as an .xls or .ods copy). It will ask you for a new name to save a copy under. "
                       "The original file will not be changed.").arg(fileName);
@@ -56,6 +56,7 @@ QString saveAsExplanation(const QString &fileName, const QStringList &notRead)
     splitCarried(notRead, &rest, &macros);
     if (!rest.isEmpty()) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "These parts of the file will not be in the copy: %1.").arg(rest.join(QStringLiteral(", ")));
     if (macros) text += QLatin1Char(' ') + carriedSentence();
+    if (surfaceCharts) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "Surface charts are saved as column charts in the copy.");
     return text;
 }
 

@@ -19,8 +19,8 @@ QString suggestedSaveName(const QString &openedPath);
 QString withWorkbookEnding(const QString &chosen, bool macros = false);
 
 // What the person is told before being asked for a name, in plain words: that the workbook is in an older file format, that it is saved as .xlsx under a new name, and that the file is
-// not changed; and, if the file has parts this program does not read (charts, macros, ...), that they will not be in the copy.
-QString saveAsExplanation(const QString &fileName, const QStringList &notRead = QStringList());
+// not changed; and, if the file has parts this program does not read (charts, macros, ...), that they will not be in the copy, and, if it has surface charts, that they are saved as column charts.
+QString saveAsExplanation(const QString &fileName, const QStringList &notRead = QStringList(), bool surfaceCharts = false);
 
 // What the person is told when the name given for the copy is the file the workbook was read from, which is never written to.
 QString originalNotWrittenNotice(const QString &fileName);

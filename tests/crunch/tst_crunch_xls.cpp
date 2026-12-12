@@ -920,6 +920,26 @@ private Q_SLOTS:
         }
     }
 
+    // Saving such a workbook as .xlsx says the surface chart is saved as a column chart; a copy saved as .xls says its charts are not kept.
+    void theSaveNoticesSayWhatBecomesOfASurfaceChart()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x103F, false)));
+        o.told.clear();
+        o.answer = o.folder.dir.filePath(QStringLiteral("now.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QCOMPARE(o.told.size(), 1);
+        QVERIFY2(o.told[0].contains(QLatin1String("Surface charts are saved as column charts in the copy.")), qPrintable(o.told[0]));
+        QVERIFY2(!o.told[0].contains(QLatin1String("will not be in the copy")), qPrintable(o.told[0]));
+        o.lossQuestions.clear();
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.xls")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY(!o.lossQuestions.isEmpty());
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: charts")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+    }
+
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.
     void theExplanationIsInPlainWords()
     {
