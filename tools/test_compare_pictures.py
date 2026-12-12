@@ -68,6 +68,56 @@ class Compare(unittest.TestCase):
         png(os.path.join(b, "w", "3.png"), 8, 8)
         self.assertEqual(c.main(a, b), 1)
 
+    def rgba(self, path):
+        png(path, 8, 8)
+        return path
+
+    def folders(self, names_a, names_b):
+        a, b = os.path.join(self.dir, "ga"), os.path.join(self.dir, "gb")
+        for d, names in ((a, names_a), (b, names_b)):
+            os.makedirs(d)
+            for n in names:
+                png(os.path.join(d, n), 8, 8)
+        return a, b
+
+    def test_empty_folders_compare_nothing(self):
+        self.assertEqual(c.main(*self.folders([], [])), 2)
+
+    def test_other_files_only_compare_nothing(self):
+        a, b = self.folders([], [])
+        for d in (a, b):
+            open(os.path.join(d, "notes.txt"), "w").close()
+        self.assertEqual(c.main(a, b), 2)
+
+    def test_upper_case_extension_is_compared(self):
+        a, b = self.folders(["1.PNG", "2.Png"], ["1.PNG", "2.Png"])
+        self.assertEqual(c.main(a, b), 0)
+        png(os.path.join(b, "2.Png"), 8, 8, lambda x, y: (0, 0, 0, 255))
+        self.assertEqual(c.main(a, b), 1)
+
+    def test_one_side_only_fails_unless_allowed(self):
+        a, b = self.folders(["1.png", "2.png"], ["1.png"])
+        self.assertEqual(c.main(a, b), 1)
+        self.assertEqual(c.main(b, a), 1)
+        self.assertEqual(c.main(a, b, allow_one_sided=True), 0)
+
+    def test_pictures_on_one_side_only_compare_nothing(self):
+        a, b = self.folders(["1.png"], [])
+        self.assertEqual(c.main(a, b), 2)
+        self.assertEqual(c.main(a, b, allow_one_sided=True), 2)
+
+    def test_size_and_mode_differ(self):
+        a, b = os.path.join(self.dir, "s.png"), os.path.join(self.dir, "t.png")
+        png(a, 8, 8)
+        png(b, 8, 9)
+        self.assertIsNotNone(c.differs(a, b))
+        if c.Image is not None:
+            c.Image.new("RGB", (8, 8), (200, 30, 30)).save(b)
+            self.assertIsNotNone(c.differs(self.rgba(a), b))
+            c.Image.new("L", (8, 8), 90).save(a)
+            c.Image.new("RGB", (8, 8), (90, 90, 90)).save(b)
+            self.assertIsNotNone(c.differs(a, b))
+
 
 if __name__ == "__main__":
     unittest.main()
