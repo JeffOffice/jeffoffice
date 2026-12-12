@@ -13261,7 +13261,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1317"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1316"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Einige der Formen enthalten Text. Beim Zusammenführen wird der Text aller Formen außer der ersten ausgewählten entfernt. Trotzdem zusammenführen?</translation>
     </message>
@@ -46057,7 +46057,7 @@ Die Datei kann nicht gelesen werden.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1515"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6253"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6255"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -68149,13 +68149,13 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Rahmenlinie rechts</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-197"/>
-        <location line="+316"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-196"/>
+        <location line="+315"/>
         <source>Line</source>
         <translation type="unfinished">Linie</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-314"/>
         <source>Arrow</source>
         <translation type="unfinished">Pfeil</translation>
     </message>
@@ -68323,7 +68323,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
         <translation type="unfinished">Textoptionen…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+20"/>
         <location line="+1180"/>
         <source>Edit Points</source>
         <translation type="unfinished">Punkte bearbeiten</translation>
@@ -70348,7 +70348,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+251"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+252"/>
         <source>Left</source>
         <translation>Links</translation>
     </message>
@@ -71467,7 +71467,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Endnote einfügen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-462"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-463"/>
         <source>Square 1:1</source>
         <translation type="unfinished">Quadrat 1:1</translation>
     </message>
@@ -71744,7 +71744,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Anordnen</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Text Sides</source>
         <translation type="unfinished">Textseiten</translation>
     </message>
@@ -72451,7 +72451,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-874"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-873"/>
         <source>Plain</source>
         <translation type="unfinished">Schlicht</translation>
     </message>
@@ -72563,7 +72563,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+240"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+239"/>
         <source>Column</source>
         <translation>Spalte</translation>
     </message>
@@ -73088,7 +73088,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_outline.cpp" line="+25"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-238"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-237"/>
         <source>Outline</source>
         <translation type="unfinished">Gliederung</translation>
     </message>
@@ -91121,7 +91121,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-761"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3959"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3961"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Diese Form kann hier nicht eingefügt werden.</translation>
     </message>
@@ -91169,15 +91169,15 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3892"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3894"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Es wird nichts eingefügt, da ein Diagramm in dieser Kopie auf einen Teil verweist, der nicht im Dokument enthalten ist, aus dem es stammt.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5478"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5480"/>
         <location line="+362"/>
-        <location line="+2088"/>
+        <location line="+2090"/>
         <location line="+1730"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -91185,25 +91185,25 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Die Bilder in diesem Dokument haben zusammen bereits die maximale Größe erreicht, die JeffWrite in ein Dokument aufnimmt. Dieses Bild wird daher nicht hinzugefügt.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5669"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5671"/>
         <location line="+837"/>
-        <location line="+4096"/>
+        <location line="+4098"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Bilder können noch nicht in eine Kopfzeile, eine Fußzeile oder eine Notiz eingefügt werden.</translation>
     </message>
     <message>
-        <location line="-5750"/>
+        <location line="-5752"/>
         <location line="+361"/>
         <location line="+835"/>
-        <location line="+4055"/>
+        <location line="+4057"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Hier kann kein Bild eingefügt werden, oder dieses Dokument enthält bereits so viele Bilder und gezeichnete Objekte, wie JeffWrite anzeigen kann.</translation>
     </message>
     <message>
-        <location line="-5827"/>
+        <location line="-5829"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished">Ein Bild kann noch nicht in eine Notiz eingefügt werden.</translation>
     </message>
@@ -91236,7 +91236,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieses Textfeld enthält mehr als nur Wörter (eine Tabelle, ein Bild, ein Feld oder eine Liste), daher können seine Wörter hier nicht bearbeitet werden.</translation>
     </message>
     <message>
-        <location line="+3437"/>
+        <location line="+3439"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Es wird nichts eingefügt, da dieses Dokument bereits so viele Diagramme mit Daten enthält, wie JeffWrite speichert, oder die Daten eines Diagramms sind zu groß.</translation>
     </message>

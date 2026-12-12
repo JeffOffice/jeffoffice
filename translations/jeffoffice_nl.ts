@@ -13261,7 +13261,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1317"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1316"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Sommige vormen bevatten tekst. Samenvoegen verwijdert de tekst van alle vormen behalve de eerste die u hebt geselecteerd. Toch samenvoegen?</translation>
     </message>
@@ -46057,7 +46057,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1515"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6253"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6255"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -68149,13 +68149,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Rechterrand</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-197"/>
-        <location line="+316"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-196"/>
+        <location line="+315"/>
         <source>Line</source>
         <translation type="unfinished">Lijn</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-314"/>
         <source>Arrow</source>
         <translation type="unfinished">Pijl</translation>
     </message>
@@ -68323,7 +68323,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Tekstopties…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+20"/>
         <location line="+1180"/>
         <source>Edit Points</source>
         <translation type="unfinished">Punten bewerken</translation>
@@ -70348,7 +70348,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+251"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="+252"/>
         <source>Left</source>
         <translation>Links</translation>
     </message>
@@ -71467,7 +71467,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Eindnoot invoegen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-462"/>
+        <location filename="../apps/write/app/writewindow_pictures.cpp" line="-463"/>
         <source>Square 1:1</source>
         <translation type="unfinished">Vierkant 1:1</translation>
     </message>
@@ -71744,7 +71744,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Schikken</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Text Sides</source>
         <translation type="unfinished">Tekstzijden</translation>
     </message>
@@ -72451,7 +72451,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-874"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-873"/>
         <source>Plain</source>
         <translation type="unfinished">Eenvoudig</translation>
     </message>
@@ -72563,7 +72563,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+240"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+239"/>
         <source>Column</source>
         <translation>Kolom</translation>
     </message>
@@ -73088,7 +73088,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_outline.cpp" line="+25"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-238"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-237"/>
         <source>Outline</source>
         <translation type="unfinished">Overzicht</translation>
     </message>
@@ -91121,7 +91121,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-761"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3959"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-3961"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Die vorm kan hier niet worden geplaatst.</translation>
     </message>
@@ -91169,15 +91169,15 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3892"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+3894"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat een grafiek in deze kopie verwijst naar een onderdeel dat niet in het document staat waarvan het afkomstig is.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5478"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5480"/>
         <location line="+362"/>
-        <location line="+2088"/>
+        <location line="+2090"/>
         <location line="+1730"/>
         <location line="+162"/>
         <location line="+1703"/>
@@ -91185,25 +91185,25 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">De afbeeldingen in dit document hebben samen de maximale grootte die JeffWrite in één document toestaat. Deze afbeelding wordt daarom niet toegevoegd.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5669"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5671"/>
         <location line="+837"/>
-        <location line="+4096"/>
+        <location line="+4098"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Een afbeelding kan nog niet in een koptekst, voettekst of noot worden ingevoegd.</translation>
     </message>
     <message>
-        <location line="-5750"/>
+        <location line="-5752"/>
         <location line="+361"/>
         <location line="+835"/>
-        <location line="+4055"/>
+        <location line="+4057"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Een afbeelding kan hier niet worden ingevoegd, of dit document bevat al zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven.</translation>
     </message>
     <message>
-        <location line="-5827"/>
+        <location line="-5829"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished">Een afbeelding kan nog niet in een noot worden geplaatst.</translation>
     </message>
@@ -91236,7 +91236,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit tekstvak bevat meer dan tekst (een tabel, een afbeelding, een veld of een lijst), dus de woorden ervan kunnen hier niet worden bewerkt.</translation>
     </message>
     <message>
-        <location line="+3437"/>
+        <location line="+3439"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat dit document al evenveel grafieken met gegevens bevat als JeffWrite bewaart, of omdat de gegevens van een grafiek te groot zijn.</translation>
     </message>
