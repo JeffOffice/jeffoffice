@@ -3960,6 +3960,53 @@ quint32 Workbook::formatWith(quint32 base, const FormatChange &c)
     return findOrAddFormat(base, f);
 }
 
+struct Workbook::FormatMark {
+    Styles styles;
+    QVector<AddedNumberFormat> numFmts;
+    QVector<AddedCellFormat> formats;
+    QVector<FontSpec> fonts;
+    QVector<FillSpec> fills;
+    QVector<BorderSpec> borders;
+    bool seeded = false;
+    qint64 fontsInFile = 0, fillsInFile = 0, bordersInFile = 0, formatsInFile = 0, styleXfsInFile = 0;
+};
+
+std::shared_ptr<const Workbook::FormatMark> Workbook::markFormats()
+{
+    auto mark = std::make_shared<FormatMark>();
+    mark->styles = m_styles;   // (the lists are shared until one is added to)
+    mark->numFmts = m_numFmtsAdded;
+    mark->formats = m_formatsAdded;
+    mark->fonts = m_fontsAdded;
+    mark->fills = m_fillsAdded;
+    mark->borders = m_bordersAdded;
+    mark->seeded = m_stylesSeeded;
+    mark->fontsInFile = m_fontsInFile;
+    mark->fillsInFile = m_fillsInFile;
+    mark->bordersInFile = m_bordersInFile;
+    mark->formatsInFile = m_formatsInFile;
+    mark->styleXfsInFile = m_styleXfsInFile;
+    return mark;
+}
+
+void Workbook::restoreFormats(const FormatMark &mark)
+{
+    m_styles = mark.styles;
+    m_numFmtsAdded = mark.numFmts;
+    m_formatsAdded = mark.formats;
+    m_fontsAdded = mark.fonts;
+    m_fillsAdded = mark.fills;
+    m_bordersAdded = mark.borders;
+    // (a workbook with no styles part that was given the usual ones for these formats goes back to having none)
+    m_stylesSeeded = mark.seeded;
+    m_fontsInFile = mark.fontsInFile;
+    m_fillsInFile = mark.fillsInFile;
+    m_bordersInFile = mark.bordersInFile;
+    m_formatsInFile = mark.formatsInFile;
+    m_styleXfsInFile = mark.styleXfsInFile;
+    m_fontIndexMade = m_fillIndexMade = m_borderIndexMade = m_formatIndexMade = false;
+}
+
 qint32 Workbook::styleNamed(const QString &name)
 {
     makeStyleTables();

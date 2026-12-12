@@ -370,12 +370,29 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
     QPointer<CrunchWindow> from(this);
     QPointer<CrunchWindow> into(fresh);
     auto once = std::make_shared<bool>(false);
-    auto go = [from, into, once, sheets = request.sheets, move]() {
+    // (the sheets are found again by what they are: this workbook as it was, and the places the sheets had in it, none of them deleted since)
+    std::weak_ptr<crunch::LoadedBook> thisBook = m_loaded;
+    auto go = [from, into, once, thisBook, sheets = request.sheets, move]() {
         if (*once || !into || !into->m_session || !into->m_loaded || !into->m_haveCalc) return;
         *once = true;
         std::vector<crunch::EditSession::SheetExport> now;
         const int blank = into->m_loaded->book->info().order.size();
-        if (from && from->takeSheetsToMove(sheets, move, nullptr, &now) && from->putSheetsInto(into, sheets, std::move(now), move, blank)) into->show();
+        if (!from) {
+            into->deleteLater();
+            return;
+        }
+        const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
+        const QString done = move ? tr("nothing was moved") : tr("nothing was copied");
+        bool same = from->m_session && from->m_loaded && thisBook.lock() == from->m_loaded;
+        if (!same) {
+            from->notice(title, tr("This workbook was closed or replaced while the new workbook was opening, so %1.").arg(done));
+        } else {
+            const WorkbookInfo &info = from->m_loaded->book->info();
+            for (const int s : sheets)
+                if (s < 0 || s >= info.sheets.size() || info.sheets[s].deleted) same = false;
+            if (!same) from->notice(title, tr("A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.").arg(done));
+        }
+        if (same && from->takeSheetsToMove(sheets, move, nullptr, &now) && from->putSheetsInto(into, sheets, std::move(now), move, blank)) into->show();
         else into->deleteLater();
     };
     connect(fresh, &CrunchWindow::calculationFinished, fresh, go);
@@ -455,7 +472,7 @@ QStringList CrunchWindow::travelsWith(const QVector<int> &sheets, int sheet) con
     QStringList out;
     const WorkbookInfo &info = m_loaded->book->info();
     for (const int s : sheets)
-        if (s != sheet) out << info.sheets[s].name;
+        if (s != sheet && s >= 0 && s < info.sheets.size()) out << info.sheets[s].name;
     return out;
 }
 

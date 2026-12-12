@@ -1411,6 +1411,92 @@ private Q_SLOTS:
         QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("could not be copied")), qPrintable(src.win.told.join(QLatin1Char('|'))));
     }
 
+    // A move the other workbook refuses late leaves that workbook saving exactly as one that was never asked: the formats the sheet's look needed are taken back too (compared by the saved parts, not by steps).
+    void aRefusedMoveLeavesTheOtherWorkbookSavingAsBefore()
+    {
+        const QByteArray data = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("5"))));
+        const QByteArray other = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("100"))));
+        const QByteArray book = buildXlsx({data, other}, QByteArray(), QString(), QString(), QByteArray(), QStringList({QStringLiteral("Data"), QStringLiteral("Other")}),
+                                          QStringLiteral("<definedName name=\"AB12\" localSheetId=\"0\">Data!$A$1</definedName>"));
+        EditWindow src, dst, control;
+        QVERIFY(src.open(book));
+        QVERIFY(dst.open(sheetsBook()));
+        QVERIFY(control.open(sheetsBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QVERIFY(control.settle());
+        FormatChange look;
+        look.italic = true;
+        FillSpec fill;
+        fill.pattern = PatternKind::Solid;
+        fill.fg = ColorSpec::fromRgb(0x00AA33);
+        look.fill = fill;
+        look.fontColor = ColorSpec::fromRgb(0x3300AA);
+        QVERIFY(src.win.w.session()->formatCells(0, rangeOf(QStringLiteral("A1")), look, QStringLiteral("Look")).ok);
+        // (the same edit in both, so that both have something to save)
+        for (EditWindow *w : {&dst, &control}) QVERIFY(w->win.w.session()->type(0, 20, 0, QStringLiteral("9")).ok);
+        QVERIFY(dst.settle());
+        QVERIFY(control.settle());
+        const qint64 formats = dst.win.w.loaded()->book->styles().formats.size();
+        src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+            r->copy = false;
+            r->before = -1;
+            r->toBook = &dst.win.w;
+            return true;
+        });
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        src.win.told.clear();
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        QVERIFY(dst.settle());
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("not moved")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(qint64(dst.win.w.loaded()->book->styles().formats.size()), formats);
+        QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(saveNow(control), qPrintable(control.win.told.join(QLatin1Char('|'))));
+        Saved a, b;
+        QVERIFY(a.open(dst.path));
+        QVERIFY(b.open(control.path));
+        QStringList names = a.package.partNames();
+        names.sort();
+        QStringList others = b.package.partNames();
+        others.sort();
+        QCOMPARE(names, others);
+        for (const QString &part : names)
+            if (!part.startsWith(QStringLiteral("docProps/"))) QVERIFY2(a.package.part(part) == b.package.part(part), qPrintable(part));
+    }
+
+    // The new workbook is found ready after the sheet was deleted, or after this window's workbook was replaced: nothing is put in it, no window stays, and the person is told what happened in words.
+    void aSheetDeletedWhileTheNewWorkbookOpensIsToldPlainly()
+    {
+        EditWindow src;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(src.settle());
+        const QSet<QWidget *> before = windowsNow();
+        const int steps = src.win.w.undoStack()->index();
+        sendToNew(src, {1}, false);
+        QVERIFY(src.win.w.session()->deleteSheet(1).ok);
+        const int afterDelete = src.win.w.undoStack()->index();
+        QVERIFY(afterDelete > steps);
+        QTRY_VERIFY_WITH_TIMEOUT(!src.win.told.isEmpty(), 20000);
+        QVERIFY2(src.win.told.last().contains(QStringLiteral("A sheet was deleted while the new workbook was opening, so nothing was moved.")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(!src.win.told.last().contains(QStringLiteral("no such sheet")), qPrintable(src.win.told.last()));
+        QTRY_VERIFY(newWindows(before).isEmpty());
+        QCOMPARE(src.win.w.undoStack()->index(), afterDelete);
+    }
+
+    void aWorkbookReplacedWhileTheNewWorkbookOpensGivesNothingToIt()
+    {
+        EditWindow src, other;
+        QVERIFY(src.openBlank());
+        QVERIFY(other.open(dataBook()));
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QVERIFY(src.win.w.openFile(other.copyOfFile()));   // (the untouched blank is replaced by the file, before the new workbook is ready)
+        QTRY_VERIFY_WITH_TIMEOUT(!src.win.told.isEmpty(), 20000);
+        QVERIFY2(src.win.told.last().contains(QStringLiteral("closed or replaced while the new workbook was opening, so nothing was copied.")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QTRY_VERIFY(newWindows(before).isEmpty());
+    }
+
     // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks whether to copy them or leave the originals, and says before it happens what a copy leaves behind and what a move does.
     // With JC_SHOT_DIR set, pictures of the box are kept there.
     void theMoveOrCopyBoxOffersTheOtherWorkbooksAndANewOne()

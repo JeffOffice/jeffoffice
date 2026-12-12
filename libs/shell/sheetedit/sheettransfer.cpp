@@ -634,9 +634,17 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
     // (everything that can be refused is asked before anything is changed; the formats a refused or undone copy leaves are bounded by the same room: a format is never made twice)
     const int start = m_undo.index();
     m_undo.beginMacro(count > 1 ? tr("Copy Sheets to Another Workbook") : tr("Copy Sheet to Another Workbook"));
+    std::shared_ptr<const Workbook::FormatMark> formatsBefore;   // (set once the formats are about to be added)
+    bool holding = false;
     auto giveUp = [&](const QString &problem) {
         m_undo.endMacro();
         undoAndDiscard(start);
+        // (the formats the sheets asked for are taken back too: a refused copy leaves the workbook saving as it did)
+        if (formatsBefore) {
+            std::unique_ptr<WorkbookLoader::Hold> hold;
+            if (!holding) hold = m_loader->hold();
+            if (holding || hold) m_book->book->restoreFormats(*formatsBefore);
+        }
         return refuse(problem);
     };
     // the sheets first, so that the formulas of each can name the others
@@ -653,6 +661,8 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
         std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
         if (!hold) return giveUp(tr("The workbook is busy. Try again in a moment."));
         Workbook &book = *m_book->book;
+        formatsBefore = book.markFormats();
+        holding = true;
         book.clearFormatLimit();
         for (size_t i = 0; i < count; ++i) {
             const SheetExport &data = *batch[i];
@@ -664,6 +674,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
             book.clearFormatLimit();
             return giveUp(tr("This workbook can't take more formats. Nothing was copied."));
         }
+        holding = false;
     }
     // the link to the first workbook's file (one for all the sheets that come from it)
     std::vector<int> linkOf(count, 0);

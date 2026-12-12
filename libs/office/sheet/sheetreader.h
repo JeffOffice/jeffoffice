@@ -385,6 +385,11 @@ public:
     // The place of the cell format that is `base` with the change: one of the workbook's that is exactly that (a cell format is never made twice), else a new one at the end, with the
     // font, fill, and border it needs found among the workbook's or added. `base` itself when the change changes nothing (or the workbook can take no more cell formats).
     quint32 formatWith(quint32 base, const FormatChange &change);
+    // The formats as they are now, kept so that what is added after (cell formats, fonts, fills, borders, number formats) can be taken back when what it was added for is given up: a refused
+    // copy leaves the workbook saving as it did. Nothing else about the workbook is kept.
+    struct FormatMark;
+    std::shared_ptr<const FormatMark> markFormats();
+    void restoreFormats(const FormatMark &mark);
     // The cell format `base` with the change put in, the fonts, fills, and borders it needs found among the workbook's or added; the format itself is not put among the cell formats.
     CellFormat changedFormat(CellFormat base, const FormatChange &change);
     // A named style's look changed: the style format at `xfId` among the style formats becomes `look` (as it follows its own style, as it did). The look it had is put in *before. False, and
