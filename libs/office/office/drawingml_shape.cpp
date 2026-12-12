@@ -715,6 +715,8 @@ ItemPtr Reader::drawn(const QDomElement &e, const QDomElement &nv, const QVector
             const QRectF tr = geometry.textRect;
             base.insets = QMarginsF(std::max(0.0, base.insets.left() + tr.left()), std::max(0.0, base.insets.top() + tr.top()),
                                     std::max(0.0, base.insets.right() + size.width() - tr.right()), std::max(0.0, base.insets.bottom() + size.height() - tr.bottom()));
+            // (Kept apart, so that turned words keep inside it.)
+            base.textArea = QMarginsF(std::max(0.0, tr.left()), std::max(0.0, tr.top()), std::max(0.0, size.width() - tr.right()), std::max(0.0, size.height() - tr.bottom()));
         }
         // Paths that show: filled where there is a fill, stroked where there is an outline.
         const bool filled = !base.fill.isNone(), stroked = !base.stroke.isNone();
