@@ -121,6 +121,8 @@ protected:
 ShapeTextEdit::ShapeTextEdit(QWidget *parent) : QTextEdit(parent)
 {
     setFrameShape(QFrame::NoFrame);
+    // (the program's style sheet gives a text view a border and a padding of 4px 8px, which set the words in from the insets the host's page prints them at)
+    setStyleSheet(QStringLiteral("QTextEdit { border: none; padding: 0; }"));
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setAcceptRichText(true);

@@ -12,6 +12,7 @@
 #include <QMimeData>
 #include "wml/htmlguard.h"
 #include <QWidget>
+#include <QScopeGuard>
 
 using namespace jp;
 
@@ -38,6 +39,24 @@ private Q_SLOTS:
         jptest::typeAndFormat(&e);
         jptest::verifyEditor(&e);
         QVERIFY(e.changed());
+    }
+
+    // The editor over a shape's words sets them where the host's page prints them (the host's insets), with the app's style sheet on as in the app: the sheet's
+    // border and padding for text boxes must not set the words further in.
+    void theWordsSitAtTheInsetsWithTheAppsStyleSheetOn()
+    {
+        const QString before = qApp->styleSheet();
+        const auto restore = qScopeGuard([&] { qApp->setStyleSheet(before); });
+        qApp->setStyleSheet(QStringLiteral("QTextEdit { background: #ffffff; border: 1px solid #cfd3da; border-radius: 6px; padding: 4px 8px; }"));
+        QWidget host;
+        host.resize(400, 300);
+        host.show();
+        ShapeTextEdit e(&host);
+        ShapeTextLook look;
+        e.begin(story(QStringLiteral("Hello world")), QRect(20, 20, 200, 100), look);
+        e.show();
+        QCOMPARE(e.viewport()->pos(), QPoint(int(look.insets.left()), int(look.insets.top())));
+        QCOMPARE(e.cursorRect(QTextCursor(e.document())).left(), 0);
     }
 
     // A page the parser is not given (nested past the limit) is pasted into the box as its plain text, never parsed.
