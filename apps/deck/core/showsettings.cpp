@@ -25,7 +25,7 @@ bool ShowSettings::operator==(const ShowSettings &o) const
 {
     return type == o.type && slides == o.slides && from == o.from && to == o.to && customShow == o.customShow && loop == o.loop && narration == o.narration &&
            animation == o.animation && useTimings == o.useTimings && penColor == o.penColor && laserColor == o.laserColor && scrollbar == o.scrollbar &&
-           kioskRestart == o.kioskRestart;
+           kioskRestart == o.kioskRestart && kioskWindowed == o.kioskWindowed;
 }
 
 QJsonObject ShowSettings::toJson() const
@@ -44,6 +44,7 @@ QJsonObject ShowSettings::toJson() const
     o["laser"] = laserColor.name(QColor::HexRgb);
     o["scrollbar"] = scrollbar;
     o["kioskRestart"] = double(kioskRestart);
+    o["kioskWindowed"] = kioskWindowed;
     return o;
 }
 
@@ -70,6 +71,7 @@ ShowSettings ShowSettings::fromJson(const QJsonObject &o)
     s.scrollbar = flag(o, "scrollbar", true);
     const double restart = o.value(QLatin1String("kioskRestart")).toDouble(300000);
     s.kioskRestart = restart >= 0 && restart <= kMaxId ? qint64(restart) : 300000;
+    s.kioskWindowed = flag(o, "kioskWindowed", false);
     return s;
 }
 

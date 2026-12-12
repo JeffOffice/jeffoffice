@@ -51,6 +51,7 @@ struct ShowSettings {
     QColor laserColor{255, 0, 0};
     bool scrollbar = true;     // kept for the file (a show in a window)
     qint64 kioskRestart = 300000;   // kept for the file (milliseconds)
+    bool kioskWindowed = false;     // kept for the file: an .odp kiosk that says it is not full screen
 
     // Whether the show starts again after its last slide: a kiosk always does.
     bool looping() const { return loop || type == Type::Kiosk; }

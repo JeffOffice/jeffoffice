@@ -2894,6 +2894,26 @@ private Q_SLOTS:
         QVERIFY(!content.contains(QStringLiteral("jo:pen-color")) && !content.contains(QStringLiteral("jo:loop")) && !content.contains(QStringLiteral("presentation:show-logo")));
     }
 
+    // A kiosk file that says it is not full screen comes back from our save the same.
+    void aKioskInAWindowStaysInAWindowThroughTheAppsSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString page = QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\"/>");
+        QString err;
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), page + QStringLiteral("<presentation:settings presentation:full-screen=\"false\" presentation:endless=\"true\" presentation:pause=\"PT10S\" presentation:transition-on-click=\"disabled\"/>"))), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY(deck::showSettingsOf(*d).kioskWindowed);
+        const QString path = dir.filePath(QStringLiteral("k.odp"));
+        QVERIFY2(deck::saveAnyPresentationFile(*d, path, &err), qPrintable(err));
+        QMap<QString, QByteArray> zip;
+        QVERIFY(readZip(fileBytes(path), zip, &err));
+        const QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
+        QVERIFY(content.contains(QStringLiteral("presentation:full-screen=\"false\"")));
+        QVERIFY(content.contains(QStringLiteral("presentation:transition-on-click=\"disabled\"")));
+        QVERIFY(deck::showSettingsOf(*deck::importAnyPresentationFile(path, &err)).kioskWindowed);
+    }
+
     // Hostile values in the settings: colors that are not six hex digits, booleans that are not true or false, and names the show does not know are not taken.
     void showSettingsOfAFileAreTakenOnlyWhenWellFormed()
     {

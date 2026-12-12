@@ -675,7 +675,7 @@ void Exporter::writeShowSettings(X &x)
     if (s == defaults && shows.isEmpty() && kept.isEmpty()) return;
     x.open("presentation:settings");
     const bool kiosk = s.type == ShowSettings::Type::Kiosk;
-    x.attr("presentation:full-screen", s.type == ShowSettings::Type::Individual ? "false" : "true");
+    x.attr("presentation:full-screen", s.type == ShowSettings::Type::Individual || (kiosk && s.kioskWindowed) ? "false" : "true");
     x.attr("presentation:endless", s.looping() ? "true" : "false");
     x.attr("presentation:pause", QStringLiteral("PT%1S").arg(kiosk ? number(s.kioskRestart / 1000.0, 0) : QStringLiteral("0")));
     x.attr("presentation:force-manual", s.usesTimings() ? "false" : "true");

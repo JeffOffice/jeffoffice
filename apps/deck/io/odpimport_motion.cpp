@@ -631,6 +631,7 @@ void Reader::readShow(const QDomElement &presentation)
     ShowSettings s;
     const bool kiosk = a.get("presentation:transition-on-click") == QLatin1String("disabled");
     s.type = kiosk ? ShowSettings::Type::Kiosk : a.get("presentation:full-screen") == QLatin1String("false") ? ShowSettings::Type::Individual : ShowSettings::Type::Speaker;
+    if (kiosk && a.get("presentation:full-screen") == QLatin1String("false")) s.kioskWindowed = true;
     s.loop = a.get("presentation:endless") == QLatin1String("true");
     s.animation = a.get("presentation:animations") != QLatin1String("disabled");
     s.useTimings = a.get("presentation:force-manual") != QLatin1String("true");

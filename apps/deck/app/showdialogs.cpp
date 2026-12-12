@@ -266,6 +266,7 @@ deck::ShowSettings SetUpShowDialog::settings() const
 {
     deck::ShowSettings s = m_base;
     s.type = m_kiosk->isChecked() ? deck::ShowSettings::Type::Kiosk : m_individual->isChecked() ? deck::ShowSettings::Type::Individual : deck::ShowSettings::Type::Speaker;
+    if (s.type != deck::ShowSettings::Type::Kiosk) s.kioskWindowed = false;   // (only a kiosk file can say it is in a window)
     s.loop = m_loop->isChecked();
     s.animation = !m_noAnimation->isChecked();
     s.useTimings = m_timings->isChecked();
