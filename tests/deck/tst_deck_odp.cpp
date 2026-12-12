@@ -2502,7 +2502,7 @@ private Q_SLOTS:
             std::function<void(Document &, Page &, int)> setup;
         };
         const QVector<Case> cases = {
-            // (these three come back from an .odp now: the list says nothing of them)
+            // (these come back from an .odp now: the list says nothing of them, nor of a pen color, a laser color, narration, or the scroll bar)
             {QStringLiteral("a motion path"), QString(), [&](Document &d, Page &p, int n) { animate(d, p, n, QStringLiteral("path.lines")); }},
             {QStringLiteral("an effect of a kind with no standard form"), sentences[0], [&](Document &d, Page &p, int n) {
                  QString timing = animTiming(animSteps({animFadeIn(n, 500, "clickEffect", 0, -1)}));
@@ -2523,10 +2523,10 @@ private Q_SLOTS:
                  p.props[QStringLiteral("timingXml")] = animTiming(animSteps({animFadeIn(n, 500, "clickEffect", 0, 0)}));
              }},
             {QStringLiteral("an effect that waits for a click on an object"), QString(), [&](Document &d, Page &p, int n) { p.props[QStringLiteral("timingXml")] = animTriggerTiming(animSteps({}), {{n, animFadeIn(n, 500)}}); }},
-            {QStringLiteral("a pen color"), sentences[1], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.penColor = QColor(0, 0, 255); }); }},
-            {QStringLiteral("a laser color"), sentences[2], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.laserColor = QColor(0, 255, 0); }); }},
-            {QStringLiteral("narration"), sentences[3], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.narration = true; }); }},
-            {QStringLiteral("no scroll bar"), sentences[4], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.scrollbar = false; }); }},
+            {QStringLiteral("a pen color"), QString(), [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.penColor = QColor(0, 0, 255); }); }},
+            {QStringLiteral("a laser color"), QString(), [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.laserColor = QColor(0, 255, 0); }); }},
+            {QStringLiteral("narration"), QString(), [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.narration = true; }); }},
+            {QStringLiteral("no scroll bar"), QString(), [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.scrollbar = false; }); }},
             {QStringLiteral("a section"), sentences[5], [&](Document &d, Page &p, int) { deck::addSection(d, 0, QStringLiteral("Opening")); }},
             {QStringLiteral("a range that ends early"), sentences[6], [&](Document &d, Page &p, int) { show(d, p, [](deck::ShowSettings &s) { s.slides = deck::ShowSettings::Slides::Range; s.from = 1; s.to = 1; }); }},
         };
@@ -2834,6 +2834,85 @@ private Q_SLOTS:
                             ++checked;
                         }
         QCOMPARE(checked, 72);
+    }
+
+    // The pen color, the laser pointer color, narration, the scroll bar, a kiosk that does not loop or ignores timings, and the format's own settings
+    // the show has no feature for come back through the app's own save and open, and a second save writes the same settings again.
+    void everyShowSettingOfTheOpenFormatComesBackThroughTheAppsSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto d = deck::newPresentation();
+        deck::ShowSettings s;
+        s.type = deck::ShowSettings::Type::Individual;
+        s.penColor = QColor(0x12, 0x34, 0xab);
+        s.laserColor = QColor(0x00, 0xc8, 0x40);
+        s.narration = true;
+        s.scrollbar = false;
+        deck::setShowSettings(*d, s);
+        d->appData[QLatin1String(deck::kOdpShowKeptKey)] = QJsonObject{{"mouse-as-pen", true}, {"show-logo", false}, {"stay-on-top", true}};
+        QString err;
+        const QString first = dir.filePath(QStringLiteral("one.odp")), second = dir.filePath(QStringLiteral("two.odp"));
+        QVERIFY2(deck::saveAnyPresentationFile(*d, first, &err), qPrintable(err));
+        auto back = deck::importAnyPresentationFile(first, &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(deck::showSettingsOf(*back), deck::showSettingsOf(*d));
+        QCOMPARE(back->appData.value(QLatin1String(deck::kOdpShowKeptKey)).toObject(), d->appData.value(QLatin1String(deck::kOdpShowKeptKey)).toObject());
+        QVERIFY2(deck::saveAnyPresentationFile(*back, second, &err), qPrintable(err));
+        for (const QString &path : {first, second}) {
+            QMap<QString, QByteArray> zip;
+            QVERIFY(readZip(fileBytes(path), zip, &err));
+            const QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
+            for (const QString &want : {QStringLiteral("jo:pen-color=\"#1234ab\""), QStringLiteral("jo:laser-color=\"#00c840\""), QStringLiteral("jo:narration=\"true\""), QStringLiteral("jo:scrollbar=\"false\""),
+                                        QStringLiteral("presentation:mouse-as-pen=\"true\""), QStringLiteral("presentation:show-logo=\"false\""), QStringLiteral("presentation:stay-on-top=\"true\"")})
+                QVERIFY2(content.contains(want), qPrintable(want));
+            QVERIFY(!content.contains(QStringLiteral("presentation:mouse-visible")));
+        }
+        // A kiosk that does not loop and moves on by hand, and one that does both, come back as they were.
+        for (bool loop : {false, true})
+            for (bool timings : {false, true}) {
+                auto k = deck::newPresentation();
+                deck::ShowSettings ks;
+                ks.type = deck::ShowSettings::Type::Kiosk;
+                ks.loop = loop;
+                ks.useTimings = timings;
+                deck::setShowSettings(*k, ks);
+                QVERIFY2(deck::saveAnyPresentationFile(*k, first, &err), qPrintable(err));
+                auto kb = deck::importAnyPresentationFile(first, &err);
+                QVERIFY2(kb, qPrintable(err));
+                QCOMPARE(deck::showSettingsOf(*kb), deck::showSettingsOf(*k));
+            }
+        // A deck with none of these has none of the names in its file.
+        auto plain = deck::newPresentation();
+        deck::ShowSettings loopOnly;
+        loopOnly.loop = true;
+        deck::setShowSettings(*plain, loopOnly);
+        QVERIFY2(deck::saveAnyPresentationFile(*plain, first, &err), qPrintable(err));
+        QMap<QString, QByteArray> zip;
+        QVERIFY(readZip(fileBytes(first), zip, &err));
+        const QString content = QString::fromUtf8(zip.value(QStringLiteral("content.xml")));
+        QVERIFY(!content.contains(QStringLiteral("jo:pen-color")) && !content.contains(QStringLiteral("jo:loop")) && !content.contains(QStringLiteral("presentation:show-logo")));
+    }
+
+    // Hostile values in the settings: colors that are not six hex digits, booleans that are not true or false, and names the show does not know are not taken.
+    void showSettingsOfAFileAreTakenOnlyWhenWellFormed()
+    {
+        const QString page = QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\"/>");
+        auto open = [&](const QString &attrs) {
+            QString err;
+            auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), page + QStringLiteral("<presentation:settings xmlns:jo=\"urn:jeffoffice:names:extension:1.0\" ") + attrs + QStringLiteral("/>"))), &err);
+            if (!d) qWarning() << err;
+            return d;
+        };
+        auto bad = open(QStringLiteral("jo:pen-color=\"red\" jo:laser-color=\"#12345\" jo:narration=\"yes\" jo:scrollbar=\"0\" presentation:mouse-visible=\"maybe\" presentation:made-up=\"true\" presentation:show-logo=\"%1\""
+                                       ).arg(QString(100000, QLatin1Char('9'))));
+        QVERIFY(bad);
+        QCOMPARE(deck::showSettingsOf(*bad), deck::ShowSettings());
+        QVERIFY(!bad->appData.contains(QLatin1String(deck::kOdpShowKeptKey)));
+        auto good = open(QStringLiteral("jo:pen-color=\"#0A0b0C\" presentation:mouse-visible=\"false\" presentation:made-up=\"true\""));
+        QVERIFY(good);
+        QCOMPARE(deck::showSettingsOf(*good).penColor, QColor(0x0a, 0x0b, 0x0c));
+        QCOMPARE(good->appData.value(QLatin1String(deck::kOdpShowKeptKey)).toObject(), (QJsonObject{{"mouse-visible", false}}));
     }
 
     // A reply whose comment was cut at the limit of threads goes with it, and is counted with it.

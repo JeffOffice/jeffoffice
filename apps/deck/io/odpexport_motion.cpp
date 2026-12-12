@@ -671,12 +671,8 @@ void Exporter::writeShowSettings(X &x)
     const QVector<CustomShow> shows = customShowsOf(m_doc);
     const ShowSettings defaults;
     if (!sectionsOf(m_doc).isEmpty()) say(QCoreApplication::translate("OdpExport", "Sections can't be saved in this kind of file."));
-    if (s == defaults && shows.isEmpty()) return;
-    // What this kind of file has no place for in how the show plays: told when the deck's choice is not the usual one.
-    if (s.penColor != defaults.penColor) say(QCoreApplication::translate("OdpExport", "The color of the pen for a show can't be saved in this kind of file, so it is red when the file is opened here again."));
-    if (s.laserColor != defaults.laserColor) say(QCoreApplication::translate("OdpExport", "The color of the laser pointer for a show can't be saved in this kind of file, so it is red when the file is opened here again."));
-    if (s.narration != defaults.narration) say(QCoreApplication::translate("OdpExport", "The choice to play narration in a show can't be saved in this kind of file, so it is off when the file is opened here again."));
-    if (s.scrollbar != defaults.scrollbar) say(QCoreApplication::translate("OdpExport", "The choice to show a scroll bar in a show in a window can't be saved in this kind of file, so it is on when the file is opened here again."));
+    const QJsonObject kept = m_doc.appData.value(QLatin1String(kOdpShowKeptKey)).toObject();
+    if (s == defaults && shows.isEmpty() && kept.isEmpty()) return;
     x.open("presentation:settings");
     const bool kiosk = s.type == ShowSettings::Type::Kiosk;
     x.attr("presentation:full-screen", s.type == ShowSettings::Type::Individual ? "false" : "true");
@@ -685,6 +681,16 @@ void Exporter::writeShowSettings(X &x)
     x.attr("presentation:force-manual", s.usesTimings() ? "false" : "true");
     x.attr("presentation:animations", s.animation ? "enabled" : "disabled");
     x.attr("presentation:transition-on-click", kiosk ? "disabled" : "enabled");
+    // What the format has no place for is written under this program's own names (a kiosk loops and goes by timings in the show whatever these say, so they are kept here).
+    const auto hex = [](const QColor &c) { return c.name(QColor::HexRgb); };
+    if (kiosk && !s.loop) x.attr("jo:loop", "false");
+    if (kiosk && !s.useTimings) x.attr("jo:use-timings", "false");
+    if (s.penColor != defaults.penColor) x.attr("jo:pen-color", hex(s.penColor));
+    if (s.laserColor != defaults.laserColor) x.attr("jo:laser-color", hex(s.laserColor));
+    if (s.narration != defaults.narration) x.attr("jo:narration", s.narration ? "true" : "false");
+    if (s.scrollbar != defaults.scrollbar) x.attr("jo:scrollbar", s.scrollbar ? "true" : "false");
+    for (const char *name : kOdpShowKeptNames)
+        if (kept.contains(QLatin1String(name))) x.attr((QByteArray("presentation:") + name).constData(), kept.value(QLatin1String(name)).toBool() ? "true" : "false");
     if (s.slides == ShowSettings::Slides::Range && s.from >= 1 && s.from <= m_slideNames.size()) {
         x.attr("presentation:start-page", m_slideNames[s.from - 1]);
         if (s.to < m_slideNames.size()) sayOnce(QStringLiteral("range"), QCoreApplication::translate("OdpExport", "The last slide of the range to show can't be saved; the show runs to the end."));

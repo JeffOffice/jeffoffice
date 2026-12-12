@@ -13,7 +13,9 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QJsonObject>
 #include <QPainterPath>
+#include <QRegularExpression>
 #include <QTimeZone>
 #include <algorithm>
 #include <cmath>
@@ -634,6 +636,21 @@ void Reader::readShow(const QDomElement &presentation)
     s.useTimings = a.get("presentation:force-manual") != QLatin1String("true");
     double pause = 0;
     if (kiosk && parseDuration(a.get("presentation:pause"), &pause) && pause > 0) s.kioskRestart = qint64(std::min(pause, 86400.0) * 1000);
+    // What this program adds to the settings (jo: names): a kiosk that does not loop or ignores timings, the colors, narration, and the scroll bar. A value that is not well formed is not taken.
+    if (kiosk && a.get("jo:loop") == QLatin1String("false")) s.loop = false;
+    if (kiosk && a.get("jo:use-timings") == QLatin1String("false")) s.useTimings = false;
+    static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}$"));
+    if (const QString c = a.get("jo:pen-color"); hex.match(c).hasMatch()) s.penColor = QColor(c);
+    if (const QString c = a.get("jo:laser-color"); hex.match(c).hasMatch()) s.laserColor = QColor(c);
+    if (a.get("jo:narration") == QLatin1String("true")) s.narration = true;
+    if (a.get("jo:scrollbar") == QLatin1String("false")) s.scrollbar = false;
+    // The settings of the format that the show has no feature for are kept as found and written back.
+    QJsonObject kept;
+    for (const char *name : kOdpShowKeptNames) {
+        const QString v = a.get((QByteArray("presentation:") + name).constData());
+        if (v == QLatin1String("true") || v == QLatin1String("false")) kept[QLatin1String(name)] = v == QLatin1String("true");
+    }
+    if (!kept.isEmpty()) m_doc.appData[QLatin1String(kOdpShowKeptKey)] = kept;
     if (const auto start = m_pageByName.constFind(a.get("presentation:start-page")); start != m_pageByName.constEnd()) {
         s.slides = ShowSettings::Slides::Range;
         s.from = start.value() + 1;

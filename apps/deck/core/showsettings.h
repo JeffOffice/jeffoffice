@@ -62,6 +62,12 @@ struct ShowSettings {
     static ShowSettings fromJson(const QJsonObject &o);
 };
 
+// The settings of an open-format (.odp) show that this show has no feature for, kept as found and written back:
+// the presentation's appData "odpShowKept" holds {name: true | false} for those the file had (names as the file
+// has them after "presentation:"). A value that is not true or false is not kept.
+inline constexpr const char *kOdpShowKeptKey = "odpShowKept";
+inline constexpr const char *kOdpShowKeptNames[] = {"show-logo", "mouse-visible", "mouse-as-pen", "start-with-navigator", "stay-on-top", "show-end-of-presentation-slide"};
+
 // The settings the presentation has. A show set to play a custom show that is not there (removed, or left with no slide) plays every slide.
 ShowSettings showSettingsOf(const Document &d);
 // Stores the settings; the defaults take the key out.
