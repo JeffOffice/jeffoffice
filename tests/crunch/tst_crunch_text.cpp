@@ -989,6 +989,15 @@ private Q_SLOTS:
 
     static int caretX(QLineEdit *line) { return line->inputMethodQuery(Qt::ImCursorRectangle).toRect().x(); }
 
+    // What the entry shows is decided by the formats its parts are given (the cell's line and the bar are given the same ones, the box has them in its document), never by a font's widths: a font with one weight draws
+    // a bold part with the same advance (the Windows build machine's), so only a change of size is also checked by the caret.
+    static bool isBoldPart(const QList<QInputMethodEvent::Attribute> &attrs, int from, int length)
+    {
+        for (const auto &a : attrs)
+            if (a.type == QInputMethodEvent::TextFormat && a.start == from && a.length == length) return qvariant_cast<QTextFormat>(a.value).toCharFormat().fontWeight() == QFont::Bold;
+        return false;
+    }
+
     void aBoldWordIsShownBoldWhileTheEntryIsStillBeingEdited()
     {
         EditWindow e;
@@ -998,17 +1007,14 @@ private Q_SLOTS:
         e.select(QStringLiteral("A1"));
         QTest::keyClick(e.view(), Qt::Key_F2);
         QVERIFY(w.cellEditor()->isVisible());
-        const int plainCell = caretX(w.cellEditor());
-        w.cellEditor()->setCursorPosition(11);
-        const int endPlain = caretX(w.cellEditor()), endBarPlain = [&] { w.formulaBar()->setCursorPosition(11); return caretX(w.formulaBar()); }();
+        QVERIFY(w.entryLooks().isEmpty());
         w.cellEditor()->setSelection(0, 5);
         w.act(QStringLiteral("fmt.bold"))->trigger();
-        w.cellEditor()->setCursorPosition(11);
-        w.formulaBar()->setCursorPosition(11);
-        // the letters of the bold word take more room, so the end of the text is further along, in the cell's line and in the bar
-        QVERIFY2(caretX(w.cellEditor()) > endPlain, qPrintable(QString::number(caretX(w.cellEditor())) + QStringLiteral(" vs ") + QString::number(endPlain)));
-        QVERIFY2(caretX(w.formulaBar()) > endBarPlain, qPrintable(QString::number(caretX(w.formulaBar()))));
-        Q_UNUSED(plainCell);
+        // the word is given the bold look (and nothing else is), and the cell's line and the bar are given it
+        QVERIFY(isBoldPart(w.entryLooks(), 0, 5));
+        QCOMPARE(w.entryLooks().size(), 1);
+        QCOMPARE(w.cellEditor()->text(), QStringLiteral("Hello world"));
+        QCOMPARE(w.formulaBar()->text(), QStringLiteral("Hello world"));
         // the box of the expanded bar shows the same word in bold
         w.setFormulaBarExpanded(true);
         auto boldAt = [&](int pos) {
@@ -1026,8 +1032,31 @@ private Q_SLOTS:
         e.select(QStringLiteral("A1"));
         QTest::keyClick(e.view(), Qt::Key_F2);
         QVERIFY2(w.cellEditor()->isVisible(), "edit again");
+        QVERIFY(isBoldPart(w.entryLooks(), 0, 5));   // (a cell that has runs shows them when it is opened to edit)
+        w.act(QStringLiteral("edit.undo"));
+        QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
+    }
+
+    // A part of a larger size takes more room in every font: the end of the text is further along in the cell's line and in the bar.
+    void aLargerWordTakesMoreRoomWhileTheEntryIsStillBeingEdited()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=Hello world"})));
+        QVERIFY(e.settle());
+        auto &w = e.win.w;
+        e.select(QStringLiteral("A1"));
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QVERIFY(w.cellEditor()->isVisible());
         w.cellEditor()->setCursorPosition(11);
-        QVERIFY(caretX(w.cellEditor()) > endPlain);   // (a cell that has runs shows them when it is opened to edit)
+        w.formulaBar()->setCursorPosition(11);
+        const int endCell = caretX(w.cellEditor()), endBar = caretX(w.formulaBar());
+        w.cellEditor()->setSelection(0, 5);
+        for (int i = 0; i < 4; ++i) w.act(QStringLiteral("fmt.growFont"))->trigger();
+        QCOMPARE(w.entryLooks().size(), 1);
+        w.cellEditor()->setCursorPosition(11);
+        w.formulaBar()->setCursorPosition(11);
+        QVERIFY2(caretX(w.cellEditor()) > endCell, qPrintable(QString::number(caretX(w.cellEditor())) + QStringLiteral(" vs ") + QString::number(endCell)));
+        QVERIFY2(caretX(w.formulaBar()) > endBar, qPrintable(QString::number(caretX(w.formulaBar())) + QStringLiteral(" vs ") + QString::number(endBar)));
         w.act(QStringLiteral("edit.undo"));
         QTest::keyClick(w.cellEditor(), Qt::Key_Escape);
     }

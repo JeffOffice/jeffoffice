@@ -256,6 +256,8 @@ public:
     void setFormulaBarExpanded(bool expanded, bool remember = true);
     bool formulaBarExpanded() const;
     QPlainTextEdit *expandedFormulaBox() const { return m_formulaBox; }
+    // The looks the entry being made gives its parts, as the formats the cell's line and the bar are given (for tests: what is shown, without counting on a font's widths); empty when the entry has none.
+    QList<QInputMethodEvent::Attribute> entryLooks() const { return entryLookAttributes(0); }
     // Data > Import Text Into Sheet: asks for a text file, then brings it in at the selected cell as one step of Undo (importTextFile, which tests call with a path). False when nothing was brought in.
     bool importTextIntoSheet();
     bool importTextFile(const QString &path);
