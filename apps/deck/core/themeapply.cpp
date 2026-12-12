@@ -1,5 +1,6 @@
 #include "core/color.h"
 #include "core/items.h"
+#include "core/shapestyles.h"
 #include "core/themes.h"
 #include "core/themes_p.h"
 #include "office/theme.h"
@@ -873,6 +874,52 @@ void applyFonts(Document &d, const FontSet &fonts)
         swapFamily(d, families.value(m->id), swap);
         storeMasterTheme(d, *m, to);
     }
+}
+
+office::ThemeEffects effectsOf(const Document &d)
+{
+    const MasterPage *m = firstSlideMaster(d);
+    office::Theme t;
+    t.xml = m ? masterThemeXml(d, *m) : QByteArray();
+    if (t.xml.isEmpty()) t.xml = themePartXml(themeOf(d));
+    return office::themeEffectsOf(t);
+}
+
+bool applyEffects(Document &d, const office::ThemeEffects &effects)
+{
+    QHash<QString, Family> families = familiesOf(d);
+    // The parts first, so that nothing is changed when one has no place for the list.
+    struct Made {
+        MasterPage *master;
+        QByteArray xml;
+    };
+    QVector<Made> made;
+    for (MasterPage *m : slideMasters(d)) {
+        QByteArray xml = masterThemeXml(d, *m);
+        if (xml.isEmpty()) xml = themePartXml(masterTheme(d, *m));
+        bool ok = false;
+        const QByteArray part = office::themePartWithEffects(xml, effects, &ok);
+        if (!ok) return false;
+        made << Made{m, part};
+    }
+    for (const Made &mm : std::as_const(made)) {
+        MasterPage *m = mm.master;
+        const std::shared_ptr<office::StyleResolver> was = styleResolverOf(d, m);
+        m->props.remove(kThemeKey);
+        storeMasterTheme(d, *m, masterTheme(d, *m), mm.xml);
+        const std::shared_ptr<office::StyleResolver> now = styleResolverOf(d, m);
+        // A shape that takes its look from a style shows the new effect; one whose shadow or glow was set by hand keeps it.
+        auto restyle = [&](PageBase &page, const MasterPage *) {
+            walkItems(page.items, [&](const ItemPtr &it) {
+                if (!it->styleRef.on || !takesShapeStyle(*it)) return;
+                const QSizeF size = it->rect.size();
+                if (it->fx.toJson() != was->look(it->styleRef, size).fx.toJson()) return;
+                it->fx = now->look(it->styleRef, size).fx;
+            });
+        };
+        eachPageOf(d, families.value(m->id), restyle);
+    }
+    return true;
 }
 
 void applyBackgroundStyle(Document &d, int style)

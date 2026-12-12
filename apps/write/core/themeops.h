@@ -27,6 +27,8 @@ bool themeColorOf(const WriteDoc &doc, const QString &name, const QString &tint,
 // colors or fonts (so nothing was changed, and the person should be told).
 bool applyThemeColors(WriteDoc &doc, const office::ThemeColors &colors, bool *couldNot = nullptr);
 bool applyThemeFonts(WriteDoc &doc, const office::ThemeFonts &fonts, bool *couldNot = nullptr);
+// The theme's effect styles (the looks shapes with a theme style take); shapes that name them are drawn again.
+bool applyThemeEffects(WriteDoc &doc, const office::ThemeEffects &effects, bool *couldNot = nullptr);
 // The whole theme: its colors, fonts, and the part's effect styles (a theme file's, or the one the document had when it was opened, for Reset).
 bool applyTheme(WriteDoc &doc, const office::Theme &theme);
 

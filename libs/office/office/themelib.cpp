@@ -345,6 +345,108 @@ QByteArray themePartWithFonts(const QByteArray &part, const ThemeFonts &fonts, b
     return xml.toUtf8();
 }
 
+namespace {
+
+// The list as the part writes it, found by its tag whatever the prefix (capture 1 is the prefix the part uses).
+const QRegularExpression &effectListPattern()
+{
+    static const QRegularExpression list(QStringLiteral("<((?:\\w+:)?)effectStyleLst\\b[^>]*?(?:/>|>.*?</\\1effectStyleLst>)"), QRegularExpression::DotMatchesEverythingOption);
+    return list;
+}
+
+// The list with no prefixes and no spacing between tags: two lists that look the same are the same text.
+QString plainEffects(const QByteArray &list)
+{
+    static const QRegularExpression prefixes(QStringLiteral("<(/?)\\w+:"));
+    static const QRegularExpression gaps(QStringLiteral(">\\s+<"));
+    QString s = QString::fromUtf8(list);
+    s.replace(prefixes, QStringLiteral("<\\1"));
+    s.replace(gaps, QStringLiteral("><"));
+    return s.trimmed();
+}
+
+QString shadowStyle(int blur, int distance, int alpha)
+{
+    return QStringLiteral("<a:effectStyle><a:effectLst><a:outerShdw blurRad=\"%1\" dist=\"%2\" dir=\"5400000\" algn=\"ctr\" rotWithShape=\"0\">"
+                          "<a:srgbClr val=\"000000\"><a:alpha val=\"%3\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle>")
+        .arg(blur)
+        .arg(distance)
+        .arg(alpha * 1000);
+}
+
+QString glowStyle(int radius, int alpha)
+{
+    return QStringLiteral("<a:effectStyle><a:effectLst><a:glow rad=\"%1\"><a:schemeClr val=\"phClr\"><a:alpha val=\"%2\"/></a:schemeClr></a:glow></a:effectLst></a:effectStyle>").arg(radius).arg(alpha * 1000);
+}
+
+const QString kNoEffects = QStringLiteral("<a:effectStyle><a:effectLst/></a:effectStyle>");
+
+ThemeEffects effectSet(const char *name, const QString &one, const QString &two, const QString &three)
+{
+    return {QString::fromLatin1(name), (QStringLiteral("<a:effectStyleLst>") + one + two + three + QStringLiteral("</a:effectStyleLst>")).toUtf8()};
+}
+
+} // namespace
+
+bool ThemeEffects::operator==(const ThemeEffects &o) const { return plainEffects(list) == plainEffects(o.list); }
+
+const QVector<ThemeEffects> &builtinThemeEffects()
+{
+    static const QVector<ThemeEffects> sets = {
+        effectSet("Flat", kNoEffects, kNoEffects, kNoEffects),
+        effectSet("Soft Shadow", kNoEffects, shadowStyle(40000, 23000, 35), shadowStyle(57150, 38100, 45)),
+        effectSet("Raised", shadowStyle(25400, 12700, 30), shadowStyle(50800, 25400, 35), shadowStyle(76200, 38100, 45)),
+        effectSet("Glow", kNoEffects, glowStyle(63500, 40), glowStyle(127000, 55)),
+    };
+    return sets;
+}
+
+ThemeEffects themeEffectsOf(const Theme &theme)
+{
+    ThemeEffects e;
+    const QString xml = QString::fromUtf8(theme.xml);
+    const QRegularExpressionMatch m = effectListPattern().match(xml);
+    e.list = m.hasMatch() ? m.captured(0).toUtf8() : builtinThemeEffects().first().list;
+    return e;
+}
+
+QByteArray themePartWithEffects(const QByteArray &part, const ThemeEffects &effects, bool *ok)
+{
+    if (ok) *ok = false;
+    const QString xml = QString::fromUtf8(part);
+    const QRegularExpressionMatch m = effectListPattern().match(xml);
+    if (!m.hasMatch() || effects.list.isEmpty()) return part;
+    // The list is written with the prefix the part uses for its own tags (a set's list names its prefix in its first tag).
+    const QString own = m.captured(1);
+    QString made = QString::fromUtf8(effects.list);
+    static const QRegularExpression first(QStringLiteral("^\\s*<((?:\\w+:)?)effectStyleLst\\b"));
+    const QRegularExpressionMatch f = first.match(made);
+    if (!f.hasMatch()) return part;
+    if (f.captured(1) != own) {
+        static const QRegularExpression tags(QStringLiteral("<(/?)(?:\\w+:)?(?=\\w)"));
+        made.replace(tags, QStringLiteral("<\\1") + own);
+    }
+    QString out = xml;
+    out.replace(m.capturedStart(), m.capturedLength(), made);
+    if (ok) *ok = true;
+    return out.toUtf8();
+}
+
+Theme withThemeEffects(const Theme &theme, const ThemeEffects &effects, bool *ok)
+{
+    if (ok) *ok = true;
+    Theme t = theme;
+    if (t.xml.isEmpty()) t.xml = writeTheme(t);
+    bool patched = true;
+    const QByteArray part = themePartWithEffects(t.xml, effects, &patched);
+    if (!patched) {
+        if (ok) *ok = false;
+        return theme;
+    }
+    t.xml = part;
+    return t;
+}
+
 const QVector<ThemeColors> &builtinThemeColors()
 {
     static const QVector<ThemeColors> list = [] {

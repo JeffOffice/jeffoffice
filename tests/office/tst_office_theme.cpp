@@ -844,6 +844,67 @@ private Q_SLOTS:
         withThemeFonts(odd, {QStringLiteral("x"), QStringLiteral("y"), QStringLiteral("z")}, &ok);
         QVERIFY(!ok);
     }
+
+    // The effect sets: four built-in ones with names of our own, each of three styles; a part takes a set into its effect list only, whatever prefix it writes with, and a set that is already
+    // there is found again whatever its spacing; a part with no place for the list is left as it was.
+    void effectSetsAreBuiltInAndPutIntoThePartsEffectListOnly()
+    {
+        const QVector<ThemeEffects> &sets = builtinThemeEffects();
+        QCOMPARE(sets.size(), 4);
+        QStringList names;
+        for (const ThemeEffects &e : sets) {
+            names << e.name;
+            QCOMPARE(QString::fromUtf8(e.list).count(QStringLiteral("<a:effectStyle>")), 3);
+        }
+        QCOMPARE(names, (QStringList{QStringLiteral("Flat"), QStringLiteral("Soft Shadow"), QStringLiteral("Raised"), QStringLiteral("Glow")}));
+        for (int i = 0; i < sets.size(); ++i)
+            for (int j = 0; j < sets.size(); ++j) QCOMPARE(sets[i] == sets[j], i == j);
+        // a plain theme has the first; a set goes in, and what is read back is the set, with the colors, fonts, and the rest of the part as they were
+        Theme t = defaultTheme();
+        t.xml = writeTheme(t);
+        QVERIFY(themeEffectsOf(t) == sets.at(0));
+        bool ok = false;
+        const Theme raised = withThemeEffects(t, sets.at(2), &ok);
+        QVERIFY(ok);
+        QVERIFY(themeEffectsOf(raised) == sets.at(2));
+        QVERIFY(raised.xml != t.xml);
+        QString was = QString::fromUtf8(t.xml), now = QString::fromUtf8(raised.xml);
+        static const QRegularExpression list(QStringLiteral("<a:effectStyleLst>.*</a:effectStyleLst>"), QRegularExpression::DotMatchesEverythingOption);
+        was.remove(list);
+        now.remove(list);
+        QCOMPARE(now, was);
+        Theme back;
+        QVERIFY(readTheme(raised.xml, &back));
+        QCOMPARE(back.colors[Theme::Accent3], t.colors[Theme::Accent3]);
+        // a part that writes its own prefix and spacing: found, replaced with that prefix, and the same looks are the same set
+        QString spaced = QString::fromUtf8(t.xml);
+        spaced.replace(QStringLiteral("<a:"), QStringLiteral("<d:")).replace(QStringLiteral("</a:"), QStringLiteral("</d:")).replace(QStringLiteral("xmlns:a="), QStringLiteral("xmlns:d="));
+        spaced.replace(QStringLiteral("<d:effectStyle>"), QStringLiteral("\n  <d:effectStyle>"));
+        Theme odd = t;
+        odd.xml = spaced.toUtf8();
+        QVERIFY(themeEffectsOf(odd) == sets.at(0));
+        const Theme oddRaised = withThemeEffects(odd, sets.at(1), &ok);
+        QVERIFY(ok);
+        QVERIFY(themeEffectsOf(oddRaised) == sets.at(1));
+        QVERIFY(!QString::fromUtf8(oddRaised.xml).contains(QStringLiteral("<a:")));
+        QVERIFY(readTheme(oddRaised.xml, &back));
+        // the same set again leaves the bytes alone
+        QCOMPARE(themePartWithEffects(raised.xml, sets.at(2), &ok), raised.xml);
+        QVERIFY(ok);
+        // a theme with no part gets a whole one; a part with no place for the list is not changed
+        Theme bare = defaultTheme();
+        const Theme made = withThemeEffects(bare, sets.at(3), &ok);
+        QVERIFY(ok && !made.xml.isEmpty() && themeEffectsOf(made) == sets.at(3));
+        Theme none = t;
+        none.xml = "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"/>";
+        const Theme same = withThemeEffects(none, sets.at(1), &ok);
+        QVERIFY(!ok);
+        QCOMPARE(same.xml, none.xml);
+        // a theme file keeps the set
+        Theme file;
+        QVERIFY(readThemeFromPackage(writeThemeFile(raised), &file));
+        QVERIFY(themeEffectsOf(file) == sets.at(2));
+    }
 };
 
 JP_TEST_CLASS(OfficeThemeTests)

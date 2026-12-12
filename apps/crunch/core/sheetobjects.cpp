@@ -1469,6 +1469,14 @@ QColor SheetObjects::shapeFillOf(int sheet, int id)
     return o->item->fill.color.rgbValue();
 }
 
+jp::Effects SheetObjects::shapeEffectsOf(int sheet, int id)
+{
+    Object *o = find(sheet, id);
+    if (!o || o->deleted) return {};
+    ensureBuilt(sheet, *o);
+    return o->item ? o->item->fx : jp::Effects();
+}
+
 QColor SheetObjects::equationColorOf(int sheet, int id)
 {
     Object *o = find(sheet, id);

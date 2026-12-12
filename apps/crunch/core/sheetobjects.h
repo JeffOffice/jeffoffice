@@ -154,6 +154,8 @@ public:
     void themeChanged();
     // For the tests of a theme change: the solid color a shape of the sheet is filled with as it is made now (invalid for none), and the color of the first series of a chart as it is made now.
     QColor shapeFillOf(int sheet, int id);
+    // The shadow, glow, and the rest a shape is drawn with (what its style takes from the theme's effect styles, or its own).
+    jp::Effects shapeEffectsOf(int sheet, int id);
     QColor chartColorOf(int sheet, int id);
     QColor equationColorOf(int sheet, int id);   // (the color an equation of the sheet is drawn in)
     // The font the first run of the words of a shape or text box is set in, as it is made now (for a test of what Replace Fonts shows); empty for an object with no words.

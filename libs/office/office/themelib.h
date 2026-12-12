@@ -24,6 +24,13 @@ struct ThemeFonts {
     QString name, heading, body;
     bool operator==(const ThemeFonts &o) const { return heading == o.heading && body == o.body; }
 };
+// The effects of a theme: its three effect styles (the subtle, moderate, and intense looks a shape's style reference points at, by number: the shadows, glows, and the like) as the
+// part's a:effectStyleLst holds them. `list` is that element as XML; the name is empty for the file's own.
+struct ThemeEffects {
+    QString name;
+    QByteArray list;
+    bool operator==(const ThemeEffects &o) const;   // the looks only, whatever the file's prefixes and spacing
+};
 // A whole theme of the Themes gallery: colors and fonts that go together.
 struct ThemePack {
     QString name;
@@ -56,6 +63,15 @@ Theme withThemeFonts(const Theme &theme, const ThemeFonts &fonts, bool *ok = nul
 // came, with `*ok` false.
 QByteArray themePartWithColors(const QByteArray &part, const ThemeColors &colors, bool *ok = nullptr);
 QByteArray themePartWithFonts(const QByteArray &part, const ThemeFonts &fonts, bool *ok = nullptr);
+
+// The effect styles of a theme as they are now (the part's own list; a theme with no part has the plain one).
+ThemeEffects themeEffectsOf(const Theme &theme);
+// `theme` with these effect styles put in its part (a theme with no part gets a complete one first); the colors, fonts, and the rest of the part stay as they are. When the part has no
+// place for them, `theme` comes back as it was and `*ok` is false.
+Theme withThemeEffects(const Theme &theme, const ThemeEffects &effects, bool *ok = nullptr);
+QByteArray themePartWithEffects(const QByteArray &part, const ThemeEffects &effects, bool *ok = nullptr);
+// The built-in effect sets, of JeffOffice's own naming and design: Flat (none), Soft Shadow, Raised, and Glow.
+const QVector<ThemeEffects> &builtinThemeEffects();
 
 // The built-in sets, of JeffOffice's own naming and design. The fonts are those of JeffPub's font schemes that are installed or bundled.
 const QVector<ThemeColors> &builtinThemeColors();

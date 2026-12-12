@@ -90,7 +90,7 @@ int recolorStory(QTextDocument *story, const Theme &was, const Theme &theme)
 }
 
 // The drawings of a story that name theme colors are made again, so they are drawn in the new theme's.
-int redrawDrawings(WriteDoc &doc, QTextDocument *story)
+int redrawDrawings(WriteDoc &doc, QTextDocument *story, bool effectsToo)
 {
     struct Drawing {
         int position;
@@ -103,7 +103,7 @@ int redrawDrawings(WriteDoc &doc, QTextDocument *story)
             const QTextCharFormat cf = it.fragment().charFormat();
             if (!cf.hasProperty(prop::Atom)) continue;
             const Inline a = unpackAtom(storedBytes(cf, prop::Atom));
-            if (a.kind != Inline::RunAtom || !a.raw.contains("<w:drawing") || !a.raw.contains("schemeClr")) continue;
+            if (a.kind != Inline::RunAtom || !a.raw.contains("<w:drawing") || !(a.raw.contains("schemeClr") || (effectsToo && a.raw.contains("effectRef")))) continue;
             found.push_back({it.fragment().position(), a, cf});
         }
     int done = 0;
@@ -140,6 +140,8 @@ bool change(WriteDoc &doc, const Theme &to)
     if (same(was, next)) return false;
     bool colorsChanged = false;
     for (int i = 0; i < Theme::ColorCount; ++i) colorsChanged = colorsChanged || was.colors[i] != next.colors[i];
+    // (a shape whose style points at the theme's effect styles shows the new ones)
+    const bool effectsChanged = !(themeEffectsOf(was) == themeEffectsOf(next));
     const WriteDoc::StepGroup together(doc);
     QTextDocument *body = doc.story();
     QTextCursor edit(body);
@@ -160,11 +162,13 @@ bool change(WriteDoc &doc, const Theme &to)
             changed.raw.clear();
             doc.putStyle(changed);
         }
-        recolorStory(body, was, next);
-        redrawDrawings(doc, body);
+    }
+    if (colorsChanged || effectsChanged) {
+        if (colorsChanged) recolorStory(body, was, next);
+        redrawDrawings(doc, body, effectsChanged);
         for (QTextDocument *story : doc.storiesWithChanges(true)) {
-            recolorStory(story, was, next);
-            redrawDrawings(doc, story);
+            if (colorsChanged) recolorStory(story, was, next);
+            redrawDrawings(doc, story, effectsChanged);
         }
     }
     doc.markStyleStep();
@@ -241,6 +245,21 @@ bool applyThemeFonts(WriteDoc &doc, const ThemeFonts &fonts, bool *couldNot)
     if (!canChangeTheme(doc)) return false;
     bool ok = true;
     const Theme next = withThemeFonts(documentTheme(doc), fonts, &ok);
+    if (!ok) {
+        if (couldNot) *couldNot = true;
+        return false;
+    }
+    return change(doc, next);
+}
+
+bool applyThemeEffects(WriteDoc &doc, const ThemeEffects &effects, bool *couldNot)
+{
+    if (couldNot) *couldNot = false;
+    if (!canChangeTheme(doc)) return false;
+    bool ok = true;
+    const Theme now = documentTheme(doc);
+    if (themeEffectsOf(now) == effects) return false;   // (the same looks: nothing to change, no step)
+    const Theme next = withThemeEffects(now, effects, &ok);
     if (!ok) {
         if (couldNot) *couldNot = true;
         return false;
