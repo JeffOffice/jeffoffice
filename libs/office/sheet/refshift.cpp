@@ -639,7 +639,7 @@ QString renameSheetInFormula(const QString &formula, const QString &oldName, con
     return out;
 }
 
-QString linkSheetsInFormula(const QString &formula, const QString &ownName, const QString &newOwnName, int link, SheetLinkFacts *facts, const jp::calc::ParseLimits &limits)
+QString linkSheetsInFormula(const QString &formula, const QString &ownName, const QString &newOwnName, int link, SheetLinkFacts *facts, const jp::calc::ParseLimits &limits, const QHash<QString, QString> *together)
 {
     SheetLinkFacts none;
     SheetLinkFacts &f = facts ? *facts : none;
@@ -670,6 +670,13 @@ QString linkSheetsInFormula(const QString &formula, const QString &ownName, cons
         if (sameSheet(r.sheet1, ownName)) {
             out += sheetPrefix(newOwnName);
             continue;
+        }
+        if (together) {
+            const auto mate = together->constFind(r.sheet1.toCaseFolded());
+            if (mate != together->constEnd()) {
+                out += sheetPrefix(mate.value());
+                continue;
+            }
         }
         const QString plain = sheetPrefix(r.sheet1);
         out += plain.startsWith(QLatin1Char('\'')) ? QStringLiteral("'[%1]").arg(link) + plain.mid(1) : QStringLiteral("[%1]").arg(link) + plain;

@@ -28,6 +28,16 @@ EditSession::Outcome refused(const QString &why)
 
 } // namespace
 
+bool EditSession::bookTakesNotes(QString *why) const
+{
+    // (a workbook read from a text or web page file has no notes in it to keep, and nothing to carry them to)
+    if (const QString kind = m_book->book->convertedKind(); m_book->book->isConverted() && kind != QLatin1String(".xls") && kind != QLatin1String(".ods") && kind != QLatin1String(".fods")) {
+        if (why) *why = tr("Notes can't be added to a workbook opened from this kind of file.");
+        return false;
+    }
+    return true;
+}
+
 bool EditSession::canEditNotes(int sheet, QString *why) const
 {
     auto refuse = [&](const QString &text) {
@@ -35,9 +45,7 @@ bool EditSession::canEditNotes(int sheet, QString *why) const
         return false;
     };
     if (!canEdit(why) || !canEditSheet(sheet, why)) return false;
-    // (a workbook read from a text or web page file has no notes in it to keep, and nothing to carry them to)
-    if (const QString kind = m_book->book->convertedKind(); m_book->book->isConverted() && kind != QLatin1String(".xls") && kind != QLatin1String(".ods") && kind != QLatin1String(".fods"))
-        return refuse(tr("Notes can't be added to a workbook opened from this kind of file."));
+    if (!bookTakesNotes(why)) return false;
     if (m_anchors.truncated(sheet)) return refuse(tr("This sheet has more notes than JeffCrunch changes (%1). It shows them, and keeps them, but doesn't put notes on it or take them off.").arg(jp::office::sheet::kMaxModelNotes));
     return true;
 }

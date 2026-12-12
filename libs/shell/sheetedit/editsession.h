@@ -827,6 +827,7 @@ public:
     const CellAnchors &anchors() const { return m_anchors; }
     // Whether the notes and links of the sheet can be changed; if not, why.
     bool canEditNotes(int sheet, QString *why = nullptr) const;
+    bool bookTakesNotes(QString *why = nullptr) const;   // (the kind of file the workbook was read from has a place for notes)
     // Puts a note on the cell (a new one, or in place of the one there), written by `author`: one step named `stepText`. `shown` is whether it is shown all the time.
     Outcome setNote(int sheet, quint32 row, quint32 col, const QString &text, const QString &author, bool shown, const QString &stepText);
     Outcome deleteNotes(int sheet, const std::vector<std::pair<quint32, quint32>> &cells, const QString &stepText);
@@ -1182,6 +1183,7 @@ public:
         bool date1904 = false;
         bool bookChanged = false;       // it has changes that are not saved
         bool readsOtherSheets = false;  // some formula reads another sheet of the first workbook (it becomes a link, which needs the file)
+        QStringList together;           // the sheets that travel with this one (their names here): a formula that reads one of them reads its copy, and needs no link
         QStringList linkedSheets;       // the other sheets of the first workbook that the formulas read (the names the link's part lists)
         std::vector<jp::office::sheet::SaveChanges::ExternalCachedCell> linkedValues;   // with changes not saved: what those sheets hold now (the link's cache is made from it)
         std::vector<TransferCell> cells;
@@ -1218,11 +1220,20 @@ public:
     static void setTransferCapForTest(qint64 cells);
     // Takes the snapshot (`filePath` is the file of the workbook, from the window). Not ok, with the reason, when the sheet can't be copied.
     // `drawn`: what the window's drawing layer has on the sheet, as words (pictures, charts, and shapes made in this session are not in the file yet): they are told with the rest of what is left out.
-    SheetExport exportSheet(int sheet, const QString &filePath, const QStringList &drawn = QStringList()) const;
+    // `together`: the names of the other sheets that are copied or moved with this one; what reads them stays a plain reference to their copies, not a link to the file.
+    SheetExport exportSheet(int sheet, const QString &filePath, const QStringList &drawn = QStringList(), const QStringList &together = QStringList()) const;
     // What copying the sheet to the workbook the session has would say before it is done: the reason it can't be (ok false), else what it leaves out and what it makes links of.
-    Outcome checkImport(const SheetExport &data) const;
+    // (what this workbook can't take of a sheet's snapshot, worded as importSheets words it when it leaves it out)
+    QStringList transferRefusals(const SheetExport &data) const;
+    QString condConvertedRefusal() const;   // (why a workbook read from another kind of file takes no rules of conditional formatting; empty when it does)
+    // `move`: the first workbook loses the sheet, so what can't come is said as lost.
+    Outcome checkImport(const SheetExport &data, bool move = false) const;
     // Puts the snapshot in as a new sheet (named `name`, else the sheet's own name made fit) before the sheet `before` (-1: last). The outcome's `problem` says what was left out.
     Outcome importSheet(const SheetExport &data, int before, const QString &name, int *made = nullptr);
+    // Several snapshots as one step of Undo, all or none: the sheets are made first (so that they read each other), then filled. `names` gives a name each (empty: the sheet's own, made fit); `made`
+    // gets their places; `thenDelete` are sheets of this workbook taken out when the others are in (the blank sheets of a new workbook). With `strict` nothing is left out: a part this workbook
+    // refuses that checkImport did not say (it is `move`: the first workbook is about to lose the sheet) undoes everything and is refused, with no step left to redo.
+    Outcome importSheets(const std::vector<const SheetExport *> &data, int before, const QStringList &names, QVector<int> *made, bool strict, const QVector<int> &thenDelete = QVector<int>());
     // Deletes a sheet (the last that is shown can't be); the sheet and everything in it, its tables too, are kept for Undo, and what named a table of it on another sheet is #REF!.
     Outcome deleteSheet(int sheet);
     Outcome renameSheet(int sheet, const QString &name);

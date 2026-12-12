@@ -11,6 +11,8 @@
 #include "app/theme.h"
 #include "findbooks.h"
 
+#include <algorithm>
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -950,6 +952,215 @@ private Q_SLOTS:
         QTRY_COMPARE_WITH_TIMEOUT(two->loaded() && two->calculation() ? int(two->loaded()->book->info().order.size()) : 0, 1, 20000);
         QTRY_VERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
         delete two.data();
+    }
+
+    // Sheets that go together keep reading each other: a formula of one that reads another of them reads its copy, never a link to the first file. Two and three sheets, copied and moved, in
+    // either order, into a workbook with other names and into one where the names are taken; a workbook never saved needs no file for them.
+    void sheetsThatGoTogetherKeepReadingEachOther()
+    {
+        auto place = [](EditWindow &w, const QString &name) {
+            const auto &sheets = w.win.w.loaded()->book->info().sheets;
+            for (int i = 0; i < int(sheets.size()); ++i)
+                if (!sheets[i].deleted && sheets[i].name == name) return i;
+            return -1;
+        };
+        auto send = [](EditWindow &from, EditWindow &to, const QSet<int> &picked, bool copy, bool reverse) {
+            from.win.w.setMoveCopyAsker([&to, copy, reverse](CrunchWindow::MoveCopyRequest *r) {
+                r->copy = copy;
+                r->before = -1;
+                r->toBook = &to.win.w;
+                if (reverse) std::reverse(r->sheets.begin(), r->sheets.end());
+                return true;
+            });
+            from.win.w.sheetTabs()->setSelectedTabs(picked);
+            from.win.w.setActiveSheet(*std::min_element(picked.begin(), picked.end()));
+            from.win.told.clear();
+            from.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        };
+        for (const bool copy : {true, false})
+            for (const bool reverse : {false, true}) {
+                const QByteArray tag = QByteArray(copy ? "copy" : "move") + (reverse ? " reversed" : " in order");
+                EditWindow src, dst;
+                QVERIFY2(src.open(sheetsBook()), tag.constData());
+                QVERIFY(dst.open(dataBook()));
+                QVERIFY(src.settle());
+                QVERIFY(dst.settle());
+                send(src, dst, {0, 1}, copy, reverse);
+                QVERIFY(dst.settle());
+                QVERIFY(src.settle());
+                QVERIFY2(!src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("links")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+                QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+                const int one = place(dst, QStringLiteral("Sheet1")), two = place(dst, QStringLiteral("Sheet2"));
+                QVERIFY2(one >= 0 && two >= 0, tag.constData());
+                QCOMPARE(textOf(dst, one, QStringLiteral("B1")), QStringLiteral("=Sheet2!A1+1"));
+                QCOMPARE(textOf(dst, one, QStringLiteral("C1")), QStringLiteral("=SUM(Sheet2!A1:A2)"));
+                QCOMPARE(textOf(dst, two, QStringLiteral("A2")), QStringLiteral("=Sheet1!A1*2"));
+                QTRY_COMPARE(valueOf(dst, one, QStringLiteral("B1")), QStringLiteral("n:11"));
+                QTRY_COMPARE(valueOf(dst, two, QStringLiteral("A2")), QStringLiteral("n:2"));
+                QVERIFY2(saveNow(dst), qPrintable(dst.win.told.join(QLatin1Char('|'))));
+                QFile file(dst.path);
+                QVERIFY(file.open(QIODevice::ReadOnly));
+                QMap<QString, QByteArray> parts;
+                QVERIFY(jp::readZip(file.readAll(), parts));
+                QVERIFY2(!parts.contains(QStringLiteral("xl/externalLinks/externalLink1.xml")), "no link to the first file");
+                if (!copy) {
+                    QVERIFY(src.win.w.loaded()->book->info().sheets[0].deleted);
+                    QVERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
+                    src.win.w.undoStack()->undo();   // (one step brings both back)
+                    QVERIFY(src.settle());
+                    QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted && !src.win.w.loaded()->book->info().sheets[1].deleted);
+                }
+            }
+        // names that are taken: the copies are called "Sheet1 (2)" and "Sheet2 (2)", and read each other by those names
+        {
+            EditWindow src, dst;
+            QVERIFY(src.open(sheetsBook()));
+            QVERIFY(dst.open(sheetsBook()));
+            QVERIFY(src.settle());
+            QVERIFY(dst.settle());
+            send(src, dst, {0, 1}, true, false);
+            QVERIFY(dst.settle());
+            QCOMPARE(dst.win.w.calculation()->sheetCount(), 5);
+            QCOMPARE(textOf(dst, 3, QStringLiteral("B1")), QStringLiteral("='Sheet2 (2)'!A1+1"));
+            QCOMPARE(textOf(dst, 4, QStringLiteral("A2")), QStringLiteral("='Sheet1 (2)'!A1*2"));
+            QTRY_COMPARE(valueOf(dst, 3, QStringLiteral("B1")), QStringLiteral("n:11"));
+        }
+        // three sheets, one of which reads another and itself
+        {
+            EditWindow src, dst;
+            QVERIFY(src.open(sheetsBook()));
+            QVERIFY(dst.open(dataBook()));
+            QVERIFY(src.settle());
+            QVERIFY(dst.settle());
+            send(src, dst, {0, 1, 2}, true, true);
+            QVERIFY(dst.settle());
+            QCOMPARE(dst.win.w.calculation()->sheetCount(), 5);
+            QCOMPARE(textOf(dst, place(dst, QStringLiteral("Sheet3")), QStringLiteral("C1")), QStringLiteral("=Sheet1!A1+Sheet3!A1"));
+            QTRY_COMPARE(valueOf(dst, place(dst, QStringLiteral("Sheet3")), QStringLiteral("C1")), QStringLiteral("n:8"));
+        }
+        // a workbook that was never saved has no file to link to, and needs none for sheets that read only each other
+        {
+            EditWindow blank, dst;
+            QVERIFY(blank.openBlank());
+            QVERIFY(dst.open(dataBook()));
+            QVERIFY(blank.settle());
+            QVERIFY(dst.settle());
+            QVERIFY(blank.win.w.session()->insertSheet(-1, QString()).ok);
+            QVERIFY(blank.win.w.session()->type(1, 0, 0, QStringLiteral("5")).ok);
+            QVERIFY(blank.win.w.session()->type(0, 0, 0, QStringLiteral("=Sheet2!A1+1")).ok);
+            QVERIFY(blank.settle());
+            send(blank, dst, {0, 1}, true, false);
+            QVERIFY(dst.settle());
+            QVERIFY2(blank.win.told.isEmpty(), qPrintable(blank.win.told.join(QLatin1Char('|'))));
+            QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+            QTRY_COMPARE(valueOf(dst, 2, QStringLiteral("A1")), QStringLiteral("n:6"));
+        }
+    }
+
+    // A move never takes the sheet out before everything on it is in the other workbook. What the other workbook can't hold is said in the box, with Cancel, before anything is done; Cancel leaves both
+    // workbooks as they were; OK goes on with what was said. A part the other workbook refuses that the box did not say undoes the whole move: the sheet stays, nothing is left to redo.
+    void aMoveSaysWhatWillBeLostBeforeAndNeverDeletesTheSheetFirst()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(QByteArray("a,b\n1,2\n"), QStringLiteral("table.csv")));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        dressDataSheet(src);
+        src.win.w.sheetTabs()->selectOnly(1);
+        src.win.w.setActiveSheet(1);
+        // the sheet that is moved has a note, a link, and a rule (the second sheet has none: the first is moved)
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        const int dstSteps = dst.win.w.undoStack()->index(), srcSteps = src.win.w.undoStack()->index();
+        QString said;
+        bool seen = false;
+        auto answer = [&](bool accept) {
+            QTimer poll;
+            poll.setInterval(20);
+            QObject::connect(&poll, &QTimer::timeout, [&] {
+                auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!box) return;
+                auto *to = box->findChild<QComboBox *>(QStringLiteral("toBook"));
+                auto *note = box->findChild<QLabel *>(QStringLiteral("toBookNote"));
+                if (!to || !note) return;
+                poll.stop();
+                seen = true;
+                to->setCurrentIndex(1);
+                said = note->text();
+                if (accept) box->accept();
+                else box->reject();
+            });
+            poll.start();
+            src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+            poll.stop();
+        };
+        answer(false);
+        QVERIFY(seen);
+        QVERIFY2(said.contains(QStringLiteral("These will be lost")) && said.contains(QStringLiteral("notes and links")), qPrintable(said));
+        QVERIFY2(!said.contains(QStringLiteral("#REF!")), qPrintable(said));
+        // (Cancel: nothing was done)
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 1);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        // a copy says "will not be copied" instead
+        crunch::EditSession::SheetExport data = src.win.w.session()->exportSheet(0, src.path);
+        QVERIFY(data.ok);
+        QVERIFY(dst.win.w.session()->checkImport(data, false).problem.contains(QStringLiteral("These will not be copied")));
+        QVERIFY(dst.win.w.session()->checkImport(data, true).problem.contains(QStringLiteral("These will be lost")));
+        // OK: it goes on with what was said
+        seen = false;
+        answer(true);
+        QVERIFY(seen);
+        QVERIFY(dst.settle());
+        QVERIFY(src.settle());
+        QVERIFY2(dst.win.w.calculation()->sheetCount() == 2, qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(src.win.w.loaded()->book->info().sheets[0].deleted);
+    }
+
+    // A part the other workbook refuses that nobody was told of: a copy tells it afterward and goes on; a move is undone whole before the sheet leaves (here a name of the sheet that is no name here).
+    void aMoveUndoneWhenTheOtherWorkbookRefusesAPartNotSaidBefore()
+    {
+        auto book = [] {
+            const QByteArray data = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("5"))));
+            const QByteArray other = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("100"))));
+            return buildXlsx({data, other}, QByteArray(), QString(), QString(), QByteArray(), QStringList({QStringLiteral("Data"), QStringLiteral("Other")}),
+                             QStringLiteral("<definedName name=\"AB12\" localSheetId=\"0\">Data!$A$1</definedName>"));
+        };
+        EditWindow src, dst;
+        QVERIFY(src.open(book()));
+        QVERIFY(dst.open(sheetsBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const int dstSteps = dst.win.w.undoStack()->index(), srcSteps = src.win.w.undoStack()->index();
+        auto send = [&](bool copy) {
+            src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+                r->copy = copy;
+                r->before = -1;
+                r->toBook = &dst.win.w;
+                return true;
+            });
+            src.win.w.sheetTabs()->selectOnly(0);
+            src.win.w.setActiveSheet(0);
+            src.win.told.clear();
+            src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        };
+        send(false);
+        QVERIFY(dst.settle());
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("not moved")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 3);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        QCOMPARE(dst.win.w.undoStack()->count(), dstSteps);   // (nothing left to redo)
+        QVERIFY(!dst.win.w.undoStack()->canRedo());
+        // a copy goes on and tells
+        send(true);
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 4);
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("could not be copied")), qPrintable(src.win.told.join(QLatin1Char('|'))));
     }
 
     // The Move or Copy Sheet box lists this workbook, the other open ones, and "(new workbook)", asks whether to copy them or leave the originals, and says before it happens what a copy leaves behind and what a move does.

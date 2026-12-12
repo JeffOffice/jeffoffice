@@ -304,10 +304,16 @@ void EditSession::forgetDxf(qint32 place)
 
 // Whether the rules of the sheet may be changed: not in a workbook opened from another kind of file (saved as .xlsx, the rules come over as they were), not when the file has rules this program does
 // does not hold whole (kinds it does not know, extension lists, a table's mark, the 2010 block, more than it reads), and not when the sheet has more rules than a step of Undo should hold.
+QString EditSession::condConvertedRefusal() const
+{
+    if (m_book->book->isConverted()) return tr("Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.");
+    return QString();
+}
+
 QString EditSession::condRulesRefusal(int sheet)
 {
     if (QString why; !allows(sheet, Allow::FormatCells, &why)) return why;   // (a rule is a format: a protected sheet that does not let cells be formatted does not take one)
-    if (m_book->book->isConverted()) return tr("Conditional formatting of a workbook opened from this kind of file is kept when it is saved as an .xlsx workbook. Save it as one, and then change rules.");
+    if (const QString converted = condConvertedRefusal(); !converted.isEmpty()) return converted;
     auto found = m_condWhole.find(sheet);
     if (found == m_condWhole.end()) found = m_condWhole.emplace(sheet, m_book->book->conditionalFormatsAreWhole(sheet)).first;
     if (!found->second) return tr("This sheet has rules of conditional formatting in a form JeffCrunch keeps as they are (more than it reads, or with a priority another rule has). It doesn't change the rules of the sheet.");

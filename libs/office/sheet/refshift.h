@@ -9,6 +9,7 @@
 #include "calc/parselimits.h"
 #include "sheet/cellref.h"
 
+#include <QHash>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -114,7 +115,8 @@ struct SheetLinkFacts {
 // The formula of a cell of the sheet `ownName` as the same cell has it in ANOTHER workbook, where the sheet is called `newOwnName`: a reference that names the sheet itself names `newOwnName`
 // (it stays on the copied sheet), a reference that names another sheet of the first workbook becomes a link to it (`[link]Sheet2!A1`, `'[link]My Sheet'!A1`), and a reference with no sheet is
 // as it was (it reads the sheet it is on). Cells of other workbooks and blocks of sheets are left as they are and told in `facts`.
-QString linkSheetsInFormula(const QString &formula, const QString &ownName, const QString &newOwnName, int link, SheetLinkFacts *facts = nullptr, const jp::calc::ParseLimits &limits = jp::calc::ParseLimits());
+// `together` names the sheets that travel with this one (the first workbook's names, case folded, to the names they get there): a reference to one of them stays a plain reference to the copy.
+QString linkSheetsInFormula(const QString &formula, const QString &ownName, const QString &newOwnName, int link, SheetLinkFacts *facts = nullptr, const jp::calc::ParseLimits &limits = jp::calc::ParseLimits(), const QHash<QString, QString> *together = nullptr);
 // Whether a formula has a reference through several sheets ("Sheet1:Sheet3!A1"): what moving or inserting a sheet would change the meaning of.
 bool formulaHasThreeD(const QString &formula, bool definedName = false);
 

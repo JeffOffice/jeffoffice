@@ -1549,6 +1549,7 @@ private:
     void syncPanes();
     // What the drawing layer holds on a sheet (made in this session or read), as words, for what a copy to another workbook leaves out.
     QStringList drawnKindsOn(int sheet);
+    QStringList travelsWith(const QVector<int> &sheets, int sheet) const;
     void toggleSplit();
     // the sheets (crunchwindow_sheets.cpp): the tabs, and the commands that add, copy, rename, delete, move, hide, and color them
     void createSheetActions();

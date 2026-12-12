@@ -288,12 +288,12 @@ void CrunchWindow::moveCopyCommand()
                 }
                 syncPanes();
                 for (const int s : request.sheets) {
-                    const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), drawnKindsOn(s));
-                    const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::Outcome() : others[at]->m_session->checkImport(data);
-                    const QString what = fresh && !data.ok ? data.problem : (fresh ? (data.notCopied.isEmpty() ? QString() : tr("These will not be copied: %1.").arg(jp::systemLocale().locale.createSeparatedList(data.notCopied))) : o.problem);
+                    const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(request.sheets, s));
+                    const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::Outcome() : others[at]->m_session->checkImport(data, !copy->isChecked());
+                    const QString what = fresh && !data.ok ? data.problem : (fresh ? (data.notCopied.isEmpty() ? QString() : (copy->isChecked() ? tr("These will not be copied: %1.") : tr("These will be lost: %1.")).arg(jp::systemLocale().locale.createSeparatedList(data.notCopied))) : o.problem);
                     if (!what.isEmpty()) said << (request.sheets.size() > 1 ? info.sheets[s].name + QStringLiteral(": ") : QString()) + what;
                 }
-                if (!copy->isChecked()) said << tr("The sheets are taken out of this workbook. Formulas here that read them will show #REF!. Undo here brings them back.");
+                if (!copy->isChecked()) said << tr("The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.");
                 toNote->setText(said.join(QLatin1Char('\n')));
             };
             connect(copy, &QCheckBox::toggled, &dialog, [explain, toBook](bool) { if (toBook->currentIndex() > 0) explain(); });
@@ -371,8 +371,8 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
     syncPanes();   // (the panes of the sheet in view are what the window shows now)
     std::vector<crunch::EditSession::SheetExport> taken;
     for (const int s : request.sheets) {
-        taken.push_back(m_session->exportSheet(s, filePath(), drawnKindsOn(s)));
-        const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken.back()) : crunch::EditSession::Outcome{true, taken.back().problem};
+        taken.push_back(m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(request.sheets, s)));
+        const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken.back(), move) : crunch::EditSession::Outcome{true, taken.back().problem};
         if (!o.ok || !taken.back().ok) {
             notice(move ? tr("Move Sheet") : tr("Copy Sheet"), request.sheets.size() > 1 ? m_loaded->book->info().sheets[s].name + QStringLiteral(": ") + o.problem : o.problem);
             return;
@@ -406,51 +406,44 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
 void CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank)
 {
     const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
-    QUndoStack *u = target->m_session->undoStack();
-    const int start = u->index();
-    const int blanks = blank;
-    // the sheets a new workbook began with are named first: they are taken out once the others are in
-    QVector<int> first;
-    if (blanks > 0) first = target->m_session->sheetOrder();
-    u->beginMacro(sheets.size() > 1 ? tr("Copy Sheets to Another Workbook") : tr("Copy Sheet to Another Workbook"));
-    int last = -1;
+    std::vector<const crunch::EditSession::SheetExport *> batch;
+    for (const crunch::EditSession::SheetExport &t : taken) batch.push_back(&t);
+    // the sheets a new workbook began with are taken out once the others are in
+    const QVector<int> blanks = blank > 0 ? target->m_session->sheetOrder() : QVector<int>();
+    QVector<int> made;
+    // all of them or none; a move puts nothing in that the other workbook can't take whole (the sheets here are taken out only when all of them are in there)
+    const crunch::EditSession::Outcome o = target->m_session->importSheets(batch, -1, QStringList(), &made, move, blanks);
+    if (!o.ok) {
+        notice(title, o.problem);
+        return;
+    }
     QStringList said;
-    for (size_t i = 0; i < taken.size(); ++i) {
-        int made = -1;
-        const crunch::EditSession::Outcome o = target->m_session->importSheet(taken[i], -1, QString(), &made);
-        if (!o.ok) {
-            // (the sheets put in before this one are taken out again: all or none)
-            u->endMacro();
-            while (u->index() > start) u->undo();
-            notice(title, o.problem);
-            return;
-        }
-        if (!o.problem.isEmpty()) said << (taken.size() > 1 ? m_loaded->book->info().sheets[sheets[int(i)]].name + QStringLiteral(": ") : QString()) + o.problem;
-        if (made >= 0) last = made;
-    }
-    for (const int blankSheet : std::as_const(first)) {
-        const crunch::EditSession::Outcome o = target->m_session->deleteSheet(blankSheet);
-        if (!o.ok) said << o.problem;
-    }
-    u->endMacro();
-    if (last >= 0) target->setActiveSheet(last);
+    if (!o.problem.isEmpty()) said << o.problem;
+    if (!made.isEmpty()) target->setActiveSheet(made.last());
     if (move) {
         // the sheets leave this workbook: one step of Undo here
         QUndoStack *mine = m_session->undoStack();
         if (sheets.size() > 1) mine->beginMacro(tr("Move Sheets to Another Workbook"));
-        bool gone = true;
         for (const int s : sheets) {
-            const crunch::EditSession::Outcome o = m_session->deleteSheet(s);
-            if (!o.ok) {
-                said << tr("The sheet was copied, but could not be taken out of this workbook: %1").arg(o.problem);
-                gone = false;
+            const crunch::EditSession::Outcome gone = m_session->deleteSheet(s);
+            if (!gone.ok) {
+                said << tr("The sheet was copied, but could not be taken out of this workbook: %1").arg(gone.problem);
                 break;
             }
         }
         if (sheets.size() > 1) mine->endMacro();
-        Q_UNUSED(gone);
     }
     if (!said.isEmpty()) notice(title, said.join(QLatin1Char('\n')), false);
+}
+
+// The names of the other sheets that go with `sheet` (a formula that reads one of them reads its copy).
+QStringList CrunchWindow::travelsWith(const QVector<int> &sheets, int sheet) const
+{
+    QStringList out;
+    const WorkbookInfo &info = m_loaded->book->info();
+    for (const int s : sheets)
+        if (s != sheet) out << info.sheets[s].name;
+    return out;
 }
 
 // What the drawing layer has on the sheet (read from the file or made since), named as the notes of a copy name them.

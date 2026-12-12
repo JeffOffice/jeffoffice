@@ -17,6 +17,7 @@
 #include <QSet>
 #include <QUrl>
 
+#include <set>
 #include <unordered_set>
 
 #include <algorithm>
@@ -55,12 +56,12 @@ bool linkable(const QString &path)
 }
 
 // Whether a formula of a rule, a validation, a name, or a link reads anything that stays behind: another sheet, another workbook, a table, a block of sheets, or a name of the first workbook.
-bool readsOutside(const QString &formula, const QString &own, const QSet<QString> &names)
+bool readsOutside(const QString &formula, const QString &own, const QSet<QString> &names, const QHash<QString, QString> &mates)
 {
     if (formula.isEmpty()) return false;
     if (formula.contains(QLatin1Char('['))) return true;
     SheetLinkFacts facts;
-    linkSheetsInFormula(formula, own, own, 1, &facts);
+    linkSheetsInFormula(formula, own, own, 1, &facts, jp::calc::ParseLimits(), &mates);
     if (facts.threeD || facts.readsOthers || facts.readsLinks || facts.unreadable) return true;
     if (names.isEmpty()) return false;
     static const QRegularExpression word(QStringLiteral("[\\p{L}_\\\\][\\p{L}\\p{N}_.\\\\]*"));
@@ -97,7 +98,7 @@ CondRule resolvedRule(const Styles &source, CondRule r)
 
 void EditSession::setTransferCapForTest(qint64 cells) { g_transferCap.store(cells); }
 
-EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &filePath, const QStringList &drawn) const
+EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &filePath, const QStringList &drawn, const QStringList &together) const
 {
     SheetExport out;
     auto refuse = [&](const QString &why) {
@@ -112,6 +113,11 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     const Calculation *calc = m_book->calc.get();
     const Styles &styles = book.styles();
     out.sheetName = book.info().sheets[sheet].name;
+    out.together = together;
+    // (the sheets that travel with this one: a reference to them is a reference to their copies, so it is no link and no reason to keep the file)
+    QHash<QString, QString> mates;
+    for (const QString &mate : together)
+        if (mate.compare(out.sheetName, Qt::CaseInsensitive) != 0) mates.insert(mate.toCaseFolded(), mate);
     out.bookPath = filePath;
     out.bookName = filePath.isEmpty() ? QString() : QFileInfo(filePath).fileName();
     out.themeKey = themeKeyOf(styles);
@@ -191,7 +197,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             }
             if (!tc.freeze) {
                 SheetLinkFacts facts;
-                linkSheetsInFormula(c.formula, out.sheetName, out.sheetName, 1, &facts);
+                linkSheetsInFormula(c.formula, out.sheetName, out.sheetName, 1, &facts, jp::calc::ParseLimits(), &mates);
                 if (facts.threeD) {
                     out.ok = false;
                     out.problem = tr("A formula of this sheet adds up a block of sheets (such as Sheet1:Sheet3). JeffCrunch does not yet copy such a sheet to another workbook.");
@@ -317,8 +323,8 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     {
         qint64 stayed = 0;
         for (const CondRule &r : calc->sheet(sheet).conditionalFormats) {
-            bool outside = readsOutside(r.formula1, out.sheetName, names) || readsOutside(r.formula2, out.sheetName, names);
-            for (const CondValue &v : r.values) outside = outside || (v.type == CondValue::Type::Formula && readsOutside(v.value, out.sheetName, names));
+            bool outside = readsOutside(r.formula1, out.sheetName, names, mates) || readsOutside(r.formula2, out.sheetName, names, mates);
+            for (const CondValue &v : r.values) outside = outside || (v.type == CondValue::Type::Formula && readsOutside(v.value, out.sheetName, names, mates));
             if (outside) {
                 ++stayed;
                 continue;
@@ -338,7 +344,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     {
         bool stayed = false;
         for (const Validation &v : s.validations) {
-            if (readsOutside(v.formula1, out.sheetName, names) || readsOutside(v.formula2, out.sheetName, names)) stayed = true;
+            if (readsOutside(v.formula1, out.sheetName, names, mates) || readsOutside(v.formula2, out.sheetName, names, mates)) stayed = true;
             else out.validations.push_back(v);
         }
         if (stayed) add(tr("rules for what can be typed that read other sheets, names, or tables"));
@@ -372,7 +378,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     {
         bool stayed = false;
         for (const LinkSpec &l : m_anchors.links(sheet)) {
-            if (l.outside() || (l.location.contains(QLatin1Char('!')) && !readsOutside(l.location, out.sheetName, names))) {
+            if (l.outside() || (l.location.contains(QLatin1Char('!')) && !readsOutside(l.location, out.sheetName, names, mates))) {
                 LinkSpec c = l;
                 c.relId.clear();
                 out.links.push_back(std::move(c));
@@ -396,7 +402,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             const NameEntry &e = m_nameTable.at(id);
             if (!e.alive || e.scope != sheet) continue;
             QString text;
-            if (!calc->nameText(e.scope, e.name, &text) || readsOutside(text, out.sheetName, names)) {
+            if (!calc->nameText(e.scope, e.name, &text) || readsOutside(text, out.sheetName, names, mates)) {
                 stayed = true;
                 continue;
             }
@@ -416,7 +422,17 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     return out;
 }
 
-EditSession::Outcome EditSession::checkImport(const SheetExport &data) const
+QStringList EditSession::transferRefusals(const SheetExport &data) const
+{
+    QStringList out;
+    QString why;
+    if ((!data.notes.empty() || !data.links.empty()) && !bookTakesNotes(&why)) out << tr("notes and links (%1)").arg(why);
+    if (!data.condRules.isEmpty())
+        if (const QString converted = condConvertedRefusal(); !converted.isEmpty()) out << tr("conditional formats (%1)").arg(converted);
+    return out;
+}
+
+EditSession::Outcome EditSession::checkImport(const SheetExport &data, bool move) const
 {
     Outcome out;
     auto refuse = [&](const QString &why) {
@@ -440,9 +456,14 @@ EditSession::Outcome EditSession::checkImport(const SheetExport &data) const
         return refuse(tr("The formats of this sheet (fonts, colors, borders, and so on, %1 in all) do not fit in this workbook, which is close to the most it can hold. Nothing was copied.")
                           .arg(jp::systemLocale().toString(qint64(data.looks.size()))));
     QStringList said;
-    if (!data.notCopied.isEmpty()) said << tr("These will not be copied: %1.").arg(jp::systemLocale().locale.createSeparatedList(data.notCopied));
+    // what can't come, said before anything is done: a copy does not have it, a move loses it
+    const QStringList left = data.notCopied + transferRefusals(data);
+    if (!left.isEmpty()) {
+        const QString list = jp::systemLocale().locale.createSeparatedList(left);
+        said << (move ? tr("These will be lost: %1.").arg(list) : tr("These will not be copied: %1.").arg(list));
+    }
     if (data.readsOtherSheets) {
-        said << tr("The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now. They change when the links are updated, with Update Values in Edit Links.").arg(data.bookName);
+        said << tr("The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.").arg(data.bookName);
         if (data.bookChanged) said << tr("The links read the saved file once they are updated, so save %1 to keep these values.").arg(data.bookName);
     }
     if (!data.looks.empty() && m_book->book->styles().formats.isEmpty()) said << tr("This workbook has no formats to build on, so the copy does not have the fonts, colors, and borders of the sheet.");
@@ -458,261 +479,339 @@ EditSession::Outcome EditSession::checkImport(const SheetExport &data) const
 
 EditSession::Outcome EditSession::importSheet(const SheetExport &data, int before, const QString &name, int *made)
 {
-    Outcome out = checkImport(data);
-    if (!out.ok) return out;
-    const QString note = out.problem;
+    QVector<int> places;
+    const Outcome out = importSheets({&data}, before, QStringList{name}, &places, false);
+    if (made && !places.isEmpty()) *made = places.first();
+    return out;
+}
+
+EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExport *> &batch, int before, const QStringList &given, QVector<int> *made, bool strict, const QVector<int> &thenDelete)
+{
+    Outcome out;
     auto refuse = [&](const QString &why) {
         out.ok = false;
         out.problem = why;
         return out;
     };
-    QString nm = name;
-    if (nm.isEmpty()) {
-        nm = data.sheetName;
-        for (int n = 2; !validSheetName(nm, -1) && n < 10000; ++n) {
-            const QString tail = QStringLiteral(" (%1)").arg(n);
-            nm = data.sheetName.left(31 - tail.size()) + tail;
+    if (batch.empty()) return out;
+    const size_t count = batch.size();
+    QString why;
+    QStringList notes;   // (what each sheet's check says: told with the result)
+    for (const SheetExport *data : batch) {
+        const Outcome checked = checkImport(*data, strict);
+        if (!checked.ok) return refuse(checked.problem);
+        notes << checked.problem;
+        if (data->merges.size() > jp::office::sheet::kMaxMerges) return refuse(tr("This sheet has more merged cells than JeffCrunch copies to another workbook at once."));
+        // (a sheet that reads those it travels with needs them all in the batch)
+        for (const QString &mate : data->together) {
+            bool found = false;
+            for (const SheetExport *other : batch) found = found || other->sheetName.compare(mate, Qt::CaseInsensitive) == 0;
+            if (!found) return refuse(tr("A sheet that reads the sheets it goes with can't be put in without them."));
         }
     }
-    QString why;
-    if (!validSheetName(nm, -1, &why)) return refuse(why);
-    if (data.merges.size() > jp::office::sheet::kMaxMerges) return refuse(tr("This sheet has more merged cells than JeffCrunch copies to another workbook at once."));
+    // the names the sheets get here: their own, made fit, and no two the same
+    QStringList names;
+    {
+        QSet<QString> chosen;
+        for (size_t i = 0; i < count; ++i) {
+            QString nm = i < size_t(given.size()) ? given[int(i)] : QString();
+            if (nm.isEmpty()) {
+                nm = batch[i]->sheetName;
+                for (int n = 2; (!validSheetName(nm, -1) || chosen.contains(nm.toCaseFolded())) && n < 10000; ++n) {
+                    const QString tail = QStringLiteral(" (%1)").arg(n);
+                    nm = batch[i]->sheetName.left(31 - tail.size()) + tail;
+                }
+            }
+            if (!validSheetName(nm, -1, &why)) return refuse(why);
+            if (chosen.contains(nm.toCaseFolded())) return refuse(tr("A workbook can't have two sheets with the same name."));
+            chosen.insert(nm.toCaseFolded());
+            names << nm;
+        }
+    }
     // (everything that can be refused is asked before anything is changed; the formats a refused or undone copy leaves are bounded by the same room: a format is never made twice)
     const int start = m_undo.index();
-    m_undo.beginMacro(tr("Copy Sheet to Another Workbook"));
+    m_undo.beginMacro(count > 1 ? tr("Copy Sheets to Another Workbook") : tr("Copy Sheet to Another Workbook"));
     auto giveUp = [&](const QString &problem) {
         m_undo.endMacro();
         undoAndDiscard(start);
         return refuse(problem);
     };
-    int sheet = -1;
-    QString lateNote;
-    Outcome inserted = insertSheetOfKind(before, nm, &sheet, false, &data.view, &data.format);
-    if (!inserted.ok) return giveUp(inserted.problem);
+    // the sheets first, so that the formulas of each can name the others
+    QVector<int> sheets;
+    for (size_t i = 0; i < count; ++i) {
+        int sheet = -1;
+        const Outcome inserted = insertSheetOfKind(before, names[int(i)], &sheet, false, &batch[i]->view, &batch[i]->format);
+        if (!inserted.ok) return giveUp(inserted.problem);
+        sheets << sheet;
+    }
     // the formats: each of the first workbook's, as this workbook's
-    std::vector<quint32> styleOf(data.looks.size(), 0);
+    std::vector<std::vector<quint32>> styleOf(count);
     {
         std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
         if (!hold) return giveUp(tr("The workbook is busy. Try again in a moment."));
         Workbook &book = *m_book->book;
-        const bool sameTheme = data.themeKey == themeKeyOf(book.styles());
         book.clearFormatLimit();
-        for (size_t i = 0; i < data.looks.size(); ++i) styleOf[i] = book.formatWith(0, sameTheme ? data.looks[i] : data.resolvedLooks[i]);
+        for (size_t i = 0; i < count; ++i) {
+            const SheetExport &data = *batch[i];
+            const bool sameTheme = data.themeKey == themeKeyOf(book.styles());
+            styleOf[i].assign(data.looks.size(), 0);
+            for (size_t k = 0; k < data.looks.size(); ++k) styleOf[i][k] = book.formatWith(0, sameTheme ? data.looks[k] : data.resolvedLooks[k]);
+        }
         if (book.formatLimitHit()) {
             book.clearFormatLimit();
             return giveUp(tr("This workbook can't take more formats. Nothing was copied."));
         }
     }
-    // the link to the first workbook's file
-    int link = 0;
-    if (data.readsOtherSheets) {
+    // the link to the first workbook's file (one for all the sheets that come from it)
+    std::vector<int> linkOf(count, 0);
+    for (size_t i = 0; i < count; ++i) {
+        const SheetExport &data = *batch[i];
+        if (!data.readsOtherSheets) continue;
         ExternalBooks *links = m_book->externals.get();
         if (!links) return giveUp(tr("The workbook is still being opened. It can be changed when it is open."));
         const QString clean = QDir::cleanPath(QFileInfo(data.bookPath).absoluteFilePath());
-        for (int i = 1; i <= links->count() && link == 0; ++i)
-            if (!links->isNetwork(i) && QDir::cleanPath(links->localPath(i)) == clean) link = i;
+        int link = 0;
+        for (int k = 1; k <= links->count() && link == 0; ++k)
+            if (!links->isNetwork(k) && QDir::cleanPath(links->localPath(k)) == clean) link = k;
         if (link == 0) {
             link = links->addLink(QUrl::fromLocalFile(QFileInfo(data.bookPath).absoluteFilePath()).toString(QUrl::FullyEncoded));
             m_newLinks.insert(link);
         }
         links->addSheetNames(link, data.linkedSheets);
         links->setLive(link, true);
+        linkOf[i] = link;
     }
-    // the cells that hold something, and the merged cells, as one step (the sheet is new and empty)
-    Step step;
-    {
-        const std::shared_ptr<void> held = holdForReads();
-        const Calculation *calc = m_book->calc.get();
-        const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
-        for (const TransferCell &src : data.cells) {
-            CellChange ch;
-            ch.sheet = sheet;
-            ch.row = src.row;
-            ch.col = quint16(src.col);
-            ch.before = calc->content(sheet, src.row, src.col);
-            Calculation::CellContent &after = ch.after;
-            after = src.content;
-            after.style = src.look >= 0 ? styleOf[size_t(src.look)] : 0;
-            if (after.isFormula) {
-                after.formula = linkSheetsInFormula(src.content.formula, data.sheetName, nm, link);
-                if (src.link) {
-                    // (a formula that reads the other workbook shows what that workbook shows now: its stored result is that, until the links are updated)
-                    after.hasStored = true;
-                    after.stored = src.shown;
-                } else {
-                    after.hasStored = src.content.hasStored;
-                    after.stored = src.content.stored;
-                }
-            } else if (after.value.isText()) {
-                ch.textToShare = hasShared;
-            }
-            after.exists = after.isFormula || !after.value.isEmpty() || after.style != 0;
-            if (!after.exists) continue;
-            step.cells.push_back(std::move(ch));
-        }
-        if (!data.merges.isEmpty()) {
-            MergeEdit m;
-            m.sheet = sheet;
-            m.before = calc->mergesOf(sheet);
-            m.countBefore = calc->mergeCountOf(sheet);
-            m.after = m.before;
-            for (const CellRange &r : data.merges) m.after.append(r);
-            m.countAfter = m.after.size();
-            step.merges.push_back(std::move(m));
-        }
-    }
-    if (!step.cells.empty() || !step.merges.empty())
-        if (!pushStep(std::move(step), tr("Copy Sheet to Another Workbook"))) return giveUp(m_growthRefusal);
-    // the sizes of the columns and rows
-    Step sizes;
-    if (!data.columns.empty()) {
-        SizeEdit e;
-        e.sheet = sheet;
-        e.columns = true;
-        e.first = data.columns.front().first;
-        e.last = data.columns.back().last;
-        for (size_t i = 0; i < data.columns.size(); ++i) {
-            ColumnSpan c = data.columns[i];
-            c.style = data.columnLook[i] >= 0 ? styleOf[size_t(data.columnLook[i])] : 0;
-            e.columnsAfter.push_back(c);
-        }
-        sizes.sizes.push_back(std::move(e));
-    }
-    if (!data.rows.empty()) {
-        SizeEdit e;
-        e.sheet = sheet;
-        e.columns = false;
-        e.first = data.rows.front().row;
-        e.last = data.rows.back().row;
-        for (size_t i = 0; i < data.rows.size(); ++i) {
-            RowSpec r = data.rows[i];
-            r.style = data.rowLook[i] >= 0 ? styleOf[size_t(data.rowLook[i])] : 0;
-            r.customFormat = data.rowLook[i] >= 0;
-            if (r.filtered && data.hasFilter) r.hidden = r.hand;   // (the filter is put on again below, and hides the rows it hides)
-            r.filtered = false;
-            e.rowsAfter.push_back(r);
-        }
-        sizes.sizes.push_back(std::move(e));
-    }
-    if (!sizes.sizes.empty()) pushNoGrowth(std::move(sizes), tr("Copy Sheet to Another Workbook"));
-    // what the sheet holds besides cells: each part that the other workbook refuses is told, with the rest carried
-    QStringList notPut;
-    {
-        const bool sameTheme = data.themeKey == themeKeyOf(m_book->book->styles());
-        auto own = [&](const QString &formula) { return formula.isEmpty() ? formula : linkSheetsInFormula(formula, data.sheetName, nm, link); };
-        if (!data.condRules.isEmpty()) {
-            QVector<CondManaged> list;
-            for (int i = 0; i < data.condRules.size(); ++i) {
-                CondManaged m;
-                m.rule = sameTheme ? data.condRules[i] : data.condRulesResolved[i];
-                m.rule.formula1 = own(m.rule.formula1);
-                m.rule.formula2 = own(m.rule.formula2);
-                for (CondValue &v : m.rule.values)
-                    if (v.type == CondValue::Type::Formula) v.value = own(v.value);
-                m.changed = m.newLook = true;
-                m.look = sameTheme ? data.condLooks[size_t(i)] : data.condLooksResolved[size_t(i)];
-                list.push_back(std::move(m));
-            }
-            const Outcome done = setManagedCondRules(sheet, list);
-            if (!done.ok) notPut << tr("conditional formats (%1)").arg(done.problem);
-        }
-        if (!data.validations.isEmpty()) {
-            QVector<Validation> rules = data.validations;
-            for (Validation &v : rules) {
-                v.formula1 = own(v.formula1);
-                v.formula2 = own(v.formula2);
-            }
-            const Outcome done = setValidations(sheet, rules, tr("Copy Sheet to Another Workbook"));
-            if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(done.problem);
-        }
-        if (!data.notes.empty() || !data.links.empty()) {
-            QString why;
-            if (!canEditNotes(sheet, &why)) {
-                notPut << tr("notes and links (%1)").arg(why);
-            } else {
-                SideEdit side;
-                side.sheet = sheet;
-                for (const auto &[place, note] : data.notes) {
-                    SideEdit::Note n;
-                    n.row = quint32(place >> 32);
-                    n.col = quint32(place & 0xFFFFFFFFu);
-                    n.after = note;
-                    side.notes.push_back(std::move(n));
-                }
-                for (const LinkSpec &l : data.links) {
-                    LinkSpec c = l;
-                    if (!c.location.isEmpty()) c.location = own(c.location);
-                    side.linksAdded.push_back(std::move(c));
-                }
-                Step notes;
-                notes.sides.push_back(std::move(side));
-                pushNoGrowth(std::move(notes), tr("Copy Sheet to Another Workbook"));
-            }
-        }
-        if (data.hasFilter) {
-            const Outcome done = setFilter(sheet, data.filter, tr("Copy Sheet to Another Workbook"));
-            if (!done.ok) notPut << tr("filter (%1)").arg(done.problem);
-        }
-        if (data.page != PageSetup() && sheet < m_pages.sheetCount()) {
-            const Outcome done = setPageSetup(sheet, data.page, tr("Copy Sheet to Another Workbook"));
-            if (!done.ok) notPut << tr("page setup and print settings (%1)").arg(done.problem);
-        }
-        if (data.tabColor.isSet()) {
-            const Outcome done = setTabColor(sheet, sameTheme ? data.tabColor : data.tabColorResolved);
-            if (!done.ok) notPut << tr("color of the tab (%1)").arg(done.problem);
-        }
-        for (const SheetExport::OwnName &n : data.ownNames) {
-            NameDraft d;
-            d.name = n.name;
-            d.scope = sheet;
-            d.text = QLatin1Char('=') + formulaToLocale(own(n.text), formulaLocale());
-            d.comment = n.comment;
-            d.hidden = n.hidden;
-            const Outcome done = defineName(d);
-            if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, done.problem);
-        }
-    }
-    if (!notPut.isEmpty()) lateNote = tr("These could not be copied: %1.").arg(notPut.join(QStringLiteral("; ")));
-    // the values the link holds are those the cells show, so that a program that opens the saved copy without reading the first file shows the same numbers: the saved file's when the open workbook
-    // has no changes that are not saved
-    if (link > 0 && !data.bookChanged) updateExternalValues(link, data.bookPath);
-    if (link > 0 && data.bookChanged) {
-        // (one rule: the copy shows what the open workbook shows now, in its cells and in the link's cache; the places the formulas read are found by working the copy's formulas out once from the saved file,
-        // and the cells go back to the values they were given)
-        updateExternalValues(link, data.bookPath, nullptr, sheet);
-        Step back;
+    QStringList late;
+    std::unordered_map<int, std::vector<jp::office::sheet::SaveChanges::ExternalCachedCell>> openValues;
+    std::set<int> valuesRead;
+    for (size_t i = 0; i < count; ++i) {
+        const SheetExport &data = *batch[i];
+        const int sheet = sheets[int(i)];
+        const QString &nm = names[int(i)];
+        const int link = linkOf[i];
+        // (the sheets this one travels with: what reads one of them reads its copy here)
+        QHash<QString, QString> mates;
+        for (const QString &mate : data.together)
+            for (size_t k = 0; k < count; ++k)
+                if (k != i && batch[k]->sheetName.compare(mate, Qt::CaseInsensitive) == 0) mates.insert(mate.toCaseFolded(), names[int(k)]);
+        auto own = [&](const QString &formula) { return formula.isEmpty() ? formula : linkSheetsInFormula(formula, data.sheetName, nm, link, nullptr, jp::calc::ParseLimits(), &mates); };
+        // the cells that hold something, and the merged cells, as one step (the sheet is new and empty)
+        Step step;
         {
             const std::shared_ptr<void> held = holdForReads();
             const Calculation *calc = m_book->calc.get();
+            const bool hasShared = !m_book->book->sharedStringsPart().isEmpty();
             for (const TransferCell &src : data.cells) {
-                if (!src.link) continue;
                 CellChange ch;
                 ch.sheet = sheet;
                 ch.row = src.row;
                 ch.col = quint16(src.col);
                 ch.before = calc->content(sheet, src.row, src.col);
-                ch.after = ch.before;
-                ch.after.hasStored = true;
-                ch.after.stored = src.shown;
-                if (ch.before.hasStored && ch.before.stored == src.shown) continue;
-                back.cells.push_back(std::move(ch));
+                Calculation::CellContent &after = ch.after;
+                after = src.content;
+                after.style = src.look >= 0 ? styleOf[i][size_t(src.look)] : 0;
+                if (after.isFormula) {
+                    after.formula = own(src.content.formula);
+                    if (src.link) {
+                        // (a formula that reads the other workbook shows what that workbook shows now: its stored result is that, until the links are updated)
+                        after.hasStored = true;
+                        after.stored = src.shown;
+                    } else {
+                        after.hasStored = src.content.hasStored;
+                        after.stored = src.content.stored;
+                    }
+                } else if (after.value.isText()) {
+                    ch.textToShare = hasShared;
+                }
+                after.exists = after.isFormula || !after.value.isEmpty() || after.style != 0;
+                if (!after.exists) continue;
+                step.cells.push_back(std::move(ch));
+            }
+            if (!data.merges.isEmpty()) {
+                MergeEdit m;
+                m.sheet = sheet;
+                m.before = calc->mergesOf(sheet);
+                m.countBefore = calc->mergeCountOf(sheet);
+                m.after = m.before;
+                for (const CellRange &r : data.merges) m.after.append(r);
+                m.countAfter = m.after.size();
+                step.merges.push_back(std::move(m));
             }
         }
-        if (!back.cells.empty()) pushNoGrowth(std::move(back), tr("Copy Sheet to Another Workbook"));
-        std::vector<jp::office::sheet::SaveChanges::ExternalCachedCell> cache;
-        const std::vector<std::pair<QString, CellRange>> ranges = m_book->externals->readRanges(link);
-        for (const auto &e : data.linkedValues)
-            for (const auto &[name, range] : ranges)
-                if (name.compare(e.sheet, Qt::CaseInsensitive) == 0 && range.contains(e.row, e.col)) {
-                    cache.push_back(e);
-                    break;
+        if (!step.cells.empty() || !step.merges.empty())
+            if (!pushStep(std::move(step), tr("Copy Sheet to Another Workbook"))) return giveUp(m_growthRefusal);
+        // the sizes of the columns and rows
+        Step sizes;
+        if (!data.columns.empty()) {
+            SizeEdit e;
+            e.sheet = sheet;
+            e.columns = true;
+            e.first = data.columns.front().first;
+            e.last = data.columns.back().last;
+            for (size_t k = 0; k < data.columns.size(); ++k) {
+                ColumnSpan c = data.columns[k];
+                c.style = data.columnLook[k] >= 0 ? styleOf[i][size_t(data.columnLook[k])] : 0;
+                e.columnsAfter.push_back(c);
+            }
+            sizes.sizes.push_back(std::move(e));
+        }
+        if (!data.rows.empty()) {
+            SizeEdit e;
+            e.sheet = sheet;
+            e.columns = false;
+            e.first = data.rows.front().row;
+            e.last = data.rows.back().row;
+            for (size_t k = 0; k < data.rows.size(); ++k) {
+                RowSpec r = data.rows[k];
+                r.style = data.rowLook[k] >= 0 ? styleOf[i][size_t(data.rowLook[k])] : 0;
+                r.customFormat = data.rowLook[k] >= 0;
+                if (r.filtered && data.hasFilter) r.hidden = r.hand;   // (the filter is put on again below, and hides the rows it hides)
+                r.filtered = false;
+                e.rowsAfter.push_back(r);
+            }
+            sizes.sizes.push_back(std::move(e));
+        }
+        if (!sizes.sizes.empty()) pushNoGrowth(std::move(sizes), tr("Copy Sheet to Another Workbook"));
+        // what the sheet holds besides cells: each part that the other workbook refuses is told, with the rest carried
+        QStringList notPut;
+        {
+            const bool sameTheme = data.themeKey == themeKeyOf(m_book->book->styles());
+            if (!data.condRules.isEmpty()) {
+                QVector<CondManaged> list;
+                for (int k = 0; k < data.condRules.size(); ++k) {
+                    CondManaged m;
+                    m.rule = sameTheme ? data.condRules[k] : data.condRulesResolved[k];
+                    m.rule.formula1 = own(m.rule.formula1);
+                    m.rule.formula2 = own(m.rule.formula2);
+                    for (CondValue &v : m.rule.values)
+                        if (v.type == CondValue::Type::Formula) v.value = own(v.value);
+                    m.changed = m.newLook = true;
+                    m.look = sameTheme ? data.condLooks[size_t(k)] : data.condLooksResolved[size_t(k)];
+                    list.push_back(std::move(m));
                 }
-        m_linkOpenValues[link] = std::move(cache);
+                const Outcome done = setManagedCondRules(sheet, list);
+                if (!done.ok) notPut << tr("conditional formats (%1)").arg(done.problem);
+            }
+            if (!data.validations.isEmpty()) {
+                QVector<Validation> rules = data.validations;
+                for (Validation &v : rules) {
+                    v.formula1 = own(v.formula1);
+                    v.formula2 = own(v.formula2);
+                }
+                const Outcome done = setValidations(sheet, rules, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(done.problem);
+            }
+            if (!data.notes.empty() || !data.links.empty()) {
+                QString noteWhy;
+                if (!canEditNotes(sheet, &noteWhy)) {
+                    notPut << tr("notes and links (%1)").arg(noteWhy);
+                } else {
+                    SideEdit side;
+                    side.sheet = sheet;
+                    for (const auto &[place, note] : data.notes) {
+                        SideEdit::Note n;
+                        n.row = quint32(place >> 32);
+                        n.col = quint32(place & 0xFFFFFFFFu);
+                        n.after = note;
+                        side.notes.push_back(std::move(n));
+                    }
+                    for (const LinkSpec &l : data.links) {
+                        LinkSpec c = l;
+                        if (!c.location.isEmpty()) c.location = own(c.location);
+                        side.linksAdded.push_back(std::move(c));
+                    }
+                    Step notesStep;
+                    notesStep.sides.push_back(std::move(side));
+                    pushNoGrowth(std::move(notesStep), tr("Copy Sheet to Another Workbook"));
+                }
+            }
+            if (data.hasFilter) {
+                const Outcome done = setFilter(sheet, data.filter, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("filter (%1)").arg(done.problem);
+            }
+            if (data.page != PageSetup() && sheet < m_pages.sheetCount()) {
+                const Outcome done = setPageSetup(sheet, data.page, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("page setup and print settings (%1)").arg(done.problem);
+            }
+            if (data.tabColor.isSet()) {
+                const Outcome done = setTabColor(sheet, sameTheme ? data.tabColor : data.tabColorResolved);
+                if (!done.ok) notPut << tr("color of the tab (%1)").arg(done.problem);
+            }
+            for (const SheetExport::OwnName &n : data.ownNames) {
+                NameDraft d;
+                d.name = n.name;
+                d.scope = sheet;
+                d.text = QLatin1Char('=') + formulaToLocale(own(n.text), formulaLocale());
+                d.comment = n.comment;
+                d.hidden = n.hidden;
+                const Outcome done = defineName(d);
+                if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, done.problem);
+            }
+        }
+        // (what was said before, in the check, is not said again; a part refused that was not said before is a surprise: a move does not go on with it)
+        const QStringList said = transferRefusals(data);
+        QStringList surprise;
+        for (const QString &p : notPut)
+            if (!said.contains(p)) surprise << p;
+        if (!surprise.isEmpty()) {
+            if (strict) return giveUp(tr("The sheet was not moved, because this workbook can't take all of it: %1. Nothing was changed.").arg(surprise.join(QStringLiteral("; "))));
+            late << (count > 1 ? data.sheetName + QStringLiteral(": ") : QString()) + tr("These could not be copied: %1.").arg(surprise.join(QStringLiteral("; ")));
+        }
+        // the values the link holds are those the cells show, so that a program that opens the saved copy without reading the first file shows the same numbers: the saved file's when the open workbook
+        // has no changes that are not saved
+        if (link > 0 && !data.bookChanged && !valuesRead.count(link)) {
+            valuesRead.insert(link);
+            updateExternalValues(link, data.bookPath);
+        }
+        if (link > 0 && data.bookChanged) {
+            // (one rule: the copy shows what the open workbook shows now, in its cells and in the link's cache; the places the formulas read are found by working the copy's formulas out once from the saved file,
+            // and the cells go back to the values they were given)
+            updateExternalValues(link, data.bookPath, nullptr, sheet);
+            Step back;
+            {
+                const std::shared_ptr<void> held = holdForReads();
+                const Calculation *calc = m_book->calc.get();
+                for (const TransferCell &src : data.cells) {
+                    if (!src.link) continue;
+                    CellChange ch;
+                    ch.sheet = sheet;
+                    ch.row = src.row;
+                    ch.col = quint16(src.col);
+                    ch.before = calc->content(sheet, src.row, src.col);
+                    ch.after = ch.before;
+                    ch.after.hasStored = true;
+                    ch.after.stored = src.shown;
+                    if (ch.before.hasStored && ch.before.stored == src.shown) continue;
+                    back.cells.push_back(std::move(ch));
+                }
+            }
+            if (!back.cells.empty()) pushNoGrowth(std::move(back), tr("Copy Sheet to Another Workbook"));
+            const std::vector<std::pair<QString, CellRange>> ranges = m_book->externals->readRanges(link);
+            auto &cache = openValues[link];
+            for (const auto &e : data.linkedValues)
+                for (const auto &[name, range] : ranges)
+                    if (name.compare(e.sheet, Qt::CaseInsensitive) == 0 && range.contains(e.row, e.col)) {
+                        bool have = false;
+                        for (const auto &c : cache) have = have || (c.row == e.row && c.col == e.col && c.sheet.compare(e.sheet, Qt::CaseInsensitive) == 0);
+                        if (!have) cache.push_back(e);
+                        break;
+                    }
+        }
+    }
+    for (auto &[link, cache] : openValues) m_linkOpenValues[link] = std::move(cache);
+    // the sheets a new workbook began with are taken out once the others are in
+    for (const int blank : thenDelete) {
+        const Outcome o = deleteSheet(blank);
+        if (!o.ok) late << o.problem;
     }
     m_undo.endMacro();
-    if (made) *made = sheet;
+    if (made) *made = sheets;
     out = Outcome();
-    out.problem = lateNote.isEmpty() ? note : (note.isEmpty() ? lateNote : note + QLatin1Char(' ') + lateNote);
+    QStringList told;
+    for (size_t i = 0; i < count; ++i)
+        if (!notes[int(i)].isEmpty()) told << (count > 1 ? batch[i]->sheetName + QStringLiteral(": ") : QString()) + notes[int(i)];
+    told << late;
+    out.problem = told.join(count > 1 ? QStringLiteral("\n") : QStringLiteral(" "));
     return out;
 }
 
