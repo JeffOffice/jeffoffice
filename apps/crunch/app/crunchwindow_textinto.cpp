@@ -6,6 +6,7 @@
 
 #include "app/textimportdialog.h"
 #include "app/trust.h"
+#include "core/syslocale.h"
 #include "core/appinfo.h"
 #include "app/settings.h"
 #include "sheet/cellref.h"
@@ -54,7 +55,7 @@ bool CrunchWindow::importTextFile(const QString &path)
     const bool outside = trust::holdApplies(path, OpenHow::Normal);
     TextImportRequest req;
     req.path = path;
-    req.locale = QLocale();
+    req.locale = jp::workerLocale();
     req.guessKinds = true;   // (the person sees the preview before the file goes in)
     req.title = tr("Import a Text File Into This Sheet");
     req.size = size;
@@ -69,7 +70,7 @@ bool CrunchWindow::importTextFile(const QString &path)
     const bool formulasHeld = outside && req.choices.readFormulas;
     if (outside) req.choices.readFormulas = false;
     bool bytesCut = false;
-    const QString text = jp::office::sheet::decodeDelimitedText(bytes, path, req.choices, jp::office::sheet::EntryLocale(QLocale()), crunch::kMostImportBytes, &bytesCut);
+    const QString text = jp::office::sheet::decodeDelimitedText(bytes, path, req.choices, jp::office::sheet::EntryLocale(jp::workerLocale()), crunch::kMostImportBytes, &bytesCut);
     bytesCut = bytesCut || size > bytes.size();
     if (text.isEmpty()) {
         notice(title, tr("\"%1\" has no text to bring in.").arg(name));
@@ -124,9 +125,9 @@ bool CrunchWindow::importTextFile(const QString &path)
         m_view->selectRange(o.range.row1, o.range.col1, o.range.row2, o.range.col2);
     }
     QStringList told;
-    if (linesLeft > 0) told << tr("Lines left out: %1.").arg(QLocale().toString(linesLeft));
-    if (columnsLeft > 0) told << tr("Columns left out: %1.").arg(QLocale().toString(columnsLeft));
-    if (bytesCut) told << tr("The file is larger than %1 megabytes, so the text after that was not read.").arg(QLocale().toString(crunch::kMostImportBytes >> 20));
+    if (linesLeft > 0) told << tr("Lines left out: %1.").arg(jp::workerLocale().toString(linesLeft));
+    if (columnsLeft > 0) told << tr("Columns left out: %1.").arg(jp::workerLocale().toString(columnsLeft));
+    if (bytesCut) told << tr("The file is larger than %1 megabytes, so the text after that was not read.").arg(jp::workerLocale().toString(crunch::kMostImportBytes >> 20));
     if (!told.isEmpty()) told << tr("To see all of the file, open it as a workbook of its own with Open Text File.");
     if (formulasHeld) told << tr("The file came from outside, so a field that begins with = was kept as text.");
     if (!told.isEmpty()) notice(title, tr("\"%1\" was brought into the sheet.").arg(name) + QLatin1Char(' ') + told.join(QLatin1Char(' ')));
