@@ -1954,6 +1954,7 @@ private Q_SLOTS:
     void aPictureTooBigToDecodeIsShownAsMissingAndItsBytesAreKept();
     void aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne();
     void bigPicturesThatFitTheLimitsAreShownWhole();
+    void manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget();
     void aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo();
     void aFloatingHeaderPictureIsToldWhenAnRtfWritesItInLine();
     void aHostilePictureOpensWithinTheMemoryBound();

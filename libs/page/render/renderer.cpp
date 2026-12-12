@@ -953,7 +953,47 @@ static bool pngHasProfile(const QByteArray &png)
 QImage Renderer::processedImage(const Document &doc, const PictureItem &pic, const QSizeF &deviceSize, const QSizeF &exactSize, const QColor &removalTint, bool waitForFilters)
 {
     jp::threadcheck::guiOnlyCache();
-    static QCache<QString, QImage> cache(256 * 1024);   // KB
+    // The scaled and adjusted copies of pictures, kept up to kMostScaledCopyKb in all (256 MB: 64 megapixels at 4 bytes a pixel), the one used longest ago going first. A copy is named by the
+    // picture's bytes, not by its id in a document (a page of a long text document is a document of its own, made again each time), and by the size it was made for (zoom, level, and print each get theirs).
+    constexpr int kMostScaledCopyKb = 256 * 1024;
+    static QCache<QString, QImage> cache(kMostScaledCopyKb);   // KB
+    const auto stored = doc.images.constFind(pic.imageId);
+    const QString ident = stored != doc.images.cend() && !stored->bytes.isEmpty() ? QString::fromLatin1(stored->contentKey().toHex()) : pic.imageId;
+    const QSize knownSize = stored != doc.images.cend() && stored->pixelSize.isValid() ? stored->pixelSize : QSize();
+    // (The picture's size is known from its header, so a copy made before is found without decoding the picture again.)
+    const auto keyFor = [&](const QColor &tintFor, bool removedFor, int levelOf, const QSize &shownOf) {
+        return QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9x%10").arg(ident).arg(pic.brightness).arg(pic.contrast).arg(int(pic.recolor))
+                   .arg(pic.recolorColor.resolve(doc.colors).name()).arg(pic.hasTransparentColor ? pic.transparentColor.name() : QString())
+                   .arg(levelOf).arg(doc.colors.c[0].name()).arg(shownOf.width()).arg(shownOf.height()) +
+               (removedFor ? QLatin1Char('|') + pic.removal.key() + (tintFor.isValid() ? tintFor.name(QColor::HexArgb) : QString()) : QString());
+    };
+    const auto levelFor = [&](const QSizeF &levelSize, int width) {
+        int found = 0;
+        if (levelSize.isValid() && levelSize.width() > 0) {
+            double w = width;
+            while (w / 2 >= levelSize.width() * 1.5 && w / 2 >= 64) { w /= 2; ++found; }
+        }
+        return found;
+    };
+    const auto shownFor = [&](int width, int height, int levelOf) {
+        QSize out;
+        if (exactSize.isValid() && exactSize.width() > 0 && exactSize.height() > 0) {
+            out = QSize(std::max(1, qRound(exactSize.width())), std::max(1, qRound(exactSize.height())));
+            if (out.width() * 1.05 >= (width >> levelOf) || out.height() * 1.05 >= (height >> levelOf) || qint64(out.width()) * out.height() > 16'000'000) out = QSize();
+        }
+        return out;
+    };
+    const auto effectsKeyFor = [&](bool slideFor, const QVector<BlipEffect> &fx) { return fx.isEmpty() ? QString() : (slideFor ? QStringLiteral("s") : QStringLiteral("p")) + blipEffectsKey(fx); };
+    const bool slideKnown = doc.slidePictures && (pic.recolor == PictureItem::NoRecolor || pic.recolor == PictureItem::Grayscale || pic.recolor == PictureItem::BlackWhite);
+    if (knownSize.isValid()) {
+        const QVector<BlipEffect> fx = slideKnown ? pic.colorEffects() : pic.blipEffects;
+        const bool removedKnown = pic.removal.isValid() && pic.removal.source == knownSize;
+        const bool tintedKnown = removedKnown && removalTint.isValid();
+        const QSizeF levelSizeKnown = deviceSize.isValid() && deviceSize.width() > 0 ? deviceSize : exactSize;
+        const int levelKnown = levelFor(levelSizeKnown, knownSize.width());
+        const QString early = keyFor(tintedKnown ? removalTint : QColor(), removedKnown, levelKnown, shownFor(knownSize.width(), knownSize.height(), levelKnown)) + QLatin1Char('|') + effectsKeyFor(slideKnown, fx);
+        if (QImage *c = cache.object(early)) return *c;
+    }
     QImage src = doc.image(pic.imageId);
     if (src.isNull()) return src;
     // (A removal made for a picture of another size is not used.)
@@ -966,24 +1006,13 @@ QImage Renderer::processedImage(const Document &doc, const PictureItem &pic, con
     const bool slide = doc.slidePictures && (pic.recolor == PictureItem::NoRecolor || pic.recolor == PictureItem::Grayscale || pic.recolor == PictureItem::BlackWhite);
     const QVector<BlipEffect> effects = slide ? pic.colorEffects() : pic.blipEffects;
     // Pick a resolution level: never more than ~1.5x what is shown (screen only).
-    int level = 0;
-    const QSizeF levelSize = deviceSize.isValid() && deviceSize.width() > 0 ? deviceSize : exactSize;
-    if (levelSize.isValid() && levelSize.width() > 0) {
-        double w = src.width();
-        while (w / 2 >= levelSize.width() * 1.5 && w / 2 >= 64) { w /= 2; ++level; }
-    }
+    int level = levelFor(deviceSize.isValid() && deviceSize.width() > 0 ? deviceSize : exactSize, src.width());
     // Shrinking by up to three times, drawing a pixel from a few of those it
     // covers dropped thin strokes: the picture is made the size shown, as
     // Publisher shows it (not for one that would be huge).
-    QSize shown;
-    if (exactSize.isValid() && exactSize.width() > 0 && exactSize.height() > 0) {
-        shown = QSize(std::max(1, qRound(exactSize.width())), std::max(1, qRound(exactSize.height())));
-        if (shown.width() * 1.05 >= (src.width() >> level) || shown.height() * 1.05 >= (src.height() >> level) || qint64(shown.width()) * shown.height() > 16'000'000) shown = QSize();
-    }
-    const QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9x%10").arg(pic.imageId).arg(pic.brightness).arg(pic.contrast).arg(int(pic.recolor))
-                            .arg(pic.recolorColor.resolve(doc.colors).name()).arg(pic.hasTransparentColor ? pic.transparentColor.name() : QString())
-                            .arg(level).arg(doc.colors.c[0].name()).arg(shown.width()).arg(shown.height()) + (removed ? QLatin1Char('|') + pic.removal.key() + (tinted ? removalTint.name(QColor::HexArgb) : QString()) : QString());
-    const QString effectsKey = effects.isEmpty() ? QString() : (slide ? QStringLiteral("s") : QStringLiteral("p")) + blipEffectsKey(effects);
+    const QSize shown = shownFor(src.width(), src.height(), level);
+    const QString key = keyFor(tinted ? removalTint : QColor(), removed, level, shown);
+    const QString effectsKey = effectsKeyFor(slide, effects);
     if (QImage *c = cache.object(key + QLatin1Char('|') + effectsKey)) return *c;
     // What the filters come to is kept under the picture's own name (its id and size, and what is done to it before them: a removal, a profile), not under the pixels they are given, which
     // a removal or a profile makes again each time the picture is drawn.

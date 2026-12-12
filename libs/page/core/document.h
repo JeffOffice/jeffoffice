@@ -68,6 +68,14 @@ struct ImageData {
     bool tooSlowToDecode() const;
     mutable const char *slowCheckedAt = nullptr;
     mutable qsizetype slowCheckedSize = 0;
+    // What names these bytes (a hash of them, made once for the buffer): pictures of equal bytes are one picture to the caches that outlive a document.
+    QByteArray contentKey() const;
+    mutable QByteArray contentKeyOf;
+    mutable const char *contentKeyAt = nullptr;
+    mutable qsizetype contentKeySize = 0;
+    // The decode of a raster picture of more than kMostPixelsHeldByADocument pixels is held by the cache of decodes all documents share (kMostSharedDecodeBytes), not by the document;
+    // this gives it out when it is there (null when it is not, or when the picture is not one of those).
+    QImage sharedDecode() const;
     // When Document::image last gave the decode out, in its own count: the
     // decode of the picture used longest ago is the first to go (see
     // Document::imageCacheBudget).
@@ -316,6 +324,13 @@ constexpr qint64 kMaxMetafileBytes = 32LL * 1024 * 1024;
 // The decodes of all a document's pictures kept at once: 1 GiB, twice what the
 // sample publication with the most pictures decodes to (510 MB).
 constexpr qint64 kImageCacheBudget = 1024LL * 1024 * 1024;
+// A raster picture of more pixels than this (2 million: a 1,600 by 1,200 screen photo is under it, a 12-megapixel photo over) is not held by its document once decoded: the decodes of all
+// documents' big pictures are held together, up to kMostSharedDecodeBytes, the ones used longest ago going first. A page of a long text document is a document of its own, and a hundred
+// of them are kept made, so a budget for each would add up to a hundred budgets.
+constexpr qint64 kMostPixelsHeldByADocument = 2LL * 1000 * 1000;
+// The decodes of big pictures held at once by the whole program: 512 MB, 128 megapixels at 4 bytes a pixel (a book cover at 300 dpi, 101 megapixels, fits; the sample publication with
+// the most pictures needs 510 MB for all of its pictures, and no page shows more than a few).
+constexpr qint64 kMostSharedDecodeBytes = 512LL * 1024 * 1024;
 // An SVG is drawn at most this many pixels on its long side.
 constexpr int kMaxSvgRasterSide = 4096;
 // An SVG with more parts to draw than this, counting each use of a part again
@@ -590,6 +605,8 @@ public:
     // Counted since the program began on this thread, for tests of cost: the pictures decoded (made into pixels, from their bytes), the bytes of stored pictures compared with
     // the bytes of one offered (only when it is not the very same buffer), and the SVG pictures loaded into a renderer.
     static qint64 imageDecodesForTest();
+    // The bytes of big pictures' decodes held for every document together (never more than kMostSharedDecodeBytes), for tests.
+    static qint64 sharedDecodeBytesForTest();
     static qint64 imageBytesComparedForTest();
     static qint64 svgLoadsForTest();
     // The items forEachItem has handed out on this thread since the program began: a count for tests of cost (a walk of the whole document for each item is the square).

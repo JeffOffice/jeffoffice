@@ -210,8 +210,8 @@ bool ImageData::tooSlowToDecode() const
 }
 
 namespace {
-// The decodes of pictures' bytes, kept by a hash of the bytes (the bytes are held too, and compared, so that another picture never gets a decode that is not its own), up to this much in all (the most that one picture of them may be is half of it).
-constexpr qint64 kMostSharedDecodeBytes = 128LL * 1024 * 1024;
+// The decodes of big pictures, kept by a hash of the bytes (the bytes are held too, and compared, so that another picture never gets a decode that is not its own), up to
+// kMostSharedDecodeBytes in all, over every document (and thread: the lock). The decode used longest ago goes first.
 struct SharedDecode {
     QByteArray bytes;
     QImage image;
@@ -226,7 +226,37 @@ QCache<QString, SharedDecode> &sharedDecodes()
     static QCache<QString, SharedDecode> cache(int(kMostSharedDecodeBytes / 1024));   // KB
     return cache;
 }
+QString sharedKeyOf(const ImageData &d) { return QString::fromLatin1(d.contentKey().toHex()); }
+QImage sharedDecodeFor(const QString &key, const QByteArray &bytes)
+{
+    QMutexLocker locked(&sharedDecodesLock());
+    const SharedDecode *kept = sharedDecodes().object(key);
+    return kept && (kept->bytes.constData() == bytes.constData() ? kept->bytes.size() == bytes.size() : kept->bytes == bytes) ? kept->image : QImage();
+}
 } // namespace
+
+qint64 Document::sharedDecodeBytesForTest()
+{
+    QMutexLocker locked(&sharedDecodesLock());
+    return qint64(sharedDecodes().totalCost()) * 1024;
+}
+
+QByteArray ImageData::contentKey() const
+{
+    if (contentKeyAt != bytes.constData() || contentKeySize != bytes.size() || contentKeyOf.isEmpty()) {
+        contentKeyOf = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+        contentKeyAt = bytes.constData();
+        contentKeySize = bytes.size();
+    }
+    return contentKeyOf;
+}
+
+QImage ImageData::sharedDecode() const
+{
+    if (bytes.isEmpty() || (pixelSize.isValid() && qint64(pixelSize.width()) * pixelSize.height() <= kMostPixelsHeldByADocument)) return QImage();
+    if (kindOf(format, bytes) != PictureKind::Raster) return QImage();
+    return sharedDecodeFor(sharedKeyOf(*this), bytes);
+}
 
 QImage ImageData::image() const
 {
@@ -274,13 +304,10 @@ QImage ImageData::image() const
     case PictureKind::Raster: break;
     }
     // A picture that was decoded before, from these same bytes, is the same picture (a header's picture is in the document of each page that shows it: the one decode is shared, so that a PDF stores it once).
-    const QString decodedKey = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
-    {
-        QMutexLocker locked(&sharedDecodesLock());
-        if (const SharedDecode *kept = sharedDecodes().object(decodedKey); kept && kept->bytes == bytes) {
-            cache = kept->image;
-            return cache;
-        }
+    const QString decodedKey = sharedKeyOf(*this);
+    if (const QImage kept = sharedDecodeFor(decodedKey, bytes); !kept.isNull()) {
+        if (qint64(kept.width()) * kept.height() <= kMostPixelsHeldByADocument) cache = kept;
+        return kept;
     }
     QBuffer buf;
     buf.setData(bytes);
@@ -292,12 +319,20 @@ QImage ImageData::image() const
     // (A picture that would take more work to decode than a picture may keeps its bytes and shows as a placeholder.)
     if (tooSlowToDecode()) return QImage();
     // (The header says what the decode would take, and a picture past the limits is not decoded.)
-    cache = readPictureWithinLimits(rd);
-    if (!cache.isNull() && cache.sizeInBytes() <= kMostSharedDecodeBytes / 2) {
+    // Room is made in the shared decodes first, so that the one being made does not come on top of a full cache.
+    if (const PictureHeader header = pictureHeaderOf(rd); header.size.isValid() && header.heldBytes < kMostSharedDecodeBytes) {
         QMutexLocker locked(&sharedDecodesLock());
-        sharedDecodes().insert(decodedKey, new SharedDecode{bytes, cache}, int(cache.sizeInBytes() / 1024));
+        sharedDecodes().setMaxCost(int((kMostSharedDecodeBytes - header.heldBytes) / 1024));   // (drops what does not leave room)
+        sharedDecodes().setMaxCost(int(kMostSharedDecodeBytes / 1024));
     }
-    return cache;
+    const QImage made = readPictureWithinLimits(rd);
+    if (made.isNull()) return made;
+    if (qint64(made.width()) * made.height() <= kMostPixelsHeldByADocument) cache = made;
+    if (made.sizeInBytes() <= kMostSharedDecodeBytes) {
+        QMutexLocker locked(&sharedDecodesLock());
+        sharedDecodes().insert(decodedKey, new SharedDecode{bytes, made}, int(made.sizeInBytes() / 1024) + 1);
+    }
+    return made;
 }
 
 void ImageData::makePreview()
@@ -1449,6 +1484,13 @@ QImage Document::image(const QString &id) const
     auto it = images.find(id);
     if (it == images.end()) return QImage();
     const bool decoded = !it->cache.isNull();
+    // A big picture is held by the decodes all documents share, not by this one.
+    if (!decoded) {
+        if (const QImage shared = it->sharedDecode(); !shared.isNull()) {
+            it->used = ++m_imageClock;
+            return shared;
+        }
+    }
     if (!decoded && it->pixelSize.isValid()) {
         // Room is made before the decode, not after: a picture can come out at four bytes a pixel.
         qint64 need = qint64(it->pixelSize.width()) * it->pixelSize.height() * 4;
