@@ -697,7 +697,8 @@ private:
             QString props = lookProps(t, false) + insets(t.insets, t.valign);
             if (t.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
             QString columns;
-            bodyExtras(t.autofit == TextItem::ShrinkOnOverflow, t.autofit == TextItem::GrowBox, t.columns, t.columnGap, &props, &columns);
+            bodyExtras(t.autofit == TextItem::ShrinkOnOverflow || t.autofit == TextItem::BestFit, t.autofit == TextItem::GrowBox, t.columns, t.columnGap, &props, &columns);
+            if (t.autofit == TextItem::BestFit) note(QCoreApplication::translate("Sheet", "Best Fit text (it is saved as Shrink the text to fit the shape)"));
             props += textDirectionOdfAttributes(!t.vertical ? TextDirection::Horizontal : t.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90);
             const QString words = paragraphs(t.storyId.isEmpty() ? nullptr : m_stories[t.storyId].get());
             return QStringLiteral("<draw:frame draw:style-name=\"%1\"%2%3%4><draw:text-box>%5</draw:text-box>%6</draw:frame>")
@@ -714,6 +715,7 @@ private:
             if (s.noWrap) props += QStringLiteral(" fo:wrap-option=\"no-wrap\"");
             QString columns;
             bodyExtras(s.shrinks, s.growsBox, s.columns, s.columnGap, &props, &columns);
+            if (s.shrinks && s.bestFit) note(QCoreApplication::translate("Sheet", "Best Fit text (it is saved as Shrink the text to fit the shape)"));
             props += textDirectionOdfAttributes(!s.vertical ? TextDirection::Horizontal : s.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90);
             // (the other suite shrinks a shape's words only when the shape also says it keeps its size and wraps)
             if (s.shrinks) props += QStringLiteral(" draw:auto-grow-height=\"false\"") + (s.noWrap ? QString() : QStringLiteral(" fo:wrap-option=\"wrap\""));

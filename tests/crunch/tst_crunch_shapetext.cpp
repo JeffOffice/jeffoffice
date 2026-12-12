@@ -667,6 +667,31 @@ private Q_SLOTS:
         }
     }
 
+    // Typing in a shape whose words run turned: the editor is turned, so a click a few pixels in from where the words begin puts the caret at the start, and what is typed lands in the story.
+    void typingInATurnedShapeLandsTheWordsAndAClickNearTheStartIsTheStart()
+    {
+        for (const bool back : {false, true}) {
+            EditWindow e;
+            QVERIFY(open(e, boxBook(QString(), QString(), QStringLiteral("Hello turned words"), false, QString(), white(), square())));
+            QVERIFY(pick(e));
+            textOptions(e, [back](QDialog *d) { field<QComboBox>(d, "textDirection")->setCurrentIndex(back ? 2 : 1); });
+            QVERIFY(e.settle());
+            QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+            ShapeTextEdit *edit = e.win.w.shapeEditor();
+            QVERIFY(edit);
+            QTest::keyClicks(edit, QStringLiteral("xy"));
+            QVERIFY2(edit->toPlainText().contains(QStringLiteral("xy")), qPrintable(edit->toPlainText()));
+            QTextCursor c = edit->textCursor();
+            c.setPosition(10);
+            edit->setTextCursor(c);
+            const QRect frame = edit->rect();
+            const QPoint at = back ? QPoint(14, frame.height() - 8) : QPoint(frame.width() - 14, 8);
+            QTest::mouseClick(edit->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+            QCOMPARE(edit->textCursor().position(), 0);
+            QTest::keyClick(edit, Qt::Key_Escape);
+        }
+    }
+
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).
     void aTextOptionsScreenshot()
     {

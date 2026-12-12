@@ -193,6 +193,7 @@ struct BodyProperties {
     double columnGap = 0;
     bool vertical = false, turnedBack = false;
     QString keptVert;           // a vert value this program does not know (or turns another way): written back as it was
+    bool unknownVert = false;   // a vert value the format does not list: read as across, and not kept
     bool noWrap = false;        // wrap="none"
     bool centerBlock = false;   // anchorCtr="1"
 };
@@ -221,7 +222,8 @@ BodyProperties readBodyProperties(const QVector<QDomElement> &bodyPrs)
         const std::optional<TextDirection> direction = textDirectionFromVert(v);
         b.vertical = direction && *direction != TextDirection::Horizontal;
         b.turnedBack = direction && *direction == TextDirection::Rotate270;
-        if (v != QLatin1String(textDirectionVert(direction.value_or(TextDirection::Horizontal))) && v.size() <= 32) b.keptVert = v;   // (a value no longer than a name is)
+        if (!textDirectionVertIsListed(v)) b.unknownVert = true;
+        else if (v != QLatin1String(textDirectionVert(direction.value_or(TextDirection::Horizontal)))) b.keptVert = v;
     }
     if (find("wrap", &v)) b.noWrap = v == QLatin1String("none");
     if (find("anchorCtr", &v)) b.centerBlock = v == QLatin1String("1") || v == QLatin1String("true");
@@ -609,6 +611,7 @@ ItemPtr Reader::drawn(const QDomElement &e, const QDomElement &nv, const QVector
     bodyPrs.append(body.isNull() ? childNamed(e, "bodyPr") : childNamed(body, "bodyPr"));
     for (const QDomElement &from : inheritsFrom) bodyPrs.append(childNamed(childNamed(from, "txBody"), "bodyPr"));
     const BodyProperties props = readBodyProperties(bodyPrs);
+    if (props.unknownVert && m_ctx.budget) m_ctx.budget->unknownDirection = true;
 
     // The older text art, as the presentation program keeps it: text warped
     // into its box and stretched to fill it (fromWordArt), the art's look that
@@ -854,6 +857,7 @@ ItemPtr Reader::diagramShapeText(const QDomElement &e)
     place.rotation = turn(shapeFrame.rotation + textFrame.rotation);
     const QDomElement style = firstWith(QVector<QDomElement>{e}, "style");
     const BodyProperties props = readBodyProperties({childNamed(body, "bodyPr")});
+    if (props.unknownVert && m_ctx.budget) m_ctx.budget->unknownDirection = true;
     ItemPtr text = makeTextBox(childNamed(nv, "cNvPr"), place, {}, QDomElement(), style, props, body);
     auto g = std::make_shared<GroupItem>();
     g->children = {shape, text};

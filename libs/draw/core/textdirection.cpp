@@ -20,6 +20,14 @@ std::optional<TextDirection> textDirectionFromVert(const QString &vert)
     return std::nullopt;
 }
 
+bool textDirectionVertIsListed(const QString &vert)
+{
+    static const char *const listed[] = {"horz", "vert", "vert270", "wordArtVert", "eaVert", "mongolianVert", "wordArtVertRtl"};
+    for (const char *name : listed)
+        if (vert == QLatin1String(name)) return true;
+    return false;
+}
+
 int textDirectionQuarterTurns(TextDirection direction)
 {
     return direction == TextDirection::Rotate90 ? 1 : direction == TextDirection::Rotate270 ? 3 : 0;

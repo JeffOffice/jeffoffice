@@ -304,6 +304,7 @@ void Exporter::writeTextBox(X &x, Scope &sc, const TextItem &t)
     // suite would shrink that when it opens it, and it is shown as it is.
     const bool stored = m_doc.slideText && t.autofit == TextItem::ShrinkOnOverflow && t.fitAsStored && !sc.master;
     bool shrinks = t.autofit == TextItem::BestFit || t.autofit == TextItem::ShrinkOnOverflow;
+    if (t.autofit == TextItem::BestFit) say(QCoreApplication::translate("OdpExport", "Best Fit text (it is saved as Shrink the text to fit the shape)"));
     if (shrinks && stored && !empty && m_page) {
         int number = 1;
         for (int i = 0; i < m_doc.pages.size(); ++i)
@@ -409,6 +410,7 @@ void Exporter::writeShape(X &x, Scope &sc, const ShapeItem &s)
     extra += attrOf("fo:wrap-option", s.noWrap ? QStringLiteral("no-wrap") : QStringLiteral("wrap"));
     // Text that shrinks to fit keeps doing so, written at the size it was shrunk to, as a text box's is (see writeTextBox).
     const bool shrunk = m_doc.slideText && s.shrinks;
+    if (s.shrinks && s.bestFit) say(QCoreApplication::translate("OdpExport", "Best Fit text (it is saved as Shrink the text to fit the shape)"));
     if (shrunk) extra += attrOf("style:shrink-to-fit", QStringLiteral("true"));
     QString columns;
     if (s.columns > 1) {
