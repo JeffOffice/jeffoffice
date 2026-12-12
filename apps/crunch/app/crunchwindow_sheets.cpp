@@ -1,6 +1,7 @@
 // The sheets of a workbook in the window: the tabs (a click shows a sheet, Ctrl and Shift pick several, a drag moves one, a double click renames it, a right click opens a menu), and the
 // commands that add, copy, rename, delete, move, hide, show, and color them. Each is a step of the edit session (see core/editsheets.cpp); this part asks the person what the step needs and
 // keeps the tabs and the sheet shown in step with the sheets.
+#include "core/syslocale.h"
 #include "app/crunchwindow.h"
 #include "app/plaintext.h"
 
@@ -289,7 +290,7 @@ void CrunchWindow::moveCopyCommand()
                 for (const int s : request.sheets) {
                     const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), drawnKindsOn(s));
                     const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::Outcome() : others[at]->m_session->checkImport(data);
-                    const QString what = fresh && !data.ok ? data.problem : (fresh ? (data.notCopied.isEmpty() ? QString() : tr("These will not be copied: %1.").arg(QLocale().createSeparatedList(data.notCopied))) : o.problem);
+                    const QString what = fresh && !data.ok ? data.problem : (fresh ? (data.notCopied.isEmpty() ? QString() : tr("These will not be copied: %1.").arg(jp::systemLocale().locale.createSeparatedList(data.notCopied))) : o.problem);
                     if (!what.isEmpty()) said << (request.sheets.size() > 1 ? info.sheets[s].name + QStringLiteral(": ") : QString()) + what;
                 }
                 if (!copy->isChecked()) said << tr("The sheets are taken out of this workbook. Formulas here that read them will show #REF!. Undo here brings them back.");
