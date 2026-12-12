@@ -328,6 +328,8 @@ public:
     void readOldStorages() { m_readOldStorages = true; }
     // Whether the older binary form the workbook was read from has embedded objects: they are not kept, only named when the person is told.
     bool hasOldObjects() const { return m_oldObjects > 0; }
+    // Whether the older binary form the workbook was read from has a surface chart: it is read and shown as a column chart, and said so on its own, not as left out.
+    bool hasSurfaceCharts() const;
     const WorkbookInfo &info() const { return m_info; }
     const SharedStrings &sharedStrings() const { return m_shared; }
     QString sharedStringsError() const { return m_sharedError; }

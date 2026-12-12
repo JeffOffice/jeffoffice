@@ -64,7 +64,7 @@ QString originalNotWrittenNotice(const QString &fileName)
     return QCoreApplication::translate("jp::crunch::OldFormat", "\"%1\" is the file this workbook was opened from, and it is not written to. Give the copy another name.").arg(fileName);
 }
 
-QString notReadNotice(const QStringList &notRead, const QStringList &changed, bool oldBinary)
+QString notReadNotice(const QStringList &notRead, const QStringList &changed, bool oldBinary, bool surfaceCharts)
 {
     QString text;
     QStringList rest;
@@ -84,6 +84,8 @@ QString notReadNotice(const QStringList &notRead, const QStringList &changed, bo
         if (macros) text += QLatin1Char(' ') + carriedSentence();
         if (history) text += QLatin1Char(' ') + QCoreApplication::translate("jp::crunch::OldFormat", "The tracked changes are kept in a copy saved as the same kind of file (%1), without being shown or used. A copy saved as another kind will not have them.").arg(oldBinary ? QStringLiteral(".xls") : QStringLiteral(".ods"));
     }
+    // (a surface chart is read and shown, as columns: it is not among the parts left out, and has its own sentence)
+    if (surfaceCharts) text += (text.isEmpty() ? QString() : QStringLiteral(" ")) + QCoreApplication::translate("jp::crunch::OldFormat", "Surface charts are shown as column charts, because this program does not draw surface charts yet.");
     if (!changed.isEmpty()) text += (text.isEmpty() ? QString() : QStringLiteral(" ")) + QCoreApplication::translate("jp::crunch::OldFormat", "These had to be changed to open this workbook, and are changed in a copy saved from here: %1.").arg(changed.join(QStringLiteral(", ")));
     return text;
 }

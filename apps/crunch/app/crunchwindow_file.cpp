@@ -458,7 +458,8 @@ void CrunchWindow::onFinished(bool ok, const QString &message)
     if (!m_loadProblem.isEmpty()) notice(tr("Open"), m_loadProblem, true);
     // (what had to be changed is known once every sheet is read: sheet names the .xlsx form does not allow, and formulas that could not be converted)
     const QStringList changed = m_loaded->book->changedFeatures();
-    if (!m_loaded->notRead.isEmpty() || !changed.isEmpty()) notice(tr("Open"), crunch::notReadNotice(m_loaded->notRead, changed, m_loaded->book->isBinary()));
+    const bool surface = m_loaded->book->hasSurfaceCharts();
+    if (!m_loaded->notRead.isEmpty() || !changed.isEmpty() || surface) notice(tr("Open"), crunch::notReadNotice(m_loaded->notRead, changed, m_loaded->book->isBinary(), surface));
     if (!repairNote.isEmpty()) notice(tr("Open and Repair"), tr("\"%1\" was opened as a repaired copy. Save it under a name of its own.\n\n%2").arg(repairedName, repairNote), false);
     Q_EMIT loadFinished(true);
     // (what was typed while the new workbook was getting ready)

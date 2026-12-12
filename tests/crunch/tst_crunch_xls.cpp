@@ -204,6 +204,38 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 }
 
 
+// An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
+QByteArray oldBookWithChart(int groupKind, bool threeD)
+{
+    using xlstest::rec;
+    using xlstest::W;
+    const auto begin = [] { return rec(0x1033); };
+    const auto end = [] { return rec(0x1034); };
+    const QByteArray zeros(16, '\0');
+    const auto ai = [&](int id, int rt, const QByteArray &rgce) { return rec(0x1051, W().u8(id).u8(rt).u16(0).u16(0).u16(rgce.size()).raw(rgce)); };
+    const auto ref = [&](int id, int r1, int c1, int r2, int c2) { return ai(id, 2, xlstest::tArea3d(0, r1, c1, r2, c2, false, false)); };
+    const auto series = [&](int col) {
+        return rec(0x1003, W().u16(1).u16(1).u16(3).u16(3).u16(0).u16(0)) + begin() + ref(0, 0, col, 0, col) + ref(1, 1, col, 3, col) + ref(2, 1, 0, 3, 0) + ai(3, 1, QByteArray())
+               + rec(0x1045, W().u16(0)) + end();
+    };
+    const QByteArray kind = groupKind == 0x1017 ? rec(0x1017, W().u16(0).u16(150).u16(0)) : rec(groupKind, W().u16(0).u16(0));
+    const QByteArray group = rec(0x1014, zeros + W().u16(0).u16(0).bytes()) + begin() + kind + rec(0x1022, QByteArray(8, '\0')) + (threeD ? rec(0x103A, QByteArray(14, '\0')) : QByteArray()) + end();
+    const QByteArray axes = rec(0x1041, W().u16(0).raw(zeros)) + begin() + rec(0x104F, W().u16(2).u16(2).raw(zeros)) + rec(0x101D, W().u16(0).raw(zeros)) + begin() + end() + rec(0x101D, W().u16(1).raw(zeros)) + begin() + end() + group + end();
+    const QByteArray body = rec(0x1001, W().u16(0)) + rec(0x1002, zeros) + begin() + series(1) + series(2) + rec(0x1044, W().u16(0).u16(0)) + axes + end();
+    const QByteArray anchor = W().u16(2).u16(3).u16(512).u16(1).u16(128).u16(9).u16(0).u16(16).u16(0);
+    const QByteArray sp = QByteArray(W().u32(0x400).u32(0xA00));
+    const QByteArray atoms = W().u16(0x0A).u16(0xF00A).u32(sp.size()).raw(sp) + W().u16(0x0000).u16(0xF010).u32(anchor.size()).raw(anchor);
+    const QByteArray drawing = rec(0x00EC, W().u16(0x000F).u16(0xF004).u32(atoms.size()).raw(atoms));
+    const QByteArray object = rec(0x005D, W().u16(0x15).u16(0x12).u16(5).u16(1).u16(0x6011).u32(0).u32(0).u32(0).u16(0).u16(0));
+    xlstest::Book b;
+    b.after(xlstest::supbookInternal(1) + xlstest::externSheet({{0, 0, 0}}));
+    QByteArray cells = xlstest::dimensions(4, 3) + xlstest::label(0, 1, QStringLiteral("Sales")) + xlstest::label(0, 2, QStringLiteral("Costs"));
+    for (int r = 1; r <= 3; ++r) cells += xlstest::label(r, 0, QStringLiteral("c%1").arg(r)) + xlstest::number(r, 1, r * 10) + xlstest::number(r, 2, r * 3);
+    cells += drawing + object + rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6)) + body + rec(0x000A);
+    b.sheet(QStringLiteral("Data"), cells);
+    return b.file();
+}
+
 // Bytes that are not alike from one stream to the next and are not compressible by a lazy rule: a stream's bytes are told apart from another's in a comparison.
 QByteArray bytesOf(int seed, int size)
 {
@@ -864,6 +896,28 @@ private Q_SLOTS:
         QCOMPARE(crunch::withWorkbookEnding(QStringLiteral("/x/a.xlsm")), QStringLiteral("/x/a.xlsx"));   // (what is saved from an old workbook has no macros)
         QCOMPARE(crunch::withWorkbookEnding(QStringLiteral("/x/a.v2")), QStringLiteral("/x/a.v2.xlsx"));
         QCOMPARE(crunch::withWorkbookEnding(QString()), QString());
+    }
+
+    // A surface chart of an old workbook is shown as columns, and the open says so in a sentence of its own: it is not in the list of what is not read, nor under the sentence written for what is left out.
+    void aSurfaceChartIsToldOnItsOwnAndNotAmongWhatIsLeftOut()
+    {
+        const QString surface = QStringLiteral("Surface charts are shown as column charts, because this program does not draw surface charts yet.");
+        const QString leftOut = QStringLiteral("This workbook has parts this program doesn't read yet: parts of charts. They are not shown, and a copy saved from here will not have them.");
+        {   // (only a surface chart: the one sentence, and no list of what is not read)
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithChart(0x103F, false)));
+            QCOMPARE(o.told.join(QLatin1Char('|')), QStringLiteral("Open: ") + surface);
+        }
+        {   // (a surface chart and a kind that is left out: the list names only the kind left out, then the sentence)
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithChart(0x103F, true)));
+            QCOMPARE(o.told.join(QLatin1Char('|')), QStringLiteral("Open: ") + leftOut + QLatin1Char(' ') + surface);
+        }
+        {   // (only a kind that is left out: the words it always had)
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithChart(0x1017, true)));
+            QCOMPARE(o.told.join(QLatin1Char('|')), QStringLiteral("Open: ") + leftOut);
+        }
     }
 
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.

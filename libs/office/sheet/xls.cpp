@@ -1297,7 +1297,7 @@ private:
         }
         if (m_charts) book->m_skipped << QCoreApplication::translate("Sheet", "charts");
         if (m_chartParts) book->m_skipped << QCoreApplication::translate("Sheet", "parts of charts");
-        if (m_chartSurface) book->m_skipped << QCoreApplication::translate("Sheet", "surface charts, which are shown as column charts");
+        book->m_surfaceCharts = m_chartSurface;   // (shown as another kind, so told on its own and not among what is left out)
         if (m_drawings || m_drawingsInSheets) book->m_skipped << QCoreApplication::translate("Sheet", "pictures and other drawing objects");
         if (m_pivots) book->m_skipped << QCoreApplication::translate("Sheet", "pivot tables");
         if (m_comments) book->m_skipped << QCoreApplication::translate("Sheet", "comments");

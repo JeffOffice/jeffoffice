@@ -50,6 +50,8 @@ public:
 
     // What the file holds that is not read, in words ("charts", "pictures and other drawing objects", ...), for the person to be told.
     QStringList skipped() const { return m_skipped; }
+    // Whether a chart of the file is a surface chart, which is read as another kind (columns) and is told apart from what is left out.
+    bool surfaceCharts() const { return m_surfaceCharts; }
     // 4 for BIFF3 and BIFF4 (one sheet to a workbook), 5 for BIFF5, 8 for BIFF8.
     int version() const { return m_biff; }
     // The charts read from sheet `index` at the open (their number is known before the sheet is read).
@@ -73,6 +75,7 @@ private:
     int m_codepage = 1252;
     QVector<Place> m_places;
     QStringList m_skipped;
+    bool m_surfaceCharts = false;
     QVector<QVector<ImportedChart>> m_charts;   // by the sheet's place: the charts read at the open
     XlsContext m_cx;
     QVector<FontSpec> m_fonts;   // the fonts as the model numbers them (and the file does), for the runs of formatting in the texts of cells

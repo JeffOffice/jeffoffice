@@ -3183,6 +3183,8 @@ QString Workbook::pivotsNotHeldNote() const
 
 std::shared_ptr<const KeptHistory> Workbook::keptHistory() const { return m_history ? m_history : (m_foreign ? m_foreign->keptHistory() : nullptr); }
 
+bool Workbook::hasSurfaceCharts() const { return m_xls && m_xls->surfaceCharts(); }
+
 QStringList Workbook::skippedFeatures() const
 {
     if (!m_xls) {
