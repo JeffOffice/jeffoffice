@@ -498,30 +498,62 @@ QStringList EditSession::transferRefusals(const SheetExport &data) const
 
 EditSession::Outcome EditSession::checkImport(const SheetExport &data, bool move) const
 {
+    if (!data.ok) {
+        Outcome out;
+        out.ok = false;
+        out.problem = data.problem;
+        return out;
+    }
+    QString why;
+    auto refuse = [&](const QString &text) {
+        Outcome out;
+        out.ok = false;
+        out.problem = text;
+        return out;
+    };
+    if (!m_book || !m_book->book || !m_book->calc) return refuse(tr("The workbook is still being opened. It can be changed when it is open."));
+    if (!const_cast<EditSession *>(this)->canChangeSheetList(true, &why)) return refuse(why);
+    const Workbook &book = *m_book->book;
+    const bool noBase = book.styles().formats.isEmpty() && !book.stylesMissing();   // (a workbook with no styles part is given the plain formats when the first look is put in)
+    const bool noRoom = !data.looks.empty() && !book.styles().formats.isEmpty() && !book.formatRoomFor(qint64(data.looks.size()));
+    return judgeImport(data, move, book.info().dateSystem == DateSystem::Date1904, noBase, noRoom, transferRefusals(data));
+}
+
+// The same questions about a new workbook, which has none of these troubles (its dates, its formats, and its kind of file are this program's own): asked before a window is made.
+EditSession::Outcome EditSession::checkImportNew(const SheetExport &data, bool move)
+{
+    if (!data.ok) {
+        Outcome out;
+        out.ok = false;
+        out.problem = data.problem;
+        return out;
+    }
+    return judgeImport(data, move, false, false, false, QStringList());
+}
+
+EditSession::Outcome EditSession::judgeImport(const SheetExport &data, bool move, bool date1904, bool noBase, bool noRoom, const QStringList &refusals)
+{
     Outcome out;
     auto refuse = [&](const QString &why) {
         out.ok = false;
         out.problem = why;
         return out;
     };
-    if (!data.ok) return refuse(data.problem);
-    QString why;
-    if (!m_book || !m_book->book || !m_book->calc) return refuse(tr("The workbook is still being opened. It can be changed when it is open."));
-    if (!const_cast<EditSession *>(this)->canChangeSheetList(true, &why)) return refuse(why);
-    if ((m_book->book->info().dateSystem == DateSystem::Date1904) != data.date1904)
-        return refuse(tr("The two workbooks count dates from different years (1900 and 1904), so a sheet can't be copied between them yet."));
+    if (date1904 != data.date1904) return refuse(tr("The two workbooks count dates from different years (1900 and 1904), so a sheet can't be copied between them yet."));
     if (data.readsOtherSheets && (data.bookPath.isEmpty() || !linkable(data.bookPath))) {
         // (a workbook with changes that are not saved is not refused: its links name its file, and the copy shows what the workbook has now)
         const QString what = data.bookName.isEmpty() ? tr("the workbook it comes from") : data.bookName;
         return refuse(tr("Formulas on this sheet read other sheets of %1, so the copy has to keep a link to its file. Save %1 as a file of the .xlsx kind first, and then copy the sheet.").arg(what));
     }
     // room for the looks is asked for before any is added (the worst case: each look is new)
-    if (!data.looks.empty() && !m_book->book->styles().formats.isEmpty() && !m_book->book->formatRoomFor(qint64(data.looks.size())))
+    if (noRoom)
         return refuse(tr("The formats of this sheet (fonts, colors, borders, and so on, %1 in all) do not fit in this workbook, which is close to the most it can hold. Nothing was copied.")
                           .arg(jp::systemLocale().toString(qint64(data.looks.size()))));
+    // (a move never loses the look of the cells: where there is nothing to build the formats on, it is refused, and a copy is told)
+    if (noBase && move && !data.looks.empty()) return refuse(tr("This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can't come with it. Copy the sheet instead."));
     QStringList said;
     // what can't come, said before anything is done: a copy does not have it, a move loses it
-    const QStringList left = data.notCopied + transferRefusals(data);
+    const QStringList left = data.notCopied + refusals;
     if (!left.isEmpty()) {
         const QString list = jp::systemLocale().locale.createSeparatedList(left);
         said << (move ? tr("These will be lost: %1.").arg(list) : tr("These will not be copied: %1.").arg(list));
@@ -530,7 +562,7 @@ EditSession::Outcome EditSession::checkImport(const SheetExport &data, bool move
         said << tr("The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.").arg(data.bookName);
         if (data.bookChanged) said << tr("The links read the saved file once they are updated, so save %1 to keep these values.").arg(data.bookName);
     }
-    if (!data.looks.empty() && m_book->book->styles().formats.isEmpty()) said << tr("This workbook has no formats to build on, so the copy does not have the fonts, colors, and borders of the sheet.");
+    if (noBase && !data.looks.empty()) said << tr("This workbook has no formats to build on, so the copy does not have the fonts, colors, and borders of the sheet.");
     if (data.frozen > 0) {
         const QString kinds = joinedList(data.frozenKinds);
         const int n = int(std::min<qint64>(data.frozen, std::numeric_limits<int>::max()));

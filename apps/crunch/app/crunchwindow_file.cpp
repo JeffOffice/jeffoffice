@@ -392,7 +392,8 @@ void CrunchWindow::onFinished(bool ok, const QString &message)
     m_protectionChanged = false;
     m_haveCalc = true;
     m_refreshOnOpenPending = true;
-    m_linksOnOpenPending = true;
+    m_linksOnOpenPending = !m_skipLinksOnOpen;
+    m_skipLinksOnOpen = false;
     m_linksFromRecovery = m_recoveredCopy.has_value();
     // (a workbook read from a file of another form: that file is the one never written, whatever the workbook is saved as)
     m_originalPath = m_loaded->book->isConverted() ? m_path : QString();

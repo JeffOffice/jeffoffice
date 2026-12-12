@@ -600,7 +600,8 @@ public:
     void copySheetsToWorkbook(const MoveCopyRequest &request);
     // Puts the sheets taken from this workbook into `target` as one step of Undo there (all or none; the first `blank` sheets of a new workbook are then taken out), and for a move takes them out of this
     // one as one step here. Tells what was left behind.
-    void putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank);
+    bool putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank);
+    bool takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken);
     void setMoveCopyAsker(const std::function<bool(MoveCopyRequest *)> &asker) { m_moveCopyAsker = asker; }
     // The sheets the tabs have picked (their places in the workbook), the one with the cursor among them.
     QVector<int> selectedSheets() const;
@@ -2083,6 +2084,7 @@ private:
     qint64 m_compatStarted = 0;
     qint64 m_changesNoted = 0;             // the changes the worker has been sent that the window has taken note of (WorkbookLoader::changesMade)
     bool m_linksFromRecovery = false;      // opened from a copy a crash left: its links are never asked about or read at open
+    bool m_skipLinksOnOpen = false;        // a workbook this program made for sheets from another (its links are the ones it made itself: the first look at them asks nothing)
     bool m_linksOnOpenPending = false;     // the links of a file that was just opened are looked at once its calculation is done
     bool m_refreshOnOpenPending = false;   // pivot tables that say so are read again once the calculation of a file that was just opened is done
     int m_sheet = -1;                            // the sheet in the grid, by its place in the workbook

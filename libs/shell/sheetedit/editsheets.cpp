@@ -188,11 +188,18 @@ QStringList EditSession::notCopiedKinds(int sheet) const
             for (const jp::office::sheet::OleChild &c : children) objectPictures.insert(c.pictureRel);
         for (const Kind &k : kinds) {
             const QVector<jp::office::Relationship> rels = book.package().relationshipsOfType(part, QString::fromLatin1(k.type));
-            for (const jp::office::Relationship &r : rels)
+            // (the drawing that holds the pictures of the headers and footers is no note's drawing, though it is of the same kind)
+            const QString hfRel = sheet >= 0 && sheet < m_pages.sheetCount() ? m_pages.sheet(sheet).headerFooter.drawingRel : QString();
+            for (const jp::office::Relationship &r : rels) {
+                if (QLatin1String(k.type) == QLatin1String("/vmlDrawing") && !hfRel.isEmpty() && r.id == hfRel) {
+                    add(tr("pictures in headers and footers"));
+                    continue;
+                }
                 if (!(QLatin1String(k.type) == QLatin1String("/image") && objectPictures.contains(r.id))) {
                     add(k.what);
                     break;
                 }
+            }
         }
     }
     if (!m_book->book->pivots().tablesOn(sheet).empty()) add(tr("pivot tables"));   // (a table made in this session has no part in the package yet)

@@ -10,6 +10,8 @@
 #include "sheetedit/formatfind.h"
 #include "app/theme.h"
 #include "findbooks.h"
+#include "../sheet/hfpicturehelpers.h"
+#include "../sheet/drawinghelpers.h"
 
 #include <algorithm>
 
@@ -116,6 +118,36 @@ void copyToOther(EditWindow &from, EditWindow &to, int sheet)
     from.win.w.setActiveSheet(sheet);
     from.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
 }
+
+// The new windows of the program that are not in `before`.
+QList<CrunchWindow *> newWindows(const QSet<QWidget *> &before)
+{
+    QList<CrunchWindow *> out;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *c = qobject_cast<CrunchWindow *>(w); c && !before.contains(c)) out << c;
+    return out;
+}
+QSet<QWidget *> windowsNow()
+{
+    QSet<QWidget *> out;
+    for (QWidget *w : QApplication::topLevelWidgets()) out.insert(w);
+    return out;
+}
+// The sheets picked sent to a new workbook through the window's own command.
+void sendToNew(EditWindow &src, const QSet<int> &picked, bool copy)
+{
+    src.win.w.setMoveCopyAsker([copy](CrunchWindow::MoveCopyRequest *r) {
+        r->copy = copy;
+        r->before = -1;
+        r->toNew = true;
+        return true;
+    });
+    src.win.w.sheetTabs()->setSelectedTabs(picked);
+    src.win.w.setActiveSheet(*std::min_element(picked.begin(), picked.end()));
+    src.win.told.clear();
+    src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+}
+
 
 // The sheets picked (their places), copied to the other workbook through the window's own command.
 void copyManyToOther(EditWindow &from, EditWindow *to, const QSet<int> &sheets)
@@ -901,7 +933,13 @@ private Q_SLOTS:
         dst.win.w.undoStack()->undo();
         QVERIFY(dst.settle());
         QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
-        QVERIFY(dst.win.w.loaded()->book->info().sheets[3].deleted || dst.win.w.calculation()->sheetCount() == 3);
+        QCOMPARE(dst.win.w.session()->sheetOrder().size(), 3);
+        QCOMPARE(valueOf(src, 1, QStringLiteral("A1")), QStringLiteral("n:100"));   // (the sheet is back here with what it held)
+        dst.win.w.undoStack()->redo();   // (and Redo there puts it in again)
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.session()->sheetOrder().size(), 4);
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
         // moved again, saved there, and opened again
         move(1, dst);
         QVERIFY(dst.settle());
@@ -912,35 +950,26 @@ private Q_SLOTS:
         QCOMPARE(f.shown(f.names().size() - 1, QStringLiteral("A1")), QStringLiteral("n:100"));
     }
 
-    // A move or a copy to a new workbook: the workbook is made with the sheet as its only sheet, one step of Undo there; a move takes the sheet out here.
+    // A move or a copy to a new workbook: the workbook is made with the sheet as its only sheet, one step of Undo there; a move takes the sheet out here. The window is shown when the sheet is in.
     void aSheetIsCopiedAndMovedToANewWorkbook()
     {
         EditWindow src;
         QVERIFY(src.open(dataBook()));
         QVERIFY(src.settle());
         auto fresh = [&](bool copy, int sheet) -> QPointer<CrunchWindow> {
-            QSet<QWidget *> before;
-            for (QWidget *w : QApplication::topLevelWidgets()) before.insert(w);
-            src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
-                r->copy = copy;
-                r->before = -1;
-                r->toNew = true;
-                return true;
-            });
-            src.win.w.sheetTabs()->selectOnly(sheet);
-            src.win.w.setActiveSheet(sheet);
-            src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+            const QSet<QWidget *> before = windowsNow();
+            sendToNew(src, {sheet}, copy);
             QPointer<CrunchWindow> made;
-            for (int waited = 0; waited < 3000 && !made; ++waited) {
-                for (QWidget *w : QApplication::topLevelWidgets())
-                    if (auto *c = qobject_cast<CrunchWindow *>(w); c && !before.contains(c)) made = c;
-                if (!made) QTest::qWait(10);
-            }
+            QTest::qWaitFor([&] {
+                const QList<CrunchWindow *> now = newWindows(before);
+                if (!now.isEmpty()) made = now.first();
+                return !made.isNull();
+            }, 20000);
             return made;
         };
         QPointer<CrunchWindow> one = fresh(true, 1);
         QVERIFY(one);
-        QTRY_COMPARE_WITH_TIMEOUT(one->loaded() && one->calculation() ? int(one->loaded()->book->info().order.size()) : 0, 1, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(one->isVisible(), 20000);
         QCOMPARE(one->loaded()->book->info().order.size(), 1);
         QCOMPARE(one->loaded()->book->info().sheets[one->loaded()->book->info().order[0]].name, QStringLiteral("Other"));
         QCOMPARE(one->session()->valueAt(one->loaded()->book->info().order[0], 0, 0).debug(), QStringLiteral("n:100"));
@@ -949,9 +978,138 @@ private Q_SLOTS:
         delete one.data();
         QPointer<CrunchWindow> two = fresh(false, 1);
         QVERIFY(two);
-        QTRY_COMPARE_WITH_TIMEOUT(two->loaded() && two->calculation() ? int(two->loaded()->book->info().order.size()) : 0, 1, 20000);
+        QTRY_VERIFY_WITH_TIMEOUT(two->isVisible(), 20000);
+        QCOMPARE(two->loaded()->book->info().order.size(), 1);
         QTRY_VERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
         delete two.data();
+    }
+
+    // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
+    void aNewWorkbookIsRefusedBeforeAWindowIsMade()
+    {
+        EditWindow blank, old;
+        QVERIFY(blank.openBlank());
+        QVERIFY(blank.settle());
+        QVERIFY(blank.win.w.session()->insertSheet(-1, QString()).ok);
+        QVERIFY(blank.win.w.session()->type(0, 0, 0, QStringLiteral("=Sheet2!A1")).ok);
+        QVERIFY(blank.settle());
+        QVERIFY(old.open(buildXlsx({worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("1"))))}, QByteArray(), QStringLiteral("date1904=\"1\""))));
+        QVERIFY(old.win.w.session()->insertSheet(-1, QString()).ok);   // (a second sheet: a move leaves one that is shown)
+        QVERIFY(old.settle());
+        for (const bool copy : {true, false}) {
+            const QSet<QWidget *> before = windowsNow();
+            const int steps = blank.win.w.undoStack()->count();
+            sendToNew(blank, {0}, copy);
+            QVERIFY2(!blank.win.told.isEmpty() && blank.win.told.last().contains(QStringLiteral("Save")), qPrintable(blank.win.told.join(QLatin1Char('|'))));
+            sendToNew(old, {0}, copy);
+            QVERIFY2(!old.win.told.isEmpty() && old.win.told.last().contains(QStringLiteral("1904")), qPrintable(old.win.told.join(QLatin1Char('|'))));
+            QCoreApplication::processEvents();
+            QVERIFY2(newWindows(before).isEmpty(), "no window was made");
+            QCOMPARE(blank.win.w.undoStack()->count(), steps);
+            QVERIFY(!blank.win.w.loaded()->book->info().sheets[0].deleted);
+        }
+    }
+
+    // A sheet that reads other sheets, sent to a new workbook from a saved one: the link is the program's own, so nothing asks whether to read the file; the window has it as links to the file, with the values.
+    void aNewWorkbookFromASheetThatReadsOthersAsksNothing()
+    {
+        EditWindow src;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(src.settle());
+        src.win.linksAnswer = false;
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> made = newWindows(before).first();
+        QCOMPARE(made->undoStack()->count(), 1);
+        QCOMPARE(made->session()->editText(made->loaded()->book->info().order[0], 0, 2), QStringLiteral("=[1]Other!A1+1"));
+        // (what a new window does when it is ready runs on the event loop: it is given its turns)
+        for (int i = 0; i < 5; ++i) QCoreApplication::processEvents();
+        QCOMPARE(src.win.linksAsked, 0);
+        delete made.data();
+    }
+
+    // A refusal the other workbook makes after it is made (here a name no workbook takes) leaves no window, nothing to redo, and the sheet where it was.
+    void aNewWorkbookThatRefusesLateLeavesNothingBehind()
+    {
+        const QByteArray book = buildXlsx({worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("5")))), worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("100"))))}, QByteArray(), QString(), QString(),
+                                          QByteArray(), QStringList({QStringLiteral("Data"), QStringLiteral("Other")}), QStringLiteral("<definedName name=\"AB12\" localSheetId=\"0\">Data!$A$1</definedName>"));
+        EditWindow src;
+        QVERIFY(src.open(book));
+        QVERIFY(src.settle());
+        const QSet<QWidget *> before = windowsNow();
+        const int steps = src.win.w.undoStack()->index();
+        sendToNew(src, {0}, false);
+        QTRY_VERIFY_WITH_TIMEOUT(!src.win.told.isEmpty(), 20000);
+        QVERIFY2(src.win.told.last().contains(QStringLiteral("not moved")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QTRY_VERIFY(newWindows(before).isEmpty());
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(src.win.w.undoStack()->index(), steps);
+    }
+
+    // What is on the sheet when the new workbook is ready is what goes: an edit made while it was opening is not lost by a move.
+    void anEditMadeWhileTheNewWorkbookOpensGoesWithTheSheet()
+    {
+        EditWindow src;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(src.settle());
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {1}, false);
+        QVERIFY(src.win.w.session()->type(1, 0, 0, QStringLiteral("77")).ok);   // (the new workbook is still being made: nothing has been put in it yet)
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> made = newWindows(before).first();
+        QCOMPARE(made->session()->valueAt(made->loaded()->book->info().order[0], 0, 0).debug(), QStringLiteral("n:77"));
+        delete made.data();
+    }
+
+    // A workbook with no formats to build on can't take the look of a sheet: a copy is told it comes without, and a move is refused before anything is done (it would lose the look).
+    void aMoveIntoAWorkbookWithNoFormatsIsRefusedAndACopyIsTold()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(buildXlsx({worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("1"))))}, QByteArray(), QString(), QString(), stylesXml(QString(), QString()))));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const crunch::EditSession::SheetExport data = src.win.w.session()->exportSheet(1, src.path);
+        QVERIFY(data.ok);
+        const crunch::EditSession::SheetExport styled = src.win.w.session()->exportSheet(0, src.path);
+        QVERIFY(!styled.looks.empty());
+        const crunch::EditSession::Outcome move = dst.win.w.session()->checkImport(styled, true), copy = dst.win.w.session()->checkImport(styled, false);
+        QVERIFY2(!move.ok && move.problem.contains(QStringLiteral("no formats to build on")), qPrintable(move.problem));
+        QVERIFY2(copy.ok && copy.problem.contains(QStringLiteral("no formats to build on")), qPrintable(copy.problem));
+        // through the window: the move changes nothing
+        const int dstSteps = dst.win.w.undoStack()->index(), srcSteps = src.win.w.undoStack()->index();
+        src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+            r->copy = false;
+            r->toBook = &dst.win.w;
+            return true;
+        });
+        src.win.w.sheetTabs()->selectOnly(1);
+        src.win.w.setActiveSheet(1);
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        src.win.told.clear();
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("no formats to build on")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        QCOMPARE(dst.win.w.session()->sheetOrder().size(), 1);
+    }
+
+    // A sheet whose header has a picture is told it loses it; the drawing of the picture is not the drawing of notes.
+    void aHeaderPictureIsToldAndNotTakenForNotes()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(bookWithHeaderPictures(QStringLiteral("<oddHeader>&amp;C&amp;G</oddHeader>"), {hfShape(QStringLiteral("CH"))}, {drawtest::pngBytes(8, 4, Qt::red)})));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const crunch::EditSession::SheetExport data = src.win.w.session()->exportSheet(0, src.path);
+        QVERIFY(data.ok);
+        QVERIFY2(data.notCopied.join(QLatin1Char('|')).contains(QStringLiteral("pictures in headers and footers")), qPrintable(data.notCopied.join(QLatin1Char('|'))));
+        QVERIFY(!data.notCopied.contains(QStringLiteral("notes")));
+        QVERIFY(dst.win.w.session()->checkImport(data, true).problem.contains(QStringLiteral("These will be lost: pictures in headers and footers")));
     }
 
     // Sheets that go together keep reading each other: a formula of one that reads another of them reads its copy, never a link to the first file. Two and three sheets, copied and moved, in
@@ -1302,7 +1460,8 @@ private Q_SLOTS:
         QVERIFY2(copyText.contains(QStringLiteral("Copy them")), qPrintable(copyText));
         QVERIFY2(noteDst.contains(QStringLiteral("become links")), qPrintable(noteDst));
         QVERIFY2(noteDst.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteDst));
-        QVERIFY2(noteNew.contains(QStringLiteral("taken out of this workbook")), qPrintable(noteNew));
+        QVERIFY2(noteNew.contains(QStringLiteral("taken out of this workbook")) && noteNew.contains(QStringLiteral("become links")), qPrintable(noteNew));
+        QVERIFY2(!noteDst.contains(QStringLiteral("#REF!")) && !noteNew.contains(QStringLiteral("#REF!")), qPrintable(noteNew));
         QVERIFY2(!noteCopy.contains(QStringLiteral("taken out")), qPrintable(noteCopy));
         QCOMPARE(src.win.w.calculation()->sheetCount(), 2);   // (cancelled: nothing was done)
     }

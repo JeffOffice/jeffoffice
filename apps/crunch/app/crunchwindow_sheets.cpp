@@ -289,8 +289,8 @@ void CrunchWindow::moveCopyCommand()
                 syncPanes();
                 for (const int s : request.sheets) {
                     const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(request.sheets, s));
-                    const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::Outcome() : others[at]->m_session->checkImport(data, !copy->isChecked());
-                    const QString what = fresh && !data.ok ? data.problem : (fresh ? (data.notCopied.isEmpty() ? QString() : (copy->isChecked() ? tr("These will not be copied: %1.") : tr("These will be lost: %1.")).arg(jp::systemLocale().locale.createSeparatedList(data.notCopied))) : o.problem);
+                    const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::checkImportNew(data, !copy->isChecked()) : others[at]->m_session->checkImport(data, !copy->isChecked());
+                    const QString what = o.problem;
                     if (!what.isEmpty()) said << (request.sheets.size() > 1 ? info.sheets[s].name + QStringLiteral(": ") : QString()) + what;
                 }
                 if (!copy->isChecked()) said << tr("The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.");
@@ -352,58 +352,70 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
             return;
         }
     }
-    if (move) {
-        // (the sheets leave this workbook: it must be one that can lose them, and keep a sheet that is shown)
-        QString why;
-        if (!editingAllowed() || !m_session->canChangeSheetList(false, &why)) {
-            if (!why.isEmpty()) notice(tr("Move Sheet"), why);
-            return;
-        }
-        const WorkbookInfo &info = m_loaded->book->info();
-        int shownLeft = 0;
-        for (int i = 0; i < info.sheets.size(); ++i)
-            if (!info.sheets[i].deleted && info.sheets[i].state == SheetState::Visible && !request.sheets.contains(i)) ++shownLeft;
-        if (shownLeft == 0) {
-            notice(tr("Move Sheet"), tr("A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one."));
-            return;
-        }
-    }
-    syncPanes();   // (the panes of the sheet in view are what the window shows now)
     std::vector<crunch::EditSession::SheetExport> taken;
-    for (const int s : request.sheets) {
-        taken.push_back(m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(request.sheets, s)));
-        const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken.back(), move) : crunch::EditSession::Outcome{true, taken.back().problem};
-        if (!o.ok || !taken.back().ok) {
-            notice(move ? tr("Move Sheet") : tr("Copy Sheet"), request.sheets.size() > 1 ? m_loaded->book->info().sheets[s].name + QStringLiteral(": ") + o.problem : o.problem);
-            return;
-        }
-    }
+    if (!takeSheetsToMove(request.sheets, move, target, &taken)) return;
     if (target) {
         putSheetsInto(target, request.sheets, std::move(taken), move, 0);
         return;
     }
-    // a new workbook: made and shown, and the sheets are put in when it is ready
+    // a new workbook: made, and shown only when the sheets are in; the sheets are taken again then (what is on them at that moment goes), and a refusal then leaves no window
     auto *fresh = new CrunchWindow();
     fresh->setAttribute(Qt::WA_DeleteOnClose);
     fresh->setNotifier(m_notifier);
     fresh->m_promptForText = m_promptForText;
     fresh->m_anchorHooks = m_anchorHooks;
+    fresh->m_getDataTrustAsker = m_getDataTrustAsker;
+    fresh->m_lossAsker = m_lossAsker;
+    fresh->m_skipLinksOnOpen = true;
     QPointer<CrunchWindow> from(this);
     QPointer<CrunchWindow> into(fresh);
     auto once = std::make_shared<bool>(false);
-    auto go = [from, into, once, sheets = request.sheets, taken = std::move(taken), move]() mutable {
-        if (*once || !from || !into || !into->m_session || !into->m_loaded || !into->m_haveCalc) return;
+    auto go = [from, into, once, sheets = request.sheets, move]() {
+        if (*once || !into || !into->m_session || !into->m_loaded || !into->m_haveCalc) return;
         *once = true;
+        std::vector<crunch::EditSession::SheetExport> now;
         const int blank = into->m_loaded->book->info().order.size();
-        from->putSheetsInto(into, sheets, std::move(taken), move, blank);
+        if (from && from->takeSheetsToMove(sheets, move, nullptr, &now) && from->putSheetsInto(into, sheets, std::move(now), move, blank)) into->show();
+        else into->deleteLater();
     };
     connect(fresh, &CrunchWindow::calculationFinished, fresh, go);
     connect(fresh, &CrunchWindow::loadFinished, fresh, go);
     fresh->newBlank();
-    fresh->show();
 }
 
-void CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank)
+// The sheets as they are now, each looked at against the workbook they go to (a new one when `target` is null) before anything is changed; false, with the person told, when one can't go.
+bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken)
+{
+    const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
+    if (move) {
+        // (the sheets leave this workbook: it must be one that can lose them, and keep a sheet that is shown)
+        QString why;
+        if (!editingAllowed() || !m_session->canChangeSheetList(false, &why)) {
+            if (!why.isEmpty()) notice(title, why);
+            return false;
+        }
+        const WorkbookInfo &info = m_loaded->book->info();
+        int shownLeft = 0;
+        for (int i = 0; i < info.sheets.size(); ++i)
+            if (!info.sheets[i].deleted && info.sheets[i].state == SheetState::Visible && !sheets.contains(i)) ++shownLeft;
+        if (shownLeft == 0) {
+            notice(tr("Move Sheet"), tr("A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one."));
+            return false;
+        }
+    }
+    syncPanes();   // (the panes of the sheet in view are what the window shows now)
+    for (const int s : sheets) {
+        taken->push_back(m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(sheets, s)));
+        const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken->back(), move) : crunch::EditSession::checkImportNew(taken->back(), move);
+        if (!o.ok || !taken->back().ok) {
+            notice(title, sheets.size() > 1 ? m_loaded->book->info().sheets[s].name + QStringLiteral(": ") + o.problem : o.problem);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank)
 {
     const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
     std::vector<const crunch::EditSession::SheetExport *> batch;
@@ -415,7 +427,7 @@ void CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheet
     const crunch::EditSession::Outcome o = target->m_session->importSheets(batch, -1, QStringList(), &made, move, blanks);
     if (!o.ok) {
         notice(title, o.problem);
-        return;
+        return false;
     }
     QStringList said;
     if (!o.problem.isEmpty()) said << o.problem;
@@ -434,6 +446,7 @@ void CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheet
         if (sheets.size() > 1) mine->endMacro();
     }
     if (!said.isEmpty()) notice(title, said.join(QLatin1Char('\n')), false);
+    return true;
 }
 
 // The names of the other sheets that go with `sheet` (a formula that reads one of them reads its copy).

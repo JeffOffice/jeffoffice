@@ -1232,6 +1232,9 @@ public:
     QString condConvertedRefusal() const;   // (why a workbook read from another kind of file takes no rules of conditional formatting; empty when it does)
     // `move`: the first workbook loses the sheet, so what can't come is said as lost.
     Outcome checkImport(const SheetExport &data, bool move = false) const;
+    // The same for a new workbook, before one is made (nothing in it can refuse what a workbook can).
+    static Outcome checkImportNew(const SheetExport &data, bool move);
+    static Outcome judgeImport(const SheetExport &data, bool move, bool date1904, bool noBase, bool noRoom, const QStringList &refusals);
     // Puts the snapshot in as a new sheet (named `name`, else the sheet's own name made fit) before the sheet `before` (-1: last). The outcome's `problem` says what was left out.
     Outcome importSheet(const SheetExport &data, int before, const QString &name, int *made = nullptr);
     // Several snapshots as one step of Undo, all or none: the sheets are made first (so that they read each other), then filled. `names` gives a name each (empty: the sheet's own, made fit); `made`
