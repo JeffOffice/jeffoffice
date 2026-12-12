@@ -17788,7 +17788,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3175"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -17876,7 +17876,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Файл пошкоджено або його змінено після захисту: захищений вміст не можна прочитати.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3101"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3128"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Частина файлу містить більше параметрів для одного елемента, ніж будь-який справжній файл, тому її не можна прочитати.</translation>
     </message>
@@ -18208,24 +18208,24 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+50"/>
-        <location line="+146"/>
+        <location line="+174"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">Файл пошкоджено: %1</translation>
     </message>
     <message>
-        <location line="-136"/>
-        <location line="+136"/>
+        <location line="-164"/>
+        <location line="+164"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">Файл пошкоджено: книгу, що міститься в ньому, не вдалося прочитати.</translation>
     </message>
     <message>
-        <location line="-135"/>
-        <location line="+131"/>
+        <location line="-163"/>
+        <location line="+159"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Цей файл є складеним файлом, але книги в ньому немає.</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+125"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
         <source>embedded objects</source>
         <translation type="unfinished">вбудовані об&apos;єкти</translation>
@@ -22391,7 +22391,7 @@ Desktop publishing</source>
 <context>
     <name>Trust</name>
     <message>
-        <location filename="../libs/shell/app/trust.cpp" line="+194"/>
+        <location filename="../libs/shell/app/trust.cpp" line="+233"/>
         <source>This file came from the internet or another computer, so it is open for reading only.</source>
         <translation type="unfinished">Цей файл надійшов з інтернету або з іншого комп&apos;ютера, тому його відкрито лише для читання.</translation>
     </message>
@@ -28057,8 +28057,8 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
-        <location line="+224"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
+        <location line="+234"/>
         <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
@@ -28096,8 +28096,8 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-473"/>
-        <location line="+113"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
         <location line="+3"/>
@@ -28128,7 +28128,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-295"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-305"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28583,7 +28583,7 @@ Source: %3</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+291"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+301"/>
         <source>Calculating…</source>
         <translation type="unfinished">Обчислення…</translation>
     </message>
@@ -31888,14 +31888,14 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Книга у вигляді PDF</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-114"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-124"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 не може відкрити «%2».
 Файл не знайдено.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+74"/>
         <location line="+210"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Відкрити й відновити</translation>
@@ -64334,7 +64334,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation>Роздільник тисяч</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+11"/>
+        <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Begin at row</source>
         <translation>Почати з рядка</translation>
     </message>
@@ -64464,12 +64469,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Читати формули</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>A field that begins with an equals sign becomes a formula. Leave this off for a file you did not make, because a formula can be written to do harm.</source>
-        <translation type="unfinished">Поле, що починається зі знака рівності, стає формулою. Вимкніть це для файлу, який ви не створювали, адже формулу можна написати так, щоб завдати шкоди.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>First row to bring in</source>
         <translation type="unfinished">Перший рядок для імпорту</translation>
     </message>
@@ -68105,7 +68105,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+5"/>
-        <location line="+137"/>
+        <location line="+139"/>
         <location line="+55"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
@@ -68113,13 +68113,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Відкрити</translation>
     </message>
     <message>
-        <location line="-640"/>
+        <location line="-642"/>
         <source>Close</source>
         <translation type="unfinished">Закрити</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+199"/>
+        <location line="+201"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -68142,13 +68142,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
-        <location line="-451"/>
-        <location line="+239"/>
+        <location line="-453"/>
+        <location line="+241"/>
         <source>Save As</source>
         <translation type="unfinished">Зберегти як</translation>
     </message>
     <message>
-        <location line="-238"/>
+        <location line="-240"/>
         <source>Print…</source>
         <translation type="unfinished">Друк…</translation>
     </message>
@@ -68180,13 +68180,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+0"/>
-        <location line="+202"/>
+        <location line="+204"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-227"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument Text (*.odt *.fodt *.ott)</translation>
     </message>
@@ -68202,7 +68202,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Усі файли (*)</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>Open Plain Text</source>
         <translation type="unfinished">Відкрити простий текст</translation>
     </message>
@@ -83670,7 +83670,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1768"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1795"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -84036,7 +84036,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Csv</name>
     <message>
-        <location filename="../libs/office/sheet/csv.cpp" line="+726"/>
+        <location filename="../libs/office/sheet/csv.cpp" line="+811"/>
         <source>The sheet has more cells than any real file has.</source>
         <translation type="unfinished">Аркуш має більше комірок, ніж будь-який справжній файл.</translation>
     </message>
@@ -84046,12 +84046,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Аркуш більший за будь-який справжній файл.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Читання було зупинено.</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+283"/>
         <source>This file is not a text file of values separated by commas, semicolons, or tabs.</source>
         <translation type="unfinished">Цей файл не є текстовим файлом значень, розділених комами, крапками з комою або табуляціями.</translation>
     </message>
@@ -84061,7 +84061,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Такого аркуша немає.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>This file has more rows than a sheet holds, which is 1,048,576. The rows after that were not read.</source>
         <translation type="unfinished">Цей файл має більше рядків, ніж вміщує аркуш, а саме 1 048 576. Рядки після цього не було прочитано.</translation>
     </message>
@@ -85588,7 +85588,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+893"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Дайте назву стилю таблиці.</translation>
     </message>

@@ -17443,14 +17443,14 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Dit bestand is een spreadsheet die als platte tekst is geschreven en is opgeslagen met de naam .%1. Dit programma kan dat soort bestanden nog niet openen.</translation>
     </message>
     <message>
-        <location line="+380"/>
+        <location line="+407"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+46"/>
         <source>embedded objects</source>
         <translation type="unfinished">ingesloten objecten</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2294"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2321"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
     </message>
@@ -17620,19 +17620,19 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+50"/>
-        <location line="+146"/>
+        <location line="+174"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">Het bestand is beschadigd: %1</translation>
     </message>
     <message>
-        <location line="-136"/>
-        <location line="+136"/>
+        <location line="-164"/>
+        <location line="+164"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">Het bestand is beschadigd: de werkmap erin kan niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-135"/>
-        <location line="+131"/>
+        <location line="-163"/>
+        <location line="+159"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Dit bestand is een samengesteld bestand, maar er zit geen werkmap in.</translation>
     </message>
@@ -17645,7 +17645,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het bestand bevat geen werkmap.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1448"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1447"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2273"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
@@ -22353,7 +22353,7 @@ Desktop publishing</translation>
 <context>
     <name>Trust</name>
     <message>
-        <location filename="../libs/shell/app/trust.cpp" line="+194"/>
+        <location filename="../libs/shell/app/trust.cpp" line="+233"/>
         <source>This file came from the internet or another computer, so it is open for reading only.</source>
         <translation type="unfinished">Dit bestand is afkomstig van internet of een andere computer, dus het is alleen geopend om te lezen.</translation>
     </message>
@@ -27985,8 +27985,8 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
-        <location line="+224"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
+        <location line="+234"/>
         <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
@@ -28029,8 +28029,8 @@ Bron: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-473"/>
-        <location line="+113"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
         <location line="+3"/>
@@ -28183,7 +28183,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-829"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-295"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-305"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29037,7 +29037,7 @@ Bron: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+291"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+301"/>
         <source>Calculating…</source>
         <translation type="unfinished">Berekenen…</translation>
     </message>
@@ -32319,14 +32319,14 @@ Bron: %3</translation>
         <translation type="unfinished">Ongedaan gemaakt: %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-465"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-475"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 kan &quot;%2&quot; niet openen.
 Het bestand bestaat niet.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+74"/>
         <location line="+210"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Openen en herstellen</translation>
@@ -64241,7 +64241,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation>Duizendtallen</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+11"/>
+        <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Begin at row</source>
         <translation>Beginnen bij rij</translation>
     </message>
@@ -64371,12 +64376,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Formules importeren</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>A field that begins with an equals sign becomes a formula. Leave this off for a file you did not make, because a formula can be written to do harm.</source>
-        <translation type="unfinished">Een veld dat begint met een gelijkteken wordt een formule. Laat dit uitgeschakeld voor een bestand dat je zelf niet hebt gemaakt, omdat een formule zo geschreven kan zijn dat er schade mee wordt aangericht.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>First row to bring in</source>
         <translation type="unfinished">Eerste rij om te importeren</translation>
     </message>
@@ -69362,7 +69362,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+5"/>
-        <location line="+137"/>
+        <location line="+139"/>
         <location line="+55"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
@@ -69370,7 +69370,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Openen</translation>
     </message>
     <message>
-        <location line="-611"/>
+        <location line="-613"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
@@ -69382,13 +69382,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+0"/>
-        <location line="+202"/>
+        <location line="+204"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-227"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument-tekst (*.odt *.fodt *.ott)</translation>
     </message>
@@ -69404,7 +69404,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="+1"/>
-        <location line="+199"/>
+        <location line="+201"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -69427,13 +69427,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Opslaan</translation>
     </message>
     <message>
-        <location line="-451"/>
-        <location line="+239"/>
+        <location line="-453"/>
+        <location line="+241"/>
         <source>Save As</source>
         <translation type="unfinished">Opslaan als</translation>
     </message>
     <message>
-        <location line="-238"/>
+        <location line="-240"/>
         <source>Print…</source>
         <translation type="unfinished">Afdrukken…</translation>
     </message>
@@ -69459,7 +69459,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Opties</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+87"/>
         <source>Open Plain Text</source>
         <translation type="unfinished">Platte tekst openen</translation>
     </message>
@@ -69624,12 +69624,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-379"/>
+        <location line="-381"/>
         <source>Documents (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</source>
         <translation type="unfinished">Documenten (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+182"/>
         <source>This document came from a web page, which %1 doesn&apos;t write over, so it is saved as a new .docx file.</source>
         <translation type="unfinished">Dit document komt van een webpagina, die %1 niet overschrijft, dus wordt het opgeslagen als een nieuw .docx-bestand.</translation>
     </message>
@@ -83546,7 +83546,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-413"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-440"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -83910,7 +83910,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Csv</name>
     <message>
-        <location filename="../libs/office/sheet/csv.cpp" line="+726"/>
+        <location filename="../libs/office/sheet/csv.cpp" line="+811"/>
         <source>The sheet has more cells than any real file has.</source>
         <translation type="unfinished">Het blad heeft meer cellen dan in een echt bestand mogelijk is.</translation>
     </message>
@@ -83920,12 +83920,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het blad is groter dan in een echt bestand mogelijk is.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Het lezen is gestopt.</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+283"/>
         <source>This file is not a text file of values separated by commas, semicolons, or tabs.</source>
         <translation type="unfinished">Dit bestand is geen tekstbestand met waarden gescheiden door komma&apos;s, puntkomma&apos;s of tabs.</translation>
     </message>
@@ -83935,7 +83935,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>This file has more rows than a sheet holds, which is 1,048,576. The rows after that were not read.</source>
         <translation type="unfinished">Dit bestand heeft meer rijen dan een blad kan bevatten (1.048.576). De rijen daarna zijn niet gelezen.</translation>
     </message>
@@ -85453,7 +85453,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+893"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Geef de tabelstijl een naam.</translation>
     </message>

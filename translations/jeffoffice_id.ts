@@ -17494,7 +17494,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location line="-18"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3175"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3202"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+44"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -17582,7 +17582,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Berkas rusak, atau diubah setelah dilindungi: isinya yang dilindungi tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3101"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3128"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Sebagian berkas memiliki lebih banyak pengaturan pada satu item daripada berkas nyata mana pun, sehingga tidak dapat dibaca.</translation>
     </message>
@@ -17914,24 +17914,24 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location line="+50"/>
-        <location line="+146"/>
+        <location line="+174"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">File ini rusak: %1</translation>
     </message>
     <message>
-        <location line="-136"/>
-        <location line="+136"/>
+        <location line="-164"/>
+        <location line="+164"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">File ini rusak: buku kerja di dalamnya tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location line="-135"/>
-        <location line="+131"/>
+        <location line="-163"/>
+        <location line="+159"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">File ini adalah file majemuk, tetapi tidak memiliki buku kerja di dalamnya.</translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+125"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
         <source>embedded objects</source>
         <translation type="unfinished">objek tersemat</translation>
@@ -22315,7 +22315,7 @@ Penerbitan desktop</translation>
 <context>
     <name>Trust</name>
     <message>
-        <location filename="../libs/shell/app/trust.cpp" line="+194"/>
+        <location filename="../libs/shell/app/trust.cpp" line="+233"/>
         <source>This file came from the internet or another computer, so it is open for reading only.</source>
         <translation type="unfinished">Berkas ini berasal dari internet atau komputer lain, sehingga hanya dibuka untuk dibaca.</translation>
     </message>
@@ -27963,8 +27963,8 @@ Sumber: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+139"/>
-        <location line="+224"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
+        <location line="+234"/>
         <location line="+81"/>
         <location line="+149"/>
         <location line="+15"/>
@@ -28002,8 +28002,8 @@ Sumber: %3</translation>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-473"/>
-        <location line="+113"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-483"/>
+        <location line="+123"/>
         <location line="+77"/>
         <location line="+80"/>
         <location line="+3"/>
@@ -28034,7 +28034,7 @@ Sumber: %3</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-295"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-305"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1447"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28489,7 +28489,7 @@ Sumber: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+291"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+301"/>
         <source>Calculating…</source>
         <translation type="unfinished">Menghitung…</translation>
     </message>
@@ -31325,14 +31325,14 @@ File yang ada sebelumnya tidak berubah.</translation>
         <translation type="unfinished">Itu tidak bisa dilakukan pada beberapa rentang sekaligus. Pilih satu rentang, lalu coba lagi.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-114"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-124"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 tidak dapat membuka &quot;%2&quot;.
 Berkas tidak ditemukan.</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+74"/>
         <location line="+210"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Buka dan Perbaiki</translation>
@@ -64148,7 +64148,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation>Ribuan</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+11"/>
+        <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Begin at row</source>
         <translation>Mulai dari baris</translation>
     </message>
@@ -64278,12 +64283,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Baca rumus</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>A field that begins with an equals sign becomes a formula. Leave this off for a file you did not make, because a formula can be written to do harm.</source>
-        <translation type="unfinished">Bidang yang diawali tanda sama dengan akan menjadi rumus. Nonaktifkan opsi ini untuk berkas yang tidak Anda buat sendiri, karena rumus dapat ditulis untuk merusak.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <source>First row to bring in</source>
         <translation type="unfinished">Baris pertama yang akan diimpor</translation>
     </message>
@@ -67882,7 +67882,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+5"/>
-        <location line="+137"/>
+        <location line="+139"/>
         <location line="+55"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
@@ -67890,13 +67890,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Buka</translation>
     </message>
     <message>
-        <location line="-640"/>
+        <location line="-642"/>
         <source>Close</source>
         <translation type="unfinished">Tutup</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+199"/>
+        <location line="+201"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -67919,13 +67919,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Simpan</translation>
     </message>
     <message>
-        <location line="-451"/>
-        <location line="+239"/>
+        <location line="-453"/>
+        <location line="+241"/>
         <source>Save As</source>
         <translation type="unfinished">Simpan Sebagai</translation>
     </message>
     <message>
-        <location line="-238"/>
+        <location line="-240"/>
         <source>Print…</source>
         <translation type="unfinished">Cetak…</translation>
     </message>
@@ -67952,13 +67952,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+21"/>
-        <location line="+202"/>
+        <location line="+204"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-227"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument Text (*.odt *.fodt *.ott)</translation>
     </message>
@@ -67979,7 +67979,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Dokumen (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+66"/>
         <source>Open Plain Text</source>
         <translation type="unfinished">Buka Teks Polos</translation>
     </message>
@@ -83422,7 +83422,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1768"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1795"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -83784,7 +83784,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::office::sheet::Csv</name>
     <message>
-        <location filename="../libs/office/sheet/csv.cpp" line="+726"/>
+        <location filename="../libs/office/sheet/csv.cpp" line="+811"/>
         <source>The sheet has more cells than any real file has.</source>
         <translation type="unfinished">Lembar memiliki lebih banyak sel daripada berkas nyata mana pun.</translation>
     </message>
@@ -83794,12 +83794,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini lebih besar daripada berkas nyata mana pun.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Pembacaan dihentikan.</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+283"/>
         <source>This file is not a text file of values separated by commas, semicolons, or tabs.</source>
         <translation type="unfinished">Berkas ini bukan berkas teks nilai yang dipisahkan dengan koma, titik koma, atau tab.</translation>
     </message>
@@ -83809,7 +83809,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar tersebut tidak ada.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>This file has more rows than a sheet holds, which is 1,048,576. The rows after that were not read.</source>
         <translation type="unfinished">Berkas ini memiliki lebih banyak baris daripada yang dapat ditampung lembar, yaitu 1.048.576. Baris setelah itu tidak dibaca.</translation>
     </message>
@@ -85318,7 +85318,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+893"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+920"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Beri nama gaya tabel.</translation>
     </message>

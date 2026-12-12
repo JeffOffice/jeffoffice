@@ -2745,10 +2745,6 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
         <translation type="unfinished">Las primeras líneas del fichero. Haga clic entre dos caracteres para iniciar o terminar una columna.</translation>
     </message>
     <message>
-        <source>A field that begins with an equals sign becomes a formula. Leave this off for a file you did not make, because a formula can be written to do harm.</source>
-        <translation type="unfinished">Un campo que empieza por un signo igual se convierte en una fórmula. Desactive esta opción para un fichero que no haya creado usted, porque una fórmula puede escribirse para causar daños.</translation>
-    </message>
-    <message>
         <source>The preview shows the first %1 rows of the file. The whole file is opened.</source>
         <translation type="unfinished">La vista previa muestra las primeras %1 filas del fichero. Se abre el fichero completo.</translation>
     </message>
