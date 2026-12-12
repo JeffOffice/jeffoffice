@@ -704,7 +704,7 @@ void writeBody(QXmlStreamWriter &w, const Body &b, const QTextDocument *doc, boo
     begin(w, "a:bodyPr");
     // (A value this program reads as another way, or not at all, is written as it was while the way is the one it read.)
     const TextDirection direction = b.vertical ? (b.turnedBack ? TextDirection::Rotate270 : TextDirection::Rotate90) : TextDirection::Horizontal;
-    if (!b.keptVert.isEmpty() && textDirectionFromVert(b.keptVert).value_or(TextDirection::Horizontal) == direction) attribute(w, "vert", b.keptVert);
+    if (!b.keptVert.isEmpty() && textDirectionVertIsListed(b.keptVert) && textDirectionFromVert(b.keptVert).value_or(TextDirection::Horizontal) == direction) attribute(w, "vert", b.keptVert);
     else if (b.vertical) attribute(w, "vert", QString::fromLatin1(textDirectionVert(direction)));
     attribute(w, "wrap", b.noWrap ? QStringLiteral("none") : QStringLiteral("square"));
     if (b.centerBlock) attribute(w, "anchorCtr", QStringLiteral("1"));

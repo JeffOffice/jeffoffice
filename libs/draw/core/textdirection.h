@@ -19,6 +19,8 @@ enum class TextDirection { Horizontal, Rotate90, Rotate270 };
 JO_COMMON_EXPORT const char *textDirectionVert(TextDirection direction);
 // The direction a `vert` value gives: "horz", "vert", "eaVert" (turned 90 here), "vert270". Any other value is not known (the caller reads Horizontal and keeps the value as it was).
 JO_COMMON_EXPORT std::optional<TextDirection> textDirectionFromVert(const QString &vert);
+// Whether `vert` is one of the seven names the format lists for the direction (kept as the file had it; any other word is not written).
+JO_COMMON_EXPORT bool textDirectionVertIsListed(const QString &vert);
 // The quarter turns the in-place editor lays the words out with: 0, 1 (clockwise), 3.
 JO_COMMON_EXPORT int textDirectionQuarterTurns(TextDirection direction);
 JO_COMMON_EXPORT TextDirection textDirectionFromQuarterTurns(int quarterTurns);

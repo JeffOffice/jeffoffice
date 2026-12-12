@@ -1316,6 +1316,68 @@ private Q_SLOTS:
         }
     }
 
+    // A direction word a file has that the format does not list is read as across and told; a listed one is kept as the file had it; and what is written is only ever a listed word.
+    void aDirectionWordTheFormatDoesNotListIsDroppedAndToldAndNeverWritten()
+    {
+        Rig r(1);
+        r.shape(0)->shape = QStringLiteral("roundRect");
+        r.shape(0)->storyId = r.ed.doc()->createStory(QStringLiteral("Words"));
+        r.shape(0)->setDirection(TextDirection::Rotate90);
+        QString err;
+        QMap<QString, QByteArray> zip;
+        QVERIFY(readZip(deck::exportPresentation(*r.ed.doc(), &err), zip, &err));
+        const QString original = QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide1.xml")));
+        QVERIFY(original.contains(QStringLiteral("vert=\"vert\"")));
+        struct Row { QString value; bool listed; };
+        const QList<Row> rows = {{QStringLiteral("eaVert"), true}, {QStringLiteral("wordArtVert"), true}, {QStringLiteral("VERT"), false}, {QStringLiteral("0"), false},
+                                 {QStringLiteral("-1"), false}, {QStringLiteral("vert270 "), false}, {QStringLiteral("a&quot;b&lt;c"), false}, {QString(5000, QLatin1Char('v')), false}};
+        for (const Row &row : rows) {
+            QString slide = original;
+            slide.replace(QStringLiteral("vert=\"vert\""), QStringLiteral("vert=\"%1\"").arg(row.value));
+            ZipWriter w;
+            for (auto it = zip.begin(); it != zip.end(); ++it)
+                if (it.key() != QLatin1String("ppt/slides/slide1.xml")) w.add(it.key(), it.value(), true);
+            w.add(QStringLiteral("ppt/slides/slide1.xml"), slide.toUtf8(), true);
+            QString notes;
+            std::unique_ptr<Document> d = deck::importPresentation(w.finish(), &notes);
+            QVERIFY2(d, qPrintable(row.value.left(20)));
+            auto *got = dynamic_cast<ShapeItem *>(Rig::named(*d, QStringLiteral("Shape 1")));
+            QVERIFY(got);
+            QVERIFY2(got->vertical == (row.listed && row.value == QLatin1String("eaVert")), qPrintable(row.value.left(20)));
+            QVERIFY2(notes.contains(QStringLiteral("direction this program does not have")) == !row.listed, qPrintable(row.value.left(20) + " | " + notes));
+            // Written again: only a listed word, and the one the file had when it is listed.
+            QMap<QString, QByteArray> out;
+            QVERIFY(readZip(deck::exportPresentation(*d, &err), out, &err));
+            const QString saved = QString::fromUtf8(out.value(QStringLiteral("ppt/slides/slide1.xml")));
+            static const QRegularExpression vertWord(QStringLiteral("vert=\"([^\"]*)\""));
+            const auto m = vertWord.match(saved);
+            if (row.listed && row.value == QLatin1String("eaVert")) QCOMPARE(m.captured(1), QStringLiteral("eaVert"));
+            else QVERIFY2(!m.hasMatch() || m.captured(1) == QLatin1String("wordArtVert") || m.captured(1) == QLatin1String("vert") || m.captured(1) == QLatin1String("vert270"), qPrintable(row.value.left(20) + " -> " + m.captured(1).left(20)));
+        }
+        // A word kept in a .jpub's own file that the format does not list is not written either.
+        r.shape(0)->keptVert = QStringLiteral("0");
+        QMap<QString, QByteArray> out;
+        QVERIFY(readZip(deck::exportPresentation(*r.ed.doc(), &err), out, &err));
+        QVERIFY(!QString::fromUtf8(out.value(QStringLiteral("ppt/slides/slide1.xml"))).contains(QStringLiteral("vert=\"0\"")));
+    }
+
+    // Best Fit saved to a form that holds only Shrink is told, in the list the save shows.
+    void bestFitSavedAsAnOdpIsToldBecauseTheFormatHoldsOnlyShrink()
+    {
+        Rig r(1);
+        r.shape(0)->shape = QStringLiteral("roundRect");
+        r.shape(0)->storyId = r.ed.doc()->createStory(QStringLiteral("Words"));
+        QString err;
+        QStringList told;
+        QVERIFY(!deck::exportOdp(*r.ed.doc(), false, &err, &told).isEmpty());
+        QVERIFY(!told.join(QLatin1Char('\n')).contains(QStringLiteral("Best Fit")));
+        r.shape(0)->shrinks = true;
+        r.shape(0)->bestFit = true;
+        told.clear();
+        QVERIFY(!deck::exportOdp(*r.ed.doc(), false, &err, &told).isEmpty());
+        QVERIFY2(told.join(QLatin1Char('\n')).contains(QStringLiteral("Best Fit text (it is saved as Shrink the text to fit the shape)")), qPrintable(told.join(QLatin1Char('|'))));
+    }
+
     // A shape has the three fit choices too, as a text box does: each is one step, and both files keep it. Resizing sets the shape's height to its
     // text's; the same three are on the right-click menu.
     void shapeTextFitChoicesAreOneStepEachAndKept()
