@@ -373,8 +373,9 @@ private Q_SLOTS:
             QVERIFY2(deck::saveAnyPresentationFile(*doc, out, &err), qPrintable(err));
             QMap<QString, QByteArray> saved;
             QVERIFY(readZip(bytesOf(out), saved));
-            if (value.size() < 100) QVERIFY2(saved.value(slide).contains("vert=\"" + value + "\""), value.constData());   // (kept as it was)
-            else QVERIFY(saved.value(slide).size() < 50000);   // (a value that long is not kept)
+            if (value == "wordArtVert") QVERIFY2(saved.value(slide).contains("vert=\"" + value + "\""), value.constData());   // (a word the format lists is kept as it was)
+            else QVERIFY2(!saved.value(slide).contains("vert=\"" + value.left(20)), value.constData());   // (any other word is not written at all)
+            QVERIFY(saved.value(slide).size() < 50000);
             // (set to a direction of ours, it is written as that)
             box->vertical = true;
             QVERIFY(deck::saveAnyPresentationFile(*doc, out, &err));
