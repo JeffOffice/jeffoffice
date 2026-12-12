@@ -10,6 +10,9 @@
 #include "app/pasteoffer.h"
 #include "../pasteofferchecks.h"
 #include "canvas/canvas.h"
+#include "render/renderer.h"
+#include "render/textbody.h"
+#include "render/shapes.h"
 
 #include <QMimeData>
 #include <QDir>
@@ -1169,6 +1172,54 @@ private Q_SLOTS:
         const auto fl = cache.textFrame(*r.ed.doc(), *text(), 1, RenderOptions());
         QVERIFY(fl.layout);
         QVERIFY(text()->layoutPoint(QPointF(50, 290)).x() < 40);
+    }
+
+    // The words of a shape turn from the Text Options box as a text box's do: one step, kept by both files, laid out on their side; Best Fit is JeffPub's, and the box says so.
+    void aShapesWordsTurnFromTheTextOptionsBoxAndBothFilesKeepIt()
+    {
+        Rig r(1);
+        r.shape(0)->rect = QRectF(40, 60, 100, 240);
+        r.shape(0)->shape = QStringLiteral("roundRect");   // (a plain rectangle with words comes back from a file as a text box)
+        r.shape(0)->storyId = r.ed.doc()->createStory(QStringLiteral("Up and down"));
+        r.select({0});
+        auto open = [&] { jp::editTextOptions(nullptr, &r.ed, false); };
+        auto direction = [&](int i) { textoptions::drive(open, [i](QDialog *d) { textoptions::field<QComboBox>(d, "textDirection")->setCurrentIndex(i); }); };
+        const int base = r.steps();
+        direction(2);
+        QVERIFY(r.shape(0)->vertical && r.shape(0)->turnedBack);
+        QCOMPARE(r.steps(), base + 1);
+        r.ed.undo();
+        QVERIFY(!r.shape(0)->vertical);
+        r.ed.redo();
+        // Laid out on its side: the room is as long as the shape is tall; the words start at the bottom left of the shape and read up.
+        const QRectF tr = shapeTextRect(r.shape(0)->shape, r.shape(0)->rect.size(), r.shape(0)->adj);
+        const TextBody body = Renderer::bodyOf(*r.ed.doc(), *r.shape(0));
+        QCOMPARE(body.size, QSizeF(tr.height(), tr.width()));
+        const QTransform map = shapeTextMap(*r.shape(0));
+        QCOMPARE(map.map(QPointF(0, 0)), QPointF(tr.left(), tr.bottom()));
+        QCOMPARE(map.map(QPointF(tr.height(), tr.width())), QPointF(tr.right(), tr.top()));
+        for (int how = 0; how < 2; ++how) {
+            const QByteArray label = how ? "odp" : "pptx";
+            std::unique_ptr<Document> d = how ? r.viaOdp() : r.viaPptx();
+            QVERIFY(d);
+            auto *got = dynamic_cast<ShapeItem *>(Rig::named(*d, QStringLiteral("Shape 1")));
+            QVERIFY2(got && got->vertical && got->turnedBack, label);
+        }
+        QString err;
+        Exported e;
+        QVERIFY(unpack(deck::exportPresentation(*r.ed.doc(), &err), &e, &err));
+        QVERIFY(part(e, QStringLiteral("/ppt/slides/slide1.xml")).contains(QStringLiteral("vert=\"vert270\"")));
+        direction(1);
+        QVERIFY(r.shape(0)->vertical && !r.shape(0)->turnedBack);
+        std::unique_ptr<Document> down = r.viaPptx();
+        QVERIFY(down);
+        auto *got = dynamic_cast<ShapeItem *>(Rig::named(*down, QStringLiteral("Shape 1")));
+        QVERIFY(got && got->vertical && !got->turnedBack);
+        // JeffDeck has no Best Fit (its files cannot keep one): the choice is off, with the reason.
+        textoptions::drive(open, [](QDialog *d) {
+            QVERIFY(!textoptions::choiceOn(textoptions::field<QComboBox>(d, "textFit"), 3));
+            QVERIFY(d->findChild<QLabel *>(QStringLiteral("textOptionsWhy"))->text().contains(QStringLiteral("JeffPub")));
+        }, false);
     }
 
     // A shape has the three fit choices too, as a text box does: each is one step, and both files keep it. Resizing sets the shape's height to its
