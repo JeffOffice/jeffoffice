@@ -29,6 +29,8 @@ struct ThemeFonts {
 struct ThemeEffects {
     QString name;
     QByteArray list;
+    // The file's list was missing or too long to read: it is not one of ours, `list` holds what the part had (nothing when it had none), and putting it back puts the part as it was.
+    bool unread = false;
     bool operator==(const ThemeEffects &o) const;   // the looks only, whatever the file's prefixes and spacing
 };
 // A whole theme of the Themes gallery: colors and fonts that go together.

@@ -281,6 +281,7 @@ public:
     void chooseThemeColors(const office::ThemeColors &colors);
     void chooseThemeFonts(const office::ThemeFonts &fonts);
     void chooseThemeEffects(const office::ThemeEffects &effects);
+    office::ThemeEffects ownEffectsSample() const;   // the file's own list that the gallery offers (the first master's that is not one of ours), or none
     void chooseVariant(int variant);
     void chooseColors(const deck::ColorSet &colors);
     void chooseFonts(const deck::FontSet &fonts);
@@ -764,7 +765,7 @@ private:
     std::function<void(const std::atomic<bool> &)> m_outlineHold;
     LossyCache m_lossCache;   // what an .odp save would lose, until the presentation changes
     std::function<bool(const QUrl &)> m_urlOpener;
-    office::ThemeEffects m_openedEffects;   // its effect styles as they were then
+    QHash<QString, office::ThemeEffects> m_openedEffects;   // each slide master's effect styles as they were then, by the master's id
     deck::DeckTheme m_openedTheme;   // the presentation's theme as it was opened or made: what Reset to the template's theme gives back
     QString m_templatePath;      // a template this window wrote: saving again writes over it
     std::function<QString(const QString &, const QString &)> m_pathChooser;

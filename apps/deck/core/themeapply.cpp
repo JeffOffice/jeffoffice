@@ -876,16 +876,52 @@ void applyFonts(Document &d, const FontSet &fonts)
     }
 }
 
-office::ThemeEffects effectsOf(const Document &d)
+namespace {
+office::ThemeEffects masterEffects(const Document &d, const MasterPage &m)
 {
-    const MasterPage *m = firstSlideMaster(d);
     office::Theme t;
-    t.xml = m ? masterThemeXml(d, *m) : QByteArray();
-    if (t.xml.isEmpty()) t.xml = themePartXml(themeOf(d));
+    t.xml = masterThemeXml(d, m);
+    if (t.xml.isEmpty()) t.xml = themePartXml(masterTheme(d, m));
     return office::themeEffectsOf(t);
 }
+} // namespace
 
-bool applyEffects(Document &d, const office::ThemeEffects &effects)
+QHash<QString, office::ThemeEffects> masterEffectsOf(const Document &d)
+{
+    QHash<QString, office::ThemeEffects> out;
+    for (const MasterPage *m : slideMasters(d)) out.insert(m->id, masterEffects(d, *m));
+    return out;
+}
+
+office::ThemeEffects effectsOf(const Document &d)
+{
+    office::ThemeEffects first;
+    bool have = false;
+    for (const MasterPage *m : slideMasters(d)) {
+        const office::ThemeEffects e = masterEffects(d, *m);
+        if (!have) first = e;
+        else if (!(first == e)) return mixedEffects();
+        have = true;
+    }
+    if (!have) {   // (no slide master: the part the presentation would write)
+        office::Theme t;
+        t.xml = themePartXml(themeOf(d));
+        return office::themeEffectsOf(t);
+    }
+    return first;
+}
+
+office::ThemeEffects mixedEffects()
+{
+    office::ThemeEffects e;
+    e.unread = true;
+    e.list = "<mixed/>";
+    return e;
+}
+
+namespace {
+// Each slide master's part gets the list `pick` names for it (nothing: the master stays); a shape that takes its look from a style shows the new one.
+bool putEffects(Document &d, const std::function<const office::ThemeEffects *(const MasterPage &)> &pick)
 {
     QHash<QString, Family> families = familiesOf(d);
     // The parts first, so that nothing is changed when one has no place for the list.
@@ -895,10 +931,12 @@ bool applyEffects(Document &d, const office::ThemeEffects &effects)
     };
     QVector<Made> made;
     for (MasterPage *m : slideMasters(d)) {
+        const office::ThemeEffects *effects = pick(*m);
+        if (!effects) continue;
         QByteArray xml = masterThemeXml(d, *m);
         if (xml.isEmpty()) xml = themePartXml(masterTheme(d, *m));
         bool ok = false;
-        const QByteArray part = office::themePartWithEffects(xml, effects, &ok);
+        const QByteArray part = office::themePartWithEffects(xml, *effects, &ok);
         if (!ok) return false;
         made << Made{m, part};
     }
@@ -920,6 +958,20 @@ bool applyEffects(Document &d, const office::ThemeEffects &effects)
         eachPageOf(d, families.value(m->id), restyle);
     }
     return true;
+}
+} // namespace
+
+bool applyEffects(Document &d, const office::ThemeEffects &effects)
+{
+    return putEffects(d, [&effects](const MasterPage &) { return &effects; });
+}
+
+bool applyOwnEffects(Document &d, const QHash<QString, office::ThemeEffects> &own)
+{
+    return putEffects(d, [&own](const MasterPage &m) -> const office::ThemeEffects * {
+        const auto it = own.constFind(m.id);
+        return it == own.cend() ? nullptr : &it.value();
+    });
 }
 
 void applyBackgroundStyle(Document &d, int style)

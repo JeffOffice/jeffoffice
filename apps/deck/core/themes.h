@@ -17,6 +17,7 @@
 #include "core/deck.h"
 #include "office/themelib.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QVector>
@@ -116,11 +117,16 @@ void moveToLayout(Document &d, Page &slide, const MasterPage &layout);
 void applyColors(Document &d, const ColorSet &colors);
 // Fonts: text set in the old heading and body fonts takes the new ones.
 void applyFonts(Document &d, const FontSet &fonts);
-// Effects: the effect styles of every slide master's theme are these, and a shape that takes its look from a style (and has not had its shadow or glow changed by hand)
+// Effects: the effect styles of every slide master's theme are these (a deck-wide choice), and a shape that takes its look from a style (and has not had its shadow or glow changed by hand)
 // shows the new ones. False, with nothing changed, where a theme part has no place for the list.
 bool applyEffects(Document &d, const office::ThemeEffects &effects);
-// The effect styles the presentation's first slide master has now.
+// Each slide master's own list put back as `own` (from masterEffectsOf) has it, byte for byte; a master that is not in `own` stays as it is.
+bool applyOwnEffects(Document &d, const QHash<QString, office::ThemeEffects> &own);
+// The effect styles each slide master's theme has now, by the master's id.
+QHash<QString, office::ThemeEffects> masterEffectsOf(const Document &d);
+// The effect styles every slide master has when they are all the same; when they differ, mixedEffects() (a list that is none of ours).
 office::ThemeEffects effectsOf(const Document &d);
+office::ThemeEffects mixedEffects();
 // A background style for every slide (the slides' and layouts' own backgrounds
 // give way); text turns light on a dark one and dark on a light one.
 void applyBackgroundStyle(Document &d, int style);

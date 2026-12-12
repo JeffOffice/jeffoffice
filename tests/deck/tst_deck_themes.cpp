@@ -2065,6 +2065,150 @@ private Q_SLOTS:
         QCOMPARE(read.colors[4], deck::themeOf(*source).colors[4]);
     }
 
+    // A deck with several slide masters keeps each master's own effect list: a set is a deck-wide choice (every master gets it, one Undo step puts every master back), and "This File's Own" and
+    // Reset give every master its own list back, byte for byte, through a saved and opened file.
+    static QByteArray threeMasterDeck(QMap<QString, QByteArray> *parts)
+    {
+        QString err;
+        auto d = deck::importPresentation(pack(samplePptx()), &err);
+        if (!d) return {};
+        const QByteArray plain = "<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>";
+        const QByteArray lists[3] = {
+            "<a:effectStyleLst><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"11111\" dist=\"2222\" dir=\"2700000\"><a:srgbClr val=\"102030\"><a:alpha val=\"31000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle>"
+            "<a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>",
+            "<a:effectStyleLst>\n  <a:effectStyle><a:effectLst/></a:effectStyle>\n  <a:effectStyle><a:effectLst><a:glow rad=\"77777\"><a:srgbClr val=\"FF8800\"/></a:glow></a:effectLst></a:effectStyle>\n  <a:effectStyle><a:effectLst/></a:effectStyle>\n</a:effectStyleLst>",
+            "<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst><a:outerShdw blurRad=\"99999\" dist=\"8888\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst></a:effectStyle></a:effectStyleLst>"};
+        auto withList = [&](int i, const char *name) { return QByteArray(themeXml()).replace(plain, lists[i]).replace("Test Theme", name); };
+        d->appData[QStringLiteral("themeXml")] = QString::fromLatin1(withList(0, "One").toBase64());
+        for (int i = 1; i < 3; ++i) {
+            auto master = std::make_shared<MasterPage>(*d->masters[0]);
+            master->id = QStringLiteral("SM%1").arg(i + 1);
+            master->items.clear();
+            master->props[QStringLiteral("themeXml")] = QString::fromLatin1(withList(i, i == 1 ? "Two" : "Three").toBase64());
+            auto layout = std::make_shared<MasterPage>();
+            layout->id = QStringLiteral("L%1").arg(i + 10);
+            layout->name = QStringLiteral("Only Title");
+            layout->baseId = master->id;
+            layout->props[QStringLiteral("kind")] = QStringLiteral("layout");
+            layout->props[QStringLiteral("type")] = QStringLiteral("cust");
+            d->masters << master << layout;
+            auto slide = std::make_shared<Page>();
+            slide->masterId = layout->id;
+            slide->notesStoryId = d->createStory();
+            d->pages << slide;
+        }
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        Exported e;
+        if (bytes.isEmpty() || !unpack(bytes, &e, &err)) return {};
+        for (auto it = e.zip.cbegin(); it != e.zip.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("ppt/theme/theme"))) parts->insert(it.key(), it.value());
+        return bytes;
+    }
+
+    void severalMastersKeepTheirOwnEffectListsThroughASetAndThisFilesOwn()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QMap<QString, QByteArray> original;
+        const QByteArray made = threeMasterDeck(&original);
+        QVERIFY(!made.isEmpty());
+        const QStringList masterParts{QStringLiteral("ppt/theme/theme1.xml"), QStringLiteral("ppt/theme/theme2.xml"), QStringLiteral("ppt/theme/theme3.xml")};   // (the fourth is the notes master's)
+        for (const QString &k : masterParts) QVERIFY2(original.contains(k), qPrintable(original.keys().join(' ')));
+        QVERIFY(original.value(masterParts[0]) != original.value(masterParts[1]) && original.value(masterParts[1]) != original.value(masterParts[2]));
+        const QString first = dir.filePath(QStringLiteral("three.pptx"));
+        {
+            QFile f(first);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(made);
+        }
+        auto eachPart = [&](const QString &path, QMap<QString, QByteArray> *out) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            Exported e;
+            QString err;
+            QVERIFY2(unpack(f.readAll(), &e, &err), qPrintable(err));
+            for (auto it = e.zip.cbegin(); it != e.zip.cend(); ++it)
+                if (it.key().startsWith(QLatin1String("ppt/theme/theme"))) out->insert(it.key(), it.value());
+        };
+        auto galleryOf = [](DeckWindow &w) {
+            auto *variants = w.findChild<VariantGallery *>();
+            QMenu *effects = variants->moreButton()->menu()->findChild<QMenu *>(QStringLiteral("variantEffects"));
+            effects->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            return effects;
+        };
+        auto click = [&](QMenu *effects, const QString &name) {
+            auto *gallery = effects->findChild<ThemeEffectsGallery *>();
+            QVERIFY(gallery);
+            for (int i = 0; i < gallery->count(); ++i)
+                if (gallery->item(i)->data(Qt::AccessibleTextRole).toString() == name) {
+                    QTest::mouseClick(gallery->viewport(), Qt::LeftButton, Qt::NoModifier, gallery->visualItemRect(gallery->item(i)).center());
+                    return;
+                }
+            QFAIL(qPrintable("no tile " + name));
+        };
+        const QString second = dir.filePath(QStringLiteral("raised.pptx"));
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(first));
+            Editor *ed = w.editor();
+            const QHash<QString, office::ThemeEffects> opened = deck::masterEffectsOf(*ed->doc());
+            QCOMPARE(opened.size(), 3);
+            QMenu *effects = galleryOf(w);
+            auto *gallery = effects->findChild<ThemeEffectsGallery *>();
+            QCOMPARE(gallery->count(), office::builtinThemeEffects().size() + 1);   // the file's own tile and ours
+            QCOMPARE(gallery->item(0)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("This File's Own"));
+            QCOMPARE(gallery->currentSet(), 0);   // (every master still has its own)
+            const int undoBefore = ed->undoStack()->count();
+            click(effects, QStringLiteral("Raised"));
+            QCOMPARE(ed->undoStack()->count(), undoBefore + 1);
+            QVERIFY(deck::effectsOf(*ed->doc()) == office::builtinThemeEffects().at(2));   // every master has the set
+            // one Undo puts every master back exactly (and Redo gives the set again)
+            ed->undo();
+            QVERIFY(deck::masterEffectsOf(*ed->doc()) == opened);
+            QVERIFY(!w.themeChanged());
+            ed->redo();
+            QVERIFY(deck::effectsOf(*ed->doc()) == office::builtinThemeEffects().at(2));
+            QVERIFY(w.themeChanged());
+            QVERIFY(w.saveTo(second));
+        }
+        QMap<QString, QByteArray> raised;
+        eachPart(second, &raised);
+        for (const QString &k : masterParts) QVERIFY2(raised.value(k).contains("blurRad=\"25400\""), qPrintable(k));
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(second));
+            Editor *ed = w.editor();
+            QVERIFY(deck::effectsOf(*ed->doc()) == office::builtinThemeEffects().at(2));
+            QMenu *effects = galleryOf(w);
+            auto *gallery = effects->findChild<ThemeEffectsGallery *>();
+            QCOMPARE(gallery->count(), office::builtinThemeEffects().size());   // all of ours: no tile of the file's own now
+            effects->hide();
+        }
+        // the file's own, from the file as made (a window has the three lists as opened): a set, then This File's Own, then saved, gives the lists of the file back
+        const QString third = dir.filePath(QStringLiteral("own.pptx"));
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(first));
+            Editor *ed = w.editor();
+            w.chooseThemeEffects(office::builtinThemeEffects().at(3));
+            QVERIFY(deck::effectsOf(*ed->doc()) == office::builtinThemeEffects().at(3));
+            QMenu *effects = galleryOf(w);
+            const int undoBefore = ed->undoStack()->count();
+            click(effects, QStringLiteral("This File's Own"));
+            QCOMPARE(ed->undoStack()->count(), undoBefore + 1);
+            QVERIFY(!w.themeChanged());
+            QVERIFY(w.saveTo(third));
+            // Reset does the same
+            w.chooseThemeEffects(office::builtinThemeEffects().at(1));
+            QVERIFY(w.resetTheme());
+            QVERIFY(!w.themeChanged());
+        }
+        QMap<QString, QByteArray> own;
+        eachPart(third, &own);
+        for (auto it = original.cbegin(); it != original.cend(); ++it) QVERIFY2(own.value(it.key()) == it.value(), qPrintable(it.key()));
+    }
+
     void saveCurrentThemeWritesAThemeFileAndBrowseTakesItOrADocumentsTheme()
     {
         QTemporaryDir dir;

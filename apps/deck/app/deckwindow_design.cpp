@@ -193,6 +193,16 @@ void DeckWindow::saveCurrentTheme()
     saveThemeFile(path.endsWith(QLatin1String(".thmx"), Qt::CaseInsensitive) ? path : path + QStringLiteral(".thmx"));
 }
 
+// Whether every master in `opened` still has the list it was opened with.
+static bool ownEffectsKept(const QHash<QString, office::ThemeEffects> &now, const QHash<QString, office::ThemeEffects> &opened)
+{
+    for (auto it = opened.cbegin(); it != opened.cend(); ++it) {
+        const auto n = now.constFind(it.key());
+        if (n != now.cend() && !(*n == it.value())) return false;
+    }
+    return true;
+}
+
 bool DeckWindow::themeChanged() const
 {
     const Document *d = m_ed->doc();
@@ -200,21 +210,21 @@ bool DeckWindow::themeChanged() const
     const deck::DeckTheme now = deck::themeOf(*d);
     for (int i = 0; i < 12; ++i)
         if (now.colors[i] != m_openedTheme.colors[i]) return true;
-    return now.headingFont != m_openedTheme.headingFont || now.bodyFont != m_openedTheme.bodyFont || !(deck::effectsOf(*d) == m_openedEffects);
+    return now.headingFont != m_openedTheme.headingFont || now.bodyFont != m_openedTheme.bodyFont || !ownEffectsKept(deck::masterEffectsOf(*d), m_openedEffects);
 }
 
 bool DeckWindow::resetTheme()
 {
     if (!themeChanged()) return false;
     const deck::DeckTheme was = m_openedTheme;
-    const office::ThemeEffects effects = m_openedEffects;
+    const QHash<QString, office::ThemeEffects> effects = m_openedEffects;
     changeDesign(tr("Reset Theme"), [&was, &effects](Document &doc) {
         deck::ColorSet colors;
         colors.name = was.name;
         for (int i = 0; i < 12; ++i) colors.colors[i] = was.colors[i];
         deck::applyColors(doc, colors);
         deck::applyFonts(doc, deck::FontSet{was.name, was.headingFont, was.bodyFont});
-        if (!effects.list.isEmpty()) deck::applyEffects(doc, effects);
+        deck::applyOwnEffects(doc, effects);
     });
     return true;
 }
@@ -223,10 +233,39 @@ void DeckWindow::chooseThemeColors(const office::ThemeColors &colors) { chooseCo
 
 void DeckWindow::chooseThemeFonts(const office::ThemeFonts &fonts) { chooseFonts(deck::FontSet{office::cleanThemeText(fonts.name), office::cleanThemeText(fonts.heading), office::cleanThemeText(fonts.body)}); }
 
+office::ThemeEffects DeckWindow::ownEffectsSample() const
+{
+    // In the order of the masters, so that the same tile is shown each time.
+    const Document *d = m_ed->doc();
+    if (!d) return {};
+    const QHash<QString, office::ThemeEffects> now = deck::masterEffectsOf(*d);
+    for (const QHash<QString, office::ThemeEffects> *from : {&m_openedEffects, &now})
+        for (const auto &m : d->masters) {
+            if (!deck::isSlideMaster(*m)) continue;
+            const auto it = from->constFind(m->id);
+            if (it == from->cend()) continue;
+            bool ours = !it->unread;
+            if (ours) {
+                ours = false;
+                for (const office::ThemeEffects &b : office::builtinThemeEffects()) ours = ours || b == *it;
+            }
+            if (!ours) return *it;
+        }
+    return {};
+}
+
 void DeckWindow::chooseThemeEffects(const office::ThemeEffects &effects)
 {
     const Document *d = m_ed->doc();
-    if (!d || deck::effectsOf(*d) == effects) return;
+    if (!d) return;
+    const office::ThemeEffects sample = ownEffectsSample();
+    if ((sample.unread || !sample.list.isEmpty()) && effects == sample) {   // the file's own: every master's own list again
+        if (ownEffectsKept(deck::masterEffectsOf(*d), m_openedEffects)) return;
+        const QHash<QString, office::ThemeEffects> own = m_openedEffects;
+        changeDesign(tr("Theme Effects"), [&own](Document &doc) { deck::applyOwnEffects(doc, own); });
+        return;
+    }
+    if (deck::effectsOf(*d) == effects) return;   // (every master has them already)
     changeDesign(tr("Theme Effects"), [&effects](Document &doc) { deck::applyEffects(doc, effects); });
 }
 
@@ -315,7 +354,11 @@ void DeckWindow::fillEffectsMenu(QMenu *effects)
     hooks.dialogParent = this;
     hooks.chooseEffects = [this](const office::ThemeEffects &e) { chooseThemeEffects(e); };
     hooks.reset = [this] { resetTheme(); };
-    jp::addThemeEffectsEntries(effects, office::builtinThemeEffects(), deck::effectsOf(*d), m_openedEffects, hooks);
+    // The file's own tile stands for every master's own list; it is the current one while every master still has its own.
+    const office::ThemeEffects sample = ownEffectsSample();
+    office::ThemeEffects current = deck::effectsOf(*d);
+    if (current == deck::mixedEffects() && ownEffectsKept(deck::masterEffectsOf(*d), m_openedEffects)) current = sample;
+    jp::addThemeEffectsEntries(effects, office::builtinThemeEffects(), current, sample, hooks);
     if (QAction *reset = effects->findChild<QAction *>(QStringLiteral("resetThemeEffects"))) reset->setEnabled(themeChanged());
 }
 
@@ -343,7 +386,7 @@ void DeckWindow::addDesignParts(RibbonParts &parts)
     connect(ed, &Editor::documentReplaced, this, [this, ed] {
         if (Document *d = ed->doc()) {
             m_openedTheme = deck::themeOf(*d);
-            m_openedEffects = deck::effectsOf(*d);
+            m_openedEffects = deck::masterEffectsOf(*d);
             deck::keepTextReadable(*d);
             deck::inheritLayoutLists(*d);
         }
