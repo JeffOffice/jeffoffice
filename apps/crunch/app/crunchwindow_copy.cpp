@@ -12,6 +12,8 @@
 #include "app/otherformats.h"
 #include "app/telemetry.h"
 #include "core/appinfo.h"
+#include "core/syslocale.h"
+#include "sheet/cellref.h"
 #include "sheetedit/loader.h"
 #include "core/sheetobjects.h"
 #include "io/crypto.h"
@@ -22,6 +24,7 @@
 #include "sheet/tables.h"
 #include "sheet/xlsxsave.h"
 
+#include <algorithm>
 #include <memory>
 
 #include <QAction>
@@ -54,18 +57,39 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
 // quotes or a sheet's name is not a call.
 using NewerFunctions = QSet<QString>;
 
+// The cells of one sheet whose formula calls a newer function: how many, and the first few by row and then column. The names are in NewerFunctions; the cells are counted from the walk of the
+// sheet's cells that is made only for a sheet that has a formula text with such a call (one pass over the cells, with a set lookup for each formula cell), once for the check, on the checking thread.
+struct NewerOnSheet {
+    QString sheet;
+    qint64 count = 0;
+    std::vector<std::pair<quint32, quint32>> first;   // (row, column), at most kNewerFirstCells, smallest first
+};
+constexpr int kNewerFirstCells = 3;   // the cell addresses a line gives
+constexpr int kNewerSheetsNamed = 3;  // the sheets a check gives a line of (a workbook rarely has a newer function on more); the others get one sentence
+struct NewerFound {
+    NewerFunctions names;
+    std::vector<NewerOnSheet> sheets;
+};
+
 constexpr qint64 kMaxChartPartBytes = 64 * 1024 * 1024;   // a chart part that is larger is not read (real ones are a few kilobytes; a part this large is not a chart)
 
-void addCalledFunctions(NewerFunctions *found, const QString &formula, office::sheet::CopyKind kind)
+// Whether the formula calls a function the copy cannot say (each such name is added to `found`).
+bool addCalledFunctions(NewerFunctions *found, const QString &formula, office::sheet::CopyKind kind)
 {
-    if (!formula.contains(QLatin1Char('('))) return;
+    if (!formula.contains(QLatin1Char('('))) return false;
+    bool any = false;
     for (const QString &name : office::sheet::calledFunctionNames(formula))
-        if (!found->contains(name) && office::sheet::copyCannotSayFunction(kind, name)) found->insert(name);
+        if (found->contains(name) || office::sheet::copyCannotSayFunction(kind, name)) {
+            found->insert(name);
+            any = true;
+        }
+    return any;
 }
 
-NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, office::sheet::CopyKind kind, const std::function<bool()> &stopped)
+NewerFound newerFunctionsIn(office::sheet::Workbook &book, office::sheet::CopyKind kind, const std::function<bool()> &stopped)
 {
-    NewerFunctions found;
+    NewerFound result;
+    NewerFunctions &found = result.names;
     for (const office::sheet::DefinedName &name : book.info().definedNames) addCalledFunctions(&found, name.ref, kind);
     for (const office::sheet::Table &table : book.tables())
         for (const office::sheet::TableColumnInfo &column : table.info) {
@@ -76,7 +100,22 @@ NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, office::sheet::Co
         if (book.info().sheets[i].deleted) continue;
         office::sheet::Sheet sheet;
         if (!book.readSheet(i, &sheet)) continue;
-        for (const QString &text : std::as_const(sheet.formulaTexts)) addCalledFunctions(&found, text, kind);
+        QSet<qint32> newerTexts;   // the places in the sheet's formula texts of those that call a newer function
+        for (qint32 t = 0; t < sheet.formulaTexts.size(); ++t)
+            if (addCalledFunctions(&found, sheet.formulaTexts[t], kind)) newerTexts.insert(t);
+        if (!newerTexts.isEmpty()) {
+            NewerOnSheet on;
+            on.sheet = book.info().sheets[i].name;
+            sheet.cells.forEach([&](quint32 row, quint32 col, const office::sheet::Cell &c) {
+                if (!c.hasFormula() || c.formula < 0 || c.formula >= sheet.formulas.size() || !newerTexts.contains(sheet.formulas[c.formula].text) || stopped()) return;
+                ++on.count;
+                const std::pair<quint32, quint32> at{row, col};
+                if (on.first.size() == size_t(kNewerFirstCells) && !(at < on.first.back())) return;
+                on.first.insert(std::upper_bound(on.first.begin(), on.first.end(), at), at);
+                if (on.first.size() > size_t(kNewerFirstCells)) on.first.pop_back();
+            });
+            if (on.count > 0) result.sheets.push_back(std::move(on));
+        }
         for (const office::sheet::CondRule &rule : std::as_const(sheet.conditionalFormats)) {
             addCalledFunctions(&found, rule.formula1, kind);
             addCalledFunctions(&found, rule.formula2, kind);
@@ -98,7 +137,21 @@ NewerFunctions newerFunctionsIn(office::sheet::Workbook &book, office::sheet::Co
             addCalledFunctions(&found, text, kind);
         }
     }
-    return found;
+    return result;
+}
+
+// One line for each of the first sheets that has cells calling a newer function, and one sentence for the others.
+QStringList newerCellLines(const NewerFound &found)
+{
+    QStringList lines;
+    for (size_t i = 0; i < found.sheets.size() && i < size_t(kNewerSheetsNamed); ++i) {
+        const NewerOnSheet &on = found.sheets[i];
+        QStringList at;
+        for (const auto &cell : on.first) at << office::sheet::cellName(cell.first, cell.second);
+        lines << QCoreApplication::translate("jp::CrunchWindow", "Cells with a newer function on %1: %2 in all, the first at %3.").arg(on.sheet, jp::systemLocale().toString(on.count), at.join(QStringLiteral(", ")));
+    }
+    if (found.sheets.size() > size_t(kNewerSheetsNamed)) lines << QCoreApplication::translate("jp::CrunchWindow", "Cells on other sheets call newer functions too.");
+    return lines;
 }
 
 QString newerFunctionsLine(const NewerFunctions &found)
@@ -241,7 +294,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
         QString message;
         office::sheet::SaveReport report;
         office::sheet::CopyReport copyReport;
-        NewerFunctions newer;
+        NewerFound newer;
         bool ok = office::sheet::saveXlsx(*book, snapshot->changes, &xlsx, &message, &report, cancel.get());
         if (ok) {
             office::Package package;
@@ -260,10 +313,11 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             self->setStatus(tr("Ready"));
             if (!ok) return done(CompatAnswer::failed(message));
             QStringList lost = copyReport.notKept;
-            if (!newer.isEmpty()) {
+            if (!newer.names.isEmpty()) {
                 // (a LET is said here with the rest, once: the writer's own line for it goes)
-                if (newer.contains(QStringLiteral("LET"))) lost.removeAll(office::sheet::letLossText());
-                lost << newerFunctionsLine(newer);
+                if (newer.names.contains(QStringLiteral("LET"))) lost.removeAll(office::sheet::letLossText());
+                lost << newerFunctionsLine(newer.names);
+                lost << newerCellLines(newer);
             }
             if (naturalSortUsed) lost << tr("The sort choice \"Numbers in text count by value\": the cells stay in the order they were sorted into, but the file does not remember the choice, so the next Sort starts without it.");
             for (const QString &what : std::as_const(copyReport.trimmed)) lost << tr("Cut or changed to fit: %1").arg(what);

@@ -1,4 +1,5 @@
 #include "sheet/oldsavecommon.h"
+#include "core/syslocale.h"
 #include "sheet/trackedchanges.h"
 #include "sheet/odsprint.h"
 #include "sheet/odspivot.h"
@@ -138,9 +139,45 @@ void Features::noteDatesLost()
     if (m_kind == CopyKind::Xls) m_found.insert(QCoreApplication::translate("Sheet", "the dates of notes"));
 }
 
-void Features::note(const Sheet &sheet)
+constexpr int kWhereSheets = 3;   // the most sheets a line names (a workbook rarely has a thing on more than a few; the rest are counted)
+
+QString withWhere(const QString &text, qint64 count, const QStringList &sheets, qint64 moreSheets)
 {
-    auto add = [&](const char *what) { m_found.insert(QCoreApplication::translate("Sheet", what)); };
+    QString on;
+    if (!sheets.isEmpty()) {
+        on = sheets.join(QStringLiteral(", "));
+        if (moreSheets > 0) on = QCoreApplication::translate("Sheet", "%1, and others").arg(on);
+    }
+    const QString number = jp::systemLocale().toString(count);
+    if (count > 0 && !on.isEmpty()) return QCoreApplication::translate("Sheet", "%1; %2 in all, on %3").arg(text, number, on);
+    if (count > 0) return QCoreApplication::translate("Sheet", "%1; %2 in all").arg(text, number);
+    if (!on.isEmpty()) return QCoreApplication::translate("Sheet", "%1; on %2").arg(text, on);
+    return text;
+}
+
+void Features::countOn(const QString &text, const QString &sheetName, qint64 count)
+{
+    Where &w = m_where[text];
+    w.count += count;
+    if (sheetName.isEmpty() || w.sheets.contains(sheetName)) return;
+    if (w.sheets.size() < kWhereSheets) w.sheets << sheetName;
+    else ++w.moreSheets;
+}
+
+void Features::foundOn(const QString &text, const QString &sheetName, qint64 count)
+{
+    m_found.insert(text);
+    countOn(text, sheetName, count);
+}
+
+void Features::note(const Sheet &sheet, const QString &sheetName)
+{
+    // (an .ods check says where: the sheet's name; the .xls check names things only)
+    auto add = [&](const char *what, qint64 count = 0) {
+        const QString text = QCoreApplication::translate("Sheet", what);
+        m_found.insert(text);
+        if (!sheetName.isEmpty()) countOn(text, sheetName, count);
+    };
     if (!sheet.validations.isEmpty() && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "data validation"));
     if (!sheet.scenarios.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "scenarios"));
     // (an OpenDocument copy writes conditional formats; what it cannot is named by the writer)
@@ -168,19 +205,22 @@ void Features::note(const Sheet &sheet)
     if (m_kind == CopyKind::Ods && (sheet.page.blackAndWhite || sheet.page.draft || sheet.page.errors != PrintErrors::Displayed || sheet.page.comments == PrintComments::AtEnd))
         add(QT_TRANSLATE_NOOP("Sheet", "print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)"));
     if (!sheet.importedCharts.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (read from the older form, and written only to an .xlsx)
-    for (const QString &s : sheet.notKept) m_found.insert(s);
+    for (const QString &s : sheet.notKept) {
+        m_found.insert(s);
+        if (!sheetName.isEmpty()) countOn(s, sheetName, 0);
+    }
     for (const ImportedNote &n : sheet.importedNotes)
         if (!n.date.isEmpty()) {
             noteDatesLost();
             break;
         }
-    if (!sheet.richTexts.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside a text"));
+    if (!sheet.richTexts.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside a text"), sheet.richTexts.size());
     // formulas that spill into the cells beside them, and LET (the older forms have neither: the copy keeps the values, and the formula as an array formula where it has the functions)
-    bool spills = false;
+    qint64 spills = 0;
     sheet.cells.forEach([&](quint32, quint32, const Cell &c) {
-        if ((c.flags & SpillFormula) && c.hasFormula()) spills = true;
+        if ((c.flags & SpillFormula) && c.hasFormula()) ++spills;
     });
-    if (spills) add(QT_TRANSLATE_NOOP("Sheet", "formulas that fill the cells beside them (each is saved with the values it gave)"));
+    if (spills > 0) add(QT_TRANSLATE_NOOP("Sheet", "formulas that fill the cells beside them (each is saved with the values it gave)"), spills);
     for (const QString &text : sheet.formulaTexts)
         if (calledFunctionNames(text).contains(QLatin1String("LET"))) {
             m_found.insert(letLossText());
@@ -191,10 +231,25 @@ void Features::note(const Sheet &sheet)
 QStringList Features::result() const
 {
     QSet<QString> found = m_found;
-    auto add = [&](const char *what) { found.insert(QCoreApplication::translate("Sheet", what)); };
+    QMap<QString, Where> where = m_where;
+    // (an .ods check says how many and where: the sheets the tables are on, and the parts the package holds of the rest)
+    const bool says = m_kind == CopyKind::Ods;
+    auto add = [&](const char *what, qint64 count = 0, const QStringList &sheets = QStringList()) {
+        const QString text = QCoreApplication::translate("Sheet", what);
+        found.insert(text);
+        if (!says) return;
+        Where &w = where[text];
+        w.count += count;
+        for (const QString &sheet : sheets)
+            if (!w.sheets.contains(sheet)) {
+                if (w.sheets.size() < kWhereSheets) w.sheets << sheet;
+                else ++w.moreSheets;
+            }
+    };
     const Package &p = m_book.package();
     if (!m_book.isConverted()) {
         bool charts = false, drawings = false, pivots = false, threads = false, richNotes = false, macros = false, links = false, slicers = false, controls = false, media = false;
+        qint64 slicerParts = 0, controlParts = 0, linkParts = 0;   // (the parts of each, for the .ods check to count)
         for (const QString &part : p.partNames()) {
             const QString l = part.toLower();
             if (l.contains(QLatin1String("/charts/chart")) || l.contains(QLatin1String("/chartsheets/"))) charts = true;
@@ -204,9 +259,16 @@ QStringList Features::result() const
             else if (l.contains(QLatin1String("threadedcomment"))) threads = true;
             else if (l.contains(QLatin1String("/comments")) && !l.endsWith(QLatin1String(".rels")) && p.partSize(part) <= kMaxNotesPartBytes && p.part(part).contains("rPr")) richNotes = true;
             else if (l.contains(QLatin1String("vbaproject"))) macros = true;
-            else if (l.contains(QLatin1String("externallink"))) links = true;
-            else if (l.contains(QLatin1String("slicer")) || l.contains(QLatin1String("timeline"))) slicers = true;
-            else if (l.contains(QLatin1String("ctrlprop"))) controls = true;
+            else if (l.contains(QLatin1String("externallink"))) {
+                links = true;
+                if (!l.endsWith(QLatin1String(".rels"))) ++linkParts;
+            } else if (l.contains(QLatin1String("slicer")) || l.contains(QLatin1String("timeline"))) {
+                slicers = true;
+                if ((l.contains(QLatin1String("/slicers/slicer")) || l.contains(QLatin1String("/timelines/timeline"))) && !l.endsWith(QLatin1String(".rels"))) ++slicerParts;
+            } else if (l.contains(QLatin1String("ctrlprop"))) {
+                controls = true;
+                if (!l.endsWith(QLatin1String(".rels"))) ++controlParts;
+            }
         }
         // (an .ods copy has each equation as a formula object: they are not what the copy lacks, and the rest of the drawings are)
         int equations = 0, objects = 0;
@@ -229,10 +291,15 @@ QStringList Features::result() const
         // (an .xlsx keeps its tracked changes as parts, in every save; neither kind of copy has them yet)
         if (m_book.info().trackedChanges.any()) found.insert(trackedChangesNotKeptText());
         if (links && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links to other workbooks (the formulas and the addresses stay, but the copy does not keep the values they last read from the linked files)"));
-        else if (links) add(QT_TRANSLATE_NOOP("Sheet", "links to other workbooks (their formulas keep the values they had)"));
-        if (slicers) add(QT_TRANSLATE_NOOP("Sheet", "slicers and timelines"));
-        if (controls) add(QT_TRANSLATE_NOOP("Sheet", "form controls"));
-        if (!m_book.tables().isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "tables"));
+        else if (links) add(QT_TRANSLATE_NOOP("Sheet", "links to other workbooks (their formulas keep the values they had)"), linkParts);
+        if (slicers) add(QT_TRANSLATE_NOOP("Sheet", "slicers and timelines"), slicerParts);
+        if (controls) add(QT_TRANSLATE_NOOP("Sheet", "form controls"), controlParts);
+        if (!m_book.tables().isEmpty()) {
+            QStringList sheets;
+            for (const Table &t : m_book.tables())
+                if (t.sheet >= 0 && t.sheet < m_book.info().sheets.size() && !sheets.contains(m_book.info().sheets[t.sheet].name)) sheets << m_book.info().sheets[t.sheet].name;
+            add(QT_TRANSLATE_NOOP("Sheet", "tables"), m_book.tables().size(), sheets);
+        }
     } else {
         for (const QString &s : m_book.skippedFeatures()) found.insert(s);
     }
@@ -264,7 +331,11 @@ QStringList Features::result() const
             add(QT_TRANSLATE_NOOP("Sheet", "the links from tables to the files their rows were loaded from (Refresh needs them)"));
             break;
         }
-    QStringList out(found.cbegin(), found.cend());
+    QStringList out;
+    for (const QString &text : std::as_const(found)) {
+        const auto it = where.constFind(text);
+        out << (it == where.cend() ? text : withWhere(text, it->count, it->sheets, it->moreSheets));
+    }
     std::sort(out.begin(), out.end());
     return out;
 }

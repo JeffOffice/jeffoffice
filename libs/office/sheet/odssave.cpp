@@ -245,7 +245,7 @@ public:
         if (m_report) {
             m_report->notKept << m_features.result();   // (after what the choice of sheets said)
             if (m_formulasAsValues > 0) m_report->notKept << QCoreApplication::translate("Sheet", "%1 formulas the format cannot hold (they keep the value they came to)").arg(m_formulasAsValues);
-            if (m_tablesAsValues > 0) m_report->notKept << QCoreApplication::translate("Sheet", "what-if data tables (their cells keep the numbers they hold)");
+            if (m_tablesAsValues > 0) m_report->notKept << oldsave::withWhere(QCoreApplication::translate("Sheet", "what-if data tables (their cells keep the numbers they hold)"), m_tablesAsValues, QStringList(), 0);
             m_report->formulas = m_formulas;
             m_report->formulasAsValues = m_formulasAsValues;
             m_report->cells = m_cells;
@@ -1115,30 +1115,30 @@ private:
             bool open = false;   // the last entry stops at the next, which may then join it
         };
         std::vector<Group> groups;
-        bool lostKind = false, lostLook = false, lostFormula = false, lostRange = false;
+        bool lostLook = false;
+        qint64 lostKind = 0, lostFormula = 0, lostRange = 0;   // (the rules and ranges, counted)
         for (const CondRule *r : order) {
             QString target;
             CellRange first;
+            bool badRange = false;   // (a rule is counted once, whatever number of its ranges the file cannot say)
             for (const CellRange &range : r->ranges) {
                 if (!range.valid || range.row2 > 1048575 || range.col2 > 16383) {
-                    lostRange = true;
+                    badRange = true;
                     continue;
                 }
                 if (!first.valid) first = range;
                 const QString a = quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row1, range.col1);
                 target += (target.isEmpty() ? QString() : QStringLiteral(" ")) + (range.row1 == range.row2 && range.col1 == range.col2 ? a : a + QLatin1Char(':') + quoteSheet(sheetName) + QLatin1Char('.') + cellName(range.row2, range.col2));
             }
-            if (target.isEmpty()) {
-                lostRange = true;   // (a rule on whole columns or rows of an .xlsx file has no cells the model can name)
-                continue;
-            }
+            if (badRange || target.isEmpty()) ++lostRange;   // (a rule on whole columns or rows of an .xlsx file has no cells the model can name)
+            if (target.isEmpty()) continue;
             const bool styled = r->type != CondRule::Type::ColorScale && r->type != CondRule::Type::DataBar && r->type != CondRule::Type::IconSet;
             const QString style = styled ? conditionalStyle(r->dxf, &lostLook) : QString();
             QString xml, lost;
             const QString base = quoteSheet(sheetName) + QLatin1Char('.') + cellName(first.row1, first.col1);
             if (!odsCondEntryXml(*r, style, base, m_book.styles(), say, &xml, &lost)) {
-                if (lost.isEmpty()) lostFormula = true;
-                else lostKind = true;
+                if (lost.isEmpty()) ++lostFormula;
+                else ++lostKind;
                 continue;
             }
             if (!groups.empty() && styled && groups.back().open && groups.back().target == target) {
@@ -1148,10 +1148,10 @@ private:
             }
             groups.back().open = styled && r->stopIfTrue;
         }
-        if (lostKind) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)");
-        if (lostFormula) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats whose formula this kind of file cannot write");
-        if (lostRange) m_drawingNotes << QCoreApplication::translate("Sheet", "conditional formats set on whole columns or whole rows");
-        if (lostLook) m_drawingNotes << QCoreApplication::translate("Sheet", "number formats in the look of a conditional format");
+        if (lostKind) m_features.foundOn(QCoreApplication::translate("Sheet", "conditional formats of a kind this file cannot say (a rule of standard deviations, or a kind of date it has no name for)"), sheetName, lostKind);
+        if (lostFormula) m_features.foundOn(QCoreApplication::translate("Sheet", "conditional formats whose formula this kind of file cannot write"), sheetName, lostFormula);
+        if (lostRange) m_features.foundOn(QCoreApplication::translate("Sheet", "conditional formats set on whole columns or whole rows"), sheetName, lostRange);
+        if (lostLook) m_features.foundOn(QCoreApplication::translate("Sheet", "number formats in the look of a conditional format"), sheetName);
         if (groups.empty()) return QString();
         QString out = QStringLiteral("<calcext:conditional-formats>");
         for (const Group &g : groups) out += QStringLiteral("<calcext:conditional-format calcext:target-range-address=\"%1\">%2</calcext:conditional-format>").arg(esc(g.target), g.entries);
@@ -1239,7 +1239,7 @@ private:
             for (const CellRange &r : v.ranges)
                 if (r.valid && r.row2 <= 1048575 && r.col2 <= 16383) entries.push_back({r.row1, r.row2, r.col1, r.col2, int(names.size()) - 1});
         }
-        if (lost) m_drawingNotes << QCoreApplication::translate("Sheet", "data validation rules that use a cell reference this kind of file cannot write");
+        if (lost) m_features.foundOn(QCoreApplication::translate("Sheet", "data validation rules that use a cell reference this kind of file cannot write"), sheetName);
         std::vector<ValidatedBand> bands;
         if (entries.empty()) return bands;
         std::vector<qint64> points;
@@ -1360,7 +1360,7 @@ private:
                 *error = oldsave::sheetNote(w.name, sheet.error);
                 return false;
             }
-            m_features.note(sheet);
+            m_features.note(sheet, w.name);
         }
         const QString shapes = shapesOf(sheet, w, index, w.place);
         // the notes of the sheet, by cell (a workbook read from an OpenDocument file has them in the model of its sheet, any other in its package)

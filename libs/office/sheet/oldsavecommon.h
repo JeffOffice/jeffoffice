@@ -37,7 +37,10 @@ QString textOf(const Sheet &sheet, const SharedStrings &shared, const Cell &cell
 class Features {
 public:
     Features(const Workbook &book, CopyKind kind);
-    void note(const Sheet &sheet);
+    // `sheetName`: the sheet's name in the copy. An .ods check gives it, so that what is found says on which sheets and how many; the .xls check names things only.
+    void note(const Sheet &sheet, const QString &sheetName = QString());
+    // Something the copy leaves out on a sheet, with how many (0: not counted).
+    void foundOn(const QString &text, const QString &sheetName, qint64 count = 0);
     // The notes have dates (an .ods note has one) that an .xls copy has no place for.
     void noteDatesLost();
     QStringList result() const;
@@ -46,7 +49,17 @@ private:
     const Workbook &m_book;
     CopyKind m_kind;
     QSet<QString> m_found;
+    struct Where {
+        qint64 count = 0;
+        QStringList sheets;      // the first few, in the order they were found
+        qint64 moreSheets = 0;
+    };
+    QMap<QString, Where> m_where;   // by the text found: how many, and on which sheets
+    void countOn(const QString &text, const QString &sheetName, qint64 count);
 };
+
+// A line of what a copy leaves out, with how many there are and the first sheets they are on ("tables; 2 in all, on Sales and Data"). With no count and no sheet it is the text.
+QString withWhere(const QString &text, qint64 count, const QStringList &sheets, qint64 moreSheets);
 
 // The commonest of the reasons (each with how many times it came up), as lines for a report.
 QStringList topReasons(const QMap<QString, qint64> &reasons, int most = 6);

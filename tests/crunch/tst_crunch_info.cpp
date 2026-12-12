@@ -829,6 +829,40 @@ private Q_SLOTS:
 
     }
 
+    // A picture of Check Compatibility for an .ods file with the counted lines (JO_SHOT_DIR names the folder; nothing is made without it).
+    void shotCheckCompatibilityCounts()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        const QString x = QStringLiteral("_xlfn.XLOOKUP(2,B1:B2,C1:C2)");
+        QString rows;
+        for (const int r : {9, 2, 7, 4, 12}) rows += QStringLiteral("<row r=\"%1\"><c r=\"D%1\"><f>%2</f><v>3</v></c></row>").arg(r).arg(x);
+        QByteArray book = buildXlsx({worksheet(rows, QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/>"))});
+        QVector<ExtraPart> parts;
+        for (const int n : {1, 2}) {
+            ExtraPart slicer;
+            slicer.name = QStringLiteral("xl/slicers/slicer%1.xml").arg(n);
+            slicer.data = "<slicers xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"/>";
+            slicer.contentType = QStringLiteral("application/vnd.ms-excel.slicer+xml");
+            slicer.sheet = 0;
+            slicer.relId = QStringLiteral("rIdSl%1").arg(n);
+            slicer.relType = QStringLiteral("slicer");
+            slicer.relTarget = QStringLiteral("../slicers/slicer%1.xml").arg(n);
+            parts.append(slicer);
+        }
+        EditWindow e;
+        QVERIFY(e.open(withParts(book, parts)));
+        jp::CompatibilityDialog dialog(e.win.w.compatHost(), 1, nullptr);
+        dialog.resize(560, 320);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        QTRY_VERIFY(!dialog.working());
+        QVERIFY2(dialog.reportText().contains(QLatin1String("5 in all, the first at D2, D4, D7")), qPrintable(dialog.reportText()));
+        QDir().mkpath(dir);
+        QVERIFY(dialog.grab().save(dir + QStringLiteral("/crunch-compat-counts.png")));
+    }
+
     void inspectFindsHiddenSheetsAndPersonalInformation()
     {
         EditWindow e;

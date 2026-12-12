@@ -537,6 +537,51 @@ private Q_SLOTS:
         QVERIFY2(o.told.last().contains(QLatin1String("slicers")), qPrintable(o.told.last()));
     }
 
+    // The newer functions are counted by cell: for each sheet, how many cells call one and the first three by row and then column; a cell that calls none, and the name of one in a text, are not counted.
+    void checkCompatibilityCountsTheCellsWithANewerFunction()
+    {
+        const QString x = QStringLiteral("_xlfn.XLOOKUP(2,B1:B2,C1:C2)");
+        QString rows;
+        for (const int r : {9, 2, 7, 4, 12}) rows += QStringLiteral("<row r=\"%1\"><c r=\"D%1\"><f>%2</f><v>3</v></c></row>").arg(r).arg(x);
+        rows += QStringLiteral("<row r=\"20\"><c r=\"A20\"><f>SUM(B1:B2)&amp;\"XLOOKUP(\"</f><v>0</v></c></row>");
+        for (const int kind : {0, 1}) {
+            const QString said = compatSaid(buildXlsx({worksheet(rows)}), kind);
+            QVERIFY2(said.contains(QLatin1String("Cells with a newer function on Sheet1: 5 in all, the first at D2, D4, D7.")), qPrintable(said));
+            QVERIFY2(said.contains(QLatin1String("Newer functions: XLOOKUP")), qPrintable(said));
+        }
+        // (a sheet of a workbook that calls no newer function has no line; one that does is named)
+        const QString two = compatSaid(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")),
+                                                  worksheet(QStringLiteral("<row r=\"3\"><c r=\"B3\"><f>%1</f><v>3</v></c></row>").arg(x))},
+                                                 QByteArray(), QString(), QString(), QByteArray(), QStringList({"Sheet1", "Data"})),
+                                       1);
+        QVERIFY2(two.contains(QLatin1String("Cells with a newer function on Data: 1 in all, the first at B3.")), qPrintable(two));
+        QVERIFY2(!two.contains(QLatin1String("function on Sheet1")), qPrintable(two));
+    }
+
+    // What an .ods check lists says how many there are and where: the tables and the sheet that has protection are named by sheet, the slicers are counted. The .xls check keeps its words.
+    void checkCompatibilityForAnOdsFileSaysHowManyAndWhere()
+    {
+        QByteArray book = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\" scenarios=\"1\"/>"))});
+        QVector<ExtraPart> parts;
+        for (const int n : {1, 2}) {
+            ExtraPart slicer;
+            slicer.name = QStringLiteral("xl/slicers/slicer%1.xml").arg(n);
+            slicer.data = "<slicers xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"/>";
+            slicer.contentType = QStringLiteral("application/vnd.ms-excel.slicer+xml");
+            slicer.sheet = 0;
+            slicer.relId = QStringLiteral("rIdSl%1").arg(n);
+            slicer.relType = QStringLiteral("slicer");
+            slicer.relTarget = QStringLiteral("../slicers/slicer%1.xml").arg(n);
+            parts.append(slicer);
+        }
+        book = withParts(book, parts);
+        const QString ods = compatSaid(book, 1);
+        QVERIFY2(ods.contains(QLatin1String("slicers and timelines; 2 in all")), qPrintable(ods));
+        QVERIFY2(ods.contains(QLatin1String("sheet protection; on Sheet1")), qPrintable(ods));
+        const QString xls = compatSaid(book, 0);
+        QVERIFY2(!xls.contains(QLatin1String(" in all")) && !xls.contains(QLatin1String("; on ")), qPrintable(xls));
+    }
+
     // What the file cannot hold is said before it is written; Cancel writes nothing, and "save as .xlsx" asks for that name instead.
     void thePersonIsToldWhatTheFileCannotHold()
     {
