@@ -1156,9 +1156,11 @@ private Q_SLOTS:
 
     // A picture of pure colors (nothing else on a screen has them) of the size given, as the bytes of a PNG: cells of two pixels, red, green, and blue in turn, so that any blur or mosaic
     // leaves none of them.
-    static QByteArray pureColorPng(int w, int h)
+    // (`salt` makes the bytes this test's own: copies of a picture already made are found by its bytes, and a copy another test made would hide the work this one counts.)
+    static QByteArray pureColorPng(int w, int h, const QString &salt = QString())
     {
         QImage im(w, h, QImage::Format_ARGB32);
+        if (!salt.isEmpty()) im.setText(QStringLiteral("salt"), salt);
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) im.setPixel(x, y, (x / 2 + y / 2) % 3 == 0 ? qRgb(255, 0, 0) : (x / 2 + y / 2) % 3 == 1 ? qRgb(0, 255, 0) : qRgb(0, 0, 255));
         QByteArray png;
@@ -1245,7 +1247,7 @@ private Q_SLOTS:
             w.show();
             PictureItem *added = addPicture(w, QStringLiteral("Later"));
             const QString id = added->id;
-            added->imageId = w.editor()->doc()->addImage(pureColorPng(400, 300), QStringLiteral("png"));
+            added->imageId = w.editor()->doc()->addImage(pureColorPng(400, 300, QStringLiteral("flat patch %1").arg(style)), QStringLiteral("png"));
             auto pic = [&] { return static_cast<PictureItem *>(w.editor()->doc()->item(id)); };
             pic()->rect = QRectF(100, 100, 400, 300);
             pic()->imgRect = QRectF(0, 0, 400, 300);
