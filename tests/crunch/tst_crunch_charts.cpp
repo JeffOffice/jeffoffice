@@ -1690,6 +1690,18 @@ private Q_SLOTS:
                 if (dialog->partAt(i) == int(part)) return i;
             return -1;
         };
+        if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) {
+            // (the dialog in the light and the dark look, for a person to look at)
+            for (const bool dark : {false, true}) {
+                jp::applyUiTheme(dark ? 2 : 1);
+                const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+                withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+                    static_cast<jp::FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Legend));
+                    QApplication::processEvents();
+                    QVERIFY(d->grab().save(shots + (dark ? QStringLiteral("/chart-text-dialog-dark") : QStringLiteral("/chart-text-dialog-light")) + QStringLiteral(".xlsx.png")));
+                }, false);
+            }
+        }
         const int steps = e.win.w.session()->undoStack()->index();
         withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [](QDialog *) {});
         QCOMPARE(e.win.w.session()->undoStack()->index(), steps);   // (a visit that changes nothing is no step)

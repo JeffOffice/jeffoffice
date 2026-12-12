@@ -105,13 +105,15 @@ struct ChartTextRowsScenarios {
         // (With JO_SHOT_DIR set: the file as saved, for the other suite to open, and the dialog in the dark look.)
         if (const QString shots = qEnvironmentVariable("JO_SHOT_DIR"); !shots.isEmpty()) {
             QVERIFY(a.saveTo(shots + QStringLiteral("/chart-text-looks") + a.ending()));
-            jp::applyUiTheme(1);
-            const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
-            withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
-                static_cast<FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Legend));
-                QApplication::processEvents();
-                QVERIFY(d->grab().save(shots + QStringLiteral("/chart-text-dialog-dark") + a.ending() + QStringLiteral(".png")));
-            }, false);
+            for (const bool dark : {false, true}) {
+                jp::applyUiTheme(dark ? 2 : 1);
+                const auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+                withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+                    static_cast<FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Legend));
+                    QApplication::processEvents();
+                    QVERIFY(d->grab().save(shots + (dark ? QStringLiteral("/chart-text-dialog-dark") : QStringLiteral("/chart-text-dialog-light")) + a.ending() + QStringLiteral(".png")));
+                }, false);
+            }
         }
         QCOMPARE(a.chart().title.text, QStringLiteral("Sales"));   // (the words are as they were)
         a.undo();
