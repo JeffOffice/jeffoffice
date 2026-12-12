@@ -701,6 +701,61 @@ private Q_SLOTS:
         }
     }
 
+    // A bitmap drawn into a rectangle with a negative height or width is mirrored in that direction, and a picture that also turns the page's axis over
+    // (a negative window extent) shows it the right way up. The bitmap is two pixels: red then blue from the top (or from the left), stored bottom-up.
+    void aBitmapDrawnIntoANegativeRectangleIsMirroredAsWritten()
+    {
+        auto emf = [&](bool tall, int windowSign, int destSign) {
+            QByteArray head = odU32(1) + odU32(88) + odU32(0) + odU32(0) + odU32(99) + odU32(99) + odU32(0) + odU32(0) + odU32(2646) + odU32(2646);
+            head += odU32(0x464D4520u) + odU32(0x10000) + odU32(0) + odU32(0) + odU16(0) + odU16(0) + odU32(0) + odU32(0) + odU32(0);
+            head += odU32(0) + odU32(0) + odU32(0) + odU32(0);
+            const quint32 negW = quint32(tall ? 100 : windowSign * 100), negH = quint32(tall ? windowSign * 100 : 100);
+            QByteArray w = head + odEmfRecord(17, odU32(8)) + odEmfRecord(11, odU32(100) + odU32(100)) + odEmfRecord(9, odU32(negW) + odU32(negH)) + odEmfRecord(10, odU32(0) + odU32(0));
+            const QByteArray red("\x00\x00\xFF", 3), blue("\xFF\x00\x00", 3);
+            const QByteArray rows = tall ? (blue + QByteArray(1, '\0') + red + QByteArray(1, '\0')) : (red + blue + QByteArray(2, '\0'));
+            const QByteArray dib = odDib(tall ? 1 : 2, tall ? 2 : 1, 24, 0, rows);
+            QByteArray rec = QByteArray(16, '\0') + odU32(0) + odU32(0) + odU32(0) + odU32(0) + odU32(tall ? 1 : 2) + odU32(tall ? 2 : 1);
+            rec += odU32(80) + odU32(40) + odU32(120) + odU32(quint32(rows.size())) + odU32(0) + odU32(0x00CC0020);
+            rec += odU32(quint32(tall ? 100 : destSign * 100)) + odU32(quint32(tall ? destSign * 100 : 100));
+            w += odEmfRecord(81, rec + dib);
+            w += odEmfRecord(14, odU32(0) + odU32(0) + odU32(0));
+            return w;
+        };
+        auto look = [&](const QByteArray &file) {
+            jp::Metafile mf;
+            if (!mf.load(file)) return QImage();
+            return mf.toImage(40);
+        };
+        auto isColor = [](const QImage &img, int x, int y, const QColor &c) { return !img.isNull() && QColor::fromRgb(img.pixel(x, y)) == c; };
+        // The page is turned over and the rectangle is written upside down: the bitmap is right way up (red above blue).
+        QImage up = look(emf(true, -1, -1));
+        QVERIFY(isColor(up, 20, 5, Qt::red));
+        QVERIFY(isColor(up, 20, 34, Qt::blue));
+        // The same on the other axis: red on the left.
+        QImage left = look(emf(false, -1, -1));
+        QVERIFY(isColor(left, 5, 20, Qt::red));
+        QVERIFY(isColor(left, 34, 20, Qt::blue));
+        // The plain way, on a plain page: red above blue.
+        QImage plain = look(emf(true, 1, 1));
+        QVERIFY(isColor(plain, 20, 5, Qt::red));
+        QVERIFY(isColor(plain, 20, 34, Qt::blue));
+        // The older form: its rectangle (height -100 from 0) on a window that runs upward.
+        auto wmf = [&](int windowSign, int destSign) {
+            const QByteArray red("\x00\x00\xFF", 3), blue("\xFF\x00\x00", 3);
+            const QByteArray dib = odDib(1, 2, 24, 0, blue + QByteArray(1, '\0') + red + QByteArray(1, '\0'));
+            QByteArray w = odWmfRecord(0x020C, odU16(quint16(qint16(windowSign * 100))) + odU16(100)) + odWmfRecord(0x020B, odU16(0) + odU16(0));
+            w += odWmfRecord(0x0B41, odU32(0x00CC0020) + odU16(0) + odU16(0) + odU16(2) + odU16(1) + odU16(quint16(qint16(destSign * 100))) + odU16(100) + odU16(0) + odU16(0) + dib);
+            w += odWmfRecord(0x0000, QByteArray());
+            return odU16(1) + odU16(9) + odU16(0x300) + odU32(quint32((18 + w.size()) / 2)) + odU16(0) + odU32(20) + odU16(0) + w;
+        };
+        QImage wup = look(wmf(-1, -1));
+        QVERIFY(isColor(wup, 20, 5, Qt::red));
+        QVERIFY(isColor(wup, 20, 34, Qt::blue));
+        QImage wplain = look(wmf(1, 1));
+        QVERIFY(isColor(wplain, 20, 5, Qt::red));
+        QVERIFY(isColor(wplain, 20, 34, Qt::blue));
+    }
+
     void odrawBlipRebuildsAPlaceableHeader()
     {
         // A WMF in a picture record has no placeable header; one is made from

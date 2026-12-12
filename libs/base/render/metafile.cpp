@@ -560,7 +560,11 @@ private:
                 }
             }
         }
-        m_p->drawImage(dst.normalized(), shown, s);
+        // A rectangle written with a negative width or height mirrors the bitmap along that side (a picture that also turns the page's axis over
+        // shows it the right way up); a normalized rectangle would draw it the wrong way round.
+        m_p->translate(dst.x(), dst.y());
+        m_p->scale(dst.width() < 0 ? -1 : 1, dst.height() < 0 ? -1 : 1);
+        m_p->drawImage(QRectF(0, 0, std::abs(dst.width()), std::abs(dst.height())), shown, s);
         m_p->restore();
     }
 
