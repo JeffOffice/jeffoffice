@@ -3002,6 +3002,7 @@ private Q_SLOTS:
         QTRY_COMPARE(shapeText(e), QStringLiteral("10"));
         e.win.w.objects()->layer()->prepareAll();
         const QImage shot = e.win.w.grab().toImage();
+        QDir().mkpath(qEnvironmentVariable("JO_SHOT_DIR"));   // (the folder may not exist yet: a save into a missing folder fails)
         QVERIFY(shot.save(qEnvironmentVariable("JO_SHOT_DIR") + QStringLiteral("/crunch-shape-link.png")));
     }
 };
