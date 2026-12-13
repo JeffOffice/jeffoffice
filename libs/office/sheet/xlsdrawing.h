@@ -163,7 +163,7 @@ bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context,
 // What a shape's own element of the drawing may come to (a freeform's points make most of it: real shapes are a few hundred bytes to a few thousand; the format's own reach is more than
 // 30 times a shape's bytes), one shape's and all of a workbook's. A shape past either is left out and told.
 constexpr qint64 kMaxXlsShapeXmlBytes = qint64(512) << 10;
-constexpr qint64 kMaxXlsShapeXmlPerBook = qint64(64) << 20;
+constexpr qint64 kMaxXlsShapeXmlPerBook = qint64(16) << 20;
 
 // Where each column and row of a sheet begins (in pixels, as far as `lastCol` and `lastRow` reach), to turn the cells an object sits between into the anchor the XML form keeps and the frame they make.
 class XlsFrames {

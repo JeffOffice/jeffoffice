@@ -824,7 +824,8 @@ private Q_SLOTS:
     void aWorkbookKeepsAtMostSomeShapesAlongWithItsBoxes()
     {
         QByteArray full;
-        for (int i = 0; i < kMaxXlsTextBoxesPerSheet; ++i) full += drawnShape({i % 200, 0, 1, 0, i % 200, 0, 1, 0}, {}, 1, 2, 1 + i % 60000);
+        // (boxes fill the count: all the shapes it takes would come to more than the limit on what shapes come to, which is a different limit)
+        for (int i = 0; i < kMaxXlsTextBoxesPerSheet; ++i) full += textBox({i % 200, 0, 1, 0, i % 200, 0, 1, 0}, QString(), {}, {}, 0x0212, 0, 1 + i % 60000);
         Book b;
         const int sheets = kMaxXlsTextBoxesPerBook / kMaxXlsTextBoxesPerSheet;
         for (int i = 0; i < sheets; ++i) b.sheet(QStringLiteral("S%1").arg(i + 1), dimensions(4, 4) + full);
@@ -939,6 +940,29 @@ private Q_SLOTS:
         QVERIFY2(found == boxes, qPrintable(QStringLiteral("%1 of %2 boxes kept: %3").arg(found).arg(boxes).arg(texts(wb.skippedFeatures()))));
         QVERIFY2(int(s.importedDrawing.anchors.size()) < total + boxes, "the shapes were all kept: the test does not reach the limit");
         for (const QString &told : wb.skippedFeatures()) QVERIFY2(!told.startsWith(QStringLiteral("text boxes")), qPrintable(told));
+    }
+
+    // What all the shapes of a workbook come to is 16 MiB at most (real shapes are a few kilobytes each, so far less): a workbook whose shapes come to more opens, keeps the first that fit, and tells the rest.
+    void theShapesOfAWorkbookComeToNoMoreThanSixteenMebibytes()
+    {
+        const qint64 sixteen = qint64(16) << 20;
+        Workbook probe;
+        Sheet one;
+        QVERIFY(read(bookOf(freeformShapeOf(1000)), &probe, &one));
+        QCOMPARE(one.importedDrawing.anchors.size(), qsizetype(1));
+        const qint64 each = one.importedDrawing.anchors[0].size();
+        const int total = int(sixteen / each) + 40;
+        QByteArray records;
+        for (int i = 0; i < total; ++i) records += freeformShapeOf(1000, 30, 1 + i);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(records), &wb, &s));
+        qint64 xml = 0;
+        for (const QByteArray &a : std::as_const(s.importedDrawing.anchors)) xml += a.size();
+        const int kept = int(s.importedDrawing.anchors.size());
+        QVERIFY2(kept > 0 && kept < total, qPrintable(QStringLiteral("kept %1 of %2").arg(kept).arg(total)));
+        QVERIFY2(xml <= sixteen + sixteen / 20, qPrintable(QStringLiteral("%1 bytes").arg(xml)));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(total - kept)), qPrintable(texts(wb.skippedFeatures())));
     }
 
     // A shape among the text boxes does not move the numbers (and so the default names) the boxes have always had: the boxes are numbered from 20,001 in their order, and the shapes and lines from 40,001.
