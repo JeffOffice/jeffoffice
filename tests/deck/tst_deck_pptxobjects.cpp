@@ -2484,6 +2484,72 @@ private Q_SLOTS:
         QVERIFY(part(e, QStringLiteral("/ppt/slides/slide1.xml")) == slide);
     }
 
+    // A shape flipped top to bottom has its words turned 180 degrees, unless its text body says upright="1" (then they stay readable); flipped left to right alone they are readable; both flips turn
+    // them. The marked word is where the picture shows it: left of the shape's middle when readable, right of it when turned. The attribute is kept through a save and a reopen.
+    void aFlippedShapesWordsStayReadableWhenItsBodySaysUpright()
+    {
+        auto slideWith = [](const QString &flips, const QString &body) {
+            Parts p = samplePptx();
+            const QString run = QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\" sz=\"4000\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:rPr><a:t>Lp Lp go</a:t></a:r></a:p>");
+            const QString shape = QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"5\" name=\"Flipped\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm %1><a:off x=\"2000000\" y=\"2000000\"/><a:ext cx=\"8000000\" cy=\"2000000\"/></a:xfrm>"
+                                                 "<a:prstGeom prst=\"roundRect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></p:spPr><p:txBody><a:bodyPr anchor=\"ctr\" %2/><a:lstStyle/>%3</p:txBody></p:sp>").arg(flips, body, run);
+            p.data["/ppt/slides/slide1.xml"].xml = slideXml(QString(), QString(), shape).toUtf8();
+            return pack(p);
+        };
+        // (the ink of the words, in the picture of the first slide: the shape's middle is 472 pt across, 236 pixels in the picture at half size)
+        auto inkLeft = [](Document &d, int *right) {
+            const QImage img = slideImage(d);
+            int left = img.width(), most = -1, dark = 0;
+            for (int y = 80; y < 156; ++y)   // (inside the shape, 157 to 315 pt down: the picture is half size)
+                for (int x = 80; x < 392; ++x)
+                    if (qGray(img.pixel(x, y)) < 100) {
+                        left = std::min(left, x);
+                        most = std::max(most, x);
+                        ++dark;
+                    }
+            *right = most;
+            return dark > 100 ? left : -1;
+        };
+        const int middle = 236;
+        struct Case { QString flips, body; bool readable; };
+        QStringList wrong;
+        for (const Case &c : {Case{QString(), QString(), true}, Case{QStringLiteral("flipH=\"1\""), QString(), true}, Case{QStringLiteral("flipV=\"1\""), QString(), false},
+                              Case{QStringLiteral("flipH=\"1\" flipV=\"1\""), QString(), false}, Case{QStringLiteral("flipV=\"1\""), QStringLiteral("upright=\"1\""), true},
+                              Case{QStringLiteral("flipH=\"1\" flipV=\"1\""), QStringLiteral("upright=\"1\""), true}, Case{QStringLiteral("flipH=\"1\""), QStringLiteral("upright=\"1\""), true}}) {
+            QString err;
+            auto d = deck::importPresentation(slideWith(c.flips, c.body), &err);
+            QVERIFY2(d, qPrintable(err));
+            int right = 0;
+            const int left = inkLeft(*d, &right);
+            const QString where = QStringLiteral("flips \"%1\" body \"%2\": words from %3 to %4").arg(c.flips, c.body).arg(left).arg(right);
+            QVERIFY2(left >= 0, qPrintable(where));
+            if (c.readable ? right >= middle : left <= middle) wrong << where;
+        }
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QLatin1Char('\n'))));
+        // kept through a save and a reopen: the file says upright again, and the words are where they were
+        QString err;
+        auto d = deck::importPresentation(slideWith(QStringLiteral("flipV=\"1\""), QStringLiteral("upright=\"1\"")), &err);
+        QVERIFY2(d, qPrintable(err));
+        const QByteArray saved = deck::exportPresentation(*d, &err);
+        Exported e;
+        QVERIFY2(unpack(saved, &e, &err), qPrintable(err));
+        QVERIFY2(part(e, QStringLiteral("/ppt/slides/slide1.xml")).contains(QStringLiteral("upright=\"1\"")), qPrintable(part(e, QStringLiteral("/ppt/slides/slide1.xml"))));
+        auto again = deck::importPresentation(saved, &err);
+        QVERIFY2(again, qPrintable(err));
+        int before = 0, after = 0;
+        QCOMPARE(inkLeft(*again, &after), inkLeft(*d, &before));
+        QCOMPARE(after, before);
+        QVERIFY(after < middle);
+        // (and as an .odp: the words are still readable where they were)
+        const QByteArray odp = deck::exportOdp(*d, false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        auto viaOdp = deck::importOdp(odp, &err);
+        QVERIFY2(viaOdp, qPrintable(err));
+        int odpRight = 0;
+        QVERIFY(inkLeft(*viaOdp, &odpRight) >= 0);
+        QVERIFY2(odpRight < middle, qPrintable(QString::number(odpRight)));
+    }
+
     // A .odp keeps an object of another program whole (as an OpenDocument object with its picture), and says nothing of a chart.
     void anOdpKeepsAnObjectOfAnotherProgram()
     {

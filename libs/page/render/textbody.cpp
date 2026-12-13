@@ -88,7 +88,7 @@ QTransform shapeTextMap(const ShapeItem &s)
 QTransform shapeWordsMap(const Document &doc, const ShapeItem &s)
 {
     const Document::TextPolicy policy = doc.shapeFlipPolicy();
-    const bool turns = policy.shapeFlipVTurns;
+    const bool turns = policy.shapeFlipVTurns && !s.wordsUpright;   // (a body that says upright keeps its words readable under every flip, as a word page does)
     QTransform t = shapeTextMap(s);
     if (policy.shapeUpright && (turns ? s.flipH != s.flipV : (s.flipH || s.flipV))) {
         const QRectF whole(QPointF(0, 0), s.rect.size());

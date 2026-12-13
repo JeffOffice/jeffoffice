@@ -693,6 +693,7 @@ struct Body {
     QString keptVert;
     bool noWrap = false;
     bool centerBlock = false;
+    bool upright = false;
     TextItem::Autofit autofit = TextItem::NoAutofit;
     double fitScale = 1.0;
     double fitLineCut = 0;
@@ -708,6 +709,7 @@ void writeBody(QXmlStreamWriter &w, const Body &b, const QTextDocument *doc, boo
     else if (b.vertical) attribute(w, "vert", QString::fromLatin1(textDirectionVert(direction)));
     attribute(w, "wrap", b.noWrap ? QStringLiteral("none") : QStringLiteral("square"));
     if (b.centerBlock) attribute(w, "anchorCtr", QStringLiteral("1"));
+    if (b.upright) attribute(w, "upright", QStringLiteral("1"));
     attribute(w, "lIns", inset(b.insets.left()));
     attribute(w, "tIns", inset(b.insets.top()));
     attribute(w, "rIns", inset(b.insets.right()));
@@ -954,6 +956,7 @@ void writeForm(QXmlStreamWriter &w, const ShapeItem &s, DrawingWriteContext &ctx
     body.valign = s.valign;
     body.noWrap = s.noWrap;
     body.centerBlock = s.centerBlock;
+    body.upright = s.wordsUpright;
     body.columns = s.columns;
     body.columnGap = s.columnGap;
     body.vertical = s.vertical;

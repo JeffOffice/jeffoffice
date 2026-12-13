@@ -196,6 +196,7 @@ struct BodyProperties {
     bool unknownVert = false;   // a vert value the format does not list: read as across, and not kept
     bool noWrap = false;        // wrap="none"
     bool centerBlock = false;   // anchorCtr="1"
+    bool upright = false;       // upright="1": a flip does not turn the words
 };
 
 BodyProperties readBodyProperties(const QVector<QDomElement> &bodyPrs)
@@ -227,6 +228,7 @@ BodyProperties readBodyProperties(const QVector<QDomElement> &bodyPrs)
     }
     if (find("wrap", &v)) b.noWrap = v == QLatin1String("none");
     if (find("anchorCtr", &v)) b.centerBlock = v == QLatin1String("1") || v == QLatin1String("true");
+    if (find("upright", &v)) b.upright = v == QLatin1String("1") || v == QLatin1String("true");
     for (const QDomElement &e : bodyPrs) {
         const QDomElement norm = childNamed(e, "normAutofit"), grow = childNamed(e, "spAutoFit"), none = childNamed(e, "noAutofit");
         if (!norm.isNull()) {
@@ -687,6 +689,7 @@ ItemPtr Reader::drawn(const QDomElement &e, const QDomElement &nv, const QVector
     base.valign = props.valign;
     base.noWrap = props.noWrap;
     base.centerBlock = props.centerBlock;
+    base.wordsUpright = props.upright;
     base.columns = props.columns;
     base.columnGap = props.columnGap;
     base.vertical = props.vertical;

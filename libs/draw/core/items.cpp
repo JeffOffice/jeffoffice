@@ -708,6 +708,7 @@ QJsonObject ShapeItem::toJson() const
         o["columnGap"] = columnGap;
     }
     if (growsBox) o["growsBox"] = true;
+    if (wordsUpright) o["wordsUpright"] = true;
     if (vertical) o["vertical"] = true;
     if (turnedBack) o["turnedBack"] = true;
     if (!keptVert.isEmpty()) o["keptVert"] = keptVert;
@@ -753,6 +754,7 @@ void ShapeItem::fromJson(const QJsonObject &o)
     valign = VAlign(std::clamp(o["valign"].toInt(int(VAlign::Middle)), 0, int(VAlign::Bottom)));
     noWrap = o["noWrap"].toBool();
     centerBlock = o["ctrBlock"].toBool();
+    wordsUpright = o["wordsUpright"].toBool();
     columns = std::clamp(o["columns"].toInt(1), 1, 16);
     columnGap = std::clamp(o["columnGap"].toDouble(), 0.0, 1000.0);
     shrinks = o["shrinks"].toBool();

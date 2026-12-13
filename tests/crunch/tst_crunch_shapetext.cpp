@@ -13,6 +13,7 @@
 #include "core/sheetobjects.h"
 #include "core/fonts.h"
 #include "io/zip.h"
+#include "office/package.h"
 #include "text/dictionaries.h"
 #include "text/hyphenation.h"
 
@@ -27,6 +28,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QSignalSpy>
 #include "app/shapetextedit.h"
 #include <QRegularExpression>
 #include <QProcess>
@@ -779,6 +781,42 @@ private Q_SLOTS:
             QVERIFY2(qAbs(now.box.left() - was.box.left()) <= 6 && qAbs(now.box.right() - was.box.right()) <= 6 && qAbs(now.box.top() - was.box.top()) <= 6 && qAbs(now.box.bottom() - was.box.bottom()) <= 6,
                      qPrintable(QStringLiteral("%1,%2 %3x%4, want about %5,%6 %7x%8").arg(now.box.left()).arg(now.box.top()).arg(now.box.width()).arg(now.box.height()).arg(was.box.left()).arg(was.box.top()).arg(was.box.width()).arg(was.box.height())));
         }
+    }
+
+    // The body's upright="1" keeps a shape's words readable under every flip, flipped top to bottom as well (they are turned 180 degrees there without it); the words are where the picture shows them
+    // (left of the middle when readable, right of it when turned), and the attribute is in the file a save writes and the words are as they were when it is opened again.
+    void aFlippedShapeWhoseBodySaysUprightKeepsItsWords()
+    {
+        const QString words = QStringLiteral("Lp Lp go");
+        auto shapeWith = [&](EditWindow &e, const QString &flips, const QString &body) { return open(e, boxBook(QStringLiteral("anchor=\"ctr\" ") + body, QString(), words, false, flips, white(), square())) && pick(e); };
+        EditWindow plain, upside, upsideUpright, bothUpright, leftUpright;
+        QVERIFY(shapeWith(plain, QString(), QString()));
+        QVERIFY(shapeWith(upside, QStringLiteral("flipV=\"1\""), QString()));
+        QVERIFY(shapeWith(upsideUpright, QStringLiteral("flipV=\"1\""), QStringLiteral("upright=\"1\"")));
+        QVERIFY(shapeWith(bothUpright, QStringLiteral("flipH=\"1\" flipV=\"1\""), QStringLiteral("upright=\"1\"")));
+        QVERIFY(shapeWith(leftUpright, QStringLiteral("flipH=\"1\""), QStringLiteral("upright=\"1\"")));
+        const QImage base = frameImage(plain);
+        const InkBox readable = inkBox(base), turned = inkBox(frameImage(upside));
+        QVERIFY2(readable.dark > 30 && readable.box.right() < base.width() / 2, qPrintable(QStringLiteral("%1 dark to %2").arg(readable.dark).arg(readable.box.right())));
+        QVERIFY2(turned.dark > 30 && turned.box.left() > base.width() / 2, qPrintable(QStringLiteral("%1 dark from %2").arg(turned.dark).arg(turned.box.left())));   // (without upright the turn is seen)
+        for (EditWindow *e : {&upsideUpright, &bothUpright, &leftUpright}) QCOMPARE(frameImage(*e), base);
+        // saved as .xlsx and opened again, the shape still says upright and its words are where they were
+        const QString target = upsideUpright.folder.dir.filePath(QStringLiteral("upright.xlsx"));
+        QSignalSpy saved(&upsideUpright.win.w, &CrunchWindow::saved);
+        QVERIFY(upsideUpright.win.w.saveAs(target));
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile f(target);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        office::Package pkg;
+        QVERIFY(pkg.read(bytes));
+        bool says = false;
+        for (const QString &name : pkg.partNames()) says = says || (name.contains(QStringLiteral("/drawings/drawing")) && pkg.part(name).contains("upright=\"1\""));
+        QVERIFY(says);
+        EditWindow again;
+        QVERIFY(open(again, bytes));
+        QVERIFY(pick(again));
+        QCOMPARE(frameImage(again), base);
     }
 
     // A shape turned in the sheet is drawn at its own proportions: its anchor holds the frame as the file has it, and the turn is drawn around that (it once was squeezed into the frame's box, and

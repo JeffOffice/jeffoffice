@@ -314,6 +314,7 @@ public:
     bool centerBlock = false;   // the block of text is centered in the shape (see TextItem::centerBlock)
     // The text shrinks to fit the shape (a slide's, as a text box's does: TextItem::ShrinkOnOverflow), drawn at fitScale of its size with fitLineCut
     // percent taken off its line spacing, as the presentation program stored them.
+    bool wordsUpright = false;  // the body says upright="1": a flip never turns the words (a flip top to bottom turns them 180 degrees in a slide or workbook otherwise)
     bool shrinks = false;
     bool fitAsStored = false;   // the fit is the one the file stored, kept until the text is edited here (see TextItem::fitAsStored)
     double fitScale = 1.0, fitLineCut = 0;
