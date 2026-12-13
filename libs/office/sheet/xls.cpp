@@ -708,7 +708,7 @@ private:
     QVector<qint64> m_boxChars;           // by the sheet's place: the characters its boxes hold
     QVector<int> m_objectSeq;             // by the sheet's place: the number the next drawn object (picture or text box) is given
     QByteArray m_groupDefaults;           // the drawing group's default properties
-    qint64 m_boxesKept = 0, m_boxCharsKept = 0, m_boxShapeBytes = 0, m_boxRuns = 0, m_boxCharsDecoded = 0, m_boxParagraphs = 0;
+    qint64 m_boxesKept = 0, m_boxCharsKept = 0, m_boxShapeBytes = 0, m_boxRuns = 0, m_boxCharsDecoded = 0, m_boxParagraphs = 0, m_boxesInGroups = 0, m_boxesOlderForm = 0;
     qint64 m_boxesPastLimit = 0, m_boxesUnreadable = 0;
     // The records of the charts in the sheets, read in finish() when the names and the list of sheets are known.
     struct ChartSpan {
@@ -1274,6 +1274,8 @@ private:
                         haveAnchor = false;
                         if (!typed) {
                             m_drawingsInSheets = true;   // (an object of the older forms, or one of a chart's own: only said to be there)
+                            // (the older form's object record: a count of objects, then the kind of the first; a text box is told by name)
+                            if (depth == 0 && m_biff < 8 && r.len >= 6 && qFromLittleEndian<quint16>(m_d.constData() + r.pos + 4) == 0x06) ++m_boxesOlderForm;
                         } else {
                             const XlsObjectKind kind = xlsObjectKind(objectType);
                             if (kind == XlsObjectKind::DropDown) {
@@ -1293,7 +1295,9 @@ private:
                             } else if (kind == XlsObjectKind::TextBox) {
                                 // (the words come in the records after the object; the shape is kept as it is, and read when the sheet is shown)
                                 const int seq = m_objectSeq[i]++;
-                                if (!pendingDrawing || !lastShape.found || !lastShape.haveAnchor) {
+                                if (pendingDrawing && lastShape.found && !lastShape.haveAnchor && lastShape.childAnchor) {
+                                    ++m_boxesInGroups;   // (a box in a group has the group's coordinates and no place of its own that is read here)
+                                } else if (!pendingDrawing || !lastShape.found || !lastShape.haveAnchor) {
                                     ++m_boxesUnreadable;
                                 } else if (lastShapeTooBig || m_pictureShapes[i].size() + m_textBoxes[i].size() >= kMaxXlsTextBoxesPerSheet || m_picturesKept + m_boxesKept >= kMaxXlsTextBoxesPerBook
                                            || m_boxShapeBytes + lastShapeBytes.size() > kMaxXlsTextBoxShapeBytesPerBook) {
@@ -1336,6 +1340,7 @@ private:
                             m_textBoxes[i].removeLast();
                             ++(t.read ? m_boxesPastLimit : m_boxesUnreadable);
                         } else {
+                            box.hasText = true;
                             box.words = t.words;
                             box.runs = t.runs;
                             box.flags = t.flags;
@@ -1539,7 +1544,7 @@ private:
             for (int i = 0; i < m_textBoxes.size() && i < m_sheets.size(); ++i)
                 for (const XlsTextBox &box : std::as_const(m_textBoxes[i])) {
                     quint8 loss = 0;
-                    if (!xlsTextBoxReadable(box, cx, &loss)) {
+                    if (!box.hasText || !xlsTextBoxReadable(box, cx, &loss)) {   // (an object with no text record after it is no box that was written: its words, if it had any, are missing)
                         ++m_boxesUnreadable;
                         continue;
                     }
@@ -1550,6 +1555,8 @@ private:
         book->m_boxCharsDecoded = m_boxCharsDecoded;
         const auto counted = [](const QString &what, qint64 n) { return QCoreApplication::translate("Sheet", "%1; %2 in all").arg(what, jp::systemLocale().toString(n)); };
         if (m_boxesUnreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes that could not be read"), m_boxesUnreadable);
+        if (m_boxesInGroups > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes inside groups of objects (not shown)"), m_boxesInGroups);
+        if (m_boxesOlderForm > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes in the older form of this file (not shown)"), m_boxesOlderForm);
         if (m_boxesPastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes past the limits on their number and size"), m_boxesPastLimit);
         if (boxesPartly > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes with settings that are not read"), boxesPartly);
         if (unreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures that could not be read"), unreadable);
@@ -1558,7 +1565,7 @@ private:
         const std::pair<XlsObjectKind, const char *> kinds[] = {{XlsObjectKind::Shape, QT_TRANSLATE_NOOP("Sheet", "shapes")},
                                                                 {XlsObjectKind::Line, QT_TRANSLATE_NOOP("Sheet", "lines")}, {XlsObjectKind::Group, QT_TRANSLATE_NOOP("Sheet", "groups of objects")},
                                                                 {XlsObjectKind::FormControl, QT_TRANSLATE_NOOP("Sheet", "form controls")}, {XlsObjectKind::Other, QT_TRANSLATE_NOOP("Sheet", "other drawn objects")}};
-        bool sawObjects = m_picturesKept > 0 || unreadable > 0 || pastLimit > 0 || m_boxesKept > 0 || m_boxesUnreadable > 0 || m_boxesPastLimit > 0;
+        bool sawObjects = m_picturesKept > 0 || unreadable > 0 || pastLimit > 0 || m_boxesKept > 0 || m_boxesUnreadable > 0 || m_boxesPastLimit > 0 || m_boxesInGroups > 0;
         for (const auto &k : kinds) {
             const qint64 n = m_objectCounts[int(k.first)];
             if (n <= 0) continue;

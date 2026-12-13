@@ -288,7 +288,33 @@ private Q_SLOTS:
         QVERIFY(read(bookOf(record + drawnObject(6, 1) + textBoxWords(QStringLiteral("inside"))), &wb, &s));
         QVERIFY(s.importedDrawing.isEmpty());
         QCOMPARE(wb.skippedFeatures().size(), 1);
+        QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("text boxes inside groups of objects (not shown); 1 in all"));
+    }
+
+    // An object that is a text box by its kind and has no text record after it is no box the file wrote with words or without: it is left out and told as not read; a box that really is empty (a text record
+    // that says no characters) is kept.
+    void anObjectWithNoTextRecordIsNotAnEmptyBox()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(textBoxShape(kWhere, {}, 202, 1) + drawnObject(6, 1) + textBox(kWhere, QString(), {}, {}, 0x0212, 0, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QCOMPARE(wb.skippedFeatures().size(), 1);
         QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("text boxes that could not be read; 1 in all"));
+    }
+
+    // A text box of the older form of the file (the object record that has no shape records) is told by name, with the generic words that were always said.
+    void aTextBoxOfTheOlderFormIsToldByName()
+    {
+        // (the older object record: a count of objects, then the kind of the first and its number)
+        const QByteArray object = rec(0x005D, W().u32(1).u16(6).u16(1).u16(0x6011).raw(QByteArray(20, '\0')));
+        Book b(5);
+        b.sheet(QStringLiteral("S"), dimensions(4, 4, 5) + object + object);
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes in the older form of this file (not shown); 2 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("pictures and other drawing objects")), qPrintable(texts(wb.skippedFeatures())));
     }
 
     // A box that is hidden in the file is kept, hidden (not left out): the object is there for the person to show again.

@@ -38,6 +38,7 @@ struct XlsShape {
     bool haveAnchor = false;
     odraw::Props props;
     quint16 flags = 0;   // the shape atom's flags (turned over, and so on)
+    bool childAnchor = false;                          // it has a child anchor (0xF00F): it lies in a group, whose coordinates the anchor is in
     qsizetype containerAt = 0, containerLength = 0;   // where the shape's own container (with its header) lies in the record
 };
 XlsShape readXlsShape(const QByteArray &record);
@@ -118,6 +119,7 @@ struct XlsTextBox {
     quint16 turn = 0;                           // how the text is turned inside the box: 0 not, 1 stacked, 2 up, 3 down
     int seq = 0;                                // its place among the sheet's drawn objects, with the pictures
     bool cut = false;                           // some of its words or runs were not read
+    bool hasText = false;                       // the text record after the object was there (a box that is really empty has one that says no characters)
 };
 
 // What a sheet's text boxes may come to. Real files (a survey of 7,221 boxes in 357 practice workbooks) have at most 1,465 text boxes to a sheet, 10,611 characters in one and 23,759 in a workbook, 81 runs

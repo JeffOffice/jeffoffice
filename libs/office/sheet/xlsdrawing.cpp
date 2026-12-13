@@ -54,6 +54,7 @@ void walk(ShapeWalk &w, qsizetype from, qsizetype to, int depth, bool inShape)
             continue;
         }
         if (!inShape || !w.out->found) continue;
+        if (r.type == 0xF00F) w.out->childAnchor = true;
         if (r.type == 0xF00A && r.length >= 8) w.out->flags = odraw::u16(w.data, qint64(r.offset) + 4);
         else if (r.type == 0xF00B || r.type == 0xF121 || r.type == 0xF122) w.out->props.add(w.data, r);
     }
