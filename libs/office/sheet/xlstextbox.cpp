@@ -213,6 +213,7 @@ QByteArray xlsClosedShape(const QByteArray &container)
 
 qint64 xlsParagraphsOf(const QString &words)
 {
+    if (words.isEmpty()) return 0;
     qint64 n = 1;
     for (qsizetype i = 0; i < words.size(); ++i) {
         const QChar c = words[i];

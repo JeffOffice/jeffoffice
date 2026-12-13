@@ -468,6 +468,7 @@ private Q_SLOTS:
         const auto lines = [](qint64 n) { QString w; for (qint64 i = 0; i < n; ++i) w += (i % 3 == 0 ? QStringLiteral("ab\r\n") : i % 3 == 1 ? QStringLiteral("cd\r") : QStringLiteral("ef\n")); return w; };
         // exactly the limit's paragraphs (a line end less than the limit): kept, and every paragraph is in the drawing
         {
+            QCOMPARE(xlsParagraphsOf(QString()), qint64(0));
             QString fits = lines(kMaxXlsTextParagraphsPerBox - 1);
             QCOMPARE(xlsParagraphsOf(fits), kMaxXlsTextParagraphsPerBox);
             Workbook wb;
