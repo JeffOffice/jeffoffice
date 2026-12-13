@@ -5366,6 +5366,38 @@ private Q_SLOTS:
         QCOMPARE(partsOf(e.path).value(QStringLiteral("xl/media/image1.png")), original.value(QStringLiteral("xl/media/image1.png")));
     }
 
+    // A picture another program gave an artistic effect (its settings in the picture properties of the blip, over a layer part of its own) is written back with the settings and the layer
+    // when the workbook is opened and saved in the window.
+    void anArtisticEffectOfAnotherProgramComesBackFromTheWindowsOpenAndSave()
+    {
+        QByteArray layer("OTHER-PROGRAM-LAYER");
+        for (int i = 0; i < 200; ++i) layer.append(char(i * 7));
+        const QString pic = QStringLiteral("<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"3\" name=\"Logo\"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed=\"rIdP\"><a:extLst><a:ext uri=\"{BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}\">"
+                                           "<a14:imgProps xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"><a14:imgLayer r:embed=\"rIdL\"><a14:imgEffect><a14:artisticBlur radius=\"37\"/></a14:imgEffect></a14:imgLayer></a14:imgProps>"
+                                           "</a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"952500\" cy=\"476250\"/></a:xfrm>"
+                                           "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>");
+        const QString anchors = oneCell(1, 6, 952500, 476250, pic);
+        EditWindow e;
+        QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(anchors),
+                                       {imageTarget(QStringLiteral("rIdP"), 1, pngBytes(8, 4, Qt::red)),
+                                        DrawingTarget{QStringLiteral("rIdL"), QStringLiteral("xl/media/hdphoto1.wdp"), layer, QStringLiteral("image/vnd.ms-photo"), QStringLiteral("image")}})));
+        QTRY_VERIFY(objectsShown(e, 1));
+        // (the picture is moved with a key, so that its anchor is written again beside the picture's own element)
+        crunch::SheetObjects *o = e.win.w.objects();
+        e.view()->selectCell(0, 0);
+        o->layer()->select(0);
+        const grid::ObjectBox before = o->layer()->boxNow(0);
+        QTest::keyClick(e.view(), Qt::Key_Down);
+        QCOMPARE(o->layer()->boxNow(0).y, before.y + 6);
+        QVERIFY(save(e));
+        const QMap<QString, QByteArray> parts = partsOf(e.path);
+        const QString drawing = QString::fromUtf8(parts.value(QStringLiteral("xl/drawings/drawing1.xml")));
+        QVERIFY2(drawing.contains(QStringLiteral("<a14:artisticBlur radius=\"37\"/>")), qPrintable(drawing.mid(drawing.indexOf(QStringLiteral("<a:blip")), 900)));
+        bool found = false;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) found = found || it.value() == layer;
+        QVERIFY(found);
+    }
+
     // A chart put on, undone, and the file saved (written without it) is put on again by Redo, and the next save writes it.
     void redoOfAnAddedChartAfterASaveWritesItAgain()
     {

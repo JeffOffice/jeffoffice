@@ -724,15 +724,16 @@ private Q_SLOTS:
         QVERIFY(!firstPicture(v)->removal.isValid());
     }
     // ---- a file from another program that carries its own removal of the background on a picture ----
-    static QByteArray foreignRemoval(int extra = 0, bool external = false)
+    static QByteArray foreignRemoval(int extra = 0, bool external = false, const QString &effect = QString())
     {
         // A second picture the extension points at, with bytes of its own (not a picture this program reads).
         QByteArray second("OTHER-PROGRAM-LAYER");
         for (int i = 0; i < 300; ++i) second.append(char(i * 7));
         Parts p = samplePptx();
+        const QString effects = !effect.isEmpty() ? effect : QStringLiteral("<a14:backgroundRemoval t=\"10\" b=\"90\" l=\"10\" r=\"90\"><a14:foregroundMark x1=\"1\" y1=\"2\" x2=\"3\" y2=\"4\"/>"
+                                                                                      "<a14:backgroundMark x1=\"5\" y1=\"6\" x2=\"7\" y2=\"8\"/></a14:backgroundRemoval>");
         QString ext = QStringLiteral("<a:extLst><a:ext uri=\"{BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}\"><a14:imgProps xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\">"
-                                     "<a14:imgLayer r:embed=\"rId4\"><a14:imgEffect><a14:backgroundRemoval t=\"10\" b=\"90\" l=\"10\" r=\"90\"><a14:foregroundMark x1=\"1\" y1=\"2\" x2=\"3\" y2=\"4\"/>"
-                                     "<a14:backgroundMark x1=\"5\" y1=\"6\" x2=\"7\" y2=\"8\"/></a14:backgroundRemoval></a14:imgEffect></a14:imgLayer></a14:imgProps></a:ext>");
+                                     "<a14:imgLayer r:embed=\"rId4\"><a14:imgEffect>%1</a14:imgEffect></a14:imgLayer></a14:imgProps></a:ext>").arg(effects);
         for (int i = 0; i < extra; ++i) ext += QStringLiteral("<a:ext uri=\"{00000000-0000-0000-0000-00000000000%1}\"><x:more xmlns:x=\"urn:test:more\" r:id=\"rId4\"/></a:ext>").arg(i);
         ext += QStringLiteral("</a:extLst>");
         p.data["/ppt/slides/slide1.xml"].xml.replace("<a:blip r:embed=\"rId2\"/>", ("<a:blip r:embed=\"rId2\">" + ext + "</a:blip>").toUtf8());
@@ -822,6 +823,24 @@ private Q_SLOTS:
         QCOMPARE(copy.keptBlip[0].xml, firstPicture(v)->keptBlip[0].xml);
         QCOMPARE(copy.keptBlip[0].parts[0].bytes, firstPicture(v)->keptBlip[0].parts[0].bytes);
     }
+    // A picture another program gave an artistic effect comes back with its settings and its layer part after the window's open and save.
+    void anArtisticEffectOfAnotherProgramComesBackFromTheWindowsOpenAndSave()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray original = foreignRemoval(0, false, QStringLiteral("<a14:artisticBlur radius=\"37\"/>"));
+        const QStringList before = blipExtensions(original);
+        QCOMPARE(before.size(), 1);
+        QVERIFY(before[0].contains(QStringLiteral("artisticBlur")));
+        QFile in(dir.filePath(QStringLiteral("theirs.pptx")));
+        QVERIFY(in.open(QIODevice::WriteOnly));
+        in.write(original);
+        in.close();
+        DeckWindow w;
+        QVERIFY(w.openFile(dir.filePath(QStringLiteral("theirs.pptx"))));
+        QVERIFY(w.saveTo(dir.filePath(QStringLiteral("again.pptx"))));
+        QCOMPARE(blipExtensions(fileBytes(dir.filePath(QStringLiteral("again.pptx")))), before);
+    }
     void ourRemovalReplacesTheirsAndTheSaveSaysSo()
     {
         QTemporaryDir dir;
@@ -864,6 +883,48 @@ private Q_SLOTS:
         QVERIFY(w.saveTo(dir.filePath(QStringLiteral("out.odp")), true));
         jp::setLossyStandIn(nullptr);
         QVERIFY2(said.contains(QStringLiteral("background was removed")), qPrintable(said));
+    }
+    // The finished picture is all a file of the other kind keeps of an artistic effect: the save says so (not the sentence about a removed background); and an effect made here on top of it
+    // says that theirs can no longer be changed.
+    void anArtisticEffectIsToldWhereTheFileCannotKeepItAndWhereOursReplacesIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile in(dir.filePath(QStringLiteral("theirs.pptx")));
+        QVERIFY(in.open(QIODevice::WriteOnly));
+        in.write(foreignRemoval(0, false, QStringLiteral("<a14:artisticPencilGrayscale pencilSize=\"20\"/>")));
+        in.close();
+        DeckWindow w;
+        w.show();
+        QVERIFY(w.openFile(dir.filePath(QStringLiteral("theirs.pptx"))));
+        PictureItem *pic = firstPicture(w);
+        QVERIFY(pic);
+        QCOMPARE(pic->imgEffects().size(), 1);
+        QCOMPARE(pic->imgEffects()[0].kind, QStringLiteral("artisticPencilGrayscale"));
+        QCOMPARE(pic->imgEffects()[0].setting(QStringLiteral("pencilSize")), QStringLiteral("20"));
+        QString said;
+        jp::setLossyStandIn([&](const jp::LossyAsk &a, bool *) {
+            said = a.lost.join(QLatin1Char('|'));
+            return jp::LossyChoice::SaveAnyway;
+        });
+        QVERIFY(w.saveTo(dir.filePath(QStringLiteral("out.odp")), true));
+        jp::setLossyStandIn(nullptr);
+        QVERIFY2(said.contains(QStringLiteral("an artistic effect is kept as the finished picture")), qPrintable(said));
+        QVERIFY2(!said.contains(QStringLiteral("another program's own background removal")), qPrintable(said));
+        // Ours on top: the file the other program wrote loses its settings in the file, and the save says so.
+        QImage im = disc(200, 160, Qt::red, [](int, int) { return QColor(Qt::white); });
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        im.save(&buffer, "PNG");
+        pic->imageId = w.editor()->doc()->addImage(png, QStringLiteral("png"));
+        w.editor()->select(pic->id);
+        w.act(QStringLiteral("pic.removeBackground"))->trigger();
+        QTRY_VERIFY(!w.editor()->removeBackgroundBusy());
+        w.editor()->endRemoveBackground(true);
+        QStringList skipped;
+        deck::exportPresentation(*w.editor()->doc(), nullptr, &skipped, deck::PresentationKind::Presentation, false, false, false);
+        QVERIFY2(skipped.join(QLatin1Char('|')).contains(QStringLiteral("the artistic effect another program gave this picture")), qPrintable(skipped.join(QLatin1Char('|'))));
     }
     void aChangedPictureDropsTheOtherProgramsData()
     {

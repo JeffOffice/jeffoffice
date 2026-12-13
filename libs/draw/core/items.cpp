@@ -521,6 +521,15 @@ void PictureItem::takeEffects(const QVector<BlipEffect> &listed)
     blipEffects = listed.mid(held);
 }
 
+QVector<ImgEffect> PictureItem::imgEffects() const
+{
+    QVector<ImgEffect> out;
+    for (const KeptBlipExtension &k : keptBlip)
+        for (const ImgEffect &e : artisticImgEffectsIn(k.xml))
+            if (out.size() < kMaxImgEffects) out.append(e);
+    return out;
+}
+
 QJsonObject PictureItem::toJson() const
 {
     QJsonObject o = Item::toJson();

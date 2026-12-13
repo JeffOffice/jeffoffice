@@ -1,3 +1,4 @@
+#include "core/imgeffect.h"
 #include "office/picturefx_blip.h"
 #include "rtf/rtfwrite.h"
 
@@ -448,7 +449,7 @@ struct Writer {
         if (ownLinks && xml.contains(QLatin1String("<wp:anchor"))) note(QCoreApplication::translate("rtf", "pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)"));
         static const QRegularExpression flipped(QStringLiteral("\\bflip[HV]\\s*=\\s*\"(1|true)\""));
         if (flipped.match(xml).hasMatch()) note(QStringLiteral("pictures that are flipped (saved as they were before the flip)"));
-        if (xml.contains(QLatin1String(office::pictureFxExtensionUri()))) note(QCoreApplication::translate("rtf", "pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)"));
+        if (xml.contains(QLatin1String(office::pictureFxExtensionUri())) || !jp::artisticImgEffectsIn(xml).isEmpty()) note(QCoreApplication::translate("rtf", "pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)"));
         const qint64 cx = x.hasMatch() ? x.captured(1).toLongLong() : 0, cy = x.hasMatch() ? x.captured(2).toLongLong() : 0;
         const int w = int(std::clamp<qint64>(cx / 635, 20, 31680)), h = int(std::clamp<qint64>(cy / 635, 20, 31680));
         // The cut edges: the picture's whole size less the cuts is the size shown, and the cuts are twips of the whole picture (a negative cut is room round it).

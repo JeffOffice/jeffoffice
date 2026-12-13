@@ -4,6 +4,7 @@
 
 #include "core/bwmode.h"
 #include "core/textdirection.h"
+#include "core/imgeffect.h"
 #include "core/itemsfwd.h"
 #include "core/removebg.h"
 #include "core/style.h"
@@ -239,6 +240,8 @@ public:
         QVector<Part> parts;
     };
     QVector<KeptBlipExtension> keptBlip;
+    // The artistic effects another program gave the picture, read from the extensions kept above (core/imgeffect.h): what they are and how they are set. The blip holds the picture finished with them.
+    QVector<ImgEffect> imgEffects() const;
     // Every change of the picture's colors, in the order they are drawn: the settings, then blipEffects.
     QVector<BlipEffect> colorEffects() const;
     // How far the picture's colors are moved in saturation, from -100 (gray) to 100 (as strong as they go), as the first hue, saturation, and lightness change of blipEffects says (0 with

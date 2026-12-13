@@ -2,6 +2,8 @@
 #include "officehelpers.h"
 #include "../timing.h"
 #include "core/blipeffects.h"
+#include "core/imgeffect.h"
+#include "core/items.h"
 #include "core/picturefx.h"
 #include <QCryptographicHash>
 
@@ -726,6 +728,38 @@ private Q_SLOTS:
         }
     }
 
+    // ---- the artistic effects another program lists on a picture ----
+    static QString imgPropsXml(const QString &effects)
+    {
+        return QStringLiteral("<a:ext xmlns:a=\"urn:a\" uri=\"{BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}\"><a14:imgProps xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\">"
+                              "<a14:imgLayer xmlns:r=\"urn:r\" r:embed=\"@@rel0@@\"><a14:imgEffect>%1</a14:imgEffect></a14:imgLayer></a14:imgProps></a:ext>").arg(effects);
+    }
+    // What the effects are, and how they are set, is read from the extension the picture keeps; a kind the table does not have is kept as read, what is not an artistic effect is not
+    // listed, and what a file can multiply is bounded where it is read.
+    void anArtisticEffectIsReadFromTheKeptExtensionWithItsSettings()
+    {
+        jp::PictureItem p;
+        QVERIFY(p.imgEffects().isEmpty());
+        jp::PictureItem::KeptBlipExtension k;
+        k.xml = imgPropsXml(QStringLiteral("<a14:artisticBlur radius=\"37\"/><a14:artisticFutureThing size=\"4\" trans=\"10\"/><a14:sharpenSoften amount=\"25000\"/>"));
+        p.keptBlip.append(k);
+        const QVector<jp::ImgEffect> got = p.imgEffects();
+        QCOMPARE(got.size(), 2);
+        QCOMPARE(got[0].kind, QStringLiteral("artisticBlur"));
+        QCOMPARE(got[0].setting(QStringLiteral("radius")), QStringLiteral("37"));
+        QCOMPARE(got[1].kind, QStringLiteral("artisticFutureThing"));
+        QCOMPARE(got[1].settings.size(), 2);
+        // A cut-out piece that does not declare its prefix is read by the names alone.
+        QCOMPARE(jp::artisticImgEffectsIn(QStringLiteral("<a14:artisticGlowEdges smoothness=\"3\"/>")).value(0).kind, QStringLiteral("artisticGlowEdges"));
+        // A file that lists a thousand effects with forty settings of two hundred letters each is held to the limits.
+        QString many, settings;
+        for (int i = 0; i < 40; ++i) settings += QStringLiteral(" s%1=\"%2\"").arg(i).arg(QString(200, QLatin1Char('9')));
+        for (int i = 0; i < 1000; ++i) many += QStringLiteral("<a14:artisticBlur%1/>").arg(settings);
+        const QVector<jp::ImgEffect> bounded = jp::artisticImgEffectsIn(imgPropsXml(many));
+        QCOMPARE(bounded.size(), jp::kMaxImgEffects);
+        QCOMPARE(bounded[0].settings.size(), jp::kMaxImgEffectSettings);
+        QVERIFY(bounded[0].settings[0].second.size() <= jp::kMaxImgEffectText);
+    }
     // The filtered picture made beside the window: drawn as it is at once, finished later (the window is told), and what was made is kept by the picture's own name, so that
     // a picture made again from the same source each time is worked out once.
     void filtersAreWorkedOutBesideTheWindowAndKeptByTheSourcesName()

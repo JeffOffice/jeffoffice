@@ -1067,7 +1067,9 @@ void writePicture(QXmlStreamWriter &w, const PictureItem &p, DrawingWriteContext
     // What another program kept on the picture for itself (its own removal of the background, for one) goes back as it was; the removal made here
     // replaces it, and the save says so.
     const bool keepsTheirs = !p.keptBlip.isEmpty() && !changedHere;
-    if (!p.keptBlip.isEmpty() && changedHere && skipped)
+    if (!p.keptBlip.isEmpty() && changedHere && skipped && !p.imgEffects().isEmpty())
+        skipped->append(QCoreApplication::translate("DrawingWriter", "\"%1\": the artistic effect another program gave this picture stays in the picture's own pixels, and can no longer be changed or taken off.").arg(p.name.isEmpty() ? p.id : p.name));
+    else if (!p.keptBlip.isEmpty() && changedHere && skipped)
         skipped->append(QCoreApplication::translate("DrawingWriter", "\"%1\": the background removal another program made on this picture was replaced by the one made here.").arg(p.name.isEmpty() ? p.id : p.name));
     if (!svgId.isEmpty() || changedHere || keepsTheirs) {
         begin(w, "a:extLst");

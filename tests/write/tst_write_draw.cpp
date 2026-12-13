@@ -438,6 +438,30 @@ QByteArray foreignGraphicDocx(const QByteArray &svg, const QByteArray &png, cons
     return w.finish();
 }
 
+// A document of another program with an inline picture whose blip lists `effects` (the inside of an a14:imgEffect) in its picture properties, over a second part of its own
+// (`layer`, a .wdp) that the properties name, as that program writes a picture it gave an artistic effect.
+QByteArray foreignEffectDocx(const QByteArray &effects, const QByteArray &layer, const QByteArray &png)
+{
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    const QByteArray size = "cx=\"1270000\" cy=\"1270000\"";
+    const QByteArray run = "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent " + size + "/><wp:docPr id=\"1\" name=\"g\"/><wp:cNvGraphicFramePr/>"
+                           "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                           "<pic:nvPicPr><pic:cNvPr id=\"0\" name=\"g\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdP\"><a:extLst><a:ext uri=\"{BEBA8EAE-BF5A-486C-A8C5-ECC9F3942E4B}\">"
+                           "<a14:imgProps xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\"><a14:imgLayer r:embed=\"rIdL\"><a14:imgEffect>" + effects +
+                           "</a14:imgEffect></a14:imgLayer></a14:imgProps></a:ext></a:extLst></a:blip><a:stretch><a:fillRect/></a:stretch>"
+                           "</pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext " + size + "/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body><w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>" + run + "</w:p></w:body></w:document>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
+    w.addPart(QStringLiteral("/word/media/hdphoto1.wdp"), layer, QStringLiteral("image/vnd.ms-photo"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdP"), rel + QStringLiteral("image"), QStringLiteral("media/image1.png"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdL"), rel + QStringLiteral("image"), QStringLiteral("media/hdphoto1.wdp"));
+    return w.finish();
+}
+
 // The parts of a saved file that end with `suffix`.
 QStringList partsEndingWith(const QByteArray &docx, const QString &suffix)
 {
@@ -7723,6 +7747,42 @@ private Q_SLOTS:
         QVERIFY2(askedFormat >= 1 && askedFormat <= 4, qPrintable(QString::number(askedFormat)));
     }
 
+    // The .odt and .rtf files keep only the finished picture of an artistic effect another program gave, and the save says so, in the sentence the other picture filters use.
+    void anArtisticEffectOfAnotherProgramIsToldWhereTheFileCannotKeepIt()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString in = dir.filePath(QStringLiteral("theirs.docx"));
+        QFile f(in);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(foreignEffectDocx("<a14:artisticPencilGrayscale pencilSize=\"20\"/>", QByteArray("LAYER"), pngOf(40, 40)));
+        f.close();
+        // (A window says what a format loses once, so each format is saved from a window of its own.)
+        for (const QString &ending : {QStringLiteral("odt"), QStringLiteral("rtf")}) {
+            Win win;
+            QStringList told;
+            win.w.setNotifier([](const QString &, const QString &) {});
+            win.w.setFormatAsker([&](const QStringList &lost) {
+                told << lost;
+                return WriteWindow::FormatChoice::Keep;
+            });
+            QVERIFY(win.w.openFile(in));
+            QVERIFY2(win.w.saveTo(dir.filePath(QStringLiteral("out.") + ending), true), qPrintable(ending));
+            QVERIFY2(told.join(QLatin1Char('|')).contains(QStringLiteral("an artistic effect (saved as the finished picture")), qPrintable(ending + ": " + told.join(QLatin1Char('|'))));
+        }
+        // The same picture saved as .docx says nothing of it.
+        Win win;
+        QStringList told;
+        win.w.setNotifier([](const QString &, const QString &) {});
+        win.w.setFormatAsker([&](const QStringList &lost) {
+            told << lost;
+            return WriteWindow::FormatChoice::Keep;
+        });
+        QVERIFY(win.w.openFile(in));
+        QVERIFY(win.w.saveTo(dir.filePath(QStringLiteral("out.docx")), true));
+        QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+    }
+
     // Regroup puts back the parts the last Ungroup took apart, while they are all still there; nothing else is regrouped.
     void regroupPutsBackTheLastGroupTakenApart()
     {
@@ -10191,6 +10251,38 @@ private Q_SLOTS:
         QCOMPARE(documentXml(doc->toDocx()), before);
         // (And it is no graphic to draw: the pages draw its PNG.)
         QVERIFY(!graphicDrawable(fan));
+    }
+
+    // A picture another program gave an artistic effect (its settings in the picture properties, over a layer part of its own) is saved back with the settings and the layer, through the
+    // window's own open and save.
+    void anArtisticEffectOfAnotherProgramComesBackFromTheWindowsOpenAndSave()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray layer("OTHER-PROGRAM-LAYER");
+        for (int i = 0; i < 200; ++i) layer.append(char(i * 7));
+        const QString in = dir.filePath(QStringLiteral("theirs.docx")), out = dir.filePath(QStringLiteral("again.docx"));
+        QFile f(in);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(foreignEffectDocx("<a14:artisticBlur radius=\"37\"/>", layer, pngOf(40, 40)));
+        f.close();
+        {
+            Win win;
+            QVERIFY(win.w.openFile(in));
+            QVERIFY(win.w.saveTo(out));
+        }
+        QFile g(out);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        const QByteArray saved = g.readAll();
+        g.close();
+        const QByteArray body = documentXml(saved);
+        QVERIFY2(body.contains("<a14:artisticBlur radius=\"37\"/>"), body.mid(body.indexOf("<a:blip"), 900).constData());
+        office::Package pkg;
+        QVERIFY(pkg.read(saved));
+        bool found = false;
+        for (const QString &name : pkg.partNames())
+            if (pkg.contentType(name) == QLatin1String("image/vnd.ms-photo")) found = found || pkg.part(name).startsWith("OTHER-PROGRAM-LAYER");
+        QVERIFY(found);
     }
 
     // A <use> of a group of <use> nested nine deep is ten to the ninth parts: it is counted as it is walked and refused at the limit, on insert, on Change, and on the colors, and nothing is rendered.
