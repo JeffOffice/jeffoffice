@@ -7,6 +7,7 @@
 #include "app/anchordialogs.h"
 #include "app/crunchwindow.h"
 #include "io/cfb.h"
+#include "io/zip.h"
 #include "office/officecrypt.h"
 #include "sheet/sheetcrypt.h"
 #include "savedok.h"
@@ -243,10 +244,13 @@ QByteArray oldBookWithChart(int groupKind, bool threeD)
 }
 
 // An old workbook with one picture on its sheet (a small PNG in the store), and `more` records after it (other drawn objects, say).
-QByteArray oldBookWithPicture(const QByteArray &more = QByteArray(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>())
+QByteArray oldBookWithPicture(const QByteArray &more = QByteArray(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), const QImage &given = QImage())
 {
-    QImage image(8, 6, QImage::Format_RGB32);
-    image.fill(QColor(30, 160, 90));
+    QImage image = given;
+    if (image.isNull()) {
+        image = QImage(8, 6, QImage::Format_RGB32);
+        image.fill(QColor(30, 160, 90));
+    }
     QByteArray png;
     QBuffer buffer(&png);
     buffer.open(QIODevice::WriteOnly);
@@ -1115,6 +1119,128 @@ private Q_SLOTS:
         const QImage image = drawn[0].render(request);
         QVERIFY(!image.isNull());
         QVERIFY2(image.pixelColor(48, 24).alpha() > 0, "the picture draws nothing");
+    }
+
+    // A picture of 120 by 60 with a red corner at its top left, a green one at its bottom right, and blue between (marks of 12 by 12, in a picture 10 times as large as that is drawn).
+    static QImage markedPicture()
+    {
+        QImage image(120, 60, QImage::Format_RGB32);
+        image.fill(QColor(0x30, 0x40, 0xD0));
+        for (int y = 0; y < 12; ++y)
+            for (int x = 0; x < 12; ++x) {
+                image.setPixelColor(x, y, QColor(0xE0, 0x20, 0x20));
+                image.setPixelColor(119 - x, 59 - y, QColor(0x20, 0xC0, 0x20));
+            }
+        return image;
+    }
+    // The first object of the window's sheet drawn in a box of `box` (the grid's units at 100%), as the sheet's object layer asks for it: with the margin the object says, and the box inside that.
+    static QImage drawnInBox(CrunchWindow &w, const QSizeF &box, QPointF *center)
+    {
+        crunch::SheetObjects *objects = w.objects();
+        if (!objects) return QImage();
+        std::vector<jp::grid::LayerObject> drawn = objects->printObjects(0);
+        if (drawn.size() != 1) return QImage();
+        if (drawn[0].settle) drawn[0].settle(&drawn[0]);
+        const double m = std::ceil(drawn[0].margin);
+        jp::grid::RenderRequest request;
+        request.units = box;
+        request.pixels = QSize(int(box.width() + 2 * m), int(box.height() + 2 * m));
+        request.inner = QRectF(m, m, box.width(), box.height());
+        *center = request.inner.center();
+        return drawn[0].render ? drawn[0].render(request) : QImage();
+    }
+    // Whether the picture holds the mark's color within a few pixels of `where` (a point of the picture's own frame, from the frame's middle, as the frame is turned by `degrees`).
+    static bool markAt(const QImage &image, const QPointF &center, const QPointF &where, double degrees, const QColor &color)
+    {
+        const double r = degrees * 3.14159265358979323846 / 180;
+        const QPointF at(center.x() + where.x() * std::cos(r) - where.y() * std::sin(r), center.y() + where.x() * std::sin(r) + where.y() * std::cos(r));
+        const QColor seen = image.pixelColor(int(std::floor(at.x())), int(std::floor(at.y())));
+        return seen.alpha() > 250 && std::abs(seen.red() - color.red()) < 24 && std::abs(seen.green() - color.green()) < 24 && std::abs(seen.blue() - color.blue()) < 24;
+    }
+    // What a turned picture looks like when it is turned as a whole: a mark's place and nothing outside the frame, whatever the proportions of the box it is put in.
+    void checkTurned(const QImage &image, const QPointF &center, const QSizeF &frame, double degrees)
+    {
+        QVERIFY(!image.isNull());
+        const QColor red(0xE0, 0x20, 0x20), green(0x20, 0xC0, 0x20), blue(0x30, 0x40, 0xD0);
+        const double hw = frame.width() / 2, hh = frame.height() / 2;
+        QVERIFY2(markAt(image, center, QPointF(-hw + 5, -hh + 5), degrees, red), "the red corner is not where the turn puts it");
+        QVERIFY2(markAt(image, center, QPointF(hw - 5, hh - 5), degrees, green), "the green corner is not where the turn puts it");
+        QVERIFY2(markAt(image, center, QPointF(0, 0), degrees, blue), "the middle is not the picture");
+        // the other two corners are blue, and just outside each side there is nothing (a sheared picture has its sides elsewhere)
+        QVERIFY2(markAt(image, center, QPointF(hw - 5, -hh + 5), degrees, blue), "the top right corner is not blue");
+        QVERIFY2(markAt(image, center, QPointF(-hw + 5, hh - 5), degrees, blue), "the bottom left corner is not blue");
+        for (const QPointF &outside : {QPointF(0, -hh - 4), QPointF(0, hh + 4), QPointF(-hw - 4, 0), QPointF(hw + 4, 0), QPointF(hw + 4, hh + 4), QPointF(-hw - 4, -hh - 4)}) {
+            const double r = degrees * 3.14159265358979323846 / 180;
+            const int x = int(std::floor(center.x() + outside.x() * std::cos(r) - outside.y() * std::sin(r))), y = int(std::floor(center.y() + outside.x() * std::sin(r) + outside.y() * std::cos(r)));
+            QVERIFY2(!image.rect().contains(x, y) || image.pixelColor(x, y).alpha() == 0, qPrintable(QStringLiteral("something is drawn outside the frame at %1,%2 (turn %3)").arg(x).arg(y).arg(degrees)));
+        }
+    }
+
+    // A picture of an old workbook, turned 30, 90, and 180 degrees, is drawn as a whole frame turned: the box the sheet gives it is the frame, whatever its proportions.
+    void aTurnedPictureOfAnOldWorkbookIsNotSheared_data()
+    {
+        QTest::addColumn<int>("degrees");
+        QTest::newRow("0") << 0;
+        QTest::newRow("30") << 30;
+        QTest::newRow("90") << 90;
+        QTest::newRow("180") << 180;
+    }
+    void aTurnedPictureOfAnOldWorkbookIsNotSheared()
+    {
+        QFETCH(int, degrees);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture(QByteArray(), {{0x0004, quint32(degrees) << 16}}, markedPicture())));
+        QVERIFY(o.win.w.objects());
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        // (a box of 100 by 50 where the cells make the frame a different shape: the frame is put in the box without a shear)
+        const QImage image = drawnInBox(o.win.w, QSizeF(100, 50), &center);
+        checkTurned(image, center, QSizeF(100, 50), degrees);
+    }
+
+    // The same picture in a workbook of the newer kind that writes the box the turned frame covers as the anchor and the frame itself (its size) beside it: the frame is drawn in the middle of the box
+    // at its own size.
+    void aTurnedPictureWhoseAnchorIsWhatItCoversIsDrawnAtTheFramesSize_data()
+    {
+        QTest::addColumn<int>("degrees");
+        QTest::newRow("30") << 30;
+        QTest::newRow("90") << 90;
+        QTest::newRow("180") << 180;
+    }
+    void aTurnedPictureWhoseAnchorIsWhatItCoversIsDrawnAtTheFramesSize()
+    {
+        QFETCH(int, degrees);
+        // saved as the newer kind by the window, then its drawing is rewritten the way some programs write a turned picture
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture(QByteArray(), {{0x0004, quint32(degrees) << 16}}, markedPicture())));
+        o.answer = o.folder.dir.filePath(QStringLiteral("turned.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile file(o.answer);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(file.readAll(), parts));
+        file.close();
+        QString drawing = QString::fromUtf8(parts.value(QStringLiteral("xl/drawings/drawing1.xml")));
+        QVERIFY2(drawing.contains(QStringLiteral("<xdr:twoCellAnchor")), qPrintable(drawing));
+        // the frame is 120 by 60 pixels (EMU); the box it covers is what the request gives
+        const double r = degrees * 3.14159265358979323846 / 180;
+        const double cover = 120 * std::abs(std::cos(r)) + 60 * std::abs(std::sin(r)), coverHigh = 120 * std::abs(std::sin(r)) + 60 * std::abs(std::cos(r));
+        const QRegularExpression frame(QStringLiteral("<a:ext cx=\"\\d+\" cy=\"\\d+\"/>"));
+        QVERIFY2(frame.match(drawing).hasMatch(), qPrintable(drawing));
+        drawing.replace(frame, QStringLiteral("<a:ext cx=\"%1\" cy=\"%2\"/>").arg(120 * 9525).arg(60 * 9525));
+        parts[QStringLiteral("xl/drawings/drawing1.xml")] = drawing.toUtf8();
+        jp::ZipWriter z;
+        for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+        OldWindow back;
+        QVERIFY(back.open(z.finish(), QStringLiteral("back.xlsx")));
+        QVERIFY(back.win.w.objects());
+        QTRY_COMPARE(int(back.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        // the box the turn covers
+        const QImage image = drawnInBox(back.win.w, QSizeF(std::ceil(cover), std::ceil(coverHigh)), &center);
+        checkTurned(image, center, QSizeF(120, 60), degrees);
     }
 
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.

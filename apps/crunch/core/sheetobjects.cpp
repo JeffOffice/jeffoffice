@@ -1102,6 +1102,18 @@ double turnOverhang(const jp::Item &it)
     return std::max(0.0, std::max((w * c + h * s - w) / 2, (w * s + h * c - h) / 2)) * 4.0 / 3.0;   // (in the grid's units: points are 4/3 of them)
 }
 
+// Whether the anchor's box (the grid's units) is the box the turned frame covers and not the frame: it is as large as that, and not as large as the frame. (Where the two are alike, as in a
+// half turn, the frame is the box.)
+bool turnedFrameIsCovered(const jp::Item &it, const QSizeF &box)
+{
+    const double radians = it.rotation * 3.14159265358979323846 / 180, c = std::abs(std::cos(radians)), s = std::abs(std::sin(radians));
+    const double w = it.rect.width() * 4.0 / 3.0, h = it.rect.height() * 4.0 / 3.0;
+    auto alike = [](double a, double b) { return std::abs(a - b) <= 2 + 0.03 * std::max(a, b); };
+    const bool asFrame = alike(box.width(), w) && alike(box.height(), h);
+    const bool asCover = alike(box.width(), w * c + h * s) && alike(box.height(), w * s + h * c);
+    return asCover && !asFrame;
+}
+
 } // namespace
 
 std::function<QImage()> SheetObjects::prepareChart(int sheet, Object &o, const RenderRequest &q)
@@ -1152,6 +1164,26 @@ QImage SheetObjects::renderItem(int sheet, Object &o, const RenderRequest &q)
         eq.rotation = 0;
         eq.flipH = eq.flipV = false;
         Renderer::paintItem(&p, ctx, eq);
+        return img;
+    }
+    if (anchoredByFrame(*o.item)) {
+        // A turned frame is drawn whole, with its own proportions: scaling it before it is turned would shear it. It is as large as the anchor's box when that is the frame, and as the frame
+        // is when the box is what the turned frame covers (the way the frame's own size and place are written beside the box, by some programs): in the middle of the box either way.
+        const double s = q.units.width() > 1e-6 ? q.inner.width() / q.units.width() * 4.0 / 3.0 : sx;
+        QSizeF frame = q.inner.size();
+        if (turnedFrameIsCovered(*o.item, q.units)) frame = QSizeF(b.width() * s, b.height() * s);
+        jp::ItemPtr turned = o.item->clone();
+        turned->rect = QRectF(QPointF(0, 0), QSizeF(frame.width() / s, frame.height() / s));
+        if (turned->type() == jp::ItemType::Picture && b.width() > 1e-6 && b.height() > 1e-6) {
+            // (where the whole picture sits in its frame, which is in the frame's own units, goes with the frame's size)
+            QRectF &whole = static_cast<jp::PictureItem &>(*turned).imgRect;
+            const double kx = turned->rect.width() / b.width(), ky = turned->rect.height() / b.height();
+            whole = QRectF(whole.x() * kx, whole.y() * ky, whole.width() * kx, whole.height() * ky);
+        }
+        p.translate(q.inner.center());
+        p.scale(s, s);
+        p.translate(-turned->rect.center());
+        Renderer::paintItem(&p, ctx, *turned);
         return img;
     }
     p.translate(q.inner.center());
