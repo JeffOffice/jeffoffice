@@ -29341,7 +29341,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+1"/>
-        <location line="+325"/>
+        <location line="+326"/>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-52"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
@@ -29518,8 +29518,8 @@ Quelle: %3</translation>
         <translation type="unfinished">Diese Arbeitsmappe enthält nur ein Blatt, daher gibt es kein weiteres Blatt zum Ausfüllen.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-320"/>
-        <location line="+331"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-321"/>
+        <location line="+332"/>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+22"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+95"/>
@@ -29533,40 +29533,40 @@ Quelle: %3</translation>
         <translation type="unfinished">Löschen</translation>
     </message>
     <message>
-        <location line="-319"/>
-        <location line="+391"/>
+        <location line="-320"/>
+        <location line="+392"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-134"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+269"/>
         <source>Bold</source>
         <translation type="unfinished">Fett</translation>
     </message>
     <message>
-        <location line="-390"/>
-        <location line="+393"/>
+        <location line="-391"/>
+        <location line="+394"/>
         <source>Italic</source>
         <translation type="unfinished">Kursiv</translation>
     </message>
     <message>
-        <location line="-392"/>
+        <location line="-393"/>
         <location line="+1"/>
-        <location line="+394"/>
+        <location line="+395"/>
         <source>Underline</source>
         <translation>Unterstreichung</translation>
     </message>
     <message>
-        <location line="-393"/>
-        <location line="+396"/>
+        <location line="-394"/>
+        <location line="+397"/>
         <source>Double Underline</source>
         <translation type="unfinished">Doppelt unterstrichen</translation>
     </message>
     <message>
-        <location line="-395"/>
-        <location line="+398"/>
+        <location line="-396"/>
+        <location line="+399"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Durchgestrichen</translation>
     </message>
     <message>
-        <location line="-397"/>
+        <location line="-398"/>
         <source>Increase Font Size</source>
         <translation type="unfinished">Schriftgrad vergrößern</translation>
     </message>
@@ -29597,14 +29597,14 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+461"/>
+        <location line="+462"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-137"/>
         <location line="+448"/>
         <source>Merge Cells</source>
         <translation type="unfinished">Zellen verbinden</translation>
     </message>
     <message>
-        <location line="-460"/>
+        <location line="-461"/>
         <source>Unmerge Cells</source>
         <translation type="unfinished">Zellverbund aufheben</translation>
     </message>
@@ -29779,7 +29779,7 @@ Quelle: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+2"/>
-        <location line="+476"/>
+        <location line="+477"/>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+60"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-457"/>
@@ -29788,7 +29788,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Rahmen</translation>
     </message>
     <message>
-        <location line="-594"/>
+        <location line="-595"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-10"/>
         <source>Clear All</source>
@@ -29869,7 +29869,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Text nach unten drehen</translation>
     </message>
     <message>
-        <location line="+481"/>
+        <location line="+482"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-754"/>
         <location line="+5"/>
         <location line="+649"/>
@@ -30754,7 +30754,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Benutzerdefiniert</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-571"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-572"/>
         <location filename="../apps/crunch/app/crunchwindow_arrange.cpp" line="+27"/>
         <location line="+88"/>
         <source>Align Left</source>
@@ -30861,30 +30861,30 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+433"/>
+        <location line="+434"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Textumbruch</translation>
     </message>
     <message>
-        <location line="-393"/>
+        <location line="-394"/>
         <location line="+1"/>
         <source>Merge and Center</source>
         <translation type="unfinished">Verbinden und zentrieren</translation>
     </message>
     <message>
         <location line="-40"/>
-        <location line="+442"/>
+        <location line="+443"/>
         <source>Increase Indent</source>
         <translation type="unfinished">Einzug vergrößern</translation>
     </message>
     <message>
-        <location line="-441"/>
-        <location line="+441"/>
+        <location line="-442"/>
+        <location line="+442"/>
         <source>Decrease Indent</source>
         <translation type="unfinished">Einzug verkleinern</translation>
     </message>
     <message>
-        <location line="-440"/>
+        <location line="-441"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-1"/>
         <source>Currency</source>
         <translation type="unfinished">Währung</translation>
@@ -30896,18 +30896,18 @@ Quelle: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+470"/>
+        <location line="+471"/>
         <source>Increase Decimal</source>
         <translation type="unfinished">Dezimalstelle hinzufügen</translation>
     </message>
     <message>
-        <location line="-469"/>
-        <location line="+469"/>
+        <location line="-470"/>
+        <location line="+470"/>
         <source>Decrease Decimal</source>
         <translation type="unfinished">Dezimalstelle entfernen</translation>
     </message>
     <message>
-        <location line="-266"/>
+        <location line="-267"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-77"/>
         <location line="+109"/>
         <location line="+41"/>
@@ -31109,7 +31109,7 @@ Quelle: %3</translation>
         <translation type="unfinished">(keine Auswahl verfügbar)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+286"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+287"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+74"/>
         <location line="+55"/>
         <source>Hiding columns</source>
@@ -31140,7 +31140,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Zeilenhöhe ändern</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-32"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-33"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
         <location line="+19"/>
         <location line="+36"/>
@@ -31210,7 +31210,7 @@ Quelle: %3</translation>
         <translation type="unfinished">Eine Standardgröße muss größer als null sein.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+31"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+32"/>
         <source>Unhiding columns</source>
         <translation type="unfinished">Spalten einblenden</translation>
     </message>
@@ -31233,7 +31233,7 @@ Quelle: %3</translation>
         <translation>Zeilen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+134"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+144"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
@@ -32478,7 +32478,7 @@ Quelle: %3</translation>
         </translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-80"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-81"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+41"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+49"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
@@ -32489,7 +32489,7 @@ Quelle: %3</translation>
         <location line="+7"/>
         <location line="+51"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-307"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-317"/>
         <location line="+26"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-465"/>
         <location line="+31"/>
@@ -33326,12 +33326,12 @@ Die vorhandene Datei bleibt unverändert.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-192"/>
-        <location line="+340"/>
+        <location line="+341"/>
         <source>Insert Sheet</source>
         <translation type="unfinished">Blatt einfügen</translation>
     </message>
     <message>
-        <location line="-339"/>
+        <location line="-340"/>
         <source>New Sheet</source>
         <translation type="unfinished">Neues Blatt</translation>
     </message>
@@ -76019,12 +76019,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-39"/>
         <location line="+44"/>
-        <location line="+367"/>
+        <location line="+395"/>
         <source>That is more rows than JeffCrunch changes at once (%1). Select fewer rows.</source>
         <translation type="unfinished">Das sind mehr Zeilen, als JeffCrunch auf einmal ändert (%1). Wählen Sie weniger Zeilen aus.</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-228"/>
         <source>This sheet has more formulas than Auto Outline reads (%1).</source>
         <translation type="unfinished">Dieses Blatt hat mehr Formeln, als die automatische Gliederung auslesen kann (%1).</translation>
     </message>
@@ -76049,7 +76049,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eine Standardbreite kann zwischen 0 und 255 Zeichen liegen, eine Standardhöhe zwischen 0 und 409,5 Punkt.</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+147"/>
         <source>Fitting a column to its contents</source>
         <translation type="unfinished">Spaltenbreite an Inhalt anpassen</translation>
     </message>
@@ -76059,7 +76059,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Spaltenbreiten an Inhalt anpassen</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+44"/>
         <source>Fitting a row to its contents</source>
         <translation type="unfinished">Zeilenhöhe an Inhalt anpassen</translation>
     </message>
@@ -82798,7 +82798,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::crunch::SheetCommands</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+535"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+536"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
         <translation type="unfinished">Beim Verbinden dieser Zellen bleibt nur der Inhalt der oberen linken Zelle erhalten. Leeren Sie zuerst die anderen Zellen und verbinden Sie sie dann.</translation>
     </message>

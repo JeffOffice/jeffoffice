@@ -29423,7 +29423,7 @@ Source: %3</source>
         <translation type="unfinished">(нечего выбрать)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+286"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+287"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+74"/>
         <location line="+55"/>
         <source>Hiding columns</source>
@@ -29454,7 +29454,7 @@ Source: %3</source>
         <translation type="unfinished">Изменение высоты строки</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-32"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-33"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-124"/>
         <location line="+19"/>
         <location line="+36"/>
@@ -29524,7 +29524,7 @@ Source: %3</source>
         <translation type="unfinished">Размер по умолчанию должен быть больше нуля.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+31"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+32"/>
         <source>Unhiding columns</source>
         <translation type="unfinished">Отображение скрытых столбцов</translation>
     </message>
@@ -29547,7 +29547,7 @@ Source: %3</source>
         <translation>Строки</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+134"/>
+        <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+144"/>
         <location filename="../apps/crunch/app/crunchwindow_sort.cpp" line="-264"/>
         <location line="+14"/>
         <location line="+14"/>
@@ -30033,7 +30033,7 @@ Source: %3</source>
         <translation type="unfinished">Нет</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-253"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-254"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+0"/>
         <source>Center</source>
         <translation type="unfinished">По центру</translation>
@@ -30054,7 +30054,7 @@ Source: %3</source>
         <translation type="unfinished">«%1» — это не диапазон, который может найти JeffCrunch. Запишите его в виде =Лист1!$D$2:$D$4.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+378"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+379"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-472"/>
         <location line="+471"/>
         <source>Number Format</source>
@@ -31598,8 +31598,8 @@ The file that was there is as it was.</source>
         <translation>Формула</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-399"/>
-        <location line="+331"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-400"/>
+        <location line="+332"/>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+248"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+82"/>
@@ -31641,7 +31641,7 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Отменено: %1</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-137"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-138"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+31"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="-27"/>
         <source>That can&apos;t be done on several ranges at once. Select one range, and try again.</source>
@@ -32223,39 +32223,39 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-182"/>
-        <location line="+391"/>
+        <location line="+392"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+21"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="-20"/>
         <source>Bold</source>
         <translation type="unfinished">Полужирный</translation>
     </message>
     <message>
-        <location line="-390"/>
-        <location line="+393"/>
+        <location line="-391"/>
+        <location line="+394"/>
         <source>Italic</source>
         <translation type="unfinished">Курсив</translation>
     </message>
     <message>
-        <location line="-392"/>
+        <location line="-393"/>
         <location line="+1"/>
-        <location line="+394"/>
+        <location line="+395"/>
         <source>Underline</source>
         <translation>Подчёркивание</translation>
     </message>
     <message>
-        <location line="-393"/>
-        <location line="+396"/>
+        <location line="-394"/>
+        <location line="+397"/>
         <source>Double Underline</source>
         <translation type="unfinished">Двойное подчёркивание</translation>
     </message>
     <message>
-        <location line="-395"/>
-        <location line="+398"/>
+        <location line="-396"/>
+        <location line="+399"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Зачёркнутый</translation>
     </message>
     <message>
-        <location line="-397"/>
+        <location line="-398"/>
         <source>Increase Font Size</source>
         <translation type="unfinished">Увеличить размер шрифта</translation>
     </message>
@@ -32381,24 +32381,24 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+433"/>
+        <location line="+434"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Переносить текст</translation>
     </message>
     <message>
-        <location line="-432"/>
-        <location line="+442"/>
+        <location line="-433"/>
+        <location line="+443"/>
         <source>Increase Indent</source>
         <translation type="unfinished">Увеличить отступ</translation>
     </message>
     <message>
-        <location line="-441"/>
-        <location line="+441"/>
+        <location line="-442"/>
+        <location line="+442"/>
         <source>Decrease Indent</source>
         <translation type="unfinished">Уменьшить отступ</translation>
     </message>
     <message>
-        <location line="-403"/>
+        <location line="-404"/>
         <location line="+1"/>
         <source>Merge and Center</source>
         <translation type="unfinished">Объединить и выровнять по центру</translation>
@@ -32410,14 +32410,14 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+461"/>
+        <location line="+462"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-514"/>
         <location line="+448"/>
         <source>Merge Cells</source>
         <translation type="unfinished">Объединить ячейки</translation>
     </message>
     <message>
-        <location line="-460"/>
+        <location line="-461"/>
         <source>Unmerge Cells</source>
         <translation type="unfinished">Разъединить ячейки</translation>
     </message>
@@ -32489,18 +32489,18 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="-53"/>
-        <location line="+470"/>
+        <location line="+471"/>
         <source>Increase Decimal</source>
         <translation type="unfinished">Увеличить количество знаков после запятой</translation>
     </message>
     <message>
-        <location line="-469"/>
-        <location line="+469"/>
+        <location line="-470"/>
+        <location line="+470"/>
         <source>Decrease Decimal</source>
         <translation type="unfinished">Уменьшить количество знаков после запятой</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-469"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
         <source>General</source>
         <translation type="unfinished">Общий</translation>
@@ -32615,7 +32615,7 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+2"/>
-        <location line="+476"/>
+        <location line="+477"/>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+60"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-457"/>
@@ -32624,7 +32624,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Границы</translation>
     </message>
     <message>
-        <location line="-594"/>
+        <location line="-595"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-10"/>
         <source>Clear All</source>
@@ -32705,7 +32705,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Повернуть текст вниз</translation>
     </message>
     <message>
-        <location line="+481"/>
+        <location line="+482"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-754"/>
         <location line="+5"/>
         <location line="+649"/>
@@ -34286,8 +34286,8 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Мгновенное заполнение</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-596"/>
-        <location line="+325"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-597"/>
+        <location line="+326"/>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+48"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-42"/>
@@ -36352,13 +36352,13 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Сохранение копии как %1…</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-318"/>
-        <location line="+340"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-319"/>
+        <location line="+341"/>
         <source>Insert Sheet</source>
         <translation type="unfinished">Вставить лист</translation>
     </message>
     <message>
-        <location line="-339"/>
+        <location line="-340"/>
         <source>New Sheet</source>
         <translation type="unfinished">Новый лист</translation>
     </message>
@@ -77168,12 +77168,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-39"/>
         <location line="+44"/>
-        <location line="+367"/>
+        <location line="+395"/>
         <source>That is more rows than JeffCrunch changes at once (%1). Select fewer rows.</source>
         <translation type="unfinished">Строк больше, чем JeffCrunch изменяет за один раз (%1). Выделите меньше строк.</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-228"/>
         <source>This sheet has more formulas than Auto Outline reads (%1).</source>
         <translation type="unfinished">На этом листе больше формул, чем считывает автоматическая структура (%1).</translation>
     </message>
@@ -77198,7 +77198,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Ширина по умолчанию может быть от 0 до 255 символов, а высота по умолчанию — от 0 до 409,5 пункта.</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+147"/>
         <source>Fitting a column to its contents</source>
         <translation type="unfinished">Подбор ширины столбца по содержимому</translation>
     </message>
@@ -77208,7 +77208,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Подбор ширины столбцов по содержимому</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+44"/>
         <source>Fitting a row to its contents</source>
         <translation type="unfinished">Подбор высоты строки по содержимому</translation>
     </message>
@@ -82918,7 +82918,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SheetCommands</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+535"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+536"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
         <translation type="unfinished">При объединении этих ячеек сохраняется только содержимое верхней левой ячейки. Сначала очистите остальные ячейки, а затем объедините их.</translation>
     </message>
