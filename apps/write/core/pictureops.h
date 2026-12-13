@@ -439,6 +439,9 @@ ShapeEffect shapeEffectAt(const WriteDoc &doc, int position);
 // Whether the shape has that effect (it may have several: setShapeEffect puts one in and leaves the others).
 bool shapeHasEffect(const WriteDoc &doc, int position, ShapeEffect effect);
 bool setShapeEffect(WriteDoc &doc, int position, ShapeEffect effect);
+// A look of the Shape Styles gallery (libs/draw's shapeStylePreset: row 0 to 5, color slot 0 to 5) for the shape: its fill, its line (a double one is a compound line), and the shadow the
+// look carries, in the colors of the document's scheme; the shape's other effects stay. False for what is not a shape, or a look it already has.
+bool setShapeStyle(WriteDoc &doc, int position, int row, int slot);
 // Distribute: the floating objects at these places (each with its rectangle on the page, in points) are spread so that the gaps between them across (or down) are the same, the first and last
 // where they are; at least three; one step. False where there are fewer, or the gaps are the same already.
 bool distributeObjects(WriteDoc &doc, const QVector<std::pair<int, QRectF>> &objects, bool horizontal);

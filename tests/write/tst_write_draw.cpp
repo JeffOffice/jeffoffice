@@ -134,6 +134,7 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include "app/shapestyletools.h"
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QCheckBox>
@@ -9320,6 +9321,72 @@ private Q_SLOTS:
             QCOMPARE(pictureAt(*doc, doc->story(), 7).cropShape, QStringLiteral("rect"));
             QVERIFY(!pictureOfPage(*doc)->fx.any());
             QVERIFY(doc->redo());
+        }
+    }
+
+    // Shape Styles (the gallery the apps share, libs/page/app/shapestyletools.h): a click gives the selected shape the look's fill, line, and shadow as one step of Undo, drawn on the page; the
+    // file the window saves and opens again has it.
+    void theShapeStylesGalleryChangesTheDrawnShapeAsOneStep()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(240, 120)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, 0, 150, 150));
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(0);
+        win.w.ribbon()->buildAllTabs();
+        auto *gallery = win.w.ribbon()->findChild<Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        QCOMPARE(gallery->items().size(), kShapeStyleRows * kShapeStyleSlots);
+        for (const GalleryItem &item : gallery->items()) QVERIFY2(!item.tip.isEmpty() && !item.icon.isNull(), qPrintable(item.id));
+        double scale = 1;
+        const QImage before = renderFirstPage(*doc, &scale);
+        gallery->activate(QStringLiteral("1.2"));
+        const QColor want = ColorRef::scheme(2).resolve(doc->flow().env.colors);
+        QImage solid = renderFirstPage(*doc, &scale);
+        QVERIFY(solid != before);
+        QVERIFY2(hasColorAt(solid, scale, 270, 210, want), qPrintable(solid.pixelColor(int(270 * scale), int(210 * scale)).name()));
+        // Row 2 has a shadow: just outside the shape's right edge the page is no longer blank.
+        gallery->activate(QStringLiteral("2.2"));
+        const QImage shadowed = renderFirstPage(*doc, &scale);
+        QVERIFY(shapeHasEffect(*doc, 0, ShapeEffect::Shadow));
+        QVERIFY(!hasColorAt(shadowed, scale, 392, 250, Qt::white));
+        QVERIFY(hasColorAt(solid, scale, 392, 250, Qt::white));
+        // A gradient row: the top and the bottom of the shape differ. A double line row sets a compound line.
+        gallery->activate(QStringLiteral("4.2"));
+        const QImage graded = renderFirstPage(*doc, &scale);
+        QVERIFY(!shapeHasEffect(*doc, 0, ShapeEffect::Shadow));
+        QVERIFY(graded.pixelColor(int(270 * scale), int(155 * scale)) != graded.pixelColor(int(270 * scale), int(265 * scale)));
+        gallery->activate(QStringLiteral("5.2"));
+        QVERIFY(documentXml(doc->toDocx()).contains("cmpd=\"dbl\""));
+        // One step each: Undo takes the double line off, then the gradient.
+        QVERIFY(doc->undo());
+        QVERIFY(!documentXml(doc->toDocx()).contains("cmpd=\"dbl\""));
+        QCOMPARE(renderFirstPage(*doc, &scale), graded);
+        QVERIFY(doc->undo());
+        QCOMPARE(renderFirstPage(*doc, &scale), shadowed);
+        // Saved through the window and opened in another window.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("styled.docx"));
+        QVERIFY(win.w.saveTo(file));
+        Win back;
+        QVERIFY(back.w.openFile(file));
+        QVERIFY(shapeHasEffect(*back.w.document(), 0, ShapeEffect::Shadow));
+        QCOMPARE(renderFirstPage(*back.w.document(), &scale), shadowed);
+        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
+        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+            jp::applyUiTheme(1);
+            QDir().mkpath(dir);
+            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &win.w);
+            popup->show();
+            popup->grab().save(dir + QStringLiteral("/jeffwrite-shape-styles-gallery.png"));
+            delete popup;
+            win.w.resize(1500, 800);
+            win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Shape Format")));
+            win.w.grab().save(dir + QStringLiteral("/jeffwrite-shape-format-tab.png"));
         }
     }
 

@@ -18,6 +18,7 @@
 #include "app/ribbonbuilder.h"
 #include "app/settings.h"
 #include "app/picturetools.h"
+#include "app/shapestyletools.h"
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
 #include "app/widgets.h"
@@ -135,41 +136,6 @@ QVector<GalleryItem> textArtItems()
         }), QString()};
     }
     return v;
-}
-
-// One look of the Shape Styles gallery: a fill and a line, as RRGGBB (empty for none), and the line's weight.
-struct ShapeStyle {
-    const char *name, *fill, *line;
-    double weight;
-    const char *dash;
-};
-
-const ShapeStyle kShapeStyles[] = {
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Blue"), "3B78B8", "27547F", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Red"), "C0504D", "7F2F2D", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Green"), "6AA84F", "3F6B2D", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Orange"), "F1A33B", "A66A12", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Purple"), "7E5AA8", "4E3470", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Dark"), "404040", "202020", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Pale Blue"), "E8EEF6", "3B78B8", 1.5, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Plain"), "FFFFFF", "404040", 0.75, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Note"), "FFF4C2", "C9A227", 1, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Outline"), "", "3B78B8", 2.25, "solid"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Dashed Outline"), "", "404040", 1.5, "dash"},
-    {QT_TRANSLATE_NOOP("jp::WriteWindow", "Fill Only"), "27547F", "", 0, "solid"},
-};
-
-QIcon swatchIcon(const ShapeStyle &s)
-{
-    QPixmap pm(56, 34);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    const bool hasFill = s.fill[0] != 0, hasLine = s.line[0] != 0;
-    p.setBrush(hasFill ? QBrush(QColor(QLatin1Char('#') + QLatin1String(s.fill))) : QBrush(Qt::NoBrush));
-    p.setPen(hasLine ? QPen(QColor(QLatin1Char('#') + QLatin1String(s.line)), std::min(3.0, std::max(1.0, s.weight)), QLatin1String(s.dash) == QLatin1String("dash") ? Qt::DashLine : Qt::SolidLine) : QPen(Qt::NoPen));
-    p.drawRoundedRect(QRectF(5, 5, 46, 24), 4, 4);
-    return QIcon(pm);
 }
 
 const double kWeights[] = {0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6};
@@ -1242,27 +1208,10 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
         return b;
     };
     parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
-        auto *g = new Gallery(QSize(60, 38), 6);
-        g->setTitle(tr("Shape Styles"));
-        g->setItemsProvider([] {
-            QVector<GalleryItem> items;
-            int i = 0;
-            for (const ShapeStyle &s : kShapeStyles) items << GalleryItem{QString::number(i++), QCoreApplication::translate("jp::WriteWindow", s.name), swatchIcon(s), QString()};
-            return items;
-        });
-        g->reload();
-        connect(g, &Gallery::activated, this, [this](const QString &id) {
-            const int i = id.toInt();
-            if (i < 0 || i >= int(sizeof(kShapeStyles) / sizeof(kShapeStyles[0]))) return;
-            const ShapeStyle s = kShapeStyles[i];
-            m_view->changeSelectedPicture([s](write::WriteDoc &d, int position) {
-                const bool fill = write::setShapeFill(d, position, QString::fromLatin1(s.fill));
-                const bool line = write::setShapeLine(d, position, QString::fromLatin1(s.line), s.weight, QString::fromLatin1(s.dash));
-                return fill || line;
-            });
+        return makeShapeStyleGallery([this] { return m_doc ? m_doc->flow().env.colors : builtinColorSchemes().value(0); }, [this](int row, int slot) {
+            m_view->changeSelectedPicture([row, slot](write::WriteDoc &d, int position) { return write::setShapeStyle(d, position, row, slot); });
             m_view->setFocus(Qt::OtherFocusReason);
         });
-        return g;
     };
     parts.widgets[QStringLiteral("shapeFill")] = [this]() -> QWidget * {
         auto *b = new ColorButton(QStringLiteral("paint-bucket"), tr("Shape Fill"), true, tr("No Fill"));

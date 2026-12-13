@@ -1,6 +1,7 @@
 #include "render/pictureguard.h"
 #include "render/svgscan.h"
 #include "core/pictureops.h"
+#include "core/presets.h"
 #include "core/chartobject.h"
 #include <QMutex>
 #include <QMutexLocker>
@@ -3531,6 +3532,48 @@ bool setPictureStyle(WriteDoc &doc, int position, int style)
         const Effects was = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
         // (A style takes the picture's effects off and puts its own: what the style does not have is gone.)
         Effects now = look.fx;
+        return putEffects(sp, doc, now, was) || changed;
+    });
+}
+
+bool setShapeStyle(WriteDoc &doc, int position, int row, int slot)
+{
+    if (row < 0 || row >= 6 || slot < 0 || slot >= 6) return false;
+    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &) {
+        const ColorScheme &colors = doc.flow().env.colors;
+        const Effects was = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
+        Fill fill;
+        Stroke stroke;
+        Effects now = was;
+        shapeStylePreset(row, slot, &fill, &stroke, &now);
+        auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
+        bool changed = false;
+        QByteArray fillXml = "<a:noFill/>", fillName = "noFill";
+        if (fill.type == Fill::Solid && !fill.color.isNone()) {
+            fillXml = solidFill(hex(fill.color));
+            fillName = "solidFill";
+        } else if (fill.type == Fill::Gradient) {
+            double turn = std::fmod(fill.angle, 360.0);
+            if (turn < 0) turn += 360;
+            fillXml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
+                      "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+            fillName = "gradFill";
+        }
+        if (childRaw(*sp, SlotFill) != fillXml) {
+            setSlot(sp, SlotFill, fillName.constData(), fillXml);
+            changed = true;
+        }
+        const QByteArray oldLine = childRaw(*sp, SlotLine);
+        QByteArray line = strokeLine(oldLine, stroke, colors);
+        // (A double line is a compound line of the drawing format; any other line the old one had is a single one.)
+        static const QRegularExpression compound(QStringLiteral(" cmpd=\"[a-zA-Z]*\""));
+        line = QString::fromUtf8(line).remove(compound).toUtf8();
+        if (stroke.compound == Stroke::Double && line.startsWith("<a:ln>")) line.replace(0, 6, "<a:ln cmpd=\"dbl\">");
+        else if (stroke.compound == Stroke::Double && line.startsWith("<a:ln")) line.replace(0, 5, "<a:ln cmpd=\"dbl\"");
+        if (line != oldLine) {
+            setSlot(sp, SlotLine, "ln", line);
+            changed = true;
+        }
         return putEffects(sp, doc, now, was) || changed;
     });
 }

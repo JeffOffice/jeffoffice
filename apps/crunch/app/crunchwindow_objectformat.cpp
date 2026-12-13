@@ -23,6 +23,8 @@
 
 #include "app/compresspictures.h"
 #include "app/picturetools.h"
+#include "app/shapestyletools.h"
+#include "core/presets.h"
 #include "core/picturestyles.h"
 #include "core/picturecrop.h"
 #include "core/svg.h"
@@ -1447,48 +1449,48 @@ void CrunchWindow::showSelectionPane()
     m_selectionPane->raise();
 }
 
-namespace {
-
-// The ready-made looks of Shape Styles: a fill and an outline each (or none).
-struct ShapeStyleKind {
-    const char *id;
-    const char *text;
-    QRgb fill, line;
-    bool noFill, noLine;
-};
-const ShapeStyleKind kShapeStyles[] = {
-    {"object.style.blue", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Light Blue"), 0xBDD7EE, 0x2E75B6, false, false},
-    {"object.style.green", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Light Green"), 0xC5E0B3, 0x548235, false, false},
-    {"object.style.orange", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Light Orange"), 0xF8CBAD, 0xC55A11, false, false},
-    {"object.style.gold", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Light Gold"), 0xFFE699, 0xBF9000, false, false},
-    {"object.style.gray", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Light Gray"), 0xDBDBDB, 0x7F7F7F, false, false},
-    {"object.style.outline", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Outline Only"), 0, 0x2E75B6, true, false},
-    {"object.style.plain", QT_TRANSLATE_NOOP("jp::CrunchWindow", "Fill Only"), 0xBDD7EE, 0, false, true},
-};
-
-} // namespace
-
-// A ready-made look for the picked shape: its fill and its outline, as one step of Undo.
-bool CrunchWindow::applyShapeStyle(int index)
+// A look of the Shape Styles gallery for the picked shape: its fill, outline, and the shadow the look carries, as one step of Undo. Colors of the theme stay colors of the theme.
+bool CrunchWindow::applyShapeStyle(int row, int slot)
 {
-    if (index < 0 || index >= int(sizeof(kShapeStyles) / sizeof(kShapeStyles[0])) || pickedObject() < 0 || !m_session) return false;
-    const ShapeStyleKind &k = kShapeStyles[index];
-    undoStack()->beginMacro(tr("Shape Style"));
-    const bool ok = setObjectFill(QColor(k.fill), k.noFill) && setObjectOutline(QColor(k.line), k.noLine);
-    undoStack()->endMacro();
-    return ok;
+    if (row < 0 || row >= kShapeStyleRows || slot < 0 || slot >= kShapeStyleSlots || pickedObject() < 0 || !m_session) return false;
+    const ColorScheme colors = workbookColors();
+    return restyleObject(tr("Shape Style"), [&](QDomElement &el, grid::ObjectBox *) {
+        QDomElement spPr = spPrOf(el);
+        if (spPr.isNull() || el.localName() != QLatin1String("sp")) return false;
+        Fill fill;
+        Stroke stroke;
+        const Effects was = effectsOfPicture(spPr);
+        Effects now = was;
+        shapeStylePreset(row, slot, &fill, &stroke, &now);
+        QDomDocument doc = spPr.ownerDocument();
+        auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
+        if (fill.type == Fill::Gradient) {
+            double turn = std::fmod(fill.angle, 360.0);
+            if (turn < 0) turn += 360;
+            const QByteArray xml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
+                                   "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+            removeFills(spPr, true);
+            putElements(spPr, {"gradFill"}, xml, {"xfrm", "custGeom", "prstGeom"});
+        } else {
+            setFill(el, fill.isNone() ? QString() : objectColorText(fill.color));
+        }
+        setLine(el, stroke.isNone() ? QString() : objectColorText(stroke.color), stroke.isNone(), stroke.isNone() ? 0 : stroke.width, QStringLiteral("solid"));
+        if (QDomElement ln = childNamed(spPr, QStringLiteral("ln")); !ln.isNull()) {
+            if (stroke.compound == Stroke::Double && !stroke.isNone()) ln.setAttribute(QStringLiteral("cmpd"), QStringLiteral("dbl"));
+            else ln.removeAttribute(QStringLiteral("cmpd"));
+        }
+        putEffects(spPr, now, was, colors);
+        return true;
+    });
 }
 
 void CrunchWindow::enableShapeStyles(bool on)
 {
-    for (const ShapeStyleKind &k : kShapeStyles)
-        if (QAction *a = act(QString::fromLatin1(k.id))) a->setEnabled(on);
+    if (auto *g = findChild<Gallery *>(QStringLiteral("shapeStyles"))) g->setEnabled(on);
 }
 
 void CrunchWindow::createObjectFormatActions()
 {
-    for (int i = 0; i < int(sizeof(kShapeStyles) / sizeof(kShapeStyles[0])); ++i)
-        mk(QString::fromLatin1(kShapeStyles[i].id), QCoreApplication::translate("jp::CrunchWindow", kShapeStyles[i].text), "paint-bucket", QKeySequence(), [this, i] { applyShapeStyle(i); }, false, false);
     mk("object.selectionPane", tr("Selection Pane"), "layers", QKeySequence(), [this] { showSelectionPane(); });
     m_opsActions << QStringLiteral("object.selectionPane");
     auto mkObject = [this](const char *id, const QString &text, const char *icon, const std::function<void()> &fn) { mk(QString::fromLatin1(id), text, icon, QKeySequence(), fn, false, false); };
@@ -1544,6 +1546,11 @@ void CrunchWindow::objectFormatRibbonParts(RibbonParts &parts)
     parts.widgets[QStringLiteral("cropToShapeButton")] = [this]() -> QWidget * { return cropToShapeButton([this](const QString &id) { cropObjectToShape(id); }, QStringLiteral("cropToShapeButton")); };
     parts.widgets[QStringLiteral("pictureBorder")] = [fillButton]() -> QWidget * { return fillButton("object.pictureBorder", CrunchWindow::tr("Picture Border"), CrunchWindow::tr("No Outline"), false); };
     parts.widgets[QStringLiteral("shapeOutline")] = [fillButton]() -> QWidget * { return fillButton("object.outlineColor", CrunchWindow::tr("Shape Outline"), CrunchWindow::tr("No Outline"), false); };
+    parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
+        auto *gal = makeShapeStyleGallery([this] { return workbookColors(); }, [this](int row, int slot) { applyShapeStyle(row, slot); });
+        gal->setEnabled(pickedObject() >= 0);
+        return gal;
+    };
     parts.widgets[QStringLiteral("pictureStyleGallery")] = [this]() -> QWidget * {
         auto *gal = new Gallery(QSize(60, 46), 6);
         gal->setObjectName(QStringLiteral("pictureStyleGallery"));

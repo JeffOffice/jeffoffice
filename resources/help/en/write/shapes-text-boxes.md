@@ -34,7 +34,7 @@ To change the words, select the text box and click **Shape Format > Edit Text**.
 
 Click the shape to select it. Drag a handle to change its size, or drag the shape to move it. Then use the **Shape Format** tab.
 
-- **Shape Styles** picks a fill and a line together.
+- **Shape Styles** picks a fill, a line, and a shadow together, from six kinds of look in each of the six colors of the color scheme. One **Undo** takes the look back.
 - **Shape Fill** sets the color inside the shape. Choose **No Fill** to see through it.
 - **Shape Outline** sets the color of the line round it. Choose **No Outline** to take the line off.
 - **Weight** is how thick the line is. **Dashes** makes the line solid, dotted, or dashed.

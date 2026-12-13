@@ -48,6 +48,7 @@
 #include <QScopeGuard>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
+#include "app/shapestyletools.h"
 #include "app/lossywarning.h"
 #include "core/removebg.h"
 #include "app/picturetools.h"
@@ -359,6 +360,80 @@ private Q_SLOTS:
         QCOMPARE(saved->maskShape, QStringLiteral("ellipse"));
         QVERIFY(saved->fx.shadow.on);
         QCOMPARE(saved->stroke.width, 5.0);
+    }
+
+    // Shape Styles (the gallery the apps share, libs/page/app/shapestyletools.h): a click gives the picked shape the look's fill, outline, and shadow as one step of Undo, drawn on the page,
+    // and the saved and reopened publication has it.
+    void shapeStylesGalleryChangesTheDrawnShapeAsOneStepAndTheFileKeepsIt()
+    {
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto box = std::make_shared<jp::ShapeItem>();
+        box->shape = QStringLiteral("rect");
+        box->rect = QRectF(100, 100, 200, 120);
+        box->fill = jp::Fill::solid(jp::ColorRef::rgb(Qt::white));
+        box->stroke = jp::Stroke::none();
+        ed->addItem(box, true);
+        const QString id = box->id;
+        ed->select(id);
+        w.ribbon()->buildAllTabs();
+        auto *gallery = w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        QCOMPARE(gallery->items().size(), jp::kShapeStyleRows * jp::kShapeStyleSlots);
+        for (const jp::GalleryItem &item : gallery->items()) QVERIFY2(!item.tip.isEmpty() && !item.icon.isNull(), qPrintable(item.id));
+        auto draw = [&](jp::Document &d) {
+            jp::PaintContext ctx;
+            ctx.doc = &d;
+            ctx.opt.output = true;
+            return jp::Renderer::renderToImage(ctx, 0, 1.0).convertToFormat(QImage::Format_RGB32);
+        };
+        const QImage before = draw(*ed->doc());
+        const QColor white(Qt::white);
+        QCOMPARE(QColor(before.pixel(200, 160)), white);
+        const int steps = ed->undoStack()->count();
+        // Row 1, the second color: the fill is the color of the scheme itself.
+        gallery->activate(QStringLiteral("1.1"));
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        const QImage solid = draw(*ed->doc());
+        QCOMPARE(QColor(solid.pixel(200, 160)), jp::ColorRef::scheme(1).resolve(ed->doc()->colors).toRgb());
+        QVERIFY(solid != before);
+        // Row 2 has a shadow: pixels just outside the right edge are not the page's white.
+        gallery->activate(QStringLiteral("2.1"));
+        const QImage shadowed = draw(*ed->doc());
+        QVERIFY(QColor(solid.pixel(302, 215)) == white);
+        QVERIFY2(QColor(shadowed.pixel(302, 215)) != white, qPrintable(QColor(shadowed.pixel(302, 215)).name()));
+        // The gradient row: top and bottom differ.
+        gallery->activate(QStringLiteral("4.2"));
+        const QImage graded = draw(*ed->doc());
+        QVERIFY(QColor(graded.pixel(200, 110)) != QColor(graded.pixel(200, 210)));
+        gallery->activate(QStringLiteral("2.1"));
+        // Undo takes the last look off, one step each.
+        ed->undo();
+        QCOMPARE(draw(*ed->doc()), graded);
+        ed->undo();
+        QCOMPARE(draw(*ed->doc()), shadowed);
+        // Saved through the window and opened in another.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("styled.jpub"));
+        QVERIFY(w.saveTo(path));
+        jp::MainWindow back;
+        QVERIFY(back.openFile(path));
+        QCOMPARE(draw(*back.editor()->doc()), shadowed);
+        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
+        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+            jp::applyUiTheme(1);
+            QDir().mkpath(dir);
+            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &w);
+            popup->show();
+            popup->grab().save(dir + QStringLiteral("/jeffpub-shape-styles-gallery.png"));
+            delete popup;
+            w.resize(1500, 800);
+            w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Shape Format")));
+            w.grab().save(dir + QStringLiteral("/jeffpub-shape-format-tab.png"));
+        }
     }
 
     // Picture Border and Picture Effects: the menus the Picture Format tab opens set the border's color, weight, and dashes, and a bevel, a turn in space, and the rest, each one step.

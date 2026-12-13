@@ -1840,7 +1840,7 @@ public:
     bool setObjectFill(const ColorRef &c);      // (a picked color: a color of the theme stays one)
     bool setObjectOutline(const ColorRef &c);
     QString objectColorText(const ColorRef &c) const;
-    bool applyShapeStyle(int index);   // Shape Format > Shape Styles: a ready-made fill and outline, one step
+    bool applyShapeStyle(int row, int slot);   // Shape Format > Shape Styles: a look of the shared gallery (fill, outline, and shadow), one step
     void enableShapeStyles(bool on);
     bool setObjectOutline(const QColor &color, bool none);
     bool setObjectOutlineStyle(double weightPoints, const QString &dash);

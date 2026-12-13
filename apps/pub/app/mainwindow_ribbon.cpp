@@ -12,6 +12,7 @@
 #include "app/mainwindow.h"
 #include "app/textoptions.h"
 #include "app/picturetools.h"
+#include "app/shapestyletools.h"
 #include "app/taskpane.h"
 #include "app/textartgallery.h"
 #include "app/pagenumbergallery.h"
@@ -688,31 +689,10 @@ void MainWindow::ribbonGalleryParts(RibbonParts &parts)
 
     // The contextual tabs' inline galleries. refreshUi() finds them by name.
     parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
-        auto *gal = new Gallery(QSize(40, 28), 6);
         Editor *e = m_ed;
-        gal->setItemsProvider([e] {
-            QVector<GalleryItem> v;
-            for (int row = 0; row < 6; ++row)
-                for (int slot = 0; slot < 6; ++slot) {
-                    const QString id = QStringLiteral("%1.%2").arg(row).arg(slot);
-                    v << GalleryItem{id, tr("%1 style %2").arg(slotName(slot)).arg(row + 1), drawnIcon([e, row, slot](QPainter *p, const QRectF &rc) {
-                        Fill f; Stroke s; Effects fx;
-                        shapeStylePreset(row, slot, &f, &s, &fx);
-                        const QRectF b = rc.adjusted(4, 4, -4, -4);
-                        QPainterPath path;
-                        path.addRoundedRect(b, 3, 3);
-                        p->fillPath(path, f.brush(b, e->doc()->colors));
-                        if (!s.isNone()) p->strokePath(path, s.pen(e->doc()->colors));
-                    }), QString()};
-                }
-            return v;
-        });
-        connect(gal, &Gallery::activated, this, [this](const QString &id) {
-            const int row = id.section('.', 0, 0).toInt(), slot = id.section('.', 1).toInt();
+        return makeShapeStyleGallery([e] { return e->doc()->colors; }, [this](int row, int slot) {
             m_ed->forEachSelected(tr("Shape Style"), [row, slot](Item *it) { shapeStylePreset(row, slot, &it->fill, &it->stroke, &it->fx); });
         });
-        gal->setObjectName("shapeStyles");
-        return gal;
     };
     parts.widgets[QStringLiteral("pictureStyles")] = [this]() -> QWidget * {
         auto *gal = new Gallery(QSize(60, 46), 6);

@@ -12,6 +12,9 @@
 #include "savedok.h"
 #include "findbooks.h"
 #include "grid/gridview.h"
+#include "app/ribbon.h"
+#include "app/shapestyletools.h"
+#include "app/theme.h"
 #include "core/sheetobjects.h"
 #include "sheet/drawing.h"
 #include "../chartlookhelpers.h"
@@ -128,30 +131,103 @@ private Q_SLOTS:
         const grid::ObjectBox box = o->layer()->boxNow(o->layer()->selectedId());
         QVERIFY2(box.w > box.h * 1.5 && box.w < box.h * 2.5, qPrintable(QStringLiteral("%1 x %2").arg(box.w).arg(box.h)));
     }
-    // Shape Format > Shape Styles: a ready-made fill and outline for the picked shape, in one step of Undo, written in the drawing; the commands are dimmed unless a shape is picked.
-    void aShapeStyleGivesTheShapeItsFillAndOutline()
+    // Shape Format > Shape Styles (the gallery the apps share, libs/page/app/shapestyletools.h): a look for the picked shape (its fill, outline, and shadow), drawn on the sheet, in one step of Undo, and
+    // written in the drawing of the file the window saves and opens again; the gallery is dimmed unless a shape is picked.
+    void aShapeStyleGivesTheShapeItsFillOutlineAndShadow()
     {
         EditWindow e;
         QVERIFY(e.open(sheetOf({"A1=1"})));
         QVERIFY(e.settle());
         QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
-        QVERIFY(e.win.w.act(QStringLiteral("object.style.green")));
-        QVERIFY(!e.win.w.act(QStringLiteral("object.style.green"))->isEnabled());
+        e.win.w.ribbon()->buildAllTabs();
+        auto *gallery = e.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        QCOMPARE(gallery->items().size(), jp::kShapeStyleRows * jp::kShapeStyleSlots);
+        for (const jp::GalleryItem &item : gallery->items()) QVERIFY2(!item.tip.isEmpty() && !item.icon.isNull(), qPrintable(item.id));
+        QVERIFY(!gallery->isEnabled());
         QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
-        QTRY_VERIFY(e.win.w.act(QStringLiteral("object.style.green"))->isEnabled());
+        QTRY_VERIFY(gallery->isEnabled());
+        const QColor want = jp::ColorRef::scheme(3).resolve(e.win.w.themeColors());
+        auto shot = [&e] {
+            e.win.w.objects()->layer()->prepareAll();
+            e.view()->viewport()->repaint();
+            return e.view()->viewport()->grab().toImage();
+        };
+        auto count = [](const QImage &img, const QColor &c) {
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) n += QColor(img.pixel(x, y)).rgb() == c.rgb();
+            return n;
+        };
+        const int plain = count(shot(), want);
         const int steps = e.win.w.undoStack()->count();
-        e.win.w.act(QStringLiteral("object.style.green"))->trigger();
-        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);   // (the macro is one step)
+        gallery->activate(QStringLiteral("1.3"));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);   // (the look is one step)
         QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Shape Style"));
+        const QImage solid = shot();
+        QVERIFY2(count(solid, want) > plain + 200, qPrintable(QStringLiteral("%1 then %2").arg(plain).arg(count(solid, want))));
+        e.win.w.undoStack()->undo();
+        QVERIFY(count(shot(), want) <= plain);
+        e.win.w.undoStack()->redo();
+        QVERIFY(count(shot(), want) > plain + 200);
+        e.win.w.objects()->layer()->select(e.win.w.objects()->idsOf(0).front());   // (an undo lets go of the shape: it is picked again)
+        QTRY_VERIFY(gallery->isEnabled());
+        // A look with a shadow: drawn, one more step, written in the drawing as a shadow, and drawn again from the file the window saved.
+        gallery->activate(QStringLiteral("2.3"));
+        QVERIFY(shot() != solid);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
         QVERIFY(e.win.w.save());
         QVERIFY(savedOk(saved));
+        {
+            jp::office::Package p;
+            QString why;
+            QVERIFY(p.readLazyFile(e.path, &why));
+            QVERIFY(p.part(QStringLiteral("/xl/drawings/drawing1.xml")).contains("outerShdw"));
+        }
+        const QColor darker = jp::ColorRef::scheme(3, 0, 20).resolve(e.win.w.themeColors());
+        {
+            EditWindow back;
+            QVERIFY(back.win.open(e.copyOfFile()));
+            QVERIFY(back.settle());
+            QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+            back.win.w.objects()->layer()->prepareAll();
+            back.view()->viewport()->repaint();
+            QVERIFY(count(back.view()->viewport()->grab().toImage(), darker) > 200);
+        }
+        // The gradient and double-line looks are written as they are, and the one after the shadow took the shadow off.
+        EditWindow other;
+        QVERIFY(other.open(sheetOf({"A1=1"})));
+        QVERIFY(other.settle());
+        QTRY_VERIFY(other.win.w.objects()->shownSheet() == 0);
+        other.win.w.ribbon()->buildAllTabs();
+        auto *g2 = other.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(g2);
+        QVERIFY(other.win.w.insertShape(QStringLiteral("rect")));
+        g2->activate(QStringLiteral("2.3"));
+        g2->activate(QStringLiteral("4.3"));
+        g2->activate(QStringLiteral("5.3"));
+        QSignalSpy savedOther(&other.win.w, &CrunchWindow::saved);
+        QVERIFY(other.win.w.save());
+        QVERIFY(savedOk(savedOther));
         jp::office::Package p;
         QString why;
-        QVERIFY(p.readLazyFile(e.path, &why));
+        QVERIFY(p.readLazyFile(other.path, &why));
         const QByteArray drawing = p.part(QStringLiteral("/xl/drawings/drawing1.xml"));
-        QVERIFY(drawing.contains("C5E0B3"));
-        QVERIFY(drawing.contains("548235"));
+        QVERIFY(drawing.contains("cmpd=\"dbl\""));
+        QVERIFY(!drawing.contains("outerShdw"));
+        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
+        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+            jp::applyUiTheme(1);
+            QDir().mkpath(dir);
+            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &e.win.w);
+            popup->show();
+            popup->grab().save(dir + QStringLiteral("/jeffcrunch-shape-styles-gallery.png"));
+            delete popup;
+            e.win.w.resize(1500, 800);
+            e.win.w.ribbon()->showTab(e.win.w.ribbon()->tab(QStringLiteral("Shape Format")));
+            e.win.w.grab().save(dir + QStringLiteral("/jeffcrunch-shape-format-tab.png"));
+        }
     }
     // Pictures in workbooks (Crunch:733): a GIF and a TIFF put on a sheet are kept as the file's own bytes in the .xlsx the window saves (with their types), come back as two pictures when the
     // saved file is opened, and are written into a copy saved as an .xls (the old form's picture records) and read from it again.

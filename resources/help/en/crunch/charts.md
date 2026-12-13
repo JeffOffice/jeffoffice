@@ -97,7 +97,7 @@ To set how the words sit in a shape or text box, pick it and click **Text Option
 
 To turn the words of a text box, pick it and click **Text Direction** on the **Shape Format** tab: **Horizontal**, **Rotate all text 90°**, or **Rotate all text 270°**. The words are typed turned, as they are shown, and a workbook saved as an .xlsx or .ods file keeps the direction.
 
-With a shape picked, **Styles** on the **Shape Format** tab gives it a ready-made look: a fill and an outline that go together, such as light blue with a darker blue edge. The last two keep only the outline or only the fill. One click is one step you can undo. **Shape Fill** and **Shape Outline** change each part by itself.
+With a shape picked, the **Shape Styles** gallery on the **Shape Format** tab gives it a ready-made look: a fill, an outline, and sometimes a shadow that go together. There are six kinds of look (a light fill, a solid fill, a solid fill with a shadow, an outline alone, a gradient, and a double outline), each in six colors of the workbook's theme. One click is one step you can undo. **Shape Fill** and **Shape Outline** change each part by itself.
 
 ## Find free pictures online
 
