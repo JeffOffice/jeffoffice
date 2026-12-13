@@ -850,6 +850,7 @@ private:
     QPair<int, int> extendRange(int level) const;
     QVector<QTextCursor> m_more;   // the ranges besides the cursor's, each with a selection (cursors, so that an edit moves them)
     bool m_multiHold = false;      // a press with Ctrl is going on: the ranges are kept while the caret moves
+    bool m_multiEditing = false;   // an edit to all the ranges is going on: the change of the text does not end them
     bool m_multiStashed = false;   // ... and it put the selection there was among them
     bool canHaveMoreRanges() const;
     void beginMoreRange();

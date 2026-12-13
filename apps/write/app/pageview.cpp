@@ -145,6 +145,8 @@ PageView::~PageView()
 
 void PageView::setDocument(WriteDoc *doc)
 {
+    m_more.clear();   // (the ranges are cursors of the story that goes)
+    m_multiHold = m_multiStashed = false;
     setSelectObjectsMode(false);
     leaveExtendMode();
     ++m_docEpoch;
@@ -267,6 +269,8 @@ bool PageView::viewportEvent(QEvent *e)
 {
     // (A click, or the wheel, with the Ctrl key down is no tap of the key.)
     if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick || e->type() == QEvent::Wheel) m_pasteOffer->cancelTap();
+    // (A pointer that left with no button held ends a press with Ctrl whose release never came.)
+    if (e->type() == QEvent::Leave && m_multiHold && !(QGuiApplication::mouseButtons() & Qt::LeftButton)) endMoreRange();
     if (e->type() == QEvent::Leave && m_collapseHover >= 0) {
         m_collapseHover = -1;
         viewport()->update();
@@ -718,6 +722,7 @@ void PageView::documentChanged(int position, int, int added)
 {
     if (!m_doc) return;
     leaveExtendMode();   // (an edit was made to the selection, and the mode is over)
+    if (!m_multiEditing) clearMoreRanges();   // (a change that is not made to every range leaves the others: they would be taken out by the next Delete, painted or not)
     m_editEnd = position + added;
     if (m_doc->collapseActive()) QTimer::singleShot(0, this, [this] { if (m_doc) refreshCollapsed(*m_doc); });   // (the paragraphs the collapsed headings hide follow the text)
     const int page = m_doc->pager().pageOfPosition(std::clamp(position, 0, std::max(0, m_doc->story()->characterCount() - 1)));
@@ -1834,6 +1839,7 @@ void PageView::focusInEvent(QFocusEvent *e)
 void PageView::focusOutEvent(QFocusEvent *e)
 {
     QAbstractScrollArea::focusOutEvent(e);
+    endMoreRange();   // (a press with Ctrl whose release was lost is over)
     m_pasteOffer->cancelTap();
     m_columnDrag.active = m_columnDrag.pending = false;   // (a pull that was going on is let go)
     m_tableMove = TableMove();

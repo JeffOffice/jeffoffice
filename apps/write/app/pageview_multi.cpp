@@ -4,6 +4,7 @@
 
 #include <QTextDocument>
 #include <algorithm>
+#include <utility>
 
 namespace jp::write {
 
@@ -22,7 +23,7 @@ QVector<QPair<int, int>> PageView::selectedRanges() const
     QVector<QPair<int, int>> ranges;
     if (m_cursor.hasSelection()) ranges.push_back({m_cursor.selectionStart(), m_cursor.selectionEnd()});
     for (const QTextCursor &c : m_more)
-        if (c.hasSelection()) ranges.push_back({c.selectionStart(), c.selectionEnd()});
+        if (c.document() == m_cursor.document() && c.hasSelection() && c.selectionStart() >= 0) ranges.push_back({c.selectionStart(), c.selectionEnd()});
     std::sort(ranges.begin(), ranges.end());
     QVector<QPair<int, int>> merged;
     for (const auto &r : std::as_const(ranges)) {
@@ -94,7 +95,9 @@ void PageView::forEachRange(const std::function<void(QTextCursor &)> &fn)
         cursors.push_back(c);
     }
     const WriteDoc::StepGroup group(*m_doc);
+    const bool was = std::exchange(m_multiEditing, true);
     for (QTextCursor &c : cursors) fn(c);
+    m_multiEditing = was;
     viewport()->update();
 }
 
@@ -121,6 +124,7 @@ bool PageView::replaceRanges(const QString &text)
         if (editsBlockedAt(story, r.first, r.second)) return true;   // (nothing is changed: the place is protected)
     QTextCursor caret(story);
     m_doc->startNewStep();
+    const bool was = std::exchange(m_multiEditing, true);
     {
         const WriteDoc::StepGroup group(*m_doc);
         for (int i = int(ranges.size()) - 1; i >= 0; --i) {
@@ -133,6 +137,7 @@ bool PageView::replaceRanges(const QString &text)
         }
     }
     m_doc->startNewStep();
+    m_multiEditing = was;
     m_more.clear();
     caret.clearSelection();
     m_cursor = caret;

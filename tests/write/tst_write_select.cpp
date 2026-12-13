@@ -709,6 +709,95 @@ private Q_SLOTS:
         }
     }
 
+    // A document swapped under the view takes the ranges with it: they were cursors of the story that went, and a Delete would reach the new one.
+    void theRangesAreGoneWhenTheViewIsGivenAnotherDocument()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("hotel", Qt::ControlModifier);
+        QVERIFY(x.w.view()->hasMoreRanges());
+        x.w.setDocument(open(makeDocx(para("fresh words here"))), QString());
+        x.w.view()->paginateAll();
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        QVERIFY(x.w.view()->selectedRanges().isEmpty());
+        QVERIFY(!x.w.view()->cursor().hasSelection());
+        QTest::keyClick(x.w.view(), Qt::Key_Z);
+        QCOMPARE(x.w.document()->story()->toPlainText(), QStringLiteral("zfresh words here"));
+    }
+
+    // A command that does not act on every range leaves none of the others to be taken out by a later Delete: Center is made to every paragraph the ranges are in (one step) and they stay
+    // selected; a bullet list and a Paste are not, and the ranges are gone, so that Delete takes out only what is still painted selected.
+    void aCommandThatIsNotMadeToEveryRangeLeavesNoneOfTheOthersToBeDeleted()
+    {
+        auto alignOf = [](Words &x, const char *word) {
+            QTextCursor c(x.w.document()->story());
+            c.setPosition(x.at(word) + 1);
+            return c.blockFormat().alignment();
+        };
+        {   // Center: every range's paragraph, one step, ranges kept.
+            Words x;
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("hotel", Qt::ControlModifier);
+            const Qt::Alignment was = alignOf(x, "echo");
+            x.w.act(QStringLiteral("fmt.alignCenter"))->trigger();
+            QVERIFY(alignOf(x, "alpha") & Qt::AlignHCenter);
+            QVERIFY(alignOf(x, "hotel") & Qt::AlignHCenter);
+            QCOMPARE(alignOf(x, "echo"), was);
+            QCOMPARE(x.selectedWords().size(), 2);
+            x.w.act(QStringLiteral("edit.undo"))->trigger();
+            QVERIFY(!(alignOf(x, "alpha") & Qt::AlignHCenter) && !(alignOf(x, "hotel") & Qt::AlignHCenter));
+        }
+        {   // A bullet list: not made to every range, so the others are let go first.
+            Words x;
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("hotel", Qt::ControlModifier);
+            x.w.act(QStringLiteral("para.bullets"))->trigger();
+            QVERIFY(!x.w.view()->hasMoreRanges());
+            QVERIFY(!x.paintedSelected("alpha"));
+            QTest::keyClick(x.w.view(), Qt::Key_Delete);
+            QVERIFY2(x.w.document()->story()->toPlainText().contains(QLatin1String("alpha")), "alpha was not selected");
+        }
+        {   // A paste goes where the range made last is; the others are let go, and not taken out later.
+            Words x;
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("hotel", Qt::ControlModifier);
+            QApplication::clipboard()->setText(QStringLiteral("pasted"));
+            x.w.act(QStringLiteral("edit.paste"))->trigger();
+            const QString text = x.w.document()->story()->toPlainText();
+            QVERIFY(text.contains(QLatin1String("pasted")) && text.contains(QLatin1String("alpha")) && !text.contains(QLatin1String("hotel")));
+            QVERIFY(!x.w.view()->hasMoreRanges());
+            QApplication::clipboard()->clear();
+        }
+    }
+
+    // A press with Ctrl whose release never comes (the window loses the keyboard, or the pointer leaves with no button down) is over: the ranges are not kept by it for ever.
+    void aLostReleaseOfACtrlPressDoesNotKeepTheRangesForEver()
+    {
+        for (int how = 0; how < 2; ++how) {   // 0 the window loses focus, 1 the pointer leaves
+            Words x;
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.drag("alpha", Qt::NoModifier);
+            QWidget *vp = x.w.view()->viewport();
+            const QPoint a = pointOf(x.w.view(), x.at("delta"));
+            send(vp, QEvent::MouseButtonPress, a, Qt::LeftButton, Qt::LeftButton, Qt::ControlModifier);
+            send(vp, QEvent::MouseMove, pointOf(x.w.view(), x.at("delta") + 3), Qt::LeftButton, Qt::NoButton, Qt::ControlModifier);
+            QVERIFY(x.w.view()->hasMoreRanges());
+            if (how == 0) {
+                QFocusEvent out(QEvent::FocusOut, Qt::ActiveWindowFocusReason);
+                QCoreApplication::sendEvent(x.w.view(), &out);
+            } else {
+                QEvent leave(QEvent::Leave);
+                QCoreApplication::sendEvent(vp, &leave);
+            }
+            QTest::keyClick(x.w.view(), Qt::Key_Right);
+            QVERIFY2(!x.w.view()->hasMoreRanges(), how == 0 ? "focus out" : "leave");
+        }
+    }
+
     // F8 extend mode (built before this round): the same keys and clicks still work, and a Ctrl+drag during it is the ordinary extend-with-a-click, not a new range.
     void extendModeAndSeveralRangesDoNotMixUp()
     {

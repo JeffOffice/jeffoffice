@@ -1671,6 +1671,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
         return;
     }
     // A press with Ctrl keeps the selection there is and begins another; any other press leaves the ranges there were.
+    endMoreRange();   // (one whose release was lost is over)
     if ((e->modifiers() & Qt::ControlModifier) && !(e->modifiers() & Qt::ShiftModifier) && !m_extend && canHaveMoreRanges()) beginMoreRange();
     else clearMoreRanges();
     if (m_clicks == 3) {
