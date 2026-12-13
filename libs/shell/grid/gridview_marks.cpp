@@ -58,6 +58,39 @@ QRect GridView::headerButtonRectInLayout(qint64 row, qint64 col) const
     return QRect(cell.right() - size, cell.bottom() - size, size, size);
 }
 
+std::vector<std::size_t> GridView::cutHeaderButtonCells() const
+{
+    std::vector<std::size_t> cut;
+    if (m_headerButtons.empty()) return cut;
+    const GridLayout &L = m_sheet.layout();
+    PaneView panes[4];
+    int pane = 0;
+    for (Pane p : {Pane::Corner, Pane::Top, Pane::Left, Pane::Body}) panes[pane++] = L.pane(p);
+    for (std::size_t i = 0; i < m_headerButtons.size(); ++i) {
+        const HeaderButton &b = m_headerButtons[i];
+        bool near = false;
+        for (const PaneView &v : panes) near = near || (!v.isEmpty() && b.row >= v.firstRow && b.row <= v.lastRow && b.col >= v.firstCol && b.col <= v.lastCol);
+        QRect whole, part;
+        if (near && !cellRectInLayout(b.row, b.col, &whole, &part).isEmpty() && !part.contains(whole)) cut.push_back(i);
+    }
+    return cut;
+}
+
+// A scroll moves the pixels that are drawn and draws only what it uncovers. The button of a cell that an edge cuts is drawn at the edge of what shows of the cell, so it does not move with
+// the cell: the copies of it that the scroll moved are left behind. The cells that were cut before the scroll or are after it are drawn again (they are at most a few, at the edges).
+void GridView::redrawCutHeaderButtonCells(const std::vector<std::size_t> &cutBefore)
+{
+    std::vector<std::size_t> cells = cutHeaderButtonCells();
+    cells.insert(cells.end(), cutBefore.begin(), cutBefore.end());
+    std::sort(cells.begin(), cells.end());
+    cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
+    for (const std::size_t i : cells) {
+        QRect whole, part;
+        if (cellRectInLayout(m_headerButtons[i].row, m_headerButtons[i].col, &whole, &part).isEmpty()) continue;
+        viewport()->update(mirror((whole & part).adjusted(-1, -1, 1, 1)));
+    }
+}
+
 QRect GridView::headerButtonRect(qint64 row, qint64 col) const { return mirror(headerButtonRectInLayout(row, col)); }
 
 // A press on the green triangle itself (the one drawn in paintMarks: seven pixels along each side, one pixel in from the corner).

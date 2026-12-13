@@ -487,12 +487,14 @@ private:
         for (const QRect &r : region) out += mirror(r);
         return out;
     }
-    QRect cellRectInLayout(qint64 row, qint64 col) const;
+    QRect cellRectInLayout(qint64 row, qint64 col, QRect *whole = nullptr, QRect *part = nullptr) const;   // (cut to the part of the grid that shows it; `whole` is the cell uncut, `part` that part)
     QRect fillHandleRectInLayout() const;
     // Whether the point is on the border of the selected block (a few pixels either side of its edge), where a drag moves the block.
     bool selectionBorderAtInLayout(const QPoint &lp) const;
     QRect dropDownRectInLayout() const;
     QRect headerButtonRectInLayout(qint64 row, qint64 col) const;
+    std::vector<std::size_t> cutHeaderButtonCells() const;   // (the buttons whose cell the edge of its part of the grid cuts, by their place in the list)
+    void redrawCutHeaderButtonCells(const std::vector<std::size_t> &cutBefore);
     void paintMarks(QPainter *painter, const QRect &clip);
     void paintNotes(QPainter *painter, const QRect &clip);
     void leaveEvent(QEvent *e) override;

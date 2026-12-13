@@ -374,6 +374,7 @@ void GridView::scrollTo(qint64 x, qint64 y)
 {
     GridLayout &L = m_sheet.layout();
     const qint64 ox = L.scrollX(), oy = L.scrollY();
+    const std::vector<std::size_t> cutBefore = cutHeaderButtonCells();
     L.setScroll(x, y);
     if (L.scrollX() == ox && L.scrollY() == oy) return;
     // while the formulas show, a column is widened the first time it is in view (measured once, from at most 2,000 of its cells); the columns then stand elsewhere, so the view is drawn anew
@@ -405,6 +406,7 @@ void GridView::scrollTo(qint64 x, qint64 y)
         viewport()->update();
         ++m_fullScrolls;
     }
+    redrawCutHeaderButtonCells(cutBefore);
     Q_EMIT viewChanged();
 }
 
@@ -1902,7 +1904,7 @@ void GridView::mouseDoubleClickEvent(QMouseEvent *e)
 
 QRect GridView::cellRect(qint64 row, qint64 col) const { return mirror(cellRectInLayout(row, col)); }
 
-QRect GridView::cellRectInLayout(qint64 row, qint64 col) const
+QRect GridView::cellRectInLayout(qint64 row, qint64 col, QRect *whole, QRect *part) const
 {
     const GridLayout &L = m_sheet.layout();
     GridRange r{row, col, row, col};
@@ -1915,6 +1917,8 @@ QRect GridView::cellRectInLayout(qint64 row, qint64 col) const
         const PaneView v = L.pane(p);
         if (v.isEmpty() || row < v.firstRow || row > v.lastRow || col < v.firstCol || col > v.lastCol) continue;
         const QRect rect = L.rangeRectIn(p, r.row1, r.col1, r.row2, r.col2);
+        if (whole) *whole = rect;
+        if (part) *part = v.rect;
         return rect & v.rect;
     }
     return QRect();
