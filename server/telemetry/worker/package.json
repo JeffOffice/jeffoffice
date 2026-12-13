@@ -1,0 +1,16 @@
+{
+  "name": "jeffoffice-telemetry-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JeffOffice's anonymous usage statistics, as a Cloudflare Worker with a D1 database",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/",
+    "parity": "node parity.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "miniflare": "5.20261110.2-beta",
+    "wrangler": "4.161.0"
+  }
+}

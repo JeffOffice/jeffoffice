@@ -1,0 +1,34 @@
+{
+  // JeffOffice's usage statistics collector. Deploy with `npx wrangler deploy` (see README.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jeffoffice-telemetry",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  // Reachable only on the custom domain (add a route when the domain moves). No workers.dev address, no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Cloudflare's own request logs and invocation logs can hold request headers. Nothing is collected or kept.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false, "persist": false }
+  },
+
+  // Once a day, at an odd minute (UTC): delete what's older than 24 months, then fetch the download counts.
+  "triggers": { "crons": ["37 4 * * *"] },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jeffoffice-telemetry",
+      // Replace with the id `npx wrangler d1 create jeffoffice-telemetry` prints. Not a real id.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+
+  // Secrets are never written here. Set them with `npx wrangler secret put <NAME>`:
+  //   STATS_PASSWORD, CF_ANALYTICS_TOKEN, SNAP_METRICS_CREDENTIALS
+  // and, if they differ from the defaults, CF_ZONE_ID and SNAP_ID.
+}
