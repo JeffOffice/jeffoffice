@@ -13261,7 +13261,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1316"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1320"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Sommige vormen bevatten tekst. Samenvoegen verwijdert de tekst van alle vormen behalve de eerste die u hebt geselecteerd. Toch samenvoegen?</translation>
     </message>
@@ -17452,7 +17452,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">ingesloten objecten</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="+121"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-2349"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
@@ -24723,7 +24723,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ChangeChartTypeDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="+758"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="+759"/>
         <source>Chart Kind</source>
         <translation type="unfinished">Grafiektype</translation>
     </message>
@@ -24888,14 +24888,14 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+59"/>
-        <location line="+110"/>
+        <location line="+113"/>
         <location line="+10"/>
         <source>Change Chart</source>
         <translation type="unfinished">Grafiek wijzigen</translation>
     </message>
     <message>
-        <location line="-100"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-883"/>
+        <location line="-103"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-887"/>
         <source>From File…</source>
         <translation type="unfinished">Uit bestand…</translation>
     </message>
@@ -24982,6 +24982,21 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>Format Chart Text…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add Series</source>
+        <translation type="unfinished">Reeks toevoegen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove Series…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Format Selection…</source>
         <translation type="unfinished">Selectie opmaken…</translation>
     </message>
@@ -25001,7 +25016,7 @@ Bron: %3</translation>
         <translation type="unfinished">Verticale as opmaken…</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+510"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+516"/>
         <location filename="../libs/page/core/chartimport.cpp" line="-350"/>
         <source>This chart has parts that are kept as they are, so its numbers can&apos;t be changed here.</source>
         <translation type="unfinished">Deze grafiek heeft onderdelen die zo blijven, dus de getallen kunnen hier niet worden gewijzigd.</translation>
@@ -25012,7 +25027,7 @@ Bron: %3</translation>
         <translation type="unfinished">Grafiekgegevens wijzigen</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-205"/>
         <source>No Legend</source>
         <translation type="unfinished">Geen legenda</translation>
     </message>
@@ -25048,7 +25063,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ChartButtons</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="+322"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="+484"/>
         <source>Chart Elements</source>
         <translation type="unfinished">Grafiekelementen</translation>
     </message>
@@ -25103,6 +25118,48 @@ Bron: %3</translation>
         <translation type="unfinished">Deze grafiek heeft geen reeksen.</translation>
     </message>
     <message>
+        <location line="+617"/>
+        <source>The cells of this chart&apos;s numbers are not laid out with the names along one side and the words along the other, so a series can&apos;t be added, taken away, or swapped here. Edit Data changes the cells.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>A chart holds at most %1 series, so no more can be added.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+112"/>
+        <source>There is no room for another series next to the chart&apos;s numbers: the sheet ends there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>The cells next to the chart&apos;s numbers already hold something, so a series can&apos;t be added there. Clear them, or move that data, and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+0"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="-405"/>
+        <source>Series %1</source>
+        <translation type="unfinished">Reeks %1</translation>
+    </message>
+    <message>
         <location filename="../libs/office/sheet/chartops.cpp" line="-225"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
         <translation type="unfinished">Het bestand bevat geen getallen voor deze grafiek, dus wordt die leeg getoond en kunnen de getallen hier niet worden ingetypt.</translation>
@@ -25128,7 +25185,7 @@ Bron: %3</translation>
         <translation type="unfinished">Dit bevat een regeleinde, dus het wordt bewaard als één regel.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartembed.cpp" line="+270"/>
+        <location filename="../libs/office/sheet/chartembed.cpp" line="-495"/>
         <location filename="../libs/office/sheet/chartops.cpp" line="+187"/>
         <source>This chart follows a pivot table, so its numbers are the table&apos;s.</source>
         <translation type="unfinished">Deze grafiek volgt een draaitabel, dus de getallen zijn die van de tabel.</translation>
@@ -25150,7 +25207,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ChartDesign</name>
     <message>
-        <location filename="../libs/page/app/chartdesign.cpp" line="-763"/>
+        <location filename="../libs/page/app/chartdesign.cpp" line="-520"/>
         <source>The words, or = and a cell such as =Sheet1!A1 to show what that cell holds:</source>
         <translation type="unfinished">De woorden, of = en een cel zoals =Blad1!A1 om te tonen wat die cel bevat:</translation>
     </message>
@@ -25727,11 +25784,12 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+36"/>
+        <location line="+267"/>
         <source>Series %1</source>
         <translation type="unfinished">Reeks %1</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="-239"/>
         <location line="+8"/>
         <location line="+3"/>
         <source>Chart Filters</source>
@@ -25775,19 +25833,58 @@ Bron: %3</translation>
         <translation type="unfinished">Grafiekgegevens</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <location line="+5"/>
+        <location line="+37"/>
         <location line="+4"/>
+        <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>A chart holds at most %1 series, so no more can be added.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>Swap Rows and Columns</source>
         <translation type="unfinished">Rijen en kolommen omwisselen</translation>
     </message>
     <message>
-        <location line="-4"/>
+        <location line="-31"/>
+        <location line="+109"/>
         <source>The rows and columns of this chart can&apos;t be turned the other way.</source>
         <translation type="unfinished">De rijen en kolommen van deze grafiek kunnen niet andersom worden gezet.</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="-73"/>
+        <source>Add Series</source>
+        <translation type="unfinished">Reeks toevoegen</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+7"/>
+        <location line="+16"/>
+        <source>Remove Series</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-14"/>
+        <location line="+3"/>
+        <source>Series to take away</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <location line="+9"/>
+        <source>The rows and columns of this chart can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+40"/>
         <source>Chart Kind</source>
         <translation type="unfinished">Grafiektype</translation>
     </message>
@@ -25808,7 +25905,18 @@ Bron: %3</translation>
         <translation type="unfinished">As opmaken</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
+        <location line="+11"/>
+        <source>Format Chart Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Format Chart Part</source>
         <translation type="unfinished">Grafiekonderdeel opmaken</translation>
     </message>
@@ -28052,7 +28160,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1031"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1032"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-485"/>
         <location line="+123"/>
         <location line="+77"/>
@@ -28497,7 +28605,7 @@ Bron: %3</translation>
         <translation type="unfinished">Object een andere naam geven</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-393"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-394"/>
         <source>More Charts…</source>
         <translation type="unfinished">Meer grafieken…</translation>
     </message>
@@ -28524,7 +28632,7 @@ Bron: %3</translation>
         <translation type="unfinished">De reeksen van deze grafiek gebruiken niet één blok cellen waarvan rijen en kolommen kunnen worden omgewisseld.</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Format Horizontal Axis…</source>
         <translation type="unfinished">Horizontale as opmaken…</translation>
     </message>
@@ -28545,30 +28653,30 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1089"/>
+        <location line="+1090"/>
         <source>Bring to Front</source>
         <translation type="unfinished">Naar voorgrond</translation>
     </message>
     <message>
-        <location line="-1088"/>
-        <location line="+1088"/>
+        <location line="-1089"/>
+        <location line="+1089"/>
         <source>Bring Forward</source>
         <translation type="unfinished">Naar voren</translation>
     </message>
     <message>
-        <location line="-1087"/>
-        <location line="+1087"/>
+        <location line="-1088"/>
+        <location line="+1088"/>
         <source>Send Backward</source>
         <translation type="unfinished">Naar achteren</translation>
     </message>
     <message>
-        <location line="-1086"/>
-        <location line="+1086"/>
+        <location line="-1087"/>
+        <location line="+1087"/>
         <source>Send to Back</source>
         <translation type="unfinished">Naar achtergrond</translation>
     </message>
     <message>
-        <location line="-996"/>
+        <location line="-997"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -28625,7 +28733,7 @@ Bron: %3</translation>
         <translation type="unfinished">Eigenschappen</translation>
     </message>
     <message>
-        <location line="-437"/>
+        <location line="-438"/>
         <location line="+23"/>
         <source>Radar</source>
         <translation type="unfinished">Radar</translation>
@@ -28685,6 +28793,11 @@ Bron: %3</translation>
         <location line="+28"/>
         <source>Format Chart Part…</source>
         <translation type="unfinished">Grafiekonderdeel opmaken…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Format Chart Text…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -28917,7 +29030,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
-        <location line="+164"/>
+        <location line="+165"/>
         <source>Order</source>
         <translation>Volgorde</translation>
     </message>
@@ -30769,7 +30882,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-160"/>
         <location line="+149"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1057"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1058"/>
         <location line="+888"/>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+193"/>
         <location line="+11"/>
@@ -31066,7 +31179,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-2"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-981"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-982"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-120"/>
         <source>Columns</source>
         <translation>Kolommen</translation>
@@ -31597,7 +31710,7 @@ Bron: %3</translation>
         <translation type="unfinished">Tabelnaam</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1090"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1092"/>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="+89"/>
         <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+538"/>
         <location line="+9"/>
@@ -36361,7 +36474,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Sparklines wissen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1084"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1086"/>
         <location line="+30"/>
         <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-767"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
@@ -49407,6 +49520,131 @@ Het bestand kan niet worden geopend.</translation>
     </message>
 </context>
 <context>
+    <name>jp::FormatChartTextDialog</name>
+    <message>
+        <location line="+494"/>
+        <source>Chart title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Horizontal axis title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Vertical axis title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Horizontal axis labels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Vertical axis labels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Legend</source>
+        <translation type="unfinished">Legenda</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Data labels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Format Chart Text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Text of the chart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Text</source>
+        <translation type="unfinished">Tekst</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+4"/>
+        <source>Font</source>
+        <translation>Lettertype</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Same as the chart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size in points</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Automatic</source>
+        <translation type="unfinished">Automatisch</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source> pt</source>
+        <translation type="unfinished"> pt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Size</source>
+        <translation>Grootte</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bold</source>
+        <translation type="unfinished">Vet</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+4"/>
+        <source>Filled in part: as the chart has it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Italic</source>
+        <translation type="unfinished">Cursief</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Choose a Color…</source>
+        <translation type="unfinished">Kleur kiezen…</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Automatic color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Color</source>
+        <translation>Kleur</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The chart with this text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+102"/>
+        <source>Color of the text</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>jp::FormatPane</name>
     <message>
         <location filename="../libs/page/app/formatpane.cpp" line="+79"/>
@@ -51606,7 +51844,7 @@ Er is geen helponderwerp met de naam &quot;%1&quot;.</translation>
 <context>
     <name>jp::InsertChartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-567"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-1224"/>
         <source>New Chart</source>
         <translation type="unfinished">Nieuwe grafiek</translation>
     </message>
@@ -62602,7 +62840,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-93"/>
         <location line="+105"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+882"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+886"/>
         <source>Merge Shapes</source>
         <translation type="unfinished">Vormen samenvoegen</translation>
     </message>
@@ -62613,7 +62851,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+88"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1069"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1073"/>
         <source>Union</source>
         <translation type="unfinished">Vereniging</translation>
     </message>
@@ -62648,7 +62886,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1073"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1077"/>
         <source>Merge</source>
         <translation type="unfinished">Samenvoegen</translation>
     </message>
@@ -67747,7 +67985,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1048"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1052"/>
         <source>Align Left</source>
         <translation type="unfinished">Links uitlijnen</translation>
     </message>
@@ -68456,12 +68694,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+20"/>
-        <location line="+1180"/>
+        <location line="+1184"/>
         <source>Edit Points</source>
         <translation type="unfinished">Punten bewerken</translation>
     </message>
     <message>
-        <location line="-1177"/>
+        <location line="-1181"/>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Sleep een punt om de vorm aan te passen. Ctrl+klik op een punt om het te verwijderen, of op de omtrek om er een toe te voegen. Druk op Esc als u klaar bent.</translation>
     </message>
@@ -68884,6 +69122,21 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+1"/>
+        <source>Format Chart Text…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add Series</source>
+        <translation type="unfinished">Reeks toevoegen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove Series…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Format Selection…</source>
         <translation type="unfinished">Selectie opmaken…</translation>
     </message>
@@ -68903,7 +69156,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Verticale as opmaken…</translation>
     </message>
     <message>
-        <location line="+310"/>
+        <location line="+311"/>
         <source>Crop</source>
         <translation type="unfinished">Bijsnijden</translation>
     </message>
@@ -72583,7 +72836,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-873"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-877"/>
         <source>Plain</source>
         <translation type="unfinished">Eenvoudig</translation>
     </message>

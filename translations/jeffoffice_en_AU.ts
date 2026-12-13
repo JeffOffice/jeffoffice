@@ -1302,6 +1302,25 @@ Download it from %2 now? (%3, once.)</translation>
     </message>
 </context>
 <context>
+    <name>jp::FormatChartTextDialog</name>
+    <message>
+        <source>Choose a Color…</source>
+        <translation>Choose a Colour…</translation>
+    </message>
+    <message>
+        <source>Automatic color</source>
+        <translation>Automatic colour</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Colour</translation>
+    </message>
+    <message>
+        <source>Color of the text</source>
+        <translation>Colour of the text</translation>
+    </message>
+</context>
+<context>
     <name>jp::FormatPane</name>
     <message>
         <source>Shadow color</source>
