@@ -243,6 +243,16 @@ QByteArray oldBookWithChart(int groupKind, bool threeD)
     return b.file();
 }
 
+// An old workbook with one text box on its sheet (four columns and four rows of cells), with the given words, alignment bits, shape properties, runs of formatting, and fonts.
+QByteArray oldBookWithTextBox(const QString &words, int flags = 0x0212, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), const QList<QPair<int, int>> &runs = QList<QPair<int, int>>(),
+                              const QByteArray &fonts = QByteArray())
+{
+    xlstest::Book b;
+    b.globals(fonts);
+    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + xlstest::textBox({1, 0, 2, 0, 5, 0, 6, 0}, words, runs, properties, flags));
+    return b.file();
+}
+
 // An old workbook with one picture on its sheet (a small PNG in the store), and `more` records after it (other drawn objects, say).
 QByteArray oldBookWithPicture(const QByteArray &more = QByteArray(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), const QImage &given = QImage())
 {
@@ -1044,6 +1054,181 @@ private Q_SLOTS:
         QVERIFY2(o.told[0].contains(QLatin1String("text boxes that could not be read; 1 in all, lines; 1 in all, form controls; 1 in all")), qPrintable(o.told[0]));
         QVERIFY2(!o.told[0].contains(QLatin1String("pictures")), qPrintable(o.told[0]));
         QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+    }
+
+    // ---- text boxes of an old workbook
+
+    // The box of a text box as drawn: the smallest rectangle that holds the pixels of its words (dark and not clear), and the part of the picture that is the box itself.
+    static QRect inkOf(const QImage &image, const QColor &color = QColor(), int tolerance = 60)
+    {
+        QRect ink;
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor c = image.pixelColor(x, y);
+                const bool dark = color.isValid() ? (std::abs(c.red() - color.red()) < tolerance && std::abs(c.green() - color.green()) < tolerance && std::abs(c.blue() - color.blue()) < tolerance)
+                                                  : (c.red() + c.green() + c.blue() < 300);
+                if (c.alpha() < 200 || !dark) continue;
+                ink = ink.isNull() ? QRect(x, y, 1, 1) : ink.united(QRect(x, y, 1, 1));
+            }
+        return ink;
+    }
+
+    // The words of a text box are drawn where its alignment puts them in the box: across (left, centered, right) and up and down (top, middle, bottom).
+    void theWordsOfAnOldTextBoxAreDrawnWhereTheirAlignmentPutsThem_data()
+    {
+        QTest::addColumn<int>("flags");
+        QTest::addColumn<int>("across");   // 0 left, 1 centered, 2 right
+        QTest::addColumn<int>("down");     // 0 top, 1 middle, 2 bottom
+        QTest::newRow("left top") << 0x12 << 0 << 0;
+        QTest::newRow("centered top") << 0x14 << 1 << 0;
+        QTest::newRow("right top") << 0x16 << 2 << 0;
+        QTest::newRow("centered middle") << 0x24 << 1 << 1;
+        QTest::newRow("centered bottom") << 0x34 << 1 << 2;
+        QTest::newRow("right bottom") << 0x36 << 2 << 2;
+    }
+    void theWordsOfAnOldTextBoxAreDrawnWhereTheirAlignmentPutsThem()
+    {
+        QFETCH(int, flags);
+        QFETCH(int, across);
+        QFETCH(int, down);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("Quarterly totals"), flags)));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        QVERIFY(o.win.w.objects());
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        const QRectF inner(center.x() - box.width() / 2, center.y() - box.height() / 2, box.width(), box.height());
+        const QRect ink = inkOf(image);
+        QVERIFY2(!ink.isNull(), "no words are drawn");
+        QVERIFY2(inner.adjusted(-1, -1, 1, 1).contains(QRectF(ink)), qPrintable(QStringLiteral("the words are outside the box: %1,%2 %3x%4").arg(ink.x()).arg(ink.y()).arg(ink.width()).arg(ink.height())));
+        const double inkCenterX = ink.center().x() - inner.left(), inkCenterY = ink.center().y() - inner.top();
+        if (across == 0) QVERIFY2(ink.left() - inner.left() < box.width() * 0.2, qPrintable(QString::number(ink.left() - inner.left())));
+        if (across == 1) QVERIFY2(std::abs(inkCenterX - box.width() / 2) < box.width() * 0.05, qPrintable(QString::number(inkCenterX)));
+        if (across == 2) QVERIFY2(inner.right() - ink.right() < box.width() * 0.2, qPrintable(QString::number(inner.right() - ink.right())));
+        if (down == 0) QVERIFY2(ink.top() - inner.top() < box.height() * 0.3, qPrintable(QString::number(ink.top() - inner.top())));
+        if (down == 1) QVERIFY2(std::abs(inkCenterY - box.height() / 2) < box.height() * 0.12, qPrintable(QString::number(inkCenterY)));
+        if (down == 2) QVERIFY2(inner.bottom() - ink.bottom() < box.height() * 0.3, qPrintable(QString::number(inner.bottom() - ink.bottom())));
+        // (and the words span a part of the box, not all of it nor a dot)
+        QVERIFY(ink.width() > box.width() * 0.2 && ink.width() < box.width() * 0.9);
+    }
+
+    // A box's fill and outline are drawn: the fill inside, the outline on the edge, and the words of each run in the run's own font: the small words small and black, the large ones large and blue.
+    void theFillOutlineAndFontsOfAnOldTextBoxAreDrawn()
+    {
+        const QByteArray fonts = xlstest::font(QStringLiteral("Arial"), 8) + xlstest::font(QStringLiteral("Arial"), 28, 400, false, false, 0, 12);
+        const QList<QPair<int, quint32>> props = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01C0, 0x00FF00}, {0x01CB, 4 * 12700}, {0x01FF, 0x00080008}};
+        OldWindow o;
+        // (the words in the small font at first, then the large blue one: the first run is font 6, the second font 7)
+        QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("small BIG"), 0x12, props, {{0, 6}, {6, 7}}, fonts)));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
+        // the fill (red) well inside the box, the outline (green) on its edge
+        const QColor fill = image.pixelColor(int(origin.x()) + 8, int(origin.y()) + 70);
+        QVERIFY2(fill.alpha() > 250 && fill.red() > 200 && fill.green() < 60 && fill.blue() < 60, qPrintable(fill.name()));
+        const QColor edge = image.pixelColor(int(origin.x()) + 1, int(origin.y()) + 40);
+        QVERIFY2(edge.alpha() > 250 && edge.green() > 180 && edge.red() < 60, qPrintable(edge.name()));
+        // the small black words are low, the large blue ones are much higher (the heights are the letters' own, whatever this machine's font)
+        const QRect small = inkOf(image, QColor(0, 0, 0), 60), big = inkOf(image, QColor(0, 0, 255), 60);
+        QVERIFY2(!small.isNull(), "the small black words are not drawn");
+        QVERIFY2(!big.isNull(), "the large blue words are not drawn");
+        QVERIFY2(big.height() >= small.height() * 18 / 10, qPrintable(QStringLiteral("small %1 high, large %2 high").arg(small.height()).arg(big.height())));
+        QVERIFY2(small.center().x() < big.center().x(), "the small words come before the large ones");
+    }
+
+    // A box with no fill and no outline shows the cells beneath it: nothing is drawn but its words.
+    void anOldTextBoxWithNoFillHasNoBackground()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("x"), 0x12, {{0x01BF, 0x00100000}, {0x01FF, 0x00080000}})));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        QCOMPARE(image.pixelColor(int(center.x() - 100), int(center.y() + 30)).alpha(), 0);
+        QCOMPARE(image.pixelColor(int(center.x() - box.width() / 2 + 1), int(center.y())).alpha(), 0);
+    }
+
+    // A text box that is turned (the turn is in the shape's own property, in degrees) is drawn as its frame turned whole: a box of 256 by 80 turned a quarter covers a strip 80 wide in the middle, and nothing at its sides.
+    void aTurnedOldTextBoxIsDrawnTurned_data()
+    {
+        QTest::addColumn<int>("degrees");
+        QTest::newRow("0") << 0;
+        QTest::newRow("90") << 90;
+    }
+    void aTurnedOldTextBoxIsDrawnTurned()
+    {
+        QFETCH(int, degrees);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("x"), 0x12, {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01FF, 0x00080000}, {0x0004, quint32(degrees) << 16}})));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        const QColor middle = image.pixelColor(int(center.x()), int(center.y() + 20));
+        QVERIFY2(middle.alpha() > 250 && middle.red() > 200 && middle.green() < 60, qPrintable(middle.name()));
+        const QColor side = image.pixelColor(int(center.x() + 90), int(center.y()));
+        if (degrees == 0) QVERIFY2(side.alpha() > 250 && side.red() > 200, qPrintable(side.name()));
+        else QVERIFY2(side.alpha() == 0, qPrintable(side.name()));
+    }
+
+    // A text box of an old workbook is kept by a copy saved as .xlsx: the file holds the box and its words, and opened again in a window (the app's own way) it is one object that draws the same words.
+    void aTextBoxOfAnOldWorkbookSurvivesASaveAsXlsx()
+    {
+        const QList<QPair<int, quint32>> props = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}};
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("Kept words"), 0x14, props)));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage before = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!inkOf(before).isNull());
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QFile file(o.answer);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QByteArray bytes = file.readAll();
+        file.close();
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(bytes, parts));
+        const QString drawing = QString::fromUtf8(parts.value(QStringLiteral("xl/drawings/drawing1.xml")));
+        QVERIFY2(drawing.contains(QStringLiteral("txBox=\"1\"")) && drawing.contains(QStringLiteral("Kept words")), qPrintable(drawing));
+        OldWindow back;
+        QVERIFY(back.open(bytes, QStringLiteral("back.xlsx")));
+        QVERIFY(back.win.w.objects());
+        QTRY_COMPARE(int(back.win.w.objects()->describe(0).size()), 1);
+        QPointF center2;
+        const QImage after = drawnInBox(back.win.w, box, &center2);
+        QVERIFY(!after.isNull());
+        const QRect a = inkOf(before), b = inkOf(after);
+        QVERIFY2(!b.isNull(), "the words are not drawn after the copy is opened");
+        QVERIFY2(std::abs(a.width() - b.width()) <= 1 && std::abs(a.height() - b.height()) <= 1 && std::abs((a.center().x() - center.x()) - (b.center().x() - center2.x())) <= 1, qPrintable(QStringLiteral("%1,%2 %3x%4 against %5,%6 %7x%8").arg(a.x()).arg(a.y()).arg(a.width()).arg(a.height()).arg(b.x()).arg(b.y()).arg(b.width()).arg(b.height())));
+        const QColor fill = after.pixelColor(int(center2.x() - 120), int(center2.y() + 35));
+        QVERIFY2(fill.red() > 200 && fill.green() < 60 && fill.alpha() > 250, qPrintable(fill.name()));
+        // (an .ods copy holds the box and its words too, and asks nothing; one saved as .xls says it will not have it)
+        o.lossQuestions.clear();
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.ods")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY2(o.lossQuestions.isEmpty(), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        QFile ods(o.folder.dir.filePath(QStringLiteral("copy.ods")));
+        QVERIFY(ods.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> odsParts;
+        QVERIFY(jp::readZip(ods.readAll(), odsParts));
+        QVERIFY2(odsParts.value(QStringLiteral("content.xml")).contains("draw:text-box") && odsParts.value(QStringLiteral("content.xml")).contains("Kept words"), "the .ods copy does not hold the text box");
+        o.lossQuestions.clear();
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy2.xls")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("text boxes")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
     }
 
     // A copy saved as .xls does not hold the pictures, and says so before it is made; one saved as .xlsx holds them.
