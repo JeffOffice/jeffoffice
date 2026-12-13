@@ -1264,7 +1264,7 @@ static void paintText(QPainter *p, const PaintContext &ctx, const TextItem &t)
         po.plainLinesOnly = ctx.opt.plainLinesOnly;
         const QVector<TextItem *> chain = ctx.doc->chainOf(t.id);
         const QString sid = chain.isEmpty() ? t.storyId : chain.first()->storyId;
-        if (ctx.opt.editStory == sid) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
+        if (ctx.opt.editStory == sid) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; po.selMore = ctx.opt.selMore; }
         if (ctx.markBlock) po.markBlock = [&](QPainter *pp, int position, double top, bool opens) { ctx.markBlock(pp, t, position, top, opens); };
         if (ctx.opt.misspelled.contains(sid)) { po.showSpelling = true; po.misspelled = ctx.opt.misspelled.value(sid); }
         if (ctx.opt.grammar.contains(sid)) po.grammar = ctx.opt.grammar.value(sid);
@@ -1548,7 +1548,7 @@ static void paintShape(QPainter *p, const PaintContext &ctx, const ShapeItem &s)
             po.showSpecial = ctx.opt.showSpecial;
         po.specialKinds = ctx.opt.specialKinds;
             po.output = ctx.opt.textOutput;
-            if (ctx.opt.editStory == s.storyId) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
+            if (ctx.opt.editStory == s.storyId) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; po.selMore = ctx.opt.selMore; }
             if (ctx.opt.found.contains(s.storyId)) po.found = ctx.opt.found.value(s.storyId);
             p->save();
             // (The shape is mirrored, but its words follow the document's policy: see shapeWordsMap. Where a flip top to bottom turns them, as a workbook's file formats say: a flip left to right
@@ -1685,7 +1685,7 @@ static void paintTable(QPainter *p, const PaintContext &ctx, const TableItem &t)
                 po.showSpecial = ctx.opt.showSpecial;
         po.specialKinds = ctx.opt.specialKinds;
                 po.output = ctx.opt.textOutput;
-                if (ctx.opt.editStory == c.halfStory(half)) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; }
+                if (ctx.opt.editStory == c.halfStory(half)) { po.selFrom = ctx.opt.selFrom; po.selTo = ctx.opt.selTo; po.selMore = ctx.opt.selMore; }
                 if (ctx.opt.found.contains(c.halfStory(half))) po.found = ctx.opt.found.value(c.halfStory(half));
                 if (ctx.markCell) ctx.markCell(p, t, row, col, true);
                 p->save();

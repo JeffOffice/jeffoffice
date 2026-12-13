@@ -333,14 +333,14 @@ void WriteWindow::createMiniToolbar()
     target->setFont = [this](const QString &f) {
         if (refuseIfReadOnly()) return;
         if (auto *typing = m_view->typingEditor()) typing->setFontFamilyName(f);
-        else if (m_doc) write::setFontFamily(*m_doc, m_view->cursor(), f);
+        else if (m_doc) m_view->forEachRange([&](QTextCursor &c) { write::setFontFamily(*m_doc, c, f); });
         m_view->focusText();
     };
     target->setColor = [this](const ColorRef &c) {
         if (!m_doc || refuseIfReadOnly()) return;
         const QColor chosen = c.isNone() ? QColor() : c.resolve(fontColorScheme());
         if (auto *typing = m_view->typingEditor()) typing->setColor(chosen.isValid() ? chosen : QColor(Qt::black));
-        else write::setTextColorRef(*m_doc, m_view->cursor(), c);
+        else m_view->forEachRange([&](QTextCursor &r) { write::setTextColorRef(*m_doc, r, c); });
         m_view->focusText();
     };
     auto *mini = new MiniToolbar(m_view->viewport(), std::move(target));

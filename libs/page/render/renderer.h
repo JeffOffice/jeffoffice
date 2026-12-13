@@ -56,6 +56,7 @@ struct RenderOptions {
     // Text editing visuals for one story.
     QString editStory;
     int selFrom = -1, selTo = -1;
+    QVector<QPair<int, int>> selMore;   // more selected stretches of the same story
     QHash<QString, QVector<QPair<int, int>>> misspelled;   // storyId -> document ranges
     QHash<QString, QVector<QPair<int, int>>> grammar;      // storyId -> document ranges of grammar and style issues
     QHash<QString, QVector<QPair<int, int>>> found;        // storyId -> document ranges a search found (screen only)

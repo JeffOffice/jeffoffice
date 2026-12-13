@@ -7341,6 +7341,9 @@ void StoryLayout::paint(QPainter *p, int frame, const PaintOptions &o) const
     }
     if (o.selFrom >= 0 && o.selTo > o.selFrom)
         for (const QRectF &r : rangeRects(frame, o.selFrom, o.selTo)) p->fillRect(r, o.selColor);
+    for (const QPair<int, int> &more : o.selMore)
+        if (more.second > more.first)
+            for (const QRectF &r : rangeRects(frame, more.first, more.second)) p->fillRect(r, o.selColor);
     p->restore();
 }
 

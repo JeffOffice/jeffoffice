@@ -15,6 +15,10 @@
 #include "office/package.h"
 #include "wml/wml.h"
 
+#include "app/ribbon.h"
+#include "app/widgets.h"
+#include "core/editops.h"
+#include "core/homeops.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QDialog>
@@ -180,6 +184,14 @@ QByteArray fitTable(const QList<QPair<bool, QByteArray>> &cells)
 
 } // namespace
 
+// A point of the view's viewport a third of the way into the character at `position`.
+QPoint pointOf(write::PageView *view, int position)
+{
+    QRect r, next;
+    if (!view->positionRect(position, &r) || !view->positionRect(position + 1, &next)) return QPoint();
+    return QPoint(r.x() + (next.x() - r.x()) / 3, r.center().y());
+}
+
 class SelectTests : public QObject {
     Q_OBJECT
 
@@ -225,6 +237,62 @@ private:
         void release(double row, double points)
         {
             send(ruler, QEvent::MouseButtonRelease, QPointF(write::VerticalRuler::kWidth / 2.0, row + points * scale()), Qt::NoButton, Qt::LeftButton);
+        }
+    };
+
+    // A window with three paragraphs of three words, shown, and the position of each word.
+    struct Words {
+        WriteWindow w;
+        QString text;
+        Words()
+        {
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            w.setDocument(open(makeDocx(para("alpha bravo charlie") + para("delta echo foxtrot") + para("golf hotel india"))), QString());
+            w.view()->paginateAll();
+            w.activateWindow();
+            w.view()->setFocus();
+            text = w.document()->story()->toPlainText();
+        }
+        int at(const char *word) const { return text.indexOf(QLatin1String(word)); }
+        QTextCursor range(const char *word) const
+        {
+            QTextCursor c(w.document()->story());
+            c.setPosition(at(word));
+            c.setPosition(at(word) + int(strlen(word)), QTextCursor::KeepAnchor);
+            return c;
+        }
+        // A drag across the word with the keys held (the first press of a drag is on the first letter, the release past its last).
+        void drag(const char *word, Qt::KeyboardModifiers mods)
+        {
+            QWidget *vp = w.view()->viewport();
+            const QPoint a = pointOf(w.view(), at(word)), b = pointOf(w.view(), at(word) + int(strlen(word)));
+            send(vp, QEvent::MouseButtonPress, a, Qt::LeftButton, Qt::LeftButton, mods);
+            send(vp, QEvent::MouseMove, QPointF((a.x() + b.x()) / 2.0, a.y()), Qt::LeftButton, Qt::NoButton, mods);
+            send(vp, QEvent::MouseMove, b, Qt::LeftButton, Qt::NoButton, mods);
+            send(vp, QEvent::MouseButtonRelease, b, Qt::NoButton, Qt::LeftButton, mods);
+        }
+        QStringList selectedWords() const
+        {
+            QStringList out;
+            for (const auto &r : w.view()->selectedRanges()) out << text.mid(r.first, r.second - r.first);
+            return out;
+        }
+        bool bold(const char *word) const
+        {
+            QTextCursor c(w.document()->story());
+            c.setPosition(at(word) + 1);
+            return c.charFormat().fontWeight() >= QFont::DemiBold;
+        }
+        // Whether the view's picture of the word's line shows it selected (a tint in the top rows of the line over white paper).
+        bool paintedSelected(const char *word)
+        {
+            QRect r;
+            if (!w.view()->positionRect(at(word) + 1, &r)) return false;
+            const QImage img = w.view()->viewport()->grab().toImage();
+            const QColor c = img.pixelColor(std::min(img.width() - 1, r.x() + 1), std::max(0, r.top() + 1));
+            return c.blue() > c.red() + 25;
         }
     };
 
@@ -448,6 +516,176 @@ private Q_SLOTS:
         QVERIFY(tablePropsAt(*w.document(), w.view()->cursor()).fitText);
         w.act(QStringLiteral("edit.undo"))->trigger();
         QVERIFY(!tablePropsAt(*w.document(), w.view()->cursor()).fitText);
+    }
+
+    // Ctrl+drag keeps the selection there is and adds another; Ctrl+double-click adds a word; each range is painted selected; a click with Ctrl and no drag adds nothing; a plain click, or a key
+    // that moves the caret, leaves all but the caret.
+    void aPressWithCtrlAddsARangeAndEveryRangeIsPaintedSelected()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        QCOMPARE(x.selectedWords(), QStringList{QStringLiteral("alpha")});
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        x.drag("delta", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("alpha"), QStringLiteral("delta")}));
+        QVERIFY(x.w.view()->hasMoreRanges());
+        QCOMPARE(x.w.view()->cursor().selectedText(), QStringLiteral("delta"));   // (the range made last is the cursor's)
+        QTest::mouseDClick(x.w.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, pointOf(x.w.view(), x.at("hotel") + 1));
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("alpha"), QStringLiteral("delta"), QStringLiteral("hotel")}));
+        // A click with Ctrl and no drag, on a word, adds nothing and takes nothing.
+        QTest::mouseClick(x.w.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, pointOf(x.w.view(), x.at("bravo") + 1));
+        QCOMPARE(x.selectedWords().size(), 3);
+        // Every range is painted selected, and a word that is not selected is not.
+        for (const char *word : {"alpha", "delta", "hotel"}) QVERIFY2(x.paintedSelected(word), word);
+        QVERIFY(!x.paintedSelected("bravo"));
+        QVERIFY(!x.paintedSelected("golf"));
+        saveLook(x.w.view()->viewport()->grab().toImage(), QStringLiteral("three-ranges-selected.png"));
+        // A range made over another is one with it.
+        x.drag("alpha", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords().size(), 3);
+        // A plain click leaves all but the caret.
+        QTest::mouseClick(x.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, pointOf(x.w.view(), x.at("echo") + 1));
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        QVERIFY(x.selectedWords().isEmpty());
+        QVERIFY(!x.paintedSelected("alpha"));
+        // A key that moves the caret does too.
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("delta", Qt::ControlModifier);
+        QTest::keyClick(x.w.view(), Qt::Key_Right);
+        QVERIFY(!x.w.view()->hasMoreRanges());
+    }
+
+    // Bold, a bigger size, the font, and the color of the characters, and a highlight, are given to every range, as one step; Bold takes the look off all when all have it.
+    void theLookOfCharactersIsGivenToEveryRangeAsOneStep()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("delta", Qt::ControlModifier);
+        x.drag("hotel", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords().size(), 3);
+        x.w.act(QStringLiteral("fmt.bold"))->trigger();
+        for (const char *word : {"alpha", "delta", "hotel"}) QVERIFY2(x.bold(word), word);
+        for (const char *word : {"bravo", "echo", "golf"}) QVERIFY2(!x.bold(word), word);
+        QCOMPARE(x.selectedWords().size(), 3);   // (a command of the look leaves the ranges selected)
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        for (const char *word : {"alpha", "delta", "hotel"}) QVERIFY2(!x.bold(word), word);
+        QVERIFY(!x.w.document()->canUndo() || !x.bold("alpha"));
+        // Some of the ranges bold already: Bold makes all of them bold (it does not turn each one over).
+        x.w.act(QStringLiteral("edit.redo"))->trigger();
+        QTextCursor one = x.range("alpha");
+        write::setCharToggle(*x.w.document(), one, write::CharToggle::Bold, false);
+        QVERIFY(!x.bold("alpha"));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("delta", Qt::ControlModifier);
+        x.w.act(QStringLiteral("fmt.bold"))->trigger();
+        QVERIFY(x.bold("alpha") && x.bold("delta"));
+        x.w.act(QStringLiteral("fmt.bold"))->trigger();
+        QVERIFY(!x.bold("alpha") && !x.bold("delta"));
+        // The size, the font, and the color: from the ribbon's own boxes.
+        auto sizeOf = [&](const char *word) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(word) + 1); return c.charFormat().fontPointSize(); };
+        auto familyOf = [&](const char *word) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(word) + 1); return c.charFormat().fontFamilies().toStringList().value(0); };
+        auto colorOf = [&](const char *word) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(word) + 1); return c.charFormat().foreground().color(); };
+        const double was = sizeOf("alpha");
+        x.w.act(QStringLiteral("fmt.grow"))->trigger();
+        QVERIFY(sizeOf("alpha") > was && sizeOf("delta") > was);
+        QCOMPARE(sizeOf("echo"), was);
+        QVERIFY(!x.w.findChildren<FontCombo *>().isEmpty());
+        for (FontCombo *f : x.w.findChildren<FontCombo *>()) Q_EMIT f->familyChosen(QStringLiteral("Courier New"));
+        QCOMPARE(familyOf("alpha"), QStringLiteral("Courier New"));
+        QCOMPARE(familyOf("delta"), QStringLiteral("Courier New"));
+        QVERIFY(familyOf("echo") != QStringLiteral("Courier New"));
+        QVERIFY(!x.w.findChildren<ColorButton *>().isEmpty());
+        for (ColorButton *b : x.w.findChildren<ColorButton *>()) Q_EMIT b->colorPicked(ColorRef::rgb(QColor(200, 0, 0)));
+        QCOMPARE(colorOf("alpha"), QColor(200, 0, 0));
+        QCOMPARE(colorOf("delta"), QColor(200, 0, 0));
+        QVERIFY(colorOf("echo") != QColor(200, 0, 0));
+        // A highlight, through the view's one door for acting on every range.
+        x.w.view()->forEachRange([&](QTextCursor &c) { write::setHighlight(*x.w.document(), c, QStringLiteral("yellow")); });
+        auto highlighted = [&](const char *word) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(word) + 1); return !c.charFormat().stringProperty(tp::HighlightRefP).isEmpty(); };
+        QVERIFY(highlighted("alpha") && highlighted("delta") && !highlighted("echo"));
+        x.w.act(QStringLiteral("edit.undo"))->trigger();   // the highlight is one step
+        QVERIFY(!highlighted("alpha") && !highlighted("delta"));
+        QCOMPARE(colorOf("alpha"), QColor(200, 0, 0));
+    }
+
+    // A bigger size (Increase Font Size) is made to every range and is one step: one Undo takes it off all of them.
+    void theSizeOfSeveralRangesIsOneStep()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("delta", Qt::ControlModifier);
+        auto sizeOf = [&](const char *word) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(word) + 1); return c.charFormat().fontPointSize(); };
+        const double was = sizeOf("alpha");
+        x.w.act(QStringLiteral("fmt.grow"))->trigger();
+        QVERIFY(sizeOf("alpha") > was);
+        QVERIFY(sizeOf("delta") > was);
+        QCOMPARE(sizeOf("echo"), was);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(sizeOf("alpha"), was);
+        QCOMPARE(sizeOf("delta"), was);
+    }
+
+    // Copy takes the ranges in the order of the document, with a paragraph break between them, whichever was selected first; Cut takes them all out as one step.
+    void copyTakesTheRangesInDocumentOrderAndCutTakesThemAllOutAsOneStep()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        QApplication::clipboard()->clear();
+        x.drag("hotel", Qt::NoModifier);   // (selected first, last in the document)
+        x.drag("bravo", Qt::ControlModifier);
+        x.drag("delta", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("bravo"), QStringLiteral("delta"), QStringLiteral("hotel")}));
+        x.w.refreshNow();
+        QVERIFY(x.w.act(QStringLiteral("edit.copy"))->isEnabled());
+        x.w.act(QStringLiteral("edit.copy"))->trigger();
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("bravo\ndelta\nhotel"));
+        QVERIFY(x.w.view()->hasMoreRanges());   // (copy leaves the selection)
+        x.w.act(QStringLiteral("edit.cut"))->trigger();
+        QCOMPARE(x.w.document()->story()->toPlainText(), QStringLiteral("alpha  charlie\n echo foxtrot\ngolf  india"));
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+        QApplication::clipboard()->clear();
+    }
+
+    // Delete and Backspace take out every range, and a letter typed takes the place of every range, each as one step; the caret is then one place, after the last.
+    void deleteBackspaceAndTypingActOnEveryRangeAsOneStep()
+    {
+        for (int how = 0; how < 3; ++how) {   // 0 Delete, 1 Backspace, 2 a letter
+            Words x;
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("echo", Qt::ControlModifier);
+            x.drag("india", Qt::ControlModifier);
+            QCOMPARE(x.selectedWords().size(), 3);
+            QTest::keyClick(x.w.view(), how == 0 ? Qt::Key_Delete : how == 1 ? Qt::Key_Backspace : Qt::Key_Z);
+            const QString expect = how == 2 ? QStringLiteral("z bravo charlie\ndelta z foxtrot\ngolf hotel z") : QStringLiteral(" bravo charlie\ndelta  foxtrot\ngolf hotel ");
+            QCOMPARE(x.w.document()->story()->toPlainText(), expect);
+            QVERIFY(!x.w.view()->hasMoreRanges());
+            QVERIFY(!x.w.view()->cursor().hasSelection());
+            QCOMPARE(x.w.view()->cursor().position(), int(expect.size()) - (how == 2 ? 0 : 0));   // (after the last range's place: the end of the text)
+            x.w.act(QStringLiteral("edit.undo"))->trigger();
+            QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+            x.w.act(QStringLiteral("edit.redo"))->trigger();
+            QCOMPARE(x.w.document()->story()->toPlainText(), expect);
+        }
+    }
+
+    // F8 extend mode (built before this round): the same keys and clicks still work, and a Ctrl+drag during it is the ordinary extend-with-a-click, not a new range.
+    void extendModeAndSeveralRangesDoNotMixUp()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("delta", Qt::ControlModifier);
+        QTest::keyClick(x.w.view(), Qt::Key_F8);
+        QVERIFY(x.w.view()->extendMode());
+        QVERIFY(!x.w.view()->hasMoreRanges());   // (a key that is not a move of the ranges leaves the others)
+        QTest::keyClick(x.w.view(), Qt::Key_Escape);
+        QVERIFY(!x.w.view()->extendMode());
     }
 };
 

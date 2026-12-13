@@ -586,6 +586,18 @@ public:
     void shrinkExtendedSelection();
     void leaveExtendMode();
 
+    // Several selections at once: a press with Ctrl (and a drag, or a double click for a word) keeps the selection there is and adds another. The cursor() is the range made last; the
+    // others are kept beside it. The commands of the look of characters, Copy, Cut, Delete, Backspace, and typing act on all of them (a replacement or a removal is one step of the history);
+    // every other command acts on the cursor()'s range alone, and any other click, key, or move of the caret leaves the others.
+    bool hasMoreRanges() const { return !m_more.isEmpty(); }
+    // Every selected range, in the order of the document, as positions (those that touch are one).
+    QVector<QPair<int, int>> selectedRanges() const;
+    // Calls `fn` with a cursor on each range in turn (with the view's own cursor when there is one range); the changes it makes are one step of the history.
+    void forEachRange(const std::function<void(QTextCursor &)> &fn);
+    // Whether `test` is true of every range.
+    bool everyRange(const std::function<bool(const QTextCursor &)> &test) const;
+    void clearMoreRanges();
+
     // A dashed guide line across the pages at this row of the view (the vertical ruler shows it while an edge of the text area is dragged); -1 for none.
     void setGuideRow(int row)
     {
@@ -836,6 +848,14 @@ private:
     int m_extendLevel = 0;    // 0 none, then 1 the word, 2 the sentence, 3 the paragraph, 4 the story
     int m_extendOrigin = 0;   // where the mode began
     QPair<int, int> extendRange(int level) const;
+    QVector<QTextCursor> m_more;   // the ranges besides the cursor's, each with a selection (cursors, so that an edit moves them)
+    bool m_multiHold = false;      // a press with Ctrl is going on: the ranges are kept while the caret moves
+    bool m_multiStashed = false;   // ... and it put the selection there was among them
+    bool canHaveMoreRanges() const;
+    void beginMoreRange();
+    void endMoreRange();
+    bool replaceRanges(const QString &text);   // typing or Delete with several ranges: false where there is one range
+    Clip copyRanges();
     void showExtendLevel(int level);
     PictureDrag m_pictureDrag;
     // Dragging the border at the right of a table's column, or at the foot of a row: the position of a cell of the column, its width when the drag began, and where the pointer began.

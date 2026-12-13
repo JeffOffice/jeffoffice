@@ -484,12 +484,14 @@ namespace {
 // Runs a command on the document and the view's cursor, and puts the keyboard back in the text.
 struct Edit {
     WriteWindow *w;
+    bool allRanges = false;   // with several selections at once the command is made to each of them (as one step); else to the first
     void operator()(const std::function<void(write::WriteDoc &, QTextCursor &)> &fn) const
     {
         if (!w->document()) return;
         w->document()->takeFormattingRefused();
         const quint64 stepsBefore = w->document()->nextStepSerial();
-        fn(*w->document(), w->view()->cursor());
+        if (allRanges) w->view()->forEachRange([&](QTextCursor &c) { fn(*w->document(), c); });
+        else fn(*w->document(), w->view()->cursor());
         if (w->document()->takeFormattingRefused()) w->statusBar()->showMessage(QCoreApplication::translate("jp::WriteWindow", "Formatting is limited in this document. Only styles that are not locked can be used."), 6000);
         w->showTrackNotice(QString(), stepsBefore, false);
         w->view()->setFocus(Qt::OtherFocusReason);
@@ -499,9 +501,21 @@ struct Edit {
 
 } // namespace
 
+// Bold, italic, and the like on several selections at once: all have the look or none has, as the commands of one selection decide it, and the look is then given to all or taken from all.
+static void toggleLookOfRanges(const Edit &editAll, write::PageView *v, write::CharToggle which)
+{
+    if (!v->hasMoreRanges()) {
+        editAll([which](write::WriteDoc &d, QTextCursor &c) { write::toggleCharLook(d, c, which); });
+        return;
+    }
+    const bool on = !v->everyRange([which](const QTextCursor &c) { return write::selectionHasLook(c, which); });
+    editAll([which, on](write::WriteDoc &d, QTextCursor &c) { write::setCharToggle(d, c, which, on); });
+}
+
 void WriteWindow::createFormatActions()
 {
     const Edit edit{this};
+    const Edit editAll{this, true};
     write::PageView *v = m_view;
     createRepeatActions();
     mk("edit.undo", tr("Undo"), "undo-2", QKeySequence::Undo, [v] { v->undo(); });
@@ -525,21 +539,21 @@ void WriteWindow::createFormatActions()
         });
     }
 
-    mk("fmt.bold", tr("Bold"), "bold", QKeySequence::Bold, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleBold(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleBold(d, c); }); }, true);
-    mk("fmt.italic", tr("Italic"), "italic", QKeySequence::Italic, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleItalic(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleItalic(d, c); }); }, true);
-    mk("fmt.underline", tr("Underline"), "underline", QKeySequence::Underline, [edit, v] { if (auto *typing = v->typingEditor()) typing->toggleUnderline(); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleUnderline(d, c); }); }, true);
-    mk("fmt.strike", tr("Strikethrough"), "strikethrough", QKeySequence(), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleStrike(d, c); }); }, true);
-    mk("fmt.subscript", tr("Subscript"), "subscript", QKeySequence(Qt::CTRL | Qt::Key_Equal), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleSubscript(d, c); }); }, true);
-    mk("fmt.superscript", tr("Superscript"), "superscript", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Equal), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleSuperscript(d, c); }); }, true);
+    mk("fmt.bold", tr("Bold"), "bold", QKeySequence::Bold, [editAll, v] { if (auto *typing = v->typingEditor()) typing->toggleBold(); else toggleLookOfRanges(editAll, v, write::CharToggle::Bold); }, true);
+    mk("fmt.italic", tr("Italic"), "italic", QKeySequence::Italic, [editAll, v] { if (auto *typing = v->typingEditor()) typing->toggleItalic(); else toggleLookOfRanges(editAll, v, write::CharToggle::Italic); }, true);
+    mk("fmt.underline", tr("Underline"), "underline", QKeySequence::Underline, [editAll, v] { if (auto *typing = v->typingEditor()) typing->toggleUnderline(); else toggleLookOfRanges(editAll, v, write::CharToggle::Underline); }, true);
+    mk("fmt.strike", tr("Strikethrough"), "strikethrough", QKeySequence(), [editAll, v] { toggleLookOfRanges(editAll, v, write::CharToggle::Strike); }, true);
+    mk("fmt.subscript", tr("Subscript"), "subscript", QKeySequence(Qt::CTRL | Qt::Key_Equal), [editAll, v] { toggleLookOfRanges(editAll, v, write::CharToggle::Subscript); }, true);
+    mk("fmt.superscript", tr("Superscript"), "superscript", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Equal), [editAll, v] { toggleLookOfRanges(editAll, v, write::CharToggle::Superscript); }, true);
     mk("fmt.charBorder", tr("Character Border"), "square", QKeySequence(), [edit] {
         edit([](write::WriteDoc &d, QTextCursor &c) {
             const bool on = !write::allSelected(c, [](const QTextCharFormat &f) { return f.hasProperty(tp::RunBorder); });
             write::setCharBorder(d, c, on);
         });
     }, true);
-    mk("fmt.grow", tr("Increase Font Size"), "a-arrow-up", QKeySequence(Qt::CTRL | Qt::Key_BracketRight), [edit, v] { if (auto *typing = v->typingEditor()) typing->growFont(1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, 1); }); });
-    mk("fmt.shrink", tr("Decrease Font Size"), "a-arrow-down", QKeySequence(Qt::CTRL | Qt::Key_BracketLeft), [edit, v] { if (auto *typing = v->typingEditor()) typing->growFont(-1); else edit([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, -1); }); });
-    mk("fmt.clear", tr("Clear All Formatting"), "remove-formatting", QKeySequence(Qt::CTRL | Qt::Key_Space), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::clearFormatting(d, c); }); });
+    mk("fmt.grow", tr("Increase Font Size"), "a-arrow-up", QKeySequence(Qt::CTRL | Qt::Key_BracketRight), [editAll, v] { if (auto *typing = v->typingEditor()) typing->growFont(1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, 1); }); });
+    mk("fmt.shrink", tr("Decrease Font Size"), "a-arrow-down", QKeySequence(Qt::CTRL | Qt::Key_BracketLeft), [editAll, v] { if (auto *typing = v->typingEditor()) typing->growFont(-1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, -1); }); });
+    mk("fmt.clear", tr("Clear All Formatting"), "remove-formatting", QKeySequence(Qt::CTRL | Qt::Key_Space), [editAll] { editAll([](write::WriteDoc &d, QTextCursor &c) { write::clearFormatting(d, c); }); });
 
     mk("fmt.alignLeft", tr("Align Left"), "align-left", QKeySequence(Qt::CTRL | Qt::Key_L), [edit, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignLeft); else edit([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignLeft); }); }, true);
     mk("fmt.alignCenter", tr("Center"), "align-center", QKeySequence(Qt::CTRL | Qt::Key_E), [edit, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignHCenter); else edit([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignHCenter); }); }, true);

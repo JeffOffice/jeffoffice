@@ -1434,6 +1434,7 @@ void TableFragment::paint(QPainter *p, const TablePaint &o) const
     po.specialKinds = o.markKinds;
     po.selFrom = o.selFrom;
     po.selTo = o.selTo;
+    po.selMore = o.selMore;
     for (const Placed &pl : placed) {
         const CellContent &content = *items[size_t(pl.item)].content;
         // (A table in the cell has its lines on the cell's edges when the cell has no margin: they are drawn whole.)

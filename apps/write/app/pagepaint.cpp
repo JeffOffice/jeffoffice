@@ -336,6 +336,13 @@ void paintPage(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, 
             ctx.opt.selTo = to;
         }
     }
+    if (!d.selectionMore.isEmpty() && body && body->doc) {
+        for (const QPair<int, int> &more : d.selectionMore) {
+            const int from = std::max(0, more.first - page.storyFrom), to = std::min(body->doc->characterCount() - 1, more.second - page.storyFrom);
+            if (to > from) ctx.opt.selMore.push_back({from, to});
+        }
+        if (!ctx.opt.selMore.isEmpty()) ctx.opt.editStory = bodyId;
+    }
     // The misspelled words, in the same positions.
     if (d.spelling && !d.output && body && body->doc) {
         const int length = body->doc->characterCount();
@@ -427,6 +434,7 @@ void paintPage(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, 
     tables.markKinds = d.markKinds;
     tables.selFrom = d.selectionFrom;
     tables.selTo = d.selectionTo;
+    tables.selMore = d.selectionMore;
     if (d.tagger) d.tagger->install(&tables);
     flow::paintTables(p, page, tables);
     if (d.gridlines && !d.output) {

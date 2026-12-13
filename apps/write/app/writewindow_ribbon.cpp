@@ -125,7 +125,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         connect(font, &FontCombo::familyChosen, this, [this](const QString &f) {
             changeAndRepeat(tr("Font"), [this, f] {
                 if (auto *typing = m_view->typingEditor()) typing->setFontFamilyName(f);
-                else if (m_doc) write::setFontFamily(*m_doc, m_view->cursor(), f);
+                else if (m_doc) m_view->forEachRange([&](QTextCursor &c) { write::setFontFamily(*m_doc, c, f); });
                 m_view->focusText();
             }, true);
         });
@@ -137,7 +137,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         connect(size, &SizeCombo::sizeChosen, this, [this](double s) {
             changeAndRepeat(tr("Font Size"), [this, s] {
                 if (auto *typing = m_view->typingEditor()) typing->setFontSizePt(s);
-                else if (m_doc) write::setFontSize(*m_doc, m_view->cursor(), s);
+                else if (m_doc) m_view->forEachRange([&](QTextCursor &c) { write::setFontSize(*m_doc, c, s); });
                 m_view->focusText();
             }, true);
         });
@@ -152,7 +152,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
             changeAndRepeat(tr("Font Color"), [this, c] {
                 const QColor color = c.isNone() ? QColor() : c.resolve(fontColorScheme());
                 if (auto *typing = m_view->typingEditor()) typing->setColor(color.isValid() ? color : QColor(Qt::black));
-                else write::setTextColorRef(*m_doc, m_view->cursor(), c);
+                else m_view->forEachRange([&](QTextCursor &r) { write::setTextColorRef(*m_doc, r, c); });
                 m_view->focusText();
             }, true);
         });
@@ -182,13 +182,13 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
             if (refuseIfReadOnly()) return;
             if (!m_doc) return;
             // With text selected the color goes on at once; with none, the pointer highlights what is selected next.
-            if (m_view->cursor().hasSelection()) changeAndRepeat(tr("Highlight"), [this, name] { write::setHighlight(*m_doc, m_view->cursor(), name); });
+            if (m_view->cursor().hasSelection()) changeAndRepeat(tr("Highlight"), [this, name] { m_view->forEachRange([&](QTextCursor &c) { write::setHighlight(*m_doc, c, name); }); });
             else startHighlighting(name);
             m_view->setFocus();
         });
         m->addSeparator();
         connect(m->addAction(icon(QStringLiteral("circle-slash")), tr("No Color")), &QAction::triggered, this, [this] {
-            changeAndRepeat(tr("Highlight"), [this] { write::setHighlight(*m_doc, m_view->cursor(), QString()); });
+            changeAndRepeat(tr("Highlight"), [this] { m_view->forEachRange([&](QTextCursor &c) { write::setHighlight(*m_doc, c, QString()); }); });
             m_view->setFocus();
         });
         m->addAction(act(QStringLiteral("fmt.stopHighlighting")));

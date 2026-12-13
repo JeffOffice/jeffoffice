@@ -815,6 +815,8 @@ void PageView::paintEvent(QPaintEvent *e)
                     d.selectionFrom = m_cursor.selectionStart();
                     d.selectionTo = m_cursor.selectionEnd();
                 }
+                for (const QTextCursor &c : std::as_const(m_more))
+                    if (c.hasSelection()) d.selectionMore.push_back({c.selectionStart(), c.selectionEnd()});
             }
             paintPage(&p, *page->page, &page->layouts, d);
             paintPickedNumbers(p, i);
@@ -1743,6 +1745,7 @@ void PageView::ensureCaretVisible()
 
 void PageView::caretMoved(bool keepWanted)
 {
+    if (!m_more.isEmpty() && !m_multiHold) m_more.clear();   // (a move of the caret, or any edit that ends in one, leaves the other ranges)
     if (m_cropMode && !cropOn()) setCropMode(false);   // (the selection has left the picture: the crop is over, and does not come back with the next pick)
     if (m_doc && m_doc->numberSelection().numId > 0 && !(m_shapeEditor && m_doc->numberStory() == m_shapeEditor->document()) && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
         m_doc->clearNumberSelection();

@@ -233,6 +233,7 @@ struct LayoutEnv {
 struct PaintOptions {
     TextOutput output = TextOutput::Picture;
     int selFrom = -1, selTo = -1;   // document positions
+    QVector<QPair<int, int>> selMore;   // more selected stretches, likewise
     QColor selColor = QColor(51, 153, 255, 90);
     bool showSpecial = false;       // ¶, ·, →
     int specialKinds = tp::special::All;   // which of them (tp::special bits)

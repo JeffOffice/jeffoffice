@@ -36,6 +36,7 @@ struct ControlMark {
 
 struct PageDrawing {
     int selectionFrom = -1, selectionTo = -1;   // the selected text, as positions in the document
+    QVector<QPair<int, int>> selectionMore;      // more selected stretches (several selections at once), likewise
     bool shadeFields = false;                    // fields shaded (screen only)
     bool marks = false;                          // paragraph marks, tabs, and spaces drawn
     int markKinds = tp::special::All;            // which of them (tp::special bits)

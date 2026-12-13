@@ -133,7 +133,8 @@ bool PageView::copyToClipboard()
         return true;
     }
     if (!m_doc || !m_cursor.hasSelection()) return true;
-    const Clip clip = copySelection(*m_doc, m_cursor);
+    const bool several = hasMoreRanges() && selectedRanges().size() > 1;
+    const Clip clip = several ? copyRanges() : copySelection(*m_doc, m_cursor);
     sayTablesAreWords(clip);
     if (clip.notesTooLarge) return false;
     const QTextDocumentFragment &f = clip.fragment;
@@ -153,7 +154,7 @@ bool PageView::copyToClipboard()
     mime->setData(QStringLiteral("application/x-jeffwrite-fragment"), text.toUtf8());
     stampPasteOrigin(mime, m_originId);
     // (one object of ours selected goes to the other apps as the object it is: they put it in with their From Clipboard and As Object)
-    if (std::abs(m_cursor.position() - m_cursor.anchor()) == 1) {
+    if (!several && std::abs(m_cursor.position() - m_cursor.anchor()) == 1) {
         if (auto object = objectAt(*m_doc, std::min(m_cursor.position(), m_cursor.anchor())); object && object->isOurs) {
             const auto kept = std::make_shared<office::ole::EmbeddedObject>(*object);
             mime = objects::withObject(mime, [kept]() -> std::optional<office::ole::EmbeddedObject> { return *kept; });
@@ -161,7 +162,7 @@ bool PageView::copyToClipboard()
     }
     s_copied = clip;
     s_copiedText = text;
-    s_copiedWhole = selectionIsWholeWords(m_cursor);
+    s_copiedWhole = !several && selectionIsWholeWords(m_cursor);
     QApplication::clipboard()->setMimeData(mime);
     return true;
 }
@@ -235,6 +236,7 @@ void PageView::cut()
     }
     if (!m_doc || !m_cursor.hasSelection()) return;
     if (!copyToClipboard()) return;   // (the words are not cut when they could not be kept)
+    if (replaceRanges(QString())) return;   // (several ranges: all are taken out, as one step)
     if (smartCutPaste()) smartRemoveSelection(*m_doc, m_cursor);
     else removeSelection(*m_doc, m_cursor);
     caretMoved();
@@ -1400,6 +1402,18 @@ void PageView::keyPressEvent(QKeyEvent *e)
             return;
         }
     }
+    if (hasMoreRanges() && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier))) {
+        // Several ranges: Delete and Backspace take all of them out, and a letter typed takes the place of all of them, as one step.
+        endTypedRun();
+        if ((e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete) && replaceRanges(QString())) {
+            e->accept();
+            return;
+        }
+        if (!e->text().isEmpty() && e->text()[0].isPrint() && replaceRanges(e->text())) {
+            e->accept();
+            return;
+        }
+    }
     if (keyOnSelectedShape(e, nullptr) == SelectedShapeKey::Begin && selectedPicture() >= 0 && beginShapeTextEdit()) {
         e->accept();
         return;
@@ -1456,6 +1470,10 @@ void PageView::inputMethodEvent(QInputMethodEvent *e)
         return;
     }
     if (editsBlockedAtSelection()) return;
+    if (!e->commitString().isEmpty() && replaceRanges(e->commitString())) {
+        e->accept();
+        return;
+    }
     if (!e->commitString().isEmpty()) insertText(e->commitString());
     e->accept();
 }
@@ -1652,6 +1670,9 @@ void PageView::mousePressEvent(QMouseEvent *e)
         m_textDrag.start = e->position().toPoint();
         return;
     }
+    // A press with Ctrl keeps the selection there is and begins another; any other press leaves the ranges there were.
+    if ((e->modifiers() & Qt::ControlModifier) && !(e->modifiers() & Qt::ShiftModifier) && !m_extend && canHaveMoreRanges()) beginMoreRange();
+    else clearMoreRanges();
     if (m_clicks == 3) {
         m_cursor.setPosition(at);
         m_cursor.movePosition(QTextCursor::StartOfBlock);
@@ -1785,6 +1806,7 @@ void PageView::mouseMoveEvent(QMouseEvent *e)
     if (m_dragging && !(e->buttons() & Qt::LeftButton)) {   // (the release was lost)
         m_dragging = false;
         m_autoscroll.stop();
+        endMoreRange();
     }
     if (!m_doc || !m_dragging || !(e->buttons() & Qt::LeftButton)) return;
     const int at = positionAt(hitAt(e->position().toPoint()));
@@ -2014,6 +2036,7 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
     }
     m_dragging = false;
     m_autoscroll.stop();
+    endMoreRange();
     if (e->button() == Qt::LeftButton) Q_EMIT selectionMade();
 }
 
@@ -2162,6 +2185,7 @@ void PageView::showExtendLevel(int level)
 void PageView::extendSelection()
 {
     if (!m_doc || !m_cursor.document()) return;
+    clearMoreRanges();   // (the mode grows one selection)
     if (!m_extend) {
         m_extend = true;
         m_extendLevel = 0;
