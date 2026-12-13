@@ -86,7 +86,7 @@ private:
 // The vertical ruler, left of the pages (View > Vertical Ruler): for each page on show, its top and bottom margins in gray and the text area in white, marked from the top of the text
 // area, up into the top margin and down to the bottom one, in the unit the options chose. The edges of the text area are dragged to change the top and bottom margins, and the small
 // triangles at the left of the page's edges to change the distance of the header and of the footer from the edge; each drag shows a guide line across the page and is one change
-// to the document (one Undo takes it back), made to the section the caret is in. A margin is never dragged past the room the text needs.
+// to the document (one Undo takes it back), made to the section of the page that is dragged. A margin is never dragged past the room the text needs.
 class VerticalRuler : public QWidget {
     Q_OBJECT
 public:
@@ -122,7 +122,7 @@ private:
         double paperHeight = 792;
         double top = 72, bottom = 72, header = 36, footer = 36;   // as the section has them now, from the page's edges
     };
-    Values read() const;
+    Values read(int page) const;
     // The row of the page's top edge, and the points a pixel is.
     double pageTopRow(int page) const;
     double scale() const;

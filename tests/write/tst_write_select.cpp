@@ -821,6 +821,72 @@ private Q_SLOTS:
         QVERIFY(!x.w.view()->hasMoreRanges());
     }
 
+    // Two sections with different top margins: the edge dragged on a page of the second is that section's, drawn where its text begins, and the first section is left as it was (the caret
+    // stays in the first).
+    void theVerticalRulerActsOnTheSectionOfThePageThatIsDragged()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 900);
+        w.show();
+        QByteArray body;
+        for (int i = 0; i < 70; ++i) body += para("First part line " + QByteArray::number(i));
+        body += "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>";
+        for (int i = 0; i < 30; ++i) body += para("Second part line " + QByteArray::number(i));
+        w.setDocument(open(makeDocx(body, "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"2160\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>")), QString());
+        w.view()->paginateAll();
+        w.act(QStringLiteral("view.verticalRuler"))->trigger();
+        auto *ruler = w.findChild<write::VerticalRuler *>(QStringLiteral("verticalRuler"));
+        QVERIFY(ruler);
+        QCOMPARE(w.document()->sectionProps(0).top, 1440);
+        QCOMPARE(w.document()->sectionProps(1).top, 2160);
+        QCOMPARE(w.view()->cursorSection(), 0);
+        int second = -1;
+        for (int i = 0; i < w.view()->pageCount() && second < 0; ++i)
+            if (w.document()->pager().page(i).start.section == 1) second = i;
+        QVERIFY(second > 0);
+        w.view()->goToPage(second);
+        QTRY_VERIFY(!w.view()->pageRect(second).isNull());
+        const double scale = w.view()->zoom() * 96.0 / 72.0;
+        double topRow = 0, headerRow = 0;
+        QVERIFY(ruler->markerRow(write::VerticalRuler::Marker::TopMargin, second, &topRow));
+        QVERIFY(ruler->markerRow(write::VerticalRuler::Marker::HeaderDistance, second, &headerRow));
+        QVERIFY2(std::abs((topRow - headerRow) - (108 - 36) * scale) < 1.5, "the edge is drawn where the second section's text begins");
+        double textTop = 0, textBottom = 0;
+        QVERIFY(ruler->textAreaOf(second, &textTop, &textBottom));
+        QVERIFY(std::abs(textTop - topRow) < 1.5);
+        // Dragged 18 points down: the second section's margin is the one that changes.
+        send(ruler, QEvent::MouseButtonPress, QPointF(write::VerticalRuler::kWidth / 2.0, topRow), Qt::LeftButton, Qt::LeftButton);
+        QVERIFY(ruler->dragging());
+        send(ruler, QEvent::MouseMove, QPointF(write::VerticalRuler::kWidth / 2.0, topRow + 18 * scale), Qt::LeftButton, Qt::NoButton);
+        send(ruler, QEvent::MouseButtonRelease, QPointF(write::VerticalRuler::kWidth / 2.0, topRow + 18 * scale), Qt::NoButton, Qt::LeftButton);
+        QCOMPARE(w.document()->sectionProps(0).top, 1440);
+        QCOMPARE(w.document()->sectionProps(1).top, 2160 + 360);
+        w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(w.document()->sectionProps(1).top, 2160);
+    }
+
+    // The ruler looks for the marker under the pointer from the first page on show, not from the first page of the document: the first page on show follows the scroll, and a marker on
+    // a page far down is found. (A guard: the cost itself is not timed.)
+    void theVerticalRulerLooksForAMarkerFromTheFirstPageOnShow()
+    {
+        Win win(false, 700);
+        write::PageView *view = win.w.view();
+        QVERIFY(view->pageCount() >= 6);
+        QCOMPARE(view->firstPageOnShow(), 0);
+        const int last = view->pageCount() - 1;
+        view->goToPage(last);
+        QTRY_VERIFY(!view->pageRect(last).isNull() && view->firstPageOnShow() >= last - 2);
+        QVERIFY(view->firstPageOnShow() <= last);
+        double row = 0;
+        QVERIFY(win.ruler->markerRow(write::VerticalRuler::Marker::TopMargin, last, &row));
+        int page = -1;
+        QCOMPARE(win.ruler->markerAt(QPointF(write::VerticalRuler::kWidth / 2.0, row), &page), write::VerticalRuler::Marker::TopMargin);
+        QCOMPARE(page, last);
+        view->verticalScrollBar()->setValue(0);
+        QTRY_COMPARE(view->firstPageOnShow(), 0);
+    }
+
     // F8 extend mode (built before this round): the same keys and clicks still work, and a Ctrl+drag during it is the ordinary extend-with-a-click, not a new range.
     void extendModeAndSeveralRangesDoNotMixUp()
     {

@@ -482,12 +482,13 @@ double VerticalRuler::pageTopRow(int page) const
     return mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y() + r.top();
 }
 
-VerticalRuler::Values VerticalRuler::read() const
+// The values of the section the page is in (the page's own, as the pages are laid out: not the caret's).
+VerticalRuler::Values VerticalRuler::read(int page) const
 {
     Values v;
     WriteDoc *doc = m_view->document();
     if (!doc) return v;
-    v.section = m_view->cursorSection();
+    v.section = m_view->sectionOfPage(page);
     const SectionSetup setup = pageSetupOf(doc->sectionProps(v.section), doc->differentOddEven());
     v.valid = true;
     v.paperHeight = doc->flow().section(v.section).pageSize().height();
@@ -504,13 +505,16 @@ bool VerticalRuler::textAreaOf(int page, double *top, double *bottom) const
     if (!doc || page < 0 || page >= m_view->pageCount()) return false;
     const QRect r = m_view->pageRect(page);
     if (r.isNull()) return false;
-    const flow::Section &sec = doc->flow().section(m_view->cursorSection());
+    const int section = m_view->sectionOfPage(page);
+    const flow::Section &sec = doc->flow().section(section);
     const double s = scale();
     const double offset = mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y();
     double marginTop = sec.margins.top(), marginBottom = sec.margins.bottom();
     // (what is dragged is drawn from the drag; the document is not changed until it ends)
-    if (m_drag == Marker::TopMargin) marginTop = m_dragValue;
-    else if (m_drag == Marker::BottomMargin) marginBottom = m_dragValue;
+    if (m_drag != Marker::None && m_values.section == section) {
+        if (m_drag == Marker::TopMargin) marginTop = m_dragValue;
+        else if (m_drag == Marker::BottomMargin) marginBottom = m_dragValue;
+    }
     if (top) *top = offset + r.top() + marginTop * s;
     if (bottom) *bottom = offset + r.bottom() - marginBottom * s;
     return true;
@@ -520,13 +524,15 @@ bool VerticalRuler::markerRow(Marker marker, int page, double *row) const
 {
     WriteDoc *doc = m_view->document();
     if (!doc || page < 0 || page >= m_view->pageCount() || m_view->pageRect(page).isNull()) return false;
-    const Values v = m_drag == Marker::None ? read() : m_values;
+    // (While a drag runs, the pages of its section show the values it has; the pages of another section show their own.)
+    const bool dragged = m_drag != Marker::None && m_values.section == m_view->sectionOfPage(page);
+    const Values v = dragged ? m_values : read(page);
     if (!v.valid) return false;
     const QRect r = m_view->pageRect(page);
     const double offset = mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y();
     const double s = scale();
-    const double top = m_drag == Marker::TopMargin ? m_dragValue : v.top, bottom = m_drag == Marker::BottomMargin ? m_dragValue : v.bottom;
-    const double header = m_drag == Marker::HeaderDistance ? m_dragValue : v.header, footer = m_drag == Marker::FooterDistance ? m_dragValue : v.footer;
+    const double top = dragged && m_drag == Marker::TopMargin ? m_dragValue : v.top, bottom = dragged && m_drag == Marker::BottomMargin ? m_dragValue : v.bottom;
+    const double header = dragged && m_drag == Marker::HeaderDistance ? m_dragValue : v.header, footer = dragged && m_drag == Marker::FooterDistance ? m_dragValue : v.footer;
     switch (marker) {
     case Marker::TopMargin: *row = offset + r.top() + top * s; return true;
     case Marker::BottomMargin: *row = offset + r.bottom() - bottom * s; return true;
@@ -546,7 +552,7 @@ VerticalRuler::Marker VerticalRuler::markerAt(const QPointF &p, int *page) const
 {
     if (!m_view->document()) return Marker::None;
     const int pages = std::min(m_view->pageCount(), 100000);
-    for (int pg = 0; pg < pages; ++pg) {
+    for (int pg = m_view->firstPageOnShow(); pg < pages; ++pg) {   // (the pages above the window have no place to hit: a pointer moved over a long document costs what the window shows)
         const QRect r = m_view->pageRect(pg);
         if (r.isNull()) continue;
         const double top = pageTopRow(pg), bottom = top + r.height();
@@ -605,7 +611,7 @@ void VerticalRuler::mousePressEvent(QMouseEvent *e)
     int page = -1;
     const Marker m = markerAt(e->position(), &page);
     if (m == Marker::None || page < 0 || m_view->editsBlockedAtSelection()) return;
-    m_values = read();
+    m_values = read(page);
     if (!m_values.valid) return;
     m_drag = m;
     m_dragPage = page;

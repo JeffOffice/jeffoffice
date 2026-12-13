@@ -222,7 +222,7 @@ Page Setup (`core/pagesetup.cpp`) applies what the dialog changed (and only that
 sections again once) and one step of the history; the values are held to what a page can hold (`normalized`: paper from 0.5 to 30 inches, margins that leave half an inch of text).
 Not yet: vertical alignment of the page, line numbers, borders, mirrored margins and several pages to a sheet, a gutter at the top, and "from this point on".
 
-The ruler (`app/ruler.cpp`) is above the pages and reads the paragraph at the start of the selection and the section the caret is in. Its markers are dragged with the mouse and each
+The ruler (`app/ruler.cpp`) is above the pages and reads the paragraph at the start of the selection and the section the caret is in (the vertical ruler reads the section of each page). Its markers are dragged with the mouse and each
 drag is one change on release: the indents are changed by the amount dragged in every paragraph the selection touches, the margins through Page Setup's code, and the tab stops
 (`core/rulerops.cpp`: at most 64 for a paragraph, at most 22 inches in, each with its leader) through the paragraph's format. The vertical ruler (`VerticalRuler`, same file) drags the top and bottom margins and the header and footer distances through the same Page Setup code. Not yet: the column of the caret in a section of
 several columns (the ruler shows the whole text area), mirrored pages, the default tab stops, and a double click on the ruler for the Tabs dialog.

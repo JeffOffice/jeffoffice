@@ -323,6 +323,27 @@ int PageView::currentPage() const
     return std::clamp(m_doc->pager().pageOfPosition(m_cursor.position()), 0, std::max(0, m_knownPages - 1));
 }
 
+int PageView::firstPageOnShow() const
+{
+    if (m_sideToSide || m_rects.isEmpty()) return 0;
+    const double y = verticalScrollBar()->value();
+    int lo = 0, hi = int(m_rects.size());
+    while (lo < hi) {
+        const int mid = (lo + hi) / 2;
+        if (m_rects[mid].bottom() < y) lo = mid + 1;
+        else hi = mid;
+    }
+    return std::max(0, std::min(lo, int(m_rects.size()) - 1) - 1);
+}
+
+int PageView::sectionOfPage(int index)
+{
+    if (!m_doc || m_hf.active || m_note.active) return cursorSection();
+    flow::Paginator &pg = m_doc->pager();
+    if (index < 0 || index >= pg.pagesKnown()) return cursorSection();
+    return pg.page(index).start.section;
+}
+
 int PageView::topPage() const
 {
     if (m_sideToSide) {

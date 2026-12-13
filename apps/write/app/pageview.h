@@ -175,6 +175,8 @@ public:
     bool pagesComplete() const;    // whether those are all the document has
     int currentPage() const;       // the page the caret is on, from 0
     int topPage() const;           // the page at the top of the window
+    int firstPageOnShow() const;   // the first page that is not wholly above the window (or just above it)
+    int sectionOfPage(int index);  // the section the page begins in (the caret's section for a page not laid out, and in a header, footer, or note)
     void goToPage(int index);
     // The pages that are drawn: the rectangle of page `index` in the window.
     QRect pageRect(int index) const;
