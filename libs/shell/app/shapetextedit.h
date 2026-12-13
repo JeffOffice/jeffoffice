@@ -20,6 +20,7 @@
 #include <QVector>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class QKeyEvent;
 
@@ -67,6 +68,8 @@ public:
     bool changed() const { return m_changed; }
     // A copy of the story as it is now, in the story's own points (the edit goes on): for a host that puts the words in its document without ending it.
     std::unique_ptr<QTextDocument> snapshot() const;
+    // How many paragraphs the page's layout has been run over for the lines since begin() (a key lays out the paragraphs it touched, not the whole story).
+    int paragraphsLaidOut() const { return m_laidOut; }
     // Ends the edit: the story is taken from the editor (the host writes it back); `finished` is sent once.
     std::unique_ptr<QTextDocument> take();
 
@@ -136,8 +139,11 @@ private:
     double unscaled(double shown) const;
     void refit();
     // Sets each paragraph's lines to the height the page's layout gives them (look.env), and works out how far the first line's baseline is from where the page has it.
-    void fitLines(double width);
-    void setLineHeights(const QVector<double> &heights);   // (a height of 0 gives the paragraph its own back)
+    // Only the paragraphs from the one at position `from` to the one at `to` (all of them when `all`): a paragraph's lines depend on that paragraph alone, so the others keep theirs.
+    void fitLines(double width, bool all, int from, int to);
+    // Lays out the paragraphs `first` to `last` (no longer than the limit) as the page does and appends each one's pitch (pixels; 0: none) to `heights`; `baseline` is the first line's, when `first` begins the story.
+    void pitchesOf(const QTextBlock &first, const QTextBlock &last, double width, double k, QVector<double> *heights, double *baseline);
+    void setLineHeights(const QTextBlock &first, const QVector<double> &heights);   // (heights for the paragraphs from `first`; a height of 0 gives the paragraph its own back)
     void restoreLineHeights(QTextDocument *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
@@ -151,6 +157,11 @@ private:
     NumberHooks m_numbers;
     bool m_changed = false, m_done = false, m_refitting = false;
     int m_marks = 0;
+    int m_laidOut = 0;
+    bool m_fitAll = true;   // every paragraph's lines are to be worked out again (the words were just given, or the width changed)
+    int m_dirtyFrom = -1, m_dirtyTo = -1;   // the words changed since the lines were last fitted: from here to here (-1: nothing)
+    int m_fitWidth = -1;
+    std::optional<double> m_pageBaseline;   // the page's first baseline in the editor's pixels, as of the last fit
     double m_lineShift = 0;   // pixels: how far the editor's first baseline is moved to sit where the page's is (look.env)
     QPointF m_turnOrigin;   // turned words: where the story's top left is, in the words' own axes (the insets, and the anchor's room)
     bool m_turnDragging = false;

@@ -13,6 +13,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextDocumentFragment>
 #include <QTextLayout>
 #include <QTextLine>
 #include <QTextList>
@@ -70,6 +71,10 @@ namespace {
 // A paragraph whose lines the editor set to the page's height keeps what it had here (its height and kind), to give back when the words are taken.
 constexpr int kOwnLineHeight = QTextFormat::UserProperty + 0x2a1;
 constexpr int kOwnLineType = QTextFormat::UserProperty + 0x2a2;
+
+// A paragraph longer than this (in characters) keeps Qt's own lines while it is typed in: laying it out a second time on every key is the cost (a paragraph of 35,000 characters took
+// 12 ms of every key, 8 ms more than Qt's own lines). Real shape paragraphs are a few hundred characters; a full page of text is about 3,000 in all.
+constexpr int kMaxPitchedParagraph = 4000;
 
 // Every size a story holds (its default font, each run's, and each paragraph's end mark: what typing in an empty paragraph takes), changed by `map`. The places are collected first, and
 // the sizes put in afterward, so that nothing changes under the walk.
@@ -161,6 +166,11 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     }
     m_changed = false;
     m_done = false;
+    m_laidOut = 0;
+    m_fitAll = true;
+    m_dirtyFrom = m_dirtyTo = -1;
+    m_fitWidth = -1;
+    m_pageBaseline.reset();
     m_story = std::move(story);
     m_story->setDocumentMargin(0);
     m_story->setUndoRedoEnabled(false);
@@ -188,6 +198,19 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     QTextCursor c(m_story.get());
     c.movePosition(QTextCursor::End);
     setTextCursor(c);
+    connect(m_story.get(), &QTextDocument::contentsChange, this, [this](int pos, int removed, int added) {
+        if (m_refitting) return;   // (the editor's own line heights)
+        // (What changed, as one stretch of the words as they are now: an earlier stretch is moved by this change.)
+        if (m_dirtyFrom < 0) {
+            m_dirtyFrom = pos;
+            m_dirtyTo = pos + added;
+            return;
+        }
+        int to = m_dirtyTo;
+        if (to >= pos + removed) to += added - removed;
+        m_dirtyFrom = std::min(m_dirtyFrom, pos);
+        m_dirtyTo = std::max(to, pos + added);
+    });
     connect(m_story.get(), &QTextDocument::contentsChanged, this, [this] {
         if (m_refitting) return;   // (the editor's own line heights)
         m_changed = true;
@@ -270,12 +293,12 @@ void ShapeTextEdit::restoreLineHeights(QTextDocument *story) const
     }
 }
 
-void ShapeTextEdit::setLineHeights(const QVector<double> &heights)
+void ShapeTextEdit::setLineHeights(const QTextBlock &first, const QVector<double> &heights)
 {
     QVector<QTextBlock> change;
     QVector<double> to;
     int at = 0;
-    for (QTextBlock b = m_story->begin(); b.isValid() && at < heights.size(); b = b.next(), ++at) {
+    for (QTextBlock b = first; b.isValid() && at < heights.size(); b = b.next(), ++at) {
         const QTextBlockFormat bf = b.blockFormat();
         const bool own = bf.hasProperty(kOwnLineType);
         const bool same = heights[at] > 0 ? own && std::abs(bf.lineHeight() - heights[at]) < 0.005 : !own;
@@ -309,22 +332,41 @@ void ShapeTextEdit::setLineHeights(const QVector<double> &heights)
     if (!hadSteps) m_story->clearUndoRedoStacks();
 }
 
-void ShapeTextEdit::fitLines(double availWidth)
+void ShapeTextEdit::pitchesOf(const QTextBlock &first, const QTextBlock &last, double width, double k, QVector<double> *heights, double *baseline)
 {
-    const double k = m_look.zoom * 96.0 / 72.0;
-    std::unique_ptr<QTextDocument> words = snapshot();   // (in the story's own points, with its paragraphs' own line heights)
-    if (!words || k <= 0) return;
+    // (A copy of just these paragraphs, in the story's own points with their own line heights.)
+    QTextDocument words;
+    words.setUndoRedoEnabled(false);
+    words.setDocumentMargin(0);
+    words.setDefaultFont(m_story->defaultFont());
+    words.setDefaultTextOption(m_story->defaultTextOption());
+    words.setIndentWidth(m_story->indentWidth());
+    QTextCursor from(m_story.get());
+    from.setPosition(first.position());
+    from.setPosition(last.position() + last.length() - 1, QTextCursor::KeepAnchor);
+    QTextCursor(&words).insertFragment(QTextDocumentFragment(from));
+    int count = 0;
+    for (QTextBlock b = first; b.isValid(); b = b.next()) {
+        ++count;
+        if (b == last) break;
+    }
+    m_laidOut += count;
+    if (words.blockCount() != count) {
+        for (int i = 0; i < count; ++i) *heights << 0.0;
+        return;
+    }
+    restoreLineHeights(&words);
+    if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(&words, [this](double v) { return unscaled(v); });
     FrameSpec spec;
-    spec.size = QSizeF(m_look.wrap ? availWidth / k : 1e5, 1e6);
+    spec.size = QSizeF(m_look.wrap ? width / k : 1e5, 1e6);
     spec.hyphenate = false;
     StoryLayout page;
-    page.build(words.get(), {spec}, *m_look.env);
+    page.build(&words, {spec}, *m_look.env);
     const QVector<StoryLayout::LineInfo> lines = page.lineInfo(0);
     QHash<int, QVector<int>> byParagraph;
     for (int i = 0; i < lines.size(); ++i) byParagraph[lines[i].docStart] << i;
     // A paragraph's lines are set to the page's pitch when all its lines have one (a paragraph with taller words on one line keeps Qt's own lines).
-    QVector<double> heights;
-    for (QTextBlock b = m_story->begin(); b.isValid(); b = b.next()) {
+    for (QTextBlock b = words.begin(); b.isValid(); b = b.next()) {
         const QVector<int> mine = byParagraph.value(b.position());
         double pitch = 0;
         if (mine.size() == 1) {
@@ -334,17 +376,60 @@ void ShapeTextEdit::fitLines(double availWidth)
             for (int i = 2; i < mine.size() && pitch > 0; ++i)
                 if (std::abs((lines[mine[i]].rect.y() - lines[mine[i - 1]].rect.y()) - pitch) > 0.02) pitch = 0;
         }
-        heights << (pitch > 0 ? pitch * k : 0.0);
+        *heights << (pitch > 0 ? pitch * k : 0.0);
     }
-    setLineHeights(heights);
+    if (baseline && !lines.isEmpty()) *baseline = lines[0].baseline * k;
+}
+
+void ShapeTextEdit::fitLines(double availWidth, bool all, int from, int to)
+{
+    const double k = m_look.zoom * 96.0 / 72.0;
+    if (!m_story || k <= 0) return;
+    QTextBlock b0 = m_story->begin(), b1 = m_story->lastBlock();
+    if (!all) {
+        const int end = std::max(0, m_story->characterCount() - 1);
+        b0 = from < 0 ? QTextBlock() : m_story->findBlock(std::clamp(from, 0, end));
+        b1 = to < 0 ? QTextBlock() : m_story->findBlock(std::clamp(to, 0, end));
+        if (from >= 0 && (!b0.isValid() || !b1.isValid() || b1.position() < b0.position())) {
+            b0 = m_story->begin();
+            b1 = m_story->lastBlock();
+        }
+    }
+    if (b0.isValid() && b1.isValid()) {
+        // (Each stretch of paragraphs that are not too long is laid out by itself; a long one keeps Qt's own lines.)
+        QVector<double> heights;
+        QTextBlock run, previous;
+        double baseline = -1;
+        const auto flush = [&] {
+            if (!run.isValid()) return;
+            pitchesOf(run, previous, availWidth, k, &heights, run.blockNumber() == 0 ? &baseline : nullptr);
+            run = QTextBlock();
+        };
+        for (QTextBlock b = b0; b.isValid(); b = b.next()) {
+            if (b.length() - 1 > kMaxPitchedParagraph) {
+                flush();
+                heights << 0.0;
+            } else if (!run.isValid()) {
+                run = b;
+            }
+            previous = b;
+            if (b == b1) break;
+        }
+        flush();
+        if (b0.blockNumber() == 0) {
+            if (baseline >= 0) m_pageBaseline = baseline;
+            else m_pageBaseline.reset();
+        }
+        setLineHeights(b0, heights);
+    }
     m_story->documentLayout()->documentSize();
     const QTextBlock first = m_story->begin();
     m_lineShift = 0;
-    if (!lines.isEmpty() && first.isValid() && first.layout() && first.layout()->lineCount() > 0) {
+    if (m_pageBaseline && first.isValid() && first.layout() && first.layout()->lineCount() > 0) {
         const QTextLine line = first.layout()->lineAt(0);
         // (Qt puts each line's top on a whole pixel when it paints.)
         const double mine = m_story->documentLayout()->blockBoundingRect(first).top() + std::round(line.y()) + line.ascent();
-        m_lineShift = lines[0].baseline * k - mine;
+        m_lineShift = *m_pageBaseline - mine;
     }
 }
 
@@ -367,6 +452,7 @@ void ShapeTextEdit::refit()
             if (m_look.anchor & Qt::AlignVCenter) offset = int((across - h) / 2);
             else if (m_look.anchor & Qt::AlignBottom) offset = int(across - h);
         }
+        m_dirtyFrom = m_dirtyTo = -1;
         m_turnOrigin = QPointF(left, top + offset);
         setViewportMargins(0, 0, 0, 0);
         viewport()->update();
@@ -381,7 +467,13 @@ void ShapeTextEdit::refit()
     const double frameDy = m_look.exactFrame.isEmpty() ? 0.0 : m_look.exactFrame.top() - y();
     if (m_look.wrap) m_story->setTextWidth(availWidth);
     else m_story->setTextWidth(-1);
-    if (m_look.env) fitLines(availWidth);
+    if (m_look.env) {
+        const bool all = m_fitAll || availWidth != m_fitWidth;
+        fitLines(availWidth, all, m_dirtyFrom, m_dirtyTo);
+        m_fitAll = false;
+        m_fitWidth = availWidth;
+    }
+    m_dirtyFrom = m_dirtyTo = -1;
     const double h = m_story->documentLayout()->documentSize().height();
     double offset = 0;
     if (h < avail) {

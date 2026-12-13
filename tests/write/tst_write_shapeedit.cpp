@@ -17,6 +17,7 @@
 #include "office/package.h"
 
 #include <QImage>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -358,6 +359,153 @@ private Q_SLOTS:
         const std::unique_ptr<QTextDocument> kept = textBoxStory(*doc, 0, &tooBig);
         QVERIFY(kept);
         for (double v : lineHeights(kept.get())) QCOMPARE(v, 0.0);
+    }
+
+public:
+    // A window with a shape in it and its editor open (null: it did not open).
+    static ShapeTextEdit *openEditor(WriteWindow &w)
+    {
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        if (insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 280)) != PictureResult::Ok) return nullptr;
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        return w.view()->beginShapeTextEdit() ? w.view()->shapeEditor() : nullptr;
+    }
+    // Each paragraph's line height (and kind), and where the words start in the editor.
+    static QVector<double> linesOf(const ShapeTextEdit *edit)
+    {
+        QVector<double> out;
+        for (QTextBlock b = edit->document()->begin(); b.isValid(); b = b.next()) out << b.blockFormat().lineHeight() << b.blockFormat().lineHeightType();
+        out << edit->viewport()->y();
+        return out;
+    }
+    static QString words(int paragraphs, int length)
+    {
+        QString out;
+        for (int p = 0; p < paragraphs; ++p) {
+            if (p) out += QLatin1Char('\n');
+            for (int i = 0; i < length; ++i) out += QStringLiteral("word ");
+        }
+        return out;
+    }
+
+private Q_SLOTS:
+    void aKeyLaysOutOnlyTheParagraphItTouches()
+    {
+        WriteWindow w;
+        ShapeTextEdit *edit = openEditor(w);
+        QVERIFY(edit);
+        // (A story of 300 paragraphs, one of them longer than the editor sets lines for.)
+        QString story;
+        for (int i = 0; i < 300; ++i) story += (i == 150 ? QString(5000, QLatin1Char('m')) : QStringLiteral("line %1 of many").arg(i)) + (i < 299 ? QStringLiteral("\n") : QString());
+        const int begun = edit->paragraphsLaidOut();
+        edit->selectAll();
+        edit->textCursor().insertText(story);
+        QVERIFY(edit->document()->blockCount() == 300);
+        const auto at = [edit](int block, int offset) {
+            QTextCursor c(edit->document()->findBlockByNumber(block));
+            c.setPosition(c.position() + offset);
+            edit->setTextCursor(c);
+        };
+        const auto keys = [&](int block, int count) {
+            at(block, 2);
+            const int before = edit->paragraphsLaidOut();
+            QTest::keyClicks(edit, QString(count, QLatin1Char('x')));
+            return edit->paragraphsLaidOut() - before;
+        };
+        QVERIFY(edit->paragraphsLaidOut() - begun <= 300);   // (the words given: each paragraph once)
+        QCOMPARE(keys(7, 5), 5);                      // (a key: its paragraph, and no other)
+        QCOMPARE(keys(299, 5), 5);
+        QCOMPARE(keys(150, 5), 0);                    // (too long for the lines to be set: Qt's own, no layout of the page's)
+        at(7, 3);
+        const int before = edit->paragraphsLaidOut();
+        QTest::keyClick(edit, Qt::Key_Return);        // (a paragraph made two)
+        QCOMPARE(edit->paragraphsLaidOut() - before, 2);
+        QVERIFY(w.view()->endShapeTextEdit(false));
+    }
+
+    void theLinesAfterAnEditAreThoseOfAFreshEditorOnTheSameWords_data()
+    {
+        QTest::addColumn<int>("edit");
+        QTest::newRow("a letter larger") << 0;
+        QTest::newRow("a letter larger in a paragraph that wraps") << 1;
+        QTest::newRow("several paragraphs pasted") << 2;
+        QTest::newRow("Return in the middle of a paragraph") << 3;
+        QTest::newRow("Return in the middle of a paragraph that wraps") << 4;
+        QTest::newRow("Delete across two paragraphs") << 5;
+        QTest::newRow("Backspace joins two paragraphs") << 6;
+        QTest::newRow("the first paragraph made larger") << 7;
+        QTest::newRow("a paragraph grown past the limit") << 8;
+    }
+    void theLinesAfterAnEditAreThoseOfAFreshEditorOnTheSameWords()
+    {
+        QFETCH(int, edit);
+        WriteWindow w;
+        ShapeTextEdit *e = openEditor(w);
+        QVERIFY(e);
+        // (Four paragraphs: one line, wrapped, one line, wrapped.)
+        e->textCursor().insertText(QStringLiteral("one line\n") + words(1, 30) + QStringLiteral("\nshort\n") + words(1, 25));
+        QTextDocument *d = e->document();
+        const auto at = [&](int block, int offset, int to = -1, int toOffset = 0) {
+            QTextCursor c(d->findBlockByNumber(block));
+            c.setPosition(c.position() + offset);
+            if (to >= 0) c.setPosition(d->findBlockByNumber(to).position() + toOffset, QTextCursor::KeepAnchor);
+            e->setTextCursor(c);
+        };
+        switch (edit) {
+        case 0: at(0, 1, 0, 3); e->setFontSizePt(30); break;
+        case 1: at(1, 10, 1, 13); e->setFontSizePt(40); break;
+        case 2: at(2, 2); e->textCursor().insertText(QStringLiteral("a\nb b b\n") + words(1, 12) + QStringLiteral("\nc")); break;
+        case 3: at(0, 4); QTest::keyClick(e, Qt::Key_Return); break;
+        case 4: at(1, 40); QTest::keyClick(e, Qt::Key_Return); break;
+        case 5: at(1, 100, 2, 3); QTest::keyClick(e, Qt::Key_Delete); break;
+        case 6: at(2, 0); QTest::keyClick(e, Qt::Key_Backspace); break;
+        case 7: at(0, 0, 0, 8); e->setFontSizePt(60); break;
+        default: at(2, 2); e->textCursor().insertText(QString(4500, QLatin1Char('m'))); break;
+        }
+        const QVector<double> live = linesOf(e);
+        const QString text = d->toPlainText();
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QVERIFY(w.view()->beginShapeTextEdit());
+        e = w.view()->shapeEditor();
+        QVERIFY(e);
+        QCOMPARE(e->document()->toPlainText(), text);
+        QCOMPARE(linesOf(e), live);
+        QVERIFY(w.view()->endShapeTextEdit(false));
+    }
+
+    void theLinesOfTheEditorAreNotInTheSavedFile()
+    {
+        WriteWindow w;
+        ShapeTextEdit *e = openEditor(w);
+        QVERIFY(e);
+        e->textCursor().insertText(QStringLiteral("one line\n") + words(1, 30) + QStringLiteral("\nlast"));
+        QTextCursor c(e->document());
+        c.setPosition(2);
+        c.setPosition(5, QTextCursor::KeepAnchor);
+        e->setTextCursor(c);
+        e->setFontSizePt(30);
+        QVERIFY(linesOf(e).size() > 4);
+        QVERIFY(e->document()->begin().blockFormat().lineHeightType() == QTextBlockFormat::FixedHeight);   // (the editor does set them)
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("shape.docx"));
+        QVERIFY(w.saveTo(path));
+        office::Package pack;
+        QVERIFY(pack.readFile(path));
+        const QByteArray xml = pack.part(QStringLiteral("/word/document.xml"));
+        QVERIFY(xml.contains(">last<"));
+        QVERIFY(xml.contains("w:sz w:val=\"60\""));   // (the larger letters are kept)
+        QVERIFY2(!xml.contains("w:spacing"), "a line height of the editor was written to the file");
+        QVERIFY2(!xml.contains("lineRule"), "a line height of the editor was written to the file");
     }
 
     void oneUndoGivesBackALetterAndTheLinesItMadeTaller()
