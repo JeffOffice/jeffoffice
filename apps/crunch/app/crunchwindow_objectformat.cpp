@@ -1486,6 +1486,7 @@ bool CrunchWindow::applyShapeStyle(int row, int slot)
 
 void CrunchWindow::enableShapeStyles(bool on)
 {
+    setProperty("shapeStylesOn", on);   // (a tab made later takes it from here)
     if (auto *g = findChild<Gallery *>(QStringLiteral("shapeStyles"))) g->setEnabled(on);
 }
 
@@ -1548,7 +1549,7 @@ void CrunchWindow::objectFormatRibbonParts(RibbonParts &parts)
     parts.widgets[QStringLiteral("shapeOutline")] = [fillButton]() -> QWidget * { return fillButton("object.outlineColor", CrunchWindow::tr("Shape Outline"), CrunchWindow::tr("No Outline"), false); };
     parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
         auto *gal = makeShapeStyleGallery([this] { return workbookColors(); }, [this](int row, int slot) { applyShapeStyle(row, slot); });
-        gal->setEnabled(pickedObject() >= 0);
+        gal->setEnabled(property("shapeStylesOn").toBool());
         return gal;
     };
     parts.widgets[QStringLiteral("pictureStyleGallery")] = [this]() -> QWidget * {
