@@ -726,6 +726,7 @@ void Exporter::writeTable(X &x, Scope &sc, const TableItem &t)
     x.open("draw:frame");
     x.attr(cls.isEmpty() ? "draw:style-name" : "presentation:style-name", style);
     writeCommon(x, t);
+    if (t.lockSize) x.attr("jo:table-lock-aspect", "true");
     x.attr("draw:layer", sc.layer);
     writePlace(x, QRectF(t.rect.x(), t.rect.y(), width, height), 0);
     if (!cls.isEmpty()) x.attr("presentation:class", cls).attr("presentation:user-transformed", "true");

@@ -848,6 +848,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
     t->rect = QRectF(position(origin.x()), position(origin.y()), 0, 0);
     t->syncRect();
     t->fx = effectsOf(frameBag);
+    t->lockSize = a.get("jo:table-lock-aspect") == QLatin1String("true");   // (Lock Aspect Ratio: the format has no place for it, so it is in an attribute of our own)
     fitRows(*t);
     int content = sc.contentIndex;
     t->role = roleOf(a.get("presentation:class"), sc, &content);

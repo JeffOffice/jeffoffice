@@ -1605,6 +1605,40 @@ private Q_SLOTS:
         QCOMPARE(ed->undoStack()->count(), large + 1);
     }
 
+    // Lock Aspect Ratio is kept in an .odp: the format has no place of its own for it, so it is in an attribute of ours.
+    void tableLockAspectRatioIsKeptInAnOdp()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("locked.odp"));
+        {
+            DeckWindow w;
+            tableOnSlide(w, 2, 2);
+            auto *lock = w.ribbon()->findChild<QCheckBox *>(QStringLiteral("tableLockAspect"));
+            QVERIFY(lock);
+            lock->click();
+            QVERIFY(theTable(w.editor())->lockSize);
+            w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            QVERIFY(w.save());
+        }
+        DeckWindow again;
+        QVERIFY(again.openFile(path));
+        const TableItem *back = theTable(again.editor());
+        QVERIFY(back);
+        QVERIFY2(back->lockSize, "the lock was lost in the .odp");
+        // One that was never locked comes back unlocked.
+        const QString plain = dir.filePath(QStringLiteral("plain.odp"));
+        {
+            DeckWindow w;
+            tableOnSlide(w, 2, 2);
+            w.setSavePathChooser([&](const QString &, const QString &) { return plain; });
+            QVERIFY(w.save());
+        }
+        DeckWindow other;
+        QVERIFY(other.openFile(plain));
+        QVERIFY(theTable(other.editor()) && !theTable(other.editor())->lockSize);
+    }
+
     // Table Layout > Arrange: Bring Forward, Send Backward, Selection Pane, and Align are on the tab, and a selected table obeys them.
     void tableArrangeButtonsActOnTheSelectedTable()
     {
