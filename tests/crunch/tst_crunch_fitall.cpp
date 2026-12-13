@@ -166,7 +166,7 @@ QByteArray ownerShapedBook()
     for (int r = 1; r <= kOwnerRows; ++r) {
         rows += QStringLiteral("<row r=\"%1\"%2>").arg(r).arg(r == 1 ? QStringLiteral(" ht=\"42\" customHeight=\"1\"") : r >= 3 ? QStringLiteral(" ht=\"120\" customHeight=\"1\"") : QString());
         const QString texts[kOwnerCols] = {r == 1 ? QStringLiteral("Title") : QString(40, QChar('a')), r == 1 ? QStringLiteral("Ok") : (r % 2 ? QStringLiteral("Yes") : QStringLiteral("No")),
-                                           r == 1 ? QStringLiteral("Notes") : paragraph, r == 1 ? QStringLiteral("Word") : QString(30, QChar('w'))};
+                                           r == 1 ? QStringLiteral("Notes") : paragraph, r == 1 ? QStringLiteral("Kind") : QString(30, QChar('w'))};
         for (int c = 0; c < kOwnerCols; ++c) rows += QStringLiteral("<c r=\"%1%2\" s=\"1\" t=\"inlineStr\"><is><t>%3</t></is></c>").arg(QChar('A' + c)).arg(r).arg(texts[c]);
         rows += QStringLiteral("</row>");
     }
