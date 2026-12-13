@@ -6753,7 +6753,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "5dab6d96dad14df5cd9e268c1416e8390c65d50108cdd56d2b2aed10be7d7bb9"
+         "text": "53524fd646b89e35c30ae23c652b87f8b1a59c5b02050e3958f0083890e90e2f"
         },
         {
          "hide_soon": true,
@@ -6923,7 +6923,7 @@
         },
         {
          "status": "partly",
-         "text": "aceb9c4ebae21a4259ab6f5d7c7c49296da47a04db701286e305ef5bf376d6aa"
+         "text": "d552f8cee5b57765e3c3368d9ca5c6dcdee4c5fc807bffae01a60067905b928f"
         },
         {
          "hide_soon": true,
@@ -7515,7 +7515,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "4ae1d15e5d6fcbfbb2ab7aad429f10beb86f91ddbcc2600e84cb35064f15e6e4"
+         "text": "8f0fc6ed3acde3252c28e68f7ea3fae807e693ee1656d6eb45f4a6c56d0b05e6"
         },
         {
          "hide_soon": true,
@@ -14193,18 +14193,6 @@
     "fr": ""
    }
   },
-  "4ae1d15e5d6fcbfbb2ab7aad429f10beb86f91ddbcc2600e84cb35064f15e6e4": {
-   "drop": false,
-   "en": "Move by character, word, sentence, line, paragraph, and page. Extend a selection with `Shift`, `F8`, or the mouse, select a column with `Alt`+drag, select several places with `Ctrl`, and use double- and triple-click and Click and Type.",
-   "es": "Muévase por carácter, palabra, oración, línea, párrafo y página. Amplíe una selección con `Shift`, `F8` o el mouse, seleccione una columna con `Alt`+arrastrar, seleccione varios lugares con `Ctrl` y use doble y triple clic y Clic y escriba.",
-   "fr": "Déplacez-vous par caractère, mot, phrase, ligne, paragraphe et page. Étendez une sélection avec `Maj`, `F8` ou la souris, sélectionnez une colonne avec `Alt`+glisser, sélectionnez plusieurs endroits avec `Ctrl`, et utilisez le double et le triple clic ainsi que Cliquer et taper.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "4b018b524d7039df4751460f7f5f0c19cb8ebf57f9a830d2f82a4d22302305d9": {
    "drop": false,
    "en": "Export to PDF in standard, minimum size, high quality, or commercial press settings, with page ranges, document properties, and embedded fonts. A booklet can be exported as printed sheets.",
@@ -14791,6 +14779,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "53524fd646b89e35c30ae23c652b87f8b1a59c5b02050e3958f0083890e90e2f": {
+   "drop": false,
+   "en": "Insert a symbol from the recently used symbols or from the full character map, in the symbol’s own font or the text’s font. Assign a shortcut key to a symbol, and add a symbol to the AutoCorrect list.",
+   "es": "Inserte un símbolo desde los símbolos usados recientemente o desde el mapa de caracteres completo, en la fuente propia del símbolo o en la del texto. Asigne una tecla de método abreviado a un símbolo y agréguelo a la lista de autocorrección.",
+   "fr": "Insérez un symbole à partir des symboles récemment utilisés ou de la table de caractères complète, dans la police propre au symbole ou dans celle du texte. Attribuez un raccourci clavier à un symbole et ajoutez-le à la liste de correction automatique.",
+   "soon": {
+    "drop": false,
+    "en": "Full character map filtered by font and Unicode block",
+    "es": "Mapa de caracteres completo filtrado por fuente y bloque Unicode",
+    "fr": "Table de caractères complète filtrée par police et bloc Unicode"
    }
   },
   "536caa6b83dfd1366537d440eb2a39713e0b5657d53ac9e11b4d674bb8dda69a": {
@@ -15583,18 +15583,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "5dab6d96dad14df5cd9e268c1416e8390c65d50108cdd56d2b2aed10be7d7bb9": {
-   "drop": false,
-   "en": "Insert a symbol from the recently used ones or from the More Symbols dialog, in its own font or the text's font.",
-   "es": "Inserte un símbolo de los usados recientemente o desde el cuadro Más símbolos, en su propia fuente o en la del texto.",
-   "fr": "Insérez un symbole parmi ceux utilisés récemment ou depuis la boîte de dialogue Autres symboles, dans sa propre police ou celle du texte.",
-   "soon": {
-    "drop": false,
-    "en": "Symbols: shortcut key and AutoCorrect entry",
-    "es": "Símbolos: tecla de método abreviado y entrada de autocorrección",
-    "fr": "Symboles : touche de raccourci et entrée de correction automatique"
    }
   },
   "5dd25093749ee28785a27d06e365cfef91980380a1c66eb067f7fd204e1ecdb1": {
@@ -19137,6 +19125,18 @@
     "fr": ""
    }
   },
+  "8f0fc6ed3acde3252c28e68f7ea3fae807e693ee1656d6eb45f4a6c56d0b05e6": {
+   "drop": false,
+   "en": "Move by character, word, sentence, line, paragraph, and page, and extend the selection with `Shift`, `F8`, or the mouse. In extend mode, the arrow keys, `Home`, `End`, `Page Up`, `Page Down`, and a click extend the selection without `Shift`. Pressing `F8` again selects the word, sentence, paragraph, and document, and `Esc` leaves the mode.",
+   "es": "Desplácese por carácter, palabra, oración, línea, párrafo y página, y amplíe la selección con `Shift`, `F8` o el mouse. En el modo de ampliación, las teclas de flecha, `Home`, `End`, `Page Up`, `Page Down` y un clic amplían la selección sin `Shift`. Al pulsar `F8` de nuevo se selecciona la palabra, la oración, el párrafo y el documento, y `Esc` sale del modo.",
+   "fr": "Déplacez-vous par caractère, mot, phrase, ligne, paragraphe et page, et étendez la sélection avec `Shift`, `F8` ou la souris. En mode extension, les touches fléchées, `Home`, `End`, `Page Up`, `Page Down` et un clic étendent la sélection sans `Shift`. Appuyer de nouveau sur `F8` sélectionne le mot, la phrase, le paragraphe et le document, et `Esc` quitte le mode.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "8f2318433bbb1bbafe6f033206a62482bf66e10e32d2d2c8d415edff69331e3d": {
    "drop": false,
    "en": "The Measurement toolbar shows and sets x, y, width, height, rotation, tracking (percent), text scaling, kerning (points), and line spacing.",
@@ -21175,18 +21175,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "aceb9c4ebae21a4259ab6f5d7c7c49296da47a04db701286e305ef5bf376d6aa": {
-   "drop": false,
-   "en": "Go to the next or previous footnote or endnote from the References tab. Double-click a footnote mark, or use Go to Footnote on its right-click menu, to edit the note where it stands. Show Notes moves from a footnote mark to its note and back, and from the text to the note of the nearest mark.",
-   "es": "Vaya a la nota al pie o la nota final siguiente o anterior desde la pestaña Referencias. Haga doble clic en la marca de una nota al pie, o use Go to Footnote en su menú contextual, para editar la nota donde está. Show Notes pasa de la marca de una nota al pie a su nota y de vuelta, y del texto a la nota de la marca más cercana.",
-   "fr": "Passez à la note de bas de page ou à la note de fin suivante ou précédente depuis l’onglet Références. Double-cliquez sur le repère d’une note de bas de page, ou utilisez Go to Footnote dans son menu contextuel, pour modifier la note sur place. Show Notes passe du repère d’une note de bas de page à sa note et inversement, et du texte à la note du repère le plus proche.",
-   "soon": {
-    "drop": false,
-    "en": "Notes pane in Draft view",
-    "es": "Panel de notas en la vista Borrador",
-    "fr": "Volet des notes en mode Brouillon"
    }
   },
   "ad1cc906d980c0d316d4f49ba5ed44fbbbc17dd9211cc0e1c443927b9533a917": {
@@ -24019,6 +24007,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "d552f8cee5b57765e3c3368d9ca5c6dcdee4c5fc807bffae01a60067905b928f": {
+   "drop": false,
+   "en": "Jump to the next or previous footnote or endnote. Double-click a footnote mark, or use Go to Footnote on its right-click menu, to edit the note in place. `Show Notes` moves from a footnote or endnote mark to its note and back to the mark.",
+   "es": "Salte a la nota al pie o nota final siguiente o anterior. Haga doble clic en la marca de una nota al pie, o use Ir a la nota al pie en su menú contextual, para editar la nota en su lugar. `Show Notes` pasa de la marca de una nota al pie o nota final a su nota y de nuevo a la marca.",
+   "fr": "Passez à la note de bas de page ou à la note de fin suivante ou précédente. Double-cliquez sur le repère d’une note de bas de page, ou utilisez Atteindre la note de bas de page dans son menu contextuel, pour modifier la note sur place. `Show Notes` passe du repère d’une note de bas de page ou de fin à sa note, puis revient au repère.",
+   "soon": {
+    "drop": false,
+    "en": "Notes pane in Draft view",
+    "es": "Panel de notas en la vista Borrador",
+    "fr": "Volet des notes en mode Brouillon"
    }
   },
   "d55ec41ac175131380c2a959b1c6c6cc043d3e27c8b016600461711fba0c36b8": {
