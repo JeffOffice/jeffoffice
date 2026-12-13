@@ -9413,6 +9413,82 @@ private Q_SLOTS:
         }
     }
 
+    // A look's colors are colors of the document's theme, so the shape follows the theme when it is changed (as in JeffPub): drawn in the new colors, written as theme colors in a .docx, and as the
+    // colors they come to in an .odt (a .odt file has no theme colors to hold them).
+    void aLooksColorsFollowTheDocumentsTheme()
+    {
+        Win win;
+        win.w.setDocument(WriteDoc::blank(), QString());   // (a new document has a theme; the one the other tests open has none)
+        WriteDoc *doc = win.w.document();
+        QVERIFY(doc->theme());
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(240, 120)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, 0, 150, 150));
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(0);
+        win.w.ribbon()->buildAllTabs();
+        auto *gallery = win.w.ribbon()->findChild<Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        double scale = 1;
+        const QColor oldAccent = doc->flow().env.colors.c[Accent2];
+        const office::ThemeColors other = office::builtinThemeColors().at(3);
+        const QColor newAccent = other.colors[office::Theme::Accent2];
+        QVERIFY(!colorNear(oldAccent, newAccent, 40));
+        gallery->activate(QStringLiteral("1.2"));
+        QVERIFY(colorNear(renderFirstPage(*doc, &scale).pixelColor(int(270 * scale), int(210 * scale)), oldAccent, 6));
+        QVERIFY(applyThemeColors(*doc, other));
+        const QImage solid = renderFirstPage(*doc, &scale);
+        QVERIFY2(colorNear(solid.pixelColor(int(270 * scale), int(210 * scale)), newAccent, 6), qPrintable(solid.pixelColor(int(270 * scale), int(210 * scale)).name() + QLatin1Char(' ') + newAccent.name() + QLatin1Char(' ') + oldAccent.name()));
+        for (const GalleryItem &item : gallery->items())
+            if (item.id == QLatin1String("1.2")) QVERIFY(colorNear(item.icon.pixmap(QSize(40, 28)).toImage().pixelColor(20, 14), newAccent, 6));   // (the tile shows the theme as it is now)
+        // The gradient look and the outline look are theme colors too (the tiles use the same lighter and darker colors the shape is drawn in).
+        gallery->activate(QStringLiteral("4.2"));
+        QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY(xml.contains("<a:gs pos=\"0\"><a:schemeClr val=\"accent2\">"));
+        QVERIFY(!xml.contains("srgbClr"));
+        gallery->activate(QStringLiteral("5.2"));
+        xml = documentXml(doc->toDocx());
+        QVERIFY(xml.contains("cmpd=\"dbl\"") && xml.mid(xml.indexOf("cmpd=\"dbl\"")).contains("<a:solidFill><a:schemeClr val=\"accent2\">"));   // (the double line's white fill is a plain color)
+        gallery->activate(QStringLiteral("4.2"));
+        const office::ThemeColors third = office::builtinThemeColors().at(5);
+        QVERIFY(applyThemeColors(*doc, third));
+        const ColorScheme shaded = shapeLookColors(*doc);
+        const Fill gradient = shapeStyleEdit(4, 2, StyledItem::Shape).fillValue;
+        const QImage graded = renderFirstPage(*doc, &scale);
+        QVERIFY(colorNear(graded.pixelColor(int(270 * scale), int(153 * scale)), gradient.color.resolve(shaded), 14));
+        QVERIFY(colorNear(graded.pixelColor(int(270 * scale), int(267 * scale)), gradient.color2.resolve(shaded), 14));
+        // Saved in the window and opened in another: the same picture, the colors still of the theme; as a .odt, the colors they come to.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString docx = dir.filePath(QStringLiteral("themed.docx")), odt = dir.filePath(QStringLiteral("themed.odt"));
+        QVERIFY(win.w.saveTo(docx));
+        {
+            Win back;
+            QVERIFY(back.w.openFile(docx));
+            QCOMPARE(renderFirstPage(*back.w.document(), &scale), graded);
+            QVERIFY(documentXml(back.w.document()->toDocx()).contains("schemeClr val=\"accent2\""));
+            QVERIFY(applyThemeColors(*back.w.document(), other));
+            QVERIFY(colorNear(renderFirstPage(*back.w.document(), &scale).pixelColor(int(270 * scale), int(153 * scale)), gradient.color.resolve(shapeLookColors(*back.w.document())), 14));
+        }
+        // (a .odt has no theme colors: the shape is the color its look comes to in the theme the document has when it is saved)
+        gallery->activate(QStringLiteral("1.2"));
+        const QImage flat = renderFirstPage(*doc, &scale);
+        QVERIFY(colorNear(flat.pixelColor(int(270 * scale), int(210 * scale)), third.colors[office::Theme::Accent2], 6));
+        QVERIFY(win.w.saveTo(odt, true));
+        {
+            Win back;
+            QVERIFY(back.w.openFile(odt));
+            const QImage page = renderFirstPage(*back.w.document(), &scale);
+            const QColor now = page.pixelColor(int(270 * scale), int(210 * scale));
+            QRect inked;
+            for (int y = 0; y < page.height(); ++y)
+                for (int x = 0; x < page.width(); ++x)
+                    if (!colorNear(page.pixelColor(x, y), Qt::white, 8)) inked = inked.united(QRect(x, y, 1, 1));
+            QVERIFY2(colorNear(now, third.colors[office::Theme::Accent2], 6), qPrintable(now.name() + QStringLiteral(" scale %1 inked %2,%3 %4x%5").arg(scale).arg(inked.x()).arg(inked.y()).arg(inked.width()).arg(inked.height())));
+        }
+    }
+
     // What a look may change: a shape keeps its dash, its shadow when the look has none, and the weight of a line is the line's; a line in the pick takes only the look's color and stays seen; a
     // picture in the pick is left as it is; and every shape picked is one step of Undo.
     void aLookKeepsDashAndShadowColorsALineAndLeavesAPictureAlone()

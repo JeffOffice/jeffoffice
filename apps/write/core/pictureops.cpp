@@ -3545,9 +3545,25 @@ bool isLineGraphic(const QByteArray &graphic)
     return graphic.contains("<wps:cNvCnPr") || lines.match(QString::fromUtf8(graphic)).hasMatch();
 }
 
-// The line of a shape with a look's color (empty `rgb`: no line), and with the look's weight and compound when `weight` is above 0; all else the old line had stays: its dash, arrowheads, caps,
+// The color of a look in a drawing: a color of the theme (by its name, made lighter or darker as lumMod and lumOff) when the document has a theme, so that it follows the theme when that is
+// changed; any other color, and any color of a document with no theme, as the color it comes to. `inside` goes in the color element (its transparency).
+QByteArray lookColor(const ColorRef &c, const WriteDoc &doc, const QByteArray &inside = QByteArray())
+{
+    if (c.kind() == ColorRef::Scheme && doc.theme() && c.slot() >= Main && c.slot() <= Followed) {
+        static const char *const names[] = {"tx1", "accent1", "accent2", "accent3", "accent4", "accent5", "hlink", "folHlink"};
+        QByteArray mods;
+        const int kept = c.lighten() > 0 ? 100 - c.lighten() : c.darken() > 0 ? 100 - c.darken() : 100;
+        if (kept != 100) mods += "<a:lumMod val=\"" + QByteArray::number(kept * 1000) + "\"/>";
+        if (c.lighten() > 0) mods += "<a:lumOff val=\"" + QByteArray::number(c.lighten() * 1000) + "\"/>";
+        return "<a:schemeClr val=\"" + QByteArray(names[c.slot()]) + "\">" + mods + inside + "</a:schemeClr>";
+    }
+    const QByteArray hex = c.resolve(doc.flow().env.colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1();
+    return "<a:srgbClr val=\"" + hex + "\">" + inside + "</a:srgbClr>";
+}
+
+// The line of a shape with a look's color (a none color: no line), and with the look's weight and compound when `weight` is above 0; all else the old line had stays: its dash, arrowheads, caps,
 // and joins, and the transparency of its color.
-QByteArray lineWithLook(const QByteArray &old, const QByteArray &rgb, double weight, bool compound)
+QByteArray lineWithLook(const QByteArray &old, const ColorRef &color, const WriteDoc &doc, double weight, bool compound)
 {
     Attributes attrs;
     QByteArray tail, alpha;
@@ -3572,31 +3588,52 @@ QByteArray lineWithLook(const QByteArray &old, const QByteArray &rgb, double wei
     QByteArray head = written(attrs);
     static const QRegularExpression cmpd(QStringLiteral(" cmpd=\"[a-zA-Z]*\""));
     if (weight > 0) head = QString::fromUtf8(head).remove(cmpd).toUtf8() + (compound ? " cmpd=\"dbl\"" : "");
-    const QByteArray fill = rgb.isEmpty() ? QByteArray("<a:noFill/>") : "<a:solidFill><a:srgbClr val=\"" + rgb + "\">" + alpha + "</a:srgbClr></a:solidFill>";
+    const QByteArray fill = color.isNone() ? QByteArray("<a:noFill/>") : "<a:solidFill>" + lookColor(color, doc, alpha) + "</a:solidFill>";
     return "<a:ln" + head + ">" + fill + tail + "</a:ln>";
 }
 
 } // namespace
+
+QColor shapeLookShade(const QColor &base, int lighten, int darken)
+{
+    const QColor hsl = base.toHsl();
+    const double kept = lighten > 0 ? 1 - lighten / 100.0 : darken > 0 ? 1 - darken / 100.0 : 1;
+    const double l = std::clamp(hsl.lightnessF() * kept + std::max(0, lighten) / 100.0, 0.0, 1.0);
+    return QColor::fromHslF(hsl.hslHueF() < 0 ? 0 : hsl.hslHueF(), hsl.hslSaturationF(), l);
+}
+
+ColorScheme shapeLookColors(const WriteDoc &doc)
+{
+    ColorScheme colors = doc.flow().env.colors;
+    if (const office::Theme *t = doc.theme()) {
+        colors.c[Main] = t->colors[office::Theme::Dark1];
+        colors.c[Accent1] = t->colors[office::Theme::Accent1];
+        colors.c[Accent2] = t->colors[office::Theme::Accent2];
+        colors.c[Accent3] = t->colors[office::Theme::Accent3];
+        colors.c[Accent4] = t->colors[office::Theme::Accent4];
+        colors.c[Accent5] = t->colors[office::Theme::Accent5];
+        colors.shade = &shapeLookShade;
+    }
+    return colors;
+}
 
 bool setShapeStyle(WriteDoc &doc, int position, int row, int slot)
 {
     if (row < 0 || row >= 6 || slot < 0 || slot >= 6) return false;
     return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &m) {
         const ShapeStyleEdit edit = shapeStyleEdit(row, slot, isLineGraphic(m.graphic) ? StyledItem::Line : StyledItem::Shape);
-        const ColorScheme &colors = doc.flow().env.colors;
-        auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
         bool changed = false;
         if (edit.fill) {
             const Fill &fill = edit.fillValue;
             QByteArray fillXml = "<a:noFill/>", fillName = "noFill";
             if (fill.type == Fill::Solid && !fill.color.isNone()) {
-                fillXml = solidFill(hex(fill.color));
+                fillXml = "<a:solidFill>" + lookColor(fill.color, doc) + "</a:solidFill>";
                 fillName = "solidFill";
             } else if (fill.type == Fill::Gradient) {
                 double turn = std::fmod(fill.angle, 360.0);
                 if (turn < 0) turn += 360;
-                fillXml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
-                          "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+                fillXml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\">" + lookColor(fill.color, doc) + "</a:gs><a:gs pos=\"100000\">" + lookColor(fill.color2, doc) +
+                          "</a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
                 fillName = "gradFill";
             }
             if (childRaw(*sp, SlotFill) != fillXml) {
@@ -3608,7 +3645,7 @@ bool setShapeStyle(WriteDoc &doc, int position, int row, int slot)
             const QByteArray oldLine = childRaw(*sp, SlotLine);
             const bool noneNow = oldLine.isEmpty() || (oldLine.contains("<a:noFill/>") && !oldLine.contains("solidFill"));
             if (!(edit.outlineNone && noneNow)) {
-                const QByteArray line = lineWithLook(oldLine, edit.outlineNone ? QByteArray() : hex(edit.outlineColor), edit.outlineShape && !edit.outlineNone ? edit.outlineWidth : 0,
+                const QByteArray line = lineWithLook(oldLine, edit.outlineNone ? ColorRef() : edit.outlineColor, doc, edit.outlineShape && !edit.outlineNone ? edit.outlineWidth : 0,
                                                      edit.compound == Stroke::Double);
                 if (line != oldLine) {
                     setSlot(sp, SlotLine, "ln", line);

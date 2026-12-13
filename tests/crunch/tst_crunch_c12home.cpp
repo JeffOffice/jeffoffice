@@ -16,6 +16,8 @@
 #include "app/shapestyletools.h"
 #include "../shapestylepopup.h"
 #include "core/presets.h"
+#include "io/zip.h"
+#include "office/theme.h"
 #include "app/theme.h"
 #include "core/sheetobjects.h"
 #include "sheet/drawing.h"
@@ -257,6 +259,159 @@ private Q_SLOTS:
             e.win.w.ribbon()->showTab(e.win.w.ribbon()->tab(QStringLiteral("Shape Format")));
             e.win.w.grab().save(shots + QStringLiteral("/jeffcrunch-shape-format-tab.png"));
         }
+    }
+    // In a workbook with a theme a look's colors (the solid fill and the gradient) are colors of the theme, so the shape follows a theme given later, in the file the window saves and opens again; a
+    // workbook with no theme has the colors they come to; and an .ods copy has the colors they come to (a .ods file has no theme colors).
+    void aLooksColorsFollowTheWorkbooksTheme()
+    {
+        auto count = [](const QImage &img, const QColor &c, int tolerance) {
+            int n = 0;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) {
+                    const QColor p(img.pixel(x, y));
+                    n += std::abs(p.red() - c.red()) <= tolerance && std::abs(p.green() - c.green()) <= tolerance && std::abs(p.blue() - c.blue()) <= tolerance;
+                }
+            return n;
+        };
+        auto shotOf = [](EditWindow &w) {
+            w.win.w.objects()->layer()->prepareAll();
+            w.view()->viewport()->repaint();
+            return w.view()->viewport()->grab().toImage();
+        };
+        auto gradientOf = [](const QString &drawing) {
+            const int from = drawing.indexOf(QStringLiteral("<a:gradFill")), to = drawing.indexOf(QStringLiteral("</a:gradFill>"));
+            return from >= 0 && to > from ? drawing.mid(from, to - from) : QString();
+        };
+        // The box of the pixels of one color (the shape's, a solid look's): where the gradient is read.
+        auto boxOf = [](const QImage &img, const QColor &c) {
+            QRect box;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x)
+                    if (QColor(img.pixel(x, y)).rgb() == c.rgb()) box = box.isNull() ? QRect(x, y, 1, 1) : box.united(QRect(x, y, 1, 1));
+            return box;
+        };
+        // (a workbook a file has, with the theme part a new one is saved with)
+        QByteArray book;
+        {
+            EditWindow seed;
+            QVERIFY(seed.openBlank());
+            QVERIFY(seed.settle());
+            QSignalSpy savedSeed(&seed.win.w, &CrunchWindow::saved);
+            const QString seedPath = seed.folder.dir.filePath(QStringLiteral("seed.xlsx"));
+            QVERIFY(seed.win.w.saveAs(seedPath));
+            QVERIFY(savedOk(savedSeed));
+            QFile f(seedPath);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            book = f.readAll();
+        }
+        EditWindow e;
+        QVERIFY(e.open(book));
+        QVERIFY(e.settle());
+        QVERIFY(e.win.w.session()->hasTheme());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        e.win.w.ribbon()->buildAllTabs();
+        auto *gallery = e.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+        QTRY_VERIFY(gallery->isEnabled());
+        const QColor oldAccent = e.win.w.themeColors().c[jp::Accent2];
+        auto themeWith = [&](const QColor &accent) {
+            jp::office::Theme t = e.win.w.session()->theme();
+            t.colors[jp::office::Theme::Accent2] = accent;
+            t.xml = jp::office::writeTheme(t);
+            return t;
+        };
+        const QColor newAccent(0x20, 0xA8, 0x40), lastAccent(0xB0, 0x30, 0xC0);
+        gallery->activate(QStringLiteral("1.2"));
+        const QImage solid = shotOf(e);
+        const QRect box = boxOf(solid, oldAccent);
+        QVERIFY(box.width() > 50 && box.height() > 30);
+        const jp::Fill gradient = jp::shapeStyleEdit(4, 2, jp::StyledItem::Shape).fillValue;
+        auto gradientEnds = [&](const QImage &img, const QRect &where) {
+            const int x = where.center().x();
+            return QPair<QColor, QColor>(QColor(img.pixel(x, where.top() + 6)), QColor(img.pixel(x, where.bottom() - 6)));
+        };
+        gallery->activate(QStringLiteral("4.2"));
+        // An .ods copy has the colors they come to (a .ods file has no theme colors to hold them): opened, the shape shows the color the gradient had when the copy was made.
+        const QString ods = e.folder.dir.filePath(QStringLiteral("looks.ods"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return ods; });
+        QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveCopy());
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+        QVERIFY(made.first().at(1).toBool());
+        QFile odsFile(ods);
+        QVERIFY(odsFile.open(QIODevice::ReadOnly));
+        const QByteArray odsBytes = odsFile.readAll();
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(odsBytes, parts));
+        QVERIFY(!parts.value(QStringLiteral("content.xml")).contains("accent2"));
+        EditWindow fromOds;
+        QVERIFY(fromOds.open(odsBytes, QStringLiteral("looks.ods")));
+        QVERIFY(fromOds.settle());
+        QTRY_VERIFY(fromOds.win.w.objects()->layer()->count() == 1);
+        {
+            const auto ends = gradientEnds(shotOf(fromOds), box);
+            const QColor top = gradient.color.resolve(e.win.w.themeColors());
+            QVERIFY2(std::abs(ends.first.red() - top.red()) <= 24 && std::abs(ends.first.green() - top.green()) <= 24 && std::abs(ends.first.blue() - top.blue()) <= 24, qPrintable(ends.first.name() + top.name()));
+        }
+        gallery->activate(QStringLiteral("1.2"));
+        QVERIFY(e.win.w.session()->applyTheme(themeWith(newAccent), QStringLiteral("Theme")).ok);
+        QVERIFY(e.win.w.themeColors().c[jp::Accent2] == newAccent);
+        e.win.w.objects()->layer()->select(e.win.w.objects()->idsOf(0).front());
+        QTRY_VERIFY(gallery->isEnabled());
+        const QImage recolored = shotOf(e);
+        QVERIFY2(count(recolored, newAccent, 0) > 200 && count(recolored, oldAccent, 0) == 0, qPrintable(QStringLiteral("%1 new, %2 old").arg(count(recolored, newAccent, 0)).arg(count(recolored, oldAccent, 0))));
+        // The gradient: its two ends are the theme's color made lighter and darker, in the new theme's color too.
+        gallery->activate(QStringLiteral("4.2"));
+        {
+            const auto ends = gradientEnds(shotOf(e), box);
+            const QColor top = gradient.color.resolve(e.win.w.themeColors()), bottom = gradient.color2.resolve(e.win.w.themeColors());
+            QVERIFY2(std::abs(ends.first.red() - top.red()) <= 24 && std::abs(ends.first.green() - top.green()) <= 24 && std::abs(ends.first.blue() - top.blue()) <= 24, qPrintable(ends.first.name() + top.name()));
+            QVERIFY2(std::abs(ends.second.red() - bottom.red()) <= 24 && std::abs(ends.second.green() - bottom.green()) <= 24 && std::abs(ends.second.blue() - bottom.blue()) <= 24, qPrintable(ends.second.name() + bottom.name()));
+        }
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        {
+            jp::office::Package p;
+            QString why;
+            QVERIFY(p.readLazyFile(e.path, &why));
+            const QString grad = gradientOf(QString::fromUtf8(p.part(QStringLiteral("/xl/drawings/drawing1.xml"))));
+            QVERIFY2(grad.contains(QRegularExpression(QStringLiteral("schemeClr[^>]* val=\"accent2\""))) && !grad.contains(QStringLiteral("srgbClr")), qPrintable(grad));
+        }
+        // The saved workbook, opened in another window, follows a theme given there.
+        {
+            EditWindow back;
+            QVERIFY(back.win.open(e.copyOfFile()));
+            QVERIFY(back.settle());
+            QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+            jp::office::Theme t = back.win.w.session()->theme();
+            t.colors[jp::office::Theme::Accent2] = lastAccent;
+            t.xml = jp::office::writeTheme(t);
+            QVERIFY(back.win.w.session()->applyTheme(t, QStringLiteral("Theme")).ok);
+            const auto ends = gradientEnds(shotOf(back), box);
+            const QColor top = gradient.color.resolve(back.win.w.themeColors());
+            QVERIFY2(std::abs(ends.first.red() - top.red()) <= 24 && std::abs(ends.first.green() - top.green()) <= 24 && std::abs(ends.first.blue() - top.blue()) <= 24, qPrintable(ends.first.name() + top.name()));
+        }
+        // A workbook with no theme keeps the colors they come to, solid and gradient.
+        EditWindow plain;
+        QVERIFY(plain.open(sheetOf({"A1=1"})));
+        QVERIFY(plain.settle());
+        QVERIFY(!plain.win.w.session()->hasTheme());
+        QTRY_VERIFY(plain.win.w.objects()->shownSheet() == 0);
+        plain.win.w.ribbon()->buildAllTabs();
+        auto *g2 = plain.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(g2);
+        QVERIFY(plain.win.w.insertShape(QStringLiteral("rect")));
+        g2->activate(QStringLiteral("4.2"));
+        QSignalSpy savedPlain(&plain.win.w, &CrunchWindow::saved);
+        QVERIFY(plain.win.w.save());
+        QVERIFY(savedOk(savedPlain));
+        jp::office::Package p;
+        QString why;
+        QVERIFY(p.readLazyFile(plain.path, &why));
+        const QString grad = gradientOf(QString::fromUtf8(p.part(QStringLiteral("/xl/drawings/drawing1.xml"))));
+        QVERIFY2(grad.contains(QStringLiteral("srgbClr")) && !grad.contains(QStringLiteral("schemeClr")), qPrintable(grad));
     }
     // What a look may change: a shape keeps its dash and, when the look has none, its shadow; a line (a connector) or a picture is left as it is, and the gallery is dimmed for them.
     void aLookKeepsDashAndShadowAndLeavesALineAndAPictureAlone()

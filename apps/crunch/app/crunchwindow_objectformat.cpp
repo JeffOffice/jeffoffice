@@ -94,6 +94,18 @@ void insertAfterLast(QDomElement &parent, const QDomElement &e, std::initializer
     else parent.insertAfter(e, last);
 }
 
+// The same color (as `colorElement` says it) as the text of the element alone.
+QByteArray colorElementText(const QString &hex)
+{
+    if (!hex.contains(QLatin1Char('/'))) return "<a:srgbClr val=\"" + hex.toUpper().toLatin1() + "\"/>";
+    const QStringList parts = hex.split(QLatin1Char('/'));
+    const int mod = parts.value(1).toInt(), off = parts.value(2).toInt();
+    QByteArray text = "<a:schemeClr val=\"" + parts.value(0).toLatin1() + "\">";
+    if (mod != 100) text += "<a:lumMod val=\"" + QByteArray::number(mod * 1000) + "\"/>";
+    if (off > 0) text += "<a:lumOff val=\"" + QByteArray::number(off * 1000) + "\"/>";
+    return text + "</a:schemeClr>";
+}
+
 QDomElement spPrOf(const QDomElement &object) { return childNamed(object, QStringLiteral("spPr")); }
 
 // A color as a drawing says it: six hex digits, or (written "name/mod/off") a color of the theme by its name, made lighter or darker as lumMod and lumOff, in percent (section 20.1.2.3 of the first part of the standard).
@@ -1460,14 +1472,13 @@ bool CrunchWindow::applyShapeStyle(int row, int slot)
         QDomDocument doc = spPr.ownerDocument();
         const QDomElement geometry = childNamed(spPr, QStringLiteral("prstGeom"));
         const ShapeStyleEdit edit = shapeStyleEdit(row, slot, geometry.attribute(QStringLiteral("prst")) == QLatin1String("line") ? StyledItem::Line : StyledItem::Shape);
-        auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
         if (edit.fill) {
             const Fill &fill = edit.fillValue;
             if (fill.type == Fill::Gradient) {
                 double turn = std::fmod(fill.angle, 360.0);
                 if (turn < 0) turn += 360;
-                const QByteArray xml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
-                                       "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+                const QByteArray xml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\">" + colorElementText(objectColorText(fill.color)) + "</a:gs><a:gs pos=\"100000\">" + colorElementText(objectColorText(fill.color2)) +
+                                       "</a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
                 removeFills(spPr, true);
                 putElements(spPr, {"gradFill"}, xml, {"xfrm", "custGeom", "prstGeom"});
             } else {

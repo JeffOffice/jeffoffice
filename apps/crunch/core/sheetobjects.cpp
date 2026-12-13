@@ -439,8 +439,12 @@ void SheetObjects::themeChanged()
                     o->item = again2;
                     if (shown) m_layer.invalidate(o->id);
                 }
-            } else if (o->item && !o->ownDoc && !o->madeHere) {
+            } else if (o->item && (!o->madeHere || (o->meta.kind != ObjectKind::Picture && !isBarcodeItem(o->item.get())))) {   // (a shape a person made, pasted, or restyled here follows the theme too: it is drawn from its own element)
                 if (o->textLinked && o->linkShownValid) setShapeLinkText(o->meta.element, o->linkShown);
+                if (o->ownContext) {   // (the context a made shape was drawn in is a copy of the sheet's: it has the theme as it was)
+                    o->ownContext->theme = m_theme;
+                    o->ownContext->formats = m_formats;
+                }
                 if (const jp::ItemPtr again2 = readShape(o->meta.element, o->ownContext ? *o->ownContext : *s.context)) {
                     o->item = again2;
                     o->linkStale = false;

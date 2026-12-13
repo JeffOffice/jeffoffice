@@ -1157,6 +1157,35 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
     QByteArray pathD;
     qint64 pathW = 0, pathH = 0;
     QByteArray pathStyle;
+    // The color of a fill (the element that holds a color: a solid fill, or one stop of a gradient) as six hex digits: a color of the theme is the color it has in the document's theme, a .odt having no theme colors; empty where it is none.
+    auto colorOf = [&](int fill) {
+        const int c = fill >= 0 ? t.firstChild(fill) : -1;
+        if (c < 0) return QString();
+        const QString v = t.attr(c, "val");
+        QString hex = t.localName(c) == "schemeClr" ? themeColor(v) : hexColorOrEmpty(v);
+        if (hex.isEmpty()) return hex;
+        // The color's own changes: luminance (lumMod, lumOff), and tint and shade (toward white, toward black).
+        QColor color(QStringLiteral("#") + hex);
+        double lumMod = 1, lumOff = 0, tint = 1, shade = 1;
+        bool changed = false;
+        for (int k = t.firstChild(c); k >= 0; k = t.next(k)) {
+            const double amount = t.attr(k, "val").toDouble() / 100000.0;
+            const QByteArray name = t.localName(k);
+            if (name == "lumMod") lumMod = amount, changed = true;
+            else if (name == "lumOff") lumOff = amount, changed = true;
+            else if (name == "tint") tint = amount, changed = true;
+            else if (name == "shade") shade = amount, changed = true;
+        }
+        if (changed) {
+            float h, sat, l, a;
+            color.getHslF(&h, &sat, &l, &a);
+            color.setHslF(h < 0 ? 0 : h, sat, std::clamp(double(l) * lumMod + lumOff, 0.0, 1.0), a);
+            auto mix = [&](int channel) { return std::clamp(int(std::lround((channel * tint + 255.0 * (1.0 - tint)) * shade)), 0, 255); };
+            color = QColor(mix(color.red()), mix(color.green()), mix(color.blue()));
+            hex = color.name(QColor::HexRgb).mid(1).toUpper();
+        }
+        return hex;
+    };
     // (The same reading serves the parts of a group of freeform shapes: `root` is the drawing, or one part.)
     auto freeform = [&](int root, QByteArray &pathD, qint64 &pathW, qint64 &pathH, QByteArray &pathStyle) -> bool {
         int geom = -1, shapeProps = -1;
@@ -1195,34 +1224,6 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         }
         if (!ok || pathD.isEmpty()) return false;
         QMap<QByteArray, QByteArray> pr{{"draw:fill", "none"}, {"draw:stroke", "none"}};
-        auto colorOf = [&](int fill) {
-            const int c = fill >= 0 ? t.firstChild(fill) : -1;
-            if (c < 0) return QString();
-            const QString v = t.attr(c, "val");
-            QString hex = t.localName(c) == "schemeClr" ? themeColor(v) : hexColorOrEmpty(v);
-            if (hex.isEmpty()) return hex;
-            // The color's own changes: luminance (lumMod, lumOff), and tint and shade (toward white, toward black).
-            QColor color(QStringLiteral("#") + hex);
-            double lumMod = 1, lumOff = 0, tint = 1, shade = 1;
-            bool changed = false;
-            for (int k = t.firstChild(c); k >= 0; k = t.next(k)) {
-                const double amount = t.attr(k, "val").toDouble() / 100000.0;
-                const QByteArray name = t.localName(k);
-                if (name == "lumMod") lumMod = amount, changed = true;
-                else if (name == "lumOff") lumOff = amount, changed = true;
-                else if (name == "tint") tint = amount, changed = true;
-                else if (name == "shade") shade = amount, changed = true;
-            }
-            if (changed) {
-                float h, sat, l, a;
-                color.getHslF(&h, &sat, &l, &a);
-                color.setHslF(h < 0 ? 0 : h, sat, std::clamp(double(l) * lumMod + lumOff, 0.0, 1.0), a);
-                auto mix = [&](int channel) { return std::clamp(int(std::lround((channel * tint + 255.0 * (1.0 - tint)) * shade)), 0, 255); };
-                color = QColor(mix(color.red()), mix(color.green()), mix(color.blue()));
-                hex = color.name(QColor::HexRgb).mid(1).toUpper();
-            }
-            return hex;
-        };
         for (int k = shapeProps >= 0 ? t.firstChild(shapeProps) : -1; k >= 0; k = t.next(k)) {
             if (t.localName(k) == "solidFill") {
                 const QString hex = colorOf(k);
@@ -1436,17 +1437,21 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         const TextDirection direction = body >= 0 ? textDirectionFromVert(t.attr(body, "vert")).value_or(TextDirection::Horizontal) : TextDirection::Horizontal;
         if (sp >= 0) {
             for (int k = t.firstChild(sp); k >= 0; k = t.next(k)) {
-                if (t.localName(k) == "solidFill") {
-                    const int clr = t.firstChild(k);
-                    const QString hex = clr >= 0 ? hexColorOrEmpty(t.attr(clr, "val")) : QString();
+                if (t.localName(k) == "solidFill" || t.localName(k) == "gradFill") {
+                    // (a gradient is kept as its first color: the shape's fill has no place for a gradient here)
+                    int source = k;
+                    if (t.localName(k) == "gradFill") {
+                        const int stops = t.child(k, "gsLst", t.ns(k));
+                        source = stops >= 0 ? t.firstChild(stops) : -1;
+                    }
+                    const QString hex = source >= 0 ? colorOf(source) : QString();
                     if (!hex.isEmpty()) {
                         pr.insert("draw:fill", "solid");
                         pr.insert("draw:fill-color", "#" + hex.toUtf8());
                     }
                 } else if (t.localName(k) == "ln" && t.child(k, "noFill", t.ns(k)) < 0) {
                     const int sf = t.child(k, "solidFill", t.ns(k));
-                    const int clr = sf >= 0 ? t.firstChild(sf) : -1;
-                    const QString hex = clr >= 0 ? hexColorOrEmpty(t.attr(clr, "val")) : QString();
+                    const QString hex = sf >= 0 ? colorOf(sf) : QString();
                     pr.insert("draw:stroke", "solid");
                     pr.insert("svg:stroke-color", "#" + (hex.isEmpty() ? QByteArray("000000") : hex.toUtf8()));
                     pr.insert("svg:stroke-width", emuLength(std::max<qint64>(6350, t.attr(k, "w").toLongLong())));

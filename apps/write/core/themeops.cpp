@@ -107,6 +107,7 @@ int redrawDrawings(WriteDoc &doc, QTextDocument *story, bool effectsToo)
             found.push_back({it.fragment().position(), a, cf});
         }
     int done = 0;
+    doc.forgetDrawnForms();   // (the same bytes in a new theme are a new drawing: the old form has the old colors)
     QTextCursor t(story);
     for (const Drawing &d : std::as_const(found)) {
         QTextCharFormat f = d.format;

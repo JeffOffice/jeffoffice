@@ -440,8 +440,14 @@ ShapeEffect shapeEffectAt(const WriteDoc &doc, int position);
 bool shapeHasEffect(const WriteDoc &doc, int position, ShapeEffect effect);
 bool setShapeEffect(WriteDoc &doc, int position, ShapeEffect effect);
 // A look of the Shape Styles gallery (libs/draw's shapeStylePreset: row 0 to 5, color slot 0 to 5) for the shape: its fill, its line (a double one is a compound line), and the shadow the
-// look carries, in the colors of the document's scheme; the shape's other effects stay. False for what is not a shape, or a look it already has.
+// look carries; in a document with a theme its colors are colors of the theme (they follow it when it changes), else the colors they come to. The shape's other effects stay. False for what is not a shape, or a look it already has.
 bool setShapeStyle(WriteDoc &doc, int position, int row, int slot);
+// A color of the theme made lighter or darker as a look is written in a drawing (the color's lightness scaled by lumMod and moved by lumOff): the ColorScheme::shade of the gallery's colors, so a
+// tile shows the color the shape is drawn in.
+QColor shapeLookShade(const QColor &base, int lighten, int darken);
+// The colors a look has in this document now: the document's scheme, in a document with a theme the colors of the theme as it is (a theme changed since the file was opened is in them) and with
+// shapeLookShade.
+ColorScheme shapeLookColors(const WriteDoc &doc);
 // The look for each of the objects at these places, as one step; a picture, chart, or other object that is no shape is left as it is.
 bool setShapeStyles(WriteDoc &doc, const QVector<int> &positions, int row, int slot);
 // Distribute: the floating objects at these places (each with its rectangle on the page, in points) are spread so that the gaps between them across (or down) are the same, the first and last

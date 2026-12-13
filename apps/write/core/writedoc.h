@@ -901,6 +901,8 @@ public:
     // After text that may hold drawings of other ids was put in (a paste): the highest is looked for again.
     void forgetDrawingIds();
     bool makeDrawnFormat(const office::wml::Inline &atom, QTextCharFormat *format, const QString &part = QString());   // `part`: the part of a header or note the drawing is in (its pictures' Ids are its own)
+    // The drawings made before are not made again for the same bytes: a drawing that names a color of the theme is made new when the theme has changed (call this first).
+    void forgetDrawnForms() { m_objectsByDrawing.clear(); }
 
     // ---- the file
     QString filePath;
