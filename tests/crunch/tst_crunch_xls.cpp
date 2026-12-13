@@ -30,6 +30,10 @@
 #include "app/recovery.h"
 #include "ole/embedobj.h"
 #include "sheet/oldkept.h"
+#include "sheet/drawing.h"
+#include "sheet/drawingadd.h"
+#include "sheet/sheetreader.h"
+#include <QDomDocument>
 #include <QApplication>
 #include <QBuffer>
 #include <QImage>
@@ -62,6 +66,88 @@ struct Window {
         return first.wait(20000) && (loaded.count() > 0 || loaded.wait(20000)) && (done.count() > 0 || done.wait(20000));
     }
 };
+
+// What a saved copy's text boxes come to once its file is read back into the drawing model (not strings of the file): for each box its words by paragraph with each run's text, font, size, weight,
+// and color, the alignment of each paragraph, the fill and outline, the insets, the place of words up and down, and the cell the box begins in.
+struct BoxModel {
+    QString name, fill, line, anchorAt, insets;
+    qint64 lineWidth = 0;
+    QStringList paragraphs;   // "algn: run|run": each run "text/font/size/bold/color"
+    int col = -1, row = -1;
+    qint64 colOff = 0, rowOff = 0;
+    QString toString() const { return name + QLatin1Char(';') + fill + QLatin1Char(';') + line + QLatin1Char(';') + QString::number(lineWidth) + QLatin1Char(';') + insets + QLatin1Char(';') + anchorAt + QLatin1Char(';') + paragraphs.join(QLatin1Char('~')); }
+};
+
+QDomElement childOf(const QDomElement &e, const char *local)
+{
+    for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
+        if (c.localName() == QLatin1String(local)) return c;
+    return QDomElement();
+}
+
+QString colorOf(const QDomElement &fillParent)
+{
+    const QDomElement solid = childOf(fillParent, "solidFill");
+    return solid.isNull() ? QStringLiteral("none") : childOf(solid, "srgbClr").attribute(QStringLiteral("val")).toUpper();
+}
+
+QVector<BoxModel> boxesOf(const jp::office::sheet::SheetDrawing &drawing)
+{
+    QVector<BoxModel> out;
+    for (const jp::office::sheet::DrawingObject &o : drawing.objects) {
+        BoxModel m;
+        m.name = o.name;
+        m.col = int(o.anchor.from.col);
+        m.row = int(o.anchor.from.row);
+        m.colOff = o.anchor.from.colOff;
+        m.rowOff = o.anchor.from.rowOff;
+        const QDomElement spPr = childOf(o.element, "spPr"), body = childOf(o.element, "txBody"), bodyPr = childOf(body, "bodyPr");
+        m.fill = colorOf(spPr);
+        const QDomElement ln = childOf(spPr, "ln");
+        m.line = colorOf(ln);
+        m.lineWidth = ln.attribute(QStringLiteral("w")).toLongLong();
+        m.insets = bodyPr.attribute(QStringLiteral("lIns")) + QLatin1Char(',') + bodyPr.attribute(QStringLiteral("tIns")) + QLatin1Char(',') + bodyPr.attribute(QStringLiteral("rIns")) + QLatin1Char(',') + bodyPr.attribute(QStringLiteral("bIns"));
+        m.anchorAt = bodyPr.attribute(QStringLiteral("anchor"));
+        for (QDomElement p = body.firstChildElement(); !p.isNull(); p = p.nextSiblingElement()) {
+            if (p.localName() != QLatin1String("p")) continue;
+            QStringList runs;
+            for (QDomElement r = p.firstChildElement(); !r.isNull(); r = r.nextSiblingElement()) {
+                if (r.localName() != QLatin1String("r")) continue;
+                const QDomElement rPr = childOf(r, "rPr");
+                runs << childOf(r, "t").text() + QLatin1Char('/') + childOf(rPr, "latin").attribute(QStringLiteral("typeface")) + QLatin1Char('/') + rPr.attribute(QStringLiteral("sz")) + QLatin1Char('/')
+                            + rPr.attribute(QStringLiteral("b"), QStringLiteral("0")) + QLatin1Char('/') + colorOf(rPr);
+            }
+            m.paragraphs << childOf(p, "pPr").attribute(QStringLiteral("algn"), QStringLiteral("l")) + QLatin1Char(':') + runs.join(QLatin1Char('|'));
+        }
+        out << m;
+    }
+    return out;
+}
+
+// The text boxes of a saved .xlsx, read as the drawing model of its first sheet.
+QVector<BoxModel> boxesOfXlsx(const QByteArray &bytes, QString *why)
+{
+    jp::office::Package package;
+    if (!package.readLazy(bytes, why)) return {};
+    const QString part = jp::office::sheet::drawingPartOf(package, QStringLiteral("/xl/worksheets/sheet1.xml"));
+    jp::office::sheet::SheetDrawing drawing;
+    if (part.isEmpty() || !jp::office::sheet::readDrawing(package, part, &drawing, why)) return {};
+    return boxesOf(drawing);
+}
+
+// The text boxes of a saved .ods, read by the program's own reader of the file into the sheet's drawing, and that as the model.
+QVector<BoxModel> boxesOfOds(const QString &path, QString *why)
+{
+    jp::office::sheet::Workbook book;
+    jp::office::sheet::Sheet sheet;
+    if (!book.openFile(path, why) || !book.readSheet(0, &sheet)) return {};
+    QByteArray anchors;
+    for (const QByteArray &a : std::as_const(sheet.importedDrawing.anchors)) anchors += a;
+    const std::shared_ptr<QDomDocument> parsed = jp::office::sheet::parseDrawing(jp::office::sheet::newDrawingXml(anchors), why);
+    jp::office::sheet::SheetDrawing drawing;
+    if (!parsed || !jp::office::sheet::readDrawing(jp::office::Package(), QStringLiteral("/d.xml"), &drawing, why, parsed)) return {};
+    return boxesOf(drawing);
+}
 
 // A workbook with the number 7 in A1, protected with the password (a small number of rounds of hashing, as the tests need).
 QByteArray protectedBook(const QString &password)
@@ -1279,6 +1365,47 @@ private Q_SLOTS:
             QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("plain.xls")), true));
             QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
             QVERIFY2(o.lossQuestions.isEmpty(), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        }
+    }
+
+    // Two text boxes of an old workbook (the first with two runs in two fonts, a fill, an outline, and its own insets; the second with two paragraphs, aligned right and at the bottom, no fill) saved as .xlsx
+    // and as .ods keep, when each copy is read back into the drawing model, every value, in the order the boxes were drawn.
+    void theTextBoxesOfAnOldWorkbookKeepTheirValuesInBothCopies()
+    {
+        const QByteArray fonts = xlstest::font(QStringLiteral("Arial"), 8) + xlstest::font(QStringLiteral("Courier New"), 28, 700, false, false, 0, 12);
+        xlstest::Book b;
+        b.globals(fonts);
+        const QList<QPair<int, quint32>> first = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01C0, 0x00FF00}, {0x01CB, 4 * 12700}, {0x01FF, 0x00080008}, {0x0081, 76200}, {0x0082, 38100}, {0x0083, 114300}, {0x0084, 19050}, {0x00BF, 0x00080000}};
+        const QList<QPair<int, quint32>> second = {{0x01BF, 0x00100000}, {0x01FF, 0x00080000}};
+        b.sheet(QStringLiteral("S"), xlstest::dimensions(12, 12) + xlstest::number(0, 0, 1) + xlstest::textBox({1, 0, 2, 0, 5, 0, 6, 0}, QStringLiteral("small BIG"), {{0, 6}, {6, 7}}, first, 0x14, 0, 1)
+                                         + xlstest::textBox({7, 0, 8, 0, 10, 0, 11, 0}, QStringLiteral("Second\nline two"), {}, second, 0x36, 0, 2));
+        OldWindow o;
+        QVERIFY(o.open(b.file()));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 2);
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.ods")), true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QString why;
+        QFile file(o.answer);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QVector<BoxModel> xlsx = boxesOfXlsx(file.readAll(), &why);
+        const QVector<BoxModel> ods = boxesOfOds(o.folder.dir.filePath(QStringLiteral("copy.ods")), &why);
+        // (the values the file gave: box one's words in two runs, each with its font, size, weight, and color, centered at the top, with its fill, outline, and insets; box two's two paragraphs, right and at the bottom)
+        const QString one = QStringLiteral("Text Box 20000;FF0000;00FF00;50800;76200,38100,114300,19050;t;ctr:small /Arial/800/0/000000|BIG/Courier New/2800/1/0000FF");
+        const QString two = QStringLiteral("Text Box 20001;none;none;9525;91440,45720,91440,45720;b;r:Second/Arial/1000/0/000000~r:line two/Arial/1000/0/000000");
+        for (const QVector<BoxModel> &copy : {xlsx, ods}) {
+            QVERIFY2(why.isEmpty(), qPrintable(why));
+            QCOMPARE(int(copy.size()), 2);
+            QCOMPARE(copy[0].toString(), one);
+            QCOMPARE(copy[1].toString(), two);
+            QCOMPARE(copy[0].col, 1);
+            QCOMPARE(copy[0].row, 2);
+            // (the second begins in the cell the file gave: an .ods copy puts it, as its columns' widths round, within a few pixels of the edge of the cell)
+            const double at = copy[1].col + double(copy[1].colOff) / 609600;
+            QVERIFY2(std::abs(at - 7.0) < 0.06 && copy[1].row == 8, qPrintable(QString::number(at)));
         }
     }
 
