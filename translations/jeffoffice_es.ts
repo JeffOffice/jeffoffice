@@ -3373,7 +3373,7 @@ Artículo de contraportada	4</translation>
 <context>
     <name>Dialogs</name>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+97"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+98"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+120"/>
         <source>No Color</source>
         <translation type="unfinished">Sin color</translation>
@@ -3430,7 +3430,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Horizontal</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+458"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+504"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Page</source>
         <translation>Página</translation>
@@ -3497,7 +3497,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Editar…</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-617"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-663"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+1"/>
         <location line="+572"/>
         <source>Delete</source>
@@ -3603,33 +3603,33 @@ Artículo de contraportada	4</translation>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+463"/>
-        <location line="+603"/>
+        <location line="+465"/>
+        <location line="+647"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+29"/>
         <source>Font</source>
         <translation>Fuente</translation>
     </message>
     <message>
-        <location line="-1197"/>
+        <location line="-1243"/>
         <source>Regular</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1195"/>
+        <location line="+1241"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+719"/>
         <source>Italic</source>
         <translation type="unfinished">Cursiva</translation>
     </message>
     <message>
-        <location line="-1195"/>
-        <location line="+1193"/>
+        <location line="-1241"/>
+        <location line="+1239"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+0"/>
         <source>Bold</source>
         <translation type="unfinished">Negrita</translation>
     </message>
     <message>
-        <location line="-1193"/>
+        <location line="-1239"/>
         <source>Bold Italic</source>
         <translation type="unfinished">Negrita cursiva</translation>
     </message>
@@ -4222,7 +4222,7 @@ Artículo de contraportada	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-398"/>
-        <location line="+1155"/>
+        <location line="+1201"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Size</source>
         <translation>Tamaño</translation>
@@ -4837,7 +4837,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Formato de objeto</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-586"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-632"/>
         <source>Create Table</source>
         <translation type="unfinished">Crear tabla</translation>
     </message>
@@ -5002,18 +5002,18 @@ Artículo de contraportada	4</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>Symbol</source>
         <translation type="unfinished">Símbolo</translation>
     </message>
     <message>
-        <location line="-82"/>
-        <location line="+274"/>
+        <location line="-84"/>
+        <location line="+320"/>
         <source>Click in a text box first.</source>
         <translation type="unfinished">Haga clic primero en un cuadro de texto.</translation>
     </message>
     <message>
-        <location line="-268"/>
+        <location line="-314"/>
         <location line="+5"/>
         <source>Insert Symbol</source>
         <translation type="unfinished">Insertar símbolo</translation>
@@ -5024,7 +5024,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Celdas de hoja de cálculo como tabla</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>Nonbreaking Space</source>
         <translation type="unfinished">Espacio inseparable</translation>
     </message>
@@ -5170,6 +5170,32 @@ Artículo de contraportada	4</translation>
     </message>
     <message>
         <location line="+22"/>
+        <source>AutoCorrect…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+5"/>
+        <source>AutoCorrect</source>
+        <translation type="unfinished">Autocorrección</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Replace this text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>With</source>
+        <translation type="unfinished">Con</translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Recently used symbols</source>
         <translation>Símbolos usados recientemente</translation>
     </message>
@@ -5241,7 +5267,7 @@ Artículo de contraportada	4</translation>
         <translation>Tinte (izquierda) o sombreado (derecha)</translation>
     </message>
     <message>
-        <location line="-429"/>
+        <location line="-473"/>
         <location line="+13"/>
         <source>Symbols</source>
         <translation type="unfinished">Símbolos</translation>
@@ -5301,7 +5327,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Tecla de acceso directo</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+64"/>
         <location line="+3"/>
         <source>Date and Time</source>
         <translation type="unfinished">Fecha y hora</translation>
@@ -6095,7 +6121,7 @@ Artículo de contraportada	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+479"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+969"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+974"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
     </message>
@@ -6146,7 +6172,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Dividir palabras automáticamente en los cuadros de texto nuevos</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-1089"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-1135"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-14"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+0"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+0"/>
@@ -6344,7 +6370,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Escala del texto</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+1098"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+1144"/>
         <source>Tints</source>
         <translation type="unfinished">Tintes</translation>
     </message>
@@ -6391,7 +6417,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Insertar guion opcional</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-601"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-645"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+2"/>
         <source>Optional Hyphen</source>
         <translation type="unfinished">Guion opcional</translation>
@@ -6417,7 +6443,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Se agregaron %1 guiones opcionales.</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-49"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-51"/>
         <source>Paste Special</source>
         <translation type="unfinished">Pegado especial</translation>
     </message>
@@ -67894,7 +67920,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-875"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-880"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -67914,7 +67940,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Documento, segundo panel</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+61"/>
         <source>This document is too large to check its grammar any further. The grammar check has stopped; spelling still works.</source>
         <translation type="unfinished">Este documento es demasiado grande para seguir comprobando la gramática. La comprobación gramatical se ha detenido; la ortografía sigue funcionando.</translation>
     </message>
@@ -67995,6 +68021,17 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <location line="+3"/>
         <source>Select All</source>
         <translation type="unfinished">Seleccionar todo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
+        <source>Extend Selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shrink Selection</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
@@ -69800,7 +69837,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Tablas predefinidas</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+165"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-144"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -69895,7 +69932,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="-613"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="+290"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="-334"/>
         <location line="+59"/>
@@ -70891,7 +70928,22 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Sin sombreado</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_keys.cpp" line="+92"/>
+        <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
+        <source>This symbol can&apos;t have a shortcut key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 is already the key of %2.</source>
+        <translation type="unfinished">%1 ya es la tecla de %2.</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>That key is kept for the system and for typing.</source>
+        <translation type="unfinished">Esa tecla está reservada para el sistema y para la escritura.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+20"/>
         <location filename="../apps/write/app/writewindow_styles.cpp" line="+88"/>
         <source>Styles</source>
@@ -71029,6 +71081,11 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+6"/>
         <source>The section the caret is in</source>
         <translation type="unfinished">La sección donde está el cursor</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+13"/>
@@ -72470,17 +72527,23 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Nota al pie anterior</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Show Notes</source>
         <translation type="unfinished">Mostrar notas</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>This document has no footnotes.</source>
-        <translation type="unfinished">Este documento no tiene notas al pie.</translation>
+        <location line="+15"/>
+        <location line="+20"/>
+        <source>This endnote can&apos;t be shown now.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
+        <source>This document has no footnotes or endnotes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Notes can be shown in Print Layout view.</source>
         <translation type="unfinished">Las notas se pueden mostrar en la vista Diseño de impresión.</translation>
     </message>
@@ -72775,7 +72838,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="-188"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="-193"/>
         <source>A saved block can be put in the text of the document, or in a header or a footer, not in a note.</source>
         <translation type="unfinished">Un bloque guardado puede insertarse en el texto del documento, o en un encabezado o un pie de página, pero no en una nota.</translation>
     </message>
@@ -72823,7 +72886,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Símbolo…</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <source>Nonbreaking Space</source>
         <translation type="unfinished">Espacio de no separación</translation>
     </message>
@@ -91243,7 +91306,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation>Encabezado</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+279"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+280"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Colocar en este documento: %1</translation>
     </message>
@@ -91253,7 +91316,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Ctrl+clic para seguir el vínculo</translation>
     </message>
     <message>
-        <location line="+548"/>
+        <location line="+549"/>
         <source>Section Break</source>
         <translation type="unfinished">Salto de sección</translation>
     </message>
@@ -91413,7 +91476,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Escritura</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+228"/>
         <source>Control</source>
         <translation type="unfinished">Control</translation>
     </message>
@@ -91428,7 +91491,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Opciones de pegado. Use las teclas de flecha e Intro para elegir, o Esc para salir.</translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+176"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Sobrescribir: al escribir se reemplazan las letras situadas después del cursor. Pulse Insert para volver atrás.</translation>
     </message>
@@ -91438,7 +91501,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Insertar: al escribir, las letras situadas después del cursor se desplazan.</translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+86"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished">Un cuadro de texto solo puede ir seguido de otro cuadro de texto que no tenga palabras y que todavía no esté en ninguna cadena.</translation>
     </message>
@@ -91448,7 +91511,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Suelte la tabla entre párrafos, no dentro de una tabla.</translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+390"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished">No se puede editar el contenido de este control de imagen.</translation>
     </message>
@@ -91716,7 +91779,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No hay ninguna imagen en el Portapapeles que JeffWrite pueda leer.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-761"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-3961"/>
         <source>That shape can&apos;t be put here.</source>
@@ -92913,7 +92976,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este cambio no se realizó: las filas contienen demasiadas tablas para marcarlas como eliminadas.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1144"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1162"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

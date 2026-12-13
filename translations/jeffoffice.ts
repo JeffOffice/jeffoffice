@@ -3366,7 +3366,7 @@ Back page story	4</source>
 <context>
     <name>Dialogs</name>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+97"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+98"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+120"/>
         <source>No Color</source>
         <translation type="unfinished"></translation>
@@ -3423,7 +3423,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+458"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+504"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Page</source>
         <translation type="unfinished"></translation>
@@ -3490,7 +3490,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-617"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-663"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+1"/>
         <location line="+572"/>
         <source>Delete</source>
@@ -3596,33 +3596,33 @@ Back page story	4</source>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+463"/>
-        <location line="+603"/>
+        <location line="+465"/>
+        <location line="+647"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+29"/>
         <source>Font</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1197"/>
+        <location line="-1243"/>
         <source>Regular</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1195"/>
+        <location line="+1241"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+719"/>
         <source>Italic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1195"/>
-        <location line="+1193"/>
+        <location line="-1241"/>
+        <location line="+1239"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+0"/>
         <source>Bold</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1193"/>
+        <location line="-1239"/>
         <source>Bold Italic</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4215,7 +4215,7 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-398"/>
-        <location line="+1155"/>
+        <location line="+1201"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Size</source>
         <translation type="unfinished"></translation>
@@ -4830,7 +4830,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-586"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-632"/>
         <source>Create Table</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4995,18 +4995,18 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+82"/>
+        <location line="+84"/>
         <source>Symbol</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-82"/>
-        <location line="+274"/>
+        <location line="-84"/>
+        <location line="+320"/>
         <source>Click in a text box first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-268"/>
+        <location line="-314"/>
         <location line="+5"/>
         <source>Insert Symbol</source>
         <translation type="unfinished"></translation>
@@ -5017,7 +5017,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>Nonbreaking Space</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5163,6 +5163,32 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+22"/>
+        <source>AutoCorrect…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+5"/>
+        <source>AutoCorrect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Replace this text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>With</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Recently used symbols</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5234,7 +5260,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-429"/>
+        <location line="-473"/>
         <location line="+13"/>
         <source>Symbols</source>
         <translation type="unfinished"></translation>
@@ -5294,7 +5320,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+64"/>
         <location line="+3"/>
         <source>Date and Time</source>
         <translation type="unfinished"></translation>
@@ -6088,7 +6114,7 @@ Back page story	4</source>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+479"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+969"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+974"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6139,7 +6165,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-1089"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-1135"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-14"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+0"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+0"/>
@@ -6337,7 +6363,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+1098"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+1144"/>
         <source>Tints</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6384,7 +6410,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-601"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-645"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+2"/>
         <source>Optional Hyphen</source>
         <translation type="unfinished"></translation>
@@ -6410,7 +6436,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-49"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-51"/>
         <source>Paste Special</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67661,7 +67687,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-875"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-880"/>
         <source>Document%1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67681,7 +67707,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+61"/>
         <source>This document is too large to check its grammar any further. The grammar check has stopped; spelling still works.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67761,6 +67787,17 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+3"/>
         <source>Select All</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
+        <source>Extend Selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shrink Selection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -68193,17 +68230,23 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Show Notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>This document has no footnotes.</source>
+        <location line="+15"/>
+        <location line="+20"/>
+        <source>This endnote can&apos;t be shown now.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-2"/>
+        <source>This document has no footnotes or endnotes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Notes can be shown in Print Layout view.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -68337,7 +68380,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+0"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+170"/>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="+285"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="+290"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+270"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="+682"/>
         <location line="+59"/>
@@ -69475,7 +69518,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="-218"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="-223"/>
         <source>A saved block can be put in the text of the document, or in a header or a footer, not in a note.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -69523,7 +69566,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <source>Nonbreaking Space</source>
         <translation type="unfinished"></translation>
     </message>
@@ -69784,7 +69827,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="-22"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+148"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-161"/>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71044,7 +71087,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+13"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+140"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+146"/>
         <source>Track Changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71320,7 +71363,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-180"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-186"/>
         <location line="+4"/>
         <source>Font Color</source>
         <translation type="unfinished"></translation>
@@ -71331,7 +71374,22 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_keys.cpp" line="+92"/>
+        <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
+        <source>This symbol can&apos;t have a shortcut key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 is already the key of %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>That key is kept for the system and for typing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+20"/>
         <location filename="../apps/write/app/writewindow_styles.cpp" line="+88"/>
         <source>Styles</source>
@@ -71468,6 +71526,11 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+6"/>
         <source>The section the caret is in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -73147,7 +73210,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-194"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-200"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -90944,7 +91007,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+279"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+280"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90954,7 +91017,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+548"/>
+        <location line="+549"/>
         <source>Section Break</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91114,7 +91177,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+228"/>
         <source>Control</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91129,7 +91192,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+176"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91139,7 +91202,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+86"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91149,7 +91212,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+390"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91417,7 +91480,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-761"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-3961"/>
         <source>That shape can&apos;t be put here.</source>
@@ -92612,7 +92675,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1144"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1162"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
