@@ -1600,7 +1600,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "e9e02c483f9546eaad16f39f04a0b35f8935504e560efb9fc1c4576236a830f6"
+         "text": "a185a6e27101d41ff1c1987394ff2936007a33da9475c431dbf6da3aa909ec63"
         },
         {
          "status": "partly",
@@ -5304,7 +5304,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "ec24e7adbd136f10b08fb13b8139ba4e28168b910b84e172a79b1d8b066b4137"
+         "text": "e4489f12cf8731d2e5e16adfb5744f509dffd5e6724c600a22ddb261f1776597"
         },
         {
          "hide_soon": true,
@@ -7379,7 +7379,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "c7effcf66af8bf7a353d41feefdd18c211371eb52bf5164fce5978a6a09ec9f3"
+         "text": "21ca70ed5f69766b3036686fe289715971c7f5dd67db159035ceca36b67c8dec"
         },
         {
          "status": "partly",
@@ -10663,6 +10663,18 @@
     "en": "Sharpen, saturation, temperature, and set transparent color",
     "es": "Enfoque, saturación, temperatura y color transparente",
     "fr": "Netteté, saturation, température et couleur transparente"
+   }
+  },
+  "21ca70ed5f69766b3036686fe289715971c7f5dd67db159035ceca36b67c8dec": {
+   "drop": false,
+   "en": "Pick a shape style from a gallery of 36 looks in the document’s theme colors, set a shape’s fill and outline color, weight, and dashes, fill a shape with a two-color gradient, and fill a shape or text box with a picture from a file. Each change is one step of Undo, and shape styles are saved in the `.docx` file.",
+   "es": "Elija un estilo de forma de una galería de 36 aspectos en los colores del tema del documento, defina el relleno y el color, el grosor y los guiones del contorno de una forma, rellene una forma con un degradado de dos colores y rellene una forma o un cuadro de texto con una imagen de un archivo. Cada cambio es un paso de Deshacer, y los estilos de forma se guardan en el archivo `.docx`.",
+   "fr": "Choisissez un style de forme dans une galerie de 36 aspects aux couleurs du thème du document, réglez le remplissage ainsi que la couleur, l’épaisseur et les tirets du contour d’une forme, remplissez une forme avec un dégradé à deux couleurs, et remplissez une forme ou une zone de texte avec une image provenant d’un fichier. Chaque modification correspond à une étape d’annulation, et les styles de forme sont enregistrés dans le fichier `.docx`.",
+   "soon": {
+    "drop": false,
+    "en": "Texture and pattern fills, arrow ends, shape effects, and the Format Shape pane",
+    "es": "Rellenos de textura y de patrón, extremos de flecha, efectos de forma y el panel Formato de forma",
+    "fr": "Remplissages avec texture et motif, extrémités de flèche, effets de forme et volet Format de la forme"
    }
   },
   "21cd48e7f1dc03c79c7e1d87826f0124dd5f64dada4d4377c47630ec90c2221f": {
@@ -20481,6 +20493,18 @@
     "fr": ""
    }
   },
+  "a185a6e27101d41ff1c1987394ff2936007a33da9475c431dbf6da3aa909ec63": {
+   "drop": false,
+   "en": "Pick a shape style from a gallery of 36 looks in the workbook’s theme colors, set a shape’s fill and outline (color, none, weight, dashes), and rotate it. Each change is one step of Undo and keeps the shape’s name, alternative text, place, and order.",
+   "es": "Elija un estilo de forma de una galería de 36 aspectos en los colores del tema del libro, defina el relleno y el contorno de una forma (color, ninguno, grosor, guiones) y gírela. Cada cambio es un paso de Deshacer y conserva el nombre, el texto alternativo, la posición y el orden de la forma.",
+   "fr": "Choisissez un style de forme dans une galerie de 36 aspects aux couleurs du thème du classeur, réglez le remplissage et le contour d’une forme (couleur, aucun, épaisseur, tirets) et faites-la pivoter. Chaque modification correspond à une étape d’annulation et conserve le nom, le texte de remplacement, la position et l’ordre de la forme.",
+   "soon": {
+    "drop": false,
+    "en": "Change shape, edit points, and shape effects",
+    "es": "Cambiar forma, editar puntos y efectos de forma",
+    "fr": "Changement de forme, modification des points et effets de forme"
+   }
+  },
   "a19ae38e77b110d8f8c9a010b56b49c441046f1e071c3e57ae8b899263d2ed47": {
    "drop": false,
    "en": "A selected pivot chart has the Chart tab (kind, data, titles, labels, Save as Picture), and its changes stay after a refresh.",
@@ -22929,18 +22953,6 @@
     "fr": ""
    }
   },
-  "c7effcf66af8bf7a353d41feefdd18c211371eb52bf5164fce5978a6a09ec9f3": {
-   "drop": false,
-   "en": "Apply one of 12 shape styles, set a shape's fill and outline color or none, and change outline weight and dashes. Fill a shape with a two-color gradient or with a picture from a file. Fills and outlines in files are drawn.",
-   "es": "Aplique uno de 12 estilos de forma, defina el color de relleno y de contorno de una forma o ninguno, y cambie el grosor y los guiones del contorno. Rellene una forma con un degradado de dos colores o con una imagen de un archivo. Los rellenos y contornos de los archivos se dibujan.",
-   "fr": "Appliquez l’un des 12 styles de forme, définissez la couleur de remplissage et de contour d’une forme ou aucune, et modifiez l’épaisseur et les tirets du contour. Remplissez une forme avec un dégradé de deux couleurs ou une image d’un fichier. Les remplissages et contours des fichiers sont dessinés.",
-   "soon": {
-    "drop": false,
-    "en": "Texture and pattern fills, arrow ends, shape effects, and the Format Shape pane",
-    "es": "Rellenos de textura y trama, extremos de flecha, efectos de forma y panel Formato de forma",
-    "fr": "Remplissages texture et motif, extrémités de flèche, effets de forme et volet Format de la forme"
-   }
-  },
   "c809b80382e748e79fbd42af1507541468397f3ca8fa6e40ae2a91cbc39e07e0": {
    "drop": false,
    "en": "Morph pairs objects, then moves, scales, turns, fades, and recolors them; the text of a pair moves by word or by character.",
@@ -25329,6 +25341,18 @@
     "fr": ""
    }
   },
+  "e4489f12cf8731d2e5e16adfb5744f509dffd5e6724c600a22ddb261f1776597": {
+   "drop": false,
+   "en": "Apply a ready-made shape style, fill a shape with a color, picture, gradient, texture, or pattern (or no fill), and set the outline color, weight, dashes, arrows, and pattern. Change a shape to another shape.",
+   "es": "Aplique un estilo de forma predefinido, rellene una forma con un color, una imagen, un degradado, una textura o un patrón (o sin relleno) y defina el color, el grosor, los guiones, las flechas y el patrón del contorno. Cambie una forma por otra.",
+   "fr": "Appliquez un style de forme prédéfini, remplissez une forme avec une couleur, une image, un dégradé, une texture ou un motif (ou sans remplissage), et réglez la couleur, l’épaisseur, les tirets, les flèches et le motif du contour. Remplacez une forme par une autre.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "e44f597d1ed3d5ec724726c3dd151c062b2f348c3634ed247ef61c48e7289db3": {
    "drop": false,
    "en": "Click a bullet or number in a slide’s text to change how the bullets or numbers of that level look. The font, size, and color commands change only the bullets or numbers, not the words; `Alt+Shift+N` picks the numbers of the item the cursor is in. The look is kept in `.pptx` and `.odp` files.",
@@ -25749,18 +25773,6 @@
     "fr": ""
    }
   },
-  "e9e02c483f9546eaad16f39f04a0b35f8935504e560efb9fc1c4576236a830f6": {
-   "drop": false,
-   "en": "Set the shape fill, shape outline (color, none, weight, dashes), and rotation, and give the selected shape one of seven ready-made styles. Each change is one step of Undo.",
-   "es": "Defina el relleno, el contorno (color, ninguno, grosor, guiones) y la rotación de la forma, y aplique a la forma seleccionada uno de siete estilos predefinidos. Cada cambio es un paso de deshacer.",
-   "fr": "Réglez le remplissage, le contour (couleur, aucun, épaisseur, tirets) et la rotation de la forme, et appliquez à la forme sélectionnée l’un des sept styles prédéfinis. Chaque modification correspond à une étape d’annulation.",
-   "soon": {
-    "drop": false,
-    "en": "Change shape, edit points, and shape effects",
-    "es": "Cambio de forma, edición de puntos y efectos de forma",
-    "fr": "Changement de forme, modification des points et effets de forme"
-   }
-  },
   "ea0082d18c5e724606855f4fb0a475f0c94b98646c2573ac6acd7ff7e71adb0d": {
    "drop": false,
    "en": "Customize the keyboard in `Options > Customize > Keyboard`: search a list of every command by ribbon tab, add or remove keys, and see which command already uses a key and take it over. Reset One and Reset All restore the defaults, and the system's own keys (copy, paste, undo, select all, `Tab`, and others) stay reserved.",
@@ -25862,18 +25874,6 @@
    "en": "Insert > Icons offers 1,539 vector icons from the open-source Lucide set, searched by name or keyword. Each becomes an editable shape that scales with its line weight and stays sharp in print and PDF.",
    "es": "Insertar > Iconos ofrece 1.539 iconos vectoriales del conjunto de código abierto Lucide, con búsqueda por nombre o palabra clave. Cada uno se convierte en una forma editable cuyo grosor de línea escala con ella y se ve nítida al imprimir y en PDF.",
    "fr": "Insertion > Icônes propose 1 539 icônes vectorielles du jeu open source Lucide, recherchées par nom ou mot-clé. Chacune devient une forme modifiable dont l’épaisseur de trait suit la taille, nette à l’impression et en PDF.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "ec24e7adbd136f10b08fb13b8139ba4e28168b910b84e172a79b1d8b066b4137": {
-   "drop": false,
-   "en": "Style shapes from a gallery, fill them with colors, a picture, gradient, texture, or pattern, or no fill, and set the outline color, weight, dashes, arrows, or pattern.",
-   "es": "Aplique estilos a las formas desde una galería, rellénelas con colores, una imagen, un degradado, una textura o un patrón, o sin relleno, y establezca el color, el grosor, los guiones, las flechas o el patrón del contorno.",
-   "fr": "Appliquez des styles aux formes depuis une galerie, remplissez-les avec des couleurs, une image, un dégradé, une texture ou un motif, ou sans remplissage, et définissez la couleur, l’épaisseur, les tirets, les flèches ou le motif du contour.",
    "soon": {
     "drop": true,
     "en": "",
