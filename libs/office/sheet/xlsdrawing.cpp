@@ -47,6 +47,8 @@ void walk(ShapeWalk &w, qsizetype from, qsizetype to, int depth, bool inShape)
                 // (a shape container begins the shape: the last one of the record is the one it is for)
                 *w.out = XlsShape();
                 w.out->found = true;
+                w.out->containerAt = qsizetype(qint64(r.offset) - 8);
+                w.out->containerLength = qsizetype(std::min<qint64>(end, to) - (qint64(r.offset) - 8));
             }
             walk(w, r.offset, qsizetype(std::min<qint64>(end, to)), depth + 1, shape || inShape);
             continue;
@@ -199,20 +201,58 @@ QByteArray escaped(const QString &text)
 
 } // namespace
 
-void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out)
+XlsFrames::XlsFrames(const Sheet &sheet, quint32 lastCol, quint32 lastRow) : m_grid(sheet)
+{
+    lastCol = std::min<quint32>(lastCol, kMaxColumns - 1);
+    lastRow = std::min<quint32>(lastRow, kMaxRows - 1);
+    m_colStart.resize(qsizetype(lastCol) + 1);
+    m_rowStart.resize(qsizetype(lastRow) + 1);
+    for (quint32 c = 1; c <= lastCol; ++c) m_colStart[c] = m_colStart[c - 1] + m_grid.columnPixels(c - 1);
+    for (quint32 r = 1; r <= lastRow; ++r) m_rowStart[r] = m_rowStart[r - 1] + m_grid.rowPixels(r - 1);
+}
+
+DrawingAnchor XlsFrames::anchor(const XlsAnchor &a) const
+{
+    DrawingAnchor anchor;
+    anchor.from.col = std::min<quint32>(a.col1, kMaxColumns - 1);
+    anchor.from.row = std::min<quint32>(a.row1, kMaxRows - 1);
+    anchor.to.col = std::min<quint32>(a.col2, kMaxColumns - 1);
+    anchor.to.row = std::min<quint32>(a.row2, kMaxRows - 1);
+    anchor.from.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx1, 1023), m_grid.columnPixels(anchor.from.col), 1024)) * kEmuPerPixel;
+    anchor.from.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy1, 255), m_grid.rowPixels(anchor.from.row), 256)) * kEmuPerPixel;
+    anchor.to.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx2, 1023), m_grid.columnPixels(anchor.to.col), 1024)) * kEmuPerPixel;
+    anchor.to.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy2, 255), m_grid.rowPixels(anchor.to.row), 256)) * kEmuPerPixel;
+    // (the far corner is never before the near one)
+    if (anchor.to.col < anchor.from.col) anchor.to.col = anchor.from.col, anchor.to.colOff = anchor.from.colOff;
+    if (anchor.to.row < anchor.from.row) anchor.to.row = anchor.from.row, anchor.to.rowOff = anchor.from.rowOff;
+    if (anchor.to.col == anchor.from.col && anchor.to.colOff < anchor.from.colOff) anchor.to.colOff = anchor.from.colOff;
+    if (anchor.to.row == anchor.from.row && anchor.to.rowOff < anchor.from.rowOff) anchor.to.rowOff = anchor.from.rowOff;
+    anchor.editAs = a.mode == 2 ? AnchorKind::OneCell : a.mode == 3 ? AnchorKind::Absolute : AnchorKind::TwoCell;
+    return anchor;
+}
+
+void XlsFrames::frame(const DrawingAnchor &anchor, qint64 *x1, qint64 *y1, qint64 *x2, qint64 *y2) const
+{
+    const auto col = [&](quint32 c) { return m_colStart[qsizetype(std::min<qsizetype>(qsizetype(c), m_colStart.size() - 1))]; };
+    const auto row = [&](quint32 r) { return m_rowStart[qsizetype(std::min<qsizetype>(qsizetype(r), m_rowStart.size() - 1))]; };
+    *x1 = col(anchor.from.col) * kEmuPerPixel + anchor.from.colOff;
+    *y1 = row(anchor.from.row) * kEmuPerPixel + anchor.from.rowOff;
+    *x2 = col(anchor.to.col) * kEmuPerPixel + anchor.to.colOff;
+    *y2 = row(anchor.to.row) * kEmuPerPixel + anchor.to.rowOff;
+}
+
+void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out, QVector<int> *seqs)
 {
     *out = ImportedDrawing();
+    if (seqs) seqs->clear();
     if (pictures.isEmpty()) return;
-    const NoteGrid grid(sheet);
     // where each column and row begins, in pixels, as far as the pictures reach: the frame of a picture (its place and size, which a picture is drawn from) is what its cells make of it
     quint32 lastCol = 0, lastRow = 0;
     for (const XlsSheetPicture &sp : pictures) {
         lastCol = std::max(lastCol, std::min<quint32>(std::max(sp.shape.anchor.col1, sp.shape.anchor.col2), kMaxColumns - 1));
         lastRow = std::max(lastRow, std::min<quint32>(std::max(sp.shape.anchor.row1, sp.shape.anchor.row2), kMaxRows - 1));
     }
-    QVector<qint64> colStart(qsizetype(lastCol) + 1), rowStart(qsizetype(lastRow) + 1);
-    for (quint32 c = 1; c <= lastCol; ++c) colStart[c] = colStart[c - 1] + grid.columnPixels(c - 1);
-    for (quint32 r = 1; r <= lastRow; ++r) rowStart[r] = rowStart[r - 1] + grid.rowPixels(r - 1);
+    const XlsFrames frames(sheet, lastCol, lastRow);
     // the pictures, as the file names them: a file for each that a shape uses
     QVector<int> relOfMedia(media.size(), -1);
     int shapeId = 1000;   // (past the numbers of the sheet's charts, which a save of the sheet writes in the same drawing)
@@ -231,22 +271,7 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
             out->rels.append(rel);
         }
         const QString relId = out->rels[relOfMedia[sp.media]].id;
-        const XlsAnchor &a = s.anchor;
-        DrawingAnchor anchor;
-        anchor.from.col = std::min<quint32>(a.col1, kMaxColumns - 1);
-        anchor.from.row = std::min<quint32>(a.row1, kMaxRows - 1);
-        anchor.to.col = std::min<quint32>(a.col2, kMaxColumns - 1);
-        anchor.to.row = std::min<quint32>(a.row2, kMaxRows - 1);
-        anchor.from.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx1, 1023), grid.columnPixels(anchor.from.col), 1024)) * kEmuPerPixel;
-        anchor.from.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy1, 255), grid.rowPixels(anchor.from.row), 256)) * kEmuPerPixel;
-        anchor.to.colOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dx2, 1023), grid.columnPixels(anchor.to.col), 1024)) * kEmuPerPixel;
-        anchor.to.rowOff = qint64(NoteGrid::pixelsOf(std::min<quint32>(a.dy2, 255), grid.rowPixels(anchor.to.row), 256)) * kEmuPerPixel;
-        // (the far corner is never before the near one)
-        if (anchor.to.col < anchor.from.col) anchor.to.col = anchor.from.col, anchor.to.colOff = anchor.from.colOff;
-        if (anchor.to.row < anchor.from.row) anchor.to.row = anchor.from.row, anchor.to.rowOff = anchor.from.rowOff;
-        if (anchor.to.col == anchor.from.col && anchor.to.colOff < anchor.from.colOff) anchor.to.colOff = anchor.from.colOff;
-        if (anchor.to.row == anchor.from.row && anchor.to.rowOff < anchor.from.rowOff) anchor.to.rowOff = anchor.from.rowOff;
-        anchor.editAs = a.mode == 2 ? AnchorKind::OneCell : a.mode == 3 ? AnchorKind::Absolute : AnchorKind::TwoCell;
+        const DrawingAnchor anchor = frames.anchor(s.anchor);
         ++shapeId;
         const QString name = s.name.isEmpty() ? QStringLiteral("Picture %1").arg(shapeId - 1000) : s.name;
         QByteArray xml = "<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"" + number(shapeId) + "\" name=\"" + escaped(name) + "\"";
@@ -266,10 +291,11 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
         if (s.flipH) xml += " flipH=\"1\"";
         if (s.flipV) xml += " flipV=\"1\"";
         // (a picture that is turned is still the frame the cells give: it is turned about the middle of it)
-        const qint64 x1 = colStart[anchor.from.col] * kEmuPerPixel + anchor.from.colOff, y1 = rowStart[anchor.from.row] * kEmuPerPixel + anchor.from.rowOff;
-        const qint64 x2 = colStart[anchor.to.col] * kEmuPerPixel + anchor.to.colOff, y2 = rowStart[anchor.to.row] * kEmuPerPixel + anchor.to.rowOff;
+        qint64 x1, y1, x2, y2;
+        frames.frame(anchor, &x1, &y1, &x2, &y2);
         xml += "><a:off x=\"" + number(x1) + "\" y=\"" + number(y1) + "\"/><a:ext cx=\"" + number(std::max<qint64>(0, x2 - x1)) + "\" cy=\"" + number(std::max<qint64>(0, y2 - y1)) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
         out->anchors.append(objectAnchorXml(anchor, QByteArray(), xml));
+        if (seqs) seqs->append(s.seq);
     }
 }
 

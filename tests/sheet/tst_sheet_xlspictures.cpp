@@ -409,7 +409,7 @@ private Q_SLOTS:
         Sheet s;
         QVERIFY(read(bookOf(objects), &wb, &s));
         const QStringList told = wb.skippedFeatures();
-        QVERIFY2(told.contains(QStringLiteral("text boxes; 2 in all")), qPrintable(texts(told)));
+        QVERIFY2(told.contains(QStringLiteral("text boxes that could not be read; 2 in all")), qPrintable(texts(told)));   // (a picture frame is no text box: the drawing reader makes no box of it)
         QVERIFY2(told.contains(QStringLiteral("shapes; 2 in all")), qPrintable(texts(told)));
         QVERIFY2(told.contains(QStringLiteral("lines; 1 in all")), qPrintable(texts(told)));
         QVERIFY2(told.contains(QStringLiteral("groups of objects; 1 in all")), qPrintable(texts(told)));

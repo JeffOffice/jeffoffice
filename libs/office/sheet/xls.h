@@ -57,7 +57,10 @@ public:
     int version() const { return m_biff; }
     // The charts read from sheet `index` at the open (their number is known before the sheet is read).
     // Whether sheet `index` has pictures that were read (shown, and written to the XML form: they are the sheet's importedDrawing).
-    bool hasPictures(int index) const { return index >= 0 && index < m_pictures.size() && !m_pictures[index].isEmpty(); }
+    // (the pictures and the text boxes: the sheet's drawn objects that are read)
+    bool hasPictures(int index) const { return index >= 0 && ((index < m_pictures.size() && !m_pictures[index].isEmpty()) || (index < m_textBoxes.size() && !m_textBoxes[index].isEmpty())); }
+    // The characters of text boxes that were made into text at the open (the work the reading of their words did).
+    qint64 textBoxCharsDecoded() const { return m_boxCharsDecoded; }
     int chartCount(int index) const { return index >= 0 && index < m_charts.size() ? int(m_charts[index].size()) : 0; }
     // The other workbooks the formulas read, in the order the formulas number them ("[1]", "[2]"): each one's address (empty if it is not a file's address) and the sheets it lists.
     std::vector<ExternalLinkInfo> links() const;
@@ -82,6 +85,9 @@ private:
     QVector<QVector<ImportedChart>> m_charts;   // by the sheet's place: the charts read at the open
     QVector<QVector<XlsSheetPicture>> m_pictures;          // by the sheet's place: its pictures, in the order they are drawn
     QVector<QVector<XlsPictureStore::Picture>> m_media;    // by the sheet's place: the pictures they show, each once
+    QVector<QVector<XlsTextBox>> m_textBoxes;              // by the sheet's place: its text boxes that the drawing reader makes boxes of
+    XlsTextBoxContext m_boxContext;
+    qint64 m_boxCharsDecoded = 0;
     XlsContext m_cx;
     QVector<FontSpec> m_fonts;   // the fonts as the model numbers them (and the file does), for the runs of formatting in the texts of cells
     qint64 m_sharedStringCount = 0;

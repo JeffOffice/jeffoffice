@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <memory>
 
 namespace jp::office::sheet {
@@ -331,6 +332,83 @@ RichRuns settleRuns(RawRuns raw, qsizetype length, const QVector<FontSpec> &font
     return any ? out : RichRuns();
 }
 
+// Whether a record that continues another holds the start of a drawing's container (a shape or a drawing, with its header: the version 15 of a container, and the type), as a drawing
+// that a sheet's file writes in the records that continue after an object does.
+bool startsADrawing(const QByteArray &d, const Rec &r)
+{
+    return r.len >= 8 && (quint8(d[r.pos]) & 0x0F) == 0x0F && (quint8(d[r.pos + 2]) == 0x04 || quint8(d[r.pos + 2]) == 0x02) && quint8(d[r.pos + 3]) == 0xF0;
+}
+
+// The words of a TxO record (a box's text, a note's) and the formatting runs the records that continue it hold: the first records after it hold the characters (the first byte of each says one or
+// two bytes to a character), and the last records the runs, as many bytes as the record says. `sc` is left after the records that continue it. At most `maxChars` characters are read (more are asked
+// for: `tooLong`, and none are read; `decodeCap` is the most a record says that are read), at most `maxRuns` runs (the rest are counted in `runsCut`).
+struct TxoText {
+    bool read = false;                // the record's own fields were there
+    quint16 flags = 0, turn = 0;
+    quint32 count = 0;                // the characters the record says it holds
+    QString words;
+    bool wordsOk = false;             // every character the record says was there
+    bool tooLong = false;
+    RawRuns runs;                     // the character each run begins at and its font; the closing run is not among them
+    bool runsCut = false;
+    qint64 charsDecoded = 0;          // what was turned into text (the work done)
+};
+TxoText readTxo(const QByteArray &d, Scanner &sc, const Rec &r, qint64 maxChars, quint32 decodeCap, int maxRuns, const std::function<QString(const char *, int)> &single)
+{
+    TxoText t;
+    Bytes b(d, r.pos, r.pos + r.len);
+    t.flags = b.u16();
+    t.turn = b.u16();
+    b.skip(6);
+    const quint32 count = b.u16();
+    const quint32 runBytes = b.u16();
+    if (b.bad()) return t;
+    t.read = true;
+    t.count = count;
+    std::vector<QByteArray> pieces;
+    Rec c;
+    while (sc.peek(&c) && c.id == kContinue && !startsADrawing(d, c)) {
+        sc.next(&c);
+        if (c.len > 0) pieces.push_back(d.mid(c.pos, c.len));   // (a record with no bytes holds nothing, not even the byte for the width)
+    }
+    std::vector<QByteArray> runPieces;
+    qint64 tail = 0;
+    while (pieces.size() > 1 && tail < qint64(runBytes)) {
+        tail += pieces.back().size();
+        runPieces.push_back(pieces.back());
+        pieces.pop_back();
+    }
+    if (pieces.empty() || count == 0) return t;
+    if (qint64(count) > maxChars) {
+        t.tooLong = true;
+        return t;
+    }
+    Logical lg;
+    for (const QByteArray &piece : pieces) {
+        lg.data += piece;
+        lg.ends << lg.data.size();
+    }
+    Chars ch(lg, 0);
+    const quint8 flags = ch.u8();
+    t.words = ch.chars(std::min<quint32>(count, decodeCap), flags & 1, single);
+    t.charsDecoded = t.words.size();
+    t.wordsOk = ch.ok();
+    // the runs: eight bytes each (the character, the font, four bytes that say nothing), the last of them the end of the text
+    QByteArray runData;
+    for (auto it = runPieces.rbegin(); it != runPieces.rend(); ++it) runData += *it;
+    const qint64 n = std::min<qint64>(qint64(runBytes) / 8, runData.size() / 8);
+    for (qint64 i = 0; i < n; ++i) {
+        const quint32 at = qFromLittleEndian<quint16>(runData.constData() + i * 8), font = qFromLittleEndian<quint16>(runData.constData() + i * 8 + 2);
+        if (at >= count) break;   // (the closing run, or one past the text)
+        if (t.runs.size() >= maxRuns) {
+            t.runsCut = true;
+            break;
+        }
+        t.runs.append({at, font});
+    }
+    return t;
+}
+
 struct RawXf {
     quint16 font = 0, format = 0;
     bool style = false;
@@ -566,6 +644,7 @@ public:
                         group.data += rest.data;
                         for (qsizetype end : rest.ends) group.ends << before + end;
                     }
+                    m_groupDefaults = xlsDrawingDefaults(group.data);
                     if (holdsPictureStore(group.data, 0, group.data.size())) {
                         m_drawings = true;
                         m_store = XlsPictureStore(group.data);
@@ -624,6 +703,13 @@ private:
     QVector<QVector<XlsPictureShape>> m_pictureShapes;   // by the sheet's place
     qint64 m_objectCounts[8] = {0, 0, 0, 0, 0, 0, 0, 0};   // by XlsObjectKind
     qint64 m_picturesPastLimit = 0, m_picturesWithLinks = 0, m_picturesKept = 0;
+    // The text boxes (xlsdrawing.h): by the sheet's place; each is counted against the limits before its shape is kept or its words are made into text.
+    QVector<QVector<XlsTextBox>> m_textBoxes;
+    QVector<qint64> m_boxChars;           // by the sheet's place: the characters its boxes hold
+    QVector<int> m_objectSeq;             // by the sheet's place: the number the next drawn object (picture or text box) is given
+    QByteArray m_groupDefaults;           // the drawing group's default properties
+    qint64 m_boxesKept = 0, m_boxCharsKept = 0, m_boxShapeBytes = 0, m_boxRuns = 0, m_boxCharsDecoded = 0;
+    qint64 m_boxesPastLimit = 0, m_boxesUnreadable = 0;
     // The records of the charts in the sheets, read in finish() when the names and the list of sheets are known.
     struct ChartSpan {
         int sheet = 0;
@@ -1092,10 +1178,16 @@ private:
             XlsAnchor lastAnchor, chartAnchor;
             bool haveAnchor = false, pendingDrawing = false, afterNote = false, afterObject = false;
             XlsShape lastShape;
+            QByteArray lastShapeBytes;   // the container of that shape (what a text box is read from), if it is small enough to keep
+            bool lastShapeTooBig = false;
+            int openBox = -1;            // the text box the words that follow are for
             qint64 dropDowns = 0;
             bool autoFilter = false;
             qsizetype chartFrom = -1;
             m_pictureShapes.resize(m_places.size());
+            m_textBoxes.resize(m_places.size());
+            m_boxChars.resize(m_places.size());
+            m_objectSeq.resize(m_places.size());
             while (sc.next(&r)) {
                 budget -= 4 + r.len;
                 if (budget < 0) {
@@ -1132,10 +1224,10 @@ private:
                     continue;
                 }
                 // (a drawing record may be written as a record that continues, after an object: the next shape's, when it begins as a shape's does)
+                // (after an object, and after the words of a box (the records that continue its text record), the next shape's drawing may be written as one more record that continues)
                 const bool followsObject = afterObject;
-                afterObject = r.id == kObj;
-                const bool drawingContinuing = r.id == kContinue && followsObject && depth == 0 && m_biff >= 8 && r.len >= 8 && (quint8(m_d[r.pos]) & 0x0F) == 0x0F
-                                               && (quint8(m_d[r.pos + 2]) == 0x04 || quint8(m_d[r.pos + 2]) == 0x02) && quint8(m_d[r.pos + 3]) == 0xF0;
+                afterObject = r.id == kObj || r.id == kTxo || (afterObject && r.id == kContinue);
+                const bool drawingContinuing = r.id == kContinue && followsObject && depth == 0 && m_biff >= 8 && startsADrawing(m_d, r);
                 switch (drawingContinuing ? quint16(kMsoDrawing) : r.id) {
                 case kMsoDrawing:
                     if (depth > 0) {
@@ -1155,6 +1247,9 @@ private:
                         if (pendingDrawing) m_drawingsInSheets = true;
                         pendingDrawing = true;
                         lastShape = shape;
+                        lastShapeBytes.clear();
+                        lastShapeTooBig = shape.found && shape.containerLength > kMaxXlsTextBoxShapeBytes;
+                        if (shape.found && !lastShapeTooBig) lastShapeBytes = drawing.data.mid(shape.containerAt, shape.containerLength);
                         XlsAnchor a;
                         if (readXlsAnchor(drawing.data, 0, drawing.data.size(), &a)) {
                             lastAnchor = a;
@@ -1165,6 +1260,7 @@ private:
                 case kObj: {
                     bool typed = false;
                     quint16 objectType = 0;
+                    openBox = -1;
                     if (depth == 0 && m_biff >= 8) {
                         Bytes ob(m_d, r.pos, r.pos + r.len);
                         const quint16 ft = ob.u16();
@@ -1184,13 +1280,33 @@ private:
                                 ++dropDowns;
                             } else if (kind == XlsObjectKind::Picture) {
                                 XlsPictureShape pic;
+                                const int seq = m_objectSeq[i]++;
                                 if (!pendingDrawing || !pictureOfShape(lastShape, &pic)) {
                                     ++m_objectCounts[int(XlsObjectKind::Picture)];
-                                } else if (m_pictureShapes[i].size() >= kMaxXlsPicturesPerSheet || m_picturesKept >= kMaxXlsPicturesPerBook) {
+                                } else if (m_pictureShapes[i].size() + m_textBoxes[i].size() >= kMaxXlsPicturesPerSheet || m_picturesKept + m_boxesKept >= kMaxXlsPicturesPerBook) {
                                     ++m_picturesPastLimit;
                                 } else {
+                                    pic.seq = seq;
                                     m_pictureShapes[i].append(pic);
                                     ++m_picturesKept;
+                                }
+                            } else if (kind == XlsObjectKind::TextBox) {
+                                // (the words come in the records after the object; the shape is kept as it is, and read when the sheet is shown)
+                                const int seq = m_objectSeq[i]++;
+                                if (!pendingDrawing || !lastShape.found || !lastShape.haveAnchor) {
+                                    ++m_boxesUnreadable;
+                                } else if (lastShapeTooBig || m_pictureShapes[i].size() + m_textBoxes[i].size() >= kMaxXlsTextBoxesPerSheet || m_picturesKept + m_boxesKept >= kMaxXlsTextBoxesPerBook
+                                           || m_boxShapeBytes + lastShapeBytes.size() > kMaxXlsTextBoxShapeBytesPerBook) {
+                                    ++m_boxesPastLimit;
+                                } else {
+                                    XlsTextBox box;
+                                    box.anchor = lastShape.anchor;
+                                    box.shape = xlsClosedShape(lastShapeBytes);
+                                    box.seq = seq;
+                                    m_boxShapeBytes += box.shape.size();
+                                    ++m_boxesKept;
+                                    m_textBoxes[i].append(box);
+                                    openBox = int(m_textBoxes[i].size()) - 1;
                                 }
                             } else {
                                 ++m_objectCounts[int(kind)];
@@ -1200,6 +1316,36 @@ private:
                     pendingDrawing = false;
                     break;
                 }
+                case kTxo:
+                    if (depth == 0 && m_biff >= 8 && openBox >= 0) {
+                        // (the number of characters is checked against what is left before any of them is made into text)
+                        XlsTextBox &box = m_textBoxes[i][openBox];
+                        const qint64 allowedChars = std::min(kMaxXlsTextCharsPerSheet - m_boxChars[i], kMaxXlsTextCharsPerBook - m_boxCharsKept);
+                        const int allowedRuns = int(std::min<qint64>(kMaxXlsTextRunsPerBox, kMaxXlsTextRunsPerBook - m_boxRuns));
+                        const qsizetype before = sc.offset();
+                        const TxoText t = readTxo(m_d, sc, r, allowedChars, 65535, allowedRuns, [this](const char *p, int n) { return text(p, n); });
+                        budget -= qint64(sc.offset() - before);
+                        last = sc.offset();
+                        if (!t.read || t.tooLong) {
+                            // (the box and its words are left out together)
+                            m_boxShapeBytes -= box.shape.size();
+                            --m_boxesKept;
+                            m_textBoxes[i].removeLast();
+                            ++(t.read ? m_boxesPastLimit : m_boxesUnreadable);
+                        } else {
+                            box.words = t.words;
+                            box.runs = t.runs;
+                            box.flags = t.flags;
+                            box.turn = t.turn;
+                            box.cut = t.runsCut || (t.count > 0 && !t.wordsOk);
+                            m_boxChars[i] += t.words.size();
+                            m_boxCharsKept += t.words.size();
+                            m_boxCharsDecoded += t.charsDecoded;
+                            m_boxRuns += t.runs.size();
+                        }
+                    }
+                    openBox = -1;
+                    break;
                 case kAutoFilterInfo:
                     if (depth == 0) autoFilter = true;
                     break;
@@ -1377,14 +1523,38 @@ private:
                 book->m_pictures[i].append(XlsSheetPicture{shape, media});
             }
         }
+        // the text boxes: each is made into an object once here, to know whether the drawing reader makes a box of it and what of it is not read (the sheet's own read makes it again, at its place)
+        qint64 boxesPartly = 0;
+        book->m_textBoxes.resize(m_sheets.size());
+        {
+            XlsTextBoxContext &cx = book->m_boxContext;
+            cx.fonts = styles->fonts;
+            for (const FontSpec &f : std::as_const(cx.fonts)) cx.fontColors.append(styles->resolve(f.color, 0));
+            for (int i = 0; i < 64; ++i) cx.palette.append(i < styles->indexed.size() ? styles->indexed[i] : Styles::defaultIndexed(i));
+            cx.defaults = m_groupDefaults;
+            for (int i = 0; i < m_textBoxes.size() && i < m_sheets.size(); ++i)
+                for (const XlsTextBox &box : std::as_const(m_textBoxes[i])) {
+                    quint8 loss = 0;
+                    if (!xlsTextBoxReadable(box, cx, &loss)) {
+                        ++m_boxesUnreadable;
+                        continue;
+                    }
+                    if (loss != 0 || box.cut) ++boxesPartly;
+                    book->m_textBoxes[i].append(box);
+                }
+        }
+        book->m_boxCharsDecoded = m_boxCharsDecoded;
         const auto counted = [](const QString &what, qint64 n) { return QCoreApplication::translate("Sheet", "%1; %2 in all").arg(what, jp::systemLocale().toString(n)); };
+        if (m_boxesUnreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes that could not be read"), m_boxesUnreadable);
+        if (m_boxesPastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes past the limits on their number and size"), m_boxesPastLimit);
+        if (boxesPartly > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes with settings that are not read"), boxesPartly);
         if (unreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures that could not be read"), unreadable);
         if (pastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures past the limits on their number and size"), pastLimit);
         if (m_picturesWithLinks > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "links on pictures"), m_picturesWithLinks);
-        const std::pair<XlsObjectKind, const char *> kinds[] = {{XlsObjectKind::TextBox, QT_TRANSLATE_NOOP("Sheet", "text boxes")}, {XlsObjectKind::Shape, QT_TRANSLATE_NOOP("Sheet", "shapes")},
+        const std::pair<XlsObjectKind, const char *> kinds[] = {{XlsObjectKind::Shape, QT_TRANSLATE_NOOP("Sheet", "shapes")},
                                                                 {XlsObjectKind::Line, QT_TRANSLATE_NOOP("Sheet", "lines")}, {XlsObjectKind::Group, QT_TRANSLATE_NOOP("Sheet", "groups of objects")},
                                                                 {XlsObjectKind::FormControl, QT_TRANSLATE_NOOP("Sheet", "form controls")}, {XlsObjectKind::Other, QT_TRANSLATE_NOOP("Sheet", "other drawn objects")}};
-        bool sawObjects = m_picturesKept > 0 || unreadable > 0 || pastLimit > 0;
+        bool sawObjects = m_picturesKept > 0 || unreadable > 0 || pastLimit > 0 || m_boxesKept > 0 || m_boxesUnreadable > 0 || m_boxesPastLimit > 0;
         for (const auto &k : kinds) {
             const qint64 n = m_objectCounts[int(k.first)];
             if (n <= 0) continue;
@@ -1987,7 +2157,9 @@ private:
     void finishPictures()
     {
         if (m_index < 0 || m_index >= m_book.m_pictures.size()) return;
-        xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing);
+        QVector<int> seqs;
+        xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing, &seqs);
+        if (m_index < m_book.m_textBoxes.size() && !m_book.m_textBoxes[m_index].isEmpty()) xlsTextBoxesToDrawing(m_s, m_book.m_textBoxes[m_index], seqs, m_book.m_boxContext, &m_s.importedDrawing);
     }
 
     bool fail(const QString &why)
@@ -2080,31 +2252,10 @@ private:
             // the words of the object just before it (a note's): in the records that continue this one, the first holding the characters (and the byte that says one or two bytes each), and the
             // last the formatting runs (as many bytes as the record says; none if it says none)
             if (!m_b8 || !m_objIsNote) return true;
-            b.skip(10);
-            const quint32 count = b.u16();
-            const quint32 runBytes = b.u16();
-            if (b.bad()) return true;
-            std::vector<QByteArray> pieces;
-            Rec c;
-            while (sc.peek(&c) && c.id == kContinue) {
-                sc.next(&c);
-                if (c.len > 0) pieces.push_back(m_d.mid(c.pos, c.len));   // (a record with no bytes holds nothing, not even the byte for the width)
-            }
+            const TxoText t = readTxo(m_d, sc, r, std::numeric_limits<qint64>::max(), 32767, 0, [this](const char *p, int n) { return text(p, n); });
             m_objIsNote = false;
-            qint64 tail = 0;
-            while (pieces.size() > 1 && tail < qint64(runBytes)) {
-                tail += pieces.back().size();
-                pieces.pop_back();
-            }
-            if (pieces.empty() || count == 0) return true;
-            Logical lg;
-            for (const QByteArray &piece : pieces) {
-                lg.data += piece;
-                lg.ends << lg.data.size();
-            }
-            Chars ch(lg, 0);
-            const quint8 flags = ch.u8();
-            const QString words = ch.chars(std::min<quint32>(count, 32767), flags & 1, [this](const char *p, int n) { return text(p, n); });
+            if (!t.read || (t.words.isEmpty() && !t.wordsOk)) return true;
+            const QString &words = t.words;
             NoteShape &n = m_noteShapes[m_objId];
             // (what shapes hold that no note has named yet is bounded as the notes of a sheet are)
             if (m_shapeChars + words.size() - n.words.size() > kMaxNoteChars) return true;
@@ -2112,7 +2263,7 @@ private:
             qint64 seen = g_noteShapeChars.load();
             while (m_shapeChars > seen && !g_noteShapeChars.compare_exchange_weak(seen, m_shapeChars)) {}
             n.words = words;
-            n.hasWords = ch.ok() || !words.isEmpty();
+            n.hasWords = t.wordsOk || !words.isEmpty();
             return true;
         }
         case kNote: {

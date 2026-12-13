@@ -9,6 +9,8 @@
 
 #include "office/odraw.h"
 #include "office/odraw_props.h"
+#include "sheet/drawing.h"
+#include "sheet/notes.h"
 #include "sheet/sheetmodel.h"
 #include "sheet/xlschart.h"
 
@@ -36,6 +38,7 @@ struct XlsShape {
     bool haveAnchor = false;
     odraw::Props props;
     quint16 flags = 0;   // the shape atom's flags (turned over, and so on)
+    qsizetype containerAt = 0, containerLength = 0;   // where the shape's own container (with its header) lies in the record
 };
 XlsShape readXlsShape(const QByteArray &record);
 
@@ -49,6 +52,7 @@ struct XlsPictureShape {
     bool hidden = false;
     bool hasLink = false;            // the picture is a link (a hyperlink of its own): not read
     QString name, description;
+    int seq = 0;                     // its place among the sheet's drawn objects, pictures and text boxes together (the order they are drawn in)
 };
 // A picture's shape from the drawing record's shape; false if it has no anchor to put the picture at.
 bool pictureOfShape(const XlsShape &shape, XlsPictureShape *out);
@@ -103,8 +107,68 @@ struct XlsSheetPicture {
 enum class XlsObjectKind : quint8 { Picture, TextBox, Line, Shape, Group, FormControl, DropDown, Other };
 XlsObjectKind xlsObjectKind(quint16 objectType);
 
+// A sheet's text boxes, as read at the open: the shape (the shape's own container of the drawing record, which the shared drawing reader reads the look from), where it sits, and its words with the
+// formatting runs and the box's own settings from the text record after the object. The numbers of fonts are the file's.
+struct XlsTextBox {
+    XlsAnchor anchor;
+    QByteArray shape;                           // the shape's container, header included
+    QString words;
+    QVector<QPair<quint32, quint32>> runs;      // the character each run begins at and its font, in the file's order
+    quint16 flags = 0;                          // the text record's flags: alignment across (bits 1 to 3) and up and down (bits 4 to 6)
+    quint16 turn = 0;                           // how the text is turned inside the box: 0 not, 1 stacked, 2 up, 3 down
+    int seq = 0;                                // its place among the sheet's drawn objects, with the pictures
+    bool cut = false;                           // some of its words or runs were not read
+};
+
+// What a sheet's text boxes may come to. Real files (a survey of 7,221 boxes in 357 practice workbooks) have at most 1,465 text boxes to a sheet, 10,611 characters in one and 23,759 in a workbook, 81 runs
+// of formatting in one box and 1,410 in a workbook, a shape of 4,459 bytes and 91,214 in a workbook; the format's own count of characters is 65,535 and of runs 8,191. A sheet's pictures and text boxes
+// together are at most kMaxXlsPicturesPerSheet (the XML form's own limit of the anchors of one drawing).
+constexpr int kMaxXlsTextBoxesPerSheet = 10000;
+constexpr int kMaxXlsTextBoxesPerBook = 50000;
+constexpr qint64 kMaxXlsTextCharsPerSheet = qint64(8) << 20;
+constexpr qint64 kMaxXlsTextCharsPerBook = qint64(32) << 20;
+constexpr qint64 kMaxXlsTextBoxShapeBytes = qint64(128) << 10;          // one shape's container (real ones are a few hundred bytes)
+constexpr qint64 kMaxXlsTextBoxShapeBytesPerBook = qint64(8) << 20;    // all of them (real files: under 400 KB)
+constexpr int kMaxXlsTextRunsPerBox = 4096;
+constexpr qint64 kMaxXlsTextRunsPerBook = qint64(64) << 10;   // (real files: at most a few thousand)
+
+// A shape's container as the drawing record holds it, made whole: a text box's container says it holds the client text box marker (its last atom), which a sheet's file writes in the record after the
+// object, so the container is longer than the record has. The copy says what it holds, and ends with the marker.
+QByteArray xlsClosedShape(const QByteArray &container);
+
+// The drawing group's default properties (the property records of its container, headers included), for the drawing reader.
+QByteArray xlsDrawingDefaults(const QByteArray &drawingGroup);
+
+// What a text box needs from the workbook to be made into an object of the sheet: its fonts (as the file numbers them) with their colors, and the places of the palette's colors.
+struct XlsTextBoxContext {
+    QVector<FontSpec> fonts;
+    QVector<quint32> fontColors;   // 0xRRGGBB for each font
+    QVector<quint32> palette;      // 0xRRGGBB for each place of the palette (64 of them)
+    QByteArray defaults;           // the drawing group's default properties
+};
+// What a text box comes to, without its place: whether the shared drawing reader makes a box of it, and what of it is not read (see XlsTextBoxLoss).
+enum XlsTextBoxLoss : quint8 { LossNone = 0, LossFill = 1, LossTurn = 2, LossVertical = 4, LossLink = 8 };
+bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context, quint8 *loss);
+
+// Where each column and row of a sheet begins (in pixels, as far as `lastCol` and `lastRow` reach), to turn the cells an object sits between into the anchor the XML form keeps and the frame they make.
+class XlsFrames {
+public:
+    XlsFrames(const Sheet &sheet, quint32 lastCol, quint32 lastRow);
+    DrawingAnchor anchor(const XlsAnchor &a) const;
+    // The frame of an anchor's cells in EMU (hidden and resized columns and rows counted).
+    void frame(const DrawingAnchor &anchor, qint64 *x1, qint64 *y1, qint64 *x2, qint64 *y2) const;
+
+private:
+    NoteGrid m_grid;
+    QVector<qint64> m_colStart, m_rowStart;
+};
+
+// Adds the sheet's text boxes to `out` as anchors of its drawing (xdr:sp with the words, as a text box of the XML form is), among the anchors already there by their place among the drawn
+// objects (`seq`; pictures first when they have the same). Returns the number it could not make an object of (none, when xlsTextBoxReadable said yes for each).
+int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out);
+
 // The drawing of a sheet made of its pictures: each anchor (as the XML form writes one), the relationships to the pictures, and the picture files. `pictures` are in the order they are drawn;
 // `media` are the files they name by `media`. The columns and rows of `sheet` give the sizes the anchor's parts of a cell are parts of.
-void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out);
+void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out, QVector<int> *seqs = nullptr);
 
 } // namespace jp::office::sheet

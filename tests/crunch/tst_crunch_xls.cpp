@@ -1041,7 +1041,7 @@ private Q_SLOTS:
                                 + xlstest::pictureShape(0, {2, 0, 3, 0, 4, 0, 5, 0}) + xlstest::drawnObject(7, 4);
         QVERIFY(o.open(oldBookWithPicture(more)));
         QCOMPARE(o.told.size(), 1);
-        QVERIFY2(o.told[0].contains(QLatin1String("text boxes; 1 in all, lines; 1 in all, form controls; 1 in all")), qPrintable(o.told[0]));
+        QVERIFY2(o.told[0].contains(QLatin1String("text boxes that could not be read; 1 in all, lines; 1 in all, form controls; 1 in all")), qPrintable(o.told[0]));
         QVERIFY2(!o.told[0].contains(QLatin1String("pictures")), qPrintable(o.told[0]));
         QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
     }

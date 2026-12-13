@@ -113,6 +113,13 @@ QByteArray pictureStore(const QList<QByteArray> &files, int kind = 6, int splitA
 QByteArray pictureStoreInChunks(const QList<QByteArray> &files, int chunk = 8000);
 QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int anchorFlag = 0, int shapeFlags = 0x0A00, const QString &name = QString(), const QString &description = QString());
 QByteArray drawnObject(int type, int id = 1);
+// A text box: the shape (the drawing record before the object: a text box's shape of `shapeType` with the extra properties (id, value), at the cells `anchor` gives, which may be a drawing
+// that has no atom for its place when empty), the object (kind 6), the drawing record that holds the box's end, and the text record with the records that continue it: the characters
+// (pieces of at most `piece` characters, each in the width it needs), and the runs of formatting (each a character and the number of a font), cut into records of at most 8,224 bytes.
+// `flags` are the text record's alignment bits, `turn` how the words are turned in the box.
+QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int shapeType = 202, int id = 1, const QString &name = QString());
+QByteArray textBoxWords(const QString &words, const QList<QPair<int, int>> &runs = QList<QPair<int, int>>(), int flags = 0x0212, int turn = 0, int piece = 8000);
+QByteArray textBox(const QList<int> &anchor, const QString &words, const QList<QPair<int, int>> &runs = QList<QPair<int, int>>(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int flags = 0x0212, int turn = 0, int id = 1);
 QByteArray noteObjects(int id, const QStringList &pieces, int count, const QList<int> &anchor = QList<int>(), int runBytes = 16, bool textBox = true);
 // The record near the end of the sheet that names the note's object.
 QByteArray noteRec(int row, int col, bool shown, int id, const QString &author);

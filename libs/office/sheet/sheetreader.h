@@ -310,6 +310,8 @@ public:
     int importedChartCount(int sheet) const;
     // Whether sheet `sheet` of a workbook read from the older binary form has pictures (its importedDrawing, once the sheet is read).
     bool hasImportedPictures(int sheet) const;
+    // The characters of the text boxes of an old binary workbook that its open made into text (0 for any other): what the work of reading their words came to, which a test counts.
+    qint64 oldTextBoxCharsDecoded() const;
     QString convertedKind() const;
     // The links to other workbooks of a workbook read from the older binary form or an OpenDocument file, in the order its formulas number them (none for any other); one that has no address has an
     // empty one. The only way a reader hands links over: ExternalBooks::read lists them, and every save and the sheet window go on from that list.

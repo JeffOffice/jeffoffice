@@ -315,6 +315,62 @@ QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int
 
 QByteArray drawnObject(int type, int id) { return rec(0x005D, W().u16(0x15).u16(0x12).u16(type).u16(id).u16(0x6011).u32(0).u32(0).u32(0).u16(0).u16(0)); }
 
+QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int shapeType, int id, const QString &name)
+{
+    QByteArray table, tail;
+    int count = int(properties.size());
+    for (const auto &p : properties) table += W().u16(p.first).u32(p.second);
+    if (!name.isEmpty()) {
+        QByteArray utf16;
+        for (const QChar c : name) utf16 += W().u16(c.unicode());
+        utf16 += W().u16(0);
+        table += W().u16(0x0380 | 0x8000).u32(quint32(utf16.size()));
+        tail += utf16;
+        ++count;
+    }
+    W a;
+    a.u16(0);
+    for (int v : anchor) a.u16(v);
+    const QByteArray inside = atom(2, shapeType, 0xF00A, W().u32(0x400 + quint32(id)).u32(0x0A00)) + atom(3, count, 0xF00B, table + tail) + atom(0, 0, 0xF010, a) + atom(0, 0, 0xF011, QByteArray());
+    // (the container says it holds the box's marker too, which the file writes in the record after the object: it reaches 8 bytes past this record)
+    const QByteArray shape = W().u16(0xF).u16(0xF004).u32(quint32(inside.size() + 8)).raw(inside);
+    const QByteArray group = atom(0xF, 0, 0xF004, atom(1, 0, 0xF009, QByteArray(16, '\0')) + atom(2, 0, 0xF00A, W().u32(0x400).u32(5)));
+    const QByteArray drawing = atom(0xF, 0, 0xF002, atom(0, 1, 0xF008, W().u32(2).u32(0x800)) + atom(0xF, 0, 0xF003, group + shape));
+    return rec(0x00EC, drawing);
+}
+
+QByteArray textBoxWords(const QString &words, const QList<QPair<int, int>> &runs, int flags, int turn, int piece)
+{
+    QByteArray out = rec(0x00EC, atom(0, 0, 0xF00D, QByteArray()));
+    const int runBytes = words.isEmpty() ? 0 : int(runs.size() + 1) * 8;
+    out += rec(0x01B6, W().u16(flags).u16(turn).u16(0).u32(0).u16(int(words.size())).u16(runBytes).u32(0));
+    for (qsizetype at = 0; at < words.size(); at += piece) {
+        const QString part = words.mid(at, piece);
+        bool wide = false;
+        for (const QChar c : part) wide = wide || c.unicode() > 0xFF;
+        W w;
+        w.u8(wide ? 1 : 0);
+        for (const QChar c : part) {
+            if (wide) w.u16(c.unicode());
+            else w.u8(c.unicode());
+        }
+        out += rec(0x003C, w);
+    }
+    if (runBytes > 0) {
+        W r;
+        for (const auto &run : runs) r.u16(run.first).u16(run.second).u32(0);
+        r.u16(int(words.size())).u16(0).u32(0);
+        const QByteArray all = r.bytes();
+        for (qsizetype at = 0; at < all.size(); at += 8224) out += rec(0x003C, all.mid(at, 8224));
+    }
+    return out;
+}
+
+QByteArray textBox(const QList<int> &anchor, const QString &words, const QList<QPair<int, int>> &runs, const QList<QPair<int, quint32>> &properties, int flags, int turn, int id)
+{
+    return textBoxShape(anchor, properties, 202, id) + drawnObject(6, id) + textBoxWords(words, runs, flags, turn);
+}
+
 QByteArray noteObjects(int id, const QStringList &pieces, int count, const QList<int> &anchor, int runBytes, bool textBox)
 {
     QByteArray out;

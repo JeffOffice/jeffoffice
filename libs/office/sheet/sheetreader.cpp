@@ -3263,6 +3263,7 @@ QStringList Workbook::changedFeatures() const { return m_foreign ? m_foreign->ch
 int Workbook::importedChartCount(int sheet) const { return m_xls ? m_xls->chartCount(sheet) : 0; }
 
 bool Workbook::hasImportedPictures(int sheet) const { return m_xls && m_xls->hasPictures(sheet); }
+qint64 Workbook::oldTextBoxCharsDecoded() const { return m_xls ? m_xls->textBoxCharsDecoded() : 0; }
 
 std::vector<ExternalLinkInfo> Workbook::convertedLinks() const
 {
