@@ -2,6 +2,7 @@
 // Each document is built here from a few lines of XML.
 
 #include "../isolatesettings.h"
+#include "../settingguard.h"
 #include "../withdialog.h"
 #include "app/barcodedialog.h"
 #include "app/linktargetpicker.h"
@@ -11,6 +12,7 @@
 #include "app/pagepaint.h"
 #include "app/pageview.h"
 #include "app/settings.h"
+#include "app/autocorrectconfig.h"
 #include "app/theme.h"
 #include "app/textdialogs.h"
 #include "io/blocklibrary.h"
@@ -90,6 +92,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTimer>
+#include <QKeySequenceEdit>
 #include <QUrl>
 
 using namespace jp;
@@ -493,6 +496,82 @@ private Q_SLOTS:
         QCOMPARE(recentSymbols().value(0), QStringLiteral("I"));
         win.w.document()->undo();
         QCOMPARE(win.text(), QStringLiteral("Hello"));
+    }
+
+    // Answers the small question the Symbol dialog's buttons ask: `fill` is run on it, and then it is accepted.
+    static void answerSymbolQuestion(const QString &name, const std::function<void(QDialog *)> &fill)
+    {
+        auto *answer = new QTimer;
+        answer->setInterval(20);
+        QObject::connect(answer, &QTimer::timeout, [answer, name, fill] {
+            auto *k = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!k || k->objectName() != name) return;
+            answer->stop();
+            fill(k);
+            k->accept();
+            answer->deleteLater();
+        });
+        answer->start();
+    }
+
+    void aSymbolGetsAShortcutKeyFromTheDialogThatTypesItAndKeepsIt()
+    {
+        const jptest::SettingGuard keys(QStringLiteral("keys/custom"), QString(), QString());
+        const QKeySequence key(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_J);
+        QString symbol;
+        {
+            Win win;
+            withDialog([&] { win.w.act("insert.symbol")->trigger(); }, QStringLiteral("symbolDialog"), [&](QDialog *dlg) {
+                QTableWidget *grid = dlg->findChildren<QTableWidget *>().first();
+                grid->setCurrentItem(grid->item(2, 9));
+                symbol = grid->item(2, 9)->text();
+                auto *button = dlg->findChild<QPushButton *>(QStringLiteral("symbolKeyButton"));
+                QVERIFY(button);
+                answerSymbolQuestion(QStringLiteral("symbolKeyDialog"), [&](QDialog *k) { k->findChild<QKeySequenceEdit *>(QStringLiteral("symbolKey"))->setKeySequence(key); });
+                button->click();
+                QTRY_VERIFY(dlg->findChild<QLabel *>(QStringLiteral("symbolKeyLabel"))->text().contains(key.toString(QKeySequence::NativeText)));
+            });
+            QCOMPARE(win.text(), QStringLiteral("Hello"));   // (choosing a key inserts nothing)
+            QAction *made = win.w.act(QStringLiteral("symbol.insert:U+0049"));
+            QVERIFY(made);
+            QTRY_COMPARE(made->shortcut().toString(QKeySequence::NativeText), key.toString(QKeySequence::NativeText));
+            win.w.activateWindow();
+            QVERIFY(QTest::qWaitForWindowActive(&win.w));
+            win.w.view()->setFocus();
+            QTest::keyClick(win.w.view(), Qt::Key_J, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
+            QCOMPARE(win.text(), QStringLiteral("Hello") + symbol);
+        }
+        // A window opened later has the key.
+        Win later;
+        later.w.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&later.w));
+        later.w.view()->setFocus();
+        QTest::keyClick(later.w.view(), Qt::Key_J, Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier);
+        QCOMPARE(later.text(), QStringLiteral("Hello") + symbol);
+    }
+
+    void anAutoCorrectEntryMadeFromTheSymbolDialogReplacesTypedText()
+    {
+        const jptest::SettingGuard list(QStringLiteral("proof/ac/replace/en"), QVariant(), QVariant());
+        const jptest::SettingGuard on(QStringLiteral("proof/autocorrect"), true, true);
+        Win win;
+        QString symbol;
+        withDialog([&] { win.w.act("insert.symbol")->trigger(); }, QStringLiteral("symbolDialog"), [&](QDialog *dlg) {
+            QTableWidget *grid = dlg->findChildren<QTableWidget *>().first();
+            grid->setCurrentItem(grid->item(2, 9));
+            symbol = grid->item(2, 9)->text();
+            auto *button = dlg->findChild<QPushButton *>(QStringLiteral("symbolAutoCorrectButton"));
+            QVERIFY(button);
+            answerSymbolQuestion(QStringLiteral("symbolAutoCorrectDialog"), [&](QDialog *k) {
+                QCOMPARE(k->findChild<QLabel *>(QStringLiteral("symbolAutoCorrectWith"))->text(), symbol);
+                k->findChild<QLineEdit *>(QStringLiteral("symbolAutoCorrectText"))->setText(QStringLiteral("qzx"));
+            });
+            button->click();
+            QTRY_VERIFY(autoCorrectConfig(QStringLiteral("en-US")).replacements.contains({QStringLiteral("qzx"), symbol}));
+        });
+        QCOMPARE(win.text(), QStringLiteral("Hello"));
+        QTest::keyClicks(win.w.view(), QStringLiteral(" qzx "));
+        QCOMPARE(win.text(), QStringLiteral("Hello ") + symbol + QLatin1Char(' '));
     }
 
     void specialCharactersAreCharactersOfTheText()

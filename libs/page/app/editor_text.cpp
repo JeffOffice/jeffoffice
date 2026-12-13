@@ -962,7 +962,7 @@ void Editor::insertText(const QString &t)
 }
 
 // The language that AutoCorrect and smart quotes follow in the text boxes: the one the program shows its words in.
-static QString typingLanguage()
+QString typingLanguage()
 {
     const QString ui = Settings::get().value("ui/language").toString();
     return !ui.isEmpty() ? ui : QLocale().language() == QLocale::C ? QStringLiteral("en-US") : QLocale().name();

@@ -38,13 +38,16 @@ struct SpecialCharacter {
     QString name;
 };
 QList<SpecialCharacter> specialCharacters();
-// What more the Symbol dialog can have, for a program that gives it: a Special Characters tab (`specials`, a character inserted as a symbol in no font), and a Shortcut Key button.
+// What more the Symbol dialog can have, for a program that gives it: a Special Characters tab (`specials`, a character inserted as a symbol in no font), and a Shortcut Key button, and an AutoCorrect button.
 // `keyOf` is the key a symbol has now (as text for the person; empty for none); `assignKey` gives the symbol a key (an empty key takes the symbol's key off) and is false, with the
 // reason in `problem`, when it can't.
 struct SymbolExtras {
     QList<SpecialCharacter> specials;
     std::function<QString(const QString &ch, const QString &font)> keyOf;
     std::function<bool(const QString &ch, const QString &font, const QKeySequence &key, QString *problem)> assignKey;
+    // The language of the program's AutoCorrect list (a tag such as "en-US"), empty for a program that has none; with it the dialog has an AutoCorrect button, which adds the symbol to the list
+    // as what some typed text becomes.
+    QString autoCorrectLanguage;
 };
 void symbolDialog(QWidget *p, const std::function<bool(QWidget *, const QString &, const QString &)> &insertOne, const SymbolExtras &extras);
 // Paste Special: a list of the forms the clipboard can go in as (source formatting, text only, picture); pastes the one chosen.

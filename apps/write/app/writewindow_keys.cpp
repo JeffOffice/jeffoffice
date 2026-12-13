@@ -80,6 +80,38 @@ void WriteWindow::makeSavedKeyCommands()
         for (const QString &id : KeyMap::savedIds(prefix)) makeKeyCommand(id);
 }
 
+QString WriteWindow::symbolKeyOf(const QString &ch, const QString &font)
+{
+    const QVector<uint> codes = ch.toUcs4();
+    if (codes.size() != 1) return QString();
+    const QAction *a = act(symbolId(codes.first(), font));
+    return a ? KeyMap::shownKey(a) : QString();
+}
+
+bool WriteWindow::assignSymbolKey(const QString &ch, const QString &font, const QKeySequence &key, QString *problem)
+{
+    const QVector<uint> codes = ch.toUcs4();
+    const QString id = codes.size() == 1 ? symbolId(codes.first(), font) : QString();
+    QAction *a = id.isEmpty() ? nullptr : makeKeyCommand(id);
+    if (!a) {
+        if (problem) *problem = tr("This symbol can't have a shortcut key.");
+        return false;
+    }
+    KeyMap map(this, false);
+    if (const KeyCommand *now = map.command(id))
+        for (const QKeySequence &k : QList<QKeySequence>(now->keys)) map.remove(id, k);
+    if (!key.isEmpty()) {
+        const KeyMap::Result r = map.add(id, key);
+        if (r.status == KeyMap::Add::Taken || r.status == KeyMap::Add::Reserved || r.status == KeyMap::Add::Invalid) {
+            if (problem) *problem = r.status == KeyMap::Add::Taken ? tr("%1 is already the key of %2.").arg(key.toString(QKeySequence::NativeText), r.ownerText) : tr("That key is kept for the system and for typing.");
+            return false;
+        }
+    }
+    map.save();
+    map.applyAll();
+    return true;
+}
+
 QAction *WriteWindow::makeKeyCommand(const QString &id)
 {
     if (QAction *have = act(id)) return have;

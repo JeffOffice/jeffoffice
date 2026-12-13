@@ -189,12 +189,17 @@ void WriteWindow::createInsertActions()
         m_view->viewport()->update();
     };
     mk("insert.symbol", tr("Symbol…"), "omega", QKeySequence(), [this] {
+        SymbolExtras extras;
+        extras.keyOf = [this](const QString &ch, const QString &font) { return symbolKeyOf(ch, font); };
+        extras.assignKey = [this](const QString &ch, const QString &font, const QKeySequence &key, QString *problem) { return assignSymbolKey(ch, font, key, problem); };
+        const QString own = m_doc ? m_view->cursor().charFormat().stringProperty(tp::Language) : QString();
+        extras.autoCorrectLanguage = !own.isEmpty() ? own : m_doc && !m_doc->proofingLanguage().isEmpty() ? m_doc->proofingLanguage() : QStringLiteral("en-US");
         symbolDialog(this, [this](QWidget *, const QString &ch, const QString &font) {
             if (!m_doc || refuseIfReadOnly()) return false;
             write::insertSymbol(*m_doc, m_view->cursor(), ch, font);
             rememberSymbol(ch, font);
             return true;
-        });
+        }, extras);
         m_view->setFocus(Qt::OtherFocusReason);
     });
     struct Special {

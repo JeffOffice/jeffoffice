@@ -11,6 +11,10 @@ A **symbol** is a character that is not on your keyboard, like the Greek letter 
 
 The window stays open so you can put in more than one. The box shows the **character code** of the symbol you click. The symbol goes in the font you pick. The choice **(normal text)** leaves the text's own font.
 
+To give a symbol a key, click it in the box and choose **Shortcut Key**. Press the keys you want, and choose **OK**. From then on, the keys put that symbol in. The keys stay after you close the program, and **Options > Customize > Keyboard** lists them. To take a key off, choose **Shortcut Key** again and clear it.
+
+To have the program type a symbol for you, click the symbol and choose **AutoCorrect**. Next to **Replace this text**, type some letters that are not a word, such as `qzx`. When you type those letters and then a space, the program puts the symbol in. The entry joins the AutoCorrect list in **Options > Proofing**, where you can change or delete it. The text can't have spaces. This is for the text's own font, so choose **(normal text)** as the **Font** first.
+
 ## Special characters
 
 Choose **Insert > Special Characters**, then one of these.

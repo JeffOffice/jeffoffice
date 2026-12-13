@@ -4,6 +4,7 @@
 #include "app/textdialogs.h"
 
 #include "app/appwords.h"
+#include "app/autocorrectconfig.h"
 #include "app/opentypebox.h"
 #include "app/editor.h"
 #include "app/settings.h"
@@ -670,7 +671,9 @@ void pasteSpecialDialog(QWidget *p, Editor *ed)
 
 void symbolDialog(QWidget *p, Editor *ed)
 {
-    symbolDialog(p, [ed](QWidget *w, const QString &ch, const QString &font) { return insertSymbol(w, ed, ch, font); });
+    SymbolExtras extras;
+    extras.autoCorrectLanguage = typingLanguage();   // (the text boxes follow the AutoCorrect list of the language the program shows its words in)
+    symbolDialog(p, [ed](QWidget *w, const QString &ch, const QString &font) { return insertSymbol(w, ed, ch, font); }, extras);
 }
 
 void rememberSymbol(const QString &ch, const QString &font)
@@ -878,6 +881,50 @@ void symbolDialog(QWidget *p, const std::function<bool(QWidget *, const QString 
             if (special)
                 for (int r = 0; r < special->rowCount(); ++r) special->item(r, 2)->setText(extras.keyOf ? extras.keyOf(special->item(r, 0)->text(), QString()) : QString());
             showKey();
+        });
+    }
+    if (!extras.autoCorrectLanguage.isEmpty()) {
+        auto *acButton = dlg.bb->addButton(QCoreApplication::translate("Dialogs", "AutoCorrect…"), QDialogButtonBox::ActionRole);
+        acButton->setObjectName(QStringLiteral("symbolAutoCorrectButton"));
+        QObject::connect(acButton, &QPushButton::clicked, &dlg.d, [&] {
+            const auto c = choice();
+            if (c.first.isEmpty()) return;
+            if (!c.second.isEmpty()) {
+                jp::plainInformation(&dlg.d, QCoreApplication::translate("Dialogs", "AutoCorrect"), QCoreApplication::translate("Dialogs", "AutoCorrect puts in a symbol of the text's own font. Choose the text's own font in the Font list first."));
+                return;
+            }
+            QDialog ask(&dlg.d);
+            ask.setObjectName(QStringLiteral("symbolAutoCorrectDialog"));
+            ask.setWindowTitle(QCoreApplication::translate("Dialogs", "AutoCorrect"));
+            auto *v = new QVBoxLayout(&ask);
+            auto *form = new QFormLayout();
+            auto *from = new QLineEdit(&ask);
+            from->setObjectName(QStringLiteral("symbolAutoCorrectText"));
+            form->addRow(QCoreApplication::translate("Dialogs", "Replace this text"), from);
+            auto *with = new QLabel(c.first, &ask);
+            with->setObjectName(QStringLiteral("symbolAutoCorrectWith"));
+            form->addRow(QCoreApplication::translate("Dialogs", "With"), plainLabel(with));
+            v->addLayout(form);
+            auto *bb = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &ask);
+            auto *ok = bb->button(QDialogButtonBox::Ok);
+            // (A word has no spaces: AutoCorrect looks at a word as it ends.)
+            auto check = [from, ok] { ok->setEnabled(!from->text().trimmed().isEmpty() && from->text().trimmed() == from->text() && !from->text().contains(QLatin1Char(' '))); };
+            QObject::connect(from, &QLineEdit::textChanged, &ask, check);
+            check();
+            QObject::connect(bb, &QDialogButtonBox::accepted, &ask, &QDialog::accept);
+            QObject::connect(bb, &QDialogButtonBox::rejected, &ask, &QDialog::reject);
+            v->addWidget(bb);
+            if (ask.exec() != QDialog::Accepted) return;
+            autotext::Config config = autoCorrectConfig(extras.autoCorrectLanguage);
+            const QString text = from->text();
+            bool found = false;
+            for (auto &entry : config.replacements)
+                if (entry.first == text) {
+                    entry.second = c.first;
+                    found = true;
+                }
+            if (!found) config.replacements.append({text, c.first});
+            saveAutoCorrectConfig(config);
         });
     }
     host->addWidget(grid, 1);

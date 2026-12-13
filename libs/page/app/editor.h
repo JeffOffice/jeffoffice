@@ -718,4 +718,7 @@ private:
 // The status bar's mode indicator ("Insert" or "Overtype"), shown while the Insert key is let to turn overtype on.
 QLabel *makeOvertypeIndicator(Editor *ed, QStatusBar *bar);
 
+// The language that AutoCorrect and smart quotes follow in the text boxes: the one the program shows its words in.
+QString typingLanguage();
+
 } // namespace jp

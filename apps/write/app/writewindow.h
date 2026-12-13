@@ -149,6 +149,10 @@ public:
     QList<KeyExtra> keyExtras() override;
     QAction *makeKeyCommand(const QString &id) override;
     void refreshKeyCommands();
+    // The key a symbol has now (as shown to the person; empty for none), and giving it one (an empty key takes the symbol's key off; false, with the reason in `problem`, where it can't).
+    // The key is a command of the window, kept with the other keys, so a window opened later has it.
+    QString symbolKeyOf(const QString &ch, const QString &font);
+    bool assignSymbolKey(const QString &ch, const QString &font, const QKeySequence &key, QString *problem);
     // Each icon of the names at the caret, one step each (the picker's choice).
     void insertIcons(const QStringList &names);
     // The editor every program shares for charts (app/chartdesign.h) and the three buttons beside a selected chart (null until a chart is selected).
