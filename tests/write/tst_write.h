@@ -1916,6 +1916,7 @@ private Q_SLOTS:
     void theMoveHandleIsNotShownWhereTheDocumentCannotBeChanged();
     void aTableMovesInAColumnSectionAndNotInAHeaderWithNothingLost();
     void showNotesGoesFromAMarkToItsNoteAndBackAndFromTheTextToTheNearestMark();
+    void showNotesGoesFromAnEndnoteMarkToItsEndnoteAndBackWithTheCaretReadyToEdit();
     void aCellSplitAcrossAPageGetsNoSideAtTheFootAndNoneAtTheTopOfTheNextPart();
     void theGeometryGivesNoSideToTheEndOfACellThatContinues();
     void aBorderPaintedInARightToLeftTableIsStoredOnTheSideThatIsDrawnWhereTheDragWent();

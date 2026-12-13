@@ -2093,6 +2093,31 @@ bool PageView::openNoteAt(int at)
     return id >= 0 && enterFootnote(id);
 }
 
+bool PageView::inEndnote() const
+{
+    return m_doc && !m_hf.active && !m_note.active && m_cursor.document() == m_doc->story() && inEndnoteWords(m_cursor);
+}
+
+bool PageView::openEndnoteAt(int at)
+{
+    if (!m_doc || m_hf.active || m_note.active || m_cursor.document() != m_doc->story()) return false;
+    const int id = endnoteReferenceAt(*m_doc, at);
+    int from = 0, to = 0;
+    if (id < 0 || !m_doc->endnoteWords(id, &from, &to)) return false;
+    m_cursor.setPosition(from);
+    m_movedFrom = -1;
+    caretMoved();
+    return true;
+}
+
+bool PageView::leaveEndnoteAtReference()
+{
+    int id = 0;
+    if (!inEndnote() || !m_doc->endnoteIdOf(m_doc->story()->findBlock(m_cursor.position()), &id)) return false;
+    leaveEndnote(id);
+    return true;
+}
+
 const QVector<ControlMark> &PageView::controlMarks()
 {
     QTextDocument *story = m_doc ? m_doc->story() : nullptr;

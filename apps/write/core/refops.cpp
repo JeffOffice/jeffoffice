@@ -456,4 +456,12 @@ int footnoteReferenceAt(WriteDoc &doc, int position)
     return -1;
 }
 
+int endnoteReferenceAt(WriteDoc &doc, int position)
+{
+    for (int id : doc.citedEndnotes())
+        for (int p : doc.endnoteReferences(id))
+            if (p == position || p + 1 == position) return id;
+    return -1;
+}
+
 } // namespace jp::write

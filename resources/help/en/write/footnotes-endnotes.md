@@ -14,7 +14,7 @@ Notes are numbered in the order of their references in the text. If you add a fo
 
 ## Go between a reference and its note
 
-Put the caret next to a footnote's reference, then click **References > Show Notes**. The caret goes into the note at the foot of the page. Click **Show Notes** again, and the caret goes back to just after the reference. With the caret in the text but not next to a reference, **Show Notes** goes to the note of the nearest reference after the caret (or before it, if there is none after). It works in Print Layout view, where the notes are shown. Endnotes are not edited in place, so **Show Notes** is for footnotes.
+Put the caret next to a footnote's or an endnote's reference, then click **References > Show Notes**. The caret goes into the note, which you can then edit right there. A footnote is at the foot of the page. An endnote is at the end of the document or of its section. Click **Show Notes** again, and the caret goes back to just after the reference. With the caret in the text but not next to a reference, **Show Notes** goes to the note of the nearest reference after the caret (or before it, if there is none after). Footnotes are shown in Print Layout view.
 
 ## Use a mark of your own
 

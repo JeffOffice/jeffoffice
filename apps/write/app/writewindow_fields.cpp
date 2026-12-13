@@ -124,7 +124,8 @@ void WriteWindow::createFieldActions()
     };
     mk("refs.nextFootnote", tr("Next Footnote"), "arrow-down", QKeySequence(), [note] { note(true, false); });
     mk("refs.previousFootnote", tr("Previous Footnote"), "arrow-up", QKeySequence(), [note] { note(false, false); });
-    // Show Notes: from a footnote's mark to its note, and from the note back to its mark; with the caret elsewhere in the text, to the note of the nearest mark after it (else before it).
+    // Show Notes: from a footnote's or an endnote's mark to its note, and from the note back to its mark; with the caret elsewhere in the text, to the note of the nearest mark after it (else before it).
+    // A footnote is edited at the foot of its page, an endnote where the pages set it.
     mk("refs.showNotes", tr("Show Notes"), "notebook-text", QKeySequence(), [this, after] {
         if (!m_doc) return;
         if (m_view->inNote()) {
@@ -132,15 +133,36 @@ void WriteWindow::createFieldActions()
             after();
             return;
         }
+        if (m_view->inEndnote()) {
+            m_view->leaveEndnoteAtReference();
+            after();
+            return;
+        }
         if (!inText(m_view)) return;
         const int here = m_view->cursor().position();
-        int mark = write::footnoteReferenceAt(*m_doc, here) >= 0 ? here : -1;
-        if (mark < 0) {
-            const int next = write::nextNoteReference(*m_doc, here, true, false);
-            mark = next >= 0 ? next + 1 : write::nextNoteReference(*m_doc, here, false, false) + 1;
+        if (write::endnoteReferenceAt(*m_doc, here) >= 0 && write::footnoteReferenceAt(*m_doc, here) < 0) {
+            if (!m_view->openEndnoteAt(here)) statusBar()->showMessage(tr("This endnote can't be shown now."), 5000);
+            after();
+            return;
         }
-        if (mark <= 0) statusBar()->showMessage(tr("This document has no footnotes."), 5000);
-        else if (!m_view->openNoteAt(mark)) statusBar()->showMessage(tr("Notes can be shown in Print Layout view."), 6000);
+        int mark = write::footnoteReferenceAt(*m_doc, here) >= 0 ? here : -1;
+        bool endnote = false;
+        if (mark < 0) {
+            // (The nearest mark after the caret, of either kind; none after it, the nearest before it.)
+            const int nextFoot = write::nextNoteReference(*m_doc, here, true, false), nextEnd = write::nextNoteReference(*m_doc, here, true, true);
+            if (nextFoot >= 0 || nextEnd >= 0) {
+                endnote = nextFoot < 0 || (nextEnd >= 0 && nextEnd < nextFoot);
+                mark = (endnote ? nextEnd : nextFoot) + 1;
+            } else {
+                const int prevFoot = write::nextNoteReference(*m_doc, here, false, false), prevEnd = write::nextNoteReference(*m_doc, here, false, true);
+                endnote = prevFoot < 0 || prevEnd > prevFoot;
+                mark = (endnote ? prevEnd : prevFoot) + 1;
+            }
+        }
+        if (mark <= 0) statusBar()->showMessage(tr("This document has no footnotes or endnotes."), 5000);
+        else if (endnote) {
+            if (!m_view->openEndnoteAt(mark)) statusBar()->showMessage(tr("This endnote can't be shown now."), 5000);
+        } else if (!m_view->openNoteAt(mark)) statusBar()->showMessage(tr("Notes can be shown in Print Layout view."), 6000);
         after();
     });
     mk("refs.nextEndnote", tr("Next Endnote"), "arrow-down", QKeySequence(), [note] { note(true, true); });

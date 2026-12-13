@@ -62,5 +62,7 @@ int linkTargetAt(WriteDoc &doc, int position);
 int nextNoteReference(WriteDoc &doc, int from, bool forward, bool endnote);
 // The Id of the footnote whose reference is at the position (or just before it); -1 where there is none.
 int footnoteReferenceAt(WriteDoc &doc, int position);
+// The same for an endnote: the Id of the endnote whose reference is at the position (or just before it); -1 where there is none.
+int endnoteReferenceAt(WriteDoc &doc, int position);
 
 } // namespace jp::write

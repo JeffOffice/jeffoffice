@@ -845,6 +845,59 @@ void WriteTests::showNotesGoesFromAMarkToItsNoteAndBackAndFromTheTextToTheNeares
     QVERIFY(!none.w.act(QStringLiteral("refs.showNotes"))->isEnabled());
 }
 
+// A document with both kinds of note: the first paragraph cites footnote 2, the second endnote 7, and the third footnote 3.
+void WriteTests::showNotesGoesFromAnEndnoteMarkToItsEndnoteAndBackWithTheCaretReadyToEdit()
+{
+    const QByteArray body = citing("First paragraph", 2) + "<w:p><w:r><w:t>Second paragraph</w:t></w:r>" + endRef(7) + "</w:p>" + citing("Third paragraph", 3);
+    WriteWindow w;
+    w.resize(1300, 1000);
+    w.show();
+    w.setDocument(open(makeDocxWithParts(body, pageSection(), {{QStringLiteral("/word/footnotes.xml"), footnotesPart({{2, plainRun(" note two text")}, {3, plainRun(" note three text")}})},
+                                                                  {QStringLiteral("/word/endnotes.xml"), endnotesOf({{7, "Endnote seven text"}})}},
+                                         "<w:endnotePr><w:numFmt w:val=\"decimal\"/></w:endnotePr>", noteStyles())),
+                  QString());
+    WriteDoc *doc = w.document();
+    w.view()->paginateAll();
+    QAction *show = w.act(QStringLiteral("refs.showNotes"));
+    QVERIFY(show);
+    const QVector<int> refs = doc->endnoteReferences(7);
+    QVERIFY(!refs.isEmpty());
+    int from = 0, to = 0;
+    QVERIFY(doc->endnoteWords(7, &from, &to));
+    QTextCursor c(doc->story());
+    // From the endnote's mark: into the endnote, the caret at the start of its words, and typing goes in the endnote.
+    c.setPosition(refs.first() + 1);
+    w.view()->setCursor(c);
+    w.refreshForTest();
+    QVERIFY(show->isEnabled());
+    show->trigger();
+    QVERIFY(!w.view()->inNote());
+    QVERIFY(w.view()->inEndnote());
+    QCOMPARE(w.view()->cursor().position(), from);
+    QTest::keyClicks(w.view(), QStringLiteral("Zed"));
+    QCOMPARE(doc->story()->toPlainText().mid(from, 3), QStringLiteral("Zed"));
+    QVERIFY(w.view()->inEndnote());
+    // Back: just after the mark, and the command works again from there.
+    show->trigger();
+    QVERIFY(!w.view()->inEndnote());
+    QCOMPARE(w.view()->cursor().position(), refs.first() + 1);
+    // A footnote's mark of the same document still goes to its footnote and back.
+    c.setPosition(doc->footnoteReferences(2).first() + 1);
+    w.view()->setCursor(c);
+    show->trigger();
+    QVERIFY(w.view()->inNote());
+    QCOMPARE(w.view()->noteEdit().id, 2);
+    show->trigger();
+    QVERIFY(!w.view()->inNote());
+    // From the text, the nearest mark after the caret, whichever kind: after the first paragraph's mark it is the endnote's.
+    c.setPosition(doc->footnoteReferences(2).first() + 2);
+    w.view()->setCursor(c);
+    show->trigger();
+    QVERIFY(w.view()->inEndnote());
+    show->trigger();
+    QVERIFY(!w.view()->inEndnote());
+}
+
 // A developer's hook, not a test: JW_TAIL_SHOTS names a folder for pictures of the border painter, the move handle, and Show Notes at work.
 namespace {
 

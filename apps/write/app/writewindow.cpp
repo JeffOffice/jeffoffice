@@ -856,7 +856,7 @@ void WriteWindow::refreshUi()
             const int here = c.position();
             act("refs.nextFootnote")->setEnabled(inText && write::nextNoteReference(*m_doc, here, true, false) >= 0);
             act("refs.previousFootnote")->setEnabled(inText && write::nextNoteReference(*m_doc, here, false, false) >= 0);
-            act("refs.showNotes")->setEnabled(m_view->inNote() || (inText && (write::nextNoteReference(*m_doc, here, true, false) >= 0 || write::nextNoteReference(*m_doc, here, false, false) >= 0)));
+            act("refs.showNotes")->setEnabled(m_view->inNote() || m_view->inEndnote() || (inText && (write::nextNoteReference(*m_doc, here, true, false) >= 0 || write::nextNoteReference(*m_doc, here, false, false) >= 0 || write::nextNoteReference(*m_doc, here, true, true) >= 0 || write::nextNoteReference(*m_doc, here, false, true) >= 0)));
             act("refs.nextEndnote")->setEnabled(inText && write::nextNoteReference(*m_doc, here, true, true) >= 0);
             act("refs.previousEndnote")->setEnabled(inText && write::nextNoteReference(*m_doc, here, false, true) >= 0);
         }

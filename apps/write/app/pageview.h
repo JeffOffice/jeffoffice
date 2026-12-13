@@ -264,6 +264,12 @@ public:
     const QVector<ControlMark> &fieldMarks();
     // Edits the footnote whose mark is at the position (a double click on a mark), at the foot of its page; false where there is no mark.
     bool openNoteAt(int position);
+    // An endnote is edited where the pages set it, in the text's own story: the caret is in its words (not in a footnote, a header, or a footer).
+    bool inEndnote() const;
+    // The caret into the words of the endnote whose reference is at `position` (or just before it), at their start; false where there is none.
+    bool openEndnoteAt(int position);
+    // From the words of an endnote back to just after its reference; false where the caret is in none.
+    bool leaveEndnoteAtReference();
     // The place a menu is for: where the last right click was (a click inside a selection leaves the selection and the caret as they were), else the caret.
     int contextPosition() const { return m_contextAt >= 0 ? m_contextAt : m_cursor.position(); }
     void setSpellingEnabled(bool on);
