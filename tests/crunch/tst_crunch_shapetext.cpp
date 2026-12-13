@@ -851,6 +851,48 @@ private Q_SLOTS:
         for (const QRect &box : {turnedBox, flippedBox}) QVERIFY2(qAbs(box.width() - wide) < 6 && qAbs(box.height() - high) < 6, qPrintable(QStringLiteral("%1x%2, want about %3x%4").arg(box.width()).arg(box.height()).arg(wide).arg(high)));
     }
 
+    // A turned shape and a turned text box of a newer-kind workbook, drawn by the sheet's object layer in the box their anchor gives (the frame, as the file has it): each is drawn whole, the
+    // frame turned about its middle, with its own proportions: inside the turned frame is the fill and just outside each side is nothing.
+    void aTurnedShapeAndTextBoxAreDrawnAsTheirFrameTurned_data()
+    {
+        QTest::addColumn<bool>("textBox");
+        QTest::addColumn<int>("degrees");
+        for (const bool box : {false, true})
+            for (const int degrees : {30, 90, 180}) QTest::newRow(qPrintable(QStringLiteral("%1 %2").arg(box ? "text box" : "shape").arg(degrees))) << box << degrees;
+    }
+    void aTurnedShapeAndTextBoxAreDrawnAsTheirFrameTurned()
+    {
+        QFETCH(bool, textBox);
+        QFETCH(int, degrees);
+        EditWindow e;
+        QVERIFY(open(e, boxBook(QStringLiteral("anchor=\"ctr\""), QString(), QString(), textBox, QStringLiteral("rot=\"%1\"").arg(degrees * 60000), QStringLiteral("<a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill>"), square(), {}, 1270000)));
+        std::vector<jp::grid::LayerObject> drawn = e.win.w.objects()->printObjects(0);
+        QCOMPARE(int(drawn.size()), 1);
+        if (drawn[0].settle) drawn[0].settle(&drawn[0]);
+        QVERIFY(drawn[0].render);
+        const QSizeF box(320, 160);   // (240 by 120 points, in the grid's units)
+        const double m = std::ceil(drawn[0].margin);
+        jp::grid::RenderRequest request;
+        request.units = box;
+        request.pixels = QSize(int(box.width() + 2 * m), int(box.height() + 2 * m));
+        request.inner = QRectF(m, m, box.width(), box.height());
+        const QImage image = drawn[0].render(request);
+        QVERIFY(!image.isNull());
+        const QPointF center = request.inner.center();
+        const double r = degrees * 3.14159265358979323846 / 180;
+        auto at = [&](double x, double y) {
+            const int px = int(std::floor(center.x() + x * std::cos(r) - y * std::sin(r))), py = int(std::floor(center.y() + x * std::sin(r) + y * std::cos(r)));
+            return image.rect().contains(px, py) ? image.pixelColor(px, py) : QColor(0, 0, 0, 0);
+        };
+        const double hw = box.width() / 2, hh = box.height() / 2;
+        for (const QPointF &inside : {QPointF(0, 0), QPointF(-hw + 6, -hh + 6), QPointF(hw - 6, hh - 6), QPointF(hw - 6, -hh + 6), QPointF(-hw + 6, hh - 6)}) {
+            const QColor c = at(inside.x(), inside.y());
+            QVERIFY2(c.alpha() > 250 && c.blue() > 200 && c.red() < 60, qPrintable(QStringLiteral("not filled at %1,%2 of the frame").arg(inside.x()).arg(inside.y())));
+        }
+        for (const QPointF &outside : {QPointF(0, -hh - 4), QPointF(0, hh + 4), QPointF(-hw - 4, 0), QPointF(hw + 4, 0), QPointF(hw + 4, hh + 4), QPointF(-hw - 4, -hh - 4)})
+            QVERIFY2(at(outside.x(), outside.y()).alpha() == 0, qPrintable(QStringLiteral("something is drawn outside the frame at %1,%2").arg(outside.x()).arg(outside.y())));
+    }
+
     // Words that shrink to fit keep doing so through a save as an .ods and a reopen (the format has its own attribute for it).
     void aShapesShrinkSurvivesASaveAsOds()
     {
