@@ -298,7 +298,7 @@
 <context>
     <name>Sheet</name>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/xls.cpp" line="+1888"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1983"/>
         <source>%n note(s) in the file could not be read, and were left out.</source>
         <translation>
             <numerusform>%n note in the file could not be read and was left out.</numerusform>
@@ -1095,7 +1095,7 @@
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1363"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1395"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation>
             <numerusform>The file stores this object together with %n other object, so they can&apos;t be deleted one at a time.</numerusform>

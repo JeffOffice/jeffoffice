@@ -17697,6 +17697,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1380"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; усього %2</translation>
     </message>
@@ -17763,7 +17764,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+3"/>
         <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1298"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-27"/>
         <source>charts</source>
         <translation type="unfinished">діаграми</translation>
     </message>
@@ -17789,7 +17790,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">функція LET (формула зберігає значення, яке дала)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+3"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+42"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">малюнки та інші об&apos;єкти малювання</translation>
     </message>
@@ -17841,6 +17842,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-12"/>
         <source>form controls</source>
         <translation type="unfinished">елементи керування форми</translation>
     </message>
@@ -18034,7 +18036,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-766"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-842"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">У книзі більше імен, ніж у будь-якому справжньому файлі.</translation>
     </message>
@@ -18089,7 +18091,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1812"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1908"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">На аркуші більше об&apos;єднаних діапазонів, ніж у будь-якому справжньому файлі.</translation>
     </message>
@@ -18260,7 +18262,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">вбудовані об&apos;єкти</translation>
     </message>
     <message>
-        <location line="+1391"/>
+        <location line="+1393"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+774"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Такого аркуша немає.</translation>
@@ -18272,7 +18274,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Частини аркуша немає у файлі.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2292"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2388"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -18292,12 +18294,12 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+643"/>
+        <location line="+665"/>
         <source>A sheet is nested more deeply than any real file&apos;s.</source>
         <translation type="unfinished">Аркуш вкладено глибше, ніж будь-який справжній файл.</translation>
     </message>
     <message>
-        <location line="-634"/>
+        <location line="-656"/>
         <source>This file is protected with a password, and it was not opened with one.</source>
         <translation type="unfinished">Цей файл захищено паролем, а відкрито його без пароля.</translation>
     </message>
@@ -18327,17 +18329,17 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Книга має більше рядків тексту, ніж будь-який справжній файл.</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+54"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">У книзі немає аркушів.</translation>
     </message>
     <message>
-        <location line="+514"/>
+        <location line="+524"/>
         <source>The workbook&apos;s sheets share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Аркуші книги спільно використовують дані, чого не буває в справжніх файлах.</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+151"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Два аркуші книги спільно використовують дані, чого не буває в справжніх файлах.</translation>
     </message>
@@ -18347,7 +18349,47 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">частини діаграм</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+27"/>
+        <source>pictures that could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>pictures past the limits on their number and size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>links on pictures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text boxes</source>
+        <translation type="unfinished">текстові поля</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>shapes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>groups of objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>other drawn objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>comments</source>
         <translation type="unfinished">коментарі</translation>
     </message>
@@ -18367,7 +18409,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Аркуш вкладено глибше, ніж будь-який справжній файл.</translation>
     </message>
     <message numerus="yes">
-        <location line="+152"/>
+        <location line="+153"/>
         <source>%n note(s) in the file could not be read, and were left out.</source>
         <translation type="unfinished">
             <numerusform>%n примітку в файлі не вдалося прочитати, тому її пропущено</numerusform>
@@ -18376,7 +18418,7 @@ Open it in your email program, add recipients and send.</source>
         </translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+21"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">Формули аркуша важчі для читання, ніж у будь-якого справжнього файлу.</translation>
     </message>
@@ -83028,7 +83070,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">фігуру або малюнок, які не вдалося прочитати</translation>
     </message>
     <message numerus="yes">
-        <location line="+578"/>
+        <location line="+610"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation type="unfinished">
             <numerusform>Файл зберігає цей об&apos;єкт разом з %n іншим, тому їх не можна видалити по одному.</numerusform>
@@ -84278,7 +84320,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1892"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1894"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85738,8 +85780,9 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1133"/>
-        <location line="+114"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1140"/>
+        <location line="+33"/>
+        <location line="+96"/>
         <location line="+28"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1794"/>
@@ -85783,7 +85826,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Частина файла, що містить коментарі, має форму, яку ця програма не змінює.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-194"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-209"/>
         <source>The workbook is not one that was read from a file of another form.</source>
         <translation type="unfinished">Книга не була прочитана з файла іншого формату.</translation>
     </message>
@@ -85793,12 +85836,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">вбудовані об&apos;єкти, створені в іншому типі файлу (збережено як малюнки)</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+159"/>
         <source>A sheet of the workbook could not be read to be saved.</source>
         <translation type="unfinished">Аркуш книги не вдалося прочитати для збереження.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+31"/>
         <source>A sheet&apos;s charts changed while the workbook was being saved.</source>
         <translation type="unfinished">Діаграми аркуша змінилися під час збереження книги.</translation>
     </message>
@@ -86196,7 +86239,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+948"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+950"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Дайте назву стилю таблиці.</translation>
     </message>
@@ -86225,7 +86268,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-833"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-841"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">Файл занадто великий для відновлення.</translation>
     </message>
