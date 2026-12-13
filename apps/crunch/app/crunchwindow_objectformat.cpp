@@ -1225,6 +1225,18 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
         }
     }
     look.zoom = zoom;
+    // (The words sit in the outline's text rectangle, as the sheet sets them.)
+    if (!geometry.isNull() && !body.isNull()) {
+        const QString prst = geometry.attribute(QStringLiteral("prst"));
+        const QString library = jp::office::shapeForPreset(prst);
+        if (!library.isEmpty()) {
+            const grid::ObjectBox box = m_objects->layer()->boxNow(id);
+            look.shape = library;
+            look.adj = jp::office::libraryAdjustments(prst, jp::office::readAdjustments(childNamed(geometry, QStringLiteral("avLst"))), QSizeF(box.w * 0.75, box.h * 0.75));
+            const QString flip = firstNamed(sp, QStringLiteral("xfrm")).attribute(QStringLiteral("flipH"));
+            look.flipAcross = flip == QLatin1String("1") || flip == QLatin1String("true");
+        }
+    }
     look.textColor = styleTextColor(sp, m_objects->theme());
     m_shapeEditor = new ShapeTextEdit(m_view->viewport());
     if (jp::spellAsYouType()) m_shapeEditor->setSpellCheck([](QTextDocument *d) { return jp::misspellings(d); });

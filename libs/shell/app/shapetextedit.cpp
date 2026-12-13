@@ -20,6 +20,7 @@
 #include "app/plaintext.h"
 #include "wml/htmlguard.h"
 #include "render/pictureguard.h"
+#include "render/shapes.h"
 
 #include <QVector>
 #include <algorithm>
@@ -146,6 +147,13 @@ ShapeTextEdit::~ShapeTextEdit()
 void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &frame, const ShapeTextLook &look, const QString &typed, bool replace)
 {
     m_look = look;
+    if (!look.shape.isEmpty() && !turned() && shapeDef(look.shape)) {
+        // The outline's text rectangle, as insets of the frame (a mirrored shape has it mirrored).
+        const QSizeF size = frame.size();
+        const QRectF room = shapeTextRect(look.shape, size, look.adj);
+        const QMarginsF own(room.left(), room.top(), size.width() - room.right(), size.height() - room.bottom());
+        m_look.insets += look.flipAcross ? QMarginsF(own.right(), own.top(), own.left(), own.bottom()) : own;
+    }
     m_changed = false;
     m_done = false;
     m_story = std::move(story);

@@ -1696,6 +1696,9 @@ bool PageView::beginShapeTextEdit(const QString &typed)
     look.wrap = box.wrap;
     look.autofit = box.autofit;
     look.zoom = m_zoom;
+    look.shape = info.textRoomPreset;   // (the words sit in the outline's text rectangle, as the page sets them)
+    look.adj = info.textRoomAdj;
+    look.flipAcross = info.flipH;
     // (Words that run turned are typed turned: the editor lays them out and paints them as the page does, so they don't move when the edit ends.)
     const TextDirection direction = textBoxDirection(*m_doc, position);
     look.quarterTurns = direction == TextDirection::Rotate90 ? 1 : direction == TextDirection::Rotate270 ? 3 : 0;

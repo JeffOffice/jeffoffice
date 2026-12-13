@@ -107,31 +107,36 @@ private Q_SLOTS:
         QTest::addColumn<QString>("frame");
         QTest::addColumn<QString>("body");
         QTest::addColumn<QString>("geometry");
+        QTest::addColumn<int>("allowed");
         const QString rect = square(), ellipse = QStringLiteral("<a:prstGeom prst=\"ellipse\"><a:avLst/></a:prstGeom>"), arrow = QStringLiteral("<a:prstGeom prst=\"rightArrow\"><a:avLst/></a:prstGeom>");
-        QTest::newRow("plain top") << QString() << QString() << rect;
-        QTest::newRow("plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect;
-        QTest::newRow("plain bottom") << QString() << QStringLiteral("anchor=\"b\"") << rect;
-        QTest::newRow("flipped across, top") << QStringLiteral("flipH=\"1\"") << QString() << rect;
-        QTest::newRow("flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect;
-        QTest::newRow("flipped down, top") << QStringLiteral("flipV=\"1\"") << QString() << rect;
-        QTest::newRow("flipped down, middle") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect;
-        QTest::newRow("flipped down, bottom") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"b\"") << rect;
-        QTest::newRow("shape turned 90, top") << QStringLiteral("rot=\"5400000\"") << QString() << rect;
-        QTest::newRow("shape turned 90, middle") << QStringLiteral("rot=\"5400000\"") << QStringLiteral("anchor=\"ctr\"") << rect;
-        QTest::newRow("words turned 90, top") << QString() << QStringLiteral("vert=\"vert\"") << rect;
-        QTest::newRow("words turned 90, middle") << QString() << QStringLiteral("vert=\"vert\" anchor=\"ctr\"") << rect;
-        QTest::newRow("words turned 270, bottom") << QString() << QStringLiteral("vert=\"vert270\" anchor=\"b\"") << rect;
-        QTest::newRow("ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse;
-        QTest::newRow("arrow flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << arrow;
+        QTest::newRow("plain top") << QString() << QString() << rect << 8;
+        QTest::newRow("plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 8;
+        QTest::newRow("plain bottom") << QString() << QStringLiteral("anchor=\"b\"") << rect << 8;
+        QTest::newRow("flipped across, top") << QStringLiteral("flipH=\"1\"") << QString() << rect << 8;
+        QTest::newRow("flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect << 8;
+        QTest::newRow("flipped down, top") << QStringLiteral("flipV=\"1\"") << QString() << rect << -1;
+        QTest::newRow("flipped down, middle") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect << -1;
+        QTest::newRow("flipped down, bottom") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"b\"") << rect << -1;
+        QTest::newRow("shape turned 90, top") << QStringLiteral("rot=\"5400000\"") << QString() << rect << -1;
+        QTest::newRow("shape turned 90, middle") << QStringLiteral("rot=\"5400000\"") << QStringLiteral("anchor=\"ctr\"") << rect << -1;
+        QTest::newRow("words turned 90, top") << QString() << QStringLiteral("vert=\"vert\"") << rect << 8;
+        QTest::newRow("words turned 90, middle") << QString() << QStringLiteral("vert=\"vert\" anchor=\"ctr\"") << rect << 8;
+        QTest::newRow("words turned 270, bottom") << QString() << QStringLiteral("vert=\"vert270\" anchor=\"b\"") << rect << 8;
+        QTest::newRow("ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 4;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << arrow << 4;
     }
     void theMarkedWordStaysWhereTheSheetDrawsItWhileTheWordsAreTypedIn()
     {
         QFETCH(QString, frame);
         QFETCH(QString, body);
         QFETCH(QString, geometry);
+        QFETCH(int, allowed);
         const Offsets o = measure(frame, body, geometry);
         qInfo("OFFSET crunch | %s | during %d px | after %d px", QTest::currentDataTag(), o.during, o.after);
         QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
+        // (A negative limit is a place where the editor still sets the words elsewhere than the page does: it is measured, and listed in the notes of the slice.)
+        QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
+        QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 };
 

@@ -33,6 +33,12 @@ struct ShapeTextLook {
     QColor textColor;                      // the color words with none of their own are drawn in (empty: black)
     int quarterTurns = 0;                  // the words run turned: 1 is a quarter turn clockwise (down the frame), 3 the other way (up); the frame given to begin() is the box as it stands, not turned
     double zoom = 1;                       // the pixels of the editor to the points of the story (sizes shown larger or smaller; the story keeps its points)
+    // The outline the shape has, when it has one of the library's presets (empty: the words have the whole frame inside the insets): the page sets the words inside the outline's text
+    // rectangle (an ellipse's, an arrow's shaft), so the editor does too. `adj` are the preset's adjustments (empty: its usual); `flipAcross` is that the shape is mirrored left to right.
+    // (Words that run turned are set as before: their room is not worked out here.)
+    QString shape;
+    QVector<double> adj;
+    bool flipAcross = false;
 };
 
 // What a key does when a shape is selected and no words are being edited: the same in every app.

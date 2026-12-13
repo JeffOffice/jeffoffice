@@ -100,6 +100,9 @@ struct PictureInfo {
     QString fillColor, lineColor, lineDash;
     double lineWeight = 0, rotation = 0;
     bool flipH = false, flipV = false;   // mirrored across (left to right) or down (top to bottom)
+    // The library preset whose text rectangle holds a shape's words, and its adjustments (empty for a shape with an outline of its own and for anything that is no shape).
+    QString textRoomPreset;
+    QVector<double> textRoomAdj;
     // A picture's cut edges as shares of the whole picture, its border, and its brightness and contrast (each from -1 to 1), and whether it is shown in gray.
     double cropLeft = 0, cropTop = 0, cropRight = 0, cropBottom = 0;
     bool grayscale = false, blackWhite = false;

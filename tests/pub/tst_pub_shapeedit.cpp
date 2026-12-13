@@ -24,22 +24,23 @@ private Q_SLOTS:
         QTest::addColumn<bool>("flipDown");
         QTest::addColumn<double>("turn");
         QTest::addColumn<int>("direction");
+        QTest::addColumn<int>("allowed");
         const QString rect = QStringLiteral("rect");
-        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0;
-        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0;
-        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0;
-        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0;
-        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0;
-        QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0;
-        QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0;
-        QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0;
-        QTest::newRow("shape turned 90, top") << rect << 0 << false << false << 90.0 << 0;
-        QTest::newRow("shape turned 90, middle") << rect << 1 << false << false << 90.0 << 0;
-        QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1;
-        QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1;
-        QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2;
-        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0;
-        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0;
+        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0 << 2;
+        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0 << 2;
+        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0 << 2;
+        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0 << 2;
+        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0 << 2;
+        QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0 << 2;
+        QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0 << 2;
+        QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0 << 2;
+        QTest::newRow("shape turned 90, top") << rect << 0 << false << false << 90.0 << 0 << 2;
+        QTest::newRow("shape turned 90, middle") << rect << 1 << false << false << 90.0 << 0 << 2;
+        QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1 << 2;
+        QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1 << 2;
+        QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2 << 2;
+        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 2;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0 << 2;
     }
     void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn()
     {
@@ -49,6 +50,7 @@ private Q_SLOTS:
         QFETCH(bool, flipDown);
         QFETCH(double, turn);
         QFETCH(int, direction);
+        QFETCH(int, allowed);
         shapeedit::Case c;
         c.preset = preset;
         c.anchor = anchor == 0 ? VAlign::Top : anchor == 1 ? VAlign::Middle : VAlign::Bottom;
@@ -64,6 +66,8 @@ private Q_SLOTS:
         const shapeedit::Offsets o = shapeedit::measure(w, c);
         qInfo("OFFSET pub | %s | during %d px | after %d px | word at %d,%d", QTest::currentDataTag(), o.during, o.after, o.before.left(), o.before.top());
         QVERIFY2(o.during < 9999, "no red word was drawn");
+        QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
+        QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 };
 

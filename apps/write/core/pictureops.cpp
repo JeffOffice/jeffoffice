@@ -983,7 +983,13 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
     }
     info.pictureFill = !s.fillEmbed.isEmpty();
     if (const ItemPtr look = wspItem(s, doc.theme())) {
-        if (const auto *shape = look->type() == ItemType::Shape ? static_cast<const ShapeItem *>(look.get()) : nullptr) info.preset = shape->shape;
+        if (const auto *shape = look->type() == ItemType::Shape ? static_cast<const ShapeItem *>(look.get()) : nullptr) {
+            info.preset = shape->shape;
+            if (shape->customPath.isEmpty()) {
+                info.textRoomPreset = shape->shape;
+                info.textRoomAdj = shape->adj;
+            }
+        }
         auto rgb = [](const ColorRef &c) { return c.rgbValue().isValid() ? c.rgbValue().name(QColor::HexRgb).mid(1).toUpper() : QString(); };
         if (!look->fill.isNone() && look->fill.type == Fill::Solid) info.fillColor = rgb(look->fill.color);
         if (look->fill.type == Fill::Gradient) {
