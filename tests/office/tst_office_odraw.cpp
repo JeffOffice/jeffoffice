@@ -756,6 +756,50 @@ private Q_SLOTS:
         QVERIFY(isColor(wplain, 20, 34, Qt::blue));
     }
 
+    // The cases where the page's direction and the rectangle's sign differ, and the plain rectangles: a rectangle with a positive size always draws the bitmap as stored (red above blue
+    // from the top, red left of blue from the left; the stored rows are bottom-up), whatever the page does, and a negative one mirrors it along that side. The rectangle is placed so that it
+    // lies on the picture on the page it is written for. The bitmap is two pixels.
+    void aBitmapIsMirroredByTheSignOfItsRectangleAlone()
+    {
+        // (windowSign: the sign of the page's extent along the bitmap's long side; destSign: the rectangle's; the rectangle starts at `at` and runs `destSign * 100`)
+        auto emf = [&](bool tall, int windowSign, int destSign, int at) {
+            QByteArray head = odU32(1) + odU32(88) + odU32(0) + odU32(0) + odU32(99) + odU32(99) + odU32(0) + odU32(0) + odU32(2646) + odU32(2646);
+            head += odU32(0x464D4520u) + odU32(0x10000) + odU32(0) + odU32(0) + odU16(0) + odU16(0) + odU32(0) + odU32(0) + odU32(0);
+            head += odU32(0) + odU32(0) + odU32(0) + odU32(0);
+            const quint32 extW = quint32(tall ? 100 : windowSign * 100), extH = quint32(tall ? windowSign * 100 : 100);
+            QByteArray w = head + odEmfRecord(17, odU32(8)) + odEmfRecord(11, odU32(100) + odU32(100)) + odEmfRecord(9, odU32(extW) + odU32(extH)) + odEmfRecord(10, odU32(0) + odU32(0));
+            const QByteArray red("\x00\x00\xFF", 3), blue("\xFF\x00\x00", 3);
+            const QByteArray rows = tall ? (blue + QByteArray(1, '\0') + red + QByteArray(1, '\0')) : (red + blue + QByteArray(2, '\0'));
+            const QByteArray dib = odDib(tall ? 1 : 2, tall ? 2 : 1, 24, 0, rows);
+            QByteArray rec = QByteArray(16, '\0') + odU32(tall ? 0 : quint32(at)) + odU32(tall ? quint32(at) : 0) + odU32(0) + odU32(0) + odU32(tall ? 1 : 2) + odU32(tall ? 2 : 1);
+            rec += odU32(80) + odU32(40) + odU32(120) + odU32(quint32(rows.size())) + odU32(0) + odU32(0x00CC0020);
+            rec += odU32(quint32(tall ? 100 : destSign * 100)) + odU32(quint32(tall ? destSign * 100 : 100));
+            w += odEmfRecord(81, rec + dib);
+            w += odEmfRecord(14, odU32(0) + odU32(0) + odU32(0));
+            return w;
+        };
+        auto look = [&](const QByteArray &file) {
+            jp::Metafile mf;
+            if (!mf.load(file)) return QImage();
+            return mf.toImage(40);
+        };
+        auto isColor = [](const QImage &img, int x, int y, const QColor &c) { return !img.isNull() && QColor::fromRgb(img.pixel(x, y)) == c; };
+        auto tallLook = [&](const QImage &img, const QColor &top, const QColor &bottom) { return isColor(img, 20, 5, top) && isColor(img, 20, 34, bottom); };
+        auto wideLook = [&](const QImage &img, const QColor &left, const QColor &right) { return isColor(img, 5, 20, left) && isColor(img, 34, 20, right); };
+        // plain page, positive rectangle: as stored
+        QVERIFY(tallLook(look(emf(true, 1, 1, 0)), Qt::red, Qt::blue));
+        QVERIFY(wideLook(look(emf(false, 1, 1, 0)), Qt::red, Qt::blue));
+        // turned page, positive rectangle (it lies from -100 to 0 on that page): the page turns the bitmap over
+        QVERIFY(tallLook(look(emf(true, -1, 1, -100)), Qt::blue, Qt::red));
+        QVERIFY(wideLook(look(emf(false, -1, 1, -100)), Qt::blue, Qt::red));
+        // plain page, negative rectangle (it lies from 100 down to 0): mirrored
+        QVERIFY(tallLook(look(emf(true, 1, -1, 100)), Qt::blue, Qt::red));
+        QVERIFY(wideLook(look(emf(false, 1, -1, 100)), Qt::blue, Qt::red));
+        // turned page, negative rectangle: the two turns make it as stored
+        QVERIFY(tallLook(look(emf(true, -1, -1, 0)), Qt::red, Qt::blue));
+        QVERIFY(wideLook(look(emf(false, -1, -1, 0)), Qt::red, Qt::blue));
+    }
+
     void odrawBlipRebuildsAPlaceableHeader()
     {
         // A WMF in a picture record has no placeable header; one is made from
