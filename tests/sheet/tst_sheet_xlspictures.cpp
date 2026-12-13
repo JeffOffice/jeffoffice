@@ -280,7 +280,8 @@ private Q_SLOTS:
             QCOMPARE(store.entries(), 1);
             XlsPictureStore::Why why;
             QVERIFY(!store.get(1, &why));
-            QCOMPARE(int(why), int(XlsPictureStore::Why::Unreadable));
+            QCOMPARE(int(why), int(XlsPictureStore::Why::TooLarge));   // (told by the size it says, nothing inflated)
+            QCOMPARE(store.inflateWork(), qint64(0));
         }
         {
             // (one file past the most a picture may be)
@@ -303,6 +304,35 @@ private Q_SLOTS:
             QCOMPARE(int(why), int(XlsPictureStore::Why::OverTotal));
             QVERIFY(store.get(1));   // (the first is still given)
         }
+    }
+
+    // Many compressed pictures that each say they are as large as one may be: once the workbook's total is spent nothing more is inflated, and the rest are told as past the limits. What is
+    // inflated is counted, so the work is what the total allows however many entries the file has.
+    void inflatingStopsOnceTheTotalIsSpent()
+    {
+        QCOMPARE(XlsPictureStore().totalLimit(), kMaxXlsPictureTotal);
+        const qint64 size = kMaxXlsPictureBytes;
+        const QByteArray packed = qCompress(QByteArray(int(size), '\0'), 9).mid(4);
+        const QByteArray blipData = QByteArray(16, 'u') + W().u32(quint32(size)).raw(QByteArray(24, '\0')).u32(quint32(packed.size())).u8(0).u8(0).raw(packed).bytes();
+        const QByteArray blip = W().u16(0x0000).u16(0xF01A).u32(quint32(blipData.size())).raw(blipData);
+        const QByteArray bse = W().u16(0x0002 | (2 << 4)).u16(0xF007).u32(quint32(36 + blip.size())).raw(QByteArray(36, '\0')).raw(blip);
+        const int entries = 12;
+        QByteArray all;
+        for (int i = 0; i < entries; ++i) all += bse;
+        const QByteArray group = W().u16(0xF).u16(0xF000).u32(quint32(8 + all.size())).u16(0xF | (entries << 4)).u16(0xF001).u32(quint32(all.size())).raw(all);
+        XlsPictureStore store(group);
+        QCOMPARE(store.entries(), entries);
+        store.setTotalLimit(size * 2);
+        int kept = 0, over = 0;
+        for (int i = 1; i <= entries; ++i) {
+            XlsPictureStore::Why why;
+            if (store.get(i, &why)) ++kept;
+            else if (why == XlsPictureStore::Why::OverTotal) ++over;
+        }
+        QCOMPARE(kept, 2);
+        QCOMPARE(over, entries - 2);
+        QCOMPARE(store.inflateWork(), size * 2);
+        QCOMPARE(store.bytesDecoded(), size * 2);
     }
 
     // The most pictures a sheet may have: the rest are not kept, and the person is told how many.

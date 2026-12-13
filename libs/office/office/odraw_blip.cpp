@@ -89,6 +89,18 @@ QByteArray placeableHeader(qint32 left, qint32 top, qint32 right, qint32 bottom,
 
 } // namespace
 
+qint64 odrawBlipInflatedSize(const QByteArray &data)
+{
+    const QVector<OdrawRecord> records = odrawRecords(data);
+    if (records.isEmpty()) return 0;
+    const OdrawRecord r = records.first();
+    if (r.type != 0xF01A && r.type != 0xF01B && r.type != 0xF01C) return 0;
+    const qint64 end = qint64(r.offset) + r.length;
+    const qint64 p = r.offset + ((r.instance & 1) ? 32 : 16);
+    if (end - p < 34 || u8(data, p + 32) != 0x00) return 0;
+    return u32(data, p);
+}
+
 QByteArray odrawBlip(const QByteArray &data, QString *format, qint64 *pictWork)
 {
     if (format) format->clear();

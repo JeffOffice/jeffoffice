@@ -151,10 +151,17 @@ const XlsPictureStore::Picture *XlsPictureStore::get(int place, Why *why)
         if (blip.isEmpty()) {
             slot.why = Why::Unreadable;
         } else {
-            bytes = odrawBlip(blip, &format, &m_pictureWork);
-            if (bytes.isEmpty() || format.isEmpty()) slot.why = Why::Unreadable;
-            else if (bytes.size() > kMaxXlsPictureBytes) slot.why = Why::TooLarge;
-            else if (m_bytes + bytes.size() > m_totalLimit) slot.why = Why::OverTotal;
+            // a compressed picture is refused by the size it says before anything is inflated, and what the file has made us inflate is counted whether the picture is kept or not
+            const qint64 claimed = odrawBlipInflatedSize(blip);
+            if (claimed > kMaxXlsPictureBytes) slot.why = Why::TooLarge;
+            else if (m_inflateWork + claimed > m_totalLimit || m_bytes + claimed > m_totalLimit) slot.why = Why::OverTotal;
+            else m_inflateWork += claimed;
+            if (slot.why == Why::Fine) {
+                bytes = odrawBlip(blip, &format, &m_pictureWork);
+                if (bytes.isEmpty() || format.isEmpty()) slot.why = Why::Unreadable;
+                else if (bytes.size() > kMaxXlsPictureBytes) slot.why = Why::TooLarge;
+                else if (m_bytes + bytes.size() > m_totalLimit) slot.why = Why::OverTotal;
+            }
         }
         if (slot.why == Why::Fine) {
             m_bytes += bytes.size();

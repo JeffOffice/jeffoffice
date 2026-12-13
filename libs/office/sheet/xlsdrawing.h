@@ -71,8 +71,11 @@ public:
     // How many pictures were decoded (a test counts them: one named many times is decoded once).
     int decoded() const { return m_decoded; }
     qint64 bytesDecoded() const { return m_bytes; }
+    // What the compressed pictures asked for were allowed to inflate to, together (never more than the total limit): the work of the inflating, kept or not.
+    qint64 inflateWork() const { return m_inflateWork; }
     // The most the decoded pictures may come to in all (kMaxXlsPictureTotal unless a test makes it less).
     void setTotalLimit(qint64 limit) { m_totalLimit = limit; }
+    qint64 totalLimit() const { return m_totalLimit; }
 
 private:
     struct Slot {
@@ -84,6 +87,7 @@ private:
     QHash<int, Slot> m_slots;
     qint64 m_pictureWork = 0;   // what the pictures of the file have used of the work the slow kinds may do together (odraw.h)
     qint64 m_bytes = 0;
+    qint64 m_inflateWork = 0;
     qint64 m_totalLimit = kMaxXlsPictureTotal;
     int m_decoded = 0;
 };

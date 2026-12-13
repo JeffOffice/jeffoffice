@@ -110,6 +110,9 @@ Fill odrawBackground(const QByteArray &data, const OdrawContext &ctx);
 // out of `pictWork` if it is given (what the pictures of the file may do together,
 // see odrawPictImage). `data` holds the record, header included.
 QByteArray odrawBlip(const QByteArray &data, QString *format, qint64 *pictWork = nullptr);
+// How many bytes a compressed metafile record says it inflates to (what odrawBlip would inflate it to at most): 0 for any other kind of picture, which is not inflated. It is read without
+// inflating anything, so a reader can refuse a picture by the size it claims before the work is done.
+qint64 odrawBlipInflatedSize(const QByteArray &data);
 // What the pictures of one file may do together: four of the pictures that are as slow as they may be (a presentation of real pictures
 // uses a few percent of it).
 constexpr qint64 kOdrawPictWork = 4000000;
