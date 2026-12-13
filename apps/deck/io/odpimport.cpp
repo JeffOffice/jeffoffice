@@ -661,6 +661,9 @@ void Reader::readNotes(const QDomElement &pageElement, Page &page)
     page.notesStoryId = m_doc.createStory();
     const QDomElement notes = kid(pageElement, "presentation:notes");
     if (notes.isNull()) return;
+    // (a picture in the notes is not read: said once, when the slides are read)
+    for (const QDomElement &frame : kids(notes, "draw:frame"))
+        if (!kid(frame, "draw:image").isNull()) m_notesPictures = true;
     for (const QDomElement &frame : kids(notes, "draw:frame")) {
         const Attrs a(frame);
         if (a.get("presentation:class") != QLatin1String("notes")) continue;
@@ -849,6 +852,10 @@ bool Reader::run(QString *error)
     if (!ensureASlide(m_doc)) return fail(QCoreApplication::translate("OdpImport", "The presentation has no slides."));
     readReviewPart(m_pkg.part(QLatin1Char('/') + reviewOdfName()), m_doc);
     for (const QString &text : leftOutNotes(m_doc.imagesLeftOut, m_pkg.skippedCount())) note(text);
+    if (m_notesPictures) {
+        note(notesPicturesLeftOutSentence());
+        m_doc.appData[notesPicturesKey()] = true;
+    }
 
     // The theme: the colors the first master names, and the fonts of its title and outline.
     DeckTheme theme = defaultTheme();

@@ -52,6 +52,13 @@ QStringList leftOutNotes(int pictures, int parts)
     return notes;
 }
 
+QString notesPicturesLeftOutSentence()
+{
+    return QCoreApplication::translate("PresentationFile", "Some notes hold pictures, which are not read: the notes are words only.");
+}
+
+QString notesPicturesKey() { return QStringLiteral("notesPictures"); }
+
 std::unique_ptr<Document> importAnyPresentationBytes(const QByteArray &bytes, QString *error)
 {
     if (bytes.size() > office::kMaxOpenFileBytes) {

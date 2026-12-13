@@ -45,5 +45,9 @@ bool saveAnyPresentationFile(const Document &doc, const QString &path, QString *
 // large: `pictures` (Document::imagesLeftOut), and `parts`, the parts and
 // links of its package that can't be used (office::Package::skippedCount).
 QStringList leftOutNotes(int pictures, int parts);
+// A notes page may hold pictures, which are not read (the notes are words only in version 1): the reader of a file that has some says so with this sentence
+// when the file opens, and the presentation keeps that under this key of its application data, for Check Compatibility to list.
+QString notesPicturesLeftOutSentence();
+QString notesPicturesKey();
 
 } // namespace jp::deck

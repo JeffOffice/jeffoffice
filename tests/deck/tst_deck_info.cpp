@@ -24,6 +24,7 @@
 #include "core/transition.h"
 #include "core/animation.h"
 #include "io/odpexport.h"
+#include "io/presentationfile.h"
 #include <QJsonArray>
 #include <QJsonObject>
 #include "io/zip.h"
@@ -1102,6 +1103,71 @@ private Q_SLOTS:
         }
         QCOMPARE(a.compatHost().formats.size(), 3);
         QVERIFY2(kinds[0].contains(QLatin1String(".odp")) && kinds[1].contains(QLatin1String(".otp")), qPrintable(kinds.join(QLatin1Char('|'))));
+    }
+
+    // Pictures in a notes page are not read (the notes are words only): the open message says so, once, and Check Compatibility lists them for every kind;
+    // a file with none says nothing of it.
+    void picturesInNotesAreToldOnOpenAndNamedByCheckCompatibility()
+    {
+        const QString said = QStringLiteral("Some notes hold pictures, which are not read");
+        const QString listed = QStringLiteral("the pictures in some notes");
+        auto checked = [](std::unique_ptr<Document> doc, int kind) {
+            DeckWindow a;
+            Quiet quiet(a);
+            a.editor()->setDocument(std::move(doc));
+            QStringList out;
+            a.compatHost().formats[kind].lost([&](const jp::CompatAnswer &answer) { out = answer.found; });
+            return out.join(QLatin1Char('|'));
+        };
+        // A presentation file whose notes page holds a picture.
+        Parts parts = samplePptx();
+        QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
+        QVERIFY(notes.contains(QStringLiteral("</p:spTree>")));
+        notes.replace(QStringLiteral("</p:spTree>"), pictureShape(9, 914400, 914400) + QStringLiteral("</p:spTree>"));
+        parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/image1.png"};
+        QString err;
+        auto with = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(with, qPrintable(err));
+        QVERIFY2(err.count(said) == 1, qPrintable(err));
+        QVERIFY(with->appData.value(deck::notesPicturesKey()).toBool());
+        QVERIFY2(deck::notesText(*with, *with->pages[0]).contains(QStringLiteral("Say hello first")), "the words of the notes are still read");
+        // One without.
+        QString plainErr;
+        auto without = deck::importPresentation(pack(samplePptx()), &plainErr);
+        QVERIFY2(without, qPrintable(plainErr));
+        QVERIFY2(!plainErr.contains(said), qPrintable(plainErr));
+        QVERIFY(!without->appData.contains(deck::notesPicturesKey()));
+        // Check Compatibility: each kind lists them, and none lists them for the file without.
+        for (int kind = 0; kind < 3; ++kind) {
+            auto again = deck::importPresentation(pack(parts), &err);
+            QVERIFY(again);
+            QVERIFY2(checked(std::move(again), kind).contains(listed), qPrintable(QString::number(kind)));
+            auto clean = deck::importPresentation(pack(samplePptx()), &err);
+            QVERIFY(clean);
+            QVERIFY2(!checked(std::move(clean), kind).contains(listed), qPrintable(QString::number(kind)));
+        }
+        // An .odp whose notes page holds a picture.
+        QByteArray odp = deck::exportOdp(*without, false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        QStringList plainTold;
+        QVERIFY(deck::importOdp(odp, &err, &plainTold));
+        QVERIFY2(!plainTold.join(QLatin1Char('\n')).contains(said), qPrintable(plainTold.join(QLatin1Char('\n'))));
+        office::Package pkg;
+        QVERIFY(pkg.readOpenDocument(odp));
+        QString content = QString::fromUtf8(pkg.part(QStringLiteral("/content.xml")));
+        QVERIFY(content.contains(QStringLiteral("</presentation:notes>")));
+        content.replace(QStringLiteral("</presentation:notes>"),
+                        QStringLiteral("<draw:frame draw:name=\"p\" svg:width=\"1cm\" svg:height=\"1cm\"><draw:image xlink:href=\"Pictures/none.png\"/></draw:frame></presentation:notes>"));
+        jp::ZipWriter zip;
+        zip.add(QStringLiteral("mimetype"), pkg.part(QStringLiteral("/mimetype")), false);
+        for (const QString &name : pkg.partNames())
+            if (name != QLatin1String("/mimetype")) zip.add(name.mid(1), name == QLatin1String("/content.xml") ? content.toUtf8() : pkg.part(name), true);
+        QStringList told;
+        auto odpWith = deck::importOdp(zip.finish(), &err, &told);
+        QVERIFY2(odpWith, qPrintable(err));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(said) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
     }
 
     // The real box, every kind picked in it.

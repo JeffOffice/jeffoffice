@@ -556,12 +556,18 @@ jp::CompatHost DeckWindow::compatHost()
     host.markedFinal = [this] { return markedAsFinal(); };
     host.alwaysReadOnly = [this] { return alwaysOpensReadOnly(); };
     const QString what = tr("presentation");
-    host.formats.push_back({tr("OpenDocument presentation (.odp)"), QStringLiteral(".odp"), QStringLiteral(".pptx"), what, [this](const CompatDone &done) { done(odpFound(false)); }});
-    host.formats.push_back({tr("OpenDocument template (.otp)"), QStringLiteral(".otp"), QStringLiteral(".potx"), what, [this](const CompatDone &done) { done(odpFound(true)); }});
-    host.formats.push_back({tr("Markdown outline (.md)"), QStringLiteral(".md"), QStringLiteral(".pptx"), what, [this](const CompatDone &done) {
+    // Notes are words only: pictures that the file the presentation came from had in its notes were not read, and no kind has them (the notes' pictures are said last).
+    auto withNotesPictures = [this](CompatAnswer answer) {
+        if (m_ed->doc()->appData.value(deck::notesPicturesKey()).toBool() && answer.couldNot.isEmpty())
+            answer.found << tr("the pictures in some notes (the file this came from had them, but they were not read when it was opened)");
+        return answer;
+    };
+    host.formats.push_back({tr("OpenDocument presentation (.odp)"), QStringLiteral(".odp"), QStringLiteral(".pptx"), what, [this, withNotesPictures](const CompatDone &done) { done(withNotesPictures(odpFound(false))); }});
+    host.formats.push_back({tr("OpenDocument template (.otp)"), QStringLiteral(".otp"), QStringLiteral(".potx"), what, [this, withNotesPictures](const CompatDone &done) { done(withNotesPictures(odpFound(true))); }});
+    host.formats.push_back({tr("Markdown outline (.md)"), QStringLiteral(".md"), QStringLiteral(".pptx"), what, [this, withNotesPictures](const CompatDone &done) {
         QStringList left;
         deck::outlineMarkdown(*m_ed->doc(), &left);
-        done(left);
+        done(withNotesPictures(CompatAnswer(left)));
     }});
     return host;
 }

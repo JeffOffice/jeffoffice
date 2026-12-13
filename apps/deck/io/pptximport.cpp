@@ -758,6 +758,7 @@ private:
     QHash<QString, int> m_slideNumbers;           // by lower-cased part name: the place in the presentation (from 1) of each slide a link may jump to
     QHash<QString, int> m_slideByPart;            // by lower-cased part name: the number of the slide that has it
     QSet<QString> m_notesParts;                   // the notes parts read, by lower-cased name
+    bool m_notesPictures = false;                 // a notes page held a picture, which is not read
     QHash<QString, QDomElement> m_notesStyles;    // by notes master part
     int m_layoutCount = 0;
     bool m_footers = false;
@@ -846,6 +847,11 @@ void Importer::note(const QString &text)
 void Importer::sayWhatRanOut()
 {
     using B = office::DrawingBudget;
+    // (said once for the file, and Check Compatibility lists it again: the document remembers)
+    if (m_notesPictures) {
+        note(notesPicturesLeftOutSentence());
+        m_doc.appData[notesPicturesKey()] = true;
+    }
     if (m_budget.ranOut[B::Objects]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 objects in all; the rest are left out.").arg(pptxLimits().objects));
     if (m_budget.ranOut[B::Stories]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 shapes with text in all; the text of the rest is left out.").arg(pptxLimits().stories));
     if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(pptxLimits().cells));
@@ -2065,6 +2071,7 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
         if (const QDomElement style = m_notesStyles.value(key); !style.isNull()) styles << style;
     }
     const QDomElement tree = pChild(pChild(root, "cSld"), "spTree");
+    if (!m_notesPictures && !office::children(tree, office::ns::P, QStringLiteral("pic")).isEmpty()) m_notesPictures = true;
     for (const QDomElement &sp : office::children(tree, office::ns::P, QStringLiteral("sp"))) {
         PhRef ph;
         if (!placeholderOf(sp, &ph) || ph.type != QLatin1String("body")) continue;

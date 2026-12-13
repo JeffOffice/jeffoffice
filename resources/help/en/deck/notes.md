@@ -15,6 +15,8 @@ To type on a page that looks like the printed notes page, click **View > Present
 
 To change the height of the box, drag the line between it and the slide. To hide it and get more room for the slide, click **View > Show > Notes**, or the **Notes** button on the status bar. Click again to bring it back.
 
+Pictures that were in the notes of a file you open are not read, because the notes are words only. JeffDeck tells you when the file has some, and **Check Compatibility** lists them. See [The File screen](file-screen).
+
 ## Use notes while you present
 
 Presenter View shows the notes of the slide on the screen with their formatting, in a size you choose. You can type in them there too. The slide show's **Speaker Notes** box shows them formatted as well. See [Play the slide show and use Presenter View](show).
