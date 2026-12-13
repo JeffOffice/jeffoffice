@@ -13293,7 +13293,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1320"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1269"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Sommige vormen bevatten tekst. Samenvoegen verwijdert de tekst van alle vormen behalve de eerste die u hebt geselecteerd. Toch samenvoegen?</translation>
     </message>
@@ -22717,7 +22717,7 @@ Desktop publishing</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+824"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+825"/>
         <source>Standard</source>
         <translation type="unfinished">Standaard</translation>
     </message>
@@ -24998,7 +24998,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-103"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-887"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-870"/>
         <source>From File…</source>
         <translation type="unfinished">Uit bestand…</translation>
     </message>
@@ -26513,7 +26513,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1061"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1062"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Past de weergegeven kleur toe; Pijl-omlaag of F4 opent meer kleuren.</translation>
     </message>
@@ -28419,7 +28419,7 @@ Bron: %3</translation>
     <message>
         <location line="-840"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1498"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1531"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29099,7 +29099,7 @@ Bron: %3</translation>
         <translation>Kies waar de grafiek moet komen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-119"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-138"/>
         <source>Top</source>
         <translation>Boven</translation>
     </message>
@@ -29407,7 +29407,7 @@ Bron: %3</translation>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-524"/>
-        <location line="+674"/>
+        <location line="+693"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -29596,7 +29596,7 @@ Bron: %3</translation>
     <message>
         <location line="-320"/>
         <location line="+392"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-134"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-153"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+269"/>
         <source>Bold</source>
         <translation type="unfinished">Vet</translation>
@@ -29958,7 +29958,7 @@ Bron: %3</translation>
         <location line="+536"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-865"/>
         <location line="+26"/>
-        <location line="+992"/>
+        <location line="+1011"/>
         <source>No Fill</source>
         <translation type="unfinished">Geen opvulling</translation>
     </message>
@@ -30022,7 +30022,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+30"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+35"/>
         <source>Dashed</source>
         <translation type="unfinished">Streepjes</translation>
     </message>
@@ -30734,7 +30734,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cond.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-204"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-228"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+11"/>
         <location line="+9"/>
         <source>Text</source>
@@ -36771,20 +36771,20 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+992"/>
+        <location line="+1011"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Vormopvulling</translation>
     </message>
     <message>
-        <location line="-1012"/>
+        <location line="-1031"/>
         <location line="+26"/>
-        <location line="+988"/>
+        <location line="+1007"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Geen omtrek</translation>
     </message>
     <message>
-        <location line="-789"/>
+        <location line="-808"/>
         <source>Flip</source>
         <translation type="unfinished">Spiegelen</translation>
     </message>
@@ -36889,13 +36889,13 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+2"/>
         <location line="+1"/>
-        <location line="+171"/>
+        <location line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+11"/>
         <source>Weight</source>
         <translation>Gewicht</translation>
     </message>
     <message>
-        <location line="-169"/>
+        <location line="-193"/>
         <source>Wrap to the shape</source>
         <translation type="unfinished">Terugloop naar de vorm</translation>
     </message>
@@ -36911,18 +36911,17 @@ Het bestand kan niet worden gelezen.</translation>
         <translation>Regels</translation>
     </message>
     <message>
-        <location line="+94"/>
+        <location line="+113"/>
         <source>Selection Pane</source>
         <translation type="unfinished">Selectiedeelvenster</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/condpresets.cpp" line="-147"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-32"/>
         <source>Light Blue</source>
         <translation type="unfinished">Lichtblauw</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-799"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-850"/>
         <source>Picture Style</source>
         <translation type="unfinished">Afbeeldingsstijl</translation>
     </message>
@@ -36933,24 +36932,24 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+805"/>
+        <location line="+824"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Oorspronkelijke afbeelding en grootte herstellen</translation>
     </message>
     <message>
-        <location line="-805"/>
-        <location line="+804"/>
+        <location line="-824"/>
+        <location line="+823"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Oorspronkelijke afbeelding herstellen</translation>
     </message>
     <message>
-        <location line="-775"/>
-        <location line="+770"/>
+        <location line="-794"/>
+        <location line="+789"/>
         <source>Change Picture</source>
         <translation type="unfinished">Afbeelding wijzigen</translation>
     </message>
     <message>
-        <location line="-702"/>
+        <location line="-721"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Deze afbeelding kan hier niet worden gewijzigd.</translation>
@@ -36962,12 +36961,12 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+675"/>
+        <location line="+694"/>
         <source>Fit</source>
         <translation type="unfinished">Aanpassen</translation>
     </message>
     <message>
-        <location line="-653"/>
+        <location line="-672"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Bijsnijden tot vorm</translation>
     </message>
@@ -36983,42 +36982,12 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Tekstopties</translation>
     </message>
     <message>
-        <location line="+302"/>
-        <source>Light Green</source>
-        <translation type="unfinished">Lichtgroen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Light Orange</source>
-        <translation type="unfinished">Lichtoranje</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Light Gold</source>
-        <translation type="unfinished">Lichtgoud</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Light Gray</source>
-        <translation type="unfinished">Lichtgrijs</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Outline Only</source>
-        <translation type="unfinished">Alleen omtrek</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Fill Only</source>
-        <translation type="unfinished">Alleen opvulling</translation>
-    </message>
-    <message>
-        <location line="+10"/>
+        <location line="+296"/>
         <source>Shape Style</source>
         <translation type="unfinished">Vormstijl</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+59"/>
         <source>Compress Pictures…</source>
         <translation type="unfinished">Afbeeldingen comprimeren…</translation>
     </message>
@@ -37108,7 +37077,7 @@ Het bestand kan niet worden gelezen.</translation>
         <translation type="unfinished">Vormomtrek</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+9"/>
         <source>Picture Styles</source>
         <translation type="unfinished">Afbeeldingsstijlen</translation>
     </message>
@@ -38194,7 +38163,7 @@ Het bestand kan niet worden gelezen.</translation>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-842"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-866"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">&quot;%1&quot; is geen afbeelding die JeffCrunch kan lezen, of het bestand is te groot.</translation>
     </message>
@@ -46410,7 +46379,7 @@ Het bestand kan niet worden geopend.</translation>
         <location line="+15"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6261"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -48418,7 +48387,7 @@ Het bestand kan niet worden geopend.</translation>
 <context>
     <name>jp::FontCombo</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+755"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+756"/>
         <source>Font</source>
         <translation>Lettertype</translation>
     </message>
@@ -50425,7 +50394,7 @@ Het bestand kan niet worden geopend.</translation>
 <context>
     <name>jp::Gallery</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-483"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-484"/>
         <source>Gallery</source>
         <translation type="unfinished">Galerie</translation>
     </message>
@@ -50454,7 +50423,7 @@ Het bestand kan niet worden geopend.</translation>
 <context>
     <name>jp::GalleryButton</name>
     <message>
-        <location line="+222"/>
+        <location line="+223"/>
         <source>Opens a gallery to choose from: the arrow keys move in it, and Enter chooses.</source>
         <translation type="unfinished">Opent een galerie om uit te kiezen: met de pijltoetsen beweegt u erin en met Enter kiest u.</translation>
     </message>
@@ -53875,9 +53844,9 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+353"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+354"/>
         <location line="+1"/>
-        <location line="+729"/>
+        <location line="+712"/>
         <source>Zoom</source>
         <translation>Zoomen</translation>
     </message>
@@ -54019,7 +53988,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-169"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-643"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-626"/>
         <location line="+1"/>
         <source>Shapes</source>
         <translation type="unfinished">Vormen</translation>
@@ -54224,7 +54193,7 @@ Bron: %3</translation>
         <location line="+80"/>
         <location line="+473"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+118"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+101"/>
         <source>None</source>
         <translation type="unfinished">Geen</translation>
     </message>
@@ -54929,7 +54898,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-498"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-481"/>
         <location line="+0"/>
         <source>No Background</source>
         <translation type="unfinished">Geen achtergrond</translation>
@@ -55221,7 +55190,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+537"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+520"/>
         <source>Send to Master Page</source>
         <translation type="unfinished">Naar basispagina verzenden</translation>
     </message>
@@ -55688,7 +55657,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+65"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-525"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-508"/>
         <source>Line</source>
         <translation type="unfinished">Lijn</translation>
     </message>
@@ -56974,12 +56943,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+2"/>
         <location line="+7"/>
-        <location line="+320"/>
+        <location line="+303"/>
         <source>Change Shape</source>
         <translation type="unfinished">Vorm wijzigen</translation>
     </message>
     <message>
-        <location line="-230"/>
+        <location line="-213"/>
         <source>My Building Blocks</source>
         <translation type="unfinished">Mijn bouwstenen</translation>
     </message>
@@ -57036,17 +57005,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Achtergrond met kleurovergang</translation>
     </message>
     <message>
-        <location line="+20"/>
-        <source>%1 style %2</source>
-        <translation type="unfinished">%1 stijl %2</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Shape Style</source>
         <translation type="unfinished">Vormstijl</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>Table Style %1</source>
         <translation type="unfinished">Tabelstijl %1</translation>
     </message>
@@ -62928,6 +62892,49 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
 </context>
 <context>
+    <name>jp::ShapeStyles</name>
+    <message>
+        <location filename="../libs/page/app/shapestyletools.cpp" line="+19"/>
+        <source>Light Fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Solid Fill</source>
+        <translation type="unfinished">Effen opvulling</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Solid Fill With Shadow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Outline Only</source>
+        <translation type="unfinished">Alleen omtrek</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gradient Fill</source>
+        <translation type="unfinished">Kleurovergang-opvulling</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Double Outline</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1, %2</source>
+        <translation type="unfinished">%1, %2</translation>
+    </message>
+    <message>
+        <location line="+75"/>
+        <source>Shape Styles</source>
+        <translation type="unfinished">Vormstijlen</translation>
+    </message>
+</context>
+<context>
     <name>jp::ShapeTools</name>
     <message>
         <location filename="../libs/page/app/shapetools.cpp" line="+32"/>
@@ -62943,7 +62950,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-93"/>
         <location line="+105"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+886"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+869"/>
         <source>Merge Shapes</source>
         <translation type="unfinished">Vormen samenvoegen</translation>
     </message>
@@ -62954,7 +62961,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+88"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1073"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1056"/>
         <source>Union</source>
         <translation type="unfinished">Vereniging</translation>
     </message>
@@ -62989,7 +62996,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1077"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1060"/>
         <source>Merge</source>
         <translation type="unfinished">Samenvoegen</translation>
     </message>
@@ -68099,7 +68106,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1052"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1035"/>
         <source>Align Left</source>
         <translation type="unfinished">Links uitlijnen</translation>
     </message>
@@ -68633,13 +68640,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Rechterrand</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-196"/>
-        <location line="+315"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-161"/>
+        <location line="+280"/>
         <source>Line</source>
         <translation type="unfinished">Lijn</translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-279"/>
         <source>Arrow</source>
         <translation type="unfinished">Pijl</translation>
     </message>
@@ -68694,55 +68701,9 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Toelichtingsvormen</translation>
     </message>
     <message>
-        <location line="+44"/>
-        <source>Blue</source>
-        <translation>Blauw</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Red</source>
-        <translation>Rood</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Green</source>
-        <translation>Groen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Orange</source>
-        <translation type="unfinished">Oranje</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Purple</source>
-        <translation type="unfinished">Paars</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Dark</source>
-        <translation type="unfinished">Donker</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Pale Blue</source>
-        <translation type="unfinished">Lichtblauw</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+33"/>
+        <location line="+50"/>
         <source>Note</source>
         <translation type="unfinished">Notitie</translation>
-    </message>
-    <message>
-        <location line="-31"/>
-        <source>Dashed Outline</source>
-        <translation type="unfinished">Gestreepte omtrek</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Fill Only</source>
-        <translation type="unfinished">Alleen vulling</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_home.cpp" line="+1"/>
@@ -68752,7 +68713,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Geen rand</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+28"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-2"/>
         <source>Simple Text Box</source>
         <translation type="unfinished">Eenvoudig tekstvak</translation>
     </message>
@@ -68808,12 +68769,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+20"/>
-        <location line="+1184"/>
+        <location line="+1167"/>
         <source>Edit Points</source>
         <translation type="unfinished">Punten bewerken</translation>
     </message>
     <message>
-        <location line="-1181"/>
+        <location line="-1164"/>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Sleep een punt om de vorm aan te passen. Ctrl+klik op een punt om het te verwijderen, of op de omtrek om er een toe te voegen. Druk op Esc als u klaar bent.</translation>
     </message>
@@ -69318,7 +69279,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Sleep op de pagina om de vorm te tekenen; klik om een vorm van het gebruikelijke formaat in te voegen. Shift houdt de verhoudingen vast en Esc stopt.</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+85"/>
         <source>The text of the other shapes was removed.</source>
         <translation type="unfinished">De tekst van de andere vormen is verwijderd.</translation>
     </message>
@@ -69430,7 +69391,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Object %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-747"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-730"/>
         <source>Insert Equation</source>
         <translation type="unfinished">Vergelijking invoegen</translation>
     </message>
@@ -69603,7 +69564,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+7"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="+0"/>
-        <location line="+177"/>
+        <location line="+160"/>
         <source>No Outline</source>
         <translation type="unfinished">Geen omtrek</translation>
     </message>
@@ -69663,7 +69624,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Deze afbeelding kan hier niet in vormen worden omgezet.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-108"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-91"/>
         <location line="+1"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Bijsnijden tot vorm</translation>
@@ -69693,12 +69654,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Vorm wijzigen</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Shape Styles</source>
-        <translation type="unfinished">Vormstijlen</translation>
-    </message>
-    <message>
-        <location line="+22"/>
+        <location line="+15"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Opvulling vorm</translation>
     </message>
@@ -69943,7 +69899,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+290"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+163"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-334"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-317"/>
         <location line="+59"/>
         <location filename="../apps/write/app/writewindow_themes.cpp" line="+44"/>
         <source>All Files (*)</source>
@@ -72976,7 +72932,6 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-877"/>
         <source>Plain</source>
         <translation type="unfinished">Eenvoudig</translation>
     </message>
@@ -73088,7 +73043,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+239"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-638"/>
         <source>Column</source>
         <translation>Kolom</translation>
     </message>
@@ -73613,7 +73568,6 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_outline.cpp" line="+25"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-237"/>
         <source>Outline</source>
         <translation type="unfinished">Overzicht</translation>
     </message>
@@ -83008,7 +82962,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+493"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+497"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">een tekening die niet kon worden gelezen (%1)</translation>
     </message>
@@ -91649,7 +91603,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Er is geen groep om terug te zetten. Opnieuw groeperen werkt na Groep opheffen, zolang de objecten er nog zijn.</translation>
     </message>
     <message>
-        <location line="+1280"/>
+        <location line="+1293"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished">Dit tekstvak bevat te veel alinea&apos;s om hier te worden getypt.</translation>
     </message>
@@ -91759,7 +91713,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-468"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-481"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished">Dit is geen afbeelding die JeffWrite kan lezen.</translation>
@@ -91773,12 +91727,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+1"/>
         <location line="+37"/>
         <location line="+20"/>
-        <location line="+250"/>
+        <location line="+263"/>
         <source>That picture is too large to put in a document.</source>
         <translation type="unfinished">Deze afbeelding is te groot om in een document in te voegen.</translation>
     </message>
     <message>
-        <location line="-289"/>
+        <location line="-302"/>
         <source>That is not a barcode JeffWrite can draw.</source>
         <translation type="unfinished">Dat is geen streepjescode die JeffWrite kan tekenen.</translation>
     </message>
@@ -91790,7 +91744,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-3961"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-4096"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Die vorm kan hier niet worden geplaatst.</translation>
     </message>
@@ -91827,7 +91781,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Een grafiek kan hier niet worden geplaatst.</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+149"/>
         <source>%1 can&apos;t be opened as a picture.</source>
         <translation type="unfinished">%1 kan niet als afbeelding worden geopend.</translation>
     </message>
@@ -91838,41 +91792,41 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+3894"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+4029"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat een grafiek in deze kopie verwijst naar een onderdeel dat niet in het document staat waarvan het afkomstig is.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5486"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5621"/>
         <location line="+368"/>
         <location line="+2090"/>
-        <location line="+1730"/>
+        <location line="+1865"/>
         <location line="+162"/>
         <location line="+1703"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished">De afbeeldingen in dit document hebben samen de maximale grootte die JeffWrite in één document toestaat. Deze afbeelding wordt daarom niet toegevoegd.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5671"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5806"/>
         <location line="+837"/>
-        <location line="+4098"/>
+        <location line="+4233"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Een afbeelding kan nog niet in een koptekst, voettekst of noot worden ingevoegd.</translation>
     </message>
     <message>
-        <location line="-5758"/>
+        <location line="-5893"/>
         <location line="+367"/>
         <location line="+835"/>
-        <location line="+4057"/>
+        <location line="+4192"/>
         <location line="+522"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">Een afbeelding kan hier niet worden ingevoegd, of dit document bevat al zoveel afbeeldingen en getekende objecten als JeffWrite kan weergeven.</translation>
     </message>
     <message>
-        <location line="-5835"/>
+        <location line="-5970"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished">Een afbeelding kan nog niet in een noot worden geplaatst.</translation>
     </message>
@@ -91905,7 +91859,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit tekstvak bevat meer dan tekst (een tabel, een afbeelding, een veld of een lijst), dus de woorden ervan kunnen hier niet worden bewerkt.</translation>
     </message>
     <message>
-        <location line="+3439"/>
+        <location line="+3574"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat dit document al evenveel grafieken met gegevens bevat als JeffWrite bewaart, of omdat de gegevens van een grafiek te groot zijn.</translation>
     </message>
@@ -93094,7 +93048,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+3"/>
         <location line="+3"/>
         <location filename="../libs/office/odt/odtwritebody.cpp" line="+11"/>
-        <location line="+651"/>
+        <location line="+656"/>
         <source>charts that could not be read</source>
         <translation type="unfinished">grafieken die niet konden worden gelezen</translation>
     </message>
@@ -93115,7 +93069,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+43"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-542"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-547"/>
         <source>embedded objects past the %1 a document may have, or the size they may come to together (kept as their pictures)</source>
         <translation type="unfinished">ingesloten objecten boven de %1 die een document mag hebben, of de grootte die ze samen mogen hebben (als afbeeldingen bewaard)</translation>
     </message>
@@ -93147,7 +93101,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+344"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2213"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2218"/>
         <source>tables nested too deeply</source>
         <translation type="unfinished">te diep geneste tabellen</translation>
     </message>
@@ -93324,20 +93278,20 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">markeringen &quot;spelling niet controleren&quot;</translation>
     </message>
     <message>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2190"/>
-        <location line="+2130"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2195"/>
+        <location line="+2135"/>
         <source>content controls (the text in them is kept)</source>
         <translation type="unfinished">inhoudsbesturingselementen (de tekst erin blijft behouden)</translation>
     </message>
     <message>
-        <location line="-1497"/>
+        <location line="-1502"/>
         <source>form fields (kept as the text they show)</source>
         <translation type="unfinished">formuliervelden (behouden als de tekst die ze weergeven)</translation>
     </message>
     <message>
-        <location line="+445"/>
+        <location line="+446"/>
         <location line="+4"/>
-        <location line="+206"/>
+        <location line="+210"/>
         <location line="+226"/>
         <location line="+12"/>
         <location line="+13"/>
@@ -93348,12 +93302,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">tekeningen, vormen en grafieken</translation>
     </message>
     <message>
-        <location line="-814"/>
+        <location line="-818"/>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can&apos;t be changed or taken off again)</source>
         <translation type="unfinished">afbeeldingen met scherper maken, zachter maken, kleurtemperatuur of een artistiek effect (opgeslagen als de voltooide afbeelding, en het effect kan niet meer worden gewijzigd of verwijderd)</translation>
     </message>
     <message>
-        <location line="+148"/>
+        <location line="+152"/>
         <location line="+24"/>
         <source>edited wrap points on shapes</source>
         <translation type="unfinished">bewerkte tekstomlooppunten op vormen</translation>

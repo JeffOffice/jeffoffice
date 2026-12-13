@@ -31,7 +31,7 @@ A line can stick to other objects. **Connector: Elbow** and **Connector: Curved*
 
 Select the shape and open the **Shape Format** tab.
 
-- **Shape Styles**: the gallery gives quick looks.
+- **Shape Styles**: the gallery gives quick looks. Each row is one kind of look (a light fill, a solid fill, a solid fill with a shadow, an outline alone, a gradient, or a double outline), and each column is one of the six colours of the colour scheme, so a look follows the scheme when you change it. One click changes the fill, the outline, and the shadow together, and one **Undo** takes it back. In an .odt or .ods file, which cannot hold theme colours, a look is saved in the colours it has when you save, and a gradient is saved as its first colour.
 - **Shape Fill**: pick a colour, **No Fill**, **Picture Fill…**, or **Fill Effects…** for a gradient, texture, or pattern.
 - **Shape Outline**: pick a colour. The arrow beside it sets weight, dashes, and arrowheads.
 - **Shape Effects**: **Shadow**, **Reflection**, **Glow**, **Soft Edges**, **Bevel**, and **3-D Rotation**. **Shadow Options…** sets the shadow's colour, blur, distance, and angle. **3-D Rotation** tilts the shape in perspective.

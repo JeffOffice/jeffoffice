@@ -869,10 +869,6 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>Sparkline Colour</translation>
     </message>
     <message>
-        <source>Light Gray</source>
-        <translation>Light Grey</translation>
-    </message>
-    <message>
         <source>Sparkline Marker Color</source>
         <translation>Sparkline Marker Colour</translation>
     </message>

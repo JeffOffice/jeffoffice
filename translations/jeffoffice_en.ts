@@ -652,7 +652,7 @@
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6261"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -834,7 +834,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1331"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1280"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
@@ -1038,7 +1038,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-341"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-324"/>
         <source>%n picture was left at its full size, because it is in a place that cannot be changed here or would not be smaller.</source>
         <translation>
             <numerusform>%n picture was left at its full size, because it is in a place that cannot be changed here or would not be smaller.</numerusform>
@@ -1095,7 +1095,7 @@
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1395"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1399"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation>
             <numerusform>The file stores this object together with %n other object, so they can&apos;t be deleted one at a time.</numerusform>
