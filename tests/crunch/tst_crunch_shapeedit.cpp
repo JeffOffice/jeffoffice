@@ -270,7 +270,7 @@ private Q_SLOTS:
         QTest::newRow("paragraphs, large") << QString() << 5 << 2400 << false << 1.0;
         QTest::newRow("wrapped, top") << QString() << 24 << 1600 << true << 1.0;
         QTest::newRow("wrapped, middle") << QStringLiteral("anchor=\"ctr\"") << 24 << 1600 << true << 1.0;
-        QTest::newRow("paragraphs, zoom 50") << QString() << 5 << 1600 << false << 0.5;
+        QTest::newRow("paragraphs, zoom 50") << QString() << 5 << 2400 << false << 0.5;
         QTest::newRow("paragraphs, zoom 200") << QString() << 5 << 1600 << false << 2.0;
     }
     void theLinesOfSeveralLinesStayWhereTheSheetDrawsThemWhileTheWordsAreTypedIn()

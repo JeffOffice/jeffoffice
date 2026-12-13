@@ -175,7 +175,7 @@ public:
 
     // A shape holding several lines of red words (paragraphs, or one paragraph that wraps): each line's top and bottom before, while the words are typed in, and after.
     struct LineOffsets {
-        int lines = 0;
+        int lines = 0, duringLines = 0, afterLines = 0;
         LinesMoved during, after;
     };
     static LineOffsets measureLines(const QString &text, double sizePt, int anchor, double zoom)
@@ -219,8 +219,11 @@ public:
         QTest::keyClicks(edit2, QStringLiteral("x"));
         QTest::keyClick(edit2, Qt::Key_Backspace);
         if (!w.view()->endShapeTextEdit(true)) return out;
+        out.duringLines = int(during.size());
+        const QVector<QPair<int, int>> after = lineBands();
+        out.afterLines = int(after.size());
         out.during = linesMoved(before, during);
-        out.after = linesMoved(before, lineBands());
+        out.after = linesMoved(before, after);
         return out;
     }
 
@@ -372,7 +375,7 @@ private Q_SLOTS:
         QTest::newRow("paragraphs, large") << paragraphs << 24.0 << 0 << 1.0;
         QTest::newRow("wrapped, top") << wrapped << 16.0 << 0 << 1.0;
         QTest::newRow("wrapped, middle") << wrapped << 16.0 << 1 << 1.0;
-        QTest::newRow("paragraphs, zoom 50") << paragraphs << 16.0 << 0 << 0.5;
+        QTest::newRow("paragraphs, zoom 50") << paragraphs << 24.0 << 0 << 0.5;   // (large letters: at half size lines of 16 points are too close for the faint edge of one not to join the next on some fonts)
         QTest::newRow("paragraphs, zoom 200") << paragraphs << 16.0 << 0 << 2.0;
     }
     void theLinesOfSeveralLinesStayWhereThePageDrawsThemWhileTheWordsAreTypedIn()
@@ -382,7 +385,7 @@ private Q_SLOTS:
         QFETCH(int, anchor);
         QFETCH(double, zoom);
         const LineOffsets o = measureLines(text, size, anchor, zoom);
-        qInfo("LINES write | %s | %d lines | during baseline %d top %d | after baseline %d top %d", QTest::currentDataTag(), o.lines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
+        qInfo("LINES write | %s | %d lines (%d while typed in, %d after) | during baseline %d top %d | after baseline %d top %d", QTest::currentDataTag(), o.lines, o.duringLines, o.afterLines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
         QVERIFY2(o.lines >= 3, "fewer than three lines of red words were drawn, or no editor opened");
         // (One pixel for a line's baseline, two for the top of its letters: the editor and the page each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
         QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
