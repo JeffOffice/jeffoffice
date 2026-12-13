@@ -4634,7 +4634,15 @@ private Q_SLOTS:
             const QRect place = v->notesRect().toRect();
             const QVector<InkLine> printed = inkLines(printedNotes(v, ed), 0), shown = inkLines(v->viewport()->grab().toImage().copy(place), 0);
             QVERIFY2(printed.size() >= (paragraphs == 6 ? 5 : 0), qPrintable(tag));
-            QVERIFY2(shown.size() >= printed.size(), qPrintable(tag + QStringLiteral(": the page shows fewer lines than print")));
+            // (a long note's cut is marked by a bar and its label, drawn in the window's highlight color over the last rows: with a dark highlight (the app's own) the label and bar join
+            // the last printed lines in the count, so the lines are counted above them)
+            const int markRows = paragraphs == 6 ? 0 : 30;
+            const auto above = [&](const QVector<InkLine> &lines) {
+                int n = 0;
+                for (const InkLine &l : lines) n += l.bottom < place.height() - markRows;
+                return n;
+            };
+            QVERIFY2(above(shown) >= above(printed), qPrintable(tag + QStringLiteral(": the page shows fewer lines than print (%1 and %2)").arg(above(shown)).arg(above(printed))));
             // (the page draws the bar that says the notes are cut over the printed lines' last row: only the lines above it are compared)
             for (int i = 0; i < printed.size(); ++i) {
                 if (printed[i].bottom > place.height() - 6 || (paragraphs != 6 && i >= 30)) break;   // (the first lines of a long note: past them the page's bar and its label are drawn)
