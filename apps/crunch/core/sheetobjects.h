@@ -343,6 +343,8 @@ public:
     qint64 editSteps() const { return m_editSteps; }
     // Whether the sheet's drawing has been read (listed), and how many pictures the drawing code left out for their size or kept (what it holds of them is the file's bytes, never decoded here).
     bool listed(int sheet) const { return sheet >= 0 && size_t(sheet) < m_sheets.size() && m_sheets[size_t(sheet)].listed; }
+    // How the drawings' words are set on the sheet (the editor of a shape's words sets its lines the same way).
+    jp::LayoutEnv textEnv() const { return jp::Renderer::layoutEnv(*m_doc); }
     int imagesLeftOut() const { return m_doc->imagesLeftOut; }
     int imagesKept() const { return int(m_doc->images.size()); }
     // The bytes of the pictures decoded and held now (a picture is decoded when it is drawn, and never past what the image limits allow).

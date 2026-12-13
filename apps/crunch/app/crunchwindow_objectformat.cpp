@@ -1225,6 +1225,7 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
         }
     }
     look.zoom = zoom;
+    look.env = std::make_shared<const jp::LayoutEnv>(m_objects->textEnv());   // (the lines are set as the sheet sets them)
     // (The words sit in the outline's text rectangle, as the sheet sets them.)
     if (!geometry.isNull() && !body.isNull()) {
         const QString prst = geometry.attribute(QStringLiteral("prst"));

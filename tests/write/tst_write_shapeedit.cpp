@@ -16,6 +16,7 @@
 
 #include <QImage>
 #include <QTest>
+#include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 
@@ -53,6 +54,42 @@ int farthest(const QRect &a, const QRect &b)
 {
     if (a.isNull() || b.isNull()) return 9999;
     return std::max({std::abs(a.left() - b.left()), std::abs(a.top() - b.top()), std::abs(a.right() - b.right()), std::abs(a.bottom() - b.bottom())});
+}
+
+// The rows of pure red a picture holds, one band for each line of red words: where each starts and ends.
+QVector<QPair<int, int>> redLines(const QImage &img)
+{
+    QVector<QPair<int, int>> out;
+    int from = -1;
+    for (int y = 0; y <= img.height(); ++y) {
+        bool any = false;
+        for (int x = 0; y < img.height() && x < img.width() && !any; ++x) {
+            const QRgb p = img.pixel(x, y);
+            any = qRed(p) > 200 && qGreen(p) < 70 && qBlue(p) < 70;
+        }
+        if (any && from < 0) from = y;
+        if (!any && from >= 0) {
+            out << qMakePair(from, y - 1);
+            from = -1;
+        }
+    }
+    return out;
+}
+
+// How far the lines moved: the baseline (the lower edge of words with no tails) and the top of the letters (9999: not the same number of lines).
+struct LinesMoved {
+    int baseline = 9999, top = 9999;
+};
+LinesMoved linesMoved(const QVector<QPair<int, int>> &a, const QVector<QPair<int, int>> &b)
+{
+    LinesMoved m;
+    if (a.isEmpty() || a.size() != b.size()) return m;
+    m.baseline = m.top = 0;
+    for (int i = 0; i < a.size(); ++i) {
+        m.top = std::max(m.top, std::abs(a[i].first - b[i].first));
+        m.baseline = std::max(m.baseline, std::abs(a[i].second - b[i].second));
+    }
+    return m;
 }
 
 struct Case {
@@ -132,6 +169,57 @@ public:
         return out;
     }
 
+    // A shape holding several lines of red words (paragraphs, or one paragraph that wraps): each line's top and bottom before, while the words are typed in, and after.
+    struct LineOffsets {
+        int lines = 0;
+        LinesMoved during, after;
+    };
+    static LineOffsets measureLines(const QString &text, double sizePt, int anchor, double zoom)
+    {
+        LineOffsets out;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        if (insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 280)) != PictureResult::Ok) return out;
+        w.view()->setZoom(zoom);
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        if (!w.view()->beginShapeTextEdit()) return out;
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        edit->textCursor().insertText(text);
+        edit->selectAll();
+        edit->setFontSizePt(sizePt);
+        edit->setColor(QColor(255, 0, 0));
+        if (!w.view()->endShapeTextEdit(true)) return out;
+        office::TextBodyOptions options = textBoxOptions(*doc, 0);
+        options.anchor = anchor;
+        if (options.anchor != textBoxOptions(*doc, 0).anchor && !setTextBoxOptions(*doc, 0, options)) return out;
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        const auto lineBands = [&w] {
+            w.view()->refresh();
+            w.view()->viewport()->repaint();
+            return redLines(w.view()->viewport()->grab().toImage());
+        };
+        const QVector<QPair<int, int>> before = lineBands();
+        if (before.size() < 3 || !w.view()->beginShapeTextEdit()) return out;
+        out.lines = int(before.size());
+        const QVector<QPair<int, int>> during = lineBands();
+        ShapeTextEdit *edit2 = w.view()->shapeEditor();
+        QTest::keyClicks(edit2, QStringLiteral("x"));
+        QTest::keyClick(edit2, Qt::Key_Backspace);
+        if (!w.view()->endShapeTextEdit(true)) return out;
+        out.during = linesMoved(before, during);
+        out.after = linesMoved(before, lineBands());
+        return out;
+    }
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -153,11 +241,11 @@ private Q_SLOTS:
         QTest::addColumn<double>("zoom");
         QTest::addColumn<int>("allowed");
         const QString rect = QStringLiteral("rect");
-        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0 << 1.0 << 8;
-        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0 << 1.0 << 8;
-        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0 << 1.0 << 8;
-        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0 << 1.0 << 8;
-        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0 << 1.0 << 2;
+        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0 << 1.0 << 2;
+        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0 << 1.0 << 2;
+        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0 << 1.0 << 2;
+        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0 << 1.0 << 2;
         QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0 << 1.0 << -1;
         QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0 << 1.0 << -1;
         QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0 << 1.0 << -1;
@@ -166,14 +254,14 @@ private Q_SLOTS:
         QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1 << 1.0 << 8;
         QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1 << 1.0 << 8;
         QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2 << 1.0 << 8;
-        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 1.0 << 4;
-        QTest::newRow("zoom 50, plain top") << rect << 0 << false << false << 0.0 << 0 << 0.5 << 4;
-        QTest::newRow("zoom 50, plain middle") << rect << 1 << false << false << 0.0 << 0 << 0.5 << 4;
-        QTest::newRow("zoom 50, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 0.5 << 4;
-        QTest::newRow("zoom 200, plain top") << rect << 0 << false << false << 0.0 << 0 << 2.0 << 4;
-        QTest::newRow("zoom 200, plain middle") << rect << 1 << false << false << 0.0 << 0 << 2.0 << 4;
-        QTest::newRow("zoom 200, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 2.0 << 4;
-        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0 << 1.0 << 4;
+        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 1.0 << 2;
+        QTest::newRow("zoom 50, plain top") << rect << 0 << false << false << 0.0 << 0 << 0.5 << 2;
+        QTest::newRow("zoom 50, plain middle") << rect << 1 << false << false << 0.0 << 0 << 0.5 << 2;
+        QTest::newRow("zoom 50, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 0.5 << 2;
+        QTest::newRow("zoom 200, plain top") << rect << 0 << false << false << 0.0 << 0 << 2.0 << 2;
+        QTest::newRow("zoom 200, plain middle") << rect << 1 << false << false << 0.0 << 0 << 2.0 << 2;
+        QTest::newRow("zoom 200, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 2.0 << 2;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0 << 1.0 << 2;
     }
     void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn()
     {
@@ -199,6 +287,85 @@ private Q_SLOTS:
         // (A negative limit is a place where the editor still sets the words elsewhere than the page does: it is measured, and listed in the notes of the slice.)
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    void undoStepsAndTheWordsGivenBackKeepTheirOwnLineHeights()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        QVERIFY(insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 280)) == PictureResult::Ok);
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        edit->textCursor().insertText(QStringLiteral("one\ntwo\nthree"));
+        edit->selectAll();
+        edit->setFontSizePt(20);
+        QTextCursor end(edit->document());
+        end.movePosition(QTextCursor::End);
+        edit->setTextCursor(end);
+        const auto lineHeights = [](const QTextDocument *d) {
+            QVector<double> out;
+            for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) out << b.blockFormat().lineHeight() + 1000 * b.blockFormat().lineHeightType();
+            return out;
+        };
+        // (While the words are typed in, each paragraph has the height the page gives its lines; what is given back has the heights it began with.)
+        QVERIFY(lineHeights(edit->document()).first() > 1000);
+        const std::unique_ptr<QTextDocument> copy = edit->snapshot();
+        for (double v : lineHeights(copy.get())) QCOMPARE(v, 0.0);
+        const QString words = edit->document()->toPlainText();
+        QTest::keyClicks(edit, QStringLiteral("x"));
+        QCOMPARE(edit->document()->toPlainText(), words + QStringLiteral("x"));
+        QVERIFY(edit->document()->isUndoAvailable());
+        edit->undo();
+        QCOMPARE(edit->document()->toPlainText(), words);   // (one step: the heights are not a step of their own)
+        QVERIFY(edit->document()->isRedoAvailable());
+        edit->redo();
+        QCOMPARE(edit->document()->toPlainText(), words + QStringLiteral("x"));
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        bool tooBig = false;
+        const std::unique_ptr<QTextDocument> kept = textBoxStory(*doc, 0, &tooBig);
+        QVERIFY(kept);
+        for (double v : lineHeights(kept.get())) QCOMPARE(v, 0.0);
+    }
+
+    void theLinesOfSeveralLinesStayWhereThePageDrawsThemWhileTheWordsAreTypedIn_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<double>("size");
+        QTest::addColumn<int>("anchor");
+        QTest::addColumn<double>("zoom");
+        const QString paragraphs = QStringLiteral("Mark\nMark\nMark\nMark\nMark");
+        QString wrapped;
+        for (int i = 0; i < 24; ++i) wrapped += QStringLiteral("Mark ");
+        QTest::newRow("paragraphs, top") << paragraphs << 16.0 << 0 << 1.0;
+        QTest::newRow("paragraphs, middle") << paragraphs << 16.0 << 1 << 1.0;
+        QTest::newRow("paragraphs, bottom") << paragraphs << 16.0 << 2 << 1.0;
+        QTest::newRow("paragraphs, large") << paragraphs << 24.0 << 0 << 1.0;
+        QTest::newRow("wrapped, top") << wrapped << 16.0 << 0 << 1.0;
+        QTest::newRow("wrapped, middle") << wrapped << 16.0 << 1 << 1.0;
+        QTest::newRow("paragraphs, zoom 50") << paragraphs << 16.0 << 0 << 0.5;
+        QTest::newRow("paragraphs, zoom 200") << paragraphs << 16.0 << 0 << 2.0;
+    }
+    void theLinesOfSeveralLinesStayWhereThePageDrawsThemWhileTheWordsAreTypedIn()
+    {
+        QFETCH(QString, text);
+        QFETCH(double, size);
+        QFETCH(int, anchor);
+        QFETCH(double, zoom);
+        const LineOffsets o = measureLines(text, size, anchor, zoom);
+        qInfo("LINES write | %s | %d lines | during baseline %d top %d | after baseline %d top %d", QTest::currentDataTag(), o.lines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
+        QVERIFY2(o.lines >= 3, "fewer than three lines of red words were drawn, or no editor opened");
+        // (One pixel for a line's baseline, two for the top of its letters: the editor and the page each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
+        QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
+        QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were put back").arg(o.after.baseline).arg(o.after.top)));
     }
 };
 

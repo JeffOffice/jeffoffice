@@ -16,6 +16,7 @@
 #include "flow/paginator.h"
 #include "core/mergeops.h"
 #include "core/writeprops.h"
+#include "text/textengine.h"
 #include "text/textprops.h"
 
 #include <QApplication>
@@ -1699,6 +1700,8 @@ bool PageView::beginShapeTextEdit(const QString &typed)
     look.shape = info.textRoomPreset;   // (the words sit in the outline's text rectangle, as the page sets them)
     look.adj = info.textRoomAdj;
     look.flipAcross = info.flipH;
+    look.exactFrame = r;
+    look.env = std::make_shared<const LayoutEnv>(m_doc->flow().env);   // (the lines are set as the page sets them)
     // (Words that run turned are typed turned: the editor lays them out and paints them as the page does, so they don't move when the edit ends.)
     const TextDirection direction = textBoxDirection(*m_doc, position);
     look.quarterTurns = direction == TextDirection::Rotate90 ? 1 : direction == TextDirection::Rotate270 ? 3 : 0;

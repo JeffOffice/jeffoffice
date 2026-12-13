@@ -18,6 +18,7 @@
 #include <QTextList>
 #include <QToolTip>
 #include "app/plaintext.h"
+#include "text/textengine.h"
 #include "wml/htmlguard.h"
 #include "render/pictureguard.h"
 #include "render/shapes.h"
@@ -65,6 +66,10 @@ double nextFontSize(double points, int direction)
 }
 
 namespace {
+
+// A paragraph whose lines the editor set to the page's height keeps what it had here (its height and kind), to give back when the words are taken.
+constexpr int kOwnLineHeight = QTextFormat::UserProperty + 0x2a1;
+constexpr int kOwnLineType = QTextFormat::UserProperty + 0x2a2;
 
 // Every size a story holds (its default font, each run's, and each paragraph's end mark: what typing in an empty paragraph takes), changed by `map`. The places are collected first, and
 // the sizes put in afterward, so that nothing changes under the walk.
@@ -160,6 +165,15 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     m_story->setDocumentMargin(0);
     m_story->setUndoRedoEnabled(false);
     m_originals.clear();
+    if (look.env) {
+        // (Words that name no typeface are drawn in the page's own font for them: the editor sets them in it.)
+        const QStringList families = resolveCharFormat(QTextCharFormat(), *look.env).fontFamilies().toStringList();
+        if (!families.isEmpty() && !families.first().isEmpty()) {
+            QFont f = m_story->defaultFont();
+            f.setFamilies(families);
+            m_story->setDefaultFont(f);
+        }
+    }
     if (!qFuzzyCompare(look.zoom, 1.0)) mapSizes(m_story.get(), [this](double v) { return scaled(v); });
     m_story->setUndoRedoEnabled(true);
     m_story->clearUndoRedoStacks();
@@ -175,6 +189,7 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     c.movePosition(QTextCursor::End);
     setTextCursor(c);
     connect(m_story.get(), &QTextDocument::contentsChanged, this, [this] {
+        if (m_refitting) return;   // (the editor's own line heights)
         m_changed = true;
         refit();
         marksChanged();
@@ -212,6 +227,7 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::take()
     setDocument(new QTextDocument(this));
     if (m_back) m_back->hide();
     out->setUndoRedoEnabled(false);
+    restoreLineHeights(out.get());
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(out.get(), [this](double v) { return unscaled(v); });
     hide();
     return out;
@@ -237,8 +253,99 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::snapshot() const
     if (!m_story) return nullptr;
     std::unique_ptr<QTextDocument> copy(m_story->clone());
     copy->setUndoRedoEnabled(false);
+    restoreLineHeights(copy.get());
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(copy.get(), [this](double v) { return unscaled(v); });
     return copy;
+}
+
+void ShapeTextEdit::restoreLineHeights(QTextDocument *story) const
+{
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
+        QTextBlockFormat bf = b.blockFormat();
+        if (!bf.hasProperty(kOwnLineType)) continue;
+        bf.setLineHeight(bf.doubleProperty(kOwnLineHeight), bf.intProperty(kOwnLineType));
+        bf.clearProperty(kOwnLineHeight);
+        bf.clearProperty(kOwnLineType);
+        QTextCursor(b).setBlockFormat(bf);
+    }
+}
+
+void ShapeTextEdit::setLineHeights(const QVector<double> &heights)
+{
+    QVector<QTextBlock> change;
+    QVector<double> to;
+    int at = 0;
+    for (QTextBlock b = m_story->begin(); b.isValid() && at < heights.size(); b = b.next(), ++at) {
+        const QTextBlockFormat bf = b.blockFormat();
+        const bool own = bf.hasProperty(kOwnLineType);
+        const bool same = heights[at] > 0 ? own && std::abs(bf.lineHeight() - heights[at]) < 0.005 : !own;
+        if (same) continue;
+        change << b;
+        to << heights[at];
+    }
+    if (change.isEmpty()) return;
+    // (One step with the change that brought them: Undo does not stop at them.)
+    const bool hadSteps = m_story->availableUndoSteps() > 0 || m_story->availableRedoSteps() > 0;
+    QTextCursor edit(m_story.get());
+    if (m_story->availableUndoSteps() > 0) edit.joinPreviousEditBlock();
+    else edit.beginEditBlock();
+    for (int i = 0; i < change.size(); ++i) {
+        QTextBlockFormat bf = change[i].blockFormat();
+        if (to[i] > 0) {
+            if (!bf.hasProperty(kOwnLineType)) {
+                bf.setProperty(kOwnLineHeight, bf.lineHeight());
+                bf.setProperty(kOwnLineType, bf.lineHeightType());
+            }
+            bf.setLineHeight(to[i], QTextBlockFormat::FixedHeight);
+            QTextCursor(change[i]).setBlockFormat(bf);
+        } else {
+            bf.setLineHeight(bf.doubleProperty(kOwnLineHeight), bf.intProperty(kOwnLineType));
+            bf.clearProperty(kOwnLineHeight);
+            bf.clearProperty(kOwnLineType);
+            QTextCursor(change[i]).setBlockFormat(bf);
+        }
+    }
+    edit.endEditBlock();
+    if (!hadSteps) m_story->clearUndoRedoStacks();
+}
+
+void ShapeTextEdit::fitLines(double availWidth)
+{
+    const double k = m_look.zoom * 96.0 / 72.0;
+    std::unique_ptr<QTextDocument> words = snapshot();   // (in the story's own points, with its paragraphs' own line heights)
+    if (!words || k <= 0) return;
+    FrameSpec spec;
+    spec.size = QSizeF(m_look.wrap ? availWidth / k : 1e5, 1e6);
+    spec.hyphenate = false;
+    StoryLayout page;
+    page.build(words.get(), {spec}, *m_look.env);
+    const QVector<StoryLayout::LineInfo> lines = page.lineInfo(0);
+    QHash<int, QVector<int>> byParagraph;
+    for (int i = 0; i < lines.size(); ++i) byParagraph[lines[i].docStart] << i;
+    // A paragraph's lines are set to the page's pitch when all its lines have one (a paragraph with taller words on one line keeps Qt's own lines).
+    QVector<double> heights;
+    for (QTextBlock b = m_story->begin(); b.isValid(); b = b.next()) {
+        const QVector<int> mine = byParagraph.value(b.position());
+        double pitch = 0;
+        if (mine.size() == 1) {
+            pitch = lines[mine[0]].rect.height();
+        } else if (mine.size() > 1) {
+            pitch = lines[mine[1]].rect.y() - lines[mine[0]].rect.y();
+            for (int i = 2; i < mine.size() && pitch > 0; ++i)
+                if (std::abs((lines[mine[i]].rect.y() - lines[mine[i - 1]].rect.y()) - pitch) > 0.02) pitch = 0;
+        }
+        heights << (pitch > 0 ? pitch * k : 0.0);
+    }
+    setLineHeights(heights);
+    m_story->documentLayout()->documentSize();
+    const QTextBlock first = m_story->begin();
+    m_lineShift = 0;
+    if (!lines.isEmpty() && first.isValid() && first.layout() && first.layout()->lineCount() > 0) {
+        const QTextLine line = first.layout()->lineAt(0);
+        // (Qt puts each line's top on a whole pixel when it paints.)
+        const double mine = m_story->documentLayout()->blockBoundingRect(first).top() + std::round(line.y()) + line.ascent();
+        m_lineShift = lines[0].baseline * k - mine;
+    }
 }
 
 void ShapeTextEdit::refit()
@@ -268,16 +375,24 @@ void ShapeTextEdit::refit()
     }
     const QMarginsF in = m_look.insets;
     const int left = int(in.left()), right = int(in.right()), top = int(in.top()), bottom = int(in.bottom());
-    const int availWidth = std::max(1, width() - left - right), avail = std::max(1, height() - top - bottom);
+    const int availWidth = std::max(1, width() - left - right);
+    const double exactHeight = m_look.exactFrame.isEmpty() ? height() : m_look.exactFrame.height();
+    const double avail = std::max(1.0, exactHeight - in.top() - in.bottom());
+    const double frameDy = m_look.exactFrame.isEmpty() ? 0.0 : m_look.exactFrame.top() - y();
     if (m_look.wrap) m_story->setTextWidth(availWidth);
     else m_story->setTextWidth(-1);
+    if (m_look.env) fitLines(availWidth);
     const double h = m_story->documentLayout()->documentSize().height();
-    int offset = 0;
+    double offset = 0;
     if (h < avail) {
-        if (m_look.anchor & Qt::AlignVCenter) offset = int((avail - h) / 2);
-        else if (m_look.anchor & Qt::AlignBottom) offset = int(avail - h);
+        if (m_look.anchor & Qt::AlignVCenter) offset = (avail - h) / 2;
+        else if (m_look.anchor & Qt::AlignBottom) offset = avail - h;
     }
-    setViewportMargins(left, top + offset, right, bottom);
+    if (m_look.env) {
+        setViewportMargins(left, qRound(in.top() + offset + m_lineShift + frameDy), right, bottom);
+    } else {
+        setViewportMargins(left, top + int(offset), right, bottom);
+    }
     m_refitting = false;
     if (h > avail) ensureCursorVisible();
 }

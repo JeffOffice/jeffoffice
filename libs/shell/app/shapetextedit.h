@@ -6,6 +6,7 @@
 // (as one step of its own undo history: what was typed, and every format, is one step).
 
 #include "core/export.h"
+#include "text/textenginefwd.h"
 
 #include <QColor>
 #include <QMarginsF>
@@ -39,6 +40,11 @@ struct ShapeTextLook {
     QString shape;
     QVector<double> adj;
     bool flipAcross = false;
+    // How the page sets the words (its text engine's environment: fonts, line model): the editor sets its lines the way the page's layout does, so that a word does not move when the
+    // edit begins. Empty: Qt's own lines.
+    std::shared_ptr<const LayoutEnv> env;
+    // Where the frame really is, when it is not on whole pixels (the page draws the words from it; the editor's frame is the whole pixels nearest): the editor keeps the difference in the room above the words.
+    QRectF exactFrame;
 };
 
 // What a key does when a shape is selected and no words are being edited: the same in every app.
@@ -129,6 +135,10 @@ private:
     double scaled(double points);
     double unscaled(double shown) const;
     void refit();
+    // Sets each paragraph's lines to the height the page's layout gives them (look.env), and works out how far the first line's baseline is from where the page has it.
+    void fitLines(double width);
+    void setLineHeights(const QVector<double> &heights);   // (a height of 0 gives the paragraph its own back)
+    void restoreLineHeights(QTextDocument *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
     bool turnedViewportEvent(QEvent *e);
@@ -141,6 +151,7 @@ private:
     NumberHooks m_numbers;
     bool m_changed = false, m_done = false, m_refitting = false;
     int m_marks = 0;
+    double m_lineShift = 0;   // pixels: how far the editor's first baseline is moved to sit where the page's is (look.env)
     QPointF m_turnOrigin;   // turned words: where the story's top left is, in the words' own axes (the insets, and the anchor's room)
     bool m_turnDragging = false;
     std::unique_ptr<QTextDocument> m_story;

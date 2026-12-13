@@ -30,6 +30,26 @@ QByteArray markedShapeBook(const QString &frameAttributes, const QString &bodyAt
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1524000, sp)), {});
 }
 
+// The same shape with `count` paragraphs of red words ("Mark", at `size` hundredths of a point), or one paragraph that wraps when `wrapped` (of `count` words).
+QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bool wrapped, const QString &typeface)
+{
+    const QString face = typeface.isEmpty() ? QString() : QStringLiteral("<a:latin typeface=\"%1\"/>").arg(typeface);
+    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"%1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>%2</a:rPr><a:t>%3</a:t></a:r>").arg(size).arg(face);
+    QString paragraphs;
+    if (wrapped) {
+        QString runs;
+        for (int i = 0; i < count; ++i) runs += run.arg(QStringLiteral("Mark "));
+        paragraphs = QStringLiteral("<a:p>%1</a:p>").arg(runs);
+    } else {
+        for (int i = 0; i < count; ++i) paragraphs += QStringLiteral("<a:p>%1</a:p>").arg(run.arg(QStringLiteral("Mark")));
+    }
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr %1/><a:lstStyle/>%2</xdr:txBody></xdr:sp>")
+                          .arg(bodyAttributes, paragraphs);
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
+}
+
 QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
 
 // The pure red pixels of a picture (the marked word; the faint red under the editor's back is not pure).
@@ -42,6 +62,42 @@ QRect redBox(const QImage &img)
             if (qRed(p) > 200 && qGreen(p) < 70 && qBlue(p) < 70) box = box.isNull() ? QRect(x, y, 1, 1) : box.united(QRect(x, y, 1, 1));
         }
     return box;
+}
+
+// The rows of pure red a picture holds, one band for each line of red words: where each starts and ends.
+QVector<QPair<int, int>> redLines(const QImage &img)
+{
+    QVector<QPair<int, int>> out;
+    int from = -1;
+    for (int y = 0; y <= img.height(); ++y) {
+        bool any = false;
+        for (int x = 0; y < img.height() && x < img.width() && !any; ++x) {
+            const QRgb p = img.pixel(x, y);
+            any = qRed(p) > 200 && qGreen(p) < 70 && qBlue(p) < 70;
+        }
+        if (any && from < 0) from = y;
+        if (!any && from >= 0) {
+            out << qMakePair(from, y - 1);
+            from = -1;
+        }
+    }
+    return out;
+}
+
+// How far the lines moved: the baseline (the lower edge of words with no tails) and the top of the letters (9999: not the same number of lines).
+struct LinesMoved {
+    int baseline = 9999, top = 9999;
+};
+LinesMoved linesMoved(const QVector<QPair<int, int>> &a, const QVector<QPair<int, int>> &b)
+{
+    LinesMoved m;
+    if (a.isEmpty() || a.size() != b.size()) return m;
+    m.baseline = m.top = 0;
+    for (int i = 0; i < a.size(); ++i) {
+        m.top = std::max(m.top, std::abs(a[i].first - b[i].first));
+        m.baseline = std::max(m.baseline, std::abs(a[i].second - b[i].second));
+    }
+    return m;
 }
 
 int farthest(const QRect &a, const QRect &b)
@@ -99,6 +155,41 @@ class CrunchShapeEditTests : public QObject {
         return out;
     }
 
+    struct LineOffsets {
+        int lines = 0;
+        LinesMoved during, after;
+    };
+    static LineOffsets measureLines(const QByteArray &book, double zoom)
+    {
+        EditWindow e;
+        LineOffsets out;
+        e.win.w.resize(1100, 700);
+        if (!e.open(book) || !e.settle()) return out;
+        e.view()->setZoom(zoom);
+        e.win.w.objects()->layer()->select(liveId(e));
+        if (!e.settle()) return out;
+        const auto bands = [&e] {
+            e.win.w.objects()->layer()->prepareAll();
+            QApplication::processEvents();
+            e.view()->viewport()->repaint();
+            return redLines(e.view()->viewport()->grab().toImage());
+        };
+        const QVector<QPair<int, int>> before = bands();
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        if (!edit || before.size() < 3) return out;
+        out.lines = int(before.size());
+        const QVector<QPair<int, int>> during = bands();
+        QTest::keyClicks(edit, QStringLiteral("x"));
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        e.settle();
+        e.win.w.objects()->layer()->select(liveId(e));
+        out.during = linesMoved(before, during);
+        out.after = linesMoved(before, bands());
+        return out;
+    }
+
 private Q_SLOTS:
     void initTestCase() { jp::applyUiTheme(0); }   // (the app always has its style sheet)
 
@@ -110,11 +201,11 @@ private Q_SLOTS:
         QTest::addColumn<double>("zoom");
         QTest::addColumn<int>("allowed");
         const QString rect = square(), ellipse = QStringLiteral("<a:prstGeom prst=\"ellipse\"><a:avLst/></a:prstGeom>"), arrow = QStringLiteral("<a:prstGeom prst=\"rightArrow\"><a:avLst/></a:prstGeom>");
-        QTest::newRow("plain top") << QString() << QString() << rect << 1.0 << 8;
-        QTest::newRow("plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 1.0 << 8;
-        QTest::newRow("plain bottom") << QString() << QStringLiteral("anchor=\"b\"") << rect << 1.0 << 8;
-        QTest::newRow("flipped across, top") << QStringLiteral("flipH=\"1\"") << QString() << rect << 1.0 << 8;
-        QTest::newRow("flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect << 1.0 << 8;
+        QTest::newRow("plain top") << QString() << QString() << rect << 1.0 << 2;
+        QTest::newRow("plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 1.0 << 2;
+        QTest::newRow("plain bottom") << QString() << QStringLiteral("anchor=\"b\"") << rect << 1.0 << 2;
+        QTest::newRow("flipped across, top") << QStringLiteral("flipH=\"1\"") << QString() << rect << 1.0 << 2;
+        QTest::newRow("flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect << 1.0 << 2;
         QTest::newRow("flipped down, top") << QStringLiteral("flipV=\"1\"") << QString() << rect << 1.0 << -1;
         QTest::newRow("flipped down, middle") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect << 1.0 << -1;
         QTest::newRow("flipped down, bottom") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"b\"") << rect << 1.0 << -1;
@@ -123,14 +214,14 @@ private Q_SLOTS:
         QTest::newRow("words turned 90, top") << QString() << QStringLiteral("vert=\"vert\"") << rect << 1.0 << 8;
         QTest::newRow("words turned 90, middle") << QString() << QStringLiteral("vert=\"vert\" anchor=\"ctr\"") << rect << 1.0 << 8;
         QTest::newRow("words turned 270, bottom") << QString() << QStringLiteral("vert=\"vert270\" anchor=\"b\"") << rect << 1.0 << 8;
-        QTest::newRow("ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 1.0 << 4;
-        QTest::newRow("arrow flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << arrow << 1.0 << 4;
-        QTest::newRow("zoom 50, plain top") << QString() << QString() << rect << 0.5 << 4;
-        QTest::newRow("zoom 50, plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 0.5 << 4;
-        QTest::newRow("zoom 50, ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 0.5 << 4;
-        QTest::newRow("zoom 200, plain top") << QString() << QString() << rect << 2.0 << 4;
-        QTest::newRow("zoom 200, plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 2.0 << 4;
-        QTest::newRow("zoom 200, ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 2.0 << 4;
+        QTest::newRow("ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 1.0 << 2;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << arrow << 1.0 << 2;
+        QTest::newRow("zoom 50, plain top") << QString() << QString() << rect << 0.5 << 2;
+        QTest::newRow("zoom 50, plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 0.5 << 2;
+        QTest::newRow("zoom 50, ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 0.5 << 2;
+        QTest::newRow("zoom 200, plain top") << QString() << QString() << rect << 2.0 << 2;
+        QTest::newRow("zoom 200, plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect << 2.0 << 2;
+        QTest::newRow("zoom 200, ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse << 2.0 << 2;
     }
     void theMarkedWordStaysWhereTheSheetDrawsItWhileTheWordsAreTypedIn()
     {
@@ -145,6 +236,37 @@ private Q_SLOTS:
         // (A negative limit is a place where the editor still sets the words elsewhere than the page does: it is measured, and listed in the notes of the slice.)
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    void theLinesOfSeveralLinesStayWhereTheSheetDrawsThemWhileTheWordsAreTypedIn_data()
+    {
+        QTest::addColumn<QString>("body");
+        QTest::addColumn<int>("count");
+        QTest::addColumn<int>("size");
+        QTest::addColumn<bool>("wrapped");
+        QTest::addColumn<double>("zoom");
+        QTest::newRow("paragraphs, top") << QString() << 5 << 1600 << false << 1.0;
+        QTest::newRow("paragraphs, middle") << QStringLiteral("anchor=\"ctr\"") << 5 << 1600 << false << 1.0;
+        QTest::newRow("paragraphs, bottom") << QStringLiteral("anchor=\"b\"") << 5 << 1600 << false << 1.0;
+        QTest::newRow("paragraphs, large") << QString() << 5 << 2400 << false << 1.0;
+        QTest::newRow("wrapped, top") << QString() << 24 << 1600 << true << 1.0;
+        QTest::newRow("wrapped, middle") << QStringLiteral("anchor=\"ctr\"") << 24 << 1600 << true << 1.0;
+        QTest::newRow("paragraphs, zoom 50") << QString() << 5 << 1600 << false << 0.5;
+        QTest::newRow("paragraphs, zoom 200") << QString() << 5 << 1600 << false << 2.0;
+    }
+    void theLinesOfSeveralLinesStayWhereTheSheetDrawsThemWhileTheWordsAreTypedIn()
+    {
+        QFETCH(QString, body);
+        QFETCH(int, count);
+        QFETCH(int, size);
+        QFETCH(bool, wrapped);
+        QFETCH(double, zoom);
+        const LineOffsets o = measureLines(linesShapeBook(body, count, size, wrapped, QStringLiteral("DejaVu Sans")), zoom);
+        qInfo("LINES crunch | %s | %d lines | during baseline %d top %d | after baseline %d top %d", QTest::currentDataTag(), o.lines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
+        QVERIFY2(o.lines >= 3, "fewer than three lines of red words were drawn, or no editor opened");
+        // (One pixel for a line's baseline, two for the top of its letters: the editor and the sheet each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
+        QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
+        QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were put back").arg(o.after.baseline).arg(o.after.top)));
     }
 };
 
