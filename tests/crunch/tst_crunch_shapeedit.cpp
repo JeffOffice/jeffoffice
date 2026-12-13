@@ -13,7 +13,10 @@
 #include "savedok.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QImage>
+#include <QMimeData>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -451,6 +454,35 @@ private Q_SLOTS:
         const int moved = farthest(during, after);
         qInfo("OFFSET crunch | no text body, %s | moved %d px", QTest::currentDataTag(), moved);
         QVERIFY2(moved <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(moved)));
+    }
+
+    void whatIsCopiedHoldsNoLineHeightOfTheEditor()
+    {
+        EditWindow w;
+        ShapeTextEdit *edit = openEditor(w);
+        QVERIFY(edit);
+        edit->selectAll();
+        edit->textCursor().insertText(QStringLiteral("one\ntwo words\nthree"));
+        QVERIFY(edit->document()->begin().blockFormat().lineHeightType() == QTextBlockFormat::FixedHeight);   // (the editor does set them)
+        edit->selectAll();
+        // (The clipboard is the computer's: what was on it is put back.)
+        QClipboard *clipboard = QApplication::clipboard();
+        auto kept = std::make_unique<QMimeData>();
+        if (const QMimeData *old = clipboard->mimeData())
+            for (const QString &format : old->formats()) kept->setData(format, old->data(format));
+        const auto putBack = qScopeGuard([&] {
+            if (kept->formats().isEmpty()) clipboard->clear();
+            else clipboard->setMimeData(kept.release());
+        });
+        edit->copy();
+        const QMimeData *copied = clipboard->mimeData();
+        QVERIFY(copied);
+        const QString html = copied->html();
+        QVERIFY(html.contains(QStringLiteral("two words")));
+        QVERIFY2(!html.contains(QStringLiteral("line-height")), qPrintable(html));
+        QCOMPARE(copied->text().trimmed(), QStringLiteral("one\ntwo words\nthree").replace(QLatin1Char('\n'), copied->text().contains(QStringLiteral("\r\n")) ? QStringLiteral("\r\n") : QStringLiteral("\n")));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        w.settle();
     }
 
     void oneUndoGivesBackALetterAndTheLinesItMadeTaller()

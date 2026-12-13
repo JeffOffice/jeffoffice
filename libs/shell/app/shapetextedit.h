@@ -133,6 +133,8 @@ protected:
     void resizeEvent(QResizeEvent *e) override;
     void moveEvent(QMoveEvent *e) override;
     void insertFromMimeData(const QMimeData *source) override;
+    // What copy, cut, and drag put out: the words as the story holds them, without the line heights the editor gave its paragraphs.
+    QMimeData *createMimeDataFromSelection() const override;
 
 private:
     double scaled(double points);

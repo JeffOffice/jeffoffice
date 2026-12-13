@@ -695,6 +695,21 @@ void ShapeTextEdit::marksChanged()
     setExtraSelections(marks);
 }
 
+QMimeData *ShapeTextEdit::createMimeDataFromSelection() const
+{
+    if (!m_story || !textCursor().hasSelection()) return QTextEdit::createMimeDataFromSelection();
+    QTextDocument words;
+    words.setUndoRedoEnabled(false);
+    words.setDocumentMargin(0);
+    words.setDefaultFont(m_story->defaultFont());
+    QTextCursor(&words).insertFragment(textCursor().selection());
+    restoreLineHeights(&words);
+    auto *data = new QMimeData;
+    data->setHtml(QTextDocumentFragment(&words).toHtml());
+    data->setText(textCursor().selection().toPlainText());
+    return data;
+}
+
 void ShapeTextEdit::insertFromMimeData(const QMimeData *source)
 {
     // (the parser is given the guarded page, never the page as it came; a page that is refused is pasted as its plain text, and the person is told)

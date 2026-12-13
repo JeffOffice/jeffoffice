@@ -16,7 +16,11 @@
 #include "flow/flowdocument.h"
 #include "office/package.h"
 
+#include <QApplication>
+#include <QClipboard>
 #include <QImage>
+#include <QMimeData>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBlock>
@@ -506,6 +510,34 @@ private Q_SLOTS:
         QVERIFY(xml.contains("w:sz w:val=\"60\""));   // (the larger letters are kept)
         QVERIFY2(!xml.contains("w:spacing"), "a line height of the editor was written to the file");
         QVERIFY2(!xml.contains("lineRule"), "a line height of the editor was written to the file");
+    }
+
+    void whatIsCopiedHoldsNoLineHeightOfTheEditor()
+    {
+        WriteWindow w;
+        ShapeTextEdit *edit = openEditor(w);
+        QVERIFY(edit);
+        edit->selectAll();
+        edit->textCursor().insertText(QStringLiteral("one\ntwo words\nthree"));
+        QVERIFY(edit->document()->begin().blockFormat().lineHeightType() == QTextBlockFormat::FixedHeight);   // (the editor does set them)
+        edit->selectAll();
+        // (The clipboard is the computer's: what was on it is put back.)
+        QClipboard *clipboard = QApplication::clipboard();
+        auto kept = std::make_unique<QMimeData>();
+        if (const QMimeData *old = clipboard->mimeData())
+            for (const QString &format : old->formats()) kept->setData(format, old->data(format));
+        const auto putBack = qScopeGuard([&] {
+            if (kept->formats().isEmpty()) clipboard->clear();
+            else clipboard->setMimeData(kept.release());
+        });
+        edit->copy();
+        const QMimeData *copied = clipboard->mimeData();
+        QVERIFY(copied);
+        const QString html = copied->html();
+        QVERIFY(html.contains(QStringLiteral("two words")));
+        QVERIFY2(!html.contains(QStringLiteral("line-height")), qPrintable(html));
+        QCOMPARE(copied->text().trimmed(), QStringLiteral("one\ntwo words\nthree").replace(QLatin1Char('\n'), copied->text().contains(QStringLiteral("\r\n")) ? QStringLiteral("\r\n") : QStringLiteral("\n")));
+        QVERIFY(w.view()->endShapeTextEdit(false));
     }
 
     void oneUndoGivesBackALetterAndTheLinesItMadeTaller()
