@@ -23,8 +23,7 @@
     {
       "binding": "DB",
       "database_name": "jeffoffice-telemetry",
-      // Replace with the id `npx wrangler d1 create jeffoffice-telemetry` prints. Not a real id.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "3ef06975-bb83-4bdf-944b-864c7fab0ace",
       "migrations_dir": "migrations"
     }
   ]
