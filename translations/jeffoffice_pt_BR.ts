@@ -927,37 +927,37 @@
     <message>
         <location line="+7"/>
         <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Você abriu este arquivo com Abrir como Somente Leitura. Para fazer alterações, use Salvar uma Cópia.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo veio da internet ou de outro computador. Se você confia nele, escolha Habilitar Edição.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O autor marcou este arquivo como final. Para fazer alterações, vá em Arquivo, Informações e escolha Marcado como Final.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo está configurado para sempre abrir como somente leitura. Para fazer alterações, vá em Arquivo, Informações e escolha Sempre Abrir como Somente Leitura.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo está protegido contra alterações. Para fazer alterações, vá em Revisão, Restringir Edição e escolha Interromper Proteção.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo já está aberto em outra janela. Faça suas alterações lá.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este arquivo não pode ser alterado aqui. Para fazer alterações, use Salvar uma Cópia.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -10436,7 +10436,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <location line="+84"/>
         <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Texto de melhor ajuste (é salvo como Reduzir o texto para caber na forma)</translation>
     </message>
     <message>
         <location line="+60"/>
@@ -12294,7 +12294,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="-451"/>
         <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">As opções da apresentação de slides que só uma apresentação do OpenDocument mantém (um quiosque em uma janela, ou as opções de logotipo, ponteiro, caneta, navegador e permanecer no topo) não podem ser salvas neste tipo de arquivo.</translation>
     </message>
     <message>
         <location line="+302"/>
@@ -12521,7 +12521,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+1"/>
         <source>Some text has a direction this program does not have, so it is shown across.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Parte do texto tem uma direção que este programa não possui, por isso é exibido na horizontal.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17754,22 +17754,22 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
     <message>
         <location line="+10"/>
         <source>%1, and others</source>
-        <translation type="unfinished">%1 e outros</translation>
+        <translation type="unfinished">%1, e outros</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1; %2 in all, on %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 no total, em %3</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; %2 in all</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 no total</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; on %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; em %2</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -18623,7 +18623,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <location line="+13"/>
         <location line="+17"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Texto de melhor ajuste (é salvo como Reduzir o texto para caber na forma)</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -28468,7 +28468,7 @@ Fonte: %3</translation>
         <location line="+1"/>
         <location line="+60"/>
         <source>Expand Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Expandir Barra de Fórmulas</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -32261,7 +32261,7 @@ Fonte: %3</translation>
     <message>
         <location line="+1"/>
         <source>Undo can&apos;t go back past your last save here, because the deleted rows, columns, or cells held things it can&apos;t fully put back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Desfazer não pode voltar além do seu último salvamento aqui, porque as linhas, colunas ou células excluídas continham itens que não podem ser totalmente restaurados.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -32500,12 +32500,12 @@ O arquivo não existe.</translation>
     <message>
         <location line="-124"/>
         <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Células com uma função mais recente em %1: %2 no total, a primeira em %3.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Cells on other sheets call newer functions too.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Células em outras planilhas também usam funções mais recentes.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -33744,7 +33744,7 @@ O arquivo existente permanece como estava.</translation>
     <message>
         <location line="-155"/>
         <source>Import Text Into Sheet…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Importar Texto para a Planilha…</translation>
     </message>
     <message>
         <location line="+151"/>
@@ -38916,7 +38916,7 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+18"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efeitos do Tema</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
@@ -38956,88 +38956,89 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="-74"/>
         <source>Formula bar, expanded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Barra de fórmulas, expandida</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>What the selected cell holds, in several lines. Type here to change it, and press Enter. Alt+Enter starts a new line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O conteúdo da célula selecionada, em várias linhas. Digite aqui para alterá-lo e pressione Enter. Alt+Enter inicia uma nova linha.</translation>
     </message>
     <message>
         <location line="+73"/>
         <source>Collapse Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Recolher Barra de Fórmulas</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <source>Import a Text File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Importar um Arquivo de Texto</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Import Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Importar Texto</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>%1 can&apos;t read &quot;%2&quot;.
 The file can&apos;t be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 não pode ler &quot;%2&quot;.
+O arquivo não pode ser aberto.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; is not a text file of values, so it can&apos;t be brought into this sheet. To see what it holds, use Open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; não é um arquivo de texto com valores, por isso não pode ser trazido para esta planilha. Para ver o que ele contém, use Abrir.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Import a Text File Into This Sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Importar um Arquivo de Texto para Esta Planilha</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>&quot;%1&quot; has no text to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; não tem texto para importar.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>&quot;%1&quot; has no rows to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; não tem linhas para importar.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
-        <translation type="unfinished">Isso ultrapassaria o limite da planilha. Selecione uma célula mais próxima do início.</translation>
+        <translation type="unfinished">Isso ultrapassaria a borda da planilha. Selecione uma célula mais próxima do início.</translation>
     </message>
     <message>
         <location line="+30"/>
         <source>Lines left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Linhas omitidas: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Columns left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Colunas omitidas: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O arquivo é maior que %1 megabytes, por isso o texto após esse limite não foi lido.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Para ver o arquivo inteiro, abra-o como uma pasta de trabalho própria com Abrir Arquivo de Texto.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file came from outside, so a field that begins with = was kept as text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">O arquivo veio de fora, por isso um campo que começa com = foi mantido como texto.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; was brought into the sheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; foi importado para a planilha.</translation>
     </message>
 </context>
 <context>
@@ -44333,7 +44334,7 @@ The file can&apos;t be opened.</source>
         <location line="+44"/>
         <location line="+4"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efeitos do Tema</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -64438,7 +64439,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
     <message>
         <location line="+11"/>
         <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Um campo que começa com sinal de igual torna-se uma fórmula em vez de texto, e uma fórmula pode criar um link que é aberto ao clicar nele. Um arquivo vindo da internet é aberto somente para leitura enquanto esta opção estiver marcada.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -64656,7 +64657,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>Best Fit is only in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Melhor ajuste está disponível apenas no JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64979,17 +64980,17 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
     <message>
         <location line="-270"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efeitos do Tema</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>%1 (current)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 (atual)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Current</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Atual</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -65084,7 +65085,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
     <message>
         <location line="+21"/>
         <source>This File&apos;s Own</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Próprio deste Arquivo</translation>
     </message>
 </context>
 <context>
@@ -82055,7 +82056,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+2"/>
         <source>Surface charts are saved as column charts in the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gráficos de superfície são salvos como gráficos de colunas na cópia.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -82085,7 +82086,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+3"/>
         <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gráficos de superfície são exibidos como gráficos de colunas, pois este programa ainda não desenha gráficos de superfície.</translation>
     </message>
     <message>
         <location line="+1"/>

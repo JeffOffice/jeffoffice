@@ -927,37 +927,37 @@
     <message>
         <location line="+7"/>
         <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вы открыли этот файл в режиме «Открыть только для чтения». Чтобы внести изменения, используйте «Сохранить копию».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл получен из Интернета или с другого компьютера. Если вы доверяете ему, выберите «Разрешить редактирование».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Автор пометил этот файл как окончательный. Чтобы внести изменения, откройте Файл, Сведения и выберите «Помечено как окончательное».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для этого файла задано всегда открываться только для чтения. Чтобы внести изменения, откройте Файл, Сведения и выберите «Всегда открывать только для чтения».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл защищён от изменений. Чтобы внести изменения, откройте Рецензирование, Ограничить редактирование и выберите «Остановить защиту».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл уже открыт в другом окне. Внесите изменения там.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Этот файл нельзя изменить здесь. Чтобы внести изменения, используйте «Сохранить копию».</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -10445,7 +10445,7 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+84"/>
         <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Подобрать размер текста (сохраняется как «Сжимать текст при переполнении»)</translation>
     </message>
     <message>
         <location line="+60"/>
@@ -12320,7 +12320,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="-451"/>
         <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Некоторые параметры показа, которые сохраняет только презентация OpenDocument (киоск в окне, логотип, указатель, перо, навигатор и параметр «Поверх всех окон»), нельзя сохранить в этом типе файла.</translation>
     </message>
     <message>
         <location line="+302"/>
@@ -12548,7 +12548,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some text has a direction this program does not have, so it is shown across.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Часть текста имеет направление, не поддерживаемое этой программой, поэтому он показан горизонтально.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17442,17 +17442,17 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+3"/>
         <source>%1; %2 in all, on %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; всего %2, на %3</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; %2 in all</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; всего %2</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; on %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; на %2</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -18661,7 +18661,7 @@ Open it in your email program, add recipients and send.</source>
         <location line="+13"/>
         <location line="+17"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Подобрать размер текста (сохраняется как «Сжимать текст при переполнении»)</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -28552,7 +28552,7 @@ Source: %3</source>
         <location line="+1"/>
         <location line="+60"/>
         <source>Expand Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Развернуть строку формул</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -31006,12 +31006,12 @@ Source: %3</source>
     <message>
         <location line="-124"/>
         <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ячейки с более новой функцией на %1: всего %2, первая в %3.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Cells on other sheets call newer functions too.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ячейки на других листах тоже вызывают более новые функции.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -31265,7 +31265,7 @@ The file that was there is as it was.</source>
     <message>
         <location line="-155"/>
         <source>Import Text Into Sheet…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Импорт текста на лист…</translation>
     </message>
     <message>
         <location line="+151"/>
@@ -31391,7 +31391,7 @@ The file that was there is as it was.</source>
     <message>
         <location line="+1"/>
         <source>Undo can&apos;t go back past your last save here, because the deleted rows, columns, or cells held things it can&apos;t fully put back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Здесь отмена не может вернуться дальше последнего сохранения, потому что в удалённых строках, столбцах или ячейках были данные, которые невозможно полностью восстановить.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -38983,7 +38983,7 @@ The file can&apos;t be read.</source>
     <message>
         <location line="+18"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эффекты темы</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
@@ -39023,88 +39023,89 @@ The file can&apos;t be read.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="-74"/>
         <source>Formula bar, expanded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Строка формул, развёрнута</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>What the selected cell holds, in several lines. Type here to change it, and press Enter. Alt+Enter starts a new line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Содержимое выделенной ячейки в несколько строк. Вводите здесь, чтобы изменить его, и нажмите Enter. Alt+Enter начинает новую строку.</translation>
     </message>
     <message>
         <location line="+73"/>
         <source>Collapse Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Свернуть строку формул</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <source>Import a Text File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Импорт текстового файла</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Import Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Импорт текста</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>%1 can&apos;t read &quot;%2&quot;.
 The file can&apos;t be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 не может прочитать «%2».
+Файл не удаётся открыть.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; is not a text file of values, so it can&apos;t be brought into this sheet. To see what it holds, use Open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» не является текстовым файлом значений, поэтому его нельзя импортировать на этот лист. Чтобы посмотреть его содержимое, используйте «Открыть».</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Import a Text File Into This Sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Импорт текстового файла на этот лист</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>&quot;%1&quot; has no text to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В «%1» нет текста для импорта.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>&quot;%1&quot; has no rows to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">В «%1» нет строк для импорта.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
-        <translation type="unfinished">Это выйдет за край листа. Выберите ячейку ближе к его началу.</translation>
+        <translation type="unfinished">Это выйдет за край листа. Выделите ячейку ближе к его началу.</translation>
     </message>
     <message>
         <location line="+30"/>
         <source>Lines left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пропущено строк: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Columns left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Пропущено столбцов: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Размер файла больше %1 МБ, поэтому текст после этого места не был прочитан.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Чтобы увидеть весь файл, откройте его как отдельную книгу с помощью команды «Открыть текстовый файл».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file came from outside, so a field that begins with = was kept as text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Файл получен извне, поэтому поле, начинающееся с =, сохранено как текст.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; was brought into the sheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1» импортирован на лист.</translation>
     </message>
 </context>
 <context>
@@ -44390,7 +44391,7 @@ The file can&apos;t be opened.</source>
         <location line="+44"/>
         <location line="+4"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эффекты темы</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -64531,7 +64532,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+11"/>
         <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Поле, начинающееся со знака равенства, становится формулой, а не текстом, и формула может создать ссылку, которая открывается по щелчку. Файл, полученный из Интернета, открывается только для чтения, пока этот флажок установлен.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -64749,7 +64750,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>Best Fit is only in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Подобрать размер есть только в JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -65072,17 +65073,17 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-270"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эффекты темы</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>%1 (current)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 (текущая)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Current</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Текущая</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -65177,7 +65178,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+21"/>
         <source>This File&apos;s Own</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Собственная тема файла</translation>
     </message>
 </context>
 <context>
@@ -82174,7 +82175,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+2"/>
         <source>Surface charts are saved as column charts in the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Поверхностные диаграммы сохраняются в копии как гистограммы.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -82204,7 +82205,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Поверхностные диаграммы показаны как гистограммы, так как эта программа пока не умеет рисовать поверхностные диаграммы.</translation>
     </message>
     <message>
         <location line="+1"/>

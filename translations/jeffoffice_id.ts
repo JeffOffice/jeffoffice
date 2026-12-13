@@ -927,37 +927,37 @@
     <message>
         <location line="+7"/>
         <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Anda membuka berkas ini dengan opsi Buka Hanya-Baca. Untuk membuat perubahan, gunakan Simpan Salinan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini berasal dari internet atau komputer lain. Jika Anda mempercayainya, pilih Aktifkan Pengeditan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Penulis menandai berkas ini sebagai final. Untuk membuat perubahan, buka Berkas, Info, lalu pilih Ditandai sebagai Final.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini diatur untuk selalu dibuka hanya-baca. Untuk membuat perubahan, buka Berkas, Info, lalu pilih Selalu Dibuka Hanya-Baca.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini dilindungi dari perubahan. Untuk membuat perubahan, buka Tinjau, Batasi Pengeditan, lalu pilih Hentikan Perlindungan.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini sudah dibuka di jendela lain. Buat perubahan Anda di sana.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini tidak dapat diubah di sini. Untuk membuat perubahan, gunakan Simpan Salinan.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -10407,7 +10407,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <location line="+84"/>
         <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks Pas Terbaik (disimpan sebagai Perkecil teks agar pas dengan bentuk)</translation>
     </message>
     <message>
         <location line="+60"/>
@@ -12268,7 +12268,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="-451"/>
         <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pilihan presentasi slaid yang hanya dipertahankan oleh presentasi OpenDocument (kiosk dalam jendela, atau pilihan logo, penunjuk, pena, navigator, dan tetap di atas) tidak dapat disimpan dalam jenis berkas ini.</translation>
     </message>
     <message>
         <location line="+302"/>
@@ -12494,7 +12494,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+1"/>
         <source>Some text has a direction this program does not have, so it is shown across.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebagian teks memiliki arah yang tidak didukung program ini, sehingga ditampilkan mendatar.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17378,17 +17378,17 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+3"/>
         <source>%1; %2 in all, on %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 seluruhnya, pada %3</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; %2 in all</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 seluruhnya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; on %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; pada %2</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -18585,7 +18585,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <location line="+13"/>
         <location line="+17"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks Pas Terbaik (disimpan sebagai Perkecil teks agar pas dengan bentuk)</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -28458,7 +28458,7 @@ Sumber: %3</translation>
         <location line="+1"/>
         <location line="+60"/>
         <source>Expand Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perluas Bilah Rumus</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -30900,12 +30900,12 @@ Sumber: %3</translation>
     <message>
         <location line="-124"/>
         <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel dengan fungsi yang lebih baru pada %1: %2 seluruhnya, yang pertama di %3.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Cells on other sheets call newer functions too.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel pada lembar lain juga memanggil fungsi yang lebih baru.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -31159,7 +31159,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location line="-155"/>
         <source>Import Text Into Sheet…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Impor Teks ke Lembar…</translation>
     </message>
     <message>
         <location line="+151"/>
@@ -31285,7 +31285,7 @@ File yang ada sebelumnya tidak berubah.</translation>
     <message>
         <location line="+1"/>
         <source>Undo can&apos;t go back past your last save here, because the deleted rows, columns, or cells held things it can&apos;t fully put back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Urungkan tidak dapat kembali melewati penyimpanan terakhir Anda di sini, karena baris, kolom, atau sel yang dihapus memuat hal yang tidak dapat dikembalikan sepenuhnya.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -38849,7 +38849,7 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+18"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efek Tema</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
@@ -38889,53 +38889,54 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="-74"/>
         <source>Formula bar, expanded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bilah rumus, diperluas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>What the selected cell holds, in several lines. Type here to change it, and press Enter. Alt+Enter starts a new line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Isi sel yang dipilih, dalam beberapa baris. Ketik di sini untuk mengubahnya, lalu tekan Enter. Alt+Enter memulai baris baru.</translation>
     </message>
     <message>
         <location line="+73"/>
         <source>Collapse Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ciutkan Bilah Rumus</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <source>Import a Text File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Impor Berkas Teks</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Import Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Impor Teks</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>%1 can&apos;t read &quot;%2&quot;.
 The file can&apos;t be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 tidak dapat membaca &quot;%2&quot;.
+Berkas tidak dapat dibuka.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; is not a text file of values, so it can&apos;t be brought into this sheet. To see what it holds, use Open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; bukan berkas teks berisi nilai, sehingga tidak dapat diimpor ke lembar ini. Untuk melihat isinya, gunakan Buka.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Import a Text File Into This Sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Impor Berkas Teks ke Lembar Ini</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>&quot;%1&quot; has no text to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; tidak memiliki teks untuk diimpor.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>&quot;%1&quot; has no rows to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; tidak memiliki baris untuk diimpor.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -38945,32 +38946,32 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+30"/>
         <source>Lines left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris yang tidak disertakan: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Columns left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kolom yang tidak disertakan: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas lebih besar dari %1 megabita, sehingga teks setelahnya tidak dibaca.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Untuk melihat seluruh berkas, buka sebagai buku kerja tersendiri dengan Buka Berkas Teks.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file came from outside, so a field that begins with = was kept as text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas berasal dari luar, sehingga bidang yang diawali = disimpan sebagai teks.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; was brought into the sheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; telah diimpor ke lembar.</translation>
     </message>
 </context>
 <context>
@@ -44248,7 +44249,7 @@ The file can&apos;t be opened.</source>
         <location line="+44"/>
         <location line="+4"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efek Tema</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -64345,7 +64346,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+11"/>
         <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bidang yang diawali tanda sama dengan menjadi rumus, bukan teks, dan rumus dapat membuat tautan yang terbuka saat Anda klik. Berkas yang berasal dari internet dibuka hanya-baca selama opsi ini dicentang.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -64563,7 +64564,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>Best Fit is only in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pas Terbaik hanya ada di JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64886,17 +64887,17 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="-270"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efek Tema</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>%1 (current)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 (saat ini)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Current</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Saat Ini</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -64991,7 +64992,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+21"/>
         <source>This File&apos;s Own</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Milik Berkas Ini</translation>
     </message>
 </context>
 <context>
@@ -81936,7 +81937,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+2"/>
         <source>Surface charts are saved as column charts in the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan permukaan disimpan sebagai bagan kolom dalam salinan.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -81966,7 +81967,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3"/>
         <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan permukaan ditampilkan sebagai bagan kolom, karena program ini belum dapat menggambar bagan permukaan.</translation>
     </message>
     <message>
         <location line="+1"/>

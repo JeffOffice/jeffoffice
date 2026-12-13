@@ -927,37 +927,37 @@
     <message>
         <location line="+7"/>
         <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">U hebt dit bestand geopend als alleen-lezen. Gebruik Kopie opslaan om wijzigingen aan te brengen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand komt van internet of van een andere computer. Als u het vertrouwt, kies Bewerken inschakelen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De auteur heeft dit bestand als definitief gemarkeerd. Ga voor wijzigingen naar Bestand, Info en kies Als definitief markeren.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is ingesteld om altijd alleen-lezen te worden geopend. Ga voor wijzigingen naar Bestand, Info en kies Altijd openen als alleen-lezen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is beveiligd tegen wijzigingen. Ga voor wijzigingen naar Controleren, Bewerken beperken en kies Beveiliging opheffen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is already open in another window. Make your changes there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is al in een ander venster geopend. Breng uw wijzigingen daar aan.</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This file can&apos;t be changed here. To make changes, use Save a Copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand kan hier niet worden gewijzigd. Gebruik Kopie opslaan om wijzigingen aan te brengen.</translation>
     </message>
     <message>
         <location line="+87"/>
@@ -10436,7 +10436,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <location line="+84"/>
         <location line="+107"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst met beste passing (wordt opgeslagen als Tekst verkleinen om de vorm te laten passen)</translation>
     </message>
     <message>
         <location line="+60"/>
@@ -12294,7 +12294,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="-451"/>
         <source>The show&apos;s choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can&apos;t be saved in this kind of file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De keuzes van de presentatie die alleen een OpenDocument-presentatie behoudt (een kioskweergave in een venster, of de instellingen voor logo, aanwijzer, pen, navigator en altijd bovenaan) kunnen niet in dit type bestand worden opgeslagen.</translation>
     </message>
     <message>
         <location line="+302"/>
@@ -12521,7 +12521,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>Some text has a direction this program does not have, so it is shown across.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige tekst heeft een richting die dit programma niet kent, daarom wordt die horizontaal weergegeven.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17754,22 +17754,22 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+10"/>
         <source>%1, and others</source>
-        <translation type="unfinished">%1 en andere</translation>
+        <translation type="unfinished">%1, en andere</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>%1; %2 in all, on %3</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 in totaal, op %3</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; %2 in all</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; %2 in totaal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>%1; on %2</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1; op %2</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -18623,7 +18623,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+13"/>
         <location line="+17"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst met beste passing (wordt opgeslagen als Tekst verkleinen om de vorm te laten passen)</translation>
     </message>
     <message>
         <location line="-7"/>
@@ -28468,7 +28468,7 @@ Bron: %3</translation>
         <location line="+1"/>
         <location line="+60"/>
         <source>Expand Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formulebalk uitvouwen</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -32261,7 +32261,7 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Undo can&apos;t go back past your last save here, because the deleted rows, columns, or cells held things it can&apos;t fully put back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ongedaan maken kan hier niet verder terug dan uw laatste opslag, omdat de verwijderde rijen, kolommen of cellen dingen bevatten die niet volledig kunnen worden hersteld.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -32500,12 +32500,12 @@ Het bestand bestaat niet.</translation>
     <message>
         <location line="-124"/>
         <source>Cells with a newer function on %1: %2 in all, the first at %3.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cellen met een nieuwere functie op %1: %2 in totaal, de eerste op %3.</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Cells on other sheets call newer functions too.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cellen op andere werkbladen gebruiken ook nieuwere functies.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -33744,7 +33744,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="-155"/>
         <source>Import Text Into Sheet…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst in werkblad importeren…</translation>
     </message>
     <message>
         <location line="+151"/>
@@ -38916,7 +38916,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+18"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Thema-effecten</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-112"/>
@@ -38956,88 +38956,89 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_formulabar.cpp" line="-74"/>
         <source>Formula bar, expanded</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formulebalk, uitgevouwen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>What the selected cell holds, in several lines. Type here to change it, and press Enter. Alt+Enter starts a new line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wat de geselecteerde cel bevat, over meerdere regels. Typ hier om het te wijzigen en druk op Enter. Alt+Enter begint een nieuwe regel.</translation>
     </message>
     <message>
         <location line="+73"/>
         <source>Collapse Formula Bar</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formulebalk samenvouwen</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <source>Import a Text File</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een tekstbestand importeren</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Import Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst importeren</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>%1 can&apos;t read &quot;%2&quot;.
 The file can&apos;t be opened.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 kan &quot;%2&quot; niet lezen.
+Het bestand kan niet worden geopend.</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>&quot;%1&quot; is not a text file of values, so it can&apos;t be brought into this sheet. To see what it holds, use Open.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is geen tekstbestand met waarden, dus het kan niet in dit werkblad worden geïmporteerd. Gebruik Openen om te zien wat het bevat.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Import a Text File Into This Sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een tekstbestand in dit werkblad importeren</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>&quot;%1&quot; has no text to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; bevat geen tekst om te importeren.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>&quot;%1&quot; has no rows to bring in.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; bevat geen rijen om te importeren.</translation>
     </message>
     <message>
         <location line="+12"/>
         <source>That would go past the edge of the sheet. Select a cell nearer its start.</source>
-        <translation type="unfinished">Dan zou de rand van het werkblad worden overschreden. Selecteer een cel dichter bij het begin.</translation>
+        <translation type="unfinished">Dat zou voorbij de rand van het werkblad gaan. Selecteer een cel dichter bij het begin.</translation>
     </message>
     <message>
         <location line="+30"/>
         <source>Lines left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Weggelaten regels: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Columns left out: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Weggelaten kolommen: %1.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het bestand is groter dan %1 megabyte, daarom is de tekst daarna niet gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Om het hele bestand te zien, opent u het als eigen werkmap met Tekstbestand openen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The file came from outside, so a field that begins with = was kept as text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het bestand komt van buitenaf, daarom is een veld dat begint met = als tekst bewaard.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>&quot;%1&quot; was brought into the sheet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot; is in het werkblad geïmporteerd.</translation>
     </message>
 </context>
 <context>
@@ -44333,7 +44334,7 @@ The file can&apos;t be opened.</source>
         <location line="+44"/>
         <location line="+4"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Thema-effecten</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -64438,7 +64439,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+11"/>
         <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een veld dat begint met een gelijkteken wordt een formule in plaats van tekst, en een formule kan een koppeling maken die opent als u erop klikt. Een bestand dat van internet komt, wordt alleen-lezen geopend zolang dit is aangevinkt.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -64656,7 +64657,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../libs/shell/app/bodyoptionsdialog.cpp" line="+59"/>
         <source>Best Fit is only in JeffPub.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beste passing is alleen in JeffPub.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -64979,17 +64980,17 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="-270"/>
         <source>Theme Effects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Thema-effecten</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>%1 (current)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 (huidig)</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Current</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Huidig</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -65084,7 +65085,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+21"/>
         <source>This File&apos;s Own</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Eigen van dit bestand</translation>
     </message>
 </context>
 <context>
@@ -82055,7 +82056,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+2"/>
         <source>Surface charts are saved as column charts in the copy.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Oppervlaktediagrammen worden in de kopie opgeslagen als kolomdiagrammen.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -82085,7 +82086,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+3"/>
         <source>Surface charts are shown as column charts, because this program does not draw surface charts yet.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Oppervlaktediagrammen worden als kolomdiagrammen weergegeven, omdat dit programma oppervlaktediagrammen nog niet tekent.</translation>
     </message>
     <message>
         <location line="+1"/>

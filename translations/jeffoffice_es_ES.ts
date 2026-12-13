@@ -4,6 +4,34 @@
 <context>
     <name>AppWindow</name>
     <message>
+        <source>You opened this file with Open Read-Only. To make changes, use Save a Copy.</source>
+        <translation type="unfinished">Abriste este fichero con Abrir como solo lectura. Para hacer cambios, usa Guardar una copia.</translation>
+    </message>
+    <message>
+        <source>This file came from the internet or another computer. If you trust it, choose Enable Editing.</source>
+        <translation type="unfinished">Este fichero procede de internet u otro equipo. Si confías en él, elige Habilitar edición.</translation>
+    </message>
+    <message>
+        <source>The author marked this file as final. To make changes, go to File, Info, and choose Marked as Final.</source>
+        <translation type="unfinished">El autor marcó este fichero como final. Para hacer cambios, ve a Fichero, Información y elige Marcar como final.</translation>
+    </message>
+    <message>
+        <source>This file is set to always open read-only. To make changes, go to File, Info, and choose Always Opens Read-Only.</source>
+        <translation type="unfinished">Este fichero está configurado para abrirse siempre como solo lectura. Para hacer cambios, ve a Fichero, Información y elige Abrir siempre como solo lectura.</translation>
+    </message>
+    <message>
+        <source>This file is protected against changes. To make changes, go to Review, Restrict Editing, and choose Stop Protection.</source>
+        <translation type="unfinished">Este fichero está protegido contra cambios. Para hacer cambios, ve a Revisar, Restringir edición y elige Detener protección.</translation>
+    </message>
+    <message>
+        <source>This file is already open in another window. Make your changes there.</source>
+        <translation type="unfinished">Este fichero ya está abierto en otra ventana. Haz tus cambios allí.</translation>
+    </message>
+    <message>
+        <source>This file can't be changed here. To make changes, use Save a Copy.</source>
+        <translation type="unfinished">Este fichero no se puede modificar aquí. Para hacer cambios, usa Guardar una copia.</translation>
+    </message>
+    <message>
         <source>This file is open for reading only. Use Save a Copy, or Save As, to make a copy you can change.</source>
         <translation type="unfinished">Este fichero está abierto solo para lectura. Use Guardar una copia o Guardar como para crear una copia que pueda modificar.</translation>
     </message>
@@ -785,6 +813,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The presentation file could not be put together.</source>
         <translation type="unfinished">No se pudo componer el fichero de presentación.</translation>
+    </message>
+    <message>
+        <source>The show's choices that only an OpenDocument presentation keeps (a kiosk in a window, or the logo, pointer, pen, navigator, and stay-on-top choices) can't be saved in this kind of file.</source>
+        <translation type="unfinished">Algunas opciones de la presentación que solo mantiene una presentación de OpenDocument (una presentación en ventana de quiosco, o las opciones de logotipo, puntero, bolígrafo, navegador y mantener siempre visible) no se pueden guardar en este tipo de fichero.</translation>
     </message>
     <message>
         <source>Slide %1 holds more objects than this kind of file keeps (%2 on a slide, %3 in all). Objects left out of it: %4.</source>
@@ -1938,6 +1970,36 @@ No se puede leer el fichero.</translation>
         <source>The file can't be read.</source>
         <translation type="unfinished">El fichero no se puede leer.</translation>
     </message>
+    <message>
+        <source>Import a Text File</source>
+        <translation type="unfinished">Importar un fichero de texto</translation>
+    </message>
+    <message>
+        <source>%1 can't read "%2".
+The file can't be opened.</source>
+        <translation type="unfinished">%1 no puede leer "%2".
+No se puede abrir el fichero.</translation>
+    </message>
+    <message>
+        <source>"%1" is not a text file of values, so it can't be brought into this sheet. To see what it holds, use Open.</source>
+        <translation type="unfinished">"%1" no es un fichero de texto con valores, así que no se puede importar a esta hoja. Para ver su contenido, usa Abrir.</translation>
+    </message>
+    <message>
+        <source>Import a Text File Into This Sheet</source>
+        <translation type="unfinished">Importar un fichero de texto a esta hoja</translation>
+    </message>
+    <message>
+        <source>The file is larger than %1 megabytes, so the text after that was not read.</source>
+        <translation type="unfinished">El fichero es mayor de %1 megabytes, así que no se leyó el texto posterior.</translation>
+    </message>
+    <message>
+        <source>To see all of the file, open it as a workbook of its own with Open Text File.</source>
+        <translation type="unfinished">Para ver el fichero completo, ábrelo como libro independiente con Abrir fichero de texto.</translation>
+    </message>
+    <message>
+        <source>The file came from outside, so a field that begins with = was kept as text.</source>
+        <translation type="unfinished">El fichero procede del exterior, así que un campo que empieza por = se conservó como texto.</translation>
+    </message>
 </context>
 <context>
     <name>jp::DeckFileScreen</name>
@@ -2737,6 +2799,10 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
         <translation type="unfinished">Abrir un fichero de texto</translation>
     </message>
     <message>
+        <source>A field that begins with an equals sign becomes a formula instead of text, and a formula can make a link that opens when you click it. A file that came from the internet opens for reading only while this is ticked.</source>
+        <translation type="unfinished">Un campo que empieza por un signo igual se convierte en fórmula en lugar de texto, y una fórmula puede crear un vínculo que se abre al hacer clic en él. Un fichero procedente de internet se abre solo para lectura mientras esta casilla esté marcada.</translation>
+    </message>
+    <message>
         <source>The first lines of the file. Click between two characters to start or end a column.</source>
         <translation type="unfinished">Las primeras líneas del fichero. Haga clic entre dos caracteres para iniciar o terminar una columna.</translation>
     </message>
@@ -2747,6 +2813,13 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     <message>
         <source>What each column holds is guessed from its first %1 rows. Change any column above before you open the file.</source>
         <translation type="unfinished">El contenido de cada columna se deduce de sus primeras %1 filas. Cambie cualquier columna de arriba antes de abrir el fichero.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::ThemeDialogs</name>
+    <message>
+        <source>This File's Own</source>
+        <translation type="unfinished">Propio de este fichero</translation>
     </message>
 </context>
 <context>
