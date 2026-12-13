@@ -1457,29 +1457,48 @@ bool CrunchWindow::applyShapeStyle(int row, int slot)
     return restyleObject(tr("Shape Style"), [&](QDomElement &el, grid::ObjectBox *) {
         QDomElement spPr = spPrOf(el);
         if (spPr.isNull() || el.localName() != QLatin1String("sp")) return false;
-        Fill fill;
-        Stroke stroke;
-        const Effects was = effectsOfPicture(spPr);
-        Effects now = was;
-        shapeStylePreset(row, slot, &fill, &stroke, &now);
         QDomDocument doc = spPr.ownerDocument();
+        const QDomElement geometry = childNamed(spPr, QStringLiteral("prstGeom"));
+        const ShapeStyleEdit edit = shapeStyleEdit(row, slot, geometry.attribute(QStringLiteral("prst")) == QLatin1String("line") ? StyledItem::Line : StyledItem::Shape);
         auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
-        if (fill.type == Fill::Gradient) {
-            double turn = std::fmod(fill.angle, 360.0);
-            if (turn < 0) turn += 360;
-            const QByteArray xml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
-                                   "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
-            removeFills(spPr, true);
-            putElements(spPr, {"gradFill"}, xml, {"xfrm", "custGeom", "prstGeom"});
-        } else {
-            setFill(el, fill.isNone() ? QString() : objectColorText(fill.color));
+        if (edit.fill) {
+            const Fill &fill = edit.fillValue;
+            if (fill.type == Fill::Gradient) {
+                double turn = std::fmod(fill.angle, 360.0);
+                if (turn < 0) turn += 360;
+                const QByteArray xml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
+                                       "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+                removeFills(spPr, true);
+                putElements(spPr, {"gradFill"}, xml, {"xfrm", "custGeom", "prstGeom"});
+            } else {
+                setFill(el, fill.isNone() ? QString() : objectColorText(fill.color));
+            }
         }
-        setLine(el, stroke.isNone() ? QString() : objectColorText(stroke.color), stroke.isNone(), stroke.isNone() ? 0 : stroke.width, QStringLiteral("solid"));
-        if (QDomElement ln = childNamed(spPr, QStringLiteral("ln")); !ln.isNull()) {
-            if (stroke.compound == Stroke::Double && !stroke.isNone()) ln.setAttribute(QStringLiteral("cmpd"), QStringLiteral("dbl"));
-            else ln.removeAttribute(QStringLiteral("cmpd"));
+        if (edit.outline) {
+            // (The outline keeps its dash and what else it has, and the transparency of its color; the look gives the color, and a shape the weight and compound.)
+            QString alpha;
+            if (const QDomElement oldLn = childNamed(spPr, QStringLiteral("ln")); !oldLn.isNull())
+                if (const QDomElement oldFill = childNamed(oldLn, QStringLiteral("solidFill")); !oldFill.isNull())
+                    alpha = childNamed(oldFill.firstChildElement(), QStringLiteral("alpha")).attribute(QStringLiteral("val"));
+            setLine(el, edit.outlineNone ? QString() : objectColorText(edit.outlineColor), edit.outlineNone, edit.outlineShape && !edit.outlineNone ? edit.outlineWidth : 0, QString());
+            if (QDomElement ln = childNamed(spPr, QStringLiteral("ln")); !ln.isNull()) {
+                if (edit.outlineShape && !edit.outlineNone) {
+                    if (edit.compound == Stroke::Double) ln.setAttribute(QStringLiteral("cmpd"), QStringLiteral("dbl"));
+                    else ln.removeAttribute(QStringLiteral("cmpd"));
+                }
+                if (QDomElement color = childNamed(ln, QStringLiteral("solidFill")).firstChildElement(); !color.isNull() && !alpha.isEmpty()) {
+                    QDomElement a = newA(doc, "alpha");
+                    a.setAttribute(QStringLiteral("val"), alpha);
+                    color.appendChild(a);
+                }
+            }
         }
-        putEffects(spPr, now, was, colors);
+        if (edit.shadow) {
+            const Effects was = effectsOfPicture(spPr);
+            Effects now = was;
+            applyShapeStyleEdit(edit, nullptr, nullptr, &now);
+            putEffects(spPr, now, was, colors);
+        }
         return true;
     });
 }

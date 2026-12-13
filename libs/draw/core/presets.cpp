@@ -61,6 +61,50 @@ void shapeStylePreset(int row, int slot, Fill *fill, Stroke *stroke, Effects *fx
     }
 }
 
+ShapeStyleEdit shapeStyleEdit(int row, int slot, StyledItem kind)
+{
+    ShapeStyleEdit e;
+    if (kind == StyledItem::Other) return e;
+    Fill fill;
+    Stroke stroke;
+    Effects fx;
+    shapeStylePreset(row, slot, &fill, &stroke, &fx);
+    e.any = true;
+    e.outline = true;
+    // The look's main color: its outline's, else its fill's (the stronger end of a gradient).
+    e.outlineColor = !stroke.isNone() ? stroke.color : fill.type == Fill::Gradient ? fill.color2 : fill.color;
+    if (kind == StyledItem::Line) return e;
+    e.fill = true;
+    e.fillValue = fill;
+    e.outlineShape = true;
+    e.outlineNone = stroke.isNone();
+    e.outlineWidth = stroke.width;
+    e.compound = stroke.compound;
+    if (fx.shadow.on) {
+        e.shadow = true;
+        e.shadowValue = fx.shadow;
+    }
+    return e;
+}
+
+void applyShapeStyleEdit(const ShapeStyleEdit &e, Fill *fill, Stroke *stroke, Effects *fx)
+{
+    if (!e.any) return;
+    if (e.fill && fill) *fill = e.fillValue;
+    if (e.outline && stroke) {
+        if (e.outlineNone) stroke->color = ColorRef();
+        else {
+            stroke->color = e.outlineColor;
+            if (stroke->hasGradient()) stroke->gradient = Fill();
+            if (e.outlineShape) {
+                stroke->width = e.outlineWidth;
+                stroke->compound = e.compound;
+            }
+        }
+    }
+    if (e.shadow && fx) fx->shadow = e.shadowValue;
+}
+
 Fill backgroundPreset(const QString &id)
 {
     if (id == QLatin1String("none")) return Fill();

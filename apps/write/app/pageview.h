@@ -555,6 +555,8 @@ public:
     bool changeSelectedPicture(const std::function<bool(WriteDoc &, int)> &change);
     // A change to the document's drawn objects that is not made on the selected one (the Selection Pane's names, hiding, and order): made, and the pages drawn again.
     bool changeObjects(const std::function<bool(WriteDoc &)> &change);
+    // `change` for every object picked (the first, and those added with Ctrl), as one step; the pick stays.
+    bool changePickedObjects(const std::function<bool(WriteDoc &, const QVector<int> &)> &change);
 
     // ---- dragging text
     // The selected text as a drag carries it: its words, and a mark that it is this view's own; a drop of it on the view moves it (copies it, with the Ctrl key) as one step of the

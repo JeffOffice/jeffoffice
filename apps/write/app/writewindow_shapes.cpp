@@ -1209,7 +1209,7 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     };
     parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
         return makeShapeStyleGallery([this] { return m_doc ? m_doc->flow().env.colors : builtinColorSchemes().value(0); }, [this](int row, int slot) {
-            m_view->changeSelectedPicture([row, slot](write::WriteDoc &d, int position) { return write::setShapeStyle(d, position, row, slot); });
+            m_view->changePickedObjects([row, slot](write::WriteDoc &d, const QVector<int> &positions) { return write::setShapeStyles(d, positions, row, slot); });
             m_view->setFocus(Qt::OtherFocusReason);
         });
     };

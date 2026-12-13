@@ -691,7 +691,11 @@ void MainWindow::ribbonGalleryParts(RibbonParts &parts)
     parts.widgets[QStringLiteral("shapeStyles")] = [this]() -> QWidget * {
         Editor *e = m_ed;
         return makeShapeStyleGallery([e] { return e->doc()->colors; }, [this](int row, int slot) {
-            m_ed->forEachSelected(tr("Shape Style"), [row, slot](Item *it) { shapeStylePreset(row, slot, &it->fill, &it->stroke, &it->fx); });
+            m_ed->forEachSelected(tr("Shape Style"), [row, slot](Item *it) {
+                const ItemType t = it->type();
+                const ShapeStyleEdit edit = shapeStyleEdit(row, slot, t == ItemType::Shape || t == ItemType::Text ? StyledItem::Shape : t == ItemType::Line ? StyledItem::Line : StyledItem::Other);
+                applyShapeStyleEdit(edit, &it->fill, &it->stroke, &it->fx);
+            });
         });
     };
     parts.widgets[QStringLiteral("pictureStyles")] = [this]() -> QWidget * {

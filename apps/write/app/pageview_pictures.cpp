@@ -1565,6 +1565,19 @@ bool PageView::changeObjects(const std::function<bool(WriteDoc &)> &change)
     return changed;
 }
 
+bool PageView::changePickedObjects(const std::function<bool(WriteDoc &, const QVector<int> &)> &change)
+{
+    const QVector<int> positions = selectedObjects();
+    if (positions.size() < 2 || m_hf.active) return changeSelectedPicture([&](WriteDoc &d, int position) { return change(d, {position}); });
+    const bool changed = changeObjects([&](WriteDoc &d) { return change(d, positions); });
+    if (changed) {
+        selectPicture(positions.first());
+        m_moreObjects = positions.mid(1);
+        m_moreObjectsRevision = m_doc->story()->revision();
+    }
+    return changed;
+}
+
 // ---- dropping picture files
 
 namespace {

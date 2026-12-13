@@ -3536,46 +3536,102 @@ bool setPictureStyle(WriteDoc &doc, int position, int style)
     });
 }
 
+namespace {
+
+// A shape that is a line or a connector (the shapes a look only colors).
+bool isLineGraphic(const QByteArray &graphic)
+{
+    static const QRegularExpression lines(QStringLiteral("prst=\"(line|straightConnector1|bentConnector[0-9]|curvedConnector[0-9])\""));
+    return graphic.contains("<wps:cNvCnPr") || lines.match(QString::fromUtf8(graphic)).hasMatch();
+}
+
+// The line of a shape with a look's color (empty `rgb`: no line), and with the look's weight and compound when `weight` is above 0; all else the old line had stays: its dash, arrowheads, caps,
+// and joins, and the transparency of its color.
+QByteArray lineWithLook(const QByteArray &old, const QByteArray &rgb, double weight, bool compound)
+{
+    Attributes attrs;
+    QByteArray tail, alpha;
+    if (!old.isEmpty()) {
+        attrs = attributesOf(old.left(old.indexOf('>') + 1));
+        XmlTree t;
+        if (t.parse("<x " + declarations() + ">" + old + "</x>", nullptr)) {
+            const int ln = t.firstChild(t.root());
+            for (int c = ln >= 0 ? t.firstChild(ln) : -1; c >= 0; c = t.next(c)) {
+                const QByteArray name = t.localName(c);
+                if (name == "solidFill") {
+                    static const QRegularExpression a(QStringLiteral("<a:alpha val=\"[0-9]+\"/>"));
+                    const auto m = a.match(QString::fromUtf8(t.raw(c)));
+                    if (m.hasMatch()) alpha = m.captured().toUtf8();
+                } else if (name != "noFill" && name != "gradFill" && name != "pattFill") {
+                    tail += t.raw(c);
+                }
+            }
+        }
+    }
+    if (weight > 0) setAttribute(&attrs, "w", quote(QByteArray::number(qint64(std::llround(std::clamp(weight, 0.25, 100.0) * kEmuPerPoint)))));
+    QByteArray head = written(attrs);
+    static const QRegularExpression cmpd(QStringLiteral(" cmpd=\"[a-zA-Z]*\""));
+    if (weight > 0) head = QString::fromUtf8(head).remove(cmpd).toUtf8() + (compound ? " cmpd=\"dbl\"" : "");
+    const QByteArray fill = rgb.isEmpty() ? QByteArray("<a:noFill/>") : "<a:solidFill><a:srgbClr val=\"" + rgb + "\">" + alpha + "</a:srgbClr></a:solidFill>";
+    return "<a:ln" + head + ">" + fill + tail + "</a:ln>";
+}
+
+} // namespace
+
 bool setShapeStyle(WriteDoc &doc, int position, int row, int slot)
 {
     if (row < 0 || row >= 6 || slot < 0 || slot >= 6) return false;
-    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &) {
+    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &m) {
+        const ShapeStyleEdit edit = shapeStyleEdit(row, slot, isLineGraphic(m.graphic) ? StyledItem::Line : StyledItem::Shape);
         const ColorScheme &colors = doc.flow().env.colors;
-        const Effects was = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
-        Fill fill;
-        Stroke stroke;
-        Effects now = was;
-        shapeStylePreset(row, slot, &fill, &stroke, &now);
         auto hex = [&](const ColorRef &c) { return c.resolve(colors).name(QColor::HexRgb).mid(1).toUpper().toLatin1(); };
         bool changed = false;
-        QByteArray fillXml = "<a:noFill/>", fillName = "noFill";
-        if (fill.type == Fill::Solid && !fill.color.isNone()) {
-            fillXml = solidFill(hex(fill.color));
-            fillName = "solidFill";
-        } else if (fill.type == Fill::Gradient) {
-            double turn = std::fmod(fill.angle, 360.0);
-            if (turn < 0) turn += 360;
-            fillXml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
-                      "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
-            fillName = "gradFill";
+        if (edit.fill) {
+            const Fill &fill = edit.fillValue;
+            QByteArray fillXml = "<a:noFill/>", fillName = "noFill";
+            if (fill.type == Fill::Solid && !fill.color.isNone()) {
+                fillXml = solidFill(hex(fill.color));
+                fillName = "solidFill";
+            } else if (fill.type == Fill::Gradient) {
+                double turn = std::fmod(fill.angle, 360.0);
+                if (turn < 0) turn += 360;
+                fillXml = "<a:gradFill rotWithShape=\"1\"><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"" + hex(fill.color) + "\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"" + hex(fill.color2) +
+                          "\"/></a:gs></a:gsLst><a:lin ang=\"" + QByteArray::number(qint64(std::llround(turn * 60000.0)) % 21600000) + "\" scaled=\"0\"/></a:gradFill>";
+                fillName = "gradFill";
+            }
+            if (childRaw(*sp, SlotFill) != fillXml) {
+                setSlot(sp, SlotFill, fillName.constData(), fillXml);
+                changed = true;
+            }
         }
-        if (childRaw(*sp, SlotFill) != fillXml) {
-            setSlot(sp, SlotFill, fillName.constData(), fillXml);
-            changed = true;
+        if (edit.outline) {
+            const QByteArray oldLine = childRaw(*sp, SlotLine);
+            const bool noneNow = oldLine.isEmpty() || (oldLine.contains("<a:noFill/>") && !oldLine.contains("solidFill"));
+            if (!(edit.outlineNone && noneNow)) {
+                const QByteArray line = lineWithLook(oldLine, edit.outlineNone ? QByteArray() : hex(edit.outlineColor), edit.outlineShape && !edit.outlineNone ? edit.outlineWidth : 0,
+                                                     edit.compound == Stroke::Double);
+                if (line != oldLine) {
+                    setSlot(sp, SlotLine, "ln", line);
+                    changed = true;
+                }
+            }
         }
-        const QByteArray oldLine = childRaw(*sp, SlotLine);
-        QByteArray line = strokeLine(oldLine, stroke, colors);
-        // (A double line is a compound line of the drawing format; any other line the old one had is a single one.)
-        static const QRegularExpression compound(QStringLiteral(" cmpd=\"[a-zA-Z]*\""));
-        line = QString::fromUtf8(line).remove(compound).toUtf8();
-        if (stroke.compound == Stroke::Double && line.startsWith("<a:ln>")) line.replace(0, 6, "<a:ln cmpd=\"dbl\">");
-        else if (stroke.compound == Stroke::Double && line.startsWith("<a:ln")) line.replace(0, 5, "<a:ln cmpd=\"dbl\"");
-        if (line != oldLine) {
-            setSlot(sp, SlotLine, "ln", line);
-            changed = true;
+        if (edit.shadow) {
+            const Effects was = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
+            Effects now = was;
+            applyShapeStyleEdit(edit, nullptr, nullptr, &now);
+            changed = putEffects(sp, doc, now, was) || changed;
         }
-        return putEffects(sp, doc, now, was) || changed;
+        return changed;
     });
+}
+
+bool setShapeStyles(WriteDoc &doc, const QVector<int> &positions, int row, int slot)
+{
+    const WriteDoc::StepGroup step(doc);
+    bool changed = false;
+    for (const int p : positions) changed = setShapeStyle(doc, p, row, slot) || changed;
+    return changed;
 }
 
 bool setPictureEffects(WriteDoc &doc, int position, const std::function<void(Effects &)> &change)
