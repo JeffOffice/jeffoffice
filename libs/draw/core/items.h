@@ -410,6 +410,7 @@ struct TableCell {
     double hyphenZone = 18;     // points: break a word only if moving it whole would leave more empty
     QMarginsF margins{2.88, 2.88, 2.88, 2.88};
     CellBorder border;
+    QString keptCell3D;         // the cell's bevel (a:cell3D) as a presentation file had it: not drawn, kept and written back (see office::readTable)
 
     bool divided() const { return diagonal != 0 && !covered; }
     QString halfStory(int half) const { return half ? storyId2 : storyId; }
@@ -442,6 +443,7 @@ public:
     QString format;             // table format name
     bool growToFit = true;
     bool lockSize = false;
+    QString keptEffects;        // the table's own effects (shadow, reflection, ...: the effect list of a:tblPr) as a presentation file had them: not drawn, kept and written back
     bool header = true;         // format the first row as a header
     bool banded = true;         // alternate row shading
     // The other options of a presentation's table style (header and banded above are its Header Row and Banded Rows): Total Row, First

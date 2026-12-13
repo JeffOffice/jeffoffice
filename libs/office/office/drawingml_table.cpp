@@ -30,6 +30,7 @@ constexpr int kMaxRowsOrColumns = 256;
 constexpr int kMaxCells = kMostTableCells;
 constexpr int kTableCells = kTableCellsCost;
 constexpr double kMaxPoint = 1e6;   // points: the farthest a position or a size is taken to be
+constexpr qint64 kMaxKeptMarkup = 1 << 20;   // bytes of a table's effects and its cells' bevels kept to be written back, all together (real tables: a few hundred bytes)
 
 const QLatin1String kTableUri("http://schemas.openxmlformats.org/drawingml/2006/table");
 const QLatin1String kStrictTableUri("http://purl.oclc.org/ooxml/drawingml/table");
@@ -254,6 +255,39 @@ int clampSpan(const QDomElement &tc, const char *name, int room)
     return int(std::clamp<qint64>(parseInt(attr(tc, QLatin1String(name)), 1), 1, std::max(1, room)));
 }
 
+// The markup of an effect or a bevel the program does not draw, kept as the file had it (empty for one that names a part of the file, as it could not be written back
+// whole, and for one that passes the table's budget, which is then left out).
+QString keptMarkup(const QDomElement &e, qint64 *budget)
+{
+    if (e.isNull()) return QString();
+    const QString xml = standaloneXml(e);
+    if (xml.size() > *budget || xml.contains(QLatin1String("/relationships"))) return QString();
+    *budget -= xml.size();
+    return xml;
+}
+
+// Kept markup, written back as it was read (it is well formed: the file's parser made it).
+void writeKeptMarkup(QXmlStreamWriter &w, const QString &xml)
+{
+    QXmlStreamReader r(xml);
+    r.setNamespaceProcessing(false);
+    int depth = 0;
+    while (!r.atEnd()) {
+        r.readNext();
+        if (r.isStartElement()) {
+            ++depth;
+            w.writeStartElement(r.qualifiedName().toString());
+            w.writeAttributes(r.attributes());
+        } else if (r.isEndElement()) {
+            --depth;
+            w.writeEndElement();
+        } else if (depth > 0 && r.isCharacters()) {
+            w.writeCharacters(r.text().toString());
+        }
+    }
+    while (depth-- > 0) w.writeEndElement();   // (not reached for markup that was read whole)
+}
+
 } // namespace
 
 bool isTableFrame(const QDomElement &graphicFrame)
@@ -288,6 +322,8 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     t->bwModeSet = hasAttr(frame, QStringLiteral("bwMode"));
     t->bwMode = bwModeFromName(attr(frame, QStringLiteral("bwMode")));   // (the frame's mode for the Grayscale and Black and White views; a value that is not the standard's is automatic)
     t->wrap.mode = Wrap::None;
+    // (Lock Aspect Ratio is the frame's lock on its proportions)
+    t->lockSize = parseBool(attr(childNamed(childNamed(childNamed(frame, "nvGraphicFramePr"), "cNvGraphicFramePr"), "graphicFrameLocks"), QStringLiteral("noChangeAspect")));
     for (const QDomElement &g : gridCols) t->colW.append(std::clamp(parseLength(attr(g, QStringLiteral("w")), 0), 0.0, kMaxPoint));
     for (const QDomElement &r : trs) t->rowH.append(std::clamp(parseLength(attr(r, QStringLiteral("h")), 0), 0.0, kMaxPoint));
     t->cells.resize(rows * cols);
@@ -315,6 +351,10 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     t->bandedCols = flags.bandCol;
     t->format = childNamed(tblPr, "tableStyleId").text().trimmed();
     if (hasOwnFill(tblPr)) t->fill = readFill(tblPr, QDomElement(), ctx);
+    // The table's effects (a shadow, a reflection) and its cells' bevels are not drawn: kept as the file had them, and written back.
+    qint64 keptBudget = kMaxKeptMarkup;
+    for (const char *name : {"effectLst", "effectDag"})
+        if (t->keptEffects.isEmpty()) t->keptEffects = keptMarkup(childNamed(tblPr, name), &keptBudget);
 
     // The style: the file's definition, else the one we know by that id, else the usual style.
     std::array<Look, RegionCount> looks;
@@ -425,6 +465,7 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
             cell.border.right = edgeLeft(r, c + cell.colSpan);
             cell.border.top = edgeAbove(r, c);
             cell.border.bottom = edgeAbove(r + cell.rowSpan, c);
+            cell.keptCell3D = keptMarkup(childNamed(pr, "cell3D"), &keptBudget);
         }
     return t;
 }
@@ -549,6 +590,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     w.writeStartElement(QStringLiteral("p:cNvGraphicFramePr"));
     w.writeEmptyElement(QStringLiteral("a:graphicFrameLocks"));
     w.writeAttribute(QStringLiteral("noGrp"), QStringLiteral("1"));
+    if (t.lockSize) w.writeAttribute(QStringLiteral("noChangeAspect"), QStringLiteral("1"));
     w.writeEndElement();
     w.writeStartElement(QStringLiteral("p:nvPr"));
     if (t.role.startsWith(QLatin1String("ph:"))) {
@@ -584,6 +626,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     if (t.banded) w.writeAttribute(QStringLiteral("bandRow"), QStringLiteral("1"));
     if (t.bandedCols) w.writeAttribute(QStringLiteral("bandCol"), QStringLiteral("1"));
     if (!t.fill.isNone()) writeCellFill(w, t.fill, ctx);
+    if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
     // Only a style the presentation program has by id (a GUID) can be named.
     static const QRegularExpression guid(QStringLiteral("^\\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\\}$"));
     if (guid.match(t.format).hasMatch()) {
@@ -644,6 +687,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
                 writeCellLine(w, QStringLiteral("a:lnB"), cell.border.bottom, ctx);
                 if (cell.diagonal == 1) writeCellLine(w, QStringLiteral("a:lnTlToBr"), cell.diagonalLine, ctx);
                 if (cell.diagonal == 2) writeCellLine(w, QStringLiteral("a:lnBlToTr"), cell.diagonalLine, ctx);
+                if (!cell.keptCell3D.isEmpty()) writeKeptMarkup(w, cell.keptCell3D);
                 writeCellFill(w, cell.fill, ctx);
             }
             w.writeEndElement();

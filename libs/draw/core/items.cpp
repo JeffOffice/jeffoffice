@@ -1043,6 +1043,7 @@ QJsonObject TableItem::toJson() const
         co["margins"] = marginsJson(c.margins);
         const auto b = borderJson(c.border);
         if (!b.isEmpty()) co["border"] = b;
+        if (!c.keptCell3D.isEmpty()) co["k3d"] = c.keptCell3D;
         cs.append(co);
     }
     o["colW"] = cw;
@@ -1051,6 +1052,7 @@ QJsonObject TableItem::toJson() const
     if (!format.isEmpty()) o["format"] = format;
     o["grow"] = growToFit;
     if (lockSize) o["lockSize"] = true;
+    if (!keptEffects.isEmpty()) o["keptFx"] = keptEffects;
     o["header"] = header;
     o["banded"] = banded;
     if (totalRow) o["totalRow"] = true;
@@ -1087,6 +1089,7 @@ void TableItem::fromJson(const QJsonObject &o)
         c.hyphenate = co["hyph"].toBool(true);
         c.hyphenZone = co["hyphZone"].toDouble(18);
         c.margins = marginsFrom(co["margins"], c.margins);
+        c.keptCell3D = co["k3d"].toString();
         const auto b = co["border"].toObject();
         c.border.top = Stroke::fromJson(b["t"].toObject());
         c.border.bottom = Stroke::fromJson(b["b"].toObject());
@@ -1104,6 +1107,7 @@ void TableItem::fromJson(const QJsonObject &o)
     format = o["format"].toString();
     growToFit = o["grow"].toBool(true);
     lockSize = o["lockSize"].toBool();
+    keptEffects = o["keptFx"].toString();
     header = o["header"].toBool(true);
     banded = o["banded"].toBool(true);
     totalRow = o["totalRow"].toBool();

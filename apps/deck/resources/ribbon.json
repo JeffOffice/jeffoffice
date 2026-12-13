@@ -2516,6 +2516,42 @@
           ]
         },
         {
+          "name": "Table Size",
+          "keytip": "ZS",
+          "items": [
+            {
+              "row": [
+                {
+                  "label": "Height:"
+                },
+                {
+                  "widget": "tableHeight",
+                  "keytip": "TH"
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "label": "Width:"
+                },
+                {
+                  "widget": "tableWidth",
+                  "keytip": "TW"
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "widget": "tableLockAspect",
+                  "keytip": "TK"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Alignment",
           "keytip": "ZA",
           "items": [
@@ -2568,6 +2604,46 @@
                 "tbl.marginNarrow",
                 "tbl.marginModerate",
                 "tbl.marginWide"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Arrange",
+          "keytip": "ZG",
+          "items": [
+            {
+              "large": "arr.forward",
+              "keytip": "BF"
+            },
+            {
+              "large": "arr.backward",
+              "keytip": "SB"
+            },
+            {
+              "large": "arr.selectionPane",
+              "keytip": "SP"
+            },
+            {
+              "large": {
+                "id": "ribbon.align",
+                "text": "Align",
+                "icon": "align-start-vertical"
+              },
+              "keytip": "AG",
+              "menu": [
+                "arr.alignLeft",
+                "arr.alignCenter",
+                "arr.alignRight",
+                "-",
+                "arr.alignTop",
+                "arr.alignMiddle",
+                "arr.alignBottom",
+                "-",
+                "arr.distH",
+                "arr.distV",
+                "-",
+                "arr.alignToSlide"
               ]
             }
           ]

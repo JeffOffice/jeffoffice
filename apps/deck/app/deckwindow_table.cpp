@@ -9,6 +9,9 @@
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/tableedit.h"
+#include "app/formatops.h"
+#include "app/formatpane.h"
+#include "app/propertyeditors.h"
 #include "app/widgets.h"
 #include "canvas/canvas.h"
 #include "core/deck.h"
@@ -221,6 +224,17 @@ void DeckWindow::refreshTable()
         s->setEnabled(!t->locked);
         if (rg.valid()) s->setPoints(row ? t->rowH[rg.r0] : t->colW[rg.c0]);
     }
+    // Table Size: the whole table's height and width, and whether they keep their proportion.
+    for (MeasureSpin *s : m_tableFrameBoxes) {
+        const QSignalBlocker block(s);
+        s->setEnabled(!t->locked);
+        s->setPoints(s->objectName() == QLatin1String("tableHeight") ? t->rect.height() : t->rect.width());
+    }
+    for (QCheckBox *c : m_tableLockBoxes) {
+        const QSignalBlocker block(c);
+        c->setEnabled(!t->locked);
+        c->setChecked(t->lockSize);
+    }
 }
 
 // The Table Design and Table Layout tabs' controls.
@@ -326,6 +340,51 @@ void DeckWindow::addTableParts(RibbonParts &parts)
         b->setMenu(menu);
         b->setAutoRaise(true);
         return b;
+    };
+
+    // Table Layout > Table Size: the height and width of the whole table, typed; the rows and columns grow or shrink in proportion, and with Lock Aspect Ratio on
+    // the other side follows. A number typed is one step; an arrow held down is many changes and one step, which ends when it is let go of.
+    for (const bool height : {true, false}) {
+        parts.widgets[QString::fromLatin1(height ? "tableHeight" : "tableWidth")] = [this, height]() -> QWidget * {
+            auto *s = new MeasureSpin();
+            s->setObjectName(QString::fromLatin1(height ? "tableHeight" : "tableWidth"));
+            s->setToolTip(height ? tr("Table Height") : tr("Table Width"));
+            s->setAccessibleName(s->toolTip());
+            s->setKeyboardTracking(false);
+            s->setMinimumWidth(84);   // (room for a table as wide as the slide: 13.333")
+            m_tableFrameBoxes << s;
+            auto *hold = new HoldGate(s, HoldGate::SpinKeys);
+            connect(hold, &HoldGate::released, this, [this] { m_formatPane->session()->finish(); });
+            connect(s, &QDoubleSpinBox::valueChanged, this, [this, height, hold](double v) {
+                if (v <= 0) return;
+                m_formatPane->session()->apply(tr("Table Size"), [this, height, v](Item &it) {
+                    if (it.type() != ItemType::Table) return;
+                    QSizeF size = it.rect.size();
+                    const double now = height ? size.height() : size.width();
+                    if (formatops::keepsProportions(it) && now > 0) {
+                        if (height) size.setWidth(size.width() * v / now);
+                        else size.setHeight(size.height() * v / now);
+                    }
+                    if (height) size.setHeight(v);
+                    else size.setWidth(v);
+                    formatops::resizeFrame(m_ed, it, size);
+                }, FormatSession::Scope::Selected, !hold->held(), false);
+                refreshTable();   // (the boxes show the size that was applied: a number past the most a table can be is brought to it)
+            });
+            return s;
+        };
+    }
+    parts.widgets[QStringLiteral("tableLockAspect")] = [this]() -> QWidget * {
+        auto *box = new QCheckBox(tr("Lock Aspect Ratio"));
+        box->setObjectName(QStringLiteral("tableLockAspect"));
+        box->setToolTip(jp::plainToolTip(tr("Lock Aspect Ratio: a height or width typed changes the other in proportion.")));
+        m_tableLockBoxes << box;
+        connect(box, &QCheckBox::clicked, this, [this](bool on) {
+            m_formatPane->session()->apply(tr("Lock Aspect Ratio"), [on](Item &it) {
+                if (it.type() == ItemType::Table) static_cast<TableItem &>(it).lockSize = on;
+            }, FormatSession::Scope::Selected, true, false);
+        });
+        return box;
     };
 
     // Table Layout > Cell Size: the height of the rows, and the width of the columns, of the selected cells.

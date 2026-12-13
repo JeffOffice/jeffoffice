@@ -1447,7 +1447,229 @@ private:
         return thePicture(w.editor());
     }
 
+    // The bottom edge and the right edge of what a slide draws in a column and a row through the middle of the table (the lowest and the rightmost pixel that is not the
+    // slide's white), in slide points: the table as it is painted.
+    static QSizeF paintedExtent(DeckWindow &w, const TableItem &t)
+    {
+        LayoutCache cache;
+        const int width = 960;
+        const QImage shot = deck::slideImage(*w.editor()->doc(), &cache, 0, width);
+        const double k = width / w.editor()->doc()->pageSize().width();
+        const int cx = int(t.rect.center().x() * k), cy = int(t.rect.center().y() * k);
+        int bottom = 0, right = 0;
+        for (int y = 0; y < shot.height(); ++y)
+            if (QColor(shot.pixel(cx, y)) != QColor(Qt::white)) bottom = y;
+        for (int x = 0; x < shot.width(); ++x)
+            if (QColor(shot.pixel(x, cy)) != QColor(Qt::white)) right = x;
+        return QSizeF((right + 1) / k, (bottom + 1) / k);
+    }
+
 private Q_SLOTS:
+    // Table Layout > Table Size: Height and Width resize the whole table, the rows and columns in proportion, as one step that undoes; what is painted follows.
+    void tableSizeBoxesResizeTheWholeTable()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        tableOnSlide(w, 3, 3);
+        const TableItem before = *theTable(ed);
+        auto *height = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableHeight"));
+        auto *width = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableWidth"));
+        QVERIFY(height && width);
+        QVERIFY(std::abs(height->value() - before.rect.height()) < 0.5 && std::abs(width->value() - before.rect.width()) < 0.5);
+        const QSizeF paintedBefore = paintedExtent(w, before);
+        QVERIFY2(std::abs(paintedBefore.height() - before.rect.bottom()) < 3 && std::abs(paintedBefore.width() - before.rect.right()) < 3, qPrintable(QString::number(paintedBefore.height())));
+
+        const int steps = ed->undoStack()->count();
+        const double wanted = before.rect.height() * 1.5;
+        height->setValue(wanted);
+        const TableItem *t = theTable(ed);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QVERIFY(std::abs(t->rect.height() - wanted) < 0.01);
+        QCOMPARE(t->rect.width(), before.rect.width());
+        for (int r = 0; r < t->rows; ++r) QVERIFY(std::abs(t->rowH[r] - before.rowH[r] * 1.5) < 0.01);
+        for (int c = 0; c < t->cols; ++c) QCOMPARE(t->colW[c], before.colW[c]);
+        QCOMPARE(t->rect.topLeft(), before.rect.topLeft());
+        // What is painted: the table is that much taller (a row's height is what its text needs at least, so the rows are at least what was asked).
+        const QSizeF paintedAfter = paintedExtent(w, *t);
+        QVERIFY2(std::abs(paintedAfter.height() - t->rect.bottom()) < 3 && paintedAfter.height() > paintedBefore.height() + 20, qPrintable(QString::number(paintedAfter.height())));
+        QVERIFY(std::abs(paintedAfter.width() - paintedBefore.width()) < 3);
+        QVERIFY(std::abs(height->value() - t->rect.height()) < 0.5);
+
+        // The width, typed.
+        width->setValue(before.rect.width() * 0.5);
+        QCOMPARE(ed->undoStack()->count(), steps + 2);
+        QVERIFY(std::abs(theTable(ed)->rect.width() - before.rect.width() * 0.5) < 0.01);
+        for (int c = 0; c < theTable(ed)->cols; ++c) QVERIFY(std::abs(theTable(ed)->colW[c] - before.colW[c] * 0.5) < 0.01);
+        QVERIFY(std::abs(paintedExtent(w, *theTable(ed)).width() - theTable(ed)->rect.right()) < 3);
+
+        // Each is one step of Undo.
+        ed->undoStack()->undo();
+        QVERIFY(std::abs(theTable(ed)->rect.width() - before.rect.width()) < 0.01);
+        QVERIFY(std::abs(theTable(ed)->rect.height() - wanted) < 0.01);
+        ed->undoStack()->undo();
+        QCOMPARE(theTable(ed)->rect, before.rect);
+        QCOMPARE(theTable(ed)->rowH, before.rowH);
+        QCOMPARE(theTable(ed)->colW, before.colW);
+        QCOMPARE(ed->undoStack()->count(), steps + 2);
+    }
+
+    // Lock Aspect Ratio: with it on a typed height changes the width in proportion (every row and column by the same part), and it is kept in the file.
+    void tableLockAspectRatioKeepsTheProportions()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        Editor *ed = w.editor();
+        tableOnSlide(w, 3, 3);
+        const TableItem before = *theTable(ed);
+        auto *height = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableHeight"));
+        auto *width = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableWidth"));
+        auto *lock = w.ribbon()->findChild<QCheckBox *>(QStringLiteral("tableLockAspect"));
+        QVERIFY(height && width && lock);
+        QVERIFY(!lock->isChecked());
+        const int steps = ed->undoStack()->count();
+        lock->click();
+        QVERIFY(theTable(ed)->lockSize);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        const double k = 0.8;
+        height->setValue(before.rect.height() * k);
+        const TableItem *t = theTable(ed);
+        QCOMPARE(ed->undoStack()->count(), steps + 2);
+        QVERIFY(std::abs(t->rect.height() - before.rect.height() * k) < 0.01);
+        QVERIFY(std::abs(t->rect.width() - before.rect.width() * k) < 0.01);
+        for (int r = 0; r < t->rows; ++r) QVERIFY(std::abs(t->rowH[r] - before.rowH[r] * k) < 0.01);
+        for (int c = 0; c < t->cols; ++c) QVERIFY(std::abs(t->colW[c] - before.colW[c] * k) < 0.01);
+        QVERIFY(std::abs(width->value() - t->rect.width()) < 0.5);
+        const QSizeF painted = paintedExtent(w, *t);
+        QVERIFY2(std::abs(painted.width() - t->rect.right()) < 3 && std::abs(painted.height() - t->rect.bottom()) < 3, qPrintable(QString::number(painted.width())));
+        // The lock is saved and read back.
+        const QString path = dir.filePath(QStringLiteral("locked.pptx"));
+        w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+        QVERIFY(w.save());
+        DeckWindow again;
+        QVERIFY(again.openFile(path));
+        TableItem *back = nullptr;
+        for (const ItemPtr &it : again.editor()->doc()->pages[0]->items)
+            if (it->type() == ItemType::Table) back = static_cast<TableItem *>(it.get());
+        QVERIFY(back && back->lockSize);
+        // And with it off again, a typed width changes only the width.
+        lock->click();
+        QVERIFY(!theTable(ed)->lockSize);
+        const double tall = theTable(ed)->rect.height();
+        width->setValue(theTable(ed)->rect.width() * 0.8);
+        QCOMPARE(theTable(ed)->rect.height(), tall);
+    }
+
+    // Table Layout > Arrange: Bring Forward, Send Backward, Selection Pane, and Align are on the tab, and a selected table obeys them.
+    void tableArrangeButtonsActOnTheSelectedTable()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        auto tableIds = [&] {
+            QStringList ids;
+            for (const ItemPtr &it : ed->doc()->pages[0]->items)
+                if (it->type() == ItemType::Table) ids << it->id;
+            return ids;
+        };
+        tableOnSlide(w, 2, 2);
+        const QString first = tableIds().value(0);
+        w.insertTable(2, 2);
+        const QString second = tableIds().value(1);
+        ed->select(second);
+        QVERIFY(first != second);
+        auto order = [&] {
+            QStringList ids;
+            for (const ItemPtr &it : ed->doc()->pages[0]->items) ids << it->id;
+            return ids;
+        };
+        QCOMPARE(order().indexOf(first) < order().indexOf(second), true);
+        // The buttons of the tab are the commands'.
+        QStringList found;
+        for (const QToolButton *b : w.ribbon()->tab(QStringLiteral("Table Layout"))->findChildren<QToolButton *>())
+            if (b->defaultAction()) found << b->defaultAction()->objectName();
+        for (const QString &id : {QStringLiteral("arr.forward"), QStringLiteral("arr.backward"), QStringLiteral("arr.selectionPane")}) {
+            QVERIFY2(found.contains(id), qPrintable(id));
+            QTRY_VERIFY2(w.act(id)->isEnabled(), qPrintable(id));
+        }
+        bool align = false;
+        for (const QToolButton *b : w.ribbon()->tab(QStringLiteral("Table Layout"))->findChildren<QToolButton *>()) align = align || (b->text() == QLatin1String("Align") && b->menu());
+        QVERIFY(align);
+        // Send Backward on the upper table, then Bring Forward again.
+        const int steps = ed->undoStack()->count();
+        ed->select(second);
+        QVERIFY(command(w, "arr.backward"));
+        QCOMPARE(order().indexOf(second) < order().indexOf(first), true);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QVERIFY(command(w, "arr.forward"));
+        QCOMPARE(order().indexOf(first) < order().indexOf(second), true);
+        // Align: Align Left puts the selected table's left edge on the slide's.
+        QVERIFY(command(w, "arr.alignToSlide"));
+        ed->select(second);
+        QVERIFY(ed->doc()->item(second)->rect.left() > 1);
+        QVERIFY(command(w, "arr.alignLeft"));
+        QCOMPARE(ed->doc()->item(second)->rect.left(), 0.0);
+    }
+
+    // A table's own effect (a shadow on its frame) and a cell's bevel are not drawn, and a file that holds them keeps them: they are in the slide again after an open
+    // and a save, in the table and the cell they were on.
+    void tableEffectsAndCellBevelsOfAPptxAreKeptOnSave()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Parts p = samplePptx();
+        const QString frame = QStringLiteral(
+            "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"40\" name=\"Table 40\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>"
+            "<p:xfrm><a:off x=\"914400\" y=\"1828800\"/><a:ext cx=\"3657600\" cy=\"741680\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\">"
+            "<a:tbl><a:tblPr firstRow=\"1\"><a:effectLst><a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"tl\"><a:srgbClr val=\"123456\"><a:alpha val=\"40000\"/></a:srgbClr></a:outerShdw></a:effectLst></a:tblPr>"
+            "<a:tblGrid><a:gridCol w=\"1828800\"/><a:gridCol w=\"1828800\"/></a:tblGrid>"
+            "<a:tr h=\"370840\"><a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>One</a:t></a:r></a:p></a:txBody><a:tcPr><a:cell3D prstMaterial=\"plastic\"><a:bevel w=\"76200\" h=\"76200\" prst=\"circle\"/></a:cell3D></a:tcPr></a:tc>"
+            "<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Two</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr>"
+            "<a:tr h=\"370840\"><a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Three</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>"
+            "<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Four</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>");
+        QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml);
+        QVERIFY(slide.contains(QStringLiteral("</p:spTree>")));
+        slide.replace(QStringLiteral("</p:spTree>"), frame + QStringLiteral("</p:spTree>"));
+        p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+        const QString in = dir.filePath(QStringLiteral("effects.pptx")), &out = in;   // (Save writes the file that was opened)
+        {
+            QFile f(in);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pack(p));
+        }
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(in));
+            w.editor()->markUnsaved();
+            QVERIFY(w.save());
+        }
+        office::Package pkg;
+        QVERIFY(pkg.readFile(out));
+        QString xml;
+        for (const QString &name : pkg.partNames())
+            if (name.startsWith(QLatin1String("/ppt/slides/slide"))) xml += QString::fromUtf8(pkg.part(name));
+        QVERIFY(xml.contains(QStringLiteral("One")));   // (the table is there)
+        QVERIFY2(xml.contains(QStringLiteral("outerShdw")) && xml.contains(QStringLiteral("123456")), "the table's shadow was lost");
+        QVERIFY2(xml.contains(QStringLiteral("cell3D")) && xml.contains(QStringLiteral("circle")), "the cell's bevel was lost");
+    }
+
+    // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
+    void theTableLayoutTabForLooking()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_SHOT_DIR")) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        DeckWindow w;
+        w.resize(1600, 900);
+        w.show();
+        tableOnSlide(w, 3, 3);
+        auto *tab = w.ribbon()->tab(QStringLiteral("Table Layout"));
+        QVERIFY(tab);
+        w.ribbon()->showTab(tab);
+        QTRY_VERIFY(tab->isVisible() && tab->width() > 800);
+        QTRY_VERIFY(w.act(QStringLiteral("arr.forward"))->isEnabled());
+        QVERIFY(w.grab().save(qEnvironmentVariable("JO_SHOT_DIR") + QStringLiteral("/table-layout-tab.png")));
+        QVERIFY(tab->grab().save(qEnvironmentVariable("JO_SHOT_DIR") + QStringLiteral("/table-layout-ribbon.png")));
+    }
+
     // The Table Design and Table Layout tabs show while a table or a cell of one is selected, the Picture Format tab while a picture is; their
     // boxes, gallery, and sizes act on the table.
     void tableAndPictureTabsFollowTheSelection()

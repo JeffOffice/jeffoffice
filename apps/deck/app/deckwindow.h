@@ -745,6 +745,8 @@ private:
     QList<SizeCombo *> m_sizeCombos;
     QList<ColorButton *> m_colorButtons;
     QList<MeasureSpin *> m_tableSizeBoxes;   // Table Layout's Row Height and Column Width
+    QList<MeasureSpin *> m_tableFrameBoxes;   // Table Layout's Table Size: Height and Width of the whole table
+    QList<QCheckBox *> m_tableLockBoxes;      // and its Lock Aspect Ratio
     QSizeF m_shownSize;   // the slide size the view was last fitted to
     QPointer<SlideShow> m_show;
     QPointer<SlideShow> m_reading;        // the show Reading View plays
