@@ -205,8 +205,11 @@ private:
                 *size = ratio < 3.75 ? 0 : ratio < 5.25 ? 1 : 2;
             }
         };
-        end("start", &s.startArrow, &s.startSize);
-        end("end", &s.endArrow, &s.endSize);
+        // (only a line has ends: a closed shape that names a marker has no head)
+        if (item.type() == ItemType::Line) {
+            end("start", &s.startArrow, &s.startSize);
+            end("end", &s.endArrow, &s.endSize);
+        }
         item.stroke = s;
     }
 

@@ -304,7 +304,7 @@ private:
     // The attributes of a line's end (`which`: "start" or "end"): the marker by name (its shape is defined once, in the common styles), how large it is, and that its tip is the line's end.
     QString arrowProps(Arrow arrow, int size, double lineWidth, const char *which)
     {
-        if (arrow == Arrow::None) return QString();
+        if (arrow == Arrow::None || lineWidth <= 0) return QString();   // (a line with no width shows no head anywhere else)
         QString key, path, box = QStringLiteral("0 0 20 30");
         switch (arrow) {
         case Arrow::Open: key = QStringLiteral("Open_20_Arrow"); path = QStringLiteral("m10 0-10 30h3l7-22 7 22h3z"); break;

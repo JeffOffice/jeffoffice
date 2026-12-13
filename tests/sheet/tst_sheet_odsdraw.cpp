@@ -405,6 +405,35 @@ private Q_SLOTS:
         QCOMPARE(int(r.drawing.objects[1].kind), int(ObjectKind::Connector));
     }
 
+    // A line's ends keep their arrowheads through an .ods; a closed shape that names a marker in its style has no head (only a line has ends).
+    void onlyALineHasArrowheadsInAnOds()
+    {
+        const QString styles = QStringLiteral("<style:style style:name=\"gr1\" style:family=\"graphic\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-width=\"0.0278in\" svg:stroke-color=\"#112233\" draw:fill=\"none\""
+                                              " draw:marker-end=\"Arrow\" draw:marker-end-width=\"0.1in\"/></style:style>");
+        const QString shapes = QStringLiteral("<draw:line draw:name=\"TheLine\" draw:style-name=\"gr1\" draw:z-index=\"0\" svg:x1=\"0in\" svg:y1=\"0in\" svg:x2=\"2in\" svg:y2=\"1in\"/>"
+                                              "<draw:rect draw:name=\"TheRect\" draw:style-name=\"gr1\" draw:z-index=\"1\" svg:x=\"3in\" svg:y=\"0in\" svg:width=\"1in\" svg:height=\"1in\"/>"
+                                              "<draw:custom-shape draw:name=\"TheShape\" draw:style-name=\"gr1\" draw:z-index=\"2\" svg:width=\"1in\" svg:height=\"1in\" svg:x=\"5in\" svg:y=\"0in\">"
+                                              "<draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"ellipse\"/></draw:custom-shape>");
+        QString why;
+        Read r;
+        QVERIFY2(readOds(handWritten(shapes, QString(), {}, styles), &r, &why), qPrintable(why));
+        QCOMPARE(r.sheet.importedDrawing.anchors.size(), qsizetype(3));
+        int heads = 0, named = 0;
+        for (const QByteArray &a : r.sheet.importedDrawing.anchors) {
+            const bool head = a.contains("tailEnd");
+            heads += head;
+            if (a.contains("TheLine")) {
+                ++named;
+                QVERIFY2(head, a.constData());
+            } else {
+                ++named;
+                QVERIFY2(!head, a.constData());
+            }
+        }
+        QCOMPARE(named, 3);
+        QCOMPARE(heads, 1);
+    }
+
     // What another program writes: a frame inside a cell (its place is from the cell), a shape of the sheet between two cells (its first cell is where it lies), alternative text in svg:title and
     // svg:desc, a picture in Pictures/ with a clip, a text box with styled words, and a shape of the older simple kind.
     void readsAnOdsAnotherProgramWrote()
