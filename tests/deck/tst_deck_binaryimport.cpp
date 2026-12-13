@@ -4,6 +4,8 @@
 #include "../timing.h"
 
 #include "app/theme.h"
+#include <QMessageBox>
+#include <QTimer>
 #include "core/embeddedfonts.h"
 #include "core/fontfiles.h"
 #include "core/sfnt.h"
@@ -844,7 +846,137 @@ private:
         return pptRec(6002, d);
     }
 
+    // ---- parts the file holds that are not read (animations, sounds, movies, charts, embedded objects): the open message names each kind there is, and no other
+    // A slide of the file with `extra` inside it (its tag lists).
+    static QByteArray pptSlideWith(const QByteArray &extra) { return pptBox(1006, slideAtom(1, QByteArray(), 0x80000001, 0, 7) + pptDrawing() + extra); }
+    // A slide's tag list holding `inside` in its binary tag.
+    static QByteArray pptTagsOf(const QByteArray &inside) { return pptBox(5000, pptBox(5002, pptRec(4026, utf16(QStringLiteral("___PPT10")), 0) + pptBox(5003, inside))); }
+    // A timeline root with one node below it, or alone.
+    static QByteArray pptTimeline(bool withNode) { return pptBox(0xF144, pptRec(0xF127, QByteArray(20, '\0')) + (withNode ? pptBox(0xF144, pptRec(0xF127, QByteArray(20, '\0'))) : QByteArray())); }
+    // A list of objects holding `entries`, as a document's.
+    static QByteArray pptObjectList(const QByteArray &entries) { return pptBox(1033, pptRec(1034, le(1, 4)) + entries); }
+    // An OLE embed of sub-type `sub`, as the object list has it.
+    static QByteArray pptOleEmbed(quint32 sub, quint16 type = 0x0FCC) { return pptBox(type, pptRec(0x0FC3, le(1, 4) + le(0, 4) + le(1, 4) + le(sub, 4) + le(0, 4) + le(0, 4), 0, 1)); }
+    // What the open message says of a file whose document holds `documentExtra` and whose slide holds `slideExtra`.
+    static QString toldOpening(const QByteArray &documentExtra, const QByteArray &slideExtra)
+    {
+        QString err;
+        auto d = deck::importBinaryPresentation(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(slideExtra)}}, documentExtra), &err);
+        return d ? err : QStringLiteral("NOT OPENED: ") + err;
+    }
+    static QStringList kindsNamed(const QString &told)
+    {
+        QStringList kinds;
+        for (const char *word : {"animations", "sounds", "movies", "charts", "embedded objects"})
+            if (told.contains(QStringLiteral("The %1 ").arg(QLatin1String(word)))) kinds << QLatin1String(word);
+        return kinds;
+    }
+
 private Q_SLOTS:
+    void anOldPresentationNamesTheKindsOfPartsItDoesNotRead()
+    {
+        // A file with none of them says nothing.
+        QVERIFY2(toldOpening(QByteArray(), QByteArray()).isEmpty(), "plain");
+        // A timeline with an effect in it: animations, and only those. A timeline that is only its root has no effect, and a build list is one.
+        QCOMPARE(kindsNamed(toldOpening(QByteArray(), pptTagsOf(pptTimeline(true)))), QStringList{QStringLiteral("animations")});
+        QVERIFY(toldOpening(QByteArray(), pptTagsOf(pptTimeline(false))).isEmpty());
+        QCOMPARE(kindsNamed(toldOpening(QByteArray(), pptTagsOf(pptBox(0x2B02, QByteArray())))), QStringList{QStringLiteral("animations")});
+        // Each kind of the object list, alone.
+        const QVector<QPair<QByteArray, QString>> each{
+            {pptBox(0x100F, QByteArray()), QStringLiteral("sounds")},          {pptBox(0x1010, QByteArray()), QStringLiteral("sounds")},
+            {pptBox(0x100D, QByteArray()), QStringLiteral("sounds")},          {pptBox(0x100E, QByteArray()), QStringLiteral("sounds")},
+            {pptBox(0x1005, QByteArray()), QStringLiteral("movies")},          {pptBox(0x1006, QByteArray()), QStringLiteral("movies")},
+            {pptBox(0x1007, QByteArray()), QStringLiteral("movies")},          {pptOleEmbed(4), QStringLiteral("charts")},
+            {pptOleEmbed(0x0E), QStringLiteral("charts")},                      {pptOleEmbed(4, 0x0FCE), QStringLiteral("charts")},
+            {pptOleEmbed(8), QStringLiteral("sounds")},                         {pptOleEmbed(0x0F), QStringLiteral("movies")},
+            {pptOleEmbed(0), QStringLiteral("embedded objects")},               {pptOleEmbed(3, 0x0FCE), QStringLiteral("embedded objects")},
+            {pptBox(0x0FEE, QByteArray()), QStringLiteral("embedded objects")}};
+        for (const auto &[entry, kind] : each) {
+            const QString told = toldOpening(pptObjectList(entry), QByteArray());
+            QVERIFY2(kindsNamed(told) == QStringList{kind}, qPrintable(kind + QLatin1Char(' ') + told));
+        }
+        // A collection of embedded sounds is sounds; an empty one is nothing.
+        QCOMPARE(kindsNamed(toldOpening(pptBox(0x07E4, pptRec(0x07E5, le(1, 4)) + pptBox(0x07E6, QByteArray())), QByteArray())), QStringList{QStringLiteral("sounds")});
+        QVERIFY(toldOpening(pptBox(0x07E4, pptRec(0x07E5, le(1, 4))), QByteArray()).isEmpty());
+        // Several kinds: each named once, in the same order.
+        const QString all = toldOpening(pptObjectList(pptBox(0x100F, QByteArray()) + pptBox(0x1006, QByteArray()) + pptOleEmbed(4) + pptOleEmbed(0) + pptOleEmbed(0)), pptTagsOf(pptTimeline(true)));
+        QCOMPARE(kindsNamed(all), (QStringList{QStringLiteral("animations"), QStringLiteral("sounds"), QStringLiteral("movies"), QStringLiteral("charts"), QStringLiteral("embedded objects")}));
+        QCOMPARE(all.count(QLatin1Char('\n')), 4);
+    }
+
+    // The objects looked at are bounded (the list's own atom counts as one): a kind that only the entries past the most hold is not named, and the message says the list may be missing a kind.
+    void theKindsOfPartsNotReadAreLookedForInABoundedList()
+    {
+        QByteArray list;
+        for (int i = 0; i < 20000; ++i) list += pptRec(0x0FFF, QByteArray());
+        const QString inside = toldOpening(pptObjectList(list + pptBox(0x1006, QByteArray())), QByteArray());
+        QVERIFY2(kindsNamed(inside).isEmpty() && inside.contains(QStringLiteral("more objects than can be looked at")), qPrintable(inside));
+        const QString within = toldOpening(pptObjectList(list.left(list.size() - 16) + pptBox(0x1006, QByteArray())), QByteArray());
+        QVERIFY2(kindsNamed(within) == QStringList{QStringLiteral("movies")} && !within.contains(QStringLiteral("more objects")), qPrintable(within));
+    }
+
+    // The window says it, in the message it has for what was left out.
+    void theWindowTellsOfPartsNotReadWhenAnOldPresentationOpens()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("old.ppt"));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(true)))}}, pptObjectList(pptOleEmbed(4))));
+        f.close();
+        DeckWindow w;
+        QStringList told;
+        w.setNotifier([&](const QString &, const QString &text) { told << text; });
+        QVERIFY(w.openFile(path));
+        QCOMPARE(int(told.size()), 1);
+        QVERIFY2(told[0].contains(QStringLiteral("couldn't be read and was left out")) && told[0].contains(QStringLiteral("The animations of the slides are not read"))
+                     && told[0].contains(QStringLiteral("The charts are not read")) && !told[0].contains(QStringLiteral("The sounds")), qPrintable(told[0]));
+        // A file with none of them is opened with no message.
+        QFile plain(dir.filePath(QStringLiteral("plain.ppt")));
+        QVERIFY(plain.open(QIODevice::WriteOnly));
+        plain.write(buildPpt());
+        plain.close();
+        DeckWindow again;
+        QStringList toldAgain;
+        again.setNotifier([&](const QString &, const QString &text) { toldAgain << text; });
+        QVERIFY(again.openFile(plain.fileName()));
+        QVERIFY2(toldAgain.isEmpty(), qPrintable(toldAgain.join(QLatin1Char('|'))));
+    }
+
+    // A picture of the message that tells of the parts not read, when JO_SHOT_DIR names a folder.
+    void theMessageOfPartsNotReadForLooking()
+    {
+        if (qEnvironmentVariableIsEmpty("JO_SHOT_DIR")) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile f(dir.filePath(QStringLiteral("old.ppt")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(true)))}},
+                      pptObjectList(pptBox(0x100F, QByteArray()) + pptBox(0x1006, QByteArray()) + pptOleEmbed(4) + pptOleEmbed(0))));
+        f.close();
+        DeckWindow w;
+        w.show();
+        QImage shot;
+        int tries = 0;
+        auto *poll = new QTimer(&w);
+        connect(poll, &QTimer::timeout, &w, [&] {
+            if (QWidget *box = QApplication::activeModalWidget()) {
+                shot = box->grab().toImage();
+                box->close();
+            } else if (++tries > 500) {
+                shot = QImage(1, 1, QImage::Format_RGB32);
+                if (QWidget *any = QApplication::activeModalWidget()) any->close();
+            }
+        });
+        poll->start(20);
+        QVERIFY(w.openFile(f.fileName()));
+        poll->stop();
+        QVERIFY(shot.width() > 10);
+        QVERIFY(shot.save(qEnvironmentVariable("JO_SHOT_DIR") + QStringLiteral("/parts-not-read.png")));
+    }
+
     // One slide that many entries of the slide list name is read once: the drawing of 20,000 shapes is not made again for each
     // of them, as the entries each had their own slide (a file of 1 MB then took half a minute and gigabytes).
     void binaryPresentationReadsASlideNamedManyTimesOnce()

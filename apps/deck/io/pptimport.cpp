@@ -65,6 +65,9 @@ constexpr int kMaxRuns = 20000, kMaxParagraphs = 10000;
 constexpr qint64 kMaxTotalParagraphs = 200000, kMaxTotalPieces = 500000;
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;
+// Telling which kinds of parts are in a file (animations, sounds, movies, charts, embedded objects) looks at no more than this many objects of the document's list
+// (real files list a few hundred at most) and no more than this many slides' and masters' tag lists; the records of all of it are also counted in kMaxRecords.
+constexpr int kMaxObjectsScanned = 20000;
 constexpr int kMaxFooterChars = 1000;   // of a footer or a date text
 constexpr int kMaxPp9Entries = 20000;   // the runs of one text that its extension says more of
 constexpr int kMaxBulletPictures = 129;   // the entries of the picture bullets' collection (an entry's index is at most 0x80)
@@ -201,6 +204,10 @@ enum : quint16 {
     RT_TextPFExceptionAtom = 4005, RT_TextRulerAtom = 4006, RT_TextBytesAtom = 4008, RT_TextSpecialInfoAtom = 4010, RT_FontEntityAtom = 4023,
     RT_CString = 4026, RT_ExHyperlinkAtom = 4051, RT_ExHyperlink = 4055, RT_SlideNumberMCAtom = 4056, RT_HeadersFooters = 4057, RT_HeadersFootersAtom = 4058,
     RT_BlipCollection9 = 0x07F8, RT_BlipEntity9Atom = 0x07F9, RT_TextMasterStyle9Atom = 0x0FAD, RT_StyleTextProp9Atom = 4012, RT_OutlineTextProps9 = 4014, RT_OutlineTextPropsHeader9Atom = 4015, RT_ProgTags = 5000, RT_ProgBinaryTag = 5002, RT_BinaryTagData = 5003,
+    // The parts that are told of and not read: timelines (animations), sounds, movies, OLE objects and controls ([MS-PPT] 2.13.24).
+    RT_SoundCollection = 0x07E4, RT_Sound = 0x07E6, RT_BuildList = 0x2B02, RT_ExOleObjAtom = 0x0FC3, RT_ExOleEmbed = 0x0FCC, RT_ExOleLink = 0x0FCE, RT_ExControl = 0x0FEE,
+    RT_ExVideo = 0x1005, RT_ExAviMovie = 0x1006, RT_ExMciMovie = 0x1007, RT_ExMidiAudio = 0x100D, RT_ExCdAudio = 0x100E, RT_ExWavEmbedded = 0x100F, RT_ExWavLink = 0x1010,
+    RT_TimeExtTimeNodeContainer = 0xF144,
     RT_TextInteractiveInfoAtom = 4063, RT_SlideListWithText = 4080, RT_InteractiveInfo = 4082, RT_InteractiveInfoAtom = 4083, RT_UserEditAtom = 4085,
     RT_CurrentUserAtom = 4086, RT_DateTimeMCAtom = 4087, RT_GenericDateMCAtom = 4088, RT_HeaderMCAtom = 4089, RT_FooterMCAtom = 4090,
     RT_PersistDirectoryAtom = 6002,
@@ -1014,6 +1021,9 @@ private:
     void takeLookFromWritersXml(Item &item, const QByteArray &package);
     void note(const QString &text);
     void noteShapeLimit();
+    void scanTimeline(const QVector<Rec> &kids);
+    void scanObjects(const Rec &list);
+    void scanSounds(const QVector<Rec> &docKids);
 
     const QByteArray m_file;
     Document &m_doc;
@@ -1065,6 +1075,9 @@ private:
     QHash<quint64, QVector<Pp9>> m_outlineProps9;   // by slide and kind of text (slideId << 8 | kind)   // the headers and footers a slide sets for itself
     QStringList m_notes;
     int m_extraNotes = 0;
+    // Which kinds of parts the file holds that are not read (told of at the end of the open message, see notReadNotes).
+    bool m_animations = false, m_sounds = false, m_movies = false, m_charts = false, m_objects = false, m_objectsCut = false;
+    QStringList notReadNotes() const;
 
 public:
     qint64 persistRead() const { return m_persistRead; }
@@ -1076,9 +1089,23 @@ public:
     {
         QStringList lines = m_notes;
         if (m_extraNotes) lines << QCoreApplication::translate("PptImport", "And %1 more.").arg(m_extraNotes);
+        lines << notReadNotes();   // (after the others: the cut of the notes' count never hides one of these)
         return lines.join(QLatin1Char('\n'));
     }
 };
+
+// One sentence for each kind of part the file holds that this program does not read, only the kinds there are.
+QStringList Importer::notReadNotes() const
+{
+    QStringList out;
+    if (m_animations) out << QCoreApplication::translate("PptImport", "The animations of the slides are not read: the slides show without them.");
+    if (m_sounds) out << QCoreApplication::translate("PptImport", "The sounds are not read: they do not play.");
+    if (m_movies) out << QCoreApplication::translate("PptImport", "The movies are not read: they do not play.");
+    if (m_charts) out << QCoreApplication::translate("PptImport", "The charts are not read: they can't be changed here.");
+    if (m_objects) out << QCoreApplication::translate("PptImport", "The embedded objects are not read: they can't be changed here.");
+    if (m_objectsCut) out << QCoreApplication::translate("PptImport", "The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.").arg(kMaxObjectsScanned);
+    return out;
+}
 
 void Importer::note(const QString &text)
 {
@@ -1317,6 +1344,74 @@ void Importer::readDrawingGroup(const Rec &r)
         const qint64 number = qint64(m_store.at(i).index) - first + 1;
         if (number <= INT_MAX && !m_storeAt.contains(int(number))) m_storeAt.insert(int(number), i);
     }
+}
+
+// Whether a slide's or master's tag lists hold animations: a timeline or a build list inside a binary tag ([MS-PPT] 2.5.21). Stops at the first.
+void Importer::scanTimeline(const QVector<Rec> &kids)
+{
+    if (m_animations) return;
+    for (const Rec &r : kids) {
+        if (r.type != RT_ProgTags) continue;
+        for (const Rec &tag : m_ppt.in(r)) {
+            if (tag.type != RT_ProgBinaryTag) continue;
+            const QVector<Rec> parts = m_ppt.in(tag);
+            const Rec *data = find(parts, RT_BinaryTagData);
+            if (!data) continue;
+            const QVector<Rec> inside = m_ppt.in(*data);
+            // (a timeline that holds only its root, with no node below it, has no effect in it)
+            const Rec *root = find(inside, RT_TimeExtTimeNodeContainer);
+            if (find(inside, RT_BuildList) || (root && find(m_ppt.in(*root), RT_TimeExtTimeNodeContainer))) {
+                m_animations = true;
+                return;
+            }
+        }
+    }
+}
+
+// Which kinds the document's list of objects holds (the list is read for hyperlinks too): sounds and movies by their records, an OLE object or link by its
+// kind ([MS-PPT] 2.13.11: a chart is of the graph or chart kind), and a control or any other object as an embedded object.
+void Importer::scanObjects(const Rec &list)
+{
+    const QByteArray &d = m_ppt.data();
+    int looked = 0;
+    for (const Rec &o : m_ppt.in(list)) {
+        if (++looked > kMaxObjectsScanned) {
+            m_objectsCut = true;
+            break;
+        }
+        switch (o.type) {
+        case RT_ExWavEmbedded: case RT_ExWavLink: case RT_ExMidiAudio: case RT_ExCdAudio: m_sounds = true; break;
+        case RT_ExVideo: case RT_ExAviMovie: case RT_ExMciMovie: m_movies = true; break;
+        case RT_ExControl: m_objects = true; break;
+        case RT_ExOleEmbed: case RT_ExOleLink: {
+            const QVector<Rec> kids = m_ppt.in(o);
+            const Rec *atom = find(kids, RT_ExOleObjAtom);
+            quint32 sub = 0;
+            if (atom && atom->len >= 24) {
+                Cursor c(d, atom->off + 12, atom->end());
+                sub = c.u32();
+            }
+            if (sub == 4 || sub == 0x0E) m_charts = true;   // (the graph and chart kinds)
+            else if (sub == 8) m_sounds = true;             // (the sound recorder's)
+            else if (sub == 0x0F) m_movies = true;          // (the media player's)
+            else m_objects = true;
+            break;
+        }
+        default: break;
+        }
+    }
+}
+
+// The document's collection of sounds that are embedded in the file.
+void Importer::scanSounds(const QVector<Rec> &docKids)
+{
+    if (m_sounds) return;
+    if (const Rec *c = find(docKids, RT_SoundCollection))
+        for (const Rec &s : m_ppt.in(*c))
+            if (s.type == RT_Sound) {
+                m_sounds = true;
+                return;
+            }
 }
 
 void Importer::readHyperlinks(const Rec &list)
@@ -1889,6 +1984,7 @@ void Importer::readMasters()
         for (const Rec &r : kids) {
             if (r.type == RT_TextMasterStyleAtom && r.inst < TxTypes) m->styles[r.inst] = readTextMasterStyle(d, r);
             else if (r.type == RT_ProgTags) {
+                scanTimeline(kids);
                 // (the master's own extension: its levels' picture bullets)
                 for (const Rec &tag : m_ppt.in(r)) {
                     if (tag.type != RT_ProgBinaryTag) continue;
@@ -2299,6 +2395,7 @@ void Importer::readSlide(int number, const SlideEntry &e)
     m_slidesRead.insert(c.off);
     const QByteArray &d = m_ppt.data();
     const QVector<Rec> kids = m_ppt.in(c);
+    scanTimeline(kids);
     int geom = SlBlank, flags = 7;
     quint32 masterRef = 0, notesRef = 0;
     if (const Rec *a = find(kids, RT_SlideAtom); a && a->len >= 24) {
@@ -3204,7 +3301,11 @@ bool Importer::run(QString *error)
     if (const Rec *r = find(kids, RT_DocumentAtom)) readDocumentAtom(*r);
     if (const Rec *r = find(kids, RT_Environment)) readEnvironment(*r);
     if (const Rec *r = find(kids, RT_DrawingGroup)) readDrawingGroup(*r);
-    if (const Rec *r = find(kids, RT_ExObjList)) readHyperlinks(*r);
+    if (const Rec *r = find(kids, RT_ExObjList)) {
+        readHyperlinks(*r);
+        scanObjects(*r);
+    }
+    scanSounds(kids);
     readTextExtensions(kids);
     readFontLists(kids);
     for (const Rec &r : kids) {
