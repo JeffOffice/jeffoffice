@@ -72,6 +72,11 @@ std::unique_ptr<WriteDoc> open(const QByteArray &zip)
     return doc;
 }
 
+// Leaves the system clipboard empty when a test is over, whether it passed or not.
+struct ClipboardGuard {
+    ~ClipboardGuard() { QApplication::clipboard()->clear(); }
+};
+
 QByteArray para(const QByteArray &text) { return "<w:p><w:r><w:t xml:space=\"preserve\">" + text + "</w:t></w:r></w:p>"; }
 
 QByteArray partOf(const QByteArray &zip, const QString &name)
@@ -103,18 +108,13 @@ QImage pagePicture(WriteDoc &doc, int index, double scale)
     return img;
 }
 
-// The first and the last row of the picture that have a dark pixel in them (-1 for none).
-QPair<int, int> inkRows(const QImage &img)
+// Whether the rows [from, to) of `a` are not the rows `dy` lower in `b`, at some pixel (a page whose text moved rigidly by `dy` rows has none: nothing here is a threshold of gray or color).
+bool rowsDiffer(const QImage &a, const QImage &b, int from, int to, int dy)
 {
-    int first = -1, last = -1;
-    for (int y = 0; y < img.height(); ++y)
-        for (int x = 0; x < img.width(); ++x)
-            if (qGray(img.pixel(x, y)) < 100) {
-                if (first < 0) first = y;
-                last = y;
-                break;
-            }
-    return {first, last};
+    for (int y = from; y < to && y + dy < b.height(); ++y)
+        for (int x = 0; x < a.width() && x < b.width(); ++x)
+            if (a.pixel(x, y) != b.pixel(x, y + dy)) return true;
+    return false;
 }
 
 void send(QWidget *w, QEvent::Type type, const QPointF &where, Qt::MouseButtons held, Qt::MouseButton changed, Qt::KeyboardModifiers mods = Qt::NoModifier)
@@ -158,13 +158,14 @@ QVector<QRectF> cellBoxes(WriteDoc &doc)
     return boxes;
 }
 
-// The first and last column of the picture, in the rows between `top` and `bottom` and the columns between `from` and `to`, that have a dark pixel (-1 for none).
-QPair<int, int> inkColumns(const QImage &img, int from, int to, int top, int bottom)
+// The first and last column of the picture, in the rows between `top` and `bottom` and the columns between `from` and `to`, where it is not as `blank` is, the same page drawn without the
+// text (-1 for none): what the text drew, whatever its color and the weight of its strokes.
+QPair<int, int> inkColumns(const QImage &img, const QImage &blank, int from, int to, int top, int bottom)
 {
     int first = -1, last = -1;
     for (int x = std::max(0, from); x < std::min(to, img.width()); ++x)
         for (int y = std::max(0, top); y < std::min(bottom, img.height()); ++y)
-            if (qGray(img.pixel(x, y)) < 140) {
+            if (img.pixel(x, y) != blank.pixel(x, y)) {
                 if (first < 0) first = x;
                 last = x;
                 break;
@@ -255,6 +256,22 @@ private:
             w.view()->setFocus();
             text = w.document()->story()->toPlainText();
         }
+        // The pages as the view paints them, without the small tool bar that floats over a selection.
+        QImage viewPicture() const
+        {
+            QWidget *vp = w.view()->viewport();
+            QImage img(vp->size(), QImage::Format_ARGB32_Premultiplied);
+            img.fill(Qt::transparent);
+            vp->render(&img, QPoint(), QRegion(), QWidget::DrawWindowBackground);
+            return img;
+        }
+        // The picture of the view as it is, once it stops changing (the pages are drawn a little after the window shows): what every word looks like before any is selected.
+        void takePlain()
+        {
+            QImage last;
+            QTRY_VERIFY2(([&] { const QImage now = viewPicture(); const bool same = !last.isNull() && now == last; last = now; return same; })(), "the view is drawn");
+            plain = last;
+        }
         int at(const char *word) const { return text.indexOf(QLatin1String(word)); }
         QTextCursor range(const char *word) const
         {
@@ -286,14 +303,21 @@ private:
             c.setPosition(at(word) + 1);
             return c.charFormat().fontWeight() >= QFont::DemiBold;
         }
-        // Whether the view's picture of the word's line shows it selected (a tint in the top rows of the line over white paper).
+        // The view's picture before anything was selected: what each word's box looks like not selected, whatever the platform paints a selection in.
+        QImage plain;
+        // Whether the view's picture of the word's box is not what it was before (most of it is another color: it is painted selected). A word that is not selected is the same to the pixel.
         bool paintedSelected(const char *word)
         {
-            QRect r;
-            if (!w.view()->positionRect(at(word) + 1, &r)) return false;
-            const QImage img = w.view()->viewport()->grab().toImage();
-            const QColor c = img.pixelColor(std::min(img.width() - 1, r.x() + 1), std::max(0, r.top() + 1));
-            return c.blue() > c.red() + 25;
+            QRect a, b;
+            const int n = int(strlen(word));
+            if (!w.view()->positionRect(at(word), &a) || !w.view()->positionRect(at(word) + n, &b)) return false;
+            const QImage img = viewPicture();
+            const QRect box(a.x() + 1, a.top() + 1, std::max(2, b.x() - a.x() - 2), std::max(2, a.height() - 2));
+            int differing = 0, total = 0;
+            for (int y = box.top(); y < box.bottom() && y < img.height(); ++y)
+                for (int x = box.left(); x < box.right() && x < img.width(); ++x, ++total)
+                    if (img.pixel(x, y) != plain.pixel(x, y)) ++differing;
+            return total > 0 && differing * 2 > total;
         }
     };
 
@@ -308,8 +332,6 @@ private Q_SLOTS:
         QVERIFY(win.ruler && win.ruler->isVisible());
         QCOMPARE(win.props().top, 1440);
         const QImage before = pagePicture(*win.w.document(), 0, 2);
-        const int inkBefore = inkRows(before).first;
-        QVERIFY(inkBefore >= 0);
         double row = 0;
         QVERIFY(win.press(write::VerticalRuler::Marker::TopMargin, &row) >= 0);
         QVERIFY(win.ruler->dragging());
@@ -328,8 +350,10 @@ private Q_SLOTS:
         const QImage after = pagePicture(*win.w.document(), 0, 2);
         saveLook(before, QStringLiteral("top-margin-before.png"));
         saveLook(after, QStringLiteral("top-margin-dragged.png"));
-        const int inkAfter = inkRows(after).first;
-        QVERIFY2(std::abs((inkAfter - inkBefore) - 72) <= 3, qPrintable(QStringLiteral("ink moved %1 pixels at 2 pixels to the point").arg(inkAfter - inkBefore)));
+        // The text is the same page drawn 36 points (72 pixels) lower: its rows are those of the page before, moved down, to the pixel; and the page is not the one before.
+        const int upTo = before.height() / 2;
+        QVERIFY(rowsDiffer(before, after, 100, upTo, 0));
+        QVERIFY2(!rowsDiffer(before, after, 100, upTo, 72), "the text moved down by the 36 points the margin grew");
         QVERIFY(win.w.document()->canUndo());
         win.w.act(QStringLiteral("edit.undo"))->trigger();
         QCOMPARE(win.props().top, 1440);
@@ -341,6 +365,7 @@ private Q_SLOTS:
     {
         Win win(true, 151);
         const int pagesBefore = win.w.view()->pageCount();
+        const QImage beforeDrags = pagePicture(*win.w.document(), 0, 2);
         double row = 0;
         QVERIFY(win.press(write::VerticalRuler::Marker::BottomMargin, &row) >= 0);
         win.moveBy(row, -36);
@@ -361,7 +386,9 @@ private Q_SLOTS:
         QCOMPARE(win.props().header, 1080);
         // The header's own words are drawn lower by the header distance now.
         const QImage img = pagePicture(*win.w.document(), 0, 2);
-        QVERIFY2(inkRows(img).first >= int((54 - 4) * 2), qPrintable(QString::number(inkRows(img).first)));
+        // (the band of the page the header is drawn in: the words of before, 18 points (36 pixels) lower, and not where they were)
+        QVERIFY(rowsDiffer(beforeDrags, img, 60, 104, 0));
+        QVERIFY2(!rowsDiffer(beforeDrags, img, 60, 104, 36), "the header's words are 18 points lower");
         saveLook(img, QStringLiteral("header-footer-dragged.png"));
         // Three drags, three steps.
         int undone = 0;
@@ -428,6 +455,9 @@ private Q_SLOTS:
         QVERIFY(doc);
         const double scale = 4;
         const QImage img = pagePicture(*doc, 0, scale);
+        auto blankDoc = open(makeDocx(fitTable({{true, ""}, {true, ""}, {false, ""}, {false, ""}}) + para("After")));
+        QVERIFY(blankDoc);
+        const QImage blank = pagePicture(*blankDoc, 0, scale);
         saveLook(img, QStringLiteral("fit-text-cells.png"));
         const QVector<QRectF> boxes = cellBoxes(*doc);
         QCOMPARE(boxes.size(), 4);
@@ -435,11 +465,11 @@ private Q_SLOTS:
         struct Ink { int left, right, top, bottom; };
         auto inkOf = [&](const QRectF &box) {
             const int l = int((box.left() + 1) * scale), r = int((box.right() - 1) * scale), t = int(box.top() * scale), b = int(box.bottom() * scale);
-            const QPair<int, int> cols = inkColumns(img, l, r, t, b);
+            const QPair<int, int> cols = inkColumns(img, blank, l, r, t, b);
             int top = -1, bottom = -1;
             for (int y = t; y < std::min(b, img.height()); ++y)
                 for (int x = l; x < r; ++x)
-                    if (qGray(img.pixel(x, y)) < 140) {
+                    if (img.pixel(x, y) != blank.pixel(x, y)) {
                         if (top < 0) top = y;
                         bottom = y;
                         break;
@@ -472,13 +502,16 @@ private Q_SLOTS:
         QVERIFY(doc);
         const double scale = 4;
         const QImage img = pagePicture(*doc, 0, scale);
+        auto blankDoc = open(makeDocx(fitTable({{true, ""}, {true, ""}, {true, ""}}) + para("After")));
+        QVERIFY(blankDoc);
+        const QImage blank = pagePicture(*blankDoc, 0, scale);
         saveLook(img, QStringLiteral("fit-text-marked-and-joined.png"));
         const QVector<QRectF> boxes = cellBoxes(*doc);
         QCOMPARE(boxes.size(), 3);
         const double room = 5, slack = 3.5 * scale;
         for (int i = 0; i < 3; ++i) {
             const QRectF &box = boxes[i];
-            const QPair<int, int> cols = inkColumns(img, int((box.left() + 1) * scale), int((box.right() - 1) * scale), int(box.top() * scale), int(box.bottom() * scale));
+            const QPair<int, int> cols = inkColumns(img, blank, int((box.left() + 1) * scale), int((box.right() - 1) * scale), int(box.top() * scale), int(box.bottom() * scale));
             QVERIFY2(cols.first >= 0, "there is ink");
             QVERIFY2(std::abs(cols.second - (box.right() - room) * scale) <= slack, qPrintable(QStringLiteral("cell %1: ink ends at %2 of %3").arg(i).arg(cols.second).arg((box.right() - room) * scale)));
         }
@@ -547,6 +580,7 @@ private Q_SLOTS:
     {
         Words x;
         QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.takePlain();
         x.drag("alpha", Qt::NoModifier);
         QCOMPARE(x.selectedWords(), QStringList{QStringLiteral("alpha")});
         QVERIFY(!x.w.view()->hasMoreRanges());
@@ -654,6 +688,7 @@ private Q_SLOTS:
     // Copy takes the ranges in the order of the document, with a paragraph break between them, whichever was selected first; Cut takes them all out as one step.
     void copyTakesTheRangesInDocumentOrderAndCutTakesThemAllOutAsOneStep()
     {
+        const ClipboardGuard clipboardGuard;
         Words x;
         QVERIFY(QTest::qWaitForWindowActive(&x.w));
         QApplication::clipboard()->clear();
@@ -700,6 +735,7 @@ private Q_SLOTS:
     // A range that holds a whole table keeps it as a table through Copy, Cut, and Paste (it is not made its words, silently or otherwise); undo puts the cut back whole.
     void aTableInOneOfSeveralRangesStaysATableThroughCopyAndCut()
     {
+        const ClipboardGuard clipboardGuard;
         const QByteArray body = para("alpha bravo") + fitTable({{false, "red"}, {false, "blue"}}) + para("tail words");
         for (int cut = 0; cut < 2; ++cut) {
             Words x(body);
@@ -752,6 +788,7 @@ private Q_SLOTS:
     // selected; a bullet list and a Paste are not, and the ranges are gone, so that Delete takes out only what is still painted selected.
     void aCommandThatIsNotMadeToEveryRangeLeavesNoneOfTheOthersToBeDeleted()
     {
+        const ClipboardGuard clipboardGuard;
         auto alignOf = [](Words &x, const char *word) {
             QTextCursor c(x.w.document()->story());
             c.setPosition(x.at(word) + 1);
@@ -774,6 +811,7 @@ private Q_SLOTS:
         {   // A bullet list: not made to every range, so the others are let go first.
             Words x;
             QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            x.takePlain();
             x.drag("alpha", Qt::NoModifier);
             x.drag("hotel", Qt::ControlModifier);
             x.w.act(QStringLiteral("para.bullets"))->trigger();
