@@ -39,7 +39,7 @@ QString letters(int col) { return QString(QChar('A' + col)); }
 // column L are empty. Style 1 wraps, style 2 has a font of 24 points.
 QByteArray fitBook(const QString &head = QString(), const QString &extraRowAttrs = QString())
 {
-    static const int lengths[4] = {40, 3, 14, 25};
+    static const int lengths[4] = {70, 3, 14, 25};
     QString rows;
     for (int r = 1; r <= 8; ++r) {
         rows += QStringLiteral("<row r=\"%1\"%2>").arg(r).arg(r == 4 ? extraRowAttrs : QString());
@@ -151,6 +151,61 @@ QByteArray manyRowsBook()
     const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" applyFont=\"1\"/>"),
                                         QStringLiteral("<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Arial\"/></font><font><sz val=\"36\"/><name val=\"Arial\"/></font></fonts>"));
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
+}
+
+// A small workbook shaped like one people make by hand: every cell wraps, every column has a width of its own, the first row is a header of stored height with a filter on it, the first
+// row and column are frozen, and the paragraphs' rows have stored heights. A: 40 letters (one line fits in 44 characters), B: "Yes" or "No" (stored 20 wide), C: a paragraph of 240 characters
+// in words of up to 12 letters (stored 130 wide), D: a single word of 30 letters (stored 38 wide).
+constexpr int kOwnerCols = 4;
+constexpr int kOwnerRows = 6;
+QByteArray ownerShapedBook()
+{
+    const QString paragraph = QStringLiteral("alpha beta gamma delta epsilon zeta theta iotas kappa lambda sigma omegas ")
+                              + QStringLiteral("rho tau upsilon phi chi psi omega nu mu xi pi rhos ") + QStringLiteral("alpha beta gamma delta epsilon zeta theta iotas kappa lambda sigma omegas");
+    QString rows;
+    for (int r = 1; r <= kOwnerRows; ++r) {
+        rows += QStringLiteral("<row r=\"%1\"%2>").arg(r).arg(r == 1 ? QStringLiteral(" ht=\"42\" customHeight=\"1\"") : r >= 3 ? QStringLiteral(" ht=\"120\" customHeight=\"1\"") : QString());
+        const QString texts[kOwnerCols] = {r == 1 ? QStringLiteral("Title") : QString(40, QChar('a')), r == 1 ? QStringLiteral("Ok") : (r % 2 ? QStringLiteral("Yes") : QStringLiteral("No")),
+                                           r == 1 ? QStringLiteral("Notes") : paragraph, r == 1 ? QStringLiteral("Word") : QString(30, QChar('w'))};
+        for (int c = 0; c < kOwnerCols; ++c) rows += QStringLiteral("<c r=\"%1%2\" s=\"1\" t=\"inlineStr\"><is><t>%3</t></is></c>").arg(QChar('A' + c)).arg(r).arg(texts[c]);
+        rows += QStringLiteral("</row>");
+    }
+    const QString head = QStringLiteral("<sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" ySplit=\"1\" topLeftCell=\"B2\" activePane=\"bottomRight\" state=\"frozen\"/></sheetView></sheetViews>"
+                                        "<sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"44\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"20\" customWidth=\"1\"/>"
+                                        "<col min=\"3\" max=\"3\" width=\"130\" customWidth=\"1\"/><col min=\"4\" max=\"4\" width=\"38\" customWidth=\"1\"/></cols>");
+    const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"0\" applyAlignment=\"1\"><alignment wrapText=\"1\"/></xf>"));
+    return buildXlsx({worksheet(rows, QStringLiteral("<autoFilter ref=\"A1:D6\"/>"), head)}, QByteArray(), QString(), QString(), styles);
+}
+
+// How wide the longest text of a column of ownerShapedBook shows on one line (the paragraphs asked for less: see the tests).
+double ownerWidest(EditWindow &e, int col)
+{
+    double widest = 0;
+    for (int r = 0; r < kOwnerRows; ++r)
+        if (const std::optional<grid::Cell> cell = e.view()->sheet().cellAt(quint32(r), quint32(col))) widest = std::max(widest, double(e.view()->sheet().shown(quint32(r), quint32(col), *cell).width));
+    return widest;
+}
+
+// How the way to fit is started: by the double click on a border, the Format command, or the header's menu (the three ways the owner of the workbook tried).
+enum class Way { DoubleClick, FormatCommand, HeaderMenu };
+
+void fitTheWholeSheet(EditWindow &e, Way way, bool rows)
+{
+    clickCorner(e);
+    QCOMPARE(e.view()->selection().whole, grid::Selection::Whole::All);
+    if (way == Way::DoubleClick) {
+        doubleClickBorder(e, rows, 1);
+    } else if (way == Way::FormatCommand) {
+        e.win.w.act(QString::fromLatin1(rows ? "format.fitRow" : "format.fitColumn"))->trigger();
+    } else {
+        QTest::mouseClick(e.view()->viewport(), Qt::RightButton, Qt::NoModifier, headerPoint(e, rows, 2));
+        QMenu *menu = nullptr;
+        QTRY_VERIFY((menu = e.win.w.findChild<QMenu *>(QStringLiteral("cellMenu"))) != nullptr);
+        QAction *fit = e.win.w.act(QString::fromLatin1(rows ? "format.fitRow" : "format.fitColumn"));
+        QVERIFY(menu->actions().contains(fit));
+        fit->trigger();
+        menu->close();
+    }
 }
 
 } // namespace
@@ -466,6 +521,62 @@ private Q_SLOTS:
     }
 
     // Pictures for the report: with JO_FITALL_SHOTS set to a folder, the sheet before and after the corner button and a double click on a column border.
+    // Every cell wraps and every column has a stored width: fitting all the columns (by the way given) makes a column of short texts as wide as its texts, a column of paragraphs about fifty
+    // digits wide (the paragraphs wrap there), and a column of one long word as wide as the word, so that no word is cut. Rows are fitted in the same way, each to its tallest cell.
+private:
+    void fitWrappedColumns(Way way)
+    {
+        EditWindow e;
+        QVERIFY(open(e, ownerShapedBook()));
+        const QVector<int> start = {columnPx(e, 0), columnPx(e, 1), columnPx(e, 2), columnPx(e, 3)};
+        fitTheWholeSheet(e, way, false);
+        if (QTest::currentTestFailed()) return;
+        QCOMPARE(e.win.w.undoStack()->count(), 1);
+        const double word = ownerWidest(e, 3);
+        QVERIFY2(columnPx(e, 3) >= word && columnPx(e, 3) <= word + 14, qPrintable(QStringLiteral("the column of one word is %1 wide for a word of %2").arg(columnPx(e, 3)).arg(word)));
+        const double letters = ownerWidest(e, 0);
+        QVERIFY2(columnPx(e, 0) >= letters && columnPx(e, 0) <= letters + 14, qPrintable(QStringLiteral("column A is %1 wide for text of %2").arg(columnPx(e, 0)).arg(letters)));
+        const double yes = ownerWidest(e, 1);
+        QVERIFY2(columnPx(e, 1) >= yes && columnPx(e, 1) <= yes + 14, qPrintable(QStringLiteral("column B is %1 wide for text of %2").arg(columnPx(e, 1)).arg(yes)));
+        QVERIFY(columnPx(e, 1) < start[1] / 2);   // (the stored width of 20 characters was far more than "Yes" needs)
+        // the paragraphs ask for a limit, not the whole line: far less than the stored width, much more than a word
+        QVERIFY2(columnPx(e, 2) < start[2] / 2 && columnPx(e, 2) > 250, qPrintable(QStringLiteral("the paragraph column is %1 wide (was %2)").arg(columnPx(e, 2)).arg(start[2])));
+        e.win.w.undoStack()->undo();
+        for (int c = 0; c < kOwnerCols; ++c) QCOMPARE(columnPx(e, c), start[c]);
+    }
+private Q_SLOTS:
+    void wrappedColumnsFittedByTheDoubleClick() { fitWrappedColumns(Way::DoubleClick); }
+    void wrappedColumnsFittedByTheFormatCommand() { fitWrappedColumns(Way::FormatCommand); }
+    void wrappedColumnsFittedByTheHeaderMenu() { fitWrappedColumns(Way::HeaderMenu); }
+
+    // The same sheet, rows: every row is as tall as it is when fitted alone, though the file stored a height for them.
+private:
+    void fitWrappedRows(Way way)
+    {
+        QVector<int> alone;
+        {
+            EditWindow e;
+            QVERIFY(open(e, ownerShapedBook()));
+            for (int r = 0; r < kOwnerRows; ++r) {
+                e.view()->selectRows(r, r);
+                doubleClickBorder(e, true, r);
+                alone << rowPx(e, r);
+            }
+        }
+        EditWindow e;
+        QVERIFY(open(e, ownerShapedBook()));
+        const int stored = rowPx(e, 3);
+        fitTheWholeSheet(e, way, true);
+        if (QTest::currentTestFailed()) return;
+        for (int r = 0; r < kOwnerRows; ++r) QCOMPARE(rowPx(e, r), alone[r]);
+        QVERIFY(alone[3] != stored);
+        QCOMPARE(e.win.w.undoStack()->count(), 1);
+    }
+private Q_SLOTS:
+    void wrappedRowsFittedByTheDoubleClick() { fitWrappedRows(Way::DoubleClick); }
+    void wrappedRowsFittedByTheFormatCommand() { fitWrappedRows(Way::FormatCommand); }
+    void wrappedRowsFittedByTheHeaderMenu() { fitWrappedRows(Way::HeaderMenu); }
+
     void picturesOfTheCornerAndTheDoubleClick()
     {
         const QString dir = qEnvironmentVariable("JO_FITALL_SHOTS");

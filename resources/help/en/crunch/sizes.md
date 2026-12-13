@@ -11,7 +11,7 @@ If whole columns (or rows) are selected and you drag the border of one of them, 
 
 ## Fit what is inside
 
-**Double-click** the border to make the column just wide enough for the longest thing in it, or the row just tall enough for its tallest line. This also works from **Home > Format > Fit Column Width** and **Fit Row Height**, for all the selected columns or rows at once. A column or row with nothing in it keeps its size. To fit every column or every row of the sheet, click the square at the top left corner of the sheet (or press **Ctrl+A** twice), then double-click any column or row border.
+**Double-click** the border to make the column just wide enough for the longest thing in it, or the row just tall enough for its tallest line. This also works from **Home > Format > Fit Column Width** and **Fit Row Height**, for all the selected columns or rows at once. Text that wraps in its cell is fitted to its longest line, but a long paragraph asks for about 50 digits, and never less than its longest word; fit the rows afterward to show every line. A column or row with nothing in it keeps its size. To fit every column or every row of the sheet, click the square at the top left corner of the sheet (or press **Ctrl+A** twice), then double-click any column or row border.
 
 ## Type a size
 

@@ -90,6 +90,9 @@ double GridSheet::widthOfShown(double shown, int maxDigitWidth)
 
 namespace {
 
+// How many digits wide (in the cell's font) a column is fitted for a wrapped text of one long line.
+constexpr int kFitWrappedDigits = 50;
+
 // The width in pixels a cell's text needs, in a column wide enough for any text.
 // (A General number needs the width its text measures in the cell's font, as the font the machine does not choose, and the padding the column keeps free of it: the rule that fits it to a
 // column, so the number shows whole in the width that is made, and the width is the same on every machine. Another format's number is counted in the digits of the cell's font.)
@@ -140,12 +143,25 @@ double GridSheet::cellFitPixels(quint32 cellRow, quint32 cellCol, const Cell &ce
     if (m_layout.merges.at(cellRow, cellCol) >= 0) return 0;   // (a merged cell does not decide)
     if (formulasOnly && !cell.hasFormula()) return 0;
     const CellLook &look = lookOf(cellRow, cellCol, cell.style);
-    if (look.wrap) return 0;
+    if (look.wrap && formulasOnly) return 0;
     ++m_measured;
     // (with the formulas shown, a formula is the text of it)
     const bool formula = m_showFormulas && cell.hasFormula() && !m_data.sheet->formulaText(cell).isEmpty();
     const Shown s = showValue(formula ? jp::calc::Value::text(QLatin1Char('=') + displayFormula(m_data.sheet->formulaText(cell))) : valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, 1e9,
                               m_looks.maxDigitWidth(), *m_meter, &m_symbols);
+    if (look.wrap && s.kind == Kind::Text) {
+        // A wrapped text breaks at its spaces, so no width shows it on one line without limit: it asks for its longest line (a line break starts another) up to kFitWrappedDigits
+        // digits wide, and never less than its longest word, so that a word is not cut.
+        double line = 0, word = 0;
+        for (const QStringView part : QStringView(s.text).split(QLatin1Char('\n'))) {
+            line = std::max(line, m_meter->width(part.toString(), look));
+            for (const QStringView w : part.split(QLatin1Char(' '), Qt::SkipEmptyParts)) word = std::max(word, m_meter->width(w.toString(), look));
+        }
+        int digit = int(std::lround(m_meter->width(QStringLiteral("0"), look)));
+        if (digit <= 0) digit = m_looks.maxDigitWidth();
+        const double asked = std::max(std::min(line, double(kFitWrappedDigits) * digit), word);
+        return asked > 0 ? asked + 2 * kCellPadding + indentPixels(look) : 0;
+    }
     return s.kind != Kind::Empty && s.width > 0 ? neededPixels(s, look, m_looks.maxDigitWidth(), *m_meter) : 0;
 }
 
