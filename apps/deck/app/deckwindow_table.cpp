@@ -24,6 +24,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QToolButton>
+#include <cmath>
 #include "app/plaintext.h"
 
 namespace jp {
@@ -359,15 +360,43 @@ void DeckWindow::addTableParts(RibbonParts &parts)
                 if (v <= 0) return;
                 m_formatPane->session()->apply(tr("Table Size"), [this, height, v](Item &it) {
                     if (it.type() != ItemType::Table) return;
-                    QSizeF size = it.rect.size();
-                    const double now = height ? size.height() : size.width();
-                    if (formatops::keepsProportions(it) && now > 0) {
-                        if (height) size.setWidth(size.width() * v / now);
-                        else size.setHeight(size.height() * v / now);
+                    auto &table = static_cast<TableItem &>(it);
+                    const QRectF rectBefore = table.rect;
+                    const QVector<double> rowsBefore = table.rowH, colsBefore = table.colW;
+                    const QSizeF first = rectBefore.size();
+                    const double now = height ? first.height() : first.width();
+                    const bool locked = formatops::keepsProportions(it) && now > 0;
+                    QSizeF size = first;
+                    if (locked) {
+                        if (height) size.setWidth(first.width() * v / now);
+                        else size.setHeight(first.height() * v / now);
                     }
                     if (height) size.setHeight(v);
                     else size.setWidth(v);
                     formatops::resizeFrame(m_ed, it, size);
+                    // The words may stop a side short of what was typed: with the proportions locked, the other side follows the side that was reached.
+                    for (int pass = 0; locked && pass < 4; ++pass) {
+                        const double reached = height ? table.rect.height() : table.rect.width();
+                        const double other = height ? table.rect.width() : table.rect.height();
+                        const double wanted = (height ? first.width() : first.height()) * reached / now;
+                        if (std::abs(other - wanted) < 0.005) break;
+                        formatops::resizeFrame(m_ed, it, height ? QSizeF(wanted, reached) : QSizeF(reached, wanted));
+                    }
+                    // A number that changes nothing (the same size, or one past the most a table can be again) leaves the table as it was, so it is no step.
+                    auto same = [](const QVector<double> &a, const QVector<double> &b) {
+                        if (a.size() != b.size()) return false;
+                        for (int i = 0; i < a.size(); ++i)
+                            if (std::abs(a[i] - b[i]) > 0.005) return false;
+                        return true;
+                    };
+                    // (the corner is not part of the test: sizing keeps it where it is, and the little it drifts in rounding goes back with the rest)
+                    if (std::abs(table.rect.width() - rectBefore.width()) < 0.005 && std::abs(table.rect.height() - rectBefore.height()) < 0.005 && same(table.rowH, rowsBefore)
+                        && same(table.colW, colsBefore)) {
+                        table.rect = rectBefore;
+                        table.rowH = rowsBefore;
+                        table.colW = colsBefore;
+                    }
+
                 }, FormatSession::Scope::Selected, !hold->held(), false);
                 refreshTable();   // (the boxes show the size that was applied: a number past the most a table can be is brought to it)
             });

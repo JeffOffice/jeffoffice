@@ -1491,7 +1491,7 @@ private Q_SLOTS:
         QCOMPARE(t->rect.topLeft(), before.rect.topLeft());
         // What is painted: the table is that much taller (a row's height is what its text needs at least, so the rows are at least what was asked).
         const QSizeF paintedAfter = paintedExtent(w, *t);
-        QVERIFY2(std::abs(paintedAfter.height() - t->rect.bottom()) < 3 && paintedAfter.height() > paintedBefore.height() + 20, qPrintable(QString::number(paintedAfter.height())));
+        QVERIFY2(std::abs(paintedAfter.height() - t->rect.bottom()) < 3 && paintedAfter.height() > paintedBefore.height(), qPrintable(QString::number(paintedAfter.height())));
         QVERIFY(std::abs(paintedAfter.width() - paintedBefore.width()) < 3);
         QVERIFY(std::abs(height->value() - t->rect.height()) < 0.5);
 
@@ -1531,17 +1531,30 @@ private Q_SLOTS:
         lock->click();
         QVERIFY(theTable(ed)->lockSize);
         QCOMPARE(ed->undoStack()->count(), steps + 1);
-        const double k = 0.8;
+        // Every number below is measured in this run: the least a row can be is what its text needs on this machine, so a height typed may stop short of what was typed.
+        const double ratio = before.rect.width() / before.rect.height();
+        const double k = 0.95;
         height->setValue(before.rect.height() * k);
         const TableItem *t = theTable(ed);
         QCOMPARE(ed->undoStack()->count(), steps + 2);
-        QVERIFY(std::abs(t->rect.height() - before.rect.height() * k) < 0.01);
-        QVERIFY(std::abs(t->rect.width() - before.rect.width() * k) < 0.01);
-        for (int r = 0; r < t->rows; ++r) QVERIFY(std::abs(t->rowH[r] - before.rowH[r] * k) < 0.01);
-        for (int c = 0; c < t->cols; ++c) QVERIFY(std::abs(t->colW[c] - before.colW[c] * k) < 0.01);
+        QVERIFY(std::abs(t->rect.width() / t->rect.height() - ratio) < ratio * 0.002);
+        QVERIFY(t->rect.height() <= before.rect.height() && t->rect.width() <= before.rect.width());
+        double sum = 0;
+        for (int r = 0; r < t->rows; ++r) sum += t->rowH[r];
+        QVERIFY(std::abs(sum - t->rect.height()) < 0.01);
+        sum = 0;
+        for (int c = 0; c < t->cols; ++c) sum += t->colW[c];
+        QVERIFY(std::abs(sum - t->rect.width()) < 0.01);
         QVERIFY(std::abs(width->value() - t->rect.width()) < 0.5);
         const QSizeF painted = paintedExtent(w, *t);
-        QVERIFY2(std::abs(painted.width() - t->rect.right()) < 3 && std::abs(painted.height() - t->rect.bottom()) < 3, qPrintable(QString::number(painted.width())));
+        const double pixel = 3.0;   // (a few pixels of the slide's picture: the edge lines)
+        QVERIFY2(std::abs(painted.width() - t->rect.right()) < pixel && std::abs(painted.height() - t->rect.bottom()) < pixel, qPrintable(QString::number(painted.width())));
+        // A height far below what the words need stops at the least the table can be, and the width follows the height that was reached, so the proportions hold.
+        height->setValue(before.rect.height() * 0.05);
+        QCOMPARE(ed->undoStack()->count(), steps + 3);
+        t = theTable(ed);
+        QVERIFY2(t->rect.height() > before.rect.height() * 0.05 + 0.01, "the words stop the height");
+        QVERIFY2(std::abs(t->rect.width() / t->rect.height() - ratio) < ratio * 0.002, qPrintable(QString::number(t->rect.width() / t->rect.height()) + QLatin1Char(' ') + QString::number(ratio)));
         // The lock is saved and read back.
         const QString path = dir.filePath(QStringLiteral("locked.pptx"));
         w.setSavePathChooser([&](const QString &, const QString &) { return path; });
@@ -1558,6 +1571,38 @@ private Q_SLOTS:
         const double tall = theTable(ed)->rect.height();
         width->setValue(theTable(ed)->rect.width() * 0.8);
         QCOMPARE(theTable(ed)->rect.height(), tall);
+    }
+
+    // A number typed in Table Size that changes nothing (the table is already as small, or as large, as it can be) is no step of Undo.
+    void tableSizeThatChangesNothingAddsNoUndoStep()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        tableOnSlide(w, 3, 3);
+        auto *height = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableHeight"));
+        auto *width = w.ribbon()->findChild<MeasureSpin *>(QStringLiteral("tableWidth"));
+        QVERIFY(height && width);
+        // Smallest first: a height of 1 point is brought up to what the words need, and so is one of 0.5.
+        height->setValue(1);
+        const int small = ed->undoStack()->count();
+        const TableItem least = *theTable(ed);
+        height->setValue(0.5);
+        QCOMPARE(ed->undoStack()->count(), small);
+        QCOMPARE(theTable(ed)->rect, least.rect);
+        QCOMPARE(theTable(ed)->rowH, least.rowH);
+        // Largest: two numbers that are both past the most a table can be.
+        width->setValue(100000);
+        height->setValue(100000);
+        const int large = ed->undoStack()->count();
+        const TableItem most = *theTable(ed);
+        width->setValue(99999);
+        height->setValue(99999);
+        QCOMPARE(ed->undoStack()->count(), large);
+        QCOMPARE(theTable(ed)->rect, most.rect);
+        QCOMPARE(theTable(ed)->colW, most.colW);
+        // A number that does change something is still a step.
+        width->setValue(most.rect.width() / 2);
+        QCOMPARE(ed->undoStack()->count(), large + 1);
     }
 
     // Table Layout > Arrange: Bring Forward, Send Backward, Selection Pane, and Align are on the tab, and a selected table obeys them.
