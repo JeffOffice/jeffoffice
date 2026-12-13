@@ -16,9 +16,9 @@ EditSession::Outcome EditSession::changeObjects(std::vector<ObjectEdit> edits, c
         out.problem = why;
         return out;
     }
-    // a protected sheet that does not let its objects be changed keeps them as they are
+    // a protected sheet that does not let its objects be changed keeps them as they are (those that are not locked are free)
     for (const ObjectEdit &e : edits)
-        if (!allows(e.sheet, Allow::Objects, &why)) {
+        if (e.before.locked != 0 && !allows(e.sheet, Allow::Objects, &why)) {
             out.ok = false;
             out.problem = why;
             return out;
@@ -35,7 +35,7 @@ bool EditSession::amendLastStep(std::vector<ObjectEdit> edits)
     QString why;
     if (!canEdit(&why)) return false;
     for (const ObjectEdit &e : edits)
-        if (!allows(e.sheet, Allow::Objects, &why)) return false;
+        if (e.before.locked != 0 && !allows(e.sheet, Allow::Objects, &why)) return false;
     return amendTopStep(std::move(edits));
 }
 

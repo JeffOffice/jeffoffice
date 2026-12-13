@@ -950,6 +950,11 @@ ObjectPropertiesDialog::ObjectPropertiesDialog(const ObjectProperties &now, QWid
     m_prints->setObjectName(QStringLiteral("objectPrints"));
     m_prints->setChecked(now.prints);
     outer->addWidget(m_prints);
+    m_locked = new QCheckBox(tr("Locked"), this);
+    m_locked->setObjectName(QStringLiteral("objectLocked"));
+    m_locked->setToolTip(jp::plainToolTip(tr("When the sheet is protected, a locked object can't be moved, resized, changed, or deleted.")));
+    m_locked->setChecked(now.locked);
+    outer->addWidget(m_locked);
     connect(m_width, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (m_ratio->isChecked() && m_ratioOf > 0 && !m_height->hasFocus()) m_height->setValue(v / m_ratioOf);
     });
@@ -972,6 +977,7 @@ ObjectProperties ObjectPropertiesDialog::result() const
     p.follows = m_moves->isChecked() ? AnchorKind::OneCell : m_stays->isChecked() ? AnchorKind::Absolute : AnchorKind::TwoCell;
     p.keepProportions = m_ratio->isChecked();
     p.prints = m_prints->isChecked();
+    p.locked = m_locked->isChecked();
     return p;
 }
 

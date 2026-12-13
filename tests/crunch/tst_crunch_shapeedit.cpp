@@ -5,6 +5,7 @@
 #include "editwindow.h"
 
 #include "../applookguard.h"
+#include "app/chartdialogs.h"
 #include "app/crunchwindow.h"
 #include "app/shapetextedit.h"
 #include "app/theme.h"
@@ -15,6 +16,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QImage>
+#include <QListWidget>
 #include <QMimeData>
 #include <QScopeGuard>
 #include <QSignalSpy>
@@ -80,6 +82,37 @@ QByteArray spacedShapeBook()
                           .arg(paragraphs);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
+}
+
+// Two filled rectangles, 120 by 60 points, side by side (the first pure red, the second pure blue), each with the client data given; the sheet's protection element is `protection` (none: it is not protected).
+QByteArray twoBlocksBook(const QString &redClient, const QString &blueClient, const QString &protection = QString())
+{
+    auto block = [](int id, const QString &name, qint64 x, const QString &color, const QString &client) {
+        return QStringLiteral("<xdr:absoluteAnchor><xdr:pos x=\"%1\" y=\"%2\"/><xdr:ext cx=\"1524000\" cy=\"762000\"/>"
+                              "<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"%3\" name=\"%4\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1524000\" cy=\"762000\"/></a:xfrm>"
+                              "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"%5\"/></a:solidFill><a:ln><a:noFill/></a:ln></xdr:spPr>"
+                              "<xdr:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1600\"/><a:t>Words</a:t></a:r></a:p></xdr:txBody></xdr:sp>%6</xdr:absoluteAnchor>")
+            .arg(x * 12700).arg(30 * 12700).arg(id).arg(name, color, client);
+    };
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    const QString drawing = block(2, QStringLiteral("Red block"), 40, QStringLiteral("FF0000"), redClient) + block(3, QStringLiteral("Blue block"), 240, QStringLiteral("0000FF"), blueClient);
+    return bookWithDrawing({worksheet(rows, protection)}, drawingPart(drawing), {});
+}
+
+// How many pixels of a picture are pure red and pure blue.
+struct BlockPixels {
+    int red = 0, blue = 0;
+};
+BlockPixels blockPixels(const QImage &img)
+{
+    BlockPixels n;
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x) {
+            const QRgb p = img.pixel(x, y);
+            if (qRed(p) > 230 && qGreen(p) < 40 && qBlue(p) < 40) ++n.red;
+            if (qBlue(p) > 230 && qRed(p) < 40 && qGreen(p) < 40) ++n.blue;
+        }
+    return n;
 }
 
 QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
@@ -475,6 +508,192 @@ private Q_SLOTS:
         QVERIFY(w.win.w.save());
         QVERIFY(savedOk(saved));
         verifySettingsKept(drawingOf(w));
+    }
+
+    static BlockPixels pixelsOf(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        return blockPixels(e.view()->viewport()->grab().toImage());
+    }
+    static QByteArray savedDrawing(EditWindow &e)
+    {
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        if (!e.win.w.save() || !savedOk(saved)) return QByteArray();
+        office::Package pack;
+        if (!pack.readFile(e.path)) return QByteArray();
+        QByteArray drawing;
+        for (const QString &name : pack.partNames())
+            if (name.contains(QStringLiteral("drawings/drawing"))) drawing = pack.part(name);
+        return drawing;
+    }
+    static QListWidget *paneList(EditWindow &e)
+    {
+        e.win.w.act(QStringLiteral("object.selectionPane"))->trigger();
+        return e.win.w.findChild<QListWidget *>(QStringLiteral("selectionList"));
+    }
+
+    // A box of the Selection Pane hides the object: it is not drawn, a click does not pick it, it stays in the list, Undo shows it, and the saved file says it is hidden.
+    void aHiddenObjectIsNotDrawnAndIsKeptOnSave()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        const BlockPixels both = pixelsOf(e);
+        QVERIFY(both.red > 500 && both.blue > 500);
+        const QPoint where = e.win.w.objects()->layer()->deviceRect(0, grid::Pane::Body).center();
+        QListWidget *list = paneList(e);
+        QVERIFY(list);
+        QCOMPARE(list->count(), 2);
+        // (the front one first: the blue block)
+        QCOMPARE(list->item(1)->text(), QStringLiteral("Red block"));
+        QCOMPARE(list->item(1)->checkState(), Qt::Checked);
+        list->item(1)->setCheckState(Qt::Unchecked);
+        const BlockPixels hidden = pixelsOf(e);
+        QCOMPARE(hidden.red, 0);
+        QCOMPARE(hidden.blue, both.blue);
+        QCOMPARE(list->count(), 2);   // (still in the list)
+        QCOMPARE(list->item(1)->checkState(), Qt::Unchecked);
+        // a click where the red block was picks nothing
+        e.win.w.objects()->layer()->select(-1);
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, where);
+        QVERIFY(e.win.w.objects()->layer()->selectedId() != 0);
+        const QByteArray saved = savedDrawing(e);
+        QVERIFY(saved.contains("hidden=\"1\""));
+        QCOMPARE(saved.count("hidden=\"1\""), 1);
+        // Undo shows it
+        e.win.w.undoStack()->undo();
+        QCOMPARE(pixelsOf(e).red, both.red);
+        QCOMPARE(paneList(e)->item(1)->checkState(), Qt::Checked);
+        e.win.w.undoStack()->redo();
+        QCOMPARE(pixelsOf(e).red, 0);
+        // the saved file opens with the object still not drawn
+        Window again;
+        again.w.resize(1100, 700);
+        QVERIFY(again.open(e.copyOfFile()));
+        QTRY_VERIFY(again.w.objects()->shownSheet() == 0 && again.w.objects()->layer()->count() == 1);
+    }
+
+    // Hide All and Show All set every box in one step.
+    void hideAllAndShowAllSetEveryBoxInOneStep()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        QVERIFY(paneList(e));
+        const int steps = e.win.w.undoStack()->count();
+        auto *hide = e.win.w.findChild<QAbstractButton *>(QStringLiteral("selectionHideAll"));
+        auto *show = e.win.w.findChild<QAbstractButton *>(QStringLiteral("selectionShowAll"));
+        QVERIFY(hide && show);
+        hide->click();
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        const BlockPixels none = pixelsOf(e);
+        QCOMPARE(none.red + none.blue, 0);
+        show->click();
+        const BlockPixels all = pixelsOf(e);
+        QVERIFY(all.red > 500 && all.blue > 500);
+    }
+
+    // The Locked box is kept: the saved file says an unlocked object is, and a locked one is as it was; a file that says so opens with the box as it says.
+    void theLockedBoxIsKeptOnSave()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(o->lockedOf(0, 0));
+        QVERIFY(!o->lockedOf(0, 1));
+        ObjectProperties seen;
+        e.win.w.setPropertiesAsker([&](const ObjectProperties &now, ObjectProperties *out) {
+            seen = now;
+            *out = now;
+            out->locked = !now.locked;
+            return true;
+        });
+        o->layer()->select(0);
+        e.win.w.act(QStringLiteral("object.properties"))->trigger();
+        QVERIFY(seen.locked);
+        QVERIFY(!o->lockedOf(0, 0));
+        o->layer()->select(1);
+        e.win.w.act(QStringLiteral("object.properties"))->trigger();
+        QVERIFY(!seen.locked);
+        QVERIFY(o->lockedOf(0, 1));
+        const QByteArray saved = savedDrawing(e);
+        QCOMPARE(saved.count("fLocksWithSheet=\"0\""), 1);
+        Window again;
+        QVERIFY(again.open(e.copyOfFile()));
+        QTRY_VERIFY(again.w.objects()->shownSheet() == 0 && again.w.objects()->layer()->count() == 2);
+        QVERIFY(!again.w.objects()->lockedOf(0, 0));
+        QVERIFY(again.w.objects()->lockedOf(0, 1));
+        // each is one step of Undo
+        e.win.w.undoStack()->undo();
+        QVERIFY(!o->lockedOf(0, 1));
+    }
+
+    // On a protected sheet a locked object is not moved, sized, deleted, or given other words; an unlocked one is free.
+    void aProtectedSheetKeepsLockedObjectsAsTheyAre()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        e.win.told.clear();
+        // the locked red one
+        o->layer()->select(0);
+        const grid::ObjectBox red = o->layer()->boxNow(0);
+        QTest::keyClick(e.view(), Qt::Key_Right);
+        QTest::keyClick(e.view(), Qt::Key_Right, Qt::ShiftModifier);
+        QCOMPARE(o->layer()->boxNow(0).x, red.x);
+        QCOMPARE(o->layer()->boxNow(0).w, red.w);
+        QTest::keyClick(e.view(), Qt::Key_Delete);
+        QVERIFY(!o->isDeleted(0, 0));
+        QCOMPARE(int(o->idsOf(0).size()), 2);
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        QVERIFY(!e.win.w.shapeEditor());
+        QVERIFY(!e.win.told.isEmpty());
+        // a drag with the mouse puts it back where it was
+        {
+            const QPoint from = o->layer()->deviceRect(0, grid::Pane::Body).center();
+            QWidget *view = e.view()->viewport();
+            QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, from);
+            QTest::mouseMove(view, from + QPoint(20, 10));
+            QTest::mouseMove(view, from + QPoint(60, 30));
+            QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, from + QPoint(60, 30));
+            QCOMPARE(o->layer()->boxNow(0).x, red.x);
+            QCOMPARE(o->layer()->boxNow(0).y, red.y);
+        }
+        QVERIFY(!e.win.w.isModified());
+        // the unlocked blue one
+        e.win.told.clear();
+        o->layer()->select(1);
+        const grid::ObjectBox blue = o->layer()->boxNow(1);
+        QTest::keyClick(e.view(), Qt::Key_Right);
+        QVERIFY(o->layer()->boxNow(1).x > blue.x);
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        QVERIFY(e.win.w.shapeEditor());
+        QTest::keyClick(e.win.w.shapeEditor(), Qt::Key_Escape);
+        QTest::keyClick(e.view(), Qt::Key_Delete);
+        QVERIFY(o->isDeleted(0, 1));
+    }
+
+    // A protected sheet whose protection leaves objects free changes locked ones too.
+    void aSheetThatLetsObjectsBeChangedMovesLockedOnes()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData/>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"0\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        o->layer()->select(0);
+        const grid::ObjectBox was = o->layer()->boxNow(0);
+        QTest::keyClick(e.view(), Qt::Key_Right);
+        QVERIFY(o->layer()->boxNow(0).x > was.x);
+        QVERIFY(e.win.told.isEmpty());
     }
 
     void theLinesOfTheEditorAreNotInTheSavedFile()

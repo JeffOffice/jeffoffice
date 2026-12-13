@@ -1941,7 +1941,7 @@ private:
     int m_drawBorder = 0;   // the border being drawn: 1 the outside, 2 all the lines, 3 erasing; 0 none
     qint64 m_drawFromRow = -1, m_drawFromCol = -1;
     void insertPicture();
-    bool placeObjectClip(const crunch::ObjectClip &clip, const QString &stepText, const jp::office::sheet::DrawingAnchor *at = nullptr, int order = -1);
+    bool placeObjectClip(const crunch::ObjectClip &clip, const QString &stepText, const jp::office::sheet::DrawingAnchor *at = nullptr, int order = -1, const crunch::ObjectState *keep = nullptr);
     // `forId`: the object to change, when it is not the one that is picked (the words typed in a shape are put in it whatever is picked by then).
     // `withClip` (if set) is called with the copy of the object before `edit` is: it may change the copy's pictures (Change Picture puts the new one in).
     bool restyleObject(const QString &stepText, const std::function<bool(QDomElement &, jp::grid::ObjectBox *)> &edit, bool pictureOnly = false, int forId = -1,
@@ -1959,6 +1959,7 @@ private:
     void equationDialog(const QString &pick);   // Insert or Edit Equation, with what a button of the Equation tab puts in the line
     void createEquationTabActions();
     void showSelectionPane();
+    void setObjectsHidden(const std::vector<int> &ids, bool hidden);
     QPointer<SelectionPane> m_selectionPane;
     void createObjectFormatActions();
     void createTextArtActions();

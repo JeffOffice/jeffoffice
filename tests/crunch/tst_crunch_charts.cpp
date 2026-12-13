@@ -5290,8 +5290,8 @@ private Q_SLOTS:
         QCOMPARE(list->currentRow(), 0);
     }
 
-    // A row of the Selection Pane dragged to another place moves the object exactly that far (the buttons do it a step at a time, so a drag is the same steps), and the pane offers no boxes
-    // or names it cannot keep.
+    // A row of the Selection Pane dragged to another place moves the object exactly that far (the buttons do it a step at a time, so a drag is the same steps), and the pane offers boxes (to hide an object)
+    // but no names, which it cannot keep.
     void aDragInTheSelectionPaneMovesTheObjectExactly()
     {
         EditWindow e;
@@ -5308,7 +5308,7 @@ private Q_SLOTS:
         auto *list = e.win.w.findChild<QListWidget *>(QStringLiteral("selectionList"));
         QVERIFY(list);
         QCOMPARE(list->count(), 4);
-        QVERIFY(!(list->item(0)->flags() & Qt::ItemIsUserCheckable));
+        QVERIFY(list->item(0)->flags() & Qt::ItemIsUserCheckable);
         QVERIFY(!(list->item(0)->flags() & Qt::ItemIsEditable));
         QCOMPARE(int(list->dragDropMode()), int(QAbstractItemView::InternalMove));
         // The front one (the last made) dragged to the third place from the top: from the back the order is then 0, front, 1, 2.

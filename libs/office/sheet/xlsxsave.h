@@ -420,6 +420,8 @@ struct SaveChanges {
     std::map<QString, std::map<int, TextLinkWrite>> objectTextLinks;
     // Objects a person took off the printed pages or put back on them: for each drawing part, whether the object at a place prints. Applied with the names.
     std::map<QString, std::map<int, bool>> objectPrints;
+    // Objects a person locked, unlocked, hid, or showed: for each drawing part, the marks of the object at a place (drawingsave.h). Applied with the names.
+    std::map<QString, std::map<int, ObjectMarks>> objectMarks;
     // Objects a person put on sheets (a chart, a picture, a shape): by the sheet's place, what the drawing part gets and the parts it relates to (drawingadd.h). A sheet with no drawing is given one.
     std::map<int, AddedDrawing> addedObjects;
     // Embedded objects a person put on sheets, replaced, or took out, by the sheet's place (drawing.h): the parts and relationships are made and the old ones let go of when nothing else names them.

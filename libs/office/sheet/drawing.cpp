@@ -104,6 +104,8 @@ bool readObject(const QDomElement &anchor, const Package &package, const QString
         o->hidden = parseBool(attr(cNvPr, QStringLiteral("hidden")));
         const QString prints = attr(childByLocal(anchor, "clientData"), QStringLiteral("fPrintsWithSheet"));
         o->prints = prints.isEmpty() || parseBool(prints);
+        const QString locks = attr(childByLocal(anchor, "clientData"), QStringLiteral("fLocksWithSheet"));
+        o->locked = locks.isEmpty() || parseBool(locks);
         return true;
     }
     return false;

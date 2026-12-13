@@ -76,6 +76,8 @@ quint64 chartDataKey(const jp::office::Chart &c)
 
 namespace {
 
+jp::office::sheet::ObjectMarks marksOf(const jp::office::sheet::DrawingObject &m) { return {m.locked, m.hidden}; }
+
 // What the drawing code may keep for the whole workbook, as a presentation's import may (the sample workbooks' largest drawing holds 1,889 shapes, 313 texts, and 75 pictures).
 constexpr qint64 kBudgetObjects = kMaxWorkbookObjects, kBudgetStories = 30000, kBudgetParagraphs = 300000, kBudgetRuns = 500000, kBudgetLetters = 20000000;
 // A chart part, once inflated, is read only if it is no larger than this (the largest real one is 1.8 MB).
@@ -529,6 +531,7 @@ void SheetObjects::list(int sheet, Sheet &s)
         o->fileName = d.name;
         o->fileDescription = d.description;
         o->filePrints = d.prints;
+        o->fileMarks.locked = d.locked;
         readFileLink(s, *o);
         replay(sheet, *o);
         s.objects.push_back(std::move(o));
@@ -1303,7 +1306,7 @@ std::vector<jp::grid::LayerObject> SheetObjects::printObjects(int sheet)
     std::vector<jp::grid::LayerObject> slicers = m_slicers.layerObjects(sheet, true);
     size_t nextSlicer = 0;
     for (const std::shared_ptr<Object> &o : s.objects) {
-        if (o->deleted || !o->meta.prints) continue;
+        if (o->deleted || o->meta.hidden || !o->meta.prints) continue;
         takeSlicersBefore(sheet, o->meta.ordinal, slicers, &nextSlicer, &out);
         out.push_back(layerObject(sheet, o));
     }
@@ -1319,7 +1322,7 @@ int SheetObjects::tooComplexPrintPictures(int sheet)
     if (!m_book || sheet < 0 || size_t(sheet) >= m_sheets.size()) return count;
     Sheet &s = sheetState(sheet);
     for (const std::shared_ptr<Object> &o : s.objects) {
-        if (o->deleted || !o->meta.prints) continue;
+        if (o->deleted || o->meta.hidden || !o->meta.prints) continue;
         ensureBuilt(sheet, *o);
         if (!o->made || !o->item) continue;
         const jp::ItemList one{o->item};
@@ -1349,7 +1352,7 @@ void SheetObjects::showNow(int sheet)
     m_shown = sheet;
     m_layer.setObjects(std::move(objects));
     for (const std::shared_ptr<Object> &o : s.objects)
-        if (o->deleted) m_layer.setDeleted(o->id, true);
+        if (o->deleted || o->meta.hidden) m_layer.setDeleted(o->id, true);
     m_layer.setFillsView(s.chartSheet);
     // (a workbook that is whole has the sheet's rows and columns as the file gives them: the objects that keep their size are measured now)
     if (m_cells) geometryKnown(sheet);
@@ -1846,7 +1849,7 @@ void SheetObjects::addToSave(SaveChanges *changes)
                             if (!child.isEmpty()) xml = child;
                         }
                     }
-                    xml = withFirstObjectPrints(withFirstObjectId(withFirstObjectName(xml, o->meta.name), o->meta.id), o->meta.prints);
+                    xml = withFirstObjectMarks(withFirstObjectPrints(withFirstObjectId(withFirstObjectName(xml, o->meta.name), o->meta.id), o->meta.prints), marksOf(o->meta));
                     if (o->textLinked && !o->refs.isEmpty()) xml = withFirstObjectTextLink(xml, o->refs.front(), o->linkShown, o->linkShownValid);
                     if (!o->meta.description.isEmpty() || o->meta.description != o->fileDescription) xml = withFirstObjectDescription(xml, o->meta.description);
                     AddedObject obj;
@@ -1884,6 +1887,7 @@ void SheetObjects::addToSave(SaveChanges *changes)
                     o->savedName = o->meta.name;
                     o->savedDescription = o->meta.description;
                     o->savedPrints = o->meta.prints;
+                o->savedMarks = marksOf(o->meta);
                     add.objects.push_back(std::move(obj));
                     continue;
                 }
@@ -1897,6 +1901,7 @@ void SheetObjects::addToSave(SaveChanges *changes)
                     const QByteArray element = withFirstObjectDescription(withFirstObjectName(o->pasteXml, o->meta.name), o->meta.description);
                     obj.xml = objectAnchorXml(want, o->pasteNamespaces, element);
                     if (!o->meta.prints) obj.xml = withFirstObjectPrints(obj.xml, false);
+                    obj.xml = withFirstObjectMarks(obj.xml, marksOf(o->meta));
                     if (o->item && o->item->type() == jp::ItemType::Equation) {
                         // An equation is kept as math in a text box, with a picture of it beside it for the programs that don't read math: the pair of alternatives such programs write.
                         const QString token = QStringLiteral("rIdEq%1Z").arg(add.objects.size());
@@ -1921,6 +1926,7 @@ void SheetObjects::addToSave(SaveChanges *changes)
                                                    + QByteArray::number(qint64(std::llround(w * 9525))) + "\" cy=\"" + QByteArray::number(qint64(std::llround(h * 9525))) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
                             QByteArray fallback = objectAnchorXml(want, QByteArray(), pic);
                             if (!o->meta.prints) fallback = withFirstObjectPrints(fallback, false);
+                            fallback = withFirstObjectMarks(fallback, marksOf(o->meta));
                             obj.xml = "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:a14=\"http://schemas.microsoft.com/office/drawing/2010/main\" Requires=\"a14\">"
                                       + obj.xml + "</mc:Choice><mc:Fallback>" + fallback + "</mc:Fallback></mc:AlternateContent>";
                             AddedPart part;
@@ -1936,6 +1942,7 @@ void SheetObjects::addToSave(SaveChanges *changes)
                     o->savedName = o->meta.name;
                     o->savedDescription = o->meta.description;
                     o->savedPrints = o->meta.prints;
+                o->savedMarks = marksOf(o->meta);
                     for (const jp::crunch::ClipMedia &m : std::as_const(o->pasteMedia)) {
                         AddedPart part;
                         part.part = freePartName(QStringLiteral("/xl/media/image"), QLatin1Char('.') + m.extension, takenNames());
@@ -1968,9 +1975,11 @@ void SheetObjects::addToSave(SaveChanges *changes)
                 obj.xml = chartAnchorXml(want, int(o->meta.id), o->meta.name, token);
                 if (!o->meta.description.isEmpty()) obj.xml = withFirstObjectDescription(obj.xml, o->meta.description);
                 if (!o->meta.prints) obj.xml = withFirstObjectPrints(obj.xml, false);
+                    obj.xml = withFirstObjectMarks(obj.xml, marksOf(o->meta));
                 o->savedName = o->meta.name;
                 o->savedDescription = o->meta.description;
                 o->savedPrints = o->meta.prints;
+                o->savedMarks = marksOf(o->meta);
                 // (the part is written by the thread that writes the file: it is made from the model, which is a copy)
                 AddedPart part;
                 part.part = o->savedPart;
@@ -1989,7 +1998,9 @@ void SheetObjects::addToSave(SaveChanges *changes)
             o->savedName = o->meta.name;
             if (o->meta.name != o->fileName && !s.drawingPart.isEmpty() && o->meta.ordinal >= 0) changes->objectNames[s.drawingPart][o->meta.ordinal] = o->meta.name;
             o->savedPrints = o->meta.prints;
+                o->savedMarks = marksOf(o->meta);
             if (o->meta.prints != o->filePrints && !s.drawingPart.isEmpty() && o->meta.ordinal >= 0) changes->objectPrints[s.drawingPart][o->meta.ordinal] = o->meta.prints;
+            if (marksOf(o->meta) != o->fileMarks && !s.drawingPart.isEmpty() && o->meta.ordinal >= 0) changes->objectMarks[s.drawingPart][o->meta.ordinal] = marksOf(o->meta);
             const DrawingAnchor inFile = movedAnchor(o->fileAnchor, int(i), edits);
             o->savedAnchor = inFile;
             if (o->frozen && m_source && !isChartSheet(int(i))) {
@@ -2119,6 +2130,7 @@ void SheetObjects::saved()
             o->fileName = o->savedName;
             o->fileDescription = o->savedDescription;
             o->filePrints = o->savedPrints;
+            o->fileMarks = o->savedMarks;
         }
         if (s.hiddenDropped) {
             // (the file has none of those it hid now)
@@ -2321,6 +2333,8 @@ ObjectState SheetObjects::stateOf(int sheet, int id)
     st.description = o->meta.description;
     st.madeHere = o->madeHere;
     st.prints = o->meta.prints ? 1 : 0;
+    st.locked = o->meta.locked ? 1 : 0;
+    st.hidden = o->meta.hidden ? 1 : 0;
     st.refs = o->refPlacements;
     st.deleted = o->deleted;
     st.epoch = m_epoch;
@@ -2376,6 +2390,32 @@ bool SheetObjects::printsOf(int sheet, int id)
 {
     const Object *o = find(sheet, id);
     return !o || o->meta.prints;
+}
+
+ObjectState SheetObjects::stateWithLocked(int sheet, int id, bool locked)
+{
+    ObjectState st = stateOf(sheet, id);
+    st.locked = locked ? 1 : 0;
+    return st;
+}
+
+ObjectState SheetObjects::stateWithHidden(int sheet, int id, bool hidden)
+{
+    ObjectState st = stateOf(sheet, id);
+    st.hidden = hidden ? 1 : 0;
+    return st;
+}
+
+bool SheetObjects::lockedOf(int sheet, int id)
+{
+    const Object *o = find(sheet, id);
+    return !o || o->meta.locked;
+}
+
+bool SheetObjects::hiddenOf(int sheet, int id)
+{
+    const Object *o = find(sheet, id);
+    return o && o->meta.hidden;
 }
 
 ObjectState SheetObjects::stateMoved(int sheet, int id, const DrawingAnchor &anchor)
@@ -2436,6 +2476,8 @@ void SheetObjects::applyState(int sheet, int id, const ObjectState &st)
     if (!st.name.isEmpty()) o->meta.name = st.name;
     if (st.describes) o->meta.description = st.description;
     if (st.prints >= 0) o->meta.prints = st.prints != 0;
+    if (st.locked >= 0) o->meta.locked = st.locked != 0;
+    if (st.hidden >= 0) o->meta.hidden = st.hidden != 0;
     replay(sheet, *o);
     o->linkEpoch = 0;
     o->frozen = o->anchor.kind != AnchorKind::TwoCell;
@@ -2482,7 +2524,7 @@ void SheetObjects::applyState(int sheet, int id, const ObjectState &st)
     if (sheet != m_shown) return;
     m_layer.setName(o->id, o->meta.name);
     m_layer.setAnchor(o->id, o->anchor);
-    m_layer.setDeleted(o->id, o->deleted);
+    m_layer.setDeleted(o->id, o->deleted || o->meta.hidden);   // (a hidden object stays in the list but is not drawn, and no click picks it)
     if (placed && st.chart) m_layer.invalidate(o->id);
     m_layer.layoutChanged();
 }

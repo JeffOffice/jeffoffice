@@ -365,10 +365,9 @@ bool CrunchWindow::moveObject(int id, const DrawingAnchor &anchor)
     e.after = m_objects->stateMoved(m_sheet, id, anchor);
     const crunch::EditSession::Outcome o = m_session->changeObjects({e}, tr("Move or Size Object"));
     if (!o.ok) {
-        if (crunch::isSlicerId(id)) {
-            m_objects->layer()->setAnchor(id, m_objects->anchorOf(m_sheet, id));
-            m_objects->layer()->invalidate(id);
-        }
+        // (a move or a size the sheet does not allow, as of a locked object on a protected sheet, puts the object back where it is)
+        m_objects->layer()->setAnchor(id, m_objects->anchorOf(m_sheet, id));
+        m_objects->layer()->invalidate(id);
         setStatus(o.problem);
         return false;
     }
@@ -484,6 +483,7 @@ void CrunchWindow::propertiesDialog()
     p.description = m_objects->descriptionOf(m_sheet, id);
     p.keepProportions = m_objects->kindOf(m_sheet, id) == ObjectKind::Picture;
     p.prints = m_objects->printsOf(m_sheet, id);
+    p.locked = m_objects->lockedOf(m_sheet, id);
     ObjectProperties out = p;
     if (m_propertiesAsker) {
         if (!m_propertiesAsker(p, &out)) return;
@@ -515,6 +515,15 @@ void CrunchWindow::propertiesDialog()
         e.before = m_objects->stateOf(m_sheet, id);
         e.after = m_objects->stateWithPrints(m_sheet, id, out.prints);
         const crunch::EditSession::Outcome o = m_session->changeObjects({e}, out.prints ? tr("Print Object") : tr("Do Not Print Object"));
+        if (!o.ok) notice(tr("Properties"), o.problem);
+    }
+    if (out.locked != p.locked) {
+        crunch::ObjectEdit e;
+        e.sheet = m_sheet;
+        e.id = id;
+        e.before = m_objects->stateOf(m_sheet, id);
+        e.after = m_objects->stateWithLocked(m_sheet, id, out.locked);
+        const crunch::EditSession::Outcome o = m_session->changeObjects({e}, out.locked ? tr("Lock Object") : tr("Unlock Object"));
         if (!o.ok) notice(tr("Properties"), o.problem);
     }
     // (the box shows sizes to a tenth of a point: a size within that of the one it started with is not a change)

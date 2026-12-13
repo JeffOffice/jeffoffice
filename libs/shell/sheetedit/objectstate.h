@@ -85,6 +85,8 @@ struct ObjectState {
     bool describes = false;                           // `description` is set (it may be empty: no alternative text)
     QString description;                              // its alternative text (the descr of its cNvPr)
     int prints = -1;                                  // whether it is on the printed pages (-1: whatever it has)
+    int locked = -1;                                  // whether a protected sheet keeps it as it is (-1: whatever it has)
+    int hidden = -1;                                  // whether it is hidden: listed, but not drawn, printed, or picked (-1: whatever it has)
     bool deleted = false;                             // taken away (or not made yet)
     int order = 0;                                    // its place among the sheet's objects, from the back
     qint64 heldBytes = 0;                             // what the program keeps of an object this state takes away, for Undo to bring back (a barcode swapped for another keeps its drawing and parts)

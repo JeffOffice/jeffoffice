@@ -535,12 +535,13 @@ bool CrunchWindow::restyleObject(const QString &stepText, const std::function<bo
     m_objects->layer()->attach(&m_view->sheet().layout());
     if (!m_objects->layer()->anchorAtBox(box, was.kind, &anchor)) anchor = was;
     anchor.editAs = was.editAs;
-    const int order = m_objects->stateOf(m_sheet, id).order;
+    const crunch::ObjectState stateWas = m_objects->stateOf(m_sheet, id);
+    const int order = stateWas.order;
     QUndoStack *u = undoStack();
     u->beginMacro(stepText);
     deleteObject(id);
     bool done = false;
-    if (m_objects->isDeleted(m_sheet, id)) done = placeObjectClip(clip, stepText, &anchor, order);
+    if (m_objects->isDeleted(m_sheet, id)) done = placeObjectClip(clip, stepText, &anchor, order, &stateWas);
     u->endMacro();
     if (!done && m_objects->isDeleted(m_sheet, id) && u->canUndo()) u->undo();
     return done;
@@ -1204,6 +1205,14 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
     if (id < 0 || id != pickedObject() || pickedObjects().size() != 1 || m_objects->kindOf(m_sheet, id) != ObjectKind::Shape || pickedIsTextArt()) return false;
     crunch::ObjectClip clip;
     QString why;
+    // (a locked shape on a protected sheet keeps its words: the editor does not open to lose them)
+    if (m_objects->lockedOf(m_sheet, id) && !m_session->allows(m_sheet, crunch::EditSession::Allow::Objects, &why)) {
+        if (typed.isEmpty()) {
+            m_shapeTextRefused = true;
+            notice(tr("Edit Text"), why);
+        }
+        return false;
+    }
     // (what can't be told is told when the person asked for the edit; a key typed that does not begin one goes on to the cells)
     auto refuse = [&](const QString &text) {
         if (typed.isEmpty()) {
@@ -1439,8 +1448,30 @@ void CrunchWindow::editObjectText()
     setObjectText(c);
 }
 
-// The Selection Pane: the sheet's objects by name, the one in front first. Choosing a row picks the object; the buttons move it in front of or behind its neighbor (the shared pane, selectionpane.h;
-// a sheet's objects have no hiding or renaming here, so the pane shows neither).
+// The Selection Pane: the sheet's objects by name, the one in front first. Choosing a row picks the object; a row's box hides or shows it (a hidden object is not drawn, printed, or picked, and
+// stays in the list); the buttons move it in front of or behind its neighbor (the shared pane, selectionpane.h; a sheet's objects have no renaming here, so the pane shows none).
+// Hides or shows the objects (those that already are so are left): one step of Undo. A sheet that is protected keeps its locked objects as they are, and says so.
+void CrunchWindow::setObjectsHidden(const std::vector<int> &ids, bool hidden)
+{
+    if (!m_objects || !m_session || m_edit.active || !editingAllowed()) return;
+    std::vector<crunch::ObjectEdit> edits;
+    for (const int id : ids) {
+        if (m_objects->hiddenOf(m_sheet, id) == hidden) continue;
+        crunch::ObjectEdit e;
+        e.sheet = m_sheet;
+        e.id = id;
+        e.before = m_objects->stateOf(m_sheet, id);
+        e.after = m_objects->stateWithHidden(m_sheet, id, hidden);
+        edits.push_back(e);
+    }
+    if (edits.empty()) return;
+    if (m_shapeEditor) endShapeTextEdit(true);
+    const QString text = ids.size() > 1 ? (hidden ? tr("Hide All Objects") : tr("Show All Objects")) : (hidden ? tr("Hide Object") : tr("Show Object"));
+    const crunch::EditSession::Outcome o = m_session->changeObjects(edits, text);
+    if (!o.ok) notice(tr("Selection Pane"), o.problem);
+    if (m_selectionPane) m_selectionPane->requestRefresh();
+}
+
 void CrunchWindow::showSelectionPane()
 {
     if (!m_objects || !m_session) return;
@@ -1451,7 +1482,7 @@ void CrunchWindow::showSelectionPane()
             if (!m_objects) return rows;
             const std::vector<int> ids = m_objects->idsOf(m_sheet);
             const int picked = pickedObject();
-            for (int i = int(ids.size()) - 1; i >= 0; --i) rows.push_back({m_objects->nameOf(m_sheet, ids[size_t(i)]), true, ids[size_t(i)] == picked});
+            for (int i = int(ids.size()) - 1; i >= 0; --i) rows.push_back({m_objects->nameOf(m_sheet, ids[size_t(i)]), !m_objects->hiddenOf(m_sheet, ids[size_t(i)]), ids[size_t(i)] == picked});
             return rows;
         };
         auto pickRow = [this](int r) {
@@ -1461,6 +1492,15 @@ void CrunchWindow::showSelectionPane()
             if (at >= 0 && at < int(ids.size())) m_objects->layer()->select(ids[size_t(at)]);
         };
         src.pick = pickRow;
+        src.show = [this](int r, bool shown) {
+            if (!m_objects || !m_session) return;
+            const std::vector<int> ids = m_objects->idsOf(m_sheet);
+            const int at = int(ids.size()) - 1 - r;
+            if (at >= 0 && at < int(ids.size())) setObjectsHidden({ids[size_t(at)]}, !shown);
+        };
+        src.showAll = [this](bool shown) {
+            if (m_objects && m_session) setObjectsHidden(m_objects->idsOf(m_sheet), !shown);
+        };
         src.move = [this, pickRow](int from, int to) {
             pickRow(from);
             for (int step = std::abs(from - to); step > 0; --step) reorderObject(to < from ? 1 : -1);
@@ -1468,6 +1508,7 @@ void CrunchWindow::showSelectionPane()
         auto *pane = new SelectionPane(this, src);
         m_selectionPane = pane;
         connect(m_objects->layer(), &jp::grid::ObjectLayer::selectionChanged, pane, [pane](int) { pane->refresh(); });
+        connect(undoStack(), &QUndoStack::indexChanged, pane, [pane] { pane->requestRefresh(); });   // (a hide, a show, or their Undo)
     }
     m_selectionPane->refresh();
     m_selectionPane->show();

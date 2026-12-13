@@ -2959,6 +2959,12 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
         const int index = partBytes(part, &xml);
         if (index >= 0 && setDrawingObjectPrints(xml, prints, &now, &changed) && changed) replaced.insert(index, now);
     }
+    for (const auto &[part, marks] : changes.objectMarks) {
+        QByteArray xml, now;
+        bool changed = false;
+        const int index = partBytes(part, &xml);
+        if (index >= 0 && setDrawingObjectMarks(xml, marks, &now, &changed) && changed) replaced.insert(index, now);
+    }
     // (what the objects taken away relate to: the links of the drawing they alone used, and the parts nothing else relates to)
     std::vector<std::pair<QString, QStringList>> released;
     std::map<int, QString> emptiedDrawings;   // sheet -> the id of its link to a drawing that nothing is left in

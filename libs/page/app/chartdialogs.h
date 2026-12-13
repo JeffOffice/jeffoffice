@@ -260,6 +260,7 @@ struct ObjectProperties {
     QString description;   // its alternative text, for people who cannot see it
     bool keepProportions = false;
     bool prints = true;   // on the printed pages
+    bool locked = true;   // a protected sheet keeps it as it is
 };
 
 class JO_COMMON_EXPORT ObjectPropertiesDialog : public QDialog {
@@ -271,7 +272,7 @@ public:
 private:
     QDoubleSpinBox *m_width = nullptr, *m_height = nullptr;
     QRadioButton *m_sizes = nullptr, *m_moves = nullptr, *m_stays = nullptr;
-    QCheckBox *m_ratio = nullptr, *m_prints = nullptr;
+    QCheckBox *m_ratio = nullptr, *m_prints = nullptr, *m_locked = nullptr;
     QLineEdit *m_name = nullptr;
     QPlainTextEdit *m_alt = nullptr;
     double m_ratioOf = 1;

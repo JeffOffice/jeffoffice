@@ -236,6 +236,11 @@ public:
     // The state with the object on the printed pages or off them; and whether it is on them now.
     ObjectState stateWithPrints(int sheet, int id, bool prints);
     bool printsOf(int sheet, int id);
+    // The state with the object locked (a protected sheet keeps it as it is) or not, and hidden (listed but not drawn, printed, or picked) or shown; and whether it is so now.
+    ObjectState stateWithLocked(int sheet, int id, bool locked);
+    ObjectState stateWithHidden(int sheet, int id, bool hidden);
+    bool lockedOf(int sheet, int id);
+    bool hiddenOf(int sheet, int id);
     // Whether the object's chart can be changed (it is a chart, the file stores it by itself, and it holds nothing a chart saved from the model would lose); if not, why.
     bool canEditChart(int sheet, int id, QString *why = nullptr, bool onChartSheet = false);   // (onChartSheet: a chart on a chart sheet counts, as for Move Chart)
     // An object's place now, as the layer has it (the grid's units), and the sheet's object under that name; false if there is none.
@@ -407,6 +412,7 @@ private:
         std::weak_ptr<const jp::crunch::ObjectRevive> revive;   // what writes an object of the file back (held by the step that took it away)
         std::shared_ptr<const jp::crunch::ObjectRevive> reviveOwn;   // held while the object is back and not yet saved (the steps that hold the record may be given up by a new edit)
         bool filePrints = true, savedPrints = true;    // whether the file has it printing, and whether the save in flight writes it so
+        jp::office::sheet::ObjectMarks fileMarks, savedMarks;   // whether the file has it locked and hidden, and whether the save in flight writes it so
         int savedOrdinal = -1;                         // where it will be among the children of the drawing's root when what addToSave gave is saved
         int editable = -1;                             // whether the chart can be changed (-1 not looked at, 0 no, 1 yes), and why not: found once, for a part of the file is read to say
         QString editWhy;

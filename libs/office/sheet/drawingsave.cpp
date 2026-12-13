@@ -13,6 +13,7 @@
 #include <atomic>
 #include <cmath>
 #include <set>
+#include <tuple>
 
 namespace jp::office::sheet {
 
@@ -403,6 +404,82 @@ QByteArray withFirstObjectPrints(const QByteArray &element, bool prints)
     QByteArray r;
     if (!printsEdit(element, 0, element.size(), prints, &a, &b, &r)) return element;
     return element.left(a) + r + element.mid(b);
+}
+
+namespace {
+
+// `element[from, to)` with the first clientData tag's fLocksWithSheet and the first cNvPr tag's hidden set; false if it has neither tag.
+bool marksEdit(const QByteArray &element, qsizetype from, qsizetype to, const ObjectMarks &marks, std::vector<std::tuple<qsizetype, qsizetype, QByteArray>> *edits)
+{
+    qsizetype pos = from;
+    Tag t;
+    bool sawData = false, sawName = false;
+    auto without = [](QString *text, const char *name) {
+        const QRegularExpression attr(QStringLiteral("\\s%1\\s*=\\s*(\"[^\"]*\"|'[^']*')").arg(QLatin1String(name)));
+        const QRegularExpressionMatch m = attr.match(*text);
+        if (m.hasMatch()) text->remove(m.capturedStart(), m.capturedLength());
+    };
+    auto withAttribute = [](QString *text, const QString &attribute) {
+        const qsizetype at = text->endsWith(QLatin1String("/>")) ? text->size() - 2 : text->size() - 1;
+        text->insert(at, attribute);
+    };
+    while (xmlscan::nextTag(element, pos, &t) && t.start < to) {
+        pos = t.end;
+        if (t.closing) continue;
+        if (t.local == "clientData" && !sawData) {
+            sawData = true;
+            QString text = QString::fromUtf8(element.mid(t.start, t.end - t.start));
+            without(&text, "fLocksWithSheet");
+            if (!marks.locked) withAttribute(&text, QStringLiteral(" fLocksWithSheet=\"0\""));
+            edits->emplace_back(t.start, t.end, text.toUtf8());
+        } else if (t.local == "cNvPr" && !sawName) {
+            sawName = true;
+            QString text = QString::fromUtf8(element.mid(t.start, t.end - t.start));
+            without(&text, "hidden");
+            if (marks.hidden) withAttribute(&text, QStringLiteral(" hidden=\"1\""));
+            edits->emplace_back(t.start, t.end, text.toUtf8());
+        }
+        if (sawData && sawName) break;
+    }
+    return sawData || sawName;
+}
+
+QByteArray applyEdits(const QByteArray &xml, std::vector<std::tuple<qsizetype, qsizetype, QByteArray>> edits)
+{
+    std::sort(edits.begin(), edits.end(), [](const auto &a, const auto &b) { return std::get<0>(a) < std::get<0>(b); });
+    QByteArray result;
+    qsizetype copied = 0;
+    for (const auto &[a, b, text] : edits) {
+        if (a < copied) continue;
+        result += xml.mid(copied, a - copied) + text;
+        copied = b;
+    }
+    return result + xml.mid(copied);
+}
+
+} // namespace
+
+QByteArray withFirstObjectMarks(const QByteArray &element, const ObjectMarks &marks)
+{
+    std::vector<std::tuple<qsizetype, qsizetype, QByteArray>> edits;
+    if (!marksEdit(element, 0, element.size(), marks, &edits)) return element;
+    return applyEdits(element, std::move(edits));
+}
+
+bool setDrawingObjectMarks(const QByteArray &xml, const std::map<int, ObjectMarks> &marks, QByteArray *out, bool *changed)
+{
+    *out = xml;
+    *changed = false;
+    if (marks.empty()) return true;
+    std::vector<std::pair<qsizetype, qsizetype>> children;
+    if (!childrenOfRoot(xml, &children)) return false;
+    std::vector<std::tuple<qsizetype, qsizetype, QByteArray>> edits;
+    for (const auto &[ordinal, m] : marks)
+        if (ordinal >= 0 && size_t(ordinal) < children.size()) marksEdit(xml, children[size_t(ordinal)].first, children[size_t(ordinal)].second, m, &edits);
+    if (edits.empty()) return true;
+    *out = applyEdits(xml, std::move(edits));
+    *changed = *out != xml;
+    return true;
 }
 
 QByteArray drawingChildXml(const QByteArray &xml, int ordinal)

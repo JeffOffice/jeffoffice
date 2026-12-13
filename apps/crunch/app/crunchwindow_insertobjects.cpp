@@ -219,7 +219,7 @@ bool CrunchWindow::insertSymbolInCell(const QString &ch, const QString &font)
 }
 
 // Puts the element on the sheet at the cell the cursor is in, as one step of Undo, picked. `why` is the problem if it is not.
-bool CrunchWindow::placeObjectClip(const crunch::ObjectClip &clip, const QString &stepText, const DrawingAnchor *at, int order)
+bool CrunchWindow::placeObjectClip(const crunch::ObjectClip &clip, const QString &stepText, const DrawingAnchor *at, int order, const crunch::ObjectState *keep)
 {
     if (!m_session || !m_objects || m_chartSheetShown) return false;
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
@@ -239,6 +239,12 @@ bool CrunchWindow::placeObjectClip(const crunch::ObjectClip &clip, const QString
     e.after = e.before;
     e.after.deleted = false;
     if (order >= 0) e.after.order = order;
+    if (keep) {
+        // (an object made again from its own element, as when its words are typed, is as it was: it prints, is locked, and is hidden as before)
+        e.before.locked = e.after.locked = keep->locked;
+        e.after.prints = keep->prints;
+        e.after.hidden = keep->hidden;
+    }
     const crunch::EditSession::Outcome o = m_session->changeObjects({e}, stepText);
     if (!o.ok) {
         m_objects->discardMade(m_sheet, id);
@@ -658,6 +664,8 @@ void CrunchWindow::syncLinkedBarcodes()
         put.after.order = gone.before.order;
         put.after.name = gone.before.name;
         put.after.prints = gone.before.prints;
+        put.after.locked = gone.before.locked;
+        put.after.hidden = gone.before.hidden;
         // (alternative text a person wrote is kept; the one the barcode made itself is the new one's)
         if (gone.before.description != barcodeDescription(l.settings, barcodeLayout(l.settings))) put.after.description = gone.before.description;
         edits.push_back(gone);

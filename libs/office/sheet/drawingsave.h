@@ -106,6 +106,17 @@ bool setDrawingObjectTextLinks(const QByteArray &xml, const std::map<int, TextLi
 bool setDrawingObjectPrints(const QByteArray &xml, const std::map<int, bool> &prints, QByteArray *out, bool *changed);
 // An object's element (or several) with its first clientData set so.
 QByteArray withFirstObjectPrints(const QByteArray &element, bool prints);
+
+// Whether the objects at the given places are locked (a protected sheet keeps them as they are) and hidden: the fLocksWithSheet of the first clientData written as "0" (unlocked) or left out
+// (locked), and the hidden of the first cNvPr written as "1" or left out. Every other byte stays.
+struct ObjectMarks {
+    bool locked = true, hidden = false;
+    bool operator==(const ObjectMarks &o) const { return locked == o.locked && hidden == o.hidden; }
+    bool operator!=(const ObjectMarks &o) const { return !(*this == o); }
+};
+bool setDrawingObjectMarks(const QByteArray &xml, const std::map<int, ObjectMarks> &marks, QByteArray *out, bool *changed);
+// An object's element (or several) with its first clientData and cNvPr set so.
+QByteArray withFirstObjectMarks(const QByteArray &element, const ObjectMarks &marks);
 // An object's element (or several) with the number of its first cNvPr set to `id`.
 QByteArray withFirstObjectId(const QByteArray &element, qint64 id);
 
