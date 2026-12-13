@@ -48,8 +48,8 @@ Set `WRANGLER_SEND_METRICS=false` if you run `npx wrangler` yourself; it keeps W
    - `npx wrangler secret put SNAP_METRICS_CREDENTIALS` (the Snap Store counts)
    - optional: `CF_ZONE_ID` and `SNAP_ID` if they differ from the built-in defaults
 4. Move the old numbers over (see the next section), then `npx wrangler deploy`.
-5. The Worker has no route and no `workers.dev` address yet. When you move `telemetry.jeffoffice.com`, add a `routes` entry
-   (a custom domain) to `wrangler.jsonc` and deploy again.
+5. `wrangler.jsonc` names `telemetry.jeffoffice.com` as a custom domain, so that deploy moves the address. Delete the old DNS
+   record for the name first: Cloudflare refuses a custom domain whose name already has one.
 
 Without `STATS_PASSWORD` the two private pages refuse everyone.
 

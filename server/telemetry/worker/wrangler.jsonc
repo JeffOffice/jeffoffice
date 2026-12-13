@@ -5,7 +5,8 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
 
-  // Reachable only on the custom domain (add a route when the domain moves). No workers.dev address, no preview URLs.
+  // Reachable only on the custom domain. Deploying with this route moves telemetry.jeffoffice.com here. No workers.dev address, no preview URLs.
+  "routes": [{ "pattern": "telemetry.jeffoffice.com", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
 
