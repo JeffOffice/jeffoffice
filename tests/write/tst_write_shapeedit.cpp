@@ -61,6 +61,7 @@ struct Case {
     bool flipAcross = false, flipDown = false;
     double turn = 0;   // the shape turned, in degrees
     int direction = 0;   // the words' direction: 0 across, 1 turned 90, 2 turned 270
+    double zoom = 1.0;   // the view's zoom
 };
 
 } // namespace
@@ -92,6 +93,7 @@ public:
         QTextCursor at(doc->story());
         at.setPosition(0);
         if (insertShapeAt(*doc, at, c.preset, QPointF(100, 100), QPointF(340, 220)) != PictureResult::Ok) return out;
+        w.view()->setZoom(c.zoom);
         w.view()->refresh();
         w.view()->selectPicture(0);
         // The words, made in the editor: the second word in pure red.
@@ -148,23 +150,30 @@ private Q_SLOTS:
         QTest::addColumn<bool>("flipDown");
         QTest::addColumn<double>("turn");
         QTest::addColumn<int>("direction");
+        QTest::addColumn<double>("zoom");
         QTest::addColumn<int>("allowed");
         const QString rect = QStringLiteral("rect");
-        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0 << 8;
-        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0 << 8;
-        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0 << 8;
-        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0 << 8;
-        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0 << 8;
-        QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0 << -1;
-        QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0 << -1;
-        QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0 << -1;
-        QTest::newRow("shape turned 90, top") << rect << 0 << false << false << 90.0 << 0 << -1;
-        QTest::newRow("shape turned 90, middle") << rect << 1 << false << false << 90.0 << 0 << -1;
-        QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1 << 8;
-        QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1 << 8;
-        QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2 << 8;
-        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 4;
-        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0 << 4;
+        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0 << 1.0 << 8;
+        QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0 << 1.0 << -1;
+        QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0 << 1.0 << -1;
+        QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0 << 1.0 << -1;
+        QTest::newRow("shape turned 90, top") << rect << 0 << false << false << 90.0 << 0 << 1.0 << -1;
+        QTest::newRow("shape turned 90, middle") << rect << 1 << false << false << 90.0 << 0 << 1.0 << -1;
+        QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1 << 1.0 << 8;
+        QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1 << 1.0 << 8;
+        QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2 << 1.0 << 8;
+        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 1.0 << 4;
+        QTest::newRow("zoom 50, plain top") << rect << 0 << false << false << 0.0 << 0 << 0.5 << 4;
+        QTest::newRow("zoom 50, plain middle") << rect << 1 << false << false << 0.0 << 0 << 0.5 << 4;
+        QTest::newRow("zoom 50, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 0.5 << 4;
+        QTest::newRow("zoom 200, plain top") << rect << 0 << false << false << 0.0 << 0 << 2.0 << 4;
+        QTest::newRow("zoom 200, plain middle") << rect << 1 << false << false << 0.0 << 0 << 2.0 << 4;
+        QTest::newRow("zoom 200, ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0 << 2.0 << 4;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0 << 1.0 << 4;
     }
     void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn()
     {
@@ -174,6 +183,7 @@ private Q_SLOTS:
         QFETCH(bool, flipDown);
         QFETCH(double, turn);
         QFETCH(int, direction);
+        QFETCH(double, zoom);
         QFETCH(int, allowed);
         Case c;
         c.preset = preset;
@@ -182,6 +192,7 @@ private Q_SLOTS:
         c.flipDown = flipDown;
         c.turn = turn;
         c.direction = direction;
+        c.zoom = zoom;
         const Offsets o = measure(c);
         qInfo("OFFSET write | %s | during %d px | after %d px", QTest::currentDataTag(), o.during, o.after);
         QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
