@@ -1,5 +1,7 @@
 #include "core/imgeffect.h"
 
+#include "core/picturefx.h"
+
 #include <QRegularExpression>
 #include <QSet>
 #include <QXmlStreamReader>
@@ -23,6 +25,15 @@ const QSet<QString> &knownKinds()
         QStringLiteral("artisticPencilGrayscale"), QStringLiteral("artisticPencilSketch"), QStringLiteral("artisticPhotocopy"), QStringLiteral("artisticPlasticWrap"),
         QStringLiteral("artisticTexturizer"), QStringLiteral("artisticWatercolorSponge")};
     return kinds;
+}
+
+// A whole number from a setting's text, or `standard` when it is not one; kept inside 0 to kMaxImgEffectSetting.
+int settingOf(const ImgEffect &e, const QString &name, int standard)
+{
+    const QString text = e.setting(name);
+    bool ok = false;
+    const qlonglong v = text.toLongLong(&ok);
+    return ok ? int(std::clamp<qlonglong>(v, 0, kMaxImgEffectSetting)) : standard;
 }
 
 } // namespace
@@ -59,6 +70,30 @@ QVector<ImgEffect> artisticImgEffectsIn(const QString &xml)
         while (it.hasNext() && out.size() < kMaxImgEffects) out.append(ImgEffect{it.next().captured(1), {}});
     }
     return out;
+}
+
+bool imgEffectFilter(const ImgEffect &effect, BlipEffect *out)
+{
+    BlipEffect f;
+    f.kind = BlipEffect::Artistic;
+    if (effect.kind == QLatin1String("artisticBlur")) {
+        f.style = int(ArtisticStyle::Blur);
+        f.amount = settingOf(effect, QStringLiteral("radius"), 10) / double(kMaxImgEffectSetting);
+    } else if (effect.kind == QLatin1String("artisticPencilGrayscale")) {
+        f.style = int(ArtisticStyle::PencilGrayscale);
+        f.amount = settingOf(effect, QStringLiteral("pencilSize"), 10) / double(kMaxImgEffectSetting);
+    } else {
+        return false;
+    }
+    if (out) *out = f;
+    return true;
+}
+
+QImage drawImgEffect(const QImage &image, const ImgEffect &effect, const std::atomic<bool> *stop, FilterCount *count)
+{
+    BlipEffect f;
+    if (image.isNull() || !imgEffectFilter(effect, &f)) return image;
+    return applyBlipFilter(pictureFxWorkCopy(image, stop), f, stop, count);
 }
 
 } // namespace jp

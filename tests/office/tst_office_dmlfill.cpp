@@ -760,6 +760,55 @@ private Q_SLOTS:
         QCOMPARE(bounded[0].settings.size(), jp::kMaxImgEffectSettings);
         QVERIFY(bounded[0].settings[0].second.size() <= jp::kMaxImgEffectText);
     }
+    // Blur and pencil grayscale are drawn from the file's settings: the pixels are blurred across an edge (and the far side is not), a pencil sketch is gray, a setting past its range draws as the
+    // top of it, an effect that is not drawn comes back as it was, and a large picture is worked on a copy of at most kPictureFxWorkPixels (counted in steps, not timed).
+    void blurAndPencilAreDrawnFromTheFilesSettingsAndBoundedByWork()
+    {
+        QImage edge(100, 20, QImage::Format_ARGB32);
+        for (int y = 0; y < edge.height(); ++y)
+            for (int x = 0; x < edge.width(); ++x) edge.setPixel(x, y, x < 50 ? qRgb(0, 0, 0) : qRgb(255, 255, 255));
+        auto effect = [](const QString &kind, const QString &name, const QString &value) { return jp::ImgEffect{kind, {{name, value}}}; };
+        const QImage blurred = jp::drawImgEffect(edge, effect(QStringLiteral("artisticBlur"), QStringLiteral("radius"), QStringLiteral("50")));
+        QCOMPARE(blurred.size(), edge.size());
+        const int at = qGray(blurred.pixel(49, 10)), nearby = qGray(blurred.pixel(52, 10));
+        QVERIFY2(at > 20 && at < 235 && nearby > 20 && nearby < 235, qPrintable(QString::number(at) + " " + QString::number(nearby)));
+        QVERIFY(at <= nearby);
+        QCOMPARE(qGray(blurred.pixel(0, 10)), 0);   // (the far side of the picture is still black: the radius is held to a part of the picture)
+        const QImage sketch = jp::drawImgEffect(filterSample(), effect(QStringLiteral("artisticPencilGrayscale"), QStringLiteral("pencilSize"), QStringLiteral("30")));
+        bool gray = true;
+        for (int y = 0; y < sketch.height() && gray; ++y)
+            for (int x = 0; x < sketch.width(); ++x)
+                if (qRed(sketch.pixel(x, y)) != qGreen(sketch.pixel(x, y)) || qGreen(sketch.pixel(x, y)) != qBlue(sketch.pixel(x, y))) gray = false;
+        QVERIFY(gray);
+        QVERIFY(pixelHash(sketch) != pixelHash(filterSample()));
+        // A radius of billions draws as the top of the range, not more.
+        QCOMPARE(pixelHash(jp::drawImgEffect(edge, effect(QStringLiteral("artisticBlur"), QStringLiteral("radius"), QStringLiteral("99999999999")))),
+                 pixelHash(jp::drawImgEffect(edge, effect(QStringLiteral("artisticBlur"), QStringLiteral("radius"), QStringLiteral("100")))));
+        // What is not drawn comes back as it was (the same pixels, not made again).
+        const QImage plain = jp::drawImgEffect(edge, effect(QStringLiteral("artisticCement"), QStringLiteral("crackSpacing"), QStringLiteral("25")));
+        QCOMPARE(plain.cacheKey(), edge.cacheKey());
+        jp::BlipEffect none;
+        QVERIFY(!jp::imgEffectFilter(jp::ImgEffect{QStringLiteral("artisticCement"), {}}, &none));
+        QVERIFY(jp::imgEffectFilter(jp::ImgEffect{QStringLiteral("artisticBlur"), {}}, &none));
+        QCOMPARE(int(std::lround(none.amount * 100)), 10);   // (the setting left out is the format's own 10)
+        // Six million pixels are worked on a copy of at most four million: the steps are a fraction of what the whole picture takes.
+        QImage big(3000, 2000, QImage::Format_ARGB32);
+        big.fill(qRgb(10, 200, 90));
+        const jp::ImgEffect hostile = effect(QStringLiteral("artisticBlur"), QStringLiteral("radius"), QStringLiteral("100"));
+        jp::FilterCount bounded, whole;
+        const QImage drawn = jp::drawImgEffect(big, hostile, nullptr, &bounded);
+        QVERIFY(!drawn.isNull() && drawn.width() * qint64(drawn.height()) <= jp::kPictureFxWorkPixels);
+        jp::BlipEffect f;
+        QVERIFY(jp::imgEffectFilter(hostile, &f));
+        jp::applyBlipFilter(big, f, nullptr, &whole);
+        QVERIFY2(bounded.steps > 0 && bounded.steps * 3 < whole.steps, qPrintable(QString::number(bounded.steps) + " against " + QString::number(whole.steps)));
+        // A flag set at the start stops it before the first step.
+        std::atomic<bool> stop{true};
+        jp::FilterCount stopped;
+        jp::drawImgEffect(edge, hostile, &stop, &stopped);
+        QCOMPARE(stopped.steps, qint64(0));
+    }
+
     // The filtered picture made beside the window: drawn as it is at once, finished later (the window is told), and what was made is kept by the picture's own name, so that
     // a picture made again from the same source each time is worked out once.
     void filtersAreWorkedOutBesideTheWindowAndKeptByTheSourcesName()
