@@ -4,6 +4,7 @@
 #include "app/crunchwindow.h"
 #include "app/filterdialogs.h"
 #include "app/filterpopup.h"
+#include "app/theme.h"
 #include "core/appinfo.h"
 #include "core/filterlist.h"
 #include "sheetedit/sortspec.h"
@@ -15,6 +16,11 @@
 #include "findbooks.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QScreen>
+#include <QWindow>
+#include <QScrollBar>
+#include <QWheelEvent>
 #include <QComboBox>
 #include <QDateEdit>
 #include <QLabel>
@@ -159,6 +165,100 @@ bool saveIt(EditWindow &e)
     if (!e.win.w.save()) return false;
     return saved.wait(20000) && saved.last().last().toBool();
 }
+
+// A made-up wide sheet: 30 columns with their own widths, a header row of words that wrap on a fill, seven rows of numbers, and a filter over all of it (or none); the first
+// `frozenCols` columns and `frozenRows` rows are frozen.
+QByteArray wideBook(int frozenCols, int frozenRows, bool filter, const QString &ref = QStringLiteral("A1:AD8"), const QString &extra = QString())
+{
+    QString cols = QStringLiteral("<cols>");
+    for (int c = 0; c < 30; ++c) cols += QStringLiteral("<col min=\"%1\" max=\"%1\" width=\"%2\" customWidth=\"1\"/>").arg(c + 1).arg(8 + (c * 7) % 37);
+    cols += QStringLiteral("</cols>");
+    QString view = QStringLiteral("<sheetViews><sheetView workbookViewId=\"0\">");
+    if (frozenCols > 0 || frozenRows > 0) {
+        view += QStringLiteral("<pane");
+        if (frozenCols > 0) view += QStringLiteral(" xSplit=\"%1\"").arg(frozenCols);
+        if (frozenRows > 0) view += QStringLiteral(" ySplit=\"%1\"").arg(frozenRows);
+        view += QStringLiteral(" topLeftCell=\"%1\" activePane=\"%2\" state=\"frozen\"/>")
+                    .arg(QStringLiteral("%1%2").arg(QChar('A' + frozenCols)).arg(frozenRows + 1), frozenCols && frozenRows ? QStringLiteral("bottomRight") : frozenRows ? QStringLiteral("bottomLeft") : QStringLiteral("topRight"));
+    }
+    view += QStringLiteral("</sheetView></sheetViews>");
+    QString rows;
+    for (int r = 1; r <= 8; ++r) {
+        rows += QStringLiteral("<row r=\"%1\">").arg(r);
+        for (int c = 0; c < 30; ++c) {
+            const QString name = QStringLiteral("%1%2").arg(c < 26 ? QString(QChar('A' + c)) : QStringLiteral("A") + QChar('A' + c - 26)).arg(r);
+            rows += r == 1 ? QStringLiteral("<c r=\"%1\" s=\"3\" t=\"inlineStr\"><is><t>Heading %2</t></is></c>").arg(name).arg(c + 1) : QStringLiteral("<c r=\"%1\"><v>%2</v></c>").arg(name).arg(r * c);
+        }
+        rows += QStringLiteral("</row>");
+    }
+    const QString after = (filter ? QStringLiteral("<autoFilter ref=\"%1\"/>").arg(ref) : QString()) + extra;
+    return buildXlsx({worksheet(rows, after, view + cols)}, QByteArray(), QString(), QString(), findStyles());
+}
+
+// The window is scrolled step by step (the pixels already drawn are moved, only what is uncovered is drawn), and after each step what the window holds must be what a whole new paint draws.
+// (The button of a cell that an edge cuts is drawn at the edge, so it does not move with the cell: each step left the old one behind, and a row of them smeared across the header.)
+// Each button that shows must also be drawn in its place: the new paint differs from the same sheet without a filter there. Returns what is wrong, or nothing.
+QString buttonsAfterScrolling(int frozenCols, int frozenRows, const QString &ref, double zoom, bool wheel)
+{
+    EditWindow on, off;
+    if (!on.open(wideBook(frozenCols, frozenRows, true, ref)) || !off.open(wideBook(frozenCols, frozenRows, false)) || !on.settle() || !off.settle()) return QStringLiteral("could not open");
+    for (EditWindow *e : {&on, &off}) {
+        e->win.w.resize(1200, 700);
+        e->win.w.show();
+        if (zoom != 1.0) e->view()->setZoom(zoom);
+    }
+    if (!QTest::qWaitForWindowExposed(&on.win.w) || !QTest::qWaitForWindowExposed(&off.win.w)) return QStringLiteral("not shown");
+    grid::GridView *v = on.view(), *plain = off.view();
+    for (grid::GridView *g : {v, plain}) g->selectCell(6, 3);   // (the outline of the cell with the cursor is not the buttons: it is kept off the edge of the frozen part)
+    QScrollBar *bar = v->horizontalScrollBar();
+    QString problem;
+    int checked = 0, maxButtons = 0, cut = 0;
+    for (int step = 0; step < 60 && problem.isEmpty(); ++step) {
+        if (step > 0) {
+            if (wheel) QApplication::sendEvent(v->viewport(), new QWheelEvent(QPointF(600, 100), v->viewport()->mapToGlobal(QPointF(600, 100)), QPoint(), QPoint(0, -120), Qt::NoButton, Qt::ShiftModifier, Qt::NoScrollPhase, false));
+            else bar->setValue(bar->value() + 37);
+        }
+        QCoreApplication::processEvents();
+        plain->horizontalScrollBar()->setValue(bar->value());
+        const QImage held = on.win.w.screen()->grabWindow(on.win.w.winId()).toImage().convertToFormat(QImage::Format_ARGB32);
+        const QImage clean = plain->viewport()->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+        const QPoint origin = v->viewport()->mapTo(&on.win.w, QPoint(0, 0));
+        if (held.isNull() || held.width() < origin.x() + clean.width()) return QStringLiteral("the window cannot be grabbed here");
+        const double ratio = held.devicePixelRatio();
+        if (ratio != 1.0) return QStringLiteral("scaled grab");
+        QVector<QRect> places;
+        QStringList placed;
+        int buttons = 0;
+        for (qint64 col = ref.at(0).toLatin1() - 'A'; col < 30; ++col) {
+            const QRect r = v->headerButtonRect(0, col);
+            if (r.isEmpty()) continue;
+            places << r;
+            placed << QStringLiteral("%1:%2,%3").arg(col).arg(r.x()).arg(r.y());
+            ++buttons;
+        }
+        maxButtons = std::max(maxButtons, buttons);
+        // what the window holds must be what a whole new paint draws (a button left behind is a difference), and each button that shows is drawn in its place
+        const QImage whole = v->viewport()->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+        const int rows = std::min(clean.height(), 70);
+        int left = 0;
+        QPoint firstLeft;
+        QRegion differs;
+        for (int y = 0; y < rows; ++y)
+            for (int x = 0; x < clean.width(); ++x) {
+                if (held.pixel(x + origin.x(), y + origin.y()) != whole.pixel(x, y) && ++left == 1) firstLeft = QPoint(x, y);
+                if (whole.pixel(x, y) != clean.pixel(x, y)) differs += QRect(x, y, 1, 1);
+            }
+        if (left > 0) problem = QStringLiteral("step %1: %2 pixels of the window differ from a new paint, the first at %3,%4").arg(step).arg(left).arg(firstLeft.x()).arg(firstLeft.y());
+        int drawn = 0;
+        for (const QRect &r : places) drawn += differs.intersects(r) ? 1 : 0;
+        if (problem.isEmpty() && drawn != places.size()) problem = QStringLiteral("step %1: %2 of %3 buttons are drawn (%4)").arg(step).arg(drawn).arg(places.size()).arg(placed.join(QLatin1Char(' ')));
+        ++checked;
+        if (step > 0 && bar->value() >= bar->maximum()) break;
+    }
+    if (problem.isEmpty() && (checked < 10 || maxButtons < 3)) problem = QStringLiteral("the check saw too little: %1 steps, %2 buttons").arg(checked).arg(maxButtons);
+    return problem;
+}
+
 
 } // namespace
 
@@ -1917,6 +2017,53 @@ private Q_SLOTS:
         QCOMPARE(int(run.list().items.size()), crunch::kMaxFilterItems);
         QVERIFY(run.list().truncated);
     }
+    // Developer tool: a picture of what the window holds (as the scrolls left it) at the place where the last column is cut by the right edge, with the first column and row frozen.
+    void grabWideSheetWhereTheLastColumnIsCut()
+    {
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR");
+        if (shots.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        applyUiTheme(1);
+        QDir().mkpath(shots);
+        EditWindow e;
+        QVERIFY(e.open(wideBook(1, 1, true)));
+        QVERIFY(e.settle());
+        e.win.w.resize(2000, 600);
+        e.win.w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&e.win.w));
+        grid::GridView *v = e.view();
+        QScrollBar *bar = v->horizontalScrollBar();
+        for (int i = 0; i < 400 && !(v->cellRect(0, 29).left() > 0 && v->cellRect(0, 29).left() < v->viewport()->width() - 120); ++i) {
+            bar->setValue(bar->value() + 37);
+            QCoreApplication::processEvents();
+        }
+        QTest::qWait(100);
+        const QImage held = e.win.w.screen()->grabWindow(e.win.w.winId()).toImage();
+        const QPoint origin = v->viewport()->mapTo(&e.win.w, QPoint(0, 0));
+        QVERIFY(held.copy(origin.x(), origin.y(), v->viewport()->width(), 120).save(shots + QStringLiteral("/wide-reported-%1.png").arg(qEnvironmentVariable("JO_SHOT_NAME", QStringLiteral("after")))));
+    }
+
+    // Developer tool: a picture of each workbook named in the list as it opens (nothing is checked without JO_SHOT_DIR and JO_FILE_LIST, a text file of paths).
+    void grabEachWorkbookInAListAsItOpens()
+    {
+        const QString shots = qEnvironmentVariable("JO_SHOT_DIR"), list = qEnvironmentVariable("JO_FILE_LIST");
+        if (shots.isEmpty() || list.isEmpty()) QSKIP("JO_SHOT_DIR or JO_FILE_LIST is not set");
+        applyUiTheme(1);
+        QDir().mkpath(shots);
+        QFile f(list);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        int n = 0;
+        for (const QByteArray &line : f.readAll().split('\n')) {
+            if (line.trimmed().isEmpty()) continue;
+            Window w;
+            QVERIFY(w.open(QString::fromLocal8Bit(line.trimmed())));
+            w.w.resize(2000, 600);
+            w.w.show();
+            QVERIFY(QTest::qWaitFor([&] { return !w.w.isCalculating(); }, 20000));
+            QTest::qWait(150);
+            QVERIFY(w.w.view()->viewport()->grab().save(shots + QStringLiteral("/file%1.png").arg(++n, 2, 10, QLatin1Char('0'))));
+        }
+    }
+
 private:
     QLocale m_localeBefore;
     std::unique_ptr<PinnedLocale> m_pin;
