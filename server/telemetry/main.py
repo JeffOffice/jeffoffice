@@ -1233,12 +1233,12 @@ def bar_list(rows, empty="none yet", label=lambda v: v, wide=False):
     return f'<ul class="rows{" wide" if wide else ""}">{items}</ul>'
 
 
-def delta(cur, prev):
+def delta(cur, prev, fewer_is_better=False):
     """The change against the previous equal period, as a small line under a number."""
     if prev == 0:
-        return '<span class="delta">no earlier data</span>' if cur == 0 else f'<span class="delta">was 0</span>'
+        return '<span class="delta">no earlier data</span>' if cur == 0 and not fewer_is_better else '<span class="delta">was 0</span>'
     change = 100 * (cur - prev) / prev
-    cls = "up" if change > 0 else "down" if change < 0 else ""
+    cls = "" if change == 0 else "up" if (change > 0) != fewer_is_better else "down"   # the class picks the color: up is green, down is red
     return f'<span class="delta {cls}">{"+" if change > 0 else ""}{change:.0f}%</span>'
 
 
@@ -1268,14 +1268,14 @@ def render_map(d):
     payload = json.dumps(data).replace("<", "\\u003c")
     top = sorted(known.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
     since = d["countries_since"]
-    note = f"Countries are known for pings since {e(since)}." if since else "No country is known yet: it is recorded for pings from now on."
+    note = f"Countries are known for reports since {e(since)}." if since else "No country is known yet: it is recorded for reports from now on."
     rows = bar_list(top, "no countries yet", lambda c: COUNTRIES[c][1])
-    return (f'<div class="two"><section class="card"><h2>Installs by country</h2>'
-            f'<div class="mapbox"><svg id="map" viewBox="0 0 960 480" role="img" aria-label="World map of installs by country"></svg>'
+    return (f'<div class="two"><section class="card"><h2>Active installs by country, {d["days"]} days</h2>'
+            f'<div class="mapbox"><svg id="map" viewBox="0 0 960 480" role="img" aria-label="World map of active installs by country"></svg>'
             f'<p id="map-status" class="muted small">Loading the map…</p></div>'
             f'<script type="application/json" id="country-data">{payload}</script>'
-            f'<p class="muted small">{note} Installs active in the period, by the country of their newest ping.</p></section>'
-            f'<section class="card"><h2>Top countries</h2>{rows}<p>Unknown: {unknown}</p></section></div>')
+            f'<p class="muted small">Active installs in the last {d["days"]} days from every source: Windows, Mac, apt, Snap, and direct downloads. Each install is counted once, in the country its newest report came from. Only installs with usage statistics turned on are included. {note}</p></section>'
+            f'<section class="card"><h2>Active installs, top countries</h2>{rows}<p>Unknown: {unknown}</p><p class="muted small">The same installs as the map.</p></section></div>')
 
 
 def render_downloads(d):
@@ -1301,7 +1301,7 @@ def render_downloads(d):
     if not apt["connected"]:
         body += off("apt", "apt.jeffoffice.com", "apt")
     else:
-        sub = f'<span class="delta">{apt["checks"]} checks</span>'
+        sub = f'<span class="delta">{apt["checks"]} update checks</span>'
         body += row("apt (.deb)", "apt.jeffoffice.com", apt["check_series"], f"apt update checks per day: {apt['checks']} in {days} days",
                     apt["deb"], sub, "")
     if not snap["connected"]:
@@ -1318,20 +1318,21 @@ def render_downloads(d):
             what = f"last fetched {snap['fetched']}"
         body += f'<tr><td class="muted small" colspan="4">Snap Store: {e(what)}</td></tr>'
     since = gh["since"]
-    notes = (f"GitHub counts downloads of each installer; the period is the change in GitHub's running total, "
-             f"counting since {e(since)}. All time is GitHub's own total. " if since else
+    notes = (f"GitHub counts each time an installer is downloaded, including repeat downloads; daily counts start on {e(since)}. All time is GitHub's own total. " if since else
              "GitHub's counts start with the first daily snapshot, which hasn't been taken yet. ")
-    notes += ("apt shows .deb downloads in the period; its graph and the checks figure count update checks, which are requests for the "
-              "repository's Release files, not separate computers. Snap Store shows the weekly installed base (its newest week), not downloads.") if apt["connected"] else ""
+    notes += "For apt, the number is .deb downloads, and the graph shows update checks. For Snap, the number and graph show computers with the snap installed, not downloads." if apt["connected"] else ""
     table = (f'<section class="card"><h2>Downloads</h2><div class="tablewrap"><table class="dl"><tr><th></th><th class="spark">Per day</th>'
              f'<th class="r">Last {days} days</th><th class="r">All time</th></tr>{body}</table></div>'
              f'<p class="muted small">{notes}</p></section>')
     top = lambda m: sorted(m.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
     country = lambda c: COUNTRIES[c][1] if c in COUNTRIES else c
-    cards = "".join(f'<section class="card"><h2>{e(title)}</h2>{bar_list(rows, label=label)}</section>' for title, rows, label in (
-        (f"Downloads by version, {days} days", top(dl["versions"]), lambda v: v),
-        ("Snap installs by country", top(snap["countries"]), country),
-        (f"apt update checks by country, {days} days", top(apt["countries"]), country)) if rows)
+    cards = "".join(f'<section class="card"><h2>{e(title)}</h2>{bar_list(rows, label=label)}<p class="muted small">{about}</p></section>' for title, rows, label, about in (
+        (f"Downloads by version, {days} days", top(dl["versions"]), lambda v: v,
+         "GitHub and apt downloads added together. Snap is not included."),
+        ("Snap Store installs by country", top(snap["countries"]), country,
+         "Computers with the snap installed, as counted by the Snap Store for its newest week. Snap only."),
+        (f"apt update checks by country, {days} days", top(apt["countries"]), country,
+         "Times a computer asked the apt repository for updates. One computer can ask many times, so this is not a number of people.")) if rows)
     return table + (f'<div class="cards">{cards}</div>' if cards else "")
 
 
@@ -1347,10 +1348,10 @@ def render_stats(d):
         body += (f'<tr><td class="app">{swatch}{e(r["name"])}</td><td class="spark">{spark}</td>'
                  f'<td class="r">{r["active"]}{delta(r["active"], r["active_prev"])}</td>'
                  f'<td class="r">{r["new"]}{delta(r["new"], r["new_prev"])}</td>'
-                 f'<td class="r">{r["crashes"]}{delta(r["crashes"], r["crashes_prev"])}</td></tr>')
+                 f'<td class="r">{r["crashes"]}{delta(r["crashes"], r["crashes_prev"], True)}</td></tr>')
     table = (f'<section class="card"><div class="tablewrap"><table><tr><th>App</th><th class="spark">Active per day</th>'
              f'<th class="r">Active, {days} days</th><th class="r">New</th><th class="r">Crashes</th></tr>{body}</table></div>'
-             f'<p class="muted small">Active and new count installs; each is compared with the {days} days before. '
+             f'<p class="muted small">Active and New count installs with usage statistics turned on, from every source. Crashes counts crash reports. The small figures compare with the {days} days before. '
              f'An install that uses several apps is counted once in each app and once in All apps.</p></section>')
     cards = "".join(f'<section class="card"><h2>{e(title)}</h2>{rows}</section>' for title, rows in (
         ("Version", bar_list(d["versions"], label=lambda v: v or "(unknown)")),
@@ -1376,6 +1377,7 @@ def render_stats(d):
 {table}
 {render_downloads(d)}
 {render_map(d)}
+<p class="muted small">The four lists below also count active installs with usage statistics turned on. Under Version, an install that uses several apps is counted once for each app.</p>
 <div class="cards">{cards}</div>
 {allcmds}
 <section class="card"><h2>Crashes by version, last {days} days</h2>{crashes}<p><a href="/crashes">The newest crash reports</a></p></section>

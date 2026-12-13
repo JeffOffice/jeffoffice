@@ -395,7 +395,7 @@ describe("the runner, the schedule, and the page", () => {
     for (const part of ["<h2>Downloads</h2>", "apt: not connected yet", "Snap Store: not connected yet", "Windows installer", "Download counts from GitHub, Cloudflare, and the Snap Store."]) assert.ok(text.includes(part), part);
     assert.ok(!text.includes("counting since"));
     assert.ok(text.indexOf("Active per day") < text.indexOf("<h2>Downloads</h2>"));
-    assert.ok(text.indexOf("<h2>Downloads</h2>") < text.indexOf("Installs by country"));
+    assert.ok(text.indexOf("<h2>Downloads</h2>") < text.indexOf("Active installs by country"));
   });
 
   test("the page shows the numbers and cards when data exists", async () => {
@@ -413,7 +413,7 @@ describe("the runner, the schedule, and the page", () => {
     assert.equal(d.downloads.versions.get("0.27.1"), 0);
     assert.deepEqual([d.downloads.snap.day, d.downloads.snap.now, [...d.downloads.snap.countries]], ["2026-11-09", 30, [["DE", 12]]]);
     const text = renderStats(d);
-    for (const part of ["counting since 2026-11-04", "Downloads by version, 30 days", "Snap installs by country", "apt update checks by country, 30 days", "Germany", "France",
+    for (const part of ["daily counts start on 2026-11-04", "Downloads by version, 30 days", "Snap Store installs by country", "apt update checks by country, 30 days", "Germany", "France",
       "week of 2026-11-09", "installed now"]) assert.ok(text.includes(part), part);
     assert.ok(!text.includes("not connected yet"));
   });

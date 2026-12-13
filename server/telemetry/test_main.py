@@ -408,7 +408,7 @@ class Collector(unittest.TestCase):
         code, page = self.get("/stats", "secret")
         self.assertEqual(code, 200)
         for text in ("<h1>JeffOffice usage</h1>", "Times are UTC", "Active per day", "Active, 30 days", "All apps",
-                     "Installs by country", "Top countries", "Unknown:", "<h2>Version</h2>", "<h2>Operating system</h2>",
+                     "Active installs by country", "Active installs, top countries", "Unknown:", "<h2>Version</h2>", "<h2>Operating system</h2>",
                      "<h2>Language</h2>", "<h2>Top commands</h2>", "Show all", "Crashes by version", "IP geolocation by",
                      'href="https://db-ip.com"', "d3@7.9.0", "topojson-client@3.1.0", "world-atlas@2.0.2",
                      'href="/stats?days=7"', 'href="/stats?days=90"', 'href="/crashes"', "var(--c-jeffdeck)", "8.8.1", "deck.only", "fr-FR"):
@@ -1203,7 +1203,7 @@ class Downloads(unittest.TestCase):
         self.assertIn("Download counts from GitHub, Cloudflare, and the Snap Store.", page)
         self.assertNotIn("counting since", page)
         self.assertLess(page.index("Active per day"), page.index("<h2>Downloads</h2>"))
-        self.assertLess(page.index("<h2>Downloads</h2>"), page.index("Installs by country"))
+        self.assertLess(page.index("<h2>Downloads</h2>"), page.index("Active installs by country"))
 
     def test_the_page_shows_the_numbers_and_cards_when_data_exists(self):
         os.environ["CF_ANALYTICS_TOKEN"], os.environ["SNAP_METRICS_CREDENTIALS"] = "t", "c"
@@ -1216,9 +1216,9 @@ class Downloads(unittest.TestCase):
         self.assertEqual(d["downloads"]["github"]["platforms"]["windows"]["period"], 6)
         self.assertEqual(d["downloads"]["versions"]["0.28.0"], 10)   # 6 from GitHub, 4 from apt
         page = main.render_stats(d)
-        self.assertIn("counting since 2026-11-04", page)
+        self.assertIn("daily counts start on 2026-11-04", page)
         self.assertIn("Downloads by version, 30 days", page)
-        self.assertIn("Snap installs by country", page)
+        self.assertIn("Snap Store installs by country", page)
         self.assertIn("apt update checks by country, 30 days", page)
         self.assertIn("Germany", page)
         self.assertIn("France", page)
@@ -1230,6 +1230,14 @@ class Downloads(unittest.TestCase):
         for days in (7, 90):
             page = main.render_stats(main.gather_stats(days))
             self.assertIn(f"Last {days} days", page)
+
+
+class CrashColors(unittest.TestCase):
+    def test_fewer_crashes_are_good_news(self):
+        self.assertIn('"delta up">-50%', main.delta(1, 2, True))
+        self.assertIn('"delta down">+100%', main.delta(2, 1, True))
+        self.assertIn('"delta down">-50%', main.delta(1, 2))
+        self.assertIn("was 0", main.delta(0, 0, True))
 
 
 if __name__ == "__main__":

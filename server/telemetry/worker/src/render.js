@@ -43,10 +43,10 @@ function barList(rows, { empty = "none yet", label = (v) => v, wide = false } = 
 }
 
 /** The change against the previous equal period, as a small line under a number. */
-function delta(cur, prev) {
-  if (prev === 0) return cur === 0 ? '<span class="delta">no earlier data</span>' : '<span class="delta">was 0</span>';
+function delta(cur, prev, fewerIsBetter = false) {
+  if (prev === 0) return cur === 0 && !fewerIsBetter ? '<span class="delta">no earlier data</span>' : '<span class="delta">was 0</span>';
   const change = (100 * (cur - prev)) / prev;
-  const cls = change > 0 ? "up" : change < 0 ? "down" : "";
+  const cls = change === 0 ? "" : change > 0 !== fewerIsBetter ? "up" : "down";   // the class picks the color: up is green, down is red
   return `<span class="delta ${cls}">${change > 0 ? "+" : ""}${fixed(change, 0)}%</span>`;
 }
 
@@ -78,14 +78,14 @@ function renderMap(d) {
   const payload = pyJson(data).replaceAll("<", "\\u003c");
   const top = [...known].sort(byCountThenName).slice(0, 8);
   const since = d.countries_since;
-  const note = since ? `Countries are known for pings since ${e(since)}.` : "No country is known yet: it is recorded for pings from now on.";
+  const note = since ? `Countries are known for reports since ${e(since)}.` : "No country is known yet: it is recorded for reports from now on.";
   const rows = barList(top, { empty: "no countries yet", label: (c) => COUNTRIES.get(c)[1] });
-  return `<div class="two"><section class="card"><h2>Installs by country</h2>` +
-    `<div class="mapbox"><svg id="map" viewBox="0 0 960 480" role="img" aria-label="World map of installs by country"></svg>` +
+  return `<div class="two"><section class="card"><h2>Active installs by country, ${d.days} days</h2>` +
+    `<div class="mapbox"><svg id="map" viewBox="0 0 960 480" role="img" aria-label="World map of active installs by country"></svg>` +
     `<p id="map-status" class="muted small">Loading the map…</p></div>` +
     `<script type="application/json" id="country-data">${payload}</script>` +
-    `<p class="muted small">${note} Installs active in the period, by the country of their newest ping.</p></section>` +
-    `<section class="card"><h2>Top countries</h2>${rows}<p>Unknown: ${unknown}</p></section></div>`;
+    `<p class="muted small">Active installs in the last ${d.days} days from every source: Windows, Mac, apt, Snap, and direct downloads. Each install is counted once, in the country its newest report came from. Only installs with usage statistics turned on are included. ${note}</p></section>` +
+    `<section class="card"><h2>Active installs, top countries</h2>${rows}<p>Unknown: ${unknown}</p><p class="muted small">The same installs as the map.</p></section></div>`;
 }
 
 /** The Downloads section: a table like the per-app one, then small cards when there is something to list. */
@@ -107,7 +107,7 @@ function renderDownloads(d) {
   if (!apt.connected) {
     body += off("apt", "apt.jeffoffice.com", "apt");
   } else {
-    const sub = `<span class="delta">${apt.checks} checks</span>`;
+    const sub = `<span class="delta">${apt.checks} update checks</span>`;
     body += row("apt (.deb)", "apt.jeffoffice.com", apt.check_series, `apt update checks per day: ${apt.checks} in ${days} days`, apt.deb, sub, "");
   }
   if (!snap.connected) {
@@ -124,11 +124,10 @@ function renderDownloads(d) {
   }
   const since = gh.since;
   let notes = since
-    ? `GitHub counts downloads of each installer; the period is the change in GitHub's running total, counting since ${e(since)}. All time is GitHub's own total. `
+    ? `GitHub counts each time an installer is downloaded, including repeat downloads; daily counts start on ${e(since)}. All time is GitHub's own total. `
     : "GitHub's counts start with the first daily snapshot, which hasn't been taken yet. ";
   if (apt.connected) {
-    notes += "apt shows .deb downloads in the period; its graph and the checks figure count update checks, which are requests for the " +
-      "repository's Release files, not separate computers. Snap Store shows the weekly installed base (its newest week), not downloads.";
+    notes += "For apt, the number is .deb downloads, and the graph shows update checks. For Snap, the number and graph show computers with the snap installed, not downloads.";
   }
   const table = `<section class="card"><h2>Downloads</h2><div class="tablewrap"><table class="dl"><tr><th></th><th class="spark">Per day</th>` +
     `<th class="r">Last ${days} days</th><th class="r">All time</th></tr>${body}</table></div>` +
@@ -136,11 +135,14 @@ function renderDownloads(d) {
   const top = (m) => [...m].sort(byCountThenName).slice(0, 8);
   const country = (c) => (COUNTRIES.has(c) ? COUNTRIES.get(c)[1] : c);
   const cards = [
-    [`Downloads by version, ${days} days`, top(dl.versions), (v) => v],
-    ["Snap installs by country", top(snap.countries), country],
-    [`apt update checks by country, ${days} days`, top(apt.countries), country],
+    [`Downloads by version, ${days} days`, top(dl.versions), (v) => v,
+      "GitHub and apt downloads added together. Snap is not included."],
+    ["Snap Store installs by country", top(snap.countries), country,
+      "Computers with the snap installed, as counted by the Snap Store for its newest week. Snap only."],
+    [`apt update checks by country, ${days} days`, top(apt.countries), country,
+      "Times a computer asked the apt repository for updates. One computer can ask many times, so this is not a number of people."],
   ].filter(([, rows]) => rows.length)
-    .map(([title, rows, label]) => `<section class="card"><h2>${e(title)}</h2>${barList(rows, { label })}</section>`).join("");
+    .map(([title, rows, label, about]) => `<section class="card"><h2>${e(title)}</h2>${barList(rows, { label })}<p class="muted small">${about}</p></section>`).join("");
   return table + (cards ? `<div class="cards">${cards}</div>` : "");
 }
 
@@ -155,11 +157,11 @@ export function renderStats(d) {
     body += `<tr><td class="app">${swatch}${e(r.name)}</td><td class="spark">${spark}</td>` +
       `<td class="r">${r.active}${delta(r.active, r.active_prev)}</td>` +
       `<td class="r">${r.new}${delta(r.new, r.new_prev)}</td>` +
-      `<td class="r">${r.crashes}${delta(r.crashes, r.crashes_prev)}</td></tr>`;
+      `<td class="r">${r.crashes}${delta(r.crashes, r.crashes_prev, true)}</td></tr>`;
   }
   const table = `<section class="card"><div class="tablewrap"><table><tr><th>App</th><th class="spark">Active per day</th>` +
     `<th class="r">Active, ${days} days</th><th class="r">New</th><th class="r">Crashes</th></tr>${body}</table></div>` +
-    `<p class="muted small">Active and new count installs; each is compared with the ${days} days before. ` +
+    `<p class="muted small">Active and New count installs with usage statistics turned on, from every source. Crashes counts crash reports. The small figures compare with the ${days} days before. ` +
     `An install that uses several apps is counted once in each app and once in All apps.</p></section>`;
   const unknown = (v) => v || "(unknown)";
   const cards = [
@@ -189,6 +191,7 @@ export function renderStats(d) {
 ${table}
 ${renderDownloads(d)}
 ${renderMap(d)}
+<p class="muted small">The four lists below also count active installs with usage statistics turned on. Under Version, an install that uses several apps is counted once for each app.</p>
 <div class="cards">${cards}</div>
 ${allcmds}
 <section class="card"><h2>Crashes by version, last ${days} days</h2>${crashes}<p><a href="/crashes">The newest crash reports</a></p></section>

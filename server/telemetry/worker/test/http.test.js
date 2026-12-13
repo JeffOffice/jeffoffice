@@ -358,7 +358,7 @@ describe("the pages", () => {
     await sendPing({ app: "jeffdeck", version: "8.8.1", counts: { "deck.only": 3 }, os: "macos", lang: "fr-FR" });
     const { status: code, text: page } = await w.get("/stats", "secret");
     assert.equal(code, 200);
-    for (const text of ["<h1>JeffOffice usage</h1>", "Times are UTC", "Active per day", "Active, 30 days", "All apps", "Installs by country", "Top countries",
+    for (const text of ["<h1>JeffOffice usage</h1>", "Times are UTC", "Active per day", "Active, 30 days", "All apps", "Active installs by country", "Active installs, top countries",
       "Unknown:", "<h2>Version</h2>", "<h2>Operating system</h2>", "<h2>Language</h2>", "<h2>Top commands</h2>", "Show all", "Crashes by version",
       "d3@7.9.0", "topojson-client@3.1.0", "world-atlas@2.0.2", 'href="/stats?days=7"', 'href="/stats?days=90"', 'href="/crashes"',
       "var(--c-jeffdeck)", "8.8.1", "deck.only", "fr-FR", "JeffPub", "JeffDeck", "JeffWrite", "JeffCrunch"]) assert.ok(page.includes(text), text);
