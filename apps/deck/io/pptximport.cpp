@@ -2072,7 +2072,8 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
         if (const QDomElement style = m_notesStyles.value(key); !style.isNull()) styles << style;
     }
     const QDomElement tree = pChild(pChild(root, "cSld"), "spTree");
-    if (!m_notesPictures && !office::children(tree, office::ns::P, QStringLiteral("pic")).isEmpty()) m_notesPictures = true;
+    // (a picture anywhere in the notes' shapes: in a group or a frame too)
+    if (!m_notesPictures && !tree.elementsByTagNameNS(QString(office::ns::P), QStringLiteral("pic")).isEmpty()) m_notesPictures = true;
     for (const QDomElement &sp : office::children(tree, office::ns::P, QStringLiteral("sp"))) {
         PhRef ph;
         if (!placeholderOf(sp, &ph) || ph.type != QLatin1String("body")) continue;

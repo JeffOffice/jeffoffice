@@ -18,6 +18,7 @@
 #include "text/textengine.h"
 #include "text/textprops.h"
 
+#include <functional>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QJsonDocument>
@@ -662,8 +663,13 @@ void Reader::readNotes(const QDomElement &pageElement, Page &page)
     const QDomElement notes = kid(pageElement, "presentation:notes");
     if (notes.isNull()) return;
     // (a picture in the notes is not read: said once, when the slides are read)
-    for (const QDomElement &frame : kids(notes, "draw:frame"))
-        if (!kid(frame, "draw:image").isNull()) m_notesPictures = true;
+    // (a picture in a frame, or in a group of them, any depth down to 32)
+    std::function<bool(const QDomElement &, int)> holdsPicture = [&](const QDomElement &parent, int depth) {
+        for (QDomElement c = parent.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
+            if (tagOf(c) == QLatin1String("draw:image") || (depth < 32 && holdsPicture(c, depth + 1))) return true;
+        return false;
+    };
+    if (!m_notesPictures && holdsPicture(notes, 0)) m_notesPictures = true;
     for (const QDomElement &frame : kids(notes, "draw:frame")) {
         const Attrs a(frame);
         if (a.get("presentation:class") != QLatin1String("notes")) continue;

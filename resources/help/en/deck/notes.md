@@ -15,7 +15,7 @@ To type on a page that looks like the printed notes page, click **View > Present
 
 To change the height of the box, drag the line between it and the slide. To hide it and get more room for the slide, click **View > Show > Notes**, or the **Notes** button on the status bar. Click again to bring it back.
 
-Pictures that were in the notes of a file you open are not read, because the notes are words only. JeffDeck tells you when the file has some, and **Check Compatibility** lists them.
+Pictures that were in the notes of a file you open are not read, because the notes are words only. JeffDeck tells you when a .pptx or .odp file has some, as the file opens (pictures inside a group count too). **Check Compatibility** lists them for the .odp, .otp, and .md kinds, not for .pptx. An old .ppt file is not checked for them.
 
 ## Use notes while you present
 

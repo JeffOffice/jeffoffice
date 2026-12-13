@@ -1170,6 +1170,45 @@ private Q_SLOTS:
         QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
     }
 
+    // A picture in a group in the notes page counts too, in a .pptx and in an .odp.
+    void picturesInAGroupInTheNotesAreToldToo()
+    {
+        const QString said = QStringLiteral("Some notes hold pictures, which are not read");
+        Parts parts = samplePptx();
+        QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
+        QVERIFY(notes.contains(QStringLiteral("</p:spTree>")));
+        notes.replace(QStringLiteral("</p:spTree>"),
+                      QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"30\" name=\"Group 30\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>") + pictureShape(9, 914400, 914400)
+                          + QStringLiteral("</p:grpSp></p:spTree>"));
+        parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/image1.png"};
+        QString err;
+        auto with = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(with, qPrintable(err));
+        QVERIFY2(err.count(said) == 1, qPrintable(err));
+        QVERIFY(with->appData.value(deck::notesPicturesKey()).toBool());
+        // The same in an .odp: the picture is in a group of the notes page.
+        auto plain = deck::importPresentation(pack(samplePptx()), &err);
+        QVERIFY(plain);
+        QByteArray odp = deck::exportOdp(*plain, false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        office::Package pkg;
+        QVERIFY(pkg.readOpenDocument(odp));
+        QString content = QString::fromUtf8(pkg.part(QStringLiteral("/content.xml")));
+        QVERIFY(content.contains(QStringLiteral("</presentation:notes>")));
+        content.replace(QStringLiteral("</presentation:notes>"),
+                        QStringLiteral("<draw:g><draw:frame draw:name=\"p\" svg:width=\"1cm\" svg:height=\"1cm\"><draw:image xlink:href=\"Pictures/none.png\"/></draw:frame></draw:g></presentation:notes>"));
+        jp::ZipWriter zip;
+        zip.add(QStringLiteral("mimetype"), pkg.part(QStringLiteral("/mimetype")), false);
+        for (const QString &name : pkg.partNames())
+            if (name != QLatin1String("/mimetype")) zip.add(name.mid(1), name == QLatin1String("/content.xml") ? content.toUtf8() : pkg.part(name), true);
+        QStringList told;
+        auto odpWith = deck::importOdp(zip.finish(), &err, &told);
+        QVERIFY2(odpWith, qPrintable(err));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(said) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
+    }
+
     // The real box, every kind picked in it.
     void everyKindCanBePickedInTheRealBox()
     {
