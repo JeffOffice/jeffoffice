@@ -67,6 +67,21 @@ QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bo
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
 }
 
+// A shape with two paragraphs whose settings are written out: the first a share of the line with room before and after, hung in from the left and centered, the second a line of fixed points and right aligned.
+QByteArray spacedShapeBook()
+{
+    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"1600\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill><a:latin typeface=\"DejaVu Sans\"/></a:rPr><a:t>%1</a:t></a:r>");
+    const QString paragraphs =
+        QStringLiteral("<a:p><a:pPr marL=\"190500\" indent=\"-95250\" algn=\"ctr\"><a:lnSpc><a:spcPct val=\"150000\"/></a:lnSpc><a:spcBef><a:spcPts val=\"600\"/></a:spcBef><a:spcAft><a:spcPts val=\"1200\"/></a:spcAft></a:pPr>%1</a:p>").arg(run.arg(QStringLiteral("Mark")))
+        + QStringLiteral("<a:p><a:pPr algn=\"r\"><a:lnSpc><a:spcPts val=\"2400\"/></a:lnSpc></a:pPr>%1</a:p>").arg(run.arg(QStringLiteral("Mark")))
+        + QStringLiteral("<a:p><a:pPr><a:lnSpc><a:spcPct val=\"80000\"/></a:lnSpc></a:pPr>%1</a:p>").arg(run.arg(QStringLiteral("Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark Mark")));
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%1</xdr:txBody></xdr:sp>")
+                          .arg(paragraphs);
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
+}
+
 QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
 
 // The pure red pixels of a picture (the marked word; the faint red under the editor's back is not pure).
@@ -394,6 +409,72 @@ private Q_SLOTS:
         QCOMPARE(fresh, typed);
         QTest::keyClick(e, Qt::Key_Escape);
         w.settle();
+    }
+
+    // The saved drawing (the document writes the namespace on every element, so it is taken off to look for the settings).
+    static QByteArray drawingOf(EditWindow &w)
+    {
+        office::Package pack;
+        if (!pack.readFile(w.path)) return QByteArray();
+        QByteArray drawing;
+        for (const QString &name : pack.partNames())
+            if (name.contains(QStringLiteral("drawings/drawing"))) drawing = pack.part(name);
+        drawing.replace(" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"", "");
+        return drawing;
+    }
+    static void verifySettingsKept(const QByteArray &drawing)
+    {
+        QVERIFY(drawing.contains("<a:t>Mxrk</a:t>"));
+        QVERIFY2(drawing.contains("<a:spcPct val=\"150000\""), "the share of the line was lost");
+        QVERIFY2(drawing.contains("<a:spcPts val=\"2400\""), "the fixed line was lost");
+        QVERIFY2(drawing.contains("<a:spcPct val=\"80000\""), "the short line was lost");
+        QVERIFY2(drawing.contains("<a:spcBef><a:spcPts val=\"600\""), "the room before was lost");
+        QVERIFY2(drawing.contains("<a:spcAft><a:spcPts val=\"1200\""), "the room after was lost");
+        QVERIFY2(drawing.contains("marL=\"190500\""), "the left margin was lost");
+        QVERIFY2(drawing.contains("indent=\"-95250\""), "the indent was lost");
+        QVERIFY2(drawing.contains("algn=\"ctr\""), "the centering was lost");
+        QVERIFY2(drawing.contains("algn=\"r\""), "the right alignment was lost");
+    }
+
+    // The words are changed in the Edit Text box (a letter of the first paragraph): each paragraph keeps the settings the file gave it.
+    void theSettingsOfAShapesParagraphsSurviveAnEditInTheTextBox()
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        QVERIFY(w.open(spacedShapeBook()) && w.settle());
+        w.win.w.objects()->layer()->select(liveId(w));
+        QVERIFY(w.settle());
+        w.win.w.setShapeTextAsker([](CrunchWindow::ShapeTextChoices *x) {
+            x->text.replace(QStringLiteral("Mark"), QStringLiteral("Mxrk"));   // (every word: one letter each)
+            return true;
+        });
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        QVERIFY(w.settle());
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        QVERIFY(w.win.w.save());
+        QVERIFY(savedOk(saved));
+        verifySettingsKept(drawingOf(w));
+    }
+
+    // The same, typed in place over the shape.
+    void theSettingsOfAShapesParagraphsSurviveATypedEdit()
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        QVERIFY(w.open(spacedShapeBook()) && w.settle());
+        ShapeTextEdit *e = editorOn(w);
+        QVERIFY(e);
+        QTextCursor c(e->document());
+        c.setPosition(1);
+        c.setPosition(2, QTextCursor::KeepAnchor);
+        e->setTextCursor(c);
+        QTest::keyClicks(e, QStringLiteral("x"));
+        QTest::keyClick(e, Qt::Key_Escape);
+        QVERIFY(w.settle());
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        QVERIFY(w.win.w.save());
+        QVERIFY(savedOk(saved));
+        verifySettingsKept(drawingOf(w));
     }
 
     void theLinesOfTheEditorAreNotInTheSavedFile()

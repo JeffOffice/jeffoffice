@@ -301,13 +301,26 @@ bool setText(QDomElement &sp, const CrunchWindow::ShapeTextChoices &c)
     QList<QDomElement> go;
     for (QDomElement e = body.firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
         if (e.localName() == QLatin1String("p")) go << e;
+    // The settings each paragraph has (line spacing, room before and after, indents, tabs, bullets) stay with it: the words are what the person changed. A paragraph added at the end takes
+    // the last one's. The alignment is set only when the person chose another than the first paragraph has (the box shows it as left, center, or right).
+    QList<QDomElement> settings;
+    for (const QDomElement &e : std::as_const(go)) {
+        const QDomElement old = childNamed(e, QStringLiteral("pPr"));
+        settings << (old.isNull() ? QDomElement() : old.cloneNode(true).toElement());
+    }
+    const QString algn = c.horizontal == 0 ? QStringLiteral("l") : c.horizontal == 1 ? QStringLiteral("ctr") : QStringLiteral("r");
+    const QString firstAlgn = settings.isEmpty() || settings.first().isNull() ? QString() : settings.first().attribute(QStringLiteral("algn"));
+    const int firstShown = firstAlgn == QLatin1String("ctr") ? 1 : firstAlgn == QLatin1String("r") ? 2 : 0;
+    const bool alignChosen = go.isEmpty() || c.horizontal != firstShown;
     for (QDomElement &e : go) body.removeChild(e);
     if (childNamed(body, QStringLiteral("lstStyle")).isNull()) body.insertAfter(newA(doc, "lstStyle"), props);
-    const QString algn = c.horizontal == 0 ? QStringLiteral("l") : c.horizontal == 1 ? QStringLiteral("ctr") : QStringLiteral("r");
+    int lineNumber = 0;
     for (const QString &line : c.text.split(QLatin1Char('\n'))) {
         QDomElement p = newA(doc, "p");
-        QDomElement pPr = newA(doc, "pPr");
-        pPr.setAttribute(QStringLiteral("algn"), algn);
+        const QDomElement kept = settings.isEmpty() ? QDomElement() : settings[std::min<qsizetype>(lineNumber, settings.size() - 1)];
+        ++lineNumber;
+        QDomElement pPr = kept.isNull() ? newA(doc, "pPr") : kept.cloneNode(true).toElement();
+        if (alignChosen || kept.isNull()) pPr.setAttribute(QStringLiteral("algn"), algn);
         p.appendChild(pPr);
         auto runProps = [&](const char *name) {
             QDomElement r = newA(doc, name);
