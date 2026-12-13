@@ -1565,11 +1565,14 @@ private:
                         continue;
                     }
                     // (what the shape's element of the drawing comes to is bounded in all, not only by the bytes of its shape: a freeform's points are most of it)
-                    if (xmlBytes > kMaxXlsShapeXmlBytes || shapeXml + xmlBytes > kMaxXlsShapeXmlPerBook) {
-                        ++(plain ? m_boxesPastLimit : m_objectCounts[int(box.kind)]);
-                        continue;
+                    // (a text box has its own limits, and is not counted here: it is read as it always was, whatever shapes come before it)
+                    if (!plain) {
+                        if (xmlBytes > kMaxXlsShapeXmlBytes || shapeXml + xmlBytes > kMaxXlsShapeXmlPerBook) {
+                            ++m_objectCounts[int(box.kind)];
+                            continue;
+                        }
+                        shapeXml += xmlBytes;
                     }
-                    shapeXml += xmlBytes;
                     if (loss != 0 || box.cut) ++(plain ? boxesPartly : shapesPartly);
                     book->m_textBoxes[i].append(box);
                 }

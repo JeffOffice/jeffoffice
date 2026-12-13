@@ -919,6 +919,28 @@ private Q_SLOTS:
         QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(total - kept)), qPrintable(texts(wb.skippedFeatures())));
     }
 
+    // A text box is read whatever shapes come before it: the limits on what shapes come to in the drawing are the shapes' own, and boxes (which are not counted in them) after shapes that used them up are all kept.
+    void textBoxesAfterManyLargeShapesAreStillRead()
+    {
+        Workbook probe;
+        Sheet one;
+        QVERIFY(read(bookOf(freeformShapeOf(1000)), &probe, &one));
+        QCOMPARE(one.importedDrawing.anchors.size(), qsizetype(1));
+        const int total = int(kMaxXlsShapeXmlPerBook / one.importedDrawing.anchors[0].size()) + 40;
+        const int boxes = 400;
+        QByteArray records;
+        for (int i = 0; i < total; ++i) records += freeformShapeOf(1000, 30, 1 + i);
+        for (int i = 0; i < boxes; ++i) records += textBox(kWhere, QStringLiteral("after the shapes"), {}, {}, 0x0212, 0, 1 + i);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(records), &wb, &s));
+        int found = 0;
+        for (const QByteArray &a : std::as_const(s.importedDrawing.anchors)) found += a.contains("txBox=\"1\"") && a.contains("after the shapes");
+        QVERIFY2(found == boxes, qPrintable(QStringLiteral("%1 of %2 boxes kept: %3").arg(found).arg(boxes).arg(texts(wb.skippedFeatures()))));
+        QVERIFY2(int(s.importedDrawing.anchors.size()) < total + boxes, "the shapes were all kept: the test does not reach the limit");
+        for (const QString &told : wb.skippedFeatures()) QVERIFY2(!told.startsWith(QStringLiteral("text boxes")), qPrintable(told));
+    }
+
     // A shape among the text boxes does not move the numbers (and so the default names) the boxes have always had: the boxes are numbered from 20,001 in their order, and the shapes and lines from 40,001.
     void shapesAmongTextBoxesLeaveTheNumbersOfTheBoxesAlone()
     {
