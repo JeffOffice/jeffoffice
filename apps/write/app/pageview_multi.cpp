@@ -142,40 +142,22 @@ bool PageView::replaceRanges(const QString &text)
     return true;
 }
 
-// Copy with several ranges: the words of each in the order of the document, with a paragraph break between them. What the first needs of the document's tables and notes is kept; the links
-// and notes of the others are added, and their tables go as words.
+// Copy with several ranges: the words of each in the order of the document, with a paragraph break between them. A table that a range holds whole stays a table, and the links and notes of
+// all are kept.
 Clip PageView::copyRanges()
 {
-    const QVector<QPair<int, int>> ranges = selectedRanges();
-    Clip out;
-    QTextDocument joined;
-    QTextCursor into(&joined);
-    bool first = true;
-    for (const auto &r : ranges) {
+    QVector<Clip> parts;
+    QVector<QTextBlockFormat> formats;
+    for (const auto &r : selectedRanges()) {
         QTextCursor c(m_cursor.document());
         c.setPosition(r.first);
         c.setPosition(r.second, QTextCursor::KeepAnchor);
-        const Clip one = copySelection(*m_doc, c);
+        Clip one = copySelection(*m_doc, c);
         if (one.notesTooLarge) return one;
-        if (first) {
-            out = one;
-        } else {
-            into.insertBlock();
-            for (const Clip::Link &link : one.links) {
-                const bool have = std::any_of(out.links.begin(), out.links.end(), [&link](const Clip::Link &l) { return l.id == link.id; });
-                if (!have) out.links.push_back(link);
-            }
-            for (auto it = one.notes.cbegin(); it != one.notes.cend(); ++it) out.notes.insert(it.key(), it.value());
-        }
-        into.insertFragment(one.fragment);
-        first = false;
+        parts.push_back(std::move(one));
+        formats.push_back(m_cursor.document()->findBlock(r.first).blockFormat());
     }
-    out.fragment = QTextDocumentFragment(&joined);
-    out.tables.clear();
-    out.cellMarks.clear();
-    out.fragmentForTables = QTextDocumentFragment();
-    out.bracketedBefore = out.bracketedAfter = false;
-    return out;
+    return joinClips(parts, formats);
 }
 
 } // namespace jp::write

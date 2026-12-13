@@ -244,12 +244,12 @@ private:
     struct Words {
         WriteWindow w;
         QString text;
-        Words()
+        explicit Words(const QByteArray &body = para("alpha bravo charlie") + para("delta echo foxtrot") + para("golf hotel india"))
         {
             w.setNotifier([](const QString &, const QString &) {});
             w.resize(1100, 800);
             w.show();
-            w.setDocument(open(makeDocx(para("alpha bravo charlie") + para("delta echo foxtrot") + para("golf hotel india"))), QString());
+            w.setDocument(open(makeDocx(body)), QString());
             w.view()->paginateAll();
             w.activateWindow();
             w.view()->setFocus();
@@ -264,10 +264,11 @@ private:
             return c;
         }
         // A drag across the word with the keys held (the first press of a drag is on the first letter, the release past its last).
-        void drag(const char *word, Qt::KeyboardModifiers mods)
+        void drag(const char *word, Qt::KeyboardModifiers mods) { dragPositions(at(word), at(word) + int(strlen(word)), mods); }
+        void dragPositions(int from, int to, Qt::KeyboardModifiers mods)
         {
             QWidget *vp = w.view()->viewport();
-            const QPoint a = pointOf(w.view(), at(word)), b = pointOf(w.view(), at(word) + int(strlen(word)));
+            const QPoint a = pointOf(w.view(), from), b = pointOf(w.view(), to);
             send(vp, QEvent::MouseButtonPress, a, Qt::LeftButton, Qt::LeftButton, mods);
             send(vp, QEvent::MouseMove, QPointF((a.x() + b.x()) / 2.0, a.y()), Qt::LeftButton, Qt::NoButton, mods);
             send(vp, QEvent::MouseMove, b, Qt::LeftButton, Qt::NoButton, mods);
@@ -671,6 +672,40 @@ private Q_SLOTS:
             QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
             x.w.act(QStringLiteral("edit.redo"))->trigger();
             QCOMPARE(x.w.document()->story()->toPlainText(), expect);
+        }
+    }
+
+    // A range that holds a whole table keeps it as a table through Copy, Cut, and Paste (it is not made its words, silently or otherwise); undo puts the cut back whole.
+    void aTableInOneOfSeveralRangesStaysATableThroughCopyAndCut()
+    {
+        const QByteArray body = para("alpha bravo") + fitTable({{false, "red"}, {false, "blue"}}) + para("tail words");
+        for (int cut = 0; cut < 2; ++cut) {
+            Words x(body);
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QApplication::clipboard()->clear();
+            auto tables = [&] { return partOf(x.w.document()->toDocx(), QStringLiteral("/word/document.xml")).count("<w:tbl>"); };
+            QCOMPARE(tables(), 1);
+            x.drag("alpha", Qt::NoModifier);
+            x.dragPositions(x.at("red"), x.at("tail"), Qt::ControlModifier);
+            QCOMPARE(x.selectedWords().size(), 2);
+            x.w.refreshNow();
+            x.w.act(cut ? QStringLiteral("edit.cut") : QStringLiteral("edit.copy"))->trigger();
+            QCOMPARE(tables(), cut ? 0 : 1);
+            const QString after = x.w.document()->story()->toPlainText();
+            QCOMPARE(after.contains(QLatin1String("alpha")), !cut);
+            QTest::mouseClick(x.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, pointOf(x.w.view(), after.indexOf(QLatin1String("tail")) + 2));
+            x.w.act(QStringLiteral("edit.paste"))->trigger();
+            QCOMPARE(tables(), 1 + (cut ? 0 : 1));
+            const QString pasted = x.w.document()->story()->toPlainText();
+            QVERIFY(pasted.contains(QLatin1String("red")) && pasted.contains(QLatin1String("blue")) && pasted.contains(QLatin1String("alpha")));
+            x.w.act(QStringLiteral("edit.undo"))->trigger();
+            QCOMPARE(x.w.document()->story()->toPlainText(), after);
+            if (cut) {
+                x.w.act(QStringLiteral("edit.undo"))->trigger();
+                QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+                QCOMPARE(tables(), 1);
+            }
+            QApplication::clipboard()->clear();
         }
     }
 

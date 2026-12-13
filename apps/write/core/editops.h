@@ -207,6 +207,9 @@ struct Clip {
 constexpr int kMostCopiedNoteChars = 200000;
 // `keepChangedTables`: a table with a tracked change of its own is kept as a table too (the caller settles the change), not made its words.
 Clip copySelection(const WriteDoc &doc, const QTextCursor &c, bool keepChangedTables = false);
+// Several copies (each of a part of the text, in the order of the document) as one, with a paragraph between them: the tables they keep stay tables (up to kMostCopiedTables in all, the
+// rest are words and say so), and the links and notes of all are kept. `firstFormats` are the looks of the first paragraph of each part (the paragraph the selection began in).
+Clip joinClips(const QVector<Clip> &parts, const QVector<QTextBlockFormat> &firstFormats);
 // False when the paste was refused whole (nothing from it goes in): `doc.pictureNotice` says why. A paste of one of the document's own copies, or of words alone, is never refused.
 bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip);
 // The words that say why these copies (in the order they are pasted) cannot all go in the document, for the charts and objects they carry; empty when they can. All or nothing: the paste is made whole or not at all.

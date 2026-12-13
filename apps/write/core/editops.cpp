@@ -2374,6 +2374,65 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChang
     return clip;
 }
 
+Clip joinClips(const QVector<Clip> &parts, const QVector<QTextBlockFormat> &firstFormats)
+{
+    Clip out;
+    if (parts.isEmpty()) return out;
+    out = parts.first();
+    out.fragment = QTextDocumentFragment();
+    out.fragmentForTables = QTextDocumentFragment();
+    out.links.clear();
+    out.notes.clear();
+    out.tables.clear();
+    out.tableStyles.clear();
+    out.cellMarks.clear();
+    out.tablesAsWords = 0;
+    out.wholeAsWords = Clip::WholeAsWords::None;
+    out.bracketedBefore = out.bracketedAfter = false;
+    QTextDocument joined;
+    QTextCursor into(&joined);
+    QSet<QString> haveStyle;
+    bool full = false, keptFirst = false, keptLast = false;
+    for (int i = 0; i < parts.size(); ++i) {
+        const Clip &one = parts[i];
+        // (A paragraph of its own, with no cell, between the parts: the first paragraph of a part is put in it, and a part that begins in a table has its first cell's look given back.)
+        if (i > 0) into.insertBlock(QTextBlockFormat(), QTextCharFormat());
+        const int start = into.position();
+        into.insertFragment(one.fragment);
+        const bool keepTables = !one.tables.isEmpty() && !full && out.tables.size() + one.tables.size() <= kMostCopiedTables;
+        if (i == 0) keptFirst = keepTables;
+        if (i == parts.size() - 1) keptLast = keepTables;
+        if (keepTables) {
+            if (one.bracketedBefore && i < firstFormats.size()) QTextCursor(joined.findBlock(start)).setBlockFormat(firstFormats[i]);
+            out.tables += one.tables;
+            out.cellMarks += one.cellMarks;
+            for (const office::wml::Style &s : one.tableStyles)
+                if (!haveStyle.contains(s.id)) {
+                    haveStyle.insert(s.id);
+                    out.tableStyles.push_back(s);
+                }
+        } else if (!one.tables.isEmpty()) {
+            full = true;
+            out.tablesAsWords += int(one.tables.size());
+            out.wholeAsWords = Clip::WholeAsWords::Many;
+        }
+        out.tablesAsWords += one.tablesAsWords;
+        if (out.wholeAsWords == Clip::WholeAsWords::None) out.wholeAsWords = one.wholeAsWords;
+        for (const Clip::Link &link : one.links) {
+            const bool have = std::any_of(out.links.begin(), out.links.end(), [&link](const Clip::Link &l) { return l.id == link.id; });
+            if (!have) out.links.push_back(link);
+        }
+        for (auto it = one.notes.cbegin(); it != one.notes.cend(); ++it) out.notes.insert(it.key(), it.value());
+    }
+    out.fragment = QTextDocumentFragment(&joined);
+    if (!out.tables.isEmpty()) {
+        out.bracketedBefore = keptFirst && parts.first().bracketedBefore;
+        out.bracketedAfter = keptLast && parts.last().bracketedAfter;
+        if (out.bracketedBefore || out.bracketedAfter) out.fragmentForTables = bracketed(out.fragment, out.bracketedBefore, out.bracketedAfter, firstFormats.value(0));
+    }
+    return out;
+}
+
 QString pasteRefusal(const WriteDoc &doc, const QVector<const Clip *> &clips)
 {
     QVector<const ChartCopy *> charts;
