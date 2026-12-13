@@ -281,14 +281,15 @@ int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, 
     const XlsFrames frames(sheet, lastCol, lastRow);
     QVector<QByteArray> made;
     QVector<int> seqs;
-    int failed = 0, id = 20000;   // (past the numbers of the pictures)
+    // (past the numbers of the pictures; the boxes keep the numbers they have always had, whatever shapes are among them, and the shapes' are past the most boxes a sheet keeps)
+    int failed = 0, boxId = 20000, shapeId = 40000;
     for (const XlsTextBox &b : boxes) {
         const DrawingAnchor anchor = frames.anchor(b.anchor);
         qint64 x1, y1, x2, y2;
         frames.frame(anchor, &x1, &y1, &x2, &y2);
         const QRectF rect(double(x1) / kEmuPerPoint, double(y1) / kEmuPerPoint, double(std::max<qint64>(0, x2 - x1)) / kEmuPerPoint, double(std::max<qint64>(0, y2 - y1)) / kEmuPerPoint);
         QByteArray xml;
-        if (!makeBox(b, context, rect, ++id, true, nullptr, &xml)) {
+        if (!makeBox(b, context, rect, b.kind == XlsObjectKind::TextBox ? ++boxId : ++shapeId, true, nullptr, &xml)) {
             ++failed;
             continue;
         }

@@ -1442,12 +1442,6 @@ private Q_SLOTS:
         }
         return n;
     }
-    // (JO_SHAPE_LOOKS names a folder: the pictures the shape tests draw are written there, for a person to look at beside another program's)
-    static void dumpLook(const QImage &image, const QString &name)
-    {
-        const QString folder = qEnvironmentVariable("JO_SHAPE_LOOKS");
-        if (!folder.isEmpty()) image.save(folder + QLatin1Char('/') + name + QStringLiteral(".png"));
-    }
     static const QList<int> &where() { static const QList<int> w = {1, 0, 2, 0, 5, 0, 6, 0}; return w; }
 
     // A rectangle, a rounded rectangle, and an oval are drawn as what they are: the fill (red) fills the shape's own outline (the oval and the rounded rectangle leave their corners clear, the rectangle does
@@ -1476,7 +1470,6 @@ private Q_SLOTS:
         const QSizeF box(256, 80);
         const QImage image = drawnInBox(o.win.w, box, &center);
         QVERIFY(!image.isNull());
-        dumpLook(image, QStringLiteral("shape%1").arg(type));
         const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
         const QColor middle = image.pixelColor(int(center.x()), int(center.y()));
         QVERIFY2(middle.alpha() > 250 && middle.red() > 200 && middle.green() < 60 && middle.blue() < 60, qPrintable(middle.name()));
@@ -1501,7 +1494,6 @@ private Q_SLOTS:
         const QSizeF box(256, 80);
         const QImage image = drawnInBox(o.win.w, box, &center);
         QVERIFY(!image.isNull());
-        dumpLook(image, QStringLiteral("shapewords"));
         const QRect ink = inkOf(image);
         QVERIFY2(!ink.isNull(), "no words are drawn");
         const QRectF inner(center.x() - box.width() / 2, center.y() - box.height() / 2, box.width(), box.height());
@@ -1536,7 +1528,6 @@ private Q_SLOTS:
         const QSizeF box(256, 80);
         const QImage image = drawnInBox(o.win.w, box, &center);
         QVERIFY(!image.isNull());
-        dumpLook(image, QStringLiteral("line%1").arg(flags, 0, 16));
         const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
         // the two points on each diagonal, a quarter and three quarters along
         const QPointF a(origin.x() + box.width() * 0.25, origin.y() + box.height() * 0.25), b(origin.x() + box.width() * 0.75, origin.y() + box.height() * 0.75);
@@ -1570,7 +1561,6 @@ private Q_SLOTS:
         const QImage image = drawnInBox(o.win.w, box, &center);
         QVERIFY(!image.isNull());
         const int left = int(center.x() - box.width() / 2), right = int(center.x() + box.width() / 2);
-        dumpLook(image, QStringLiteral("arrows%1%2").arg(start).arg(end));
         const int shaft = inkHigh(image, int(center.x()), blue);
         QVERIFY2(shaft >= 2 && shaft <= 6, qPrintable(QString::number(shaft)));
         // (the highest the ink is in the last twenty pixels at each end: a head is a good deal higher than the shaft)
@@ -1638,7 +1628,6 @@ private Q_SLOTS:
             QVERIFY(!before.isNull());
             const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
             const auto checkLine = [&](const QImage &image, const QPointF &c, const char *what) {
-                dumpLook(image, QStringLiteral("roundtrip-%1").arg(QString::fromLatin1(what).replace(QLatin1Char(' '), QLatin1Char('_'))));
                 const QPointF at(c.x() - box.width() / 2, c.y() - box.height() / 2);
                 // up and to the right: ink at the bottom left quarter and the top right quarter, none on the other diagonal
                 QVERIFY2(inkNear(image, QPointF(at.x() + box.width() * 0.25, at.y() + box.height() * 0.75), blue) && inkNear(image, QPointF(at.x() + box.width() * 0.75, at.y() + box.height() * 0.25), blue), what);

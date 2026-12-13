@@ -903,6 +903,7 @@ private Q_SLOTS:
         Workbook probe;
         Sheet one;
         QVERIFY(read(bookOf(freeformShapeOf(points)), &probe, &one));
+        QCOMPARE(one.importedDrawing.anchors.size(), qsizetype(1));
         const qint64 each = one.importedDrawing.anchors[0].size();
         QVERIFY2(each > 20000 && each < kMaxXlsShapeXmlBytes / 4, qPrintable(QString::number(each)));
         const int fits = int(kMaxXlsShapeXmlPerBook / each);
@@ -916,6 +917,19 @@ private Q_SLOTS:
         // (the element's own bytes are a little fewer than the anchor's that is measured here: the count that fits is between)
         QVERIFY2(kept >= fits - 2 && kept <= fits + fits / 20 && kept < total, qPrintable(QStringLiteral("kept %1, fits about %2 of %3").arg(kept).arg(fits).arg(total)));
         QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(total - kept)), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A shape among the text boxes does not move the numbers (and so the default names) the boxes have always had: the boxes are numbered from 20,001 in their order, and the shapes and lines from 40,001.
+    void shapesAmongTextBoxesLeaveTheNumbersOfTheBoxesAlone()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(textBox(kWhere, QStringLiteral("one")) + drawnShape(kWhere, {}, 1, 2, 2) + drawnShape(kWhere, {}, 20, 1, 3) + textBox(kWhere, QStringLiteral("two"), {}, {}, 0x0212, 0, 4)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(4));
+        QVERIFY2(xmlOf(s, 0).contains(QStringLiteral("id=\"20001\"")), qPrintable(xmlOf(s, 0)));
+        QVERIFY2(xmlOf(s, 1).contains(QStringLiteral("id=\"40001\"")), qPrintable(xmlOf(s, 1)));
+        QVERIFY2(xmlOf(s, 2).contains(QStringLiteral("id=\"40002\"")), qPrintable(xmlOf(s, 2)));
+        QVERIFY2(xmlOf(s, 3).contains(QStringLiteral("id=\"20002\"")), qPrintable(xmlOf(s, 3)));
     }
 };
 
