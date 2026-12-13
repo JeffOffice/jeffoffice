@@ -179,8 +179,9 @@ private:
 };
 
 // Adds the sheet's text boxes to `out` as anchors of its drawing (xdr:sp with the words, as a text box of the XML form is), among the anchors already there by their place among the drawn
-// objects (`seq`; pictures first when they have the same). Returns the number it could not make an object of (none, when xlsTextBoxReadable said yes for each).
-int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out);
+// objects (`seq`; pictures first when they have the same). Returns the number it could not make an object of (none, when xlsTextBoxReadable said yes for each); `failedByKind`, if given, is
+// resized to the number of kinds and holds that number for each kind (by XlsObjectKind), so that each can be told.
+int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out, QVector<qint64> *failedByKind = nullptr);
 
 // The drawing of a sheet made of its pictures: each anchor (as the XML form writes one), the relationships to the pictures, and the picture files. `pictures` are in the order they are drawn;
 // `media` are the files they name by `media`. The columns and rows of `sheet` give the sizes the anchor's parts of a cell are parts of.

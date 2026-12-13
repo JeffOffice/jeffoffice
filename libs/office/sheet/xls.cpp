@@ -2196,7 +2196,15 @@ private:
         if (m_index < 0 || m_index >= m_book.m_pictures.size()) return;
         QVector<int> seqs;
         xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing, &seqs);
-        if (m_index < m_book.m_textBoxes.size() && !m_book.m_textBoxes[m_index].isEmpty()) xlsTextBoxesToDrawing(m_s, m_book.m_textBoxes[m_index], seqs, m_book.m_boxContext, &m_s.importedDrawing);
+        if (m_index < m_book.m_textBoxes.size() && !m_book.m_textBoxes[m_index].isEmpty()) {
+            // (what the open found readable is made again here, in its real place and with its words: if one is then not made, it is told with the sentences for those that cannot be read, never left out in silence)
+            QVector<qint64> failed;
+            xlsTextBoxesToDrawing(m_s, m_book.m_textBoxes[m_index], seqs, m_book.m_boxContext, &m_s.importedDrawing, &failed);
+            const std::pair<XlsObjectKind, const char *> kinds[] = {{XlsObjectKind::TextBox, QT_TRANSLATE_NOOP("Sheet", "text boxes that could not be read")}, {XlsObjectKind::Shape, QT_TRANSLATE_NOOP("Sheet", "shapes")},
+                                                                    {XlsObjectKind::Line, QT_TRANSLATE_NOOP("Sheet", "lines")}};
+            for (const auto &k : kinds)
+                if (failed.value(int(k.first)) > 0) m_s.notKept << QCoreApplication::translate("Sheet", "%1; %2 in all").arg(QCoreApplication::translate("Sheet", k.second), jp::systemLocale().toString(failed.value(int(k.first))));
+        }
     }
 
     bool fail(const QString &why)

@@ -965,6 +965,28 @@ private Q_SLOTS:
         QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(total - kept)), qPrintable(texts(wb.skippedFeatures())));
     }
 
+    // What cannot be made into an object when the sheet is shown (though the open found it readable) is counted for each kind, so that each is told and none leaves in silence: a box, a shape, and a line that
+    // have no shape to make an object of are counted for their kinds.
+    void anObjectThatIsNotMadeIsCountedForItsKind()
+    {
+        XlsTextBox bad;
+        bad.hasText = true;
+        QVector<XlsTextBox> boxes;
+        for (XlsObjectKind kind : {XlsObjectKind::TextBox, XlsObjectKind::Shape, XlsObjectKind::Line, XlsObjectKind::Shape}) {
+            bad.kind = kind;
+            boxes << bad;
+        }
+        Sheet sheet;
+        ImportedDrawing drawing;
+        QVector<qint64> byKind;
+        QCOMPARE(xlsTextBoxesToDrawing(sheet, boxes, {}, XlsTextBoxContext(), &drawing, &byKind), 4);
+        QVERIFY(drawing.anchors.isEmpty());
+        QCOMPARE(byKind.value(int(XlsObjectKind::TextBox)), qint64(1));
+        QCOMPARE(byKind.value(int(XlsObjectKind::Shape)), qint64(2));
+        QCOMPARE(byKind.value(int(XlsObjectKind::Line)), qint64(1));
+        QCOMPARE(byKind.value(int(XlsObjectKind::Picture)), qint64(0));
+    }
+
     // A shape among the text boxes does not move the numbers (and so the default names) the boxes have always had: the boxes are numbered from 20,001 in their order, and the shapes and lines from 40,001.
     void shapesAmongTextBoxesLeaveTheNumbersOfTheBoxesAlone()
     {

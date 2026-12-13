@@ -270,8 +270,9 @@ bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context,
     return makeBox(box, context, QRectF(0, 0, 100, 100), 1, false, loss, &xml, xmlBytes);
 }
 
-int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out)
+int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out, QVector<qint64> *failedByKind)
 {
+    if (failedByKind) failedByKind->fill(0, int(XlsObjectKind::Other) + 1);
     if (boxes.isEmpty()) return 0;
     quint32 lastCol = 0, lastRow = 0;
     for (const XlsTextBox &b : boxes) {
@@ -291,6 +292,7 @@ int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, 
         QByteArray xml;
         if (!makeBox(b, context, rect, b.kind == XlsObjectKind::TextBox ? ++boxId : ++shapeId, true, nullptr, &xml)) {
             ++failed;
+            if (failedByKind) ++(*failedByKind)[int(b.kind)];
             continue;
         }
         made.append(objectAnchorXml(anchor, QByteArray(), xml));
