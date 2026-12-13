@@ -12,6 +12,7 @@
 #include "core/pictureops.h"
 #include "core/textboxops.h"
 #include "core/writedoc.h"
+#include "flow/flowdocument.h"
 #include "office/package.h"
 
 #include <QImage>
@@ -99,6 +100,7 @@ struct Case {
     double turn = 0;   // the shape turned, in degrees
     int direction = 0;   // the words' direction: 0 across, 1 turned 90, 2 turned 270
     double zoom = 1.0;   // the view's zoom
+    QString bodyFont;    // the document's font for words that name none (empty: as it is)
 };
 
 } // namespace
@@ -154,6 +156,7 @@ public:
         if (c.flipAcross && !flipObject(*doc, 0, true)) return out;
         if (c.flipDown && !flipObject(*doc, 0, false)) return out;
         if (c.turn != 0 && !setShapeRotation(*doc, 0, c.turn)) return out;
+        if (!c.bodyFont.isEmpty()) doc->flow().env.fonts.body = c.bodyFont;
         w.view()->refresh();
         w.view()->selectPicture(0);
         const QRect before = markBox(w);
@@ -286,6 +289,19 @@ private Q_SLOTS:
         QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
         // (A negative limit is a place where the editor still sets the words elsewhere than the page does: it is measured, and listed in the notes of the slice.)
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
+        QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    void wordsThatNameNoTypefaceAreSetInThePagesFontWhileTheyAreTypedIn()
+    {
+        // (The words name no typeface: the page draws them in the document's font for body text, and the editor must too, or the word is wider and further along.)
+        Case c;
+        c.anchor = 1;
+        c.bodyFont = QStringLiteral("DejaVu Serif");
+        const Offsets o = measure(c);
+        qInfo("OFFSET write | no typeface | during %d px | after %d px", o.during, o.after);
+        QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
+        QVERIFY2(o.during <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 

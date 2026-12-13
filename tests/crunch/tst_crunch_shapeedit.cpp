@@ -20,9 +20,9 @@ using namespace drawtest;
 namespace {
 
 // A shape 240 by 120 points with the words "Hi Mark" (the second word in pure red, 24 points) at the top left of the sheet.
-QByteArray markedShapeBook(const QString &frameAttributes, const QString &bodyAttributes, const QString &geometry)
+QByteArray markedShapeBook(const QString &frameAttributes, const QString &bodyAttributes, const QString &geometry, bool named = true)
 {
-    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"2400\"><a:solidFill><a:srgbClr val=\"%1\"/></a:solidFill><a:latin typeface=\"DejaVu Sans\"/></a:rPr><a:t>%2</a:t></a:r>");
+    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"2400\"><a:solidFill><a:srgbClr val=\"%1\"/></a:solidFill>%3</a:rPr><a:t>%2</a:t></a:r>").arg(QStringLiteral("%1"), QStringLiteral("%2"), named ? QStringLiteral("<a:latin typeface=\"DejaVu Sans\"/>") : QString());
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm %1><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
                                       "%2<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr %3/><a:lstStyle/><a:p>%4%5</a:p></xdr:txBody></xdr:sp>")
                           .arg(frameAttributes, geometry, bodyAttributes, run.arg(QStringLiteral("000000"), QStringLiteral("Hi ")), run.arg(QStringLiteral("FF0000"), QStringLiteral("Mark")));
@@ -130,12 +130,12 @@ class CrunchShapeEditTests : public QObject {
         int during = 9999, after = 9999;
     };
     // The marked word's box before, while the words are typed in, and after (a letter typed and taken out, so that the words are written back).
-    static Offsets measure(const QString &frame, const QString &body, const QString &geometry, double zoom)
+    static Offsets measure(const QString &frame, const QString &body, const QString &geometry, double zoom, bool named = true)
     {
         EditWindow e;
         Offsets out;
         e.win.w.resize(1100, 700);
-        if (!e.open(markedShapeBook(frame, body, geometry)) || !e.settle()) return out;
+        if (!e.open(markedShapeBook(frame, body, geometry, named)) || !e.settle()) return out;
         e.view()->setZoom(zoom);
         e.win.w.objects()->layer()->select(liveId(e));
         if (!e.settle()) return out;
@@ -235,6 +235,16 @@ private Q_SLOTS:
         QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
         // (A negative limit is a place where the editor still sets the words elsewhere than the page does: it is measured, and listed in the notes of the slice.)
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
+        QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    void wordsThatNameNoTypefaceAreSetInTheSheetsFontWhileTheyAreTypedIn()
+    {
+        // (The words name no typeface: the sheet draws them in its theme's font, and the editor must too, or the word is wider and further along.)
+        const Offsets o = measure(QString(), QStringLiteral("anchor=\"ctr\""), square(), 1.0, false);
+        qInfo("OFFSET crunch | no typeface | during %d px | after %d px", o.during, o.after);
+        QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
+        QVERIFY2(o.during <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 
