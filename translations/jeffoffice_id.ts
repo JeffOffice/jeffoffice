@@ -2392,7 +2392,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Persamaan</translation>
     </message>
     <message>
-        <location line="+1073"/>
+        <location line="+1082"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Teks Anda di Sini</translation>
     </message>
@@ -6865,6 +6865,11 @@ Berita halaman belakang	4</translation>
     </message>
     <message>
         <location line="+28"/>
+        <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>&quot;%1&quot;: the background removal another program made on this picture was replaced by the one made here.</source>
         <translation type="unfinished">&quot;%1&quot;: penghapusan latar belakang yang dibuat program lain pada gambar ini telah diganti dengan yang dibuat di sini.</translation>
     </message>
@@ -10420,6 +10425,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Gambar yang latar belakangnya telah dihapus disimpan sebagai gambar jadi, dan latar belakangnya tidak dapat dikembalikan atau ditandai lagi.</translation>
     </message>
     <message>
+        <location line="+1"/>
         <location line="+1"/>
         <source>A picture with sharpen, soften, color temperature, or an artistic effect is kept as the finished picture, and the effect can&apos;t be changed or taken off again.</source>
         <translation type="unfinished">Gambar dengan penajaman, pelembutan, suhu warna, atau efek artistik disimpan sebagai gambar jadi, dan efek tidak dapat diubah atau dihapus lagi.</translation>
@@ -92843,7 +92849,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+863"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+864"/>
         <source>charts past the %1 a document may have</source>
         <translation type="unfinished">bagan melampaui %1 yang dapat dimiliki dokumen</translation>
     </message>
@@ -93167,7 +93173,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>rtf</name>
     <message>
-        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+91"/>
+        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+92"/>
         <source>repeating sections (the items stay as paragraphs, without the buttons that add and remove them)</source>
         <translation type="unfinished">bagian berulang (item tetap sebagai paragraf, tanpa tombol untuk menambah dan menghapusnya)</translation>
     </message>

@@ -2393,7 +2393,7 @@ Matéria da última página	4</translation>
         <translation type="unfinished">Equação</translation>
     </message>
     <message>
-        <location line="+1073"/>
+        <location line="+1082"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Seu texto aqui</translation>
     </message>
@@ -6867,6 +6867,11 @@ Matéria da última página	4</translation>
     </message>
     <message>
         <location line="+28"/>
+        <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>&quot;%1&quot;: the background removal another program made on this picture was replaced by the one made here.</source>
         <translation type="unfinished">&quot;%1&quot;: a remoção de fundo que outro programa fez nesta imagem foi substituída pela feita aqui.</translation>
     </message>
@@ -10449,6 +10454,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Uma imagem cujo fundo foi removido é mantida como imagem finalizada, e seu fundo não pode ser restaurado nem marcado novamente.</translation>
     </message>
     <message>
+        <location line="+1"/>
         <location line="+1"/>
         <source>A picture with sharpen, soften, color temperature, or an artistic effect is kept as the finished picture, and the effect can&apos;t be changed or taken off again.</source>
         <translation type="unfinished">Uma imagem com nitidez, suavização, temperatura de cor ou um efeito artístico é mantida como a imagem finalizada, e o efeito não pode mais ser alterado ou removido.</translation>
@@ -92988,7 +92994,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+863"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+864"/>
         <source>charts past the %1 a document may have</source>
         <translation type="unfinished">gráficos além do %1 que um documento pode ter</translation>
     </message>
@@ -93312,7 +93318,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>rtf</name>
     <message>
-        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+91"/>
+        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+92"/>
         <source>repeating sections (the items stay as paragraphs, without the buttons that add and remove them)</source>
         <translation type="unfinished">seções repetidas (os itens permanecem como parágrafos, sem os botões que os adicionam e removem)</translation>
     </message>

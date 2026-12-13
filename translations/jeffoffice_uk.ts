@@ -2349,7 +2349,7 @@ Back page story	4</source>
         <translation type="unfinished">Рівняння</translation>
     </message>
     <message>
-        <location line="+1073"/>
+        <location line="+1082"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Введіть текст тут</translation>
     </message>
@@ -6869,6 +6869,11 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+28"/>
+        <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>&quot;%1&quot;: the background removal another program made on this picture was replaced by the one made here.</source>
         <translation type="unfinished">«%1»: видалення фону, яке зробила інша програма для цього малюнка, замінено на те, що зроблено тут.</translation>
     </message>
@@ -10458,6 +10463,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Малюнок, з якого видалено фон, зберігається як готовий малюнок, і його фон не можна відновити або позначити знову.</translation>
     </message>
     <message>
+        <location line="+1"/>
         <location line="+1"/>
         <source>A picture with sharpen, soften, color temperature, or an artistic effect is kept as the finished picture, and the effect can&apos;t be changed or taken off again.</source>
         <translation type="unfinished">Зображення з різкістю, розм&apos;якшенням, колірною температурою або художнім ефектом зберігається як готове зображення, і ефект знову змінити або зняти неможливо.</translation>
@@ -93133,7 +93139,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+863"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+864"/>
         <source>charts past the %1 a document may have</source>
         <translation type="unfinished">діаграми перевищують %1, які може мати документ</translation>
     </message>
@@ -93457,7 +93463,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>rtf</name>
     <message>
-        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+91"/>
+        <location filename="../libs/office/rtf/rtfwrite.cpp" line="+92"/>
         <source>repeating sections (the items stay as paragraphs, without the buttons that add and remove them)</source>
         <translation type="unfinished">повторювані розділи (елементи залишаються абзацами без кнопок для додавання та видалення)</translation>
     </message>
