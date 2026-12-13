@@ -34,6 +34,16 @@ QByteArray markedShapeBook(const QString &frameAttributes, const QString &bodyAt
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1524000, sp)), {});
 }
 
+// A shape (as another program writes one) with no text body at all, at the top left of the sheet.
+QByteArray bareShapeBook(const QString &geometry)
+{
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
+                                      "%1<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr></xdr:sp>")
+                          .arg(geometry);
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1524000, sp)), {});
+}
+
 // The same shape with `count` paragraphs of red words ("Mark", at `size` hundredths of a point), or one paragraph that wraps when `wrapped` (of `count` words).
 QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bool wrapped, const QString &typeface)
 {
@@ -409,6 +419,38 @@ private Q_SLOTS:
         QVERIFY2(!drawing.contains("lnSpc"), "a line height of the editor was written to the file");
         QVERIFY2(!drawing.contains("spcPts"), "a line height of the editor was written to the file");
         QVERIFY2(!drawing.contains("spcPct"), "a line height of the editor was written to the file");
+    }
+
+    void aShapeWithNoTextBodyIsEditedWithTheRoomRoundItsWordsThatTheSheetGivesThem_data()
+    {
+        QTest::addColumn<QString>("geometry");
+        QTest::newRow("rectangle") << square();
+        QTest::newRow("ellipse") << QStringLiteral("<a:prstGeom prst=\"ellipse\"><a:avLst/></a:prstGeom>");
+    }
+    void aShapeWithNoTextBodyIsEditedWithTheRoomRoundItsWordsThatTheSheetGivesThem()
+    {
+        QFETCH(QString, geometry);
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bareShapeBook(geometry)) && e.settle());
+        e.win.w.objects()->layer()->select(liveId(e));
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        edit->setFontSizePt(24);
+        edit->setColor(QColor(255, 0, 0));
+        QTest::keyClicks(edit, QStringLiteral("Mark"));
+        const QRect during = markBox(e);
+        QVERIFY2(!during.isNull(), "no red word was drawn while the words were typed in");
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        e.win.w.objects()->layer()->select(liveId(e));
+        const QRect after = markBox(e);
+        QVERIFY2(!after.isNull(), "no red word was drawn when the words were put back");
+        const int moved = farthest(during, after);
+        qInfo("OFFSET crunch | no text body, %s | moved %d px", QTest::currentDataTag(), moved);
+        QVERIFY2(moved <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(moved)));
     }
 
     void oneUndoGivesBackALetterAndTheLinesItMadeTaller()

@@ -1205,29 +1205,30 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
     const QDomElement body = childNamed(sp, QStringLiteral("txBody"));
     ShapeTextLook look;
     const double zoom = m_view->zoom();
+    const QDomElement props = body.isNull() ? QDomElement() : childNamed(body, QStringLiteral("bodyPr"));
+    // (A shape with no text body, or no properties for it, has the usual room round its words, as the sheet sets them.)
+    auto inset = [&](const char *name, double points) {
+        const QString v = props.isNull() ? QString() : props.attribute(QString::fromLatin1(name));
+        return (v.isEmpty() ? points : std::clamp(v.toDouble() / 12700.0, 0.0, 1000.0)) * zoom * 96.0 / 72.0;
+    };
+    look.insets = QMarginsF(inset("lIns", 7.2), inset("tIns", 3.6), inset("rIns", 7.2), inset("bIns", 3.6));
     if (!body.isNull()) {
         jp::office::DrawingContext context;
         context.theme = m_objects->theme();   // (the workbook's own colors: a theme color stays one)
         jp::office::readTextBody(body, story.get(), context);
-        const QDomElement props = childNamed(body, QStringLiteral("bodyPr"));
-        if (!props.isNull()) {
-            const QString anchor = props.attribute(QStringLiteral("anchor"));
-            look.anchor = anchor == QLatin1String("ctr") ? Qt::AlignVCenter : anchor == QLatin1String("b") ? Qt::AlignBottom : Qt::AlignTop;
-            look.wrap = props.attribute(QStringLiteral("wrap")) != QLatin1String("none");
-            look.autofit = !childNamed(props, QStringLiteral("normAutofit")).isNull();
-            auto inset = [&](const char *name, double points) {
-                const QString v = props.attribute(QString::fromLatin1(name));
-                return (v.isEmpty() ? points : std::clamp(v.toDouble() / 12700.0, 0.0, 1000.0)) * zoom * 96.0 / 72.0;
-            };
-            look.insets = QMarginsF(inset("lIns", 7.2), inset("tIns", 3.6), inset("rIns", 7.2), inset("bIns", 3.6));
-            // (Words that run turned are typed turned: the editor lays them out and paints them as the page does.)
-            look.quarterTurns = textDirectionQuarterTurns(directionOfBody(sp));
-        }
+    }
+    if (!props.isNull()) {
+        const QString anchor = props.attribute(QStringLiteral("anchor"));
+        look.anchor = anchor == QLatin1String("ctr") ? Qt::AlignVCenter : anchor == QLatin1String("b") ? Qt::AlignBottom : Qt::AlignTop;
+        look.wrap = props.attribute(QStringLiteral("wrap")) != QLatin1String("none");
+        look.autofit = !childNamed(props, QStringLiteral("normAutofit")).isNull();
+        // (Words that run turned are typed turned: the editor lays them out and paints them as the page does.)
+        look.quarterTurns = textDirectionQuarterTurns(directionOfBody(sp));
     }
     look.zoom = zoom;
     look.env = std::make_shared<const jp::LayoutEnv>(m_objects->textEnv());   // (the lines are set as the sheet sets them)
     // (The words sit in the outline's text rectangle, as the sheet sets them.)
-    if (!geometry.isNull() && !body.isNull()) {
+    if (!geometry.isNull()) {
         const QString prst = geometry.attribute(QStringLiteral("prst"));
         const QString library = jp::office::shapeForPreset(prst);
         if (!library.isEmpty()) {
