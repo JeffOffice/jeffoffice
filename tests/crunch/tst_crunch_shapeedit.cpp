@@ -115,6 +115,23 @@ BlockPixels blockPixels(const QImage &img)
     return n;
 }
 
+// The element with its cNvPr marked hidden.
+QString hiddenElement(QString element)
+{
+    const int at = element.indexOf(QStringLiteral("<xdr:cNvPr "));
+    return at < 0 ? element : element.replace(at, 11, QStringLiteral("<xdr:cNvPr hidden=\"1\" "));
+}
+
+// A group (190 by 48 points at 40, 30) of a red block at its left, and, when `hiddenKid`, a blue block the file hides, standing well outside the group's own frame.
+QByteArray groupWithHiddenKidBook(bool hiddenKid)
+{
+    QString kid = hiddenElement(shapeElement(41, QStringLiteral("Hidden kid"), QStringLiteral("rect"), QString(), QStringLiteral("0000FF")));
+    kid.replace(QStringLiteral("<a:off x=\"0\" y=\"0\"/>"), QStringLiteral("<a:off x=\"3000000\" y=\"0\"/>"));
+    const QString red = shapeElement(42, QStringLiteral("Red kid"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000"));
+    const QString group = groupElement(40, hiddenKid ? red + kid : red);
+    return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 1905000, 476250, group)), {});
+}
+
 QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
 
 // The pure red pixels of a picture (the marked word; the faint red under the editor's back is not pure).
@@ -918,6 +935,33 @@ private Q_SLOTS:
         // (One pixel for a line's baseline, two for the top of its letters: the editor and the sheet each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
         QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
         QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were put back").arg(o.after.baseline).arg(o.after.top)));
+    }
+
+    // A visible group that holds a child the file hides is drawn as it is without that child: the hidden one does not change how the shown ones are fitted.
+    void aHiddenChildDoesNotChangeHowAGroupIsDrawn()
+    {
+        EditWindow plain;
+        plain.win.w.resize(1100, 700);
+        QVERIFY(plain.open(groupWithHiddenKidBook(false), QStringLiteral("plain.xlsx")) && plain.settle());
+        QTRY_VERIFY(plain.win.w.objects()->shownSheet() == 0 && plain.win.w.objects()->layer()->count() == 1);
+        plain.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        plain.view()->viewport()->repaint();
+        const QImage expected = plain.view()->viewport()->grab().toImage();
+        const BlockPixels want = blockPixels(expected);
+        QVERIFY(want.red > 500);
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(groupWithHiddenKidBook(true), QStringLiteral("hiddenkid.xlsx")) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 1);
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        const QImage got = e.view()->viewport()->grab().toImage();
+        const BlockPixels have = blockPixels(got);
+        QCOMPARE(have.blue, 0);
+        QCOMPARE(have.red, want.red);
+        QVERIFY2(got == expected, "the group is drawn differently when a child of it is hidden");
     }
 };
 

@@ -1141,6 +1141,19 @@ bool anchoredByFrame(const jp::Item &it)
     return it.rotation != 0 && it.type() != jp::ItemType::Group && it.type() != jp::ItemType::Line;
 }
 
+// The box an object's drawing fills: a group's is that of the children that show, so one the file hides (and which may stand far outside) does not change how the others are fitted to the anchor.
+QRectF shownBounds(const jp::Item &it, int depth = 0)
+{
+    if (it.type() != jp::ItemType::Group || depth >= 64) return it.bounds();
+    QRectF r;
+    for (const jp::ItemPtr &c : static_cast<const jp::GroupItem &>(it).children) {
+        if (c->hidden) continue;
+        const QRectF b = shownBounds(*c, depth + 1);
+        r = r.isNull() ? b : r.united(b);
+    }
+    return r.isNull() ? it.bounds() : r;
+}
+
 // How far a turned frame reaches outside itself, at most, on any side.
 double turnOverhang(const jp::Item &it)
 {
@@ -1191,7 +1204,7 @@ QImage SheetObjects::renderItem(int sheet, Object &o, const RenderRequest &q)
     if (!o.item) return nothing(q);
     QImage img(q.pixels, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
-    const QRectF b = anchoredByFrame(*o.item) ? o.item->rect : o.item->bounds();
+    const QRectF b = anchoredByFrame(*o.item) ? o.item->rect : shownBounds(*o.item);
     double sx = b.width() > 1e-6 ? q.inner.width() / b.width() : 0, sy = b.height() > 1e-6 ? q.inner.height() / b.height() : 0;
     if (sx == 0) sx = sy;
     if (sy == 0) sy = sx;
