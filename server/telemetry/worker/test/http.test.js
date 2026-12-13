@@ -290,7 +290,7 @@ describe("the pages", () => {
     assert.equal(challenge.text, "Password needed");
     const ok = await w.get("/stats", "secret");
     assert.equal(ok.status, 200);
-    assert.equal(ok.headers.get("cache-control"), "no-store");
+    assert.equal(ok.headers.get("cache-control"), "no-store, no-transform");   // no-transform: Cloudflare adds no script
     assert.equal(ok.headers.get("content-type"), "text/html; charset=utf-8");
     assert.ok(ok.text.includes("0.1.37"));
     assert.ok(ok.text.includes("export.pdf"));
@@ -322,6 +322,7 @@ describe("the pages", () => {
     const health = await w.get("/health");
     assert.deepEqual([health.status, health.text], [200, "ok"]);
     const page = await w.get("/");
+    assert.equal(page.headers.get("cache-control"), "no-transform");
     assert.equal(page.status, 200);
     assert.ok(page.text.includes("Never your files"));
   });

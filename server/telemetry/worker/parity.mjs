@@ -85,7 +85,9 @@ async function both(method, path, { body, headers = {}, password, cf } = {}) {
   const ask = async (send) => {
     try {
       const r = await send();
-      return { status: r.status, type: r.headers.get("content-type"), challenge: r.headers.get("www-authenticate"), cache: r.headers.get("cache-control"),
+      return { status: r.status, type: r.headers.get("content-type"), challenge: r.headers.get("www-authenticate"), 
+        // no-transform is only for Cloudflare (it keeps its visitor-counting script out), so the Python collector never sends it
+        cache: (r.headers.get("cache-control") || "").replace(/(, )?no-transform/, "") || null,
         length: r.headers.get("content-length"), text: await r.text() };
     } catch (e) {
       return { status: "error", text: String(e.message) };

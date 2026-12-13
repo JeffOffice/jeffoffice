@@ -103,7 +103,8 @@ async function post(request, env, path) {
 async function get(request, env, url) {
   const path = url.pathname;
   if (path === "/health") return reply(request, 200, "ok");
-  if (path === "/") return reply(request, 200, ABOUT, HTML);
+  // no-transform keeps Cloudflare from adding its visitor-counting script: the privacy policy promises no analytics.
+  if (path === "/") return reply(request, 200, ABOUT, HTML, { "Cache-Control": "no-transform" });
   if (path !== "/stats" && path !== "/crashes") return reply(request, 404, "Not found");
   if (!(await authorized(request, env))) {
     return reply(request, 401, "Password needed", TEXT, { "WWW-Authenticate": 'Basic realm="JeffOffice usage"' });
@@ -118,7 +119,7 @@ async function get(request, env, url) {
   const page = path === "/stats"
     ? renderStats(await gatherStats(env.DB, env, span.length ? Number(span[0]) : DEFAULT_DAYS, utcToday()))
     : renderCrashes(await newestCrashes(env.DB, asked.length ? asked[0] : null), asked.length ? asked[0] : null);
-  return reply(request, 200, page, HTML, { "Cache-Control": "no-store" });
+  return reply(request, 200, page, HTML, { "Cache-Control": "no-store, no-transform" });
 }
 
 export default {
