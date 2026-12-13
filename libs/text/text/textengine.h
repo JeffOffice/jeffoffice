@@ -126,6 +126,8 @@ struct FrameSpec {
     // Extra space after each letter of a paragraph (by where the paragraph starts, in points, negative to squeeze), added to what its runs have: the lines of a table cell whose text is
     // fitted to the cell's width. Empty for none.
     QHash<int, double> fitSpacing;
+    // Of those paragraphs, the ones spaced between their words and not between their letters (a script whose letters join).
+    QSet<int> fitAtSpaces;
     // The block of the frame's text (its widest line, with its bullets) is set in the middle of the frame, the lines in it aligned as their
     // paragraphs say: a slide's text box whose text is anchored "centered". One column.
     bool centerBlock = false;

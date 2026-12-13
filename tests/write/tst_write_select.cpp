@@ -462,6 +462,28 @@ private Q_SLOTS:
         QVERIFY(std::abs(shortFit.top - shortPlain.top) <= 2 * scale);
     }
 
+    // The letters of a fitted line are counted as a person sees them: a letter with a mark on it is one, and a line of them fills the cell as a line of plain letters does. A line in a script
+    // whose letters join is stretched between its words alone, and fills the cell as well.
+    void aFittedLineOfMarkedLettersOrOfJoinedLettersFillsTheCell()
+    {
+        const QByteArray marked = "e\xCC\x81" "e\xCC\x81" "e\xCC\x81" "e\xCC\x81" "e\xCC\x81" "e\xCC\x81" "e\xCC\x81" "e\xCC\x81";   // eight letters, each with an acute mark
+        const QByteArray joined = QString::fromUtf16(u"\u0645\u0631\u062D\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645").toUtf8();
+        auto doc = open(makeDocx(fitTable({{true, "Plain"}, {true, marked}, {true, joined}}) + para("After")));
+        QVERIFY(doc);
+        const double scale = 4;
+        const QImage img = pagePicture(*doc, 0, scale);
+        saveLook(img, QStringLiteral("fit-text-marked-and-joined.png"));
+        const QVector<QRectF> boxes = cellBoxes(*doc);
+        QCOMPARE(boxes.size(), 3);
+        const double room = 5, slack = 3.5 * scale;
+        for (int i = 0; i < 3; ++i) {
+            const QRectF &box = boxes[i];
+            const QPair<int, int> cols = inkColumns(img, int((box.left() + 1) * scale), int((box.right() - 1) * scale), int(box.top() * scale), int(box.bottom() * scale));
+            QVERIFY2(cols.first >= 0, "there is ink");
+            QVERIFY2(std::abs(cols.second - (box.right() - room) * scale) <= slack, qPrintable(QStringLiteral("cell %1: ink ends at %2 of %3").arg(i).arg(cols.second).arg((box.right() - room) * scale)));
+        }
+    }
+
     // Fit text is set in Table Properties (Cell), saved in the file as the one cell's, opened again with the box checked, and taken off again; each is one step that Undo takes back.
     void fitTextIsSetInTheCellTabSavedAndOpenedAgainAndTakenOff()
     {

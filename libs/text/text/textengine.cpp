@@ -4289,21 +4289,26 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
         if (!frames.empty() && !frames[0].fitSpacing.isEmpty()) {
             if (const auto fit = frames[0].fitSpacing.constFind(b.position()); fit != frames[0].fitSpacing.constEnd()) {
                 const auto base = [](const QTextCharFormat &f) { return f.hasProperty(QTextFormat::FontLetterSpacing) && f.fontLetterSpacingType() == QFont::AbsoluteSpacing ? f.fontLetterSpacing() : 0.0; };
-                for (QTextLayout::FormatRange &r : ranges) {
-                    r.format.setFontLetterSpacingType(QFont::AbsoluteSpacing);
-                    r.format.setFontLetterSpacing(base(r.format) + fit.value());
-                }
-                // (The last letter is followed by no space: the line ends where its ink does.)
-                if (!ranges.isEmpty() && ranges.last().start + ranges.last().length == int(B->disp.size())) {
-                    QTextLayout::FormatRange tail = ranges.last();
-                    tail.start += tail.length - 1;
-                    tail.length = 1;
-                    tail.format.setFontLetterSpacing(base(tail.format) - fit.value());
-                    if (ranges.last().length > 1) {
-                        --ranges.last().length;
-                        ranges.push_back(tail);
-                    } else {
-                        ranges.last() = tail;
+                if (frames[0].fitAtSpaces.contains(b.position())) {
+                    // (A script whose letters join: the space between the words is changed, and no letter is moved from the next.)
+                    for (QTextLayout::FormatRange &r : ranges) r.format.setFontWordSpacing(r.format.fontWordSpacing() + fit.value());
+                } else {
+                    for (QTextLayout::FormatRange &r : ranges) {
+                        r.format.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+                        r.format.setFontLetterSpacing(base(r.format) + fit.value());
+                    }
+                    // (The last letter is followed by no space: the line ends where its ink does.)
+                    if (!ranges.isEmpty() && ranges.last().start + ranges.last().length == int(B->disp.size())) {
+                        QTextLayout::FormatRange tail = ranges.last();
+                        tail.start += tail.length - 1;
+                        tail.length = 1;
+                        tail.format.setFontLetterSpacing(base(tail.format) - fit.value());
+                        if (ranges.last().length > 1) {
+                            --ranges.last().length;
+                            ranges.push_back(tail);
+                        } else {
+                            ranges.last() = tail;
+                        }
                     }
                 }
             }

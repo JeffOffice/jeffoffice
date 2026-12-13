@@ -4,7 +4,9 @@
 #include "text/textengine.h"
 #include "text/textprops.h"
 
+#include <QSet>
 #include <QTextBlock>
+#include <QTextBoundaryFinder>
 #include <QTextDocument>
 #include <algorithm>
 #include <cmath>
@@ -146,12 +148,13 @@ namespace {
 
 // A stretch of paragraphs [from, to) of the story laid out at a width, from the top, and the height they take (the space after the last one counts).
 std::shared_ptr<StoryLayout> layoutText(FlowDocument *doc, int from, int to, double width, double *height, int footnotesBefore = 0, int endnotesBefore = 0, const QColor &backdrop = QColor(),
-                                        const QHash<int, double> *fit = nullptr)
+                                        const QHash<int, double> *fit = nullptr, const QSet<int> *atSpaces = nullptr)
 {
     FrameSpec fs;
     if (fit) {   // (a cell whose text is fitted: its paragraphs are not broken, and the letters of each are spaced as asked)
         fs.noWrap = true;
         fs.fitSpacing = *fit;
+        if (atSpaces) fs.fitAtSpaces = *atSpaces;
     }
     fs.backdrop = backdrop;
     fs.size = QSizeF(std::max(kLeastWidth, width), kTall);
@@ -199,18 +202,55 @@ std::shared_ptr<TableFragment> wholeFragment(const std::shared_ptr<TableLayout> 
 // The text of a cell that fits it: each paragraph is one line (it is not broken to the cell's width), and the space after each of its letters but the last is made what lets the line fill the width
 // the cell leaves it (less, to squeeze it, when the line is wider; more, to stretch it, when it is narrower). Laid out once as it is, then the spacing is worked out from the width of
 // each line and the text laid out again (and once more, where the spacing the layout keeps in fractions of a point left the line a little short or long). A paragraph whose letters would
-// be squeezed together past most of their width is squeezed that far and no more.
+// be squeezed together past most of their width is squeezed that far and no more. The letters are counted as a person sees them (a letter with its marks, or an emoji, is one); a paragraph
+// in a script whose letters join (Arabic and the like) is spaced between its words alone, so that no join is broken.
 constexpr int kFitPasses = 3;
 constexpr double kFitLeast = 0.2;   // of a letter's own width, the most that a squeeze leaves of it
+
+// Whether a script is one whose letters join.
+bool joinsLetters(QChar::Script s)
+{
+    return s == QChar::Script_Arabic || s == QChar::Script_Syriac || s == QChar::Script_Nko || s == QChar::Script_Mongolian || s == QChar::Script_Mandaic || s == QChar::Script_Adlam ||
+           s == QChar::Script_HanifiRohingya || s == QChar::Script_PhagsPa;
+}
+
+struct FitCount {
+    int letters = 0;       // the letters a person sees (grapheme clusters), or the words when the letters join
+    int chars = 0;         // the letters a person sees, whichever
+    bool atSpaces = false;
+};
+
+FitCount fitCountOf(const QTextBlock &block)
+{
+    FitCount out;
+    const QString text = block.text();
+    int graphemes = 0, spaces = 0;
+    QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, text);
+    for (int at = finder.toNextBoundary(); at >= 0; at = finder.toNextBoundary()) ++graphemes;
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar ch = text.at(i);
+        if (ch == QLatin1Char(' ')) ++spaces;
+        const char32_t cp = ch.isHighSurrogate() && i + 1 < text.size() ? QChar::surrogateToUcs4(ch, text.at(i + 1)) : ch.unicode();
+        if (joinsLetters(QChar::script(cp))) out.atSpaces = true;
+        if (cp > 0xFFFF) ++i;
+    }
+    out.chars = graphemes;
+    out.letters = out.atSpaces ? spaces + 1 : graphemes;   // (the gaps are one fewer than the letters, or than the words)
+    return out;
+}
 
 std::shared_ptr<StoryLayout> layoutFittedText(FlowDocument *doc, int from, int to, double width, double *height, int footnotesBefore, int endnotesBefore, const QColor &backdrop)
 {
     QHash<int, double> spacing;
-    auto layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing);
+    QSet<int> atSpaces;
+    QHash<int, FitCount> counts;
+    struct Last { bool have = false; double spacing = 0, widest = 0; };
+    QHash<int, Last> lastTry;   // the spacing a paragraph had at its last layout, and the width its line came to
+    auto layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing, &atSpaces);
     const QTextDocument *story = doc->story();
     for (int pass = 0; pass < kFitPasses; ++pass) {
         // The width of the widest line of each paragraph, and the room the paragraph has for it.
-        struct Line { double widest = 0, room = 0; int letters = 0; };
+        struct Line { double widest = 0, room = 0; int letters = 0, chars = 0; };
         QHash<int, Line> lines;
         for (const StoryLayout::LineBrief &l : layout->lineBriefs()) {
             if (l.frame < 0 || l.end <= l.pos) continue;
@@ -224,24 +264,36 @@ std::shared_ptr<StoryLayout> layoutFittedText(FlowDocument *doc, int from, int t
             const QTextBlockFormat bf = block.blockFormat();
             line.widest = w;
             line.room = width - bf.leftMargin() - (l.line == 0 ? bf.textIndent() : 0) - bf.rightMargin();
-            line.letters = block.length() - 1;
+            if (!counts.contains(l.block)) {
+                counts.insert(l.block, fitCountOf(block));
+                if (counts[l.block].atSpaces) atSpaces.insert(l.block);
+            }
+            line.letters = counts[l.block].letters;
+            line.chars = counts[l.block].chars;
         }
         bool changed = false;
         for (auto it = lines.cbegin(); it != lines.cend(); ++it) {
             const Line &line = it.value();
             if (line.widest <= 0 || line.room < 1 || line.letters < 2) continue;   // (a paragraph of one letter has no space between letters to change)
-            const int gaps = line.letters - 1;
-            const double more = (line.room - line.widest) / gaps;
-            if (std::abs(line.room - line.widest) < 0.05) continue;
             const double now = spacing.value(it.key());
-            const double natural = (line.widest - gaps * now) / line.letters;   // (a letter's own width, on the average, with no spacing)
+            Last &last = lastTry[it.key()];
+            // How much the line grows with a point of spacing: as many points as it has gaps, till two layouts show how many it does (the mark of a letter, or a join, may count for none).
+            double gaps = line.letters - 1;
+            if (last.have && std::abs(now - last.spacing) > 1e-6) {
+                const double k = (line.widest - last.widest) / (now - last.spacing);
+                if (k >= 0.5 && k <= 4.0 * line.chars) gaps = k;
+            }
+            last = {true, now, line.widest};
+            if (std::abs(line.room - line.widest) < 0.05) continue;
+            const double more = (line.room - line.widest) / gaps;
+            const double natural = (line.widest - gaps * now) / std::max(1, line.chars);   // (a letter's own width, on the average, with no spacing)
             const double next = std::max(more, -natural * (1 - kFitLeast) - now);
             if (std::abs(next) < 1e-4) continue;
             spacing[it.key()] += next;
             changed = true;
         }
         if (!changed) break;
-        layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing);
+        layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing, &atSpaces);
     }
     return layout;
 }
