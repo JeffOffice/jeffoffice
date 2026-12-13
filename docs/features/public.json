@@ -691,7 +691,7 @@
         },
         {
          "status": "partly",
-         "text": "d7e39f497ef48563732da705790af383d4af3e3b91ae8f7e23b048698507149f"
+         "text": "c948fce1544d2b407162d3ab82629ffc23db41a29f17fa6a6b0c7c5d97566dae"
         },
         {
          "status": "partly",
@@ -23061,6 +23061,18 @@
     "fr": ""
    }
   },
+  "c948fce1544d2b407162d3ab82629ffc23db41a29f17fa6a6b0c7c5d97566dae": {
+   "drop": false,
+   "en": "Drawing objects that sit on a sheet (lines, rectangles, text boxes, arrows, and other shapes) are shown, kept, and saved, in front of or behind the cells. Pictures, text boxes, shapes with their text, and straight lines and connectors with arrowheads from older `.xls` workbooks are shown too.",
+   "es": "Los objetos de dibujo colocados en una hoja (líneas, rectángulos, cuadros de texto, flechas y otras formas) se muestran, se conservan y se guardan, delante o detrás de las celdas. También se muestran las imágenes, los cuadros de texto, las formas con su texto y las líneas rectas y conectores con puntas de flecha de libros `.xls` antiguos.",
+   "fr": "Les objets de dessin placés sur une feuille (lignes, rectangles, zones de texte, flèches et autres formes) sont affichés, conservés et enregistrés, devant ou derrière les cellules. Les images, zones de texte, formes avec leur texte, lignes droites et connecteurs avec pointes de flèche des anciens classeurs `.xls` sont également affichés.",
+   "soon": {
+    "drop": false,
+    "en": "Shapes inside groups, groups, and form controls in older `.xls` workbooks: show",
+    "es": "Formas dentro de grupos, grupos y controles de formulario en libros `.xls` antiguos: mostrar",
+    "fr": "Formes dans des groupes, groupes et contrôles de formulaire des anciens classeurs `.xls` : affichage"
+   }
+  },
   "c97ba2291251853bf6b964f61a6c126f9667d750d0baf38790ac5dd07116526f": {
    "drop": false,
    "en": "Draw a text box on a sheet by dragging, and add text styles from a gallery. Set the text direction to horizontal or rotated 90 or 270 degrees. Text boxes and text styles are kept in `.xlsx` and `.ods` files.",
@@ -24230,18 +24242,6 @@
    "en": "Links",
    "es": "Vínculos",
    "fr": "Liens",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "d7e39f497ef48563732da705790af383d4af3e3b91ae8f7e23b048698507149f": {
-   "drop": false,
-   "en": "Drawing objects on a sheet (lines, rectangles, text boxes, arrows, and other shapes) are shown, kept, and written back, in front of or behind the cells.",
-   "es": "Los objetos de dibujo de una hoja (líneas, rectángulos, cuadros de texto, flechas y otras formas) se muestran, se conservan y se escriben de nuevo, delante o detrás de las celdas.",
-   "fr": "Les objets de dessin d’une feuille (lignes, rectangles, zones de texte, flèches et autres formes) sont affichés, conservés et réécrits, devant ou derrière les cellules.",
    "soon": {
     "drop": true,
     "en": "",
