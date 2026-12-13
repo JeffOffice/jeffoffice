@@ -211,6 +211,17 @@ QByteArray xlsClosedShape(const QByteArray &container)
     return out;
 }
 
+qint64 xlsParagraphsOf(const QString &words)
+{
+    qint64 n = 1;
+    for (qsizetype i = 0; i < words.size(); ++i) {
+        const QChar c = words[i];
+        if (c == QLatin1Char('\r') && i + 1 < words.size() && words[i + 1] == QLatin1Char('\n')) ++i;
+        if (c == QLatin1Char('\r') || c == QLatin1Char('\n')) ++n;
+    }
+    return n;
+}
+
 QByteArray xlsDrawingDefaults(const QByteArray &group)
 {
     QByteArray out;

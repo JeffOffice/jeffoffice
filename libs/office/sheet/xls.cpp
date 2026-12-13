@@ -708,7 +708,7 @@ private:
     QVector<qint64> m_boxChars;           // by the sheet's place: the characters its boxes hold
     QVector<int> m_objectSeq;             // by the sheet's place: the number the next drawn object (picture or text box) is given
     QByteArray m_groupDefaults;           // the drawing group's default properties
-    qint64 m_boxesKept = 0, m_boxCharsKept = 0, m_boxShapeBytes = 0, m_boxRuns = 0, m_boxCharsDecoded = 0;
+    qint64 m_boxesKept = 0, m_boxCharsKept = 0, m_boxShapeBytes = 0, m_boxRuns = 0, m_boxCharsDecoded = 0, m_boxParagraphs = 0;
     qint64 m_boxesPastLimit = 0, m_boxesUnreadable = 0;
     // The records of the charts in the sheets, read in finish() when the names and the list of sheets are known.
     struct ChartSpan {
@@ -1326,7 +1326,10 @@ private:
                         const TxoText t = readTxo(m_d, sc, r, allowedChars, 65535, allowedRuns, [this](const char *p, int n) { return text(p, n); });
                         budget -= qint64(sc.offset() - before);
                         last = sc.offset();
-                        if (!t.read || t.tooLong) {
+                        // (the line ends make paragraphs, each its own element of the drawing: counted before the box's story is built, as the characters are before they are made into text)
+                        const qint64 paragraphs = t.read && !t.tooLong ? xlsParagraphsOf(t.words) : 0;
+                        const bool tooManyParagraphs = paragraphs > std::min(kMaxXlsTextParagraphsPerBox, kMaxXlsTextParagraphsPerBook - m_boxParagraphs);
+                        if (!t.read || t.tooLong || tooManyParagraphs) {
                             // (the box and its words are left out together)
                             m_boxShapeBytes -= box.shape.size();
                             --m_boxesKept;
@@ -1342,6 +1345,7 @@ private:
                             m_boxCharsKept += t.words.size();
                             m_boxCharsDecoded += t.charsDecoded;
                             m_boxRuns += t.runs.size();
+                            m_boxParagraphs += paragraphs;
                         }
                     }
                     openBox = -1;

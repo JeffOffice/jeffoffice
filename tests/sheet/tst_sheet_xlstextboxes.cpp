@@ -435,6 +435,73 @@ private Q_SLOTS:
         QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes past the limits on their number and size; 3 in all")), qPrintable(texts(wb.skippedFeatures())));
     }
 
+    // The line ends of a box make paragraphs, each an element of the drawing of its own, so the characters do not bound what is built: a box with more line ends than the limit is left out whole, and
+    // is told, before its story is built (the bytes of drawing made are asserted, not the time).
+    void aBoxKeepsAtMostSomeParagraphs()
+    {
+        const auto lines = [](qint64 n) { QString w; for (qint64 i = 0; i < n; ++i) w += (i % 3 == 0 ? QStringLiteral("ab\r\n") : i % 3 == 1 ? QStringLiteral("cd\r") : QStringLiteral("ef\n")); return w; };
+        // exactly the limit's paragraphs (a line end less than the limit): kept, and every paragraph is in the drawing
+        {
+            QString fits = lines(kMaxXlsTextParagraphsPerBox - 1);
+            QCOMPARE(xlsParagraphsOf(fits), kMaxXlsTextParagraphsPerBox);
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(bookOf(textBox(kWhere, fits)), &wb, &s));
+            QCOMPARE(int(s.importedDrawing.anchors.size()), 1);
+            const QString xml = xmlOf(s);
+            QCOMPARE(qint64(count(xml, QStringLiteral("<a:p>")) + count(xml, QStringLiteral("<a:p "))), kMaxXlsTextParagraphsPerBox);
+        }
+        // one more: left out whole and told
+        {
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(bookOf(textBox(kWhere, lines(kMaxXlsTextParagraphsPerBox))), &wb, &s));
+            QCOMPARE(int(s.importedDrawing.anchors.size()), 0);
+            QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes past the limits on their number and size; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        }
+        // the hostile file of the review: 127 boxes of 65,535 line feeds each (8 Mi characters, the sheet's limit); nothing of them is built
+        {
+            const QString feeds(65535, QLatin1Char('\n'));
+            QByteArray records;
+            for (int i = 0; i < 127; ++i) records += textBox(kWhere, feeds, {{0, 1}, {16, 2}}, {}, 0x0212, 0, 1 + i);
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(bookOf(records), &wb, &s));
+            qint64 built = 0;
+            for (const QByteArray &a : std::as_const(s.importedDrawing.anchors)) built += a.size();
+            QCOMPARE(built, qint64(0));
+            QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes past the limits on their number and size; 127 in all")), qPrintable(texts(wb.skippedFeatures())));
+        }
+    }
+
+    // All the boxes of a workbook may make so many paragraphs together; the boxes after that are left out, and what was built stays within what the limits allow.
+    void aWorkbookKeepsAtMostSomeParagraphs()
+    {
+        const qint64 each = kMaxXlsTextParagraphsPerBox;
+        const int fit = int(kMaxXlsTextParagraphsPerBook / each);
+        QString words;
+        for (qint64 i = 0; i < each - 1; ++i) words += QStringLiteral("w\n");
+        QCOMPARE(xlsParagraphsOf(words), each);
+        Book b;
+        for (int sheet = 0; sheet < fit + 1; ++sheet) b.sheet(QStringLiteral("S%1").arg(sheet + 1), dimensions(4, 4) + textBox(kWhere, words, {}, {}, 0x0212, 0, 1 + sheet));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        qint64 built = 0, paragraphs = 0;
+        for (int i = 0; i < fit + 1; ++i) {
+            Sheet s;
+            QVERIFY(wb.readSheet(i, &s));
+            for (const QByteArray &a : std::as_const(s.importedDrawing.anchors)) {
+                built += a.size();
+                const QString xml = QString::fromUtf8(a);
+                paragraphs += count(xml, QStringLiteral("<a:p>")) + count(xml, QStringLiteral("<a:p "));
+            }
+        }
+        QCOMPARE(paragraphs, kMaxXlsTextParagraphsPerBook);
+        QVERIFY2(built < kMaxXlsTextParagraphsPerBook * 400, qPrintable(QString::number(built)));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes past the limits on their number and size; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
     // The runs of formatting of one box are at most so many; the words stay whole, and the box is told as read in part.
     void aBoxKeepsAtMostSomeRuns()
     {

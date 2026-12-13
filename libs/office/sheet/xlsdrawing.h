@@ -131,6 +131,12 @@ constexpr qint64 kMaxXlsTextBoxShapeBytes = qint64(128) << 10;          // one s
 constexpr qint64 kMaxXlsTextBoxShapeBytesPerBook = qint64(8) << 20;    // all of them (real files: under 400 KB)
 constexpr int kMaxXlsTextRunsPerBox = 4096;
 constexpr qint64 kMaxXlsTextRunsPerBook = qint64(64) << 10;   // (real files: at most a few thousand)
+// The paragraphs of a box (each line end makes one, and each is written as an element of its own, about 180 bytes of drawing XML, so the characters alone do not bound what is built: 65,535 line ends
+// are 11 MB). Real files have at most 70 line ends in a box and 451 in a workbook.
+constexpr qint64 kMaxXlsTextParagraphsPerBox = 1024;
+constexpr qint64 kMaxXlsTextParagraphsPerBook = qint64(8) << 10;
+// The paragraphs a box's words make: a line ends at a line feed, a carriage return, or both together.
+qint64 xlsParagraphsOf(const QString &words);
 
 // A shape's container as the drawing record holds it, made whole: a text box's container says it holds the client text box marker (its last atom), which a sheet's file writes in the record after the
 // object, so the container is longer than the record has. The copy says what it holds, and ends with the marker.
