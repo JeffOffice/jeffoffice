@@ -271,6 +271,7 @@ struct TableMark {
     std::optional<TableWidth> cMarTop, cMarLeft, cMarBottom, cMarRight;   // tcMar
     QString vAlign;                   // top, center, bottom, both
     bool noWrap = false;
+    bool fitText = false;             // tcFitText: the text of each line is spaced to fill the cell's width, and does not wrap
     QString textDirection;
     // ---- a table, for writing it as it was
     // The whole element as it was read, and a fingerprint of the blocks it was read into as the writer would write them: when the table's blocks come to

@@ -82,6 +82,7 @@ struct CellData {
     CellAlign valign = CellAlign::Top;
     CellDirection direction = CellDirection::Horizontal;
     bool noWrap = false;
+    bool fitText = false;           // the text of each line is spaced to fill the cell's width exactly, and does not wrap
     std::shared_ptr<const void> app;
 };
 

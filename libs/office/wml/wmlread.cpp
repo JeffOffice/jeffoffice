@@ -758,6 +758,8 @@ public:
                 m->vAlign = t.val(c);
             } else if (name == "noWrap") {
                 m->noWrap = onOffOf(t, c).value_or(true);
+            } else if (name == "tcFitText") {
+                m->fitText = onOffOf(t, c).value_or(true);
             } else if (name == "textDirection") {
                 m->textDirection = t.val(c);
             }

@@ -123,6 +123,9 @@ struct FrameSpec {
     // The paragraphs aren't broken to the frame's width (a slide's text box that doesn't wrap): each is one line, against the frame as its
     // alignment says, and out of it where it is longer than the frame. One frame, one column.
     bool noWrap = false;
+    // Extra space after each letter of a paragraph (by where the paragraph starts, in points, negative to squeeze), added to what its runs have: the lines of a table cell whose text is
+    // fitted to the cell's width. Empty for none.
+    QHash<int, double> fitSpacing;
     // The block of the frame's text (its widest line, with its bullets) is set in the middle of the frame, the lines in it aligned as their
     // paragraphs say: a slide's text box whose text is anchored "centered". One column.
     bool centerBlock = false;

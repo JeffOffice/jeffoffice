@@ -2411,7 +2411,7 @@ bool TableProps::operator==(const TableProps &o) const
 {
     return align == o.align && indent == o.indent && widthKind == o.widthKind && width == o.width && fixedLayout == o.fixedLayout && margins == o.margins && spacing == o.spacing &&
            altTitle == o.altTitle && altText == o.altText && style == o.style && look == o.look && rowHeight == o.rowHeight && rowExact == o.rowExact && cantSplit == o.cantSplit &&
-           header == o.header && columnWidth == o.columnWidth && valign == o.valign && noWrap == o.noWrap && direction == o.direction && wrapAround == o.wrapAround;
+           header == o.header && columnWidth == o.columnWidth && valign == o.valign && noWrap == o.noWrap && fitText == o.fitText && direction == o.direction && wrapAround == o.wrapAround;
 }
 
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
@@ -2453,6 +2453,7 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
         if (hits(v->layout->cell(i), a)) {
             p.valign = v->layout->cell(i).rec->cell.valign;
             p.noWrap = v->layout->cell(i).rec->cell.noWrap;
+            p.fitText = v->layout->cell(i).rec->cell.fitText;
             p.direction = v->layout->cell(i).rec->cell.direction;
             break;
         }
@@ -2498,6 +2499,7 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
         QVector<Patch> cell;
         if (now.valign != was.valign) cell.push_back({"vAlign", QByteArray("<w:vAlign w:val=\"") + (now.valign == flow::CellAlign::Center ? "center" : now.valign == flow::CellAlign::Bottom ? "bottom" : "top") + "\"/>"});
         if (now.noWrap != was.noWrap) cell.push_back({"noWrap", now.noWrap ? "<w:noWrap/>" : QByteArray()});
+        if (now.fitText != was.fitText) cell.push_back({"tcFitText", now.fitText ? "<w:tcFitText/>" : QByteArray()});
         if (now.direction != was.direction)
             cell.push_back({"textDirection", now.direction == flow::CellDirection::TopToBottom ? QByteArray("<w:textDirection w:val=\"tbRl\"/>") : now.direction == flow::CellDirection::BottomToTop ? QByteArray("<w:textDirection w:val=\"btLr\"/>") : QByteArray()});
         if (!cell.isEmpty()) forCells(x, v, a, [&](XCell &cc, const flow::TableLayout::Cell &) { cc.open = patchPr(cc.open, kCell, cell); });

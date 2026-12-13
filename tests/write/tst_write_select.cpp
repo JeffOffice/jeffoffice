@@ -16,6 +16,11 @@
 #include "wml/wml.h"
 
 #include <QAction>
+#include <QCheckBox>
+#include <QDialog>
+#include <QTabWidget>
+#include <QTimer>
+#include <functional>
 #include <QApplication>
 #include <QClipboard>
 #include <QImage>
@@ -112,6 +117,65 @@ void send(QWidget *w, QEvent::Type type, const QPointF &where, Qt::MouseButtons 
 {
     QMouseEvent ev(type, where, w->mapToGlobal(where), changed, held, mods);
     QCoreApplication::sendEvent(w, &ev);
+}
+
+// Answers the modal dialog with this object name that opens while the test goes on: fills it in and accepts it. Looks every 20 ms for a few seconds.
+struct DialogAnswer {
+    QString name;
+    std::function<void(QDialog *)> fill;
+    QTimer timer;
+    int tries = 0;
+    bool answered = false;
+    DialogAnswer(const QString &objectName, std::function<void(QDialog *)> fillIn) : name(objectName), fill(std::move(fillIn))
+    {
+        QObject::connect(&timer, &QTimer::timeout, &timer, [this] {
+            if (++tries > 400) timer.stop();
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (auto *d = qobject_cast<QDialog *>(top); d && d->isVisible() && d->objectName() == name) {
+                    timer.stop();
+                    fill(d);
+                    answered = true;
+                    d->accept();
+                    return;
+                }
+        });
+        timer.start(20);
+    }
+};
+
+// The boxes of the cells the first page draws, left to right (page points).
+QVector<QRectF> cellBoxes(WriteDoc &doc)
+{
+    QVector<QRectF> boxes;
+    const auto page = doc.pager().materialize(0);
+    if (!page) return boxes;
+    for (const auto &fragment : page->tables) fragment->forCellBoxes([&](const QRectF &box, int, int, int) { boxes << box; });
+    std::sort(boxes.begin(), boxes.end(), [](const QRectF &a, const QRectF &b) { return a.left() < b.left(); });
+    return boxes;
+}
+
+// The first and last column of the picture, in the rows between `top` and `bottom` and the columns between `from` and `to`, that have a dark pixel (-1 for none).
+QPair<int, int> inkColumns(const QImage &img, int from, int to, int top, int bottom)
+{
+    int first = -1, last = -1;
+    for (int x = std::max(0, from); x < std::min(to, img.width()); ++x)
+        for (int y = std::max(0, top); y < std::min(bottom, img.height()); ++y)
+            if (qGray(img.pixel(x, y)) < 140) {
+                if (first < 0) first = x;
+                last = x;
+                break;
+            }
+    return {first, last};
+}
+
+// A row of three cells 150 points wide with 5 points of room at the sides of the text, in the order given: `fit` says which are fitted; each has its text.
+QByteArray fitTable(const QList<QPair<bool, QByteArray>> &cells)
+{
+    QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"100\" w:type=\"dxa\"/><w:right w:w=\"100\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid>";
+    for (int i = 0; i < cells.size(); ++i) out += "<w:gridCol w:w=\"3000\"/>";
+    out += "</w:tblGrid><w:tr>";
+    for (const auto &c : cells) out += QByteArray("<w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/>") + (c.first ? "<w:tcFitText/>" : "") + "</w:tcPr>" + para(c.second) + "</w:tc>";
+    return out + "</w:tr></w:tbl>";
 }
 
 } // namespace
@@ -266,6 +330,124 @@ private Q_SLOTS:
         QVERIFY(!win.ruler->dragging());
         win.release(row, -20);
         QCOMPARE(win.props().bottom, 1440);
+    }
+
+    // INVENTORY (before Fit text was built): a file's cell with fit text, opened and saved, with and without a change in the table.
+    void aCellWithFitTextKeepsItInTheSavedFileWhetherOrNotTheTableWasChanged()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2880\"/><w:gridCol w:w=\"2880\"/></w:tblGrid>"
+                                 "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"2880\" w:type=\"dxa\"/><w:tcFitText/></w:tcPr><w:p><w:r><w:t>Squeezed words</w:t></w:r></w:p></w:tc>"
+                                 "<w:tc><w:tcPr><w:tcW w:w=\"2880\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>Plain</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+        auto doc = open(makeDocx(table + para("After")));
+        QVERIFY(doc);
+        QVERIFY2(partOf(doc->toDocx(), QStringLiteral("/word/document.xml")).contains("<w:tcFitText"), "unchanged table");
+        // A change in the other cell's words: the table is written from what is read.
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("Plain")));
+        c.insertText(QStringLiteral("More "));
+        const QByteArray saved = partOf(doc->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY2(saved.contains("<w:tcFitText"), "changed table");
+        QCOMPARE(saved.count("<w:tcFitText"), 1);
+    }
+
+    // A cell with fit text is drawn with each line spaced to fill the width the cell leaves it: a short line is stretched to the cell's two sides, a long one is squeezed into them and is
+    // not wrapped (its row is as tall as a row of one line), and a cell without fit text is drawn as it was. The page is painted and its pixels are looked at.
+    void aCellWithFitTextIsDrawnWithItsLineFillingTheCellAndNeverWrapping()
+    {
+        const QByteArray longText = "A very long line of words that would wrap";
+        auto doc = open(makeDocx(fitTable({{true, "Fit me"}, {true, longText}, {false, "Fit me"}, {false, longText}}) + para("After")));
+        QVERIFY(doc);
+        const double scale = 4;
+        const QImage img = pagePicture(*doc, 0, scale);
+        saveLook(img, QStringLiteral("fit-text-cells.png"));
+        const QVector<QRectF> boxes = cellBoxes(*doc);
+        QCOMPARE(boxes.size(), 4);
+        const double room = 5;   // the cell's side margin, in points
+        struct Ink { int left, right, top, bottom; };
+        auto inkOf = [&](const QRectF &box) {
+            const int l = int((box.left() + 1) * scale), r = int((box.right() - 1) * scale), t = int(box.top() * scale), b = int(box.bottom() * scale);
+            const QPair<int, int> cols = inkColumns(img, l, r, t, b);
+            int top = -1, bottom = -1;
+            for (int y = t; y < std::min(b, img.height()); ++y)
+                for (int x = l; x < r; ++x)
+                    if (qGray(img.pixel(x, y)) < 140) {
+                        if (top < 0) top = y;
+                        bottom = y;
+                        break;
+                    }
+            return Ink{cols.first, cols.second, top, bottom};
+        };
+        const Ink shortFit = inkOf(boxes[0]), longFit = inkOf(boxes[1]), shortPlain = inkOf(boxes[2]), longPlain = inkOf(boxes[3]);
+        const double slack = 2.5 * scale;   // (the side room of a letter, and the width of a stroke)
+        // The short line is stretched from one side of the cell's text to the other.
+        QVERIFY2(std::abs(shortFit.left - (boxes[0].left() + room) * scale) <= slack, qPrintable(QString::number(shortFit.left)));
+        QVERIFY2(std::abs(shortFit.right - (boxes[0].right() - room) * scale) <= slack, qPrintable(QStringLiteral("right %1 of %2").arg(shortFit.right).arg((boxes[0].right() - room) * scale)));
+        // The same words with no fit text take a third of that.
+        QVERIFY(shortPlain.right < (boxes[2].left() + room + 60) * scale);
+        // The long line is squeezed into the cell: one line high, between the two sides.
+        QVERIFY2(std::abs(longFit.right - (boxes[1].right() - room) * scale) <= slack, qPrintable(QStringLiteral("right %1 of %2").arg(longFit.right).arg((boxes[1].right() - room) * scale)));
+        QVERIFY(longFit.left >= (boxes[1].left() + room) * scale - slack);
+        QVERIFY2(longFit.bottom - longFit.top < 20 * scale, "one line");
+        QCOMPARE_GE(longPlain.bottom - longPlain.top, int(longFit.bottom - longFit.top) + int(8 * scale));   // (the plain cell wraps to more lines)
+        // The row is as tall as the cell that wraps makes it, and the fitted cells' text stands at the top.
+        QVERIFY(std::abs(shortFit.top - shortPlain.top) <= 2 * scale);
+    }
+
+    // Fit text is set in Table Properties (Cell), saved in the file as the one cell's, opened again with the box checked, and taken off again; each is one step that Undo takes back.
+    void fitTextIsSetInTheCellTabSavedAndOpenedAgainAndTakenOff()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 900);
+        w.show();
+        w.setDocument(open(makeDocx(fitTable({{false, "One"}, {false, "Two"}}) + para("After"))), QString());
+        QTextCursor c(w.document()->story());
+        c.setPosition(w.document()->story()->toPlainText().indexOf(QLatin1String("One")) + 1);
+        w.view()->setCursor(c);
+        QVERIFY(!tablePropsAt(*w.document(), w.view()->cursor()).fitText);
+        {
+            DialogAnswer answer(QStringLiteral("tablePropertiesDialog"), [](QDialog *d) {
+                auto *box = d->findChild<QCheckBox *>(QStringLiteral("fitText"));
+                QVERIFY(box);
+                QVERIFY(!box->isChecked());
+                box->setChecked(true);
+                if (auto *tabs = d->findChild<QTabWidget *>()) tabs->setCurrentIndex(3);   // (the Cell tab)
+                saveLook(d->grab().toImage(), QStringLiteral("table-properties-fit-text.png"));
+            });
+            w.act(QStringLiteral("table.properties"))->trigger();
+            QVERIFY(answer.answered);
+        }
+        QVERIFY(tablePropsAt(*w.document(), w.view()->cursor()).fitText);
+        QByteArray saved = partOf(w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QCOMPARE(saved.count("<w:tcFitText"), 1);
+        QVERIFY(saved.indexOf("<w:tcFitText") < saved.indexOf("Two"));   // (the first cell's)
+        // Opened again: the box is checked in the first cell and not in the second.
+        {
+            auto again = open(w.document()->toDocx());
+            QVERIFY(again);
+            QTextCursor a(again->story()), b(again->story());
+            a.setPosition(again->story()->toPlainText().indexOf(QLatin1String("One")) + 1);
+            b.setPosition(again->story()->toPlainText().indexOf(QLatin1String("Two")) + 1);
+            QVERIFY(tablePropsAt(*again, a).fitText);
+            QVERIFY(!tablePropsAt(*again, b).fitText);
+        }
+        // Taken off in the dialog: the file has none.
+        {
+            DialogAnswer answer(QStringLiteral("tablePropertiesDialog"), [](QDialog *d) {
+                auto *box = d->findChild<QCheckBox *>(QStringLiteral("fitText"));
+                QVERIFY(box && box->isChecked());
+                box->setChecked(false);
+            });
+            w.act(QStringLiteral("table.properties"))->trigger();
+            QVERIFY(answer.answered);
+        }
+        QVERIFY(!tablePropsAt(*w.document(), w.view()->cursor()).fitText);
+        QCOMPARE(partOf(w.document()->toDocx(), QStringLiteral("/word/document.xml")).count("<w:tcFitText"), 0);
+        // One step each.
+        w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(tablePropsAt(*w.document(), w.view()->cursor()).fitText);
+        w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(!tablePropsAt(*w.document(), w.view()->cursor()).fitText);
     }
 };
 

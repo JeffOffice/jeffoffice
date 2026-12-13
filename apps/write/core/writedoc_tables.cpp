@@ -438,6 +438,7 @@ void TableBuilder::take(const Block &blk, QVector<Block> *pending)
                 c.direction = m.textDirection == QLatin1String("tbRl") || m.textDirection == QLatin1String("tbRlV") ? flow::CellDirection::TopToBottom
                               : m.textDirection == QLatin1String("btLr") ? flow::CellDirection::BottomToTop : flow::CellDirection::Horizontal;
                 c.noWrap = m.noWrap;
+                c.fitText = m.fitText;
                 c.app = cell.cellPart;
                 if (row->hidden) {
                     cell.cellPart->shown = std::make_shared<flow::CellData>(c);

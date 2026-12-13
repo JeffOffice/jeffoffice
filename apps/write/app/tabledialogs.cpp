@@ -304,6 +304,11 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     noWrap->setObjectName(QStringLiteral("noWrap"));
     noWrap->setChecked(was.noWrap);
     cl->addRow(QString(), noWrap);
+    auto *fitText = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Fit text")), cellPage);
+    fitText->setObjectName(QStringLiteral("fitText"));
+    fitText->setToolTip(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Each line is squeezed or stretched, by the space between its letters, to fill the width of the cell. It is not wrapped.")));
+    fitText->setChecked(was.fitText);
+    cl->addRow(QString(), fitText);
     tabs->addTab(cellPage, tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Cell")));
 
     // ---- Alt Text
@@ -336,6 +341,7 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     now.columnPercent = columnPercent->property("typed").toBool() && now.columnWidth != was.columnWidth ? columnPercent->value() : 0;
     now.valign = flow::CellAlign(valign->currentData().toInt());
     now.noWrap = noWrap->isChecked();
+    now.fitText = fitText->isChecked();
     now.direction = flow::CellDirection(direction->currentData().toInt());
     now.altTitle = title->text();
     now.altText = text->text();

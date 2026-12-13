@@ -145,9 +145,14 @@ int TableIndex::firstFrom(int pos) const
 namespace {
 
 // A stretch of paragraphs [from, to) of the story laid out at a width, from the top, and the height they take (the space after the last one counts).
-std::shared_ptr<StoryLayout> layoutText(FlowDocument *doc, int from, int to, double width, double *height, int footnotesBefore = 0, int endnotesBefore = 0, const QColor &backdrop = QColor())
+std::shared_ptr<StoryLayout> layoutText(FlowDocument *doc, int from, int to, double width, double *height, int footnotesBefore = 0, int endnotesBefore = 0, const QColor &backdrop = QColor(),
+                                        const QHash<int, double> *fit = nullptr)
 {
     FrameSpec fs;
+    if (fit) {   // (a cell whose text is fitted: its paragraphs are not broken, and the letters of each are spaced as asked)
+        fs.noWrap = true;
+        fs.fitSpacing = *fit;
+    }
     fs.backdrop = backdrop;
     fs.size = QSizeF(std::max(kLeastWidth, width), kTall);
     fs.insets = QMarginsF(0, 0, 0, 0);
@@ -191,6 +196,56 @@ std::shared_ptr<StoryLayout> layoutText(FlowDocument *doc, int from, int to, dou
 
 std::shared_ptr<TableFragment> wholeFragment(const std::shared_ptr<TableLayout> &layout);
 
+// The text of a cell that fits it: each paragraph is one line (it is not broken to the cell's width), and the space after each of its letters but the last is made what lets the line fill the width
+// the cell leaves it (less, to squeeze it, when the line is wider; more, to stretch it, when it is narrower). Laid out once as it is, then the spacing is worked out from the width of
+// each line and the text laid out again (and once more, where the spacing the layout keeps in fractions of a point left the line a little short or long). A paragraph whose letters would
+// be squeezed together past most of their width is squeezed that far and no more.
+constexpr int kFitPasses = 3;
+constexpr double kFitLeast = 0.2;   // of a letter's own width, the most that a squeeze leaves of it
+
+std::shared_ptr<StoryLayout> layoutFittedText(FlowDocument *doc, int from, int to, double width, double *height, int footnotesBefore, int endnotesBefore, const QColor &backdrop)
+{
+    QHash<int, double> spacing;
+    auto layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing);
+    const QTextDocument *story = doc->story();
+    for (int pass = 0; pass < kFitPasses; ++pass) {
+        // The width of the widest line of each paragraph, and the room the paragraph has for it.
+        struct Line { double widest = 0, room = 0; int letters = 0; };
+        QHash<int, Line> lines;
+        for (const StoryLayout::LineBrief &l : layout->lineBriefs()) {
+            if (l.frame < 0 || l.end <= l.pos) continue;
+            int frame = 0;
+            QRectF a, b;
+            if (!layout->caretRect(l.pos, &frame, &a) || !layout->caretRect(l.end, &frame, &b)) continue;
+            Line &line = lines[l.block];
+            const double w = std::abs(b.left() - a.left());
+            if (w < line.widest) continue;
+            const QTextBlock block = story->findBlock(l.block);
+            const QTextBlockFormat bf = block.blockFormat();
+            line.widest = w;
+            line.room = width - bf.leftMargin() - (l.line == 0 ? bf.textIndent() : 0) - bf.rightMargin();
+            line.letters = block.length() - 1;
+        }
+        bool changed = false;
+        for (auto it = lines.cbegin(); it != lines.cend(); ++it) {
+            const Line &line = it.value();
+            if (line.widest <= 0 || line.room < 1 || line.letters < 2) continue;   // (a paragraph of one letter has no space between letters to change)
+            const int gaps = line.letters - 1;
+            const double more = (line.room - line.widest) / gaps;
+            if (std::abs(line.room - line.widest) < 0.05) continue;
+            const double now = spacing.value(it.key());
+            const double natural = (line.widest - gaps * now) / line.letters;   // (a letter's own width, on the average, with no spacing)
+            const double next = std::max(more, -natural * (1 - kFitLeast) - now);
+            if (std::abs(next) < 1e-4) continue;
+            spacing[it.key()] += next;
+            changed = true;
+        }
+        if (!changed) break;
+        layout = layoutText(doc, from, to, width, height, footnotesBefore, endnotesBefore, backdrop, &spacing);
+    }
+    return layout;
+}
+
 // The fill under the text of the cell whose paragraphs these are (`up` is the chain of cells the paragraph is in, `direct` how many are the cell's own, the last being it): the
 // cell's own fill, else its table's, else the cell the table is in has (outward), none if none has one.
 QColor backdropOf(const QVector<const CellRecord *> &up, int direct)
@@ -224,7 +279,9 @@ std::shared_ptr<CellContent> layoutCellContent(const TableContext &ctx, int i0, 
             part.foot = ix.refs()[size_t(i)].foot;
             part.end = ix.refs()[size_t(i)].endNotes;
             double h = 0;
-            part.text = layoutText(ctx.doc, part.from, part.to, width, &h, part.foot, part.end, backdropOf(up, direct));
+            const bool fitted = int(up.size()) == direct && direct > 0 && up[size_t(direct) - 1]->cell.fitText;
+            part.text = fitted ? layoutFittedText(ctx.doc, part.from, part.to, width, &h, part.foot, part.end, backdropOf(up, direct))
+                               : layoutText(ctx.doc, part.from, part.to, width, &h, part.foot, part.end, backdropOf(up, direct));
             if (ctx.doc->fields) {
                 // The footnotes it cites, in order, with the numbers they show.
                 const QTextDocument *story = ctx.doc->story();
