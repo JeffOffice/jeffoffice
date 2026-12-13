@@ -154,6 +154,7 @@ public:
         if (!m_dashes.isEmpty()) {
             for (const QString &d : std::as_const(m_dashes)) m_out->commonStyles += d;
         }
+        for (const QString &m : std::as_const(m_markers)) m_out->commonStyles += m;
     }
 
     // The embedded objects a sheet names in its own XML (an .xlsx's `oleObjects`): each is a frame with its picture, and the object's package written as the parts the standard has for one.
@@ -250,6 +251,8 @@ private:
     std::set<QString> m_notes;
     QStringList m_dashes;
     QSet<QString> m_dashNames;
+    QStringList m_markers;
+    QSet<QString> m_markerNames;
     int m_styles = 0;
 
     void note(const QString &what)
@@ -289,9 +292,33 @@ private:
             p += QStringLiteral(" draw:stroke=\"%1\"").arg(dashed ? QStringLiteral("dash") : QStringLiteral("solid"));
             if (dashed) p += QStringLiteral(" draw:stroke-dash=\"%1\"").arg(dash(s.dash));
             p += QStringLiteral(" svg:stroke-width=\"%1\" svg:stroke-color=\"%2\"").arg(lengthText(qint64(std::llround(s.width * kEmuPerPoint))), color(s.color));
+            if (item.type() == ItemType::Line) {
+                p += arrowProps(s.startArrow, s.startSize, s.width, "start");
+                p += arrowProps(s.endArrow, s.endSize, s.width, "end");
+            }
         }
         if (item.fx.any()) note(QCoreApplication::translate("Sheet", "shadows and other effects of drawing objects"));
         return p;
+    }
+
+    // The attributes of a line's end (`which`: "start" or "end"): the marker by name (its shape is defined once, in the common styles), how large it is, and that its tip is the line's end.
+    QString arrowProps(Arrow arrow, int size, double lineWidth, const char *which)
+    {
+        if (arrow == Arrow::None) return QString();
+        QString key, path, box = QStringLiteral("0 0 20 30");
+        switch (arrow) {
+        case Arrow::Open: key = QStringLiteral("Open_20_Arrow"); path = QStringLiteral("m10 0-10 30h3l7-22 7 22h3z"); break;
+        case Arrow::Stealth: key = QStringLiteral("Stealth"); path = QStringLiteral("m10 0-10 30 10-8 10 8z"); break;
+        case Arrow::Diamond: key = QStringLiteral("Diamond"); path = QStringLiteral("m10 0-10 15 10 15 10-15z"); break;
+        case Arrow::Oval: key = QStringLiteral("Oval"); path = QStringLiteral("m10 0 7 3 3 7-3 7-7 3-7-3-3-7 3-7z"); box = QStringLiteral("0 0 20 20"); break;
+        default: key = QStringLiteral("Arrow"); path = QStringLiteral("m10 0-10 30h20z"); break;
+        }
+        if (!m_markerNames.contains(key)) {
+            m_markerNames.insert(key);
+            m_markers << QStringLiteral("<draw:marker draw:name=\"%1\" svg:viewBox=\"%2\" svg:d=\"%3\"/>").arg(key, box, path);
+        }
+        const double points = lineWidth * (3.0 + 1.5 * std::clamp(size, 0, 2));
+        return QStringLiteral(" draw:marker-%1=\"%2\" draw:marker-%1-width=\"%3\" draw:marker-%1-center=\"false\"").arg(QString::fromLatin1(which), key, lengthText(qint64(std::llround(points * kEmuPerPoint))));
     }
 
     QString dash(Stroke::Dash d)

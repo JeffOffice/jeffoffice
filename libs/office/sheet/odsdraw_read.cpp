@@ -190,6 +190,23 @@ private:
             const QString dash = p.value(QStringLiteral("graphic:draw:stroke-dash")).toLower();
             s.dash = dash.contains(QLatin1String("dot")) && dash.contains(QLatin1String("dash")) ? Stroke::DashDot : dash.contains(QLatin1String("dot")) ? Stroke::RoundDot : dash.contains(QLatin1String("long")) ? Stroke::LongDash : Stroke::DashLine;
         }
+        // (the line ends: the marker's name tells the kind, and its width, as a share of the line's, the size)
+        const auto end = [&](const char *marker, Arrow *arrow, int *size) {
+            const QString key = QStringLiteral("graphic:draw:marker-") + QLatin1String(marker);
+            const QString name = p.value(key).toLower().replace(QLatin1String("_20_"), QLatin1String(" "));
+            if (name.isEmpty()) return;
+            *arrow = name.contains(QLatin1String("stealth")) || name.contains(QLatin1String("concave")) ? Arrow::Stealth
+                     : name.contains(QLatin1String("diamond")) || name.contains(QLatin1String("square")) ? Arrow::Diamond
+                     : name.contains(QLatin1String("oval")) || name.contains(QLatin1String("circle")) ? Arrow::Oval
+                     : name.contains(QLatin1String("open")) || name.contains(QLatin1String("line arrow")) ? Arrow::Open : Arrow::Triangle;
+            qint64 markerEmu = 0;
+            if (lengthEmu(p.value(key + QLatin1String("-width")), &markerEmu) && s.width > 0) {
+                const double ratio = double(markerEmu) / kEmuPerPoint / s.width;
+                *size = ratio < 3.75 ? 0 : ratio < 5.25 ? 1 : 2;
+            }
+        };
+        end("start", &s.startArrow, &s.startSize);
+        end("end", &s.endArrow, &s.endSize);
         item.stroke = s;
     }
 
