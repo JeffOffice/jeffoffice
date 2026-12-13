@@ -1702,6 +1702,81 @@ private Q_SLOTS:
         }
     }
 
+    // Each end of a line keeps its arrowhead (or none) through a copy saved as .xlsx and as .ods, opened again by the program's own way: a head at the start only, at the end only, at both, and on a line that
+    // runs up and to the left (whose start is at the right). A head at the wrong end is seen: the picture is drawn and the ink at each end is measured.
+    void theEndsOfALineKeepTheirArrowheadsThroughACopy_data()
+    {
+        QTest::addColumn<quint32>("flags");
+        QTest::addColumn<int>("start");
+        QTest::addColumn<int>("end");
+        QTest::addColumn<bool>("headLeft");
+        QTest::addColumn<bool>("headRight");
+        // (flags 0x0A80 is a line that runs up and to the right: its start is at the left; 0x0AC0 runs up and to the left: its start is at the right)
+        QTest::newRow("a head at the start only, up right") << quint32(0x0A80) << 1 << 0 << true << false;
+        QTest::newRow("a head at the end only, up right") << quint32(0x0A80) << 0 << 1 << false << true;
+        QTest::newRow("a head at both ends") << quint32(0x0A80) << 1 << 1 << true << true;
+        QTest::newRow("a head at the end only, up left") << quint32(0x0AC0) << 0 << 1 << true << false;
+        QTest::newRow("a head at the start only, up left") << quint32(0x0AC0) << 1 << 0 << false << true;
+    }
+    void theEndsOfALineKeepTheirArrowheadsThroughACopy()
+    {
+        QFETCH(quint32, flags);
+        QFETCH(int, start);
+        QFETCH(int, end);
+        QFETCH(bool, headLeft);
+        QFETCH(bool, headRight);
+        const QColor blue(0, 0, 255);
+        const QSizeF box(256, 80);
+        const QList<QPair<int, quint32>> props = {{0x01C0, 0xFF0000}, {0x01CB, 3 * 12700}, {0x01FF, 0x00080008}, {0x01D0, quint32(start)}, {0x01D1, quint32(end)}, {0x01D2, 2}, {0x01D3, 2}, {0x01D4, 2}, {0x01D5, 2}};
+        const auto check = [&](const QImage &image, const QPointF &c, const QString &what) {
+            QVERIFY2(!image.isNull(), qPrintable(what));
+            const int left = int(c.x() - box.width() / 2), right = int(c.x() + box.width() / 2);
+            const int shaft = inkHigh(image, int(c.x()), blue);
+            QVERIFY2(shaft >= 2 && shaft <= 8, qPrintable(what + QStringLiteral(": shaft ") + QString::number(shaft)));
+            int atLeft = 0, atRight = 0;
+            for (int k = 3; k <= 20; ++k) {
+                atLeft = std::max(atLeft, inkHigh(image, left + k, blue));
+                atRight = std::max(atRight, inkHigh(image, right - k, blue));
+            }
+            const auto headOf = [&](int ink) { return ink >= shaft * 2 && ink >= shaft + 4; };
+            const QString numbers = QStringLiteral("%1: left %2 high, right %3 high, shaft %4").arg(what).arg(atLeft).arg(atRight).arg(shaft);
+            QVERIFY2(headOf(atLeft) == headLeft, qPrintable(numbers));
+            QVERIFY2(headOf(atRight) == headRight, qPrintable(numbers));
+            if (!headLeft) QVERIFY2(atLeft <= shaft + 1, qPrintable(numbers));
+            if (!headRight) QVERIFY2(atRight <= shaft + 1, qPrintable(numbers));
+        };
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape(where(), props, 20, 1, 1, QString(), false, flags))));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        check(drawnInBox(o.win.w, box, &center), center, QStringLiteral("before the save"));
+        for (const QString &ext : {QStringLiteral("xlsx"), QStringLiteral("ods")}) {
+            const QString target = o.folder.dir.filePath(QStringLiteral("ends.%1").arg(ext));
+            o.lossQuestions.clear();
+            if (ext == QLatin1String("xlsx")) {
+                o.answer = target;
+                QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+                QVERIFY(o.win.w.save());
+                QVERIFY2(savedOk(saved), "the save failed");
+            } else {
+                QSignalSpy copied(&o.win.w, &CrunchWindow::copyExported);
+                QVERIFY(o.win.w.saveAs(target, true));
+                QVERIFY2(copied.wait(60000) && copied.last().value(1).toBool(), "the copy failed");
+            }
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving() && !o.win.w.isCalculating(), 60000);
+            QFile file(target);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QByteArray bytes = file.readAll();
+            file.close();
+            OldWindow back;
+            QVERIFY(back.open(bytes, QStringLiteral("back.") + ext));
+            QVERIFY(back.win.w.objects());
+            QTRY_COMPARE(int(back.win.w.objects()->describe(0).size()), 1);
+            QPointF center2;
+            check(drawnInBox(back.win.w, box, &center2), center2, QStringLiteral("after the .") + ext + QStringLiteral(" copy is opened"));
+        }
+    }
+
     // A copy saved as .xls does not hold the pictures, and says so before it is made; one saved as .xlsx holds them.
     void theCopiesSayWhatBecomesOfThePictures()
     {
