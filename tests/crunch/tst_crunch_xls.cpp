@@ -1231,6 +1231,57 @@ private Q_SLOTS:
         QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("text boxes")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
     }
 
+    // Saved back to the old form, a workbook's text boxes are not kept, and the person is asked first and told in words that name them: Cancel makes no file; Continue makes a file with no box in it
+    // when it is opened again. A workbook with no text box is asked nothing.
+    void savingTextBoxesBackToTheOldFormAsksAndNamesThem()
+    {
+        const QString words = QStringLiteral("will not be in the copy: pictures, shapes, text boxes, and other drawing objects");
+        {
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("Kept words"))));
+            QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+            o.lossQuestions.clear();
+            QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy.xls")), true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+            QCOMPARE(o.lossQuestions.size(), 1);
+            QVERIFY2(o.lossQuestions[0].contains(words), qPrintable(o.lossQuestions[0]));
+            QFile f(o.folder.dir.filePath(QStringLiteral("copy.xls")));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            f.close();
+            OldWindow back;
+            QVERIFY(back.open(bytes, QStringLiteral("back.xls")));
+            QVERIFY(!back.win.w.objects() || back.win.w.objects()->describe(0).empty());
+        }
+        {
+            // (the person says Cancel: nothing is made)
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithTextBox(QStringLiteral("Kept words"))));
+            QStringList asked;
+            o.win.w.setLossAsker([&asked](const QString &, const QString &text) {
+                asked << text;
+                return CrunchWindow::LossAnswer::Cancel;
+            });
+            const QString target = o.folder.dir.filePath(QStringLiteral("none.xls"));
+            QVERIFY(o.win.w.saveAs(target, true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+            QCOMPARE(asked.size(), 1);
+            QVERIFY2(asked[0].contains(words), qPrintable(asked[0]));
+            QVERIFY(!QFile::exists(target));
+        }
+        {
+            OldWindow o;
+            xlstest::Book b;
+            b.globals(QByteArray());
+            b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1));
+            QVERIFY(o.open(b.file()));
+            o.lossQuestions.clear();
+            QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("plain.xls")), true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+            QVERIFY2(o.lossQuestions.isEmpty(), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+        }
+    }
+
     // A copy saved as .xls does not hold the pictures, and says so before it is made; one saved as .xlsx holds them.
     void theCopiesSayWhatBecomesOfThePictures()
     {
