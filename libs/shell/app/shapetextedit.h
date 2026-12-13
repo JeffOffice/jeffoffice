@@ -145,7 +145,7 @@ private:
     void fitLines(double width, bool all, int from, int to);
     // Lays out the paragraphs `first` to `last` (no longer than the limit) as the page does and appends each one's pitch (pixels; 0: none) to `heights`; `baseline` is the first line's, when `first` begins the story.
     void pitchesOf(const QTextBlock &first, const QTextBlock &last, double width, double k, QVector<double> *heights, double *baseline);
-    void setLineHeights(const QTextBlock &first, const QVector<double> &heights);   // (heights for the paragraphs from `first`; a height of 0 gives the paragraph its own back)
+    void setLineHeights(const QTextBlock &first, const QVector<double> &heights);   // (heights for the paragraphs from `first`; a height of 0 gives the paragraph its own back, a negative one leaves it as it is)
     void restoreLineHeights(QTextDocument *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels

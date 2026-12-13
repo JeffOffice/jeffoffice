@@ -72,7 +72,7 @@ namespace {
 constexpr int kOwnLineHeight = QTextFormat::UserProperty + 0x2a1;
 constexpr int kOwnLineType = QTextFormat::UserProperty + 0x2a2;
 
-// A paragraph longer than this (in characters) keeps Qt's own lines while it is typed in: laying it out a second time on every key is the cost (a paragraph of 35,000 characters took
+// A paragraph longer than this (in characters) is left as it is while it is typed in (Qt's own lines, or the pitch it had before it grew): laying it out a second time on every key is the cost (a paragraph of 35,000 characters took
 // 12 ms of every key, 8 ms more than Qt's own lines). Real shape paragraphs are a few hundred characters; a full page of text is about 3,000 in all.
 constexpr int kMaxPitchedParagraph = 4000;
 
@@ -301,6 +301,7 @@ void ShapeTextEdit::setLineHeights(const QTextBlock &first, const QVector<double
     for (QTextBlock b = first; b.isValid() && at < heights.size(); b = b.next(), ++at) {
         const QTextBlockFormat bf = b.blockFormat();
         const bool own = bf.hasProperty(kOwnLineType);
+        if (heights[at] < 0) continue;   // (a paragraph too long to set: it keeps what it has)
         const bool same = heights[at] > 0 ? own && std::abs(bf.lineHeight() - heights[at]) < 0.005 : !own;
         if (same) continue;
         change << b;
@@ -408,7 +409,7 @@ void ShapeTextEdit::fitLines(double availWidth, bool all, int from, int to)
         for (QTextBlock b = b0; b.isValid(); b = b.next()) {
             if (b.length() - 1 > kMaxPitchedParagraph) {
                 flush();
-                heights << 0.0;
+                heights << -1.0;
             } else if (!run.isValid()) {
                 run = b;
             }
@@ -421,6 +422,14 @@ void ShapeTextEdit::fitLines(double availWidth, bool all, int from, int to)
             else m_pageBaseline.reset();
         }
         setLineHeights(b0, heights);
+    }
+    if (!all && from < 0 && m_story->begin().isValid() && m_story->begin().length() - 1 <= kMaxPitchedParagraph) {
+        // (Nothing to set, as while Undo goes back: the first paragraph's baseline may still have moved.)
+        QVector<double> unused;
+        double baseline = -1;
+        pitchesOf(m_story->begin(), m_story->begin(), availWidth, k, &unused, &baseline);
+        if (baseline >= 0) m_pageBaseline = baseline;
+        else m_pageBaseline.reset();
     }
     m_story->documentLayout()->documentSize();
     const QTextBlock first = m_story->begin();
@@ -468,12 +477,20 @@ void ShapeTextEdit::refit()
     if (m_look.wrap) m_story->setTextWidth(availWidth);
     else m_story->setTextWidth(-1);
     if (m_look.env) {
-        const bool all = m_fitAll || availWidth != m_fitWidth;
-        fitLines(availWidth, all, m_dirtyFrom, m_dirtyTo);
-        m_fitAll = false;
-        m_fitWidth = availWidth;
+        // (While Undo is going back through the steps, the line heights come back with the step that made them, as one: setting them here would be a step of its own, and
+        // Undo would then undo and make it again for ever. The paragraphs wait, and are fitted at the next change.)
+        if (m_story->availableRedoSteps() > 0) {
+            fitLines(availWidth, false, -1, -1);
+        } else {
+            const bool all = m_fitAll || availWidth != m_fitWidth;
+            fitLines(availWidth, all, m_dirtyFrom, m_dirtyTo);
+            m_fitAll = false;
+            m_fitWidth = availWidth;
+            m_dirtyFrom = m_dirtyTo = -1;
+        }
+    } else {
+        m_dirtyFrom = m_dirtyTo = -1;
     }
-    m_dirtyFrom = m_dirtyTo = -1;
     const double h = m_story->documentLayout()->documentSize().height();
     double offset = 0;
     if (h < avail) {

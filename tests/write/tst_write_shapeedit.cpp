@@ -463,6 +463,9 @@ private Q_SLOTS:
             if (to >= 0) c.setPosition(d->findBlockByNumber(to).position() + toOffset, QTextCursor::KeepAnchor);
             e->setTextCursor(c);
         };
+        const int base = d->availableUndoSteps();
+        const QString before = d->toPlainText();
+        const QVector<double> beforeLines = linesOf(e);
         switch (edit) {
         case 0: at(0, 1, 0, 3); e->setFontSizePt(30); break;
         case 1: at(1, 10, 1, 13); e->setFontSizePt(40); break;
@@ -476,12 +479,28 @@ private Q_SLOTS:
         }
         const QVector<double> live = linesOf(e);
         const QString text = d->toPlainText();
+        // (Undo takes back every step it is given: the editor does not add one of its own while it does.)
+        {
+            int presses = 0;
+            while (d->availableUndoSteps() > base && presses < 40) {
+                d->undo();
+                ++presses;
+            }
+            QVERIFY2(presses < 40, "Undo never came to an end");
+            QCOMPARE(d->toPlainText(), before);
+            QCOMPARE(linesOf(e), beforeLines);
+            for (int again = 0; again < presses; ++again) d->redo();
+            QCOMPARE(d->toPlainText(), text);
+            QCOMPARE(linesOf(e), live);
+        }
         QVERIFY(w.view()->endShapeTextEdit(true));
         QVERIFY(w.view()->beginShapeTextEdit());
         e = w.view()->shapeEditor();
         QVERIFY(e);
         QCOMPARE(e->document()->toPlainText(), text);
-        QCOMPARE(linesOf(e), live);
+        QVector<double> fresh = linesOf(e), typed = live;
+        if (edit == 8) fresh[4] = fresh[5] = typed[4] = typed[5] = 0;   // (a paragraph that long keeps the heights it had, a fresh editor gives it Qt's own)
+        QCOMPARE(fresh, typed);
         QVERIFY(w.view()->endShapeTextEdit(false));
     }
 
@@ -601,6 +620,7 @@ private Q_SLOTS:
                 ++undone;
             }
             QVERIFY2(undone < 4, "Undo did not come to an end");
+            QVERIFY2(undone <= 2, "the lines of the larger letter took a step of their own");
             QCOMPARE(state(), before);
             QCOMPARE(d->availableUndoSteps(), 0);
             QCOMPARE(QTextCursor(d).charFormat().fontPointSize(), plain);
