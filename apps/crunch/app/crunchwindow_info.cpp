@@ -368,10 +368,11 @@ QVector<InspectItem> CrunchWindow::inspectItems()
                      },
                      true, tr("Show All")});
     // Hidden objects: the charts, pictures, shapes, and text boxes the file hides (none is on the sheet, so none can be picked and deleted); Remove All leaves them out of the next save.
-    items.push_back({tr("Hidden objects"), tr("Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Removing them can't be undone."),
+    items.push_back({tr("Hidden objects"), tr("Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking out those the Selection Pane lists is one step Undo can bring back; the others can't be undone."),
                      [this] { return m_objects ? m_objects->hiddenCount() : 0; },
                      [this] {
-                         const int n = m_objects ? m_objects->dropHidden() : 0;
+                         int n = m_objects ? m_objects->dropHidden() : 0;
+                         n += removeListedHiddenObjects();
                          if (n == 0) return 0;
                          m_protectionChanged = true; invalidateRecovery();
                          setWindowModified(true);

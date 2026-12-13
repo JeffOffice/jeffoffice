@@ -78,7 +78,18 @@ namespace {
 
 jp::office::sheet::ObjectMarks marksOf(const jp::office::sheet::DrawingObject &m) { return {m.locked, m.hidden}; }
 
+// An object's shape as the drawing code reads it, whether or not the file hides it: the object is listed and drawn, or not drawn, by the layer (its box in the Selection Pane), not by the item.
+jp::ItemPtr readShownShape(const QDomElement &element, const jp::office::DrawingContext &context)
+{
+    jp::ItemPtr item = jp::office::readShape(element, context);
+    if (item) item->hidden = false;
+    return item;
+}
+
 // What the drawing code may keep for the whole workbook, as a presentation's import may (the sample workbooks' largest drawing holds 1,889 shapes, 313 texts, and 75 pictures).
+// The objects the file hides that are listed (a real file hides a few; the limit is the workbook's object limit).
+constexpr int kMaxHiddenListed = kMaxWorkbookObjects;
+int g_hiddenListedLimit = kMaxHiddenListed;   // (a test sets it lower)
 constexpr qint64 kBudgetObjects = kMaxWorkbookObjects, kBudgetStories = 30000, kBudgetParagraphs = 300000, kBudgetRuns = 500000, kBudgetLetters = 20000000;
 // A chart part, once inflated, is read only if it is no larger than this (the largest real one is 1.8 MB).
 constexpr qint64 kMaxChartPartBytes = qint64(32) << 20;
@@ -447,7 +458,7 @@ void SheetObjects::themeChanged()
                     o->ownContext->theme = m_theme;
                     o->ownContext->formats = m_formats;
                 }
-                if (const jp::ItemPtr again2 = readShape(o->meta.element, o->ownContext ? *o->ownContext : *s.context)) {
+                if (const jp::ItemPtr again2 = readShownShape(o->meta.element, o->ownContext ? *o->ownContext : *s.context)) {
                     o->item = again2;
                     o->linkStale = false;
                     if (o->equationRgb && again2->type() == jp::ItemType::Equation) {
@@ -509,6 +520,7 @@ void SheetObjects::list(int sheet, Sheet &s)
     s.context->package = &m_book->objectPackage();
     s.context->part = s.drawingPart;
     s.nextId = int(s.drawing.objects.size());
+    std::set<int> listedHidden;
     for (const DrawingObject &d : std::as_const(s.drawing.objects)) s.nextShapeId = std::max<qint64>(s.nextShapeId, d.id + 1);
     for (const DrawingObject &d : std::as_const(s.drawing.objects)) {
         switch (d.kind) {
@@ -522,7 +534,13 @@ void SheetObjects::list(int sheet, Sheet &s)
         }
         if (d.hidden) {
             ++c.hidden;
-            continue;
+            // (an object the file hides is listed, not drawn, and saved hidden unless shown; past the limit it stays in the file unlisted, and Inspect counts and removes it as before)
+            if (m_hiddenListed >= g_hiddenListedLimit) {
+                c.why << tr("more than %1 hidden objects in a workbook; the rest are not listed").arg(g_hiddenListedLimit);
+                continue;
+            }
+            ++m_hiddenListed;
+            listedHidden.insert(d.ordinal);
         }
         auto o = std::make_shared<Object>();
         o->id = d.index;
@@ -531,11 +549,14 @@ void SheetObjects::list(int sheet, Sheet &s)
         o->fileName = d.name;
         o->fileDescription = d.description;
         o->filePrints = d.prints;
-        o->fileMarks.locked = d.locked;
+        o->fileMarks = marksOf(d);
         readFileLink(s, *o);
         replay(sheet, *o);
         s.objects.push_back(std::move(o));
     }
+    // (a hidden object that is listed is an object like the others, and Inspect counts it as one; the byte scan keeps only those that are not: a hidden object inside a group, or of a kind that is not read)
+    if (!listedHidden.empty())
+        s.hidden.erase(std::remove_if(s.hidden.begin(), s.hidden.end(), [&](const Sheet::HiddenAt &h) { return !h.nested && listedHidden.count(h.ordinal) > 0; }), s.hidden.end());
     if (m_cells) resolveLinks(sheet, s);
 }
 
@@ -568,6 +589,7 @@ std::shared_ptr<DrawingContext> SheetObjects::baseContext()
     ctx.images = &m_images;
     ctx.budget = &m_budget;
     ctx.equations = true;
+    ctx.keepHidden = true;   // (an object the file hides is read like the others; whether it is drawn is the layer's, see readShownShape)
     ctx.addImage = [this](const QByteArray &bytes, const QString &format) { return m_doc->addImage(bytes, format); };
     ctx.addMedia = [this](const QByteArray &bytes, const QString &type, const QString &extension) { return m_doc->addMedia(bytes, type, extension); };
     ctx.newStory = [this] { return m_doc->createStory(); };
@@ -787,7 +809,7 @@ void SheetObjects::ensureBuilt(int sheet, Object &o)
     } else {
         if (o.textLinked && o.linkShownValid) setShapeLinkText(o.meta.element, o.linkShown);   // (the element holds the text its cell shows now)
         o.linkStale = false;
-        o.item = readShape(o.meta.element, o.ownContext ? *o.ownContext : *s.context);
+        o.item = readShownShape(o.meta.element, o.ownContext ? *o.ownContext : *s.context);
         if (!o.item) {
             leaveOut(o.meta.kind == ObjectKind::Group ? tr("a group with nothing in it that is drawn") : tr("a shape or picture that could not be read"));
             return;
@@ -1035,22 +1057,41 @@ int SheetObjects::hiddenCount()
     int n = 0;
     for (size_t i = 0; i < m_sheets.size() && i < size_t(m_book->info().sheets.size()); ++i) {
         if (m_book->info().sheets[int(i)].deleted) continue;
-        n += hiddenLive(sheetState(int(i)));
+        Sheet &s = sheetState(int(i));
+        n += hiddenLive(s);
+        for (const std::shared_ptr<Object> &o : s.objects)
+            if (o->meta.hidden && !o->deleted && !o->gone) ++n;
     }
     return n;
 }
 
+std::vector<std::pair<int, int>> SheetObjects::hiddenObjects()
+{
+    std::vector<std::pair<int, int>> out;
+    if (!m_book) return out;
+    for (size_t i = 0; i < m_sheets.size() && i < size_t(m_book->info().sheets.size()); ++i) {
+        if (m_book->info().sheets[int(i)].deleted) continue;
+        for (const std::shared_ptr<Object> &o : sheetState(int(i)).objects)
+            if (o->meta.hidden && !o->deleted && !o->gone) out.emplace_back(int(i), o->id);
+    }
+    return out;
+}
+
 int SheetObjects::dropHidden()
 {
-    const int n = hiddenCount();
-    if (n == 0) return 0;
+    if (!m_book) return 0;
+    int n = 0;   // (only those the list does not hold: the listed ones are taken away as objects)
     for (size_t i = 0; i < m_sheets.size() && i < size_t(m_book->info().sheets.size()); ++i) {
         if (m_book->info().sheets[int(i)].deleted) continue;
         Sheet &s = sheetState(int(i));
-        if (hiddenLive(s) > 0) s.hiddenDropped = true;
+        const int live = hiddenLive(s);
+        if (live > 0) s.hiddenDropped = true;
+        n += live;
     }
     return n;
 }
+
+void SheetObjects::setHiddenListedLimit(int limit) { g_hiddenListedLimit = limit > 0 ? limit : kMaxHiddenListed; }
 
 SheetObjects::HiddenUnread SheetObjects::hiddenUnread()
 {
@@ -1490,7 +1531,7 @@ void SheetObjects::partsChanged(const QStringList &parts)
                 for (const std::shared_ptr<Object> &o : s.objects) {
                     if (!o->built || !o->item || o->ownDoc || o->madeHere || o->deleted || o->meta.kind == ObjectKind::Chart || o->meta.kind == ObjectKind::Diagram) continue;
                     if (o->textLinked && o->linkShownValid) setShapeLinkText(o->meta.element, o->linkShown);   // (it shows what its cell shows, not the words the part has)
-                    if (const jp::ItemPtr again = readShape(o->meta.element, o->ownContext ? *o->ownContext : *s.context)) {
+                    if (const jp::ItemPtr again = readShownShape(o->meta.element, o->ownContext ? *o->ownContext : *s.context)) {
                         o->item = again;
                         o->linkStale = false;
                         if (shown) m_layer.invalidate(o->id);
@@ -2678,7 +2719,7 @@ void SheetObjects::rebuildLinked(int sheet, Object &o)
     setShapeLinkText(o.meta.element, o.linkShown);
     DrawingContext context = o.ownContext ? *o.ownContext : *s.context;
     context.budget = nullptr;   // (the same shape again: no new object or story counts against what a file may hold)
-    const jp::ItemPtr again = readShape(o.meta.element, context);
+    const jp::ItemPtr again = readShownShape(o.meta.element, context);
     if (!again) return;
     if (o.item && o.item->type() == jp::ItemType::Shape) {
         const QString old = static_cast<const jp::ShapeItem *>(o.item.get())->storyId;
@@ -2982,7 +3023,7 @@ double SheetObjects::wordsNeed(const QDomElement &element, double widthUnits, do
     ctx.storyDoc = [&d](const QString &id) { return d->storyDoc(id); };
     ctx.addImage = [&d](const QByteArray &bytes, const QString &format) { return d->addImage(bytes, format); };
     ctx.addMedia = [&d](const QByteArray &bytes, const QString &type, const QString &extension) { return d->addMedia(bytes, type, extension); };
-    const jp::ItemPtr item = readShape(element, ctx);
+    const jp::ItemPtr item = readShownShape(element, ctx);
     if (!item || (item->type() != jp::ItemType::Shape && item->type() != jp::ItemType::Text)) return -1;
     item->rect = QRectF(QPointF(0, 0), QSizeF(widthUnits * 0.75, heightUnits * 0.75));
     LayoutCache cache;
@@ -3334,7 +3375,7 @@ int SheetObjects::makeElement(int sheet, const jp::crunch::ObjectClip &clip, con
     // (a barcode made again for one that is there: the old one's place among the barcodes a document honors is the new one's until the step is done)
     const bool room = clip.provisional && m_budget.barcodes > 0;
     if (room) --m_budget.barcodes;
-    jp::ItemPtr item = readShape(el, *context);
+    jp::ItemPtr item = readShownShape(el, *context);
     if (room && !isBarcodeItem(item.get())) ++m_budget.barcodes;
     if (!item) return refuse(tr("The object on the clipboard can't be drawn."));
     if (clip.provisional && !isBarcodeItem(item.get())) return refuse(tr("The workbook has as many barcodes as JeffCrunch draws (%1).").arg(jp::systemLocale().toString(kMostBarcodesHonored)));   // (a stand-in picture is shown only by a barcode that is drawn)

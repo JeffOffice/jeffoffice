@@ -1092,6 +1092,71 @@ private Q_SLOTS:
             if (i.title == QLatin1String("Hidden objects")) QCOMPARE(i.count(), 0);
     }
 
+    // A hidden object that is opened and saved untouched comes back as it was: the drawing, the chart and what it reads, and the pictures, byte for byte; and Remove All takes the listed ones away as
+    // one step that Undo brings back.
+    void aHiddenObjectOpenedAndSavedUntouchedIsKeptWhole()
+    {
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        const QMap<QString, QByteArray> before = partsOf(e.path);
+        QVERIFY(before.value(QStringLiteral("xl/drawings/drawing1.xml")).contains("HiddenSecretChart"));
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 5);
+        // (a change to a cell, so that the file is written)
+        e.view()->selectCell(3, 3);
+        e.enter(QStringLiteral("7"));
+        QVERIFY(e.settle());
+        QVERIFY(saveAndWaitHere(e.win.w));
+        const QMap<QString, QByteArray> now = partsOf(e.path);
+        QVERIFY(now.value(QStringLiteral("xl/worksheets/sheet1.xml")) != before.value(QStringLiteral("xl/worksheets/sheet1.xml")));
+        int compared = 0;
+        for (auto it = before.begin(); it != before.end(); ++it) {
+            if (!it.key().startsWith(QLatin1String("xl/drawings/")) && !it.key().startsWith(QLatin1String("xl/charts/")) && !it.key().startsWith(QLatin1String("xl/media/")) && !it.key().startsWith(QLatin1String("xl/embeddings/"))) continue;
+            QVERIFY2(now.contains(it.key()), qPrintable(it.key()));
+            QVERIFY2(now.value(it.key()) == it.value(), qPrintable(it.key()));
+            ++compared;
+        }
+        QVERIFY(compared >= 7);
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 5);
+    }
+
+    // Remove All takes the hidden objects the pane lists away as one step of Undo, and Undo brings them back with their chart part and pictures in the file.
+    void removeAllOfHiddenObjectsIsOneStepOfUndo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        const int steps = e.win.w.undoStack()->count();
+        QCOMPARE(inspectItemOf(e, "Hidden objects").remove(), 5);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 0);
+        e.win.w.undoStack()->undo();
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 5);
+        QVERIFY(saveAndWaitHere(e.win.w));
+        for (const char *name : {"HiddenSecretChart", "HiddenSecretPicture", "HiddenSecretShape", "HiddenSecretTextBox"}) QVERIFY2(fileHolds(e.path, QString::fromLatin1(name)), name);
+        QVERIFY(partsOf(e.path).contains(QStringLiteral("xl/charts/chart1.xml")));
+    }
+
+    // Hidden objects are listed up to a limit; past it they stay in the file, unlisted, and Inspect still counts them (from the bytes) and takes them out.
+    void hiddenObjectsPastTheListLimitAreStillCountedAndRemoved()
+    {
+        struct Reset {
+            ~Reset() { crunch::SheetObjects::setHiddenListedLimit(0); }
+        } reset;
+        crunch::SheetObjects::setHiddenListedLimit(2);
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 5);
+        QCOMPARE(e.win.w.objects()->hiddenObjects().size(), size_t(2));
+        QVERIFY(e.win.w.objects()->counts(0).why.join(QLatin1Char('|')).contains(QLatin1String("hidden objects in a workbook")));
+        QCOMPARE(inspectItemOf(e, "Hidden objects").remove(), 5);
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 0);
+        QVERIFY(saveAndWaitHere(e.win.w));
+        for (const char *name : {"HiddenSecretChart", "HiddenSecretPicture", "HiddenSecretShape", "HiddenSecretTextBox"}) QVERIFY2(!fileHolds(e.path, QString::fromLatin1(name)), name);
+    }
+
     // Inspect reads the drawing's bytes, so no kind of object is skipped: a hidden shape inside a group that shows, one inside an alternate-content wrapper (in the anchor, and around the anchor),
     // a hidden table frame, and a hidden chart whose part is missing are all counted and taken out, and what shows (the group, its other shape, the shape beside) stays. A plain save first
     // does not make the count forget them.
@@ -1168,7 +1233,7 @@ private Q_SLOTS:
         } reset;
         QString anchors = drawtest::twoCell(1, 1, 3, 3, hideElement(drawtest::shapeElement(2, QStringLiteral("EarlyHiddenShape"))));
         for (int i = 0; i < 40; ++i) anchors += drawtest::twoCell(4, 1 + i, 6, 2 + i, drawtest::shapeElement(10 + i, QStringLiteral("Plain%1").arg(i)));
-        anchors += drawtest::twoCell(1, 50, 3, 52, hideElement(drawtest::shapeElement(99, QStringLiteral("LateHiddenShape"))));
+        anchors += drawtest::twoCell(1, 50, 3, 52, drawtest::groupElement(98, hideElement(drawtest::shapeElement(99, QStringLiteral("LateHiddenShape")))));   // (inside a group: the objects that are listed are counted whole, the scan of the bytes finds the rest)
         const QByteArray book = drawingBookOf(anchors);
         // (the limit counts the tags looked at: 40 is about the first anchor and a half)
         office::sheet::setHiddenScanLimit(40);

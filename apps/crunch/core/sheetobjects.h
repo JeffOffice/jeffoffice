@@ -193,11 +193,15 @@ public:
     const Limits &limits() const { return m_limits; }
     // The objects put there since the file was read or saved that are not taken away, and the points of the charts that are new or changed, in the whole workbook.
     int addedCount() const;
-    // The objects the file hides (they are not drawn, and none is in the layer, or is a place to pick one), in the sheets that are not deleted: those hidden on their own and those hidden inside
-    // a group that shows, found in the bytes of each drawing part, so that no kind is skipped. Not counted: those Remove All of Inspect has already taken out, and those inside an object a person
-    // deleted. The count is made when the sheet's drawing is listed, and a sheet that is still being read apart is listed then (here, at once), so it is complete. dropHidden takes them out of the
-    // next save, with the pictures and chart parts only they used.
+    // The objects that are hidden (not drawn, and no place to pick one), in the sheets that are not deleted: the listed ones (the file's, and those hidden in the Selection Pane), and those the
+    // list does not hold: hidden inside a group that shows, or of a kind that is not read, found in the bytes of each drawing part, so that no kind is skipped. Not counted: those Remove All of Inspect has already taken out, and those inside an object a person
+    // deleted. The count is made when the sheet's drawing is listed, and a sheet that is still being read apart is listed then (here, at once), so it is complete. dropHidden takes the unlisted ones out of the
+    // next save (the listed ones are taken away as objects, see hiddenObjects), with the pictures and chart parts only they used.
     int hiddenCount();
+    // The sheet and id of each hidden object that is listed (the file's and those hidden in the Selection Pane), for Remove All to take away as one step.
+    std::vector<std::pair<int, int>> hiddenObjects();
+    // How many hidden objects of a workbook are listed (the rest stay in the file unlisted, and Inspect counts them from the bytes); 0 sets the usual limit. For tests.
+    static void setHiddenListedLimit(int limit);
     int dropHidden();
     // What the count could not look at: the drawings that were too long to look through to the end (the rest of each is not counted), and the shapes of old-style drawings (this program does not
     // read them, so it cannot say whether one is hidden).
@@ -561,6 +565,7 @@ private:
     bool m_contextRead = false;
     int m_shown = -1;
     int m_objectsMade = 0;
+    int m_hiddenListed = 0;                        // the objects the file hides that are listed (bounded by kMaxHiddenListed)
     int m_deadMade = 0;                                      // of those, the ones taken away (a barcode that was swapped for another gives its slot back)
     quint64 m_linkEpoch = 1;                                 // changes when rows, columns, or sheets move: the cells barcodes are linked to are found again
     int m_chartPartsRead = 0;

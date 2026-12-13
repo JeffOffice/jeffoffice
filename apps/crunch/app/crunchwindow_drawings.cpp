@@ -350,4 +350,36 @@ void CrunchWindow::deleteObject(int id)
     }
 }
 
+// Inspect's Remove All, for the hidden objects the sheets list: every one that can be taken away goes in one step of Undo (one a protected sheet keeps, or that a chart sheet needs, stays and is
+// still counted). Returns how many went.
+int CrunchWindow::removeListedHiddenObjects()
+{
+    if (!m_objects || !m_session || m_edit.active || m_saving) return 0;
+    std::vector<crunch::ObjectEdit> edits;
+    for (const auto &[sheet, id] : m_objects->hiddenObjects()) {
+        QString why;
+        if (!m_objects->canDelete(sheet, id, &why) || m_objects->isChartSheet(sheet)) continue;
+        if (m_objects->lockedOf(sheet, id) && !m_session->allows(sheet, crunch::EditSession::Allow::Objects, &why)) continue;
+        crunch::ObjectEdit e;
+        e.sheet = sheet;
+        e.id = id;
+        e.before = m_objects->stateOf(sheet, id);
+        e.after = e.before;
+        e.after.deleted = true;
+        e.after.revive = m_objects->captureRevive(sheet, id);
+        e.before.revive = e.after.revive;
+        edits.push_back(std::move(e));
+    }
+    if (edits.empty()) return 0;
+    if (m_shapeEditor) endShapeTextEdit(true);
+    const int n = int(edits.size());
+    const crunch::EditSession::Outcome o = m_session->changeObjects(std::move(edits), tr("Remove Hidden Objects"));
+    if (!o.ok) {
+        notice(tr("Inspect"), o.problem);
+        return 0;
+    }
+    m_objects->layer()->select(-1);
+    return n;
+}
+
 } // namespace jp

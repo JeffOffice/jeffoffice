@@ -1735,6 +1735,7 @@ private:
     void prepareObjects(int sheet);
     void connectObjects();
     void deleteObject(int id);
+    int removeListedHiddenObjects();   // (Inspect's Remove All: the hidden objects the Selection Pane lists, taken away as one step; how many)
     std::unique_ptr<crunch::SheetObjects> m_objects;
     std::function<bool(jp::objects::Source, bool, jp::objects::SourceChoice *)> m_objectAsker;
     jp::EmbeddedEdit *m_objectEdit = nullptr;

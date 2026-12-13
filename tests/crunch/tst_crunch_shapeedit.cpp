@@ -85,14 +85,14 @@ QByteArray spacedShapeBook()
 }
 
 // Two filled rectangles, 120 by 60 points, side by side (the first pure red, the second pure blue), each with the client data given; the sheet's protection element is `protection` (none: it is not protected).
-QByteArray twoBlocksBook(const QString &redClient, const QString &blueClient, const QString &protection = QString())
+QByteArray twoBlocksBook(const QString &redClient, const QString &blueClient, const QString &protection = QString(), bool redHidden = false)
 {
-    auto block = [](int id, const QString &name, qint64 x, const QString &color, const QString &client) {
+    auto block = [redHidden](int id, const QString &name, qint64 x, const QString &color, const QString &client) {
         return QStringLiteral("<xdr:absoluteAnchor><xdr:pos x=\"%1\" y=\"%2\"/><xdr:ext cx=\"1524000\" cy=\"762000\"/>"
-                              "<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"%3\" name=\"%4\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1524000\" cy=\"762000\"/></a:xfrm>"
+                              "<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"%3\" name=\"%4\"%7/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1524000\" cy=\"762000\"/></a:xfrm>"
                               "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"%5\"/></a:solidFill><a:ln><a:noFill/></a:ln></xdr:spPr>"
                               "<xdr:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1600\"/><a:t>Words</a:t></a:r></a:p></xdr:txBody></xdr:sp>%6</xdr:absoluteAnchor>")
-            .arg(x * 12700).arg(30 * 12700).arg(id).arg(name, color, client);
+            .arg(x * 12700).arg(30 * 12700).arg(id).arg(name, color, client, redHidden && id == 2 ? QStringLiteral(" hidden=\"1\"") : QString());
     };
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
     const QString drawing = block(2, QStringLiteral("Red block"), 40, QStringLiteral("FF0000"), redClient) + block(3, QStringLiteral("Blue block"), 240, QStringLiteral("0000FF"), blueClient);
@@ -573,7 +573,44 @@ private Q_SLOTS:
         Window again;
         again.w.resize(1100, 700);
         QVERIFY(again.open(e.copyOfFile()));
-        QTRY_VERIFY(again.w.objects()->shownSheet() == 0 && again.w.objects()->layer()->count() == 1);
+        QTRY_VERIFY(again.w.objects()->shownSheet() == 0 && again.w.objects()->layer()->count() == 2);
+    }
+
+    // An object the FILE hides is loaded as an object: listed with its box unchecked, not drawn, not picked, shown again by its box, and a file saved with it hidden opens the same way.
+    void anObjectTheFileHidesIsListedAndCanBeShown()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData/>"), QString(), true)) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        QListWidget *list = paneList(e);
+        QVERIFY(list);
+        QCOMPARE(list->count(), 2);
+        QCOMPARE(list->item(1)->text(), QStringLiteral("Red block"));
+        QCOMPARE(list->item(1)->checkState(), Qt::Unchecked);
+        const BlockPixels hidden = pixelsOf(e);
+        QCOMPARE(hidden.red, 0);
+        QVERIFY(hidden.blue > 500);
+        // a click where the red block is picks nothing of it
+        const QPoint where = e.win.w.objects()->layer()->deviceRect(0, grid::Pane::Body).center();
+        e.win.w.objects()->layer()->select(-1);
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, where);
+        QVERIFY(e.win.w.objects()->layer()->selectedId() != 0);
+        // left hidden, it is saved hidden (a change to a cell, so that the file is written), and the file opens the same way
+        e.view()->selectCell(3, 3);
+        e.enter(QStringLiteral("7"));
+        QVERIFY(e.settle());
+        const QByteArray saved = savedDrawing(e);
+        QCOMPARE(saved.count("hidden=\"1\""), 1);
+        Window again;
+        again.w.resize(1100, 700);
+        QVERIFY(again.open(e.copyOfFile()));
+        QTRY_VERIFY(again.w.objects()->shownSheet() == 0 && again.w.objects()->layer()->count() == 2);
+        // shown again, it is drawn, and the file saved so does not say hidden
+        list = paneList(e);
+        list->item(1)->setCheckState(Qt::Checked);
+        QVERIFY(pixelsOf(e).red > 500);
+        QVERIFY(!savedDrawing(e).contains("hidden=\"1\""));
     }
 
     // Hide All and Show All set every box in one step.
