@@ -1,5 +1,7 @@
 // Several selections at once (a press with Ctrl, a drag, or a double click for a word, adds a range): the ranges beside the cursor's own, and the commands that act on all of them.
 #include "app/pageview.h"
+#include "app/settings.h"
+#include "core/autoops.h"
 #include "core/editops.h"
 
 #include <QTextDocument>
@@ -123,17 +125,32 @@ bool PageView::replaceRanges(const QString &text)
     for (const auto &r : ranges)
         if (editsBlockedAt(story, r.first, r.second)) return true;   // (nothing is changed: the place is protected)
     QTextCursor caret(story);
+    // Typed words go through the same AutoCorrect, smart quotes, and automatic formats as at one caret (the change it made is not offered to be taken back: there are several).
+    Settings &st = Settings::get();
+    write::AutoOptions typing;
+    typing.correct = st.value(QStringLiteral("proof/autocorrect"), true).toBool();
+    typing.quotes = st.value(QStringLiteral("proof/smartQuotes"), true).toBool();
+    typing.format = st.value(QStringLiteral("proof/autoformat"), true).toBool();
+    typing.links = st.value(QStringLiteral("proof/autolink"), true).toBool();
+    typing.record = nullptr;
+    // (Cursors, so that a correction of the word before a range that reaches into the one before it leaves that one where it is.)
+    QVector<QTextCursor> cursors;
+    for (const auto &r : ranges) {
+        QTextCursor c(story);
+        c.setPosition(r.first);
+        c.setPosition(r.second, QTextCursor::KeepAnchor);
+        cursors.push_back(c);
+    }
     m_doc->startNewStep();
     const bool was = std::exchange(m_multiEditing, true);
     {
         const WriteDoc::StepGroup group(*m_doc);
-        for (int i = int(ranges.size()) - 1; i >= 0; --i) {
-            QTextCursor c(story);
-            c.setPosition(ranges[i].first);
-            c.setPosition(ranges[i].second, QTextCursor::KeepAnchor);
+        for (int i = int(cursors.size()) - 1; i >= 0; --i) {
+            QTextCursor &c = cursors[i];
+            if (!c.hasSelection()) continue;   // (a correction took it)
             if (text.isEmpty()) removeSelection(*m_doc, c);
-            else write::insertText(*m_doc, c, text);
-            if (i == int(ranges.size()) - 1) caret = c;
+            else write::typeText(*m_doc, c, text, typing);
+            if (i == int(cursors.size()) - 1) caret = c;
         }
     }
     m_doc->startNewStep();

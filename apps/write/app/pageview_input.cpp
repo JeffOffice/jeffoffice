@@ -1402,7 +1402,9 @@ void PageView::keyPressEvent(QKeyEvent *e)
             return;
         }
     }
-    if (hasMoreRanges() && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier))) {
+    // (AltGr is Ctrl and Alt together on some systems: a letter it makes is typed like any other.)
+    const bool altGr = (e->modifiers() & Qt::ControlModifier) && (e->modifiers() & Qt::AltModifier) && !e->text().isEmpty() && e->text()[0].isPrint();
+    if (hasMoreRanges() && (altGr || !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier)))) {
         // Several ranges: Delete and Backspace take all of them out, and a letter typed takes the place of all of them, as one step.
         endTypedRun();
         if ((e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete) && replaceRanges(QString())) {

@@ -798,6 +798,29 @@ private Q_SLOTS:
         }
     }
 
+    // Typed over several ranges, a quote is made a smart quote as at one caret (and a letter typed with AltGr, Ctrl and Alt held together, goes in every range, not in one).
+    void typingOverSeveralRangesIsAutoCorrectedAndAltGrTypesInEveryRange()
+    {
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("hotel", Qt::ControlModifier);
+        QTest::keyClick(x.w.view(), Qt::Key_QuoteDbl, Qt::ShiftModifier, 0);
+        const QString quoted = x.w.document()->story()->toPlainText();
+        QVERIFY2(!quoted.contains(QLatin1Char('"')), qPrintable(quoted));
+        QCOMPARE(quoted.count(QChar(0x201C)), 2);
+        QCOMPARE(quoted.count(QChar(0x201C)) + quoted.count(QChar(0x201D)), 2);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+        // AltGr.
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("hotel", Qt::ControlModifier);
+        QKeyEvent press(QEvent::KeyPress, Qt::Key_Q, Qt::ControlModifier | Qt::AltModifier, QStringLiteral("@"));
+        QCoreApplication::sendEvent(x.w.view(), &press);
+        QCOMPARE(x.w.document()->story()->toPlainText(), QStringLiteral("@ bravo charlie\ndelta echo foxtrot\ngolf @ india"));
+        QVERIFY(!x.w.view()->hasMoreRanges());
+    }
+
     // F8 extend mode (built before this round): the same keys and clicks still work, and a Ctrl+drag during it is the ordinary extend-with-a-click, not a new range.
     void extendModeAndSeveralRangesDoNotMixUp()
     {
