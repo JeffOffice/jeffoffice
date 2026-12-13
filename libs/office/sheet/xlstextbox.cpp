@@ -5,6 +5,7 @@
 #include "sheet/xlsdrawing.h"
 
 #include "core/items.h"
+#include "core/shapetypes.h"
 #include "office/drawingml_write.h"
 #include "office/odraw.h"
 #include "office/odraw_read.h"
@@ -131,7 +132,7 @@ QByteArray shownContainer(const QByteArray &container, bool *hidden)
 }
 
 // The element of the drawing for one text box in a frame of `rect` points. False if the drawing reader makes no box of its shape.
-bool makeBox(const XlsTextBox &box, const XlsTextBoxContext &cx, const QRectF &rect, int id, bool withWords, quint8 *loss, QByteArray *xml)
+bool makeBox(const XlsTextBox &box, const XlsTextBoxContext &cx, const QRectF &rect, int id, bool withWords, quint8 *loss, QByteArray *xml, qint64 *xmlBytes = nullptr)
 {
     OdrawContext oc;
     OdrawBudget budget;
@@ -143,11 +144,35 @@ bool makeBox(const XlsTextBox &box, const XlsTextBoxContext &cx, const QRectF &r
     bool hidden = false;
     ItemList items = readOdrawShapes(shownContainer(box.shape, &hidden), oc);
     if (items.size() != 1 || budget.refused || !items[0]) return false;
-    Item &item = *items[0];
-    item.hidden = hidden;
-    quint8 lost = LossNone;
+    ItemPtr held = items[0];
     // what the box says of its fill and its words, from the shape's own properties and the text record
     const XlsShape shape = readXlsShape(box.shape);
+    const bool plainBox = box.kind == XlsObjectKind::TextBox;
+    if (!plainBox) {
+        // A shape or a line. The drawing reader makes a text box of a rectangle that has words (a shape with words is a shape with text, so it is made one again); a line is a line; anything else it makes
+        // (a picture frame, a shape with a text effect) is not read here, and neither is a shape of a kind it has no preset for and no points of: it would be drawn as a rectangle.
+        if (held->type() == ItemType::Text) {
+            const auto &text = static_cast<const TextItem &>(*held);
+            auto made = std::make_shared<ShapeItem>();
+            static_cast<Item &>(*made) = static_cast<const Item &>(text);
+            made->insets = text.insets;
+            made->valign = text.valign;
+            made->noWrap = text.noWrap;
+            made->vertical = text.vertical;
+            made->turnedBack = text.turnedBack;
+            made->growsBox = text.autofit == TextItem::GrowBox;
+            made->shape = QStringLiteral("rect");
+            held = made;
+        } else if (held->type() == ItemType::Shape) {
+            const auto &form = static_cast<const ShapeItem &>(*held);
+            if (presetForDrawingShapeType(shape.type).isEmpty() && form.customPath.isEmpty()) return false;
+        } else if (held->type() != ItemType::Line) {
+            return false;
+        }
+    }
+    Item &item = *held;
+    item.hidden = hidden;
+    quint8 lost = LossNone;
     const bool filled = shape.props.flag(0x01BF, 0x10, false);
     const quint32 fillType = shape.props.value(0x0180, 0);
     if (filled && fillType >= 1 && fillType <= 3) lost |= LossFill;
@@ -172,8 +197,12 @@ bool makeBox(const XlsTextBox &box, const XlsTextBoxContext &cx, const QRectF &r
     } else if (item.type() == ItemType::Shape) {
         auto &s = static_cast<ShapeItem &>(item);
         s.storyId = storyId;
-        s.valign = valign;
+        // (a shape that has a text record says where its words sit; one with none keeps the shape reader's own place for them)
+        if (box.hasText) s.valign = valign;
         if (turned) s.vertical = true, s.turnedBack = box.turn == 2;
+    } else if (item.type() == ItemType::Line) {
+        if (plainBox) return false;   // (a text box that is a line is no box)
+        if (!box.words.isEmpty()) lost |= LossWords;   // (a line has no room for words)
     } else {
         return false;
     }
@@ -190,6 +219,7 @@ bool makeBox(const XlsTextBox &box, const XlsTextBoxContext &cx, const QRectF &r
     writeShape(w, item, ctx);
     buffer.close();
     if (element.isEmpty()) return false;
+    if (xmlBytes) *xmlBytes = element.size();
     element.replace("<p:", "<xdr:").replace("</p:", "</xdr:");
     element.replace("<xdr:nvPr/>", "");
     *xml = element;
@@ -234,10 +264,10 @@ QByteArray xlsDrawingDefaults(const QByteArray &group)
     return out;
 }
 
-bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context, quint8 *loss)
+bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context, quint8 *loss, qint64 *xmlBytes)
 {
     QByteArray xml;
-    return makeBox(box, context, QRectF(0, 0, 100, 100), 1, false, loss, &xml);
+    return makeBox(box, context, QRectF(0, 0, 100, 100), 1, false, loss, &xml, xmlBytes);
 }
 
 int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out)

@@ -315,7 +315,7 @@ QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int
 
 QByteArray drawnObject(int type, int id) { return rec(0x005D, W().u16(0x15).u16(0x12).u16(type).u16(id).u16(0x6011).u32(0).u32(0).u32(0).u16(0).u16(0)); }
 
-QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int shapeType, int id, const QString &name)
+QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int shapeType, int id, const QString &name, bool withEndMarker, quint32 shapeFlags)
 {
     QByteArray table, tail;
     int count = int(properties.size());
@@ -331,12 +331,17 @@ QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32
     W a;
     a.u16(0);
     for (int v : anchor) a.u16(v);
-    const QByteArray inside = atom(2, shapeType, 0xF00A, W().u32(0x400 + quint32(id)).u32(0x0A00)) + atom(3, count, 0xF00B, table + tail) + atom(0, 0, 0xF010, a) + atom(0, 0, 0xF011, QByteArray());
+    const QByteArray inside = atom(2, shapeType, 0xF00A, W().u32(0x400 + quint32(id)).u32(shapeFlags)) + atom(3, count, 0xF00B, table + tail) + atom(0, 0, 0xF010, a) + atom(0, 0, 0xF011, QByteArray());
     // (the container says it holds the box's marker too, which the file writes in the record after the object: it reaches 8 bytes past this record)
-    const QByteArray shape = W().u16(0xF).u16(0xF004).u32(quint32(inside.size() + 8)).raw(inside);
+    const QByteArray shape = W().u16(0xF).u16(0xF004).u32(quint32(inside.size() + (withEndMarker ? 8 : 0))).raw(inside);
     const QByteArray group = atom(0xF, 0, 0xF004, atom(1, 0, 0xF009, QByteArray(16, '\0')) + atom(2, 0, 0xF00A, W().u32(0x400).u32(5)));
     const QByteArray drawing = atom(0xF, 0, 0xF002, atom(0, 1, 0xF008, W().u32(2).u32(0x800)) + atom(0xF, 0, 0xF003, group + shape));
     return rec(0x00EC, drawing);
+}
+
+QByteArray drawnShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int shapeType, int objectType, int id, const QString &words, bool hasWords, quint32 shapeFlags)
+{
+    return textBoxShape(anchor, properties, shapeType, id, QString(), hasWords, shapeFlags) + drawnObject(objectType, id) + (hasWords ? textBoxWords(words) : QByteArray());
 }
 
 QByteArray textBoxWords(const QString &words, const QList<QPair<int, int>> &runs, int flags, int turn, int piece)

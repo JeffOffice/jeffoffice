@@ -339,6 +339,15 @@ QByteArray oldBookWithTextBox(const QString &words, int flags = 0x0212, const QL
     return b.file();
 }
 
+// An old workbook with the given drawn objects (shapes, lines, and the records that go with them) on its sheet (four columns and four rows of cells).
+QByteArray oldBookWithObjects(const QByteArray &records)
+{
+    xlstest::Book b;
+    b.globals(QByteArray());
+    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + records);
+    return b.file();
+}
+
 // An old workbook with one picture on its sheet (a small PNG in the store), and `more` records after it (other drawn objects, say).
 QByteArray oldBookWithPicture(const QByteArray &more = QByteArray(), const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), const QImage &given = QImage())
 {
@@ -1406,6 +1415,301 @@ private Q_SLOTS:
             // (the second begins in the cell the file gave: an .ods copy puts it, as its columns' widths round, within a few pixels of the edge of the cell)
             const double at = copy[1].col + double(copy[1].colOff) / 609600;
             QVERIFY2(std::abs(at - 7.0) < 0.06 && copy[1].row == 8, qPrintable(QString::number(at)));
+        }
+    }
+
+    // ---- shapes and lines of an old workbook
+
+    // Whether the picture has ink of the color within two pixels of the point (where the line or the edge is drawn, whatever the pixels' own rounding).
+    static bool inkNear(const QImage &image, const QPointF &at, const QColor &color, int tolerance = 70)
+    {
+        for (int dy = -2; dy <= 2; ++dy)
+            for (int dx = -2; dx <= 2; ++dx) {
+                const int x = int(at.x()) + dx, y = int(at.y()) + dy;
+                if (!image.rect().contains(x, y)) continue;
+                const QColor c = image.pixelColor(x, y);
+                if (c.alpha() > 200 && std::abs(c.red() - color.red()) < tolerance && std::abs(c.green() - color.green()) < tolerance && std::abs(c.blue() - color.blue()) < tolerance) return true;
+            }
+        return false;
+    }
+    // How many pixels high the ink of the color is in the column of pixels at x (arrowheads are higher than the line).
+    static int inkHigh(const QImage &image, int x, const QColor &color, int tolerance = 70)
+    {
+        int n = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            const QColor c = image.pixelColor(x, y);
+            if (c.alpha() > 200 && std::abs(c.red() - color.red()) < tolerance && std::abs(c.green() - color.green()) < tolerance && std::abs(c.blue() - color.blue()) < tolerance) ++n;
+        }
+        return n;
+    }
+    // (JO_SHAPE_LOOKS names a folder: the pictures the shape tests draw are written there, for a person to look at beside another program's)
+    static void dumpLook(const QImage &image, const QString &name)
+    {
+        const QString folder = qEnvironmentVariable("JO_SHAPE_LOOKS");
+        if (!folder.isEmpty()) image.save(folder + QLatin1Char('/') + name + QStringLiteral(".png"));
+    }
+    static const QList<int> &where() { static const QList<int> w = {1, 0, 2, 0, 5, 0, 6, 0}; return w; }
+
+    // A rectangle, a rounded rectangle, and an oval are drawn as what they are: the fill (red) fills the shape's own outline (the oval and the rounded rectangle leave their corners clear, the rectangle does
+    // not), and the outline (green) is on the edge.
+    void aRectangleAnOvalAndARoundedRectangleAreDrawnAsTheyAre_data()
+    {
+        QTest::addColumn<int>("type");
+        QTest::addColumn<int>("objectType");
+        QTest::addColumn<bool>("cornerFilled");
+        QTest::newRow("rectangle") << 1 << 2 << true;
+        QTest::newRow("rounded rectangle") << 2 << 2 << false;
+        QTest::newRow("oval") << 3 << 3 << false;
+    }
+    void aRectangleAnOvalAndARoundedRectangleAreDrawnAsTheyAre()
+    {
+        QFETCH(int, type);
+        QFETCH(int, objectType);
+        QFETCH(bool, cornerFilled);
+        const QList<QPair<int, quint32>> props = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01C0, 0x00FF00}, {0x01CB, 4 * 12700}, {0x01FF, 0x00080008}};
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape(where(), props, type, objectType))));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        QVERIFY(o.win.w.objects());
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        dumpLook(image, QStringLiteral("shape%1").arg(type));
+        const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
+        const QColor middle = image.pixelColor(int(center.x()), int(center.y()));
+        QVERIFY2(middle.alpha() > 250 && middle.red() > 200 && middle.green() < 60 && middle.blue() < 60, qPrintable(middle.name()));
+        const QColor edge = image.pixelColor(int(origin.x()) + 1, int(center.y()));
+        QVERIFY2(edge.alpha() > 250 && edge.green() > 180 && edge.red() < 60, qPrintable(edge.name()));
+        const QColor corner = image.pixelColor(int(origin.x()) + (cornerFilled ? 5 : 0), int(origin.y()) + (cornerFilled ? 5 : 0));
+        if (cornerFilled) QVERIFY2(corner.alpha() > 250, qPrintable(corner.name()));
+        else QVERIFY2(corner.alpha() == 0, qPrintable(corner.name()));
+        // (and nothing is drawn well outside the frame: the outline's own half width is the most that reaches out)
+        QCOMPARE(image.pixelColor(int(origin.x()) - 4, int(center.y())).alpha(), 0);
+    }
+
+    // The words of a shape are drawn in it (a shape with words is a shape with text): dark ink inside an oval, in its middle.
+    void theWordsOfAnOldShapeAreDrawnInIt()
+    {
+        const QList<QPair<int, quint32>> props = {{0x0181, 0x00FFFF}, {0x01BF, 0x00100010}, {0x01FF, 0x00080000}};
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape(where(), props, 3, 3, 1, QStringLiteral("Close"), true))));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        dumpLook(image, QStringLiteral("shapewords"));
+        const QRect ink = inkOf(image);
+        QVERIFY2(!ink.isNull(), "no words are drawn");
+        const QRectF inner(center.x() - box.width() / 2, center.y() - box.height() / 2, box.width(), box.height());
+        QVERIFY2(inner.contains(QRectF(ink)) && ink.width() > 10 && ink.width() < box.width() * 0.6, qPrintable(QStringLiteral("%1,%2 %3x%4").arg(ink.x()).arg(ink.y()).arg(ink.width()).arg(ink.height())));
+        // (the oval is filled yellow around the words, and clear at its corner)
+        const QColor fill = image.pixelColor(int(center.x() - 100), int(center.y()));
+        QVERIFY2(fill.alpha() > 250 && fill.red() > 200 && fill.green() > 200 && fill.blue() < 60, qPrintable(fill.name()));
+        QCOMPARE(image.pixelColor(int(inner.left()) + 3, int(inner.top()) + 3).alpha(), 0);
+    }
+
+    // A line runs the way its frame's flips say: the ink lies along the diagonal from the top left to the bottom right, or along the other, and a line that runs up and to the left is the same line as one
+    // that runs down and to the right (never mirrored).
+    void aLineIsDrawnAlongTheDiagonalItsFlipsSay_data()
+    {
+        QTest::addColumn<quint32>("flags");
+        QTest::addColumn<bool>("mainDiagonal");
+        QTest::newRow("down right") << quint32(0x0A00) << true;
+        QTest::newRow("up left (both flips)") << quint32(0x0AC0) << true;
+        QTest::newRow("up right (flipped up and down)") << quint32(0x0A80) << false;
+        QTest::newRow("down left (flipped across)") << quint32(0x0A40) << false;
+    }
+    void aLineIsDrawnAlongTheDiagonalItsFlipsSay()
+    {
+        QFETCH(quint32, flags);
+        QFETCH(bool, mainDiagonal);
+        const QColor blue(0, 0, 255);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape(where(), {{0x01C0, 0xFF0000}, {0x01CB, 4 * 12700}, {0x01FF, 0x00080008}}, 20, 1, 1, QString(), false, flags))));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        dumpLook(image, QStringLiteral("line%1").arg(flags, 0, 16));
+        const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
+        // the two points on each diagonal, a quarter and three quarters along
+        const QPointF a(origin.x() + box.width() * 0.25, origin.y() + box.height() * 0.25), b(origin.x() + box.width() * 0.75, origin.y() + box.height() * 0.75);
+        const QPointF c(origin.x() + box.width() * 0.75, origin.y() + box.height() * 0.25), d(origin.x() + box.width() * 0.25, origin.y() + box.height() * 0.75);
+        QVERIFY2(inkNear(image, mainDiagonal ? a : c, blue) && inkNear(image, mainDiagonal ? b : d, blue), "the line is not on its diagonal");
+        QVERIFY2(!inkNear(image, mainDiagonal ? c : a, blue) && !inkNear(image, mainDiagonal ? d : b, blue), "the line is mirrored: ink lies on the other diagonal");
+    }
+
+    // The arrowhead of each end is drawn at that end: the line's ink is as high as its width along the shaft and much higher at the end that has a head.
+    void anArrowheadIsDrawnAtTheEndThatHasOne_data()
+    {
+        QTest::addColumn<int>("start");
+        QTest::addColumn<int>("end");
+        QTest::newRow("none") << 0 << 0;
+        QTest::newRow("at the end") << 0 << 1;
+        QTest::newRow("at the start") << 1 << 0;
+        QTest::newRow("at both") << 1 << 1;
+    }
+    void anArrowheadIsDrawnAtTheEndThatHasOne()
+    {
+        QFETCH(int, start);
+        QFETCH(int, end);
+        const QColor blue(0, 0, 255);
+        const QList<QPair<int, quint32>> props = {{0x01C0, 0xFF0000}, {0x01CB, 3 * 12700}, {0x01FF, 0x00080008}, {0x01D0, quint32(start)}, {0x01D1, quint32(end)}, {0x01D2, 2}, {0x01D3, 2}, {0x01D4, 2}, {0x01D5, 2}};
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape({1, 0, 2, 0, 5, 0, 2, 0}, props, 20, 1))));
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QSizeF box(256, 80);
+        const QImage image = drawnInBox(o.win.w, box, &center);
+        QVERIFY(!image.isNull());
+        const int left = int(center.x() - box.width() / 2), right = int(center.x() + box.width() / 2);
+        dumpLook(image, QStringLiteral("arrows%1%2").arg(start).arg(end));
+        const int shaft = inkHigh(image, int(center.x()), blue);
+        QVERIFY2(shaft >= 2 && shaft <= 6, qPrintable(QString::number(shaft)));
+        // (the highest the ink is in the last twenty pixels at each end: a head is a good deal higher than the shaft)
+        int atStart = 0, atEnd = 0;
+        for (int k = 1; k <= 20; ++k) {
+            atStart = std::max(atStart, inkHigh(image, left + k, blue));
+            atEnd = std::max(atEnd, inkHigh(image, right - k, blue));
+        }
+        if (start) QVERIFY2(atStart >= shaft * 2 && atStart >= shaft + 4, qPrintable(QStringLiteral("start head %1 high, shaft %2").arg(atStart).arg(shaft)));
+        else QVERIFY2(atStart <= shaft + 1, qPrintable(QStringLiteral("start %1 high, shaft %2").arg(atStart).arg(shaft)));
+        if (end) QVERIFY2(atEnd >= shaft * 2 && atEnd >= shaft + 4, qPrintable(QStringLiteral("end head %1 high, shaft %2").arg(atEnd).arg(shaft)));
+        else QVERIFY2(atEnd <= shaft + 1, qPrintable(QStringLiteral("end %1 high, shaft %2").arg(atEnd).arg(shaft)));
+    }
+
+    // A dashed line has gaps along it and a solid one has none.
+    void aDashedLineHasGapsAndASolidOneHasNone()
+    {
+        const QColor blue(0, 0, 255);
+        int gaps[2] = {0, 0};
+        for (int dashed = 0; dashed < 2; ++dashed) {
+            QList<QPair<int, quint32>> props = {{0x01C0, 0xFF0000}, {0x01CB, 3 * 12700}, {0x01FF, 0x00080008}};
+            if (dashed) props << QPair<int, quint32>{0x01CE, 6};
+            OldWindow o;
+            QVERIFY(o.open(oldBookWithObjects(xlstest::drawnShape({1, 0, 2, 0, 5, 0, 2, 0}, props, 20, 1))));
+            QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+            QPointF center;
+            const QSizeF box(256, 80);
+            const QImage image = drawnInBox(o.win.w, box, &center);
+            QVERIFY(!image.isNull());
+            const int y = int(center.y());
+            bool in = false;
+            for (int x = int(center.x() - 120); x < int(center.x() + 120); ++x) {
+                const bool ink = inkNear(image, QPointF(x, y), blue) && inkHigh(image, x, blue) > 0;
+                if (!ink && in) ++gaps[dashed];
+                in = ink;
+            }
+        }
+        QCOMPARE(gaps[0], 0);
+        QVERIFY2(gaps[1] >= 4, qPrintable(QString::number(gaps[1])));
+    }
+
+    // A shape and a line of an old workbook survive a copy saved as .xlsx and as .ods (opened again by the program's own way): the pictures drawn are the same, the line still runs the same way, and its
+    // arrowhead is still at the same end. Saved back to the old form, the person is asked and told that shapes are not kept.
+    void aShapeAndALineOfAnOldWorkbookSurviveASaveAsXlsxAndOds_data()
+    {
+        QTest::addColumn<int>("which");
+        QTest::newRow("a line with an arrowhead") << 0;
+        QTest::newRow("an oval with words") << 1;
+    }
+    void aShapeAndALineOfAnOldWorkbookSurviveASaveAsXlsxAndOds()
+    {
+        QFETCH(int, which);
+        const QColor blue(0, 0, 255);
+        const QSizeF box(256, 80);
+        // (a line that runs up and to the right, with an arrowhead at its end; and a rectangle with a name)
+        const QList<QPair<int, quint32>> lineProps = {{0x01C0, 0xFF0000}, {0x01CB, 3 * 12700}, {0x01FF, 0x00080008}, {0x01D1, 1}, {0x01D4, 2}, {0x01D5, 2}};
+        const QList<QPair<int, quint32>> shapeProps = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01C0, 0x00FF00}, {0x01CB, 4 * 12700}, {0x01FF, 0x00080008}};
+        {
+            const QByteArray book = oldBookWithObjects(which == 0 ? xlstest::drawnShape(where(), lineProps, 20, 1, 1, QString(), false, 0x0A80) : xlstest::drawnShape(where(), shapeProps, 3, 3, 1, QStringLiteral("Kept words"), true));
+            OldWindow o;
+            QVERIFY(o.open(book));
+            QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+            QPointF center;
+            const QImage before = drawnInBox(o.win.w, box, &center);
+            QVERIFY(!before.isNull());
+            const QPointF origin(center.x() - box.width() / 2, center.y() - box.height() / 2);
+            const auto checkLine = [&](const QImage &image, const QPointF &c, const char *what) {
+                dumpLook(image, QStringLiteral("roundtrip-%1").arg(QString::fromLatin1(what).replace(QLatin1Char(' '), QLatin1Char('_'))));
+                const QPointF at(c.x() - box.width() / 2, c.y() - box.height() / 2);
+                // up and to the right: ink at the bottom left quarter and the top right quarter, none on the other diagonal
+                QVERIFY2(inkNear(image, QPointF(at.x() + box.width() * 0.25, at.y() + box.height() * 0.75), blue) && inkNear(image, QPointF(at.x() + box.width() * 0.75, at.y() + box.height() * 0.25), blue), what);
+                QVERIFY2(!inkNear(image, QPointF(at.x() + box.width() * 0.25, at.y() + box.height() * 0.25), blue) && !inkNear(image, QPointF(at.x() + box.width() * 0.75, at.y() + box.height() * 0.75), blue), what);
+                // the head is at the end (the top right), not at the start
+                const int atStart = inkHigh(image, int(c.x() - box.width() / 2) + 6, blue), atEnd = inkHigh(image, int(c.x() + box.width() / 2) - 8, blue);
+                QVERIFY2(atEnd >= 6 && atStart <= atEnd, what);
+            };
+            const auto checkShape = [&](const QImage &image, const QPointF &c, const char *what) {
+                const QColor middle = image.pixelColor(int(c.x()) - 80, int(c.y()));
+                QVERIFY2(middle.alpha() > 250 && middle.red() > 200 && middle.green() < 60 && middle.blue() < 60, what);
+                QCOMPARE(image.pixelColor(int(c.x() - box.width() / 2) + 3, int(c.y() - box.height() / 2) + 3).alpha(), 0);
+                QVERIFY2(!inkOf(image).isNull(), what);
+            };
+            if (which == 0) checkLine(before, center, "before the save");
+            else checkShape(before, center, "before the save");
+            (void)origin;
+            // (saved back to the old form: asked first, in words that name shapes; the copy has no object)
+            {
+            o.lossQuestions.clear();
+            QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("copy%1.xls").arg(which)), true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+            QCOMPARE(o.lossQuestions.size(), 1);
+            QVERIFY2(o.lossQuestions[0].contains(QStringLiteral("will not be in the copy: pictures, shapes, text boxes, and other drawing objects")), qPrintable(o.lossQuestions[0]));
+            QFile f(o.folder.dir.filePath(QStringLiteral("copy%1.xls").arg(which)));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray oldBytes = f.readAll();
+            f.close();
+            OldWindow oldBack;
+            QVERIFY(oldBack.open(oldBytes, QStringLiteral("back.xls")));
+            QVERIFY(!oldBack.win.w.objects() || oldBack.win.w.objects()->describe(0).empty());
+            }
+            for (const QString &ext : {QStringLiteral("xlsx"), QStringLiteral("ods")}) {
+                const QString target = o.folder.dir.filePath(QStringLiteral("copy%1.%2").arg(which).arg(ext));
+                o.lossQuestions.clear();
+                if (ext == QLatin1String("xlsx")) {
+                    // (the window's own save, which asks for a name: the picker answers)
+                    o.answer = target;
+                    QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+                    QVERIFY(o.win.w.save());
+                    QVERIFY2(savedOk(saved), "the save failed");
+                } else {
+                    QSignalSpy copied(&o.win.w, &CrunchWindow::copyExported);
+                    QVERIFY(o.win.w.saveAs(target, true));
+                    QVERIFY2(copied.wait(60000) && copied.last().value(1).toBool(), "the copy failed");
+                }
+                QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving() && !o.win.w.isCalculating(), 60000);
+                QVERIFY2(o.lossQuestions.isEmpty(), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+                QFile file(target);
+                QVERIFY(file.open(QIODevice::ReadOnly));
+                const QByteArray bytes = file.readAll();
+                file.close();
+                QMap<QString, QByteArray> parts;
+                QVERIFY(jp::readZip(bytes, parts));
+                if (ext == QLatin1String("xlsx")) {
+                    const QString drawing = QString::fromUtf8(parts.value(QStringLiteral("xl/drawings/drawing1.xml")));
+                    QVERIFY2(which == 0 ? drawing.contains(QStringLiteral("cxnSp")) : (drawing.contains(QStringLiteral("prst=\"ellipse\"")) && !drawing.contains(QStringLiteral("txBox")) && drawing.contains(QStringLiteral("Kept words"))), qPrintable(drawing));
+                } else {
+                    const QByteArray content = parts.value(QStringLiteral("content.xml"));
+                    QVERIFY2(which == 0 ? ((content.contains("draw:line") || content.contains("draw:connector")) && content.contains("draw:marker-end")) : content.contains("Kept words"), "the .ods copy does not hold the object");
+                }
+                OldWindow back;
+                QVERIFY(back.open(bytes, QStringLiteral("back.") + ext));
+                QVERIFY(back.win.w.objects());
+                QTRY_COMPARE(int(back.win.w.objects()->describe(0).size()), 1);
+                QPointF center2;
+                const QImage after = drawnInBox(back.win.w, box, &center2);
+                QVERIFY(!after.isNull());
+                if (which == 0) checkLine(after, center2, ext == QLatin1String("xlsx") ? "after the .xlsx copy is opened" : "after the .ods copy is opened");
+                else checkShape(after, center2, ext == QLatin1String("xlsx") ? "after the .xlsx copy is opened" : "after the .ods copy is opened");
+            }
         }
     }
 

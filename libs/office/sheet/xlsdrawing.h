@@ -38,6 +38,7 @@ struct XlsShape {
     bool haveAnchor = false;
     odraw::Props props;
     quint16 flags = 0;   // the shape atom's flags (turned over, and so on)
+    quint16 type = 0;    // the shape atom's instance: the number of the shape's type (1 rectangle, 20 line, 202 text box, ...)
     bool childAnchor = false;                          // it has a child anchor (0xF00F): it lies in a group, whose coordinates the anchor is in
     qsizetype containerAt = 0, containerLength = 0;   // where the shape's own container (with its header) lies in the record
 };
@@ -108,10 +109,11 @@ struct XlsSheetPicture {
 enum class XlsObjectKind : quint8 { Picture, TextBox, Line, Shape, Group, FormControl, DropDown, Other };
 XlsObjectKind xlsObjectKind(quint16 objectType);
 
-// A sheet's text boxes, as read at the open: the shape (the shape's own container of the drawing record, which the shared drawing reader reads the look from), where it sits, and its words with the
+// A sheet's text boxes, shapes, and lines, as read at the open (a shape or a line is kept the way a text box is, and is told apart by `kind`; a shape with words is a shape with text, not a text box): the shape (the shape's own container of the drawing record, which the shared drawing reader reads the look from), where it sits, and its words with the
 // formatting runs and the box's own settings from the text record after the object. The numbers of fonts are the file's.
 struct XlsTextBox {
     XlsAnchor anchor;
+    XlsObjectKind kind = XlsObjectKind::TextBox;   // the object record's kind: a text box, a shape (rectangle, oval, ...), or a line
     QByteArray shape;                           // the shape's container, header included
     QString words;
     QVector<QPair<quint32, quint32>> runs;      // the character each run begins at and its font, in the file's order
@@ -155,8 +157,13 @@ struct XlsTextBoxContext {
     QByteArray defaults;           // the drawing group's default properties
 };
 // What a text box comes to, without its place: whether the shared drawing reader makes a box of it, and what of it is not read (see XlsTextBoxLoss).
-enum XlsTextBoxLoss : quint8 { LossNone = 0, LossFill = 1, LossTurn = 2, LossVertical = 4, LossLink = 8 };
-bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context, quint8 *loss);
+// (LossWords: a line that has words, which it cannot show.) `xmlBytes`, if given, is what the shape's own element of the drawing comes to without its words.
+enum XlsTextBoxLoss : quint8 { LossNone = 0, LossFill = 1, LossTurn = 2, LossVertical = 4, LossLink = 8, LossWords = 16 };
+bool xlsTextBoxReadable(const XlsTextBox &box, const XlsTextBoxContext &context, quint8 *loss, qint64 *xmlBytes = nullptr);
+// What a shape's own element of the drawing may come to (a freeform's points make most of it: real shapes are a few hundred bytes to a few thousand; the format's own reach is more than
+// 30 times a shape's bytes), one shape's and all of a workbook's. A shape past either is left out and told.
+constexpr qint64 kMaxXlsShapeXmlBytes = qint64(512) << 10;
+constexpr qint64 kMaxXlsShapeXmlPerBook = qint64(64) << 20;
 
 // Where each column and row of a sheet begins (in pixels, as far as `lastCol` and `lastRow` reach), to turn the cells an object sits between into the anchor the XML form keeps and the frame they make.
 class XlsFrames {

@@ -1292,20 +1292,23 @@ private:
                                     m_pictureShapes[i].append(pic);
                                     ++m_picturesKept;
                                 }
-                            } else if (kind == XlsObjectKind::TextBox) {
-                                // (the words come in the records after the object; the shape is kept as it is, and read when the sheet is shown)
+                            } else if (kind == XlsObjectKind::TextBox || kind == XlsObjectKind::Shape || kind == XlsObjectKind::Line) {
+                                // (the words come in the records after the object; the shape is kept as it is, and read when the sheet is shown. A shape or a line is kept as a text box is: its
+                                // words, if it has a text record, are the box's; what is left out is told under its own kind, a text box's under the text boxes)
+                                const bool plain = kind == XlsObjectKind::TextBox;
                                 const int seq = m_objectSeq[i]++;
                                 if (pendingDrawing && lastShape.found && !lastShape.haveAnchor && lastShape.childAnchor) {
-                                    ++m_boxesInGroups;   // (a box in a group has the group's coordinates and no place of its own that is read here)
+                                    ++(plain ? m_boxesInGroups : m_objectCounts[int(kind)]);   // (a box in a group has the group's coordinates and no place of its own that is read here)
                                 } else if (!pendingDrawing || !lastShape.found || !lastShape.haveAnchor) {
-                                    ++m_boxesUnreadable;
+                                    ++(plain ? m_boxesUnreadable : m_objectCounts[int(kind)]);
                                 } else if (lastShapeTooBig || m_pictureShapes[i].size() + m_textBoxes[i].size() >= kMaxXlsTextBoxesPerSheet || m_picturesKept + m_boxesKept >= kMaxXlsTextBoxesPerBook
                                            || m_boxShapeBytes + lastShapeBytes.size() > kMaxXlsTextBoxShapeBytesPerBook) {
-                                    ++m_boxesPastLimit;
+                                    ++(plain ? m_boxesPastLimit : m_objectCounts[int(kind)]);
                                 } else {
                                     XlsTextBox box;
+                                    box.kind = kind;
                                     box.anchor = lastShape.anchor;
-                                    box.shape = xlsClosedShape(lastShapeBytes);
+                                    box.shape = plain ? xlsClosedShape(lastShapeBytes) : lastShapeBytes;
                                     box.seq = seq;
                                     m_boxShapeBytes += box.shape.size();
                                     ++m_boxesKept;
@@ -1335,11 +1338,20 @@ private:
                         const bool tooManyParagraphs = paragraphs > std::min(kMaxXlsTextParagraphsPerBox, kMaxXlsTextParagraphsPerBook - m_boxParagraphs);
                         if (!t.read || t.tooLong || tooManyParagraphs) {
                             // (the box and its words are left out together)
+                            const bool plain = box.kind == XlsObjectKind::TextBox;
                             m_boxShapeBytes -= box.shape.size();
                             --m_boxesKept;
+                            const XlsObjectKind kind = box.kind;
                             m_textBoxes[i].removeLast();
-                            ++(t.read ? m_boxesPastLimit : m_boxesUnreadable);
+                            if (plain) ++(t.read ? m_boxesPastLimit : m_boxesUnreadable);
+                            else ++m_objectCounts[int(kind)];
                         } else {
+                            if (box.kind != XlsObjectKind::TextBox) {
+                                // (a shape that has words has the end of them in its container, as a text box's has: made whole as that is)
+                                m_boxShapeBytes -= box.shape.size();
+                                box.shape = xlsClosedShape(box.shape);
+                                m_boxShapeBytes += box.shape.size();
+                            }
                             box.hasText = true;
                             box.words = t.words;
                             box.runs = t.runs;
@@ -1533,7 +1545,7 @@ private:
             }
         }
         // the text boxes: each is made into an object once here, to know whether the drawing reader makes a box of it and what of it is not read (the sheet's own read makes it again, at its place)
-        qint64 boxesPartly = 0;
+        qint64 boxesPartly = 0, shapesPartly = 0, shapeXml = 0;
         book->m_textBoxes.resize(m_sheets.size());
         {
             XlsTextBoxContext &cx = book->m_boxContext;
@@ -1544,11 +1556,21 @@ private:
             for (int i = 0; i < m_textBoxes.size() && i < m_sheets.size(); ++i)
                 for (const XlsTextBox &box : std::as_const(m_textBoxes[i])) {
                     quint8 loss = 0;
-                    if (!box.hasText || !xlsTextBoxReadable(box, cx, &loss)) {   // (an object with no text record after it is no box that was written: its words, if it had any, are missing)
-                        ++m_boxesUnreadable;
+                    qint64 xmlBytes = 0;
+                    const bool plain = box.kind == XlsObjectKind::TextBox;
+                    // (a text box with no text record after its object is no box that was written: its words, if it had any, are missing; a shape or a line is made without one)
+                    const bool readable = (box.hasText || !plain) && xlsTextBoxReadable(box, cx, &loss, &xmlBytes);
+                    if (!readable) {
+                        ++(plain ? m_boxesUnreadable : m_objectCounts[int(box.kind)]);
                         continue;
                     }
-                    if (loss != 0 || box.cut) ++boxesPartly;
+                    // (what the shape's element of the drawing comes to is bounded in all, not only by the bytes of its shape: a freeform's points are most of it)
+                    if (xmlBytes > kMaxXlsShapeXmlBytes || shapeXml + xmlBytes > kMaxXlsShapeXmlPerBook) {
+                        ++(plain ? m_boxesPastLimit : m_objectCounts[int(box.kind)]);
+                        continue;
+                    }
+                    shapeXml += xmlBytes;
+                    if (loss != 0 || box.cut) ++(plain ? boxesPartly : shapesPartly);
                     book->m_textBoxes[i].append(box);
                 }
         }
@@ -1559,6 +1581,7 @@ private:
         if (m_boxesOlderForm > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes in the older form of this file (not shown)"), m_boxesOlderForm);
         if (m_boxesPastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes past the limits on their number and size"), m_boxesPastLimit);
         if (boxesPartly > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "text boxes with settings that are not read"), boxesPartly);
+        if (shapesPartly > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "shapes and lines with settings that are not read"), shapesPartly);
         if (unreadable > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures that could not be read"), unreadable);
         if (pastLimit > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "pictures past the limits on their number and size"), pastLimit);
         if (m_picturesWithLinks > 0) book->m_skipped << counted(QCoreApplication::translate("Sheet", "links on pictures"), m_picturesWithLinks);

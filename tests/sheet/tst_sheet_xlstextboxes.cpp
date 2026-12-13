@@ -50,6 +50,17 @@ QByteArray boxWithAShapeOf(int nameChars)
     return chunked(drawing) + drawnObject(6, 1) + textBoxWords(QStringLiteral("x"));
 }
 
+// A freeform shape (kind 0) of `points` vertices that a sheet's object of `objectType` follows, at the cells kWhere: its shape's container is whole (a shape with no words has no end marker).
+QByteArray freeformShapeOf(int points, int objectType = 30, int id = 1)
+{
+    QByteArray data = W().u16(points).u16(points).u16(4);
+    for (int i = 0; i < points; ++i) data += W().u16((i * 7919) % 21600).u16((i * 104729) % 21600);
+    const QByteArray table = W().u16(0x0145 | 0x8000).u32(quint32(data.size()));
+    const QByteArray anchor = W().u16(0).u16(1).u16(0).u16(2).u16(0).u16(4).u16(0).u16(6).u16(0);
+    const QByteArray shape = atomOf(2, 0, 0xF00A, W().u32(0x400 + quint32(id)).u32(0x0A00)) + atomOf(3, 1, 0xF00B, table + data) + atomOf(0, 0, 0xF010, anchor) + atomOf(0, 0, 0xF011, QByteArray());
+    return chunked(atomOf(0xF, 0, 0xF004, shape)) + drawnObject(objectType, id);
+}
+
 } // namespace
 
 class SheetXlsTextBoxTests : public QObject {
@@ -642,6 +653,269 @@ private Q_SLOTS:
         QVERIFY(wb.readSheet(0, &c));
         QCOMPARE(a.importedDrawing.anchors, c.importedDrawing.anchors);
         QCOMPARE(wb.oldTextBoxCharsDecoded(), qint64(8));
+    }
+
+    // ---- shapes and lines
+
+    // A rectangle (object kind 2, shape type 1) is read as a shape of the drawing, not a text box: a shape element with the preset, its fill and outline, and nothing told.
+    void aRectangleIsReadAsAShapeNotATextBox()
+    {
+        Workbook wb;
+        Sheet s;
+        const QList<QPair<int, quint32>> props = {{0x0181, 0x0000FF}, {0x01BF, 0x00100010}, {0x01C0, 0xFF0000}, {0x01CB, 25400}, {0x01FF, 0x00080008}};
+        QVERIFY(read(bookOf(drawnShape(kWhere, props, 1, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QVERIFY(wb.hasImportedPictures(0));
+        const QString xml = xmlOf(s);
+        QVERIFY2(xml.contains(QStringLiteral("<xdr:sp")) && xml.contains(QStringLiteral("prst=\"rect\"")), qPrintable(xml));
+        QVERIFY2(!xml.contains(QStringLiteral("txBox")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("<a:srgbClr val=\"FF0000\"/>")) && xml.contains(QStringLiteral("<a:ln w=\"25400\"")) && xml.contains(QStringLiteral("0000FF")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("<xdr:from><xdr:col>1</xdr:col>")) && xml.contains(QStringLiteral("<xdr:to><xdr:col>4</xdr:col>")), qPrintable(xml));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // The preset of each shape type the drawing reader and the .xlsx writer know.
+    void eachKnownShapeTypeHasItsPreset_data()
+    {
+        QTest::addColumn<int>("type");
+        QTest::addColumn<QString>("preset");
+        QTest::newRow("rect") << 1 << "rect";
+        QTest::newRow("rounded rectangle") << 2 << "roundRect";
+        QTest::newRow("ellipse") << 3 << "ellipse";
+        QTest::newRow("diamond") << 4 << "diamond";
+        QTest::newRow("triangle") << 5 << "triangle";
+        QTest::newRow("right arrow") << 13 << "rightArrow";
+        QTest::newRow("five point star") << 12 << "star5";
+        QTest::newRow("heart") << 74 << "heart";
+        QTest::newRow("left brace") << 87 << "leftBrace";
+    }
+    void eachKnownShapeTypeHasItsPreset()
+    {
+        QFETCH(int, type);
+        QFETCH(QString, preset);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawnShape(kWhere, {}, type, 30)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QVERIFY2(xmlOf(s).contains(QStringLiteral("prst=\"%1\"").arg(preset)), qPrintable(xmlOf(s)));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A shape that holds words is a shape with text (the words are its own, in the settings of its text record), not a text box; an oval and a rectangle both.
+    void aShapeWithWordsIsAShapeWithText()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawnShape(kWhere, {}, 3, 3, 1, QStringLiteral("Close"), true) + drawnShape(kWhere, {}, 1, 2, 2, QStringLiteral("Open"), true)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(2));
+        QVERIFY2(xmlOf(s, 0).contains(QStringLiteral("prst=\"ellipse\"")) && xmlOf(s, 0).contains(QStringLiteral("<a:t>Close</a:t>")), qPrintable(xmlOf(s, 0)));
+        QVERIFY2(xmlOf(s, 1).contains(QStringLiteral("prst=\"rect\"")) && xmlOf(s, 1).contains(QStringLiteral("<a:t>Open</a:t>")), qPrintable(xmlOf(s, 1)));
+        QVERIFY2(!xmlOf(s, 0).contains(QStringLiteral("txBox")) && !xmlOf(s, 1).contains(QStringLiteral("txBox")), qPrintable(xmlOf(s, 1)));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // The turn, the flips, the name, and the hidden setting of a shape are kept, and a hidden shape is shown again when the person asks (it is kept hidden, not left out).
+    void aShapeKeepsItsTurnFlipsNameAndHidden()
+    {
+        Workbook wb;
+        Sheet s;
+        const QByteArray records = drawnShape(kWhere, {{0x0004, 30u << 16}}, 3, 3, 1, QString(), false, 0x0A00 | 0x80) + drawnShape(kWhere, {{0x03BF, 0x00020002}}, 1, 2, 2)
+                                   + textBoxShape(kWhere, {}, 1, 3, QStringLiteral("Round one"), false) + drawnObject(2, 3);
+        QVERIFY(read(bookOf(records), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(3));
+        QVERIFY2(xmlOf(s, 0).contains(QStringLiteral("flipV=\"1\"")) && xmlOf(s, 0).contains(QStringLiteral("rot=")), qPrintable(xmlOf(s, 0)));
+        QVERIFY2(xmlOf(s, 1).contains(QStringLiteral("hidden=\"1\"")), qPrintable(xmlOf(s, 1)));
+        QVERIFY2(xmlOf(s, 2).contains(QStringLiteral("name=\"Round one\"")), qPrintable(xmlOf(s, 2)));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A shape of a type the shared drawing reader has no preset for (and no points of) would be drawn as a rectangle, which it is not: it is not drawn, and is told with the words that were always said.
+    void aShapeOfATypeWithNoPresetIsToldNotDrawn()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawnShape(kWhere, {}, 17, 30) + drawnShape(kWhere, {}, 1, 2, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QCOMPARE(wb.skippedFeatures().size(), 1);
+        QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("shapes; 1 in all"));
+    }
+
+    // A shape in a group (it has the group's child anchor and no place of its own) is told, not drawn; so is one with no shape record before it.
+    void aShapeInAGroupOrWithNoShapeIsTold()
+    {
+        const QByteArray props = atomOf(3, 0, 0xF00B, QByteArray());
+        const QByteArray one = atomOf(2, 1, 0xF00A, W().u32(0x401).u32(0x0A00)) + props + atomOf(0, 0, 0xF00F, W().u32(0).u32(0).u32(100).u32(50)) + atomOf(0, 0, 0xF011, QByteArray());
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(rec(0x00EC, atomOf(0xF, 0, 0xF004, one)) + drawnObject(2, 1) + drawnObject(1, 2) + drawnShape(kWhere, {}, 1, 2, 3)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("lines; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A shape read in part (its fill is a picture, drawn as its color) is told with its own words, apart from the text boxes'.
+    void aShapeReadInPartIsTold()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawnShape(kWhere, {{0x0180, 3}, {0x01BF, 0x00100010}}, 1, 2) + textBox(kWhere, QStringLiteral("b"), {}, {{0x0180, 3}, {0x01BF, 0x00100010}}, 0x0212, 0, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(2));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes and lines with settings that are not read; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes with settings that are not read; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A line (kind 1, shape type 20) is read as a connector with its color, width, and dash, and the arrowhead of each end; the four ways a line may run (flips of its frame) are kept apart.
+    void aLineIsReadWithItsLookAndItsFlips_data()
+    {
+        QTest::addColumn<quint32>("flags");
+        QTest::addColumn<bool>("flipH");
+        QTest::addColumn<bool>("flipV");
+        QTest::newRow("down right") << quint32(0x0A00) << false << false;
+        QTest::newRow("up right") << quint32(0x0A80) << false << true;
+        QTest::newRow("down left") << quint32(0x0A40) << true << false;
+        QTest::newRow("up left") << quint32(0x0AC0) << true << true;
+    }
+    void aLineIsReadWithItsLookAndItsFlips()
+    {
+        QFETCH(quint32, flags);
+        QFETCH(bool, flipH);
+        QFETCH(bool, flipV);
+        Workbook wb;
+        Sheet s;
+        const QList<QPair<int, quint32>> props = {{0x01C0, 0x00FF00}, {0x01CB, 38100}, {0x01CE, 4}, {0x01D0, 1}, {0x01D1, 2}, {0x01FF, 0x00080008}};
+        QVERIFY(read(bookOf(drawnShape(kWhere, props, 20, 1, 1, QString(), false, flags)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        const QString xml = xmlOf(s);
+        QVERIFY2(xml.contains(QStringLiteral("<xdr:cxnSp")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("<a:srgbClr val=\"00FF00\"/>")) && xml.contains(QStringLiteral("w=\"38100\"")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("prstDash")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("<a:headEnd")) && xml.contains(QStringLiteral("<a:tailEnd")), qPrintable(xml));
+        QCOMPARE(xml.contains(QStringLiteral("flipH=\"1\"")), flipH);
+        QCOMPARE(xml.contains(QStringLiteral("flipV=\"1\"")), flipV);
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // Words on a line have no place to show: the line is drawn and told as read in part.
+    void wordsOnALineAreToldNotLost()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawnShape(kWhere, {}, 20, 1, 1, QStringLiteral("said"), true)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QVERIFY2(!xmlOf(s).contains(QStringLiteral("said")), qPrintable(xmlOf(s)));
+        QCOMPARE(wb.skippedFeatures().size(), 1);
+        QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("shapes and lines with settings that are not read; 1 in all"));
+    }
+
+    // Shapes, lines, text boxes, and pictures share the sheet's and the workbook's limits on the number of objects: what is past them is told with the shapes' own words.
+    void aSheetKeepsAtMostSomeShapesAlongWithItsBoxes()
+    {
+        QByteArray records;
+        for (int i = 0; i < kMaxXlsTextBoxesPerSheet - 2; ++i) records += textBox({i % 200, 0, i % 60000, 0, i % 200, 0, i % 60000, 0}, QString(), {}, {}, 0x0212, 0, 1 + i % 60000);
+        records += drawnShape(kWhere, {}, 1, 2, 1) + drawnShape(kWhere, {}, 20, 1, 2) + drawnShape(kWhere, {}, 3, 3, 3) + drawnShape(kWhere, {}, 20, 1, 4);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(records), &wb, &s));
+        QCOMPARE(int(s.importedDrawing.anchors.size()), kMaxXlsTextBoxesPerSheet);
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("lines; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    void aWorkbookKeepsAtMostSomeShapesAlongWithItsBoxes()
+    {
+        QByteArray full;
+        for (int i = 0; i < kMaxXlsTextBoxesPerSheet; ++i) full += drawnShape({i % 200, 0, 1, 0, i % 200, 0, 1, 0}, {}, 1, 2, 1 + i % 60000);
+        Book b;
+        const int sheets = kMaxXlsTextBoxesPerBook / kMaxXlsTextBoxesPerSheet;
+        for (int i = 0; i < sheets; ++i) b.sheet(QStringLiteral("S%1").arg(i + 1), dimensions(4, 4) + full);
+        b.sheet(QStringLiteral("Last"), dimensions(4, 4) + drawnShape(kWhere, {}, 1, 2, 1) + drawnShape(kWhere, {}, 20, 1, 2) + textBox(kWhere, QStringLiteral("b"), {}, {}, 0x0212, 0, 3));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        Sheet last;
+        QVERIFY(wb.readSheet(sheets, &last));
+        QVERIFY(last.importedDrawing.isEmpty());
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; 1 in all")) && wb.skippedFeatures().contains(QStringLiteral("lines; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("text boxes past the limits on their number and size; 1 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // A shape's container is at most so large (the shapes of boxes and the others share the limit and the total).
+    void aShapeThatIsTooLargeAndTheShapesOfAWorkbookAreBounded()
+    {
+        QByteArray name;
+        const int fits = int((kMaxXlsTextBoxShapeBytes - 200) / 2), over = int(kMaxXlsTextBoxShapeBytes / 2) + 10;
+        const auto shapeNamed = [&](int chars, int id) {
+            QByteArray utf16;
+            for (int i = 0; i < chars; ++i) utf16 += W().u16('n');
+            utf16 += W().u16(0);
+            const QByteArray table = W().u16(0x0380 | 0x8000).u32(quint32(utf16.size()));
+            const QByteArray inside = atomOf(2, 1, 0xF00A, W().u32(0x400 + quint32(id)).u32(0x0A00)) + atomOf(3, 1, 0xF00B, table + utf16) + atomOf(0, 0, 0xF010, W().u16(0).u16(1).u16(0).u16(2).u16(0).u16(3).u16(0).u16(4).u16(0));
+            return chunked(atomOf(0xF, 0, 0xF004, inside)) + drawnObject(2, id);
+        };
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(shapeNamed(fits, 1) + shapeNamed(over, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QCOMPARE(wb.skippedFeatures().size(), 1);
+        QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("shapes; 1 in all"));
+        QByteArray records;
+        const int most = int(kMaxXlsTextBoxShapeBytesPerBook / kMaxXlsTextBoxShapeBytes);
+        for (int i = 0; i < most + 3; ++i) records += shapeNamed(fits, 1 + i);
+        Workbook wb2;
+        Sheet s2;
+        QVERIFY(read(bookOf(records), &wb2, &s2));
+        QVERIFY2(int(s2.importedDrawing.anchors.size()) <= most + 1 && int(s2.importedDrawing.anchors.size()) >= most, qPrintable(QString::number(s2.importedDrawing.anchors.size())));
+        QVERIFY2(wb2.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(most + 3 - int(s2.importedDrawing.anchors.size()))), qPrintable(texts(wb2.skippedFeatures())));
+    }
+
+    // The words of shapes are bounded with the text boxes' (the same characters, runs, and paragraphs of a sheet and a workbook): a shape whose words go past what is left is left out whole and told as shapes.
+    void theWordsOfShapesShareTheLimitsOfTheWordsOfBoxes()
+    {
+        const int per = 65535;
+        const int fit = int(kMaxXlsTextCharsPerSheet / per);
+        const QString words(per, QLatin1Char('w'));
+        QByteArray records;
+        for (int i = 0; i < fit + 2; ++i) records += drawnShape(kWhere, {}, 3, 3, 1 + i, words, true);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(records), &wb, &s));
+        QCOMPARE(int(s.importedDrawing.anchors.size()), fit);
+        QCOMPARE(wb.oldTextBoxCharsDecoded(), qint64(fit) * per);
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; 2 in all")), qPrintable(texts(wb.skippedFeatures())));
+    }
+
+    // What a shape's element of the drawing comes to is bounded: a freeform of many points (a few kilobytes of the file make hundreds of kilobytes of drawing) is left out and told, and all the elements of a workbook
+    // together are bounded.
+    void aFreeformShapeOfManyPointsIsBoundedByWhatItComesTo()
+    {
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(freeformShapeOf(500) + freeformShapeOf(20000, 30, 2)), &wb, &s));
+        QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));
+        QVERIFY2(xmlOf(s).contains(QStringLiteral("<a:custGeom>")) || xmlOf(s).contains(QStringLiteral("<a:custGeom")), qPrintable(xmlOf(s).left(300)));
+        QCOMPARE(wb.skippedFeatures().size(), 1);
+        QCOMPARE(wb.skippedFeatures()[0], QStringLiteral("shapes; 1 in all"));
+    }
+    void theFreeformShapesOfAWorkbookAreBoundedByWhatTheyComeTo()
+    {
+        // (shapes each a tenth of the one's limit, as many as would come to more than the workbook's limit together)
+        const int points = 1000;
+        Workbook probe;
+        Sheet one;
+        QVERIFY(read(bookOf(freeformShapeOf(points)), &probe, &one));
+        const qint64 each = one.importedDrawing.anchors[0].size();
+        QVERIFY2(each > 20000 && each < kMaxXlsShapeXmlBytes / 4, qPrintable(QString::number(each)));
+        const int fits = int(kMaxXlsShapeXmlPerBook / each);
+        QByteArray records;
+        const int total = fits + 40;
+        for (int i = 0; i < total; ++i) records += freeformShapeOf(points, 30, 1 + i % 60000);
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(records), &wb, &s));
+        const int kept = int(s.importedDrawing.anchors.size());
+        // (the element's own bytes are a little fewer than the anchor's that is measured here: the count that fits is between)
+        QVERIFY2(kept >= fits - 2 && kept <= fits + fits / 20 && kept < total, qPrintable(QStringLiteral("kept %1, fits about %2 of %3").arg(kept).arg(fits).arg(total)));
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("shapes; %1 in all").arg(total - kept)), qPrintable(texts(wb.skippedFeatures())));
     }
 };
 
