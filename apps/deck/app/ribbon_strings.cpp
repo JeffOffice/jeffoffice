@@ -150,6 +150,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Table"),
     QT_TRANSLATE_NOOP("Ribbon", "Table Design"),
     QT_TRANSLATE_NOOP("Ribbon", "Table Layout"),
+    QT_TRANSLATE_NOOP("Ribbon", "Table Size"),
     QT_TRANSLATE_NOOP("Ribbon", "Table Style Options"),
     QT_TRANSLATE_NOOP("Ribbon", "Table Styles"),
     QT_TRANSLATE_NOOP("Ribbon", "Table Tools"),

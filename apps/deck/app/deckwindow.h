@@ -37,6 +37,7 @@
 #include <functional>
 #include <memory>
 
+class QCheckBox;
 class QDockWidget;
 class QLabel;
 class QMenu;
