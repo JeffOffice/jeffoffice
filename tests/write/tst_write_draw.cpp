@@ -9406,6 +9406,11 @@ private Q_SLOTS:
             QDir().mkpath(shots);
         }
         shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffwrite-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {   // (and in the dark look)
+            jp::applyUiTheme(2);
+            shapestylepopup::checkShowAll(gallery, shots + QStringLiteral("/jeffwrite-shape-styles-gallery-dark.png"));
+            jp::applyUiTheme(1);
+        }
         if (!shots.isEmpty()) {
             win.w.resize(1500, 800);
             win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Shape Format")));

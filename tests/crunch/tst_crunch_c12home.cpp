@@ -254,6 +254,11 @@ private Q_SLOTS:
             QDir().mkpath(shots);
         }
         shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffcrunch-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {   // (and in the dark look)
+            jp::applyUiTheme(2);
+            shapestylepopup::checkShowAll(gallery, shots + QStringLiteral("/jeffcrunch-shape-styles-gallery-dark.png"));
+            jp::applyUiTheme(1);
+        }
         if (!shots.isEmpty()) {
             e.win.w.resize(1500, 800);
             e.win.w.ribbon()->showTab(e.win.w.ribbon()->tab(QStringLiteral("Shape Format")));

@@ -371,8 +371,9 @@ private Q_SLOTS:
 
     // Shape Styles (the gallery the apps share, libs/page/app/shapestyletools.h): a click gives the picked shape the look's fill, outline, and shadow as one step of Undo, drawn on the page,
     // and the saved and reopened publication has it.
-    // The tiles of the Shape Styles gallery say what each one is: the kind of look, then the color of the scheme.
-    void shapeStyleTilesAreNamedByTheirKindAndColor()
+    // The tiles of the Shape Styles gallery say what each one is (the kind of look, then the color of the scheme), and every tile is seen on the light and the dark background of a list: a look
+    // whose colors are close to the background has a neutral edge.
+    void shapeStyleTilesAreNamedAndSeenOnALightAndADarkBackground()
     {
         QSet<QString> names;
         for (int row = 0; row < jp::kShapeStyleRows; ++row)
@@ -380,6 +381,24 @@ private Q_SLOTS:
         QCOMPARE(names.size(), jp::kShapeStyleRows * jp::kShapeStyleSlots);
         QCOMPARE(jp::shapeStyleName(3, 2), QStringLiteral("Outline Only, Accent 2"));
         QCOMPARE(jp::shapeStyleName(2, 0), QStringLiteral("Solid Fill With Shadow, Main"));
+        for (const QColor &background : {QColor(Qt::white), QColor(0x20, 0x21, 0x24)})
+            for (const jp::ColorScheme &scheme : jp::builtinColorSchemes())
+                for (int row = 0; row < jp::kShapeStyleRows; ++row)
+                    for (int slot = 0; slot < jp::kShapeStyleSlots; ++slot) {
+                        QImage shown(40, 28, QImage::Format_ARGB32_Premultiplied);
+                        shown.fill(background);
+                        {
+                            QPainter p(&shown);
+                            p.drawPixmap(0, 0, jp::shapeStylePixmap(row, slot, scheme, QSize(40, 28), background));
+                        }
+                        int seen = 0;
+                        for (int y = 0; y < shown.height(); ++y)
+                            for (int x = 0; x < shown.width(); ++x) {
+                                const QColor c = shown.pixelColor(x, y);
+                                seen += std::hypot(std::hypot(c.red() - background.red(), c.green() - background.green()), c.blue() - background.blue()) >= 45 ? 1 : 0;
+                            }
+                        QVERIFY2(seen >= 40, qPrintable(QStringLiteral("%1 on %2, scheme %3: %4 pixels seen").arg(jp::shapeStyleName(row, slot), background.name(), scheme.name).arg(seen)));
+                    }
     }
 
     void shapeStylesGalleryChangesTheDrawnShapeAsOneStepAndTheFileKeepsIt()
@@ -460,6 +479,11 @@ private Q_SLOTS:
             QDir().mkpath(shots);
         }
         shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffpub-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {   // (and in the dark look)
+            jp::applyUiTheme(2);
+            shapestylepopup::checkShowAll(gallery, shots + QStringLiteral("/jeffpub-shape-styles-gallery-dark.png"));
+            jp::applyUiTheme(1);
+        }
         if (!shots.isEmpty()) {
             w.resize(1500, 800);
             w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Shape Format")));

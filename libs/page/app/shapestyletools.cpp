@@ -2,9 +2,13 @@
 
 #include "core/presets.h"
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QPalette>
 #include <QPainter>
 #include <QPainterPath>
+#include <algorithm>
+#include <cmath>
 
 namespace jp {
 
@@ -29,7 +33,17 @@ bool shapeStyleFromId(const QString &id, int *row, int *slot)
     return true;
 }
 
-QPixmap shapeStylePixmap(int row, int slot, const ColorScheme &scheme, const QSize &tile)
+namespace {
+
+double colorDistance(const QColor &a, const QColor &b)
+{
+    const double r = a.red() - b.red(), g = a.green() - b.green(), bl = a.blue() - b.blue();
+    return std::sqrt(r * r + g * g + bl * bl);
+}
+
+}
+
+QPixmap shapeStylePixmap(int row, int slot, const ColorScheme &scheme, const QSize &tile, const QColor &background)
 {
     QPixmap pm(tile);
     pm.fill(Qt::transparent);
@@ -42,6 +56,21 @@ QPixmap shapeStylePixmap(int row, int slot, const ColorScheme &scheme, const QSi
     const QRectF b = QRectF(QPointF(0, 0), QSizeF(tile)).adjusted(4, 4, -5, -5);
     QPainterPath path;
     path.addRoundedRect(b, 3, 3);
+    // A look whose colors are all close to the background it is shown on (a near-white color on a white popup, a very dark one on a dark popup) has a thin neutral edge, so that it is seen.
+    if (background.isValid()) {
+        QVector<QColor> drawn;
+        if (f.type == Fill::Gradient) drawn << f.color.resolve(scheme) << f.color2.resolve(scheme);
+        else if (!f.isNone()) drawn << f.color.resolve(scheme);
+        if (!s.isNone()) drawn << s.color.resolve(scheme);
+        const bool faint = std::all_of(drawn.cbegin(), drawn.cend(), [&](const QColor &c) { return colorDistance(c, background) < kFaintColor; });
+        if (faint) {
+            QPainterPath edge;
+            edge.addRoundedRect(b.adjusted(-1, -1, 1, 1), 4, 4);
+            p.setPen(QPen(background.lightness() >= 128 ? QColor(0, 0, 0, 110) : QColor(255, 255, 255, 130), 1));
+            p.drawPath(edge);
+            p.setPen(Qt::NoPen);
+        }
+    }
     if (fx.shadow.on) {
         QColor c = fx.shadow.color.resolve(scheme);
         c.setAlphaF(1.0 - fx.shadow.transparency);
@@ -54,10 +83,11 @@ QPixmap shapeStylePixmap(int row, int slot, const ColorScheme &scheme, const QSi
 
 QVector<GalleryItem> shapeStyleItems(const ColorScheme &scheme, const QSize &tile)
 {
+    const QColor background = QApplication::palette().color(QPalette::Base);
     QVector<GalleryItem> v;
     for (int row = 0; row < kShapeStyleRows; ++row)
         for (int slot = 0; slot < kShapeStyleSlots; ++slot)
-            v << GalleryItem{QStringLiteral("%1.%2").arg(row).arg(slot), shapeStyleName(row, slot), QIcon(shapeStylePixmap(row, slot, scheme, tile)), QString()};
+            v << GalleryItem{QStringLiteral("%1.%2").arg(row).arg(slot), shapeStyleName(row, slot), QIcon(shapeStylePixmap(row, slot, scheme, tile, background)), QString()};
     return v;
 }
 
