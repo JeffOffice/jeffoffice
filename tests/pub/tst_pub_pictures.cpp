@@ -49,6 +49,8 @@
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include "app/shapestyletools.h"
+#include "../shapestylepopup.h"
+#include "core/presets.h"
 #include "app/lossywarning.h"
 #include "core/removebg.h"
 #include "app/picturetools.h"
@@ -273,6 +275,11 @@ private Q_SLOTS:
         QCOMPARE(static_cast<jp::PictureItem *>(ed->doc()->item(pic->id))->imageId, original);
     }
 
+    static bool nearColor(const QColor &a, const QColor &b, int tolerance)
+    {
+        return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance && std::abs(a.blue() - b.blue()) <= tolerance;
+    }
+
     // The pictures the Picture Format tab's tests use: a 160 by 80 picture of a colored bar, 80 wide at 100,100 on the page.
     static std::shared_ptr<jp::PictureItem> pictureForStyles(jp::Editor *ed, const QColor &c = Qt::red, int px = 160, int py = 80)
     {
@@ -399,15 +406,28 @@ private Q_SLOTS:
         const QImage solid = draw(*ed->doc());
         QCOMPARE(QColor(solid.pixel(200, 160)), jp::ColorRef::scheme(1).resolve(ed->doc()->colors).toRgb());
         QVERIFY(solid != before);
-        // Row 2 has a shadow: pixels just outside the right edge are not the page's white.
+        // Row 2 has a shadow (the look's color, offset down and to the right): in the bands just outside the right and bottom edges the page is that color, as dark as the look makes it at
+        // most (and no darker), and further out it is blank again.
         gallery->activate(QStringLiteral("2.1"));
         const QImage shadowed = draw(*ed->doc());
-        QVERIFY(QColor(solid.pixel(302, 215)) == white);
-        QVERIFY2(QColor(shadowed.pixel(302, 215)) != white, qPrintable(QColor(shadowed.pixel(302, 215)).name()));
-        // The gradient row: top and bottom differ.
+        const jp::ShapeStyleEdit shadowLook = jp::shapeStyleEdit(2, 1, jp::StyledItem::Shape);
+        QVERIFY(shadowLook.shadow);
+        const QColor shadowColor = shadowLook.shadowValue.color.resolve(ed->doc()->colors);
+        const double darkest = 255 - (255 - shadowColor.red()) * (1 - shadowLook.shadowValue.transparency);
+        for (const QPoint &at : {QPoint(302, 215), QPoint(200, 222)}) {
+            const QColor c = QColor(shadowed.pixel(at.x(), at.y()));
+            QVERIFY2(c.red() >= darkest - 6 && c.red() < 250, qPrintable(c.name()));
+            QVERIFY2(std::abs(c.red() - c.green()) <= 6 && std::abs(c.green() - c.blue()) <= 6, qPrintable(c.name()));   // (black's shadow is gray)
+            QVERIFY(QColor(solid.pixel(at.x(), at.y())) == white);
+        }
+        QVERIFY(QColor(shadowed.pixel(330, 215)) == white);
+        QVERIFY(nearColor(QColor(shadowed.pixel(200, 160)), shadowLook.fillValue.color.resolve(ed->doc()->colors), 6));
+        // The gradient row: the top of the shape has the look's first color and the bottom its second.
         gallery->activate(QStringLiteral("4.2"));
         const QImage graded = draw(*ed->doc());
-        QVERIFY(QColor(graded.pixel(200, 110)) != QColor(graded.pixel(200, 210)));
+        const jp::Fill gradient = jp::shapeStyleEdit(4, 2, jp::StyledItem::Shape).fillValue;
+        QVERIFY(nearColor(QColor(graded.pixel(200, 103)), gradient.color.resolve(ed->doc()->colors), 14));
+        QVERIFY(nearColor(QColor(graded.pixel(200, 217)), gradient.color2.resolve(ed->doc()->colors), 14));
         gallery->activate(QStringLiteral("2.1"));
         // Undo takes the last look off, one step each.
         ed->undo();
@@ -422,18 +442,122 @@ private Q_SLOTS:
         jp::MainWindow back;
         QVERIFY(back.openFile(path));
         QCOMPARE(draw(*back.editor()->doc()), shadowed);
-        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
-        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+        // "Show all": six columns, six whole rows, nothing cut off (and a picture of it, for looking at, when the folder is named; the window theme is set only then).
+        const QString shots = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS");
+        if (!shots.isEmpty()) {
             jp::applyUiTheme(1);
-            QDir().mkpath(dir);
-            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &w);
-            popup->show();
-            popup->grab().save(dir + QStringLiteral("/jeffpub-shape-styles-gallery.png"));
-            delete popup;
+            QDir().mkpath(shots);
+        }
+        shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffpub-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {
             w.resize(1500, 800);
             w.ribbon()->showTab(w.ribbon()->tab(QStringLiteral("Shape Format")));
-            w.grab().save(dir + QStringLiteral("/jeffpub-shape-format-tab.png"));
+            w.grab().save(shots + QStringLiteral("/jeffpub-shape-format-tab.png"));
         }
+    }
+
+    // What a look may change: a shape keeps its dash and, when the look has none, its shadow; a line in the pick takes only the look's color and stays seen, with its arrowhead, dash, and weight; a
+    // picture, and anything else that is no shape, is left as it was; and all of it is one step of Undo.
+    void aLookKeepsDashAndShadowColorsALineAndLeavesAPictureAlone()
+    {
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto box = std::make_shared<jp::ShapeItem>();
+        box->shape = QStringLiteral("rect");
+        box->rect = QRectF(100, 300, 240, 100);
+        box->fill = jp::Fill::none();
+        box->stroke = jp::Stroke::line(jp::ColorRef::rgb(QColor(200, 0, 0)), 4.5);
+        box->stroke.dash = jp::Stroke::DashLine;
+        box->stroke.cap = Qt::RoundCap;
+        box->stroke.startArrow = jp::Arrow::Triangle;
+        box->fx.shadow.on = true;
+        ed->addItem(box, true);
+        auto line = std::make_shared<jp::LineItem>();
+        line->p1 = QPointF(100, 500);
+        line->p2 = QPointF(300, 500);
+        line->stroke = jp::Stroke::line(jp::ColorRef::rgb(QColor(0, 0, 255)), 4);
+        line->stroke.dash = jp::Stroke::DashLine;
+        line->stroke.endArrow = jp::Arrow::Triangle;
+        line->syncRect();
+        ed->addItem(line, true);
+        auto pic = pictureForStyles(ed, QColor(200, 30, 30));
+        pic->rect = QRectF(400, 100, 160, 80);
+        pic->stroke = jp::Stroke::line(jp::ColorRef::rgb(QColor(0, 120, 0)), 3);
+        const QJsonObject pictureBefore = pic->toJson();
+        ed->select(QStringList{box->id, line->id, pic->id});
+        w.ribbon()->buildAllTabs();
+        auto *gallery = w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        auto draw = [&] {
+            jp::PaintContext ctx;
+            ctx.doc = ed->doc();
+            ctx.opt.output = true;
+            return jp::Renderer::renderToImage(ctx, 0, 1.0).convertToFormat(QImage::Format_RGB32);
+        };
+        const QImage before = draw();
+        const int steps = ed->undoStack()->count();
+        const ColorScheme &colors = ed->doc()->colors;
+        gallery->activate(QStringLiteral("3.2"));   // an outline look: no shadow of its own
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        const QImage styled = draw();
+        auto boxNow = static_cast<jp::ShapeItem *>(ed->doc()->item(box->id));
+        QCOMPARE(int(boxNow->stroke.dash), int(jp::Stroke::DashLine));
+        QCOMPARE(int(boxNow->stroke.cap), int(Qt::RoundCap));
+        QCOMPARE(int(boxNow->stroke.startArrow), int(jp::Arrow::Triangle));
+        QVERIFY(boxNow->fx.shadow.on);
+        const QColor outline = jp::shapeStyleEdit(3, 2, jp::StyledItem::Shape).outlineColor.resolve(colors);
+        int inked = 0, blank = 0;
+        for (int x = 110; x < 330; ++x) {
+            inked += nearColor(QColor(styled.pixel(x, 300)), outline, 14);
+            blank += !nearColor(QColor(styled.pixel(x, 300)), outline, 40);
+        }
+        QVERIFY2(inked > 20 && blank > 20, qPrintable(QStringLiteral("%1 inked, %2 blank").arg(inked).arg(blank)));   // (a dashed outline: both show)
+        QVERIFY(!nearColor(QColor(styled.pixel(200, 403)), Qt::white, 8));   // (the shadow it had, below its bottom edge)
+        QVERIFY(nearColor(QColor(before.pixel(200, 420)), Qt::white, 3));
+        // The line: the look's color, its own weight (the band across it is 4 high, not the look's 1), dash, and arrowhead.
+        auto lineNow = static_cast<jp::LineItem *>(ed->doc()->item(line->id));
+        QCOMPARE(lineNow->stroke.width, 4.0);
+        QCOMPARE(int(lineNow->stroke.dash), int(jp::Stroke::DashLine));
+        QCOMPARE(int(lineNow->stroke.endArrow), int(jp::Arrow::Triangle));
+        const QColor lineColor = jp::shapeStyleEdit(3, 2, jp::StyledItem::Line).outlineColor.resolve(colors);
+        int band = 0;
+        for (int y = 495; y < 506; ++y) band += nearColor(QColor(styled.pixel(110, y)), lineColor, 12);
+        QVERIFY2(band >= 3, qPrintable(QString::number(band)));
+        // The picture is as it was, drawn and kept.
+        QCOMPARE(static_cast<jp::PictureItem *>(ed->doc()->item(pic->id))->toJson(), pictureBefore);
+        QCOMPARE(styled.copy(400, 100, 160, 80), before.copy(400, 100, 160, 80));
+        // A look with no outline (row 2) never takes the line's outline away.
+        gallery->activate(QStringLiteral("2.2"));
+        const QImage shadowed = draw();
+        lineNow = static_cast<jp::LineItem *>(ed->doc()->item(line->id));
+        QVERIFY(!lineNow->stroke.isNone());
+        const QColor lineColor2 = jp::shapeStyleEdit(2, 2, jp::StyledItem::Line).outlineColor.resolve(colors);
+        band = 0;
+        for (int y = 495; y < 506; ++y) band += nearColor(QColor(shadowed.pixel(110, y)), lineColor2, 12);
+        QVERIFY2(band >= 3, qPrintable(QString::number(band)));
+        QCOMPARE(static_cast<jp::PictureItem *>(ed->doc()->item(pic->id))->toJson(), pictureBefore);
+        // All the picked shapes took each look in one step: Undo takes the second off, then the first.
+        ed->undo();
+        QCOMPARE(draw(), styled);
+        ed->undo();
+        QCOMPARE(draw(), before);
+        QCOMPARE(ed->undoStack()->count(), steps + 2);
+        // The transparency of an outline stays: half of the look's color over the page's white.
+        auto faint = std::make_shared<jp::ShapeItem>();
+        faint->shape = QStringLiteral("rect");
+        faint->rect = QRectF(400, 300, 100, 100);
+        faint->fill = jp::Fill::none();
+        faint->stroke = jp::Stroke::line(jp::ColorRef::rgb(QColor(200, 0, 0)), 4);
+        faint->stroke.transparency = 0.5;
+        ed->addItem(faint, true);
+        ed->select(faint->id);
+        gallery->activate(QStringLiteral("3.2"));
+        QCOMPARE(static_cast<jp::ShapeItem *>(ed->doc()->item(faint->id))->stroke.transparency, 0.5);
+        const QColor full = jp::ColorRef::scheme(2).resolve(colors);
+        const QColor half((full.red() + 255) / 2, (full.green() + 255) / 2, (full.blue() + 255) / 2);
+        QVERIFY(nearColor(QColor(draw().pixel(400, 350)), half, 12));
     }
 
     // Picture Border and Picture Effects: the menus the Picture Format tab opens set the border's color, weight, and dashes, and a bevel, a turn in space, and the rest, each one step.

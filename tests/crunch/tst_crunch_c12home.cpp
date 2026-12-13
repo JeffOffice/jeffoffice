@@ -14,6 +14,8 @@
 #include "grid/gridview.h"
 #include "app/ribbon.h"
 #include "app/shapestyletools.h"
+#include "../shapestylepopup.h"
+#include "core/presets.h"
 #include "app/theme.h"
 #include "core/sheetobjects.h"
 #include "sheet/drawing.h"
@@ -28,6 +30,7 @@
 #include <QFile>
 #include <QImage>
 #include <QSignalSpy>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QUndoStack>
@@ -174,8 +177,34 @@ private Q_SLOTS:
         QTRY_VERIFY(gallery->isEnabled());
         // A look with a shadow: drawn, one more step, written in the drawing as a shadow, and drawn again from the file the window saved.
         gallery->activate(QStringLiteral("2.3"));
-        QVERIFY(shot() != solid);
+        const QImage shadowed = shot();
         QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
+        // The look's fill is drawn (its darker color), and in the bands just outside the shape's right and bottom edges the sheet is the shadow's color: gray (the look's shadow is black), darker
+        // than the same places without it, and blank again further out.
+        const jp::ShapeStyleEdit shadowLook = jp::shapeStyleEdit(2, 3, jp::StyledItem::Shape);
+        QVERIFY(shadowLook.shadow);
+        QVERIFY(count(shadowed, shadowLook.fillValue.color.resolve(e.win.w.themeColors())) > 200);
+        int left = solid.width(), right = -1, top = solid.height(), bottom = -1;
+        for (int y = 0; y < solid.height(); ++y)
+            for (int x = 0; x < solid.width(); ++x)
+                if (QColor(solid.pixel(x, y)).rgb() == want.rgb()) {
+                    left = std::min(left, x);
+                    right = std::max(right, x);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+        QVERIFY(right > left + 50 && bottom > top + 30);
+        // (Past the selection frame, a few pixels wide: the first of the next pixels that is darker than without the shadow, and gray.)
+        auto shadowAt = [&](int x0, int y0, int dx, int dy) {
+            for (int k = 3; k <= 9; ++k) {
+                const QColor now = QColor(shadowed.pixel(x0 + dx * k, y0 + dy * k)), then = QColor(solid.pixel(x0 + dx * k, y0 + dy * k));
+                if (then.red() - now.red() > 15) return std::abs(now.red() - now.green()) <= 6 && std::abs(now.green() - now.blue()) <= 6;
+            }
+            return false;
+        };
+        QVERIFY(shadowAt(right, top + (bottom - top) / 4, 1, 0));
+        QVERIFY(shadowAt(left + (right - left) / 4, bottom, 0, 1));
+        QVERIFY(QColor(shadowed.pixel(right + 40, (top + bottom) / 2)) == QColor(solid.pixel(right + 40, (top + bottom) / 2)));
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
         QVERIFY(e.win.w.save());
         QVERIFY(savedOk(saved));
@@ -195,7 +224,7 @@ private Q_SLOTS:
             back.view()->viewport()->repaint();
             QVERIFY(count(back.view()->viewport()->grab().toImage(), darker) > 200);
         }
-        // The gradient and double-line looks are written as they are, and the one after the shadow took the shadow off.
+        // The gradient and double-line looks are written as they are, and the shadow of the look before them stays.
         EditWindow other;
         QVERIFY(other.open(sheetOf({"A1=1"})));
         QVERIFY(other.settle());
@@ -215,19 +244,106 @@ private Q_SLOTS:
         QVERIFY(p.readLazyFile(other.path, &why));
         const QByteArray drawing = p.part(QStringLiteral("/xl/drawings/drawing1.xml"));
         QVERIFY(drawing.contains("cmpd=\"dbl\""));
-        QVERIFY(!drawing.contains("outerShdw"));
-        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
-        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+        QVERIFY(drawing.contains("outerShdw"));   // (the looks after the shadow's have none of their own, and leave it)
+        // "Show all": six columns, six whole rows, nothing cut off (and a picture of it, for looking at, when the folder is named; the window theme is set only then).
+        const QString shots = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS");
+        if (!shots.isEmpty()) {
             jp::applyUiTheme(1);
-            QDir().mkpath(dir);
-            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &e.win.w);
-            popup->show();
-            popup->grab().save(dir + QStringLiteral("/jeffcrunch-shape-styles-gallery.png"));
-            delete popup;
+            QDir().mkpath(shots);
+        }
+        shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffcrunch-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {
             e.win.w.resize(1500, 800);
             e.win.w.ribbon()->showTab(e.win.w.ribbon()->tab(QStringLiteral("Shape Format")));
-            e.win.w.grab().save(dir + QStringLiteral("/jeffcrunch-shape-format-tab.png"));
+            e.win.w.grab().save(shots + QStringLiteral("/jeffcrunch-shape-format-tab.png"));
         }
+    }
+    // What a look may change: a shape keeps its dash and, when the look has none, its shadow; a line (a connector) or a picture is left as it is, and the gallery is dimmed for them.
+    void aLookKeepsDashAndShadowAndLeavesALineAndAPictureAlone()
+    {
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        e.win.w.ribbon()->buildAllTabs();
+        auto *gallery = e.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        auto shot = [&e] {
+            e.win.w.objects()->layer()->prepareAll();
+            e.view()->viewport()->repaint();
+            return e.view()->viewport()->grab().toImage();
+        };
+        auto drawing = [&e] {
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            const bool ok = e.win.w.save();
+            if (!ok || !savedOk(saved)) return QByteArray();
+            jp::office::Package p;
+            QString why;
+            return p.readLazyFile(e.path, &why) ? p.part(QStringLiteral("/xl/drawings/drawing1.xml")) : QByteArray();
+        };
+        auto pngBytes = [] {
+            QImage image(40, 30, QImage::Format_RGB32);
+            image.fill(QColor(200, 30, 30));
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+        QVERIFY(e.win.w.setObjectOutlineStyle(3, QStringLiteral("dash")));
+        QVERIFY(e.win.w.setObjectOutline(QColor(200, 0, 0), false));
+        QVERIFY(e.win.w.setObjectFill(QColor(), true));
+        const int steps = e.win.w.undoStack()->count();
+        gallery->activate(QStringLiteral("3.1"));   // an outline look
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        const QByteArray styled = drawing();
+        const QRegularExpression dashed(QStringLiteral("<a:prstDash[^>]*val=\"dash\""));
+        QVERIFY(styled.contains("prstDash") && QString::fromUtf8(styled).contains(dashed));
+        QVERIFY(!QString::fromUtf8(styled).contains(QRegularExpression(QStringLiteral("<a:prstDash[^>]*val=\"solid\""))));
+        // The outline, drawn: along its top edge the outline's color and the sheet's blank alternate (a dashed one).
+        const int picked = e.win.w.objects()->layer()->selectedId();
+        e.win.w.objects()->layer()->select(-1);   // (no selection frame over the outline)
+        const QImage image = shot();
+        const QColor outline = jp::ColorRef::scheme(1).resolve(e.win.w.themeColors());
+        int top = image.height();
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+                if (QColor(image.pixel(x, y)).rgb() == outline.rgb()) top = std::min(top, y);
+        QVERIFY(top < image.height());
+        int inked = 0, changes = 0;
+        bool was = false;
+        for (int x = 0; x < image.width(); ++x) {
+            const bool on = QColor(image.pixel(x, top + 1)).rgb() == outline.rgb();
+            inked += on;
+            changes += on != was;
+            was = on;
+        }
+        QVERIFY2(inked > 20 && changes >= 6, qPrintable(QStringLiteral("%1 inked, %2 changes").arg(inked).arg(changes)));
+        e.win.w.objects()->layer()->select(picked);
+        QTRY_VERIFY(gallery->isEnabled());
+        // A shadow look, then a look with none: the shadow stays, as the drawing says.
+        gallery->activate(QStringLiteral("2.1"));
+        QVERIFY(drawing().contains("outerShdw"));
+        gallery->activate(QStringLiteral("0.1"));
+        const QByteArray after = drawing();
+        QVERIFY(after.contains("outerShdw"));
+        QVERIFY(QString::fromUtf8(after).contains(dashed));
+        // A picture, and a line, picked: the gallery is dimmed, and a click on it (the command search can) changes nothing: no step of Undo, and the sheet is drawn as it was.
+        QVERIFY(e.win.w.insertPictureData(pngBytes(), QStringLiteral("flat.png")));
+        QTRY_VERIFY(!gallery->isEnabled());
+        const QImage withPicture = shot();
+        const int stepsNow = e.win.w.undoStack()->count();
+        gallery->activate(QStringLiteral("2.1"));
+        QCOMPARE(e.win.w.undoStack()->count(), stepsNow);
+        QCOMPARE(shot(), withPicture);
+        QVERIFY(e.win.w.insertShape(QStringLiteral("line")));
+        QTRY_VERIFY(!gallery->isEnabled());
+        const QImage withLine = shot();
+        const int stepsLine = e.win.w.undoStack()->count();
+        gallery->activate(QStringLiteral("2.1"));
+        QCOMPARE(e.win.w.undoStack()->count(), stepsLine);
+        QCOMPARE(shot(), withLine);
     }
     // Pictures in workbooks (Crunch:733): a GIF and a TIFF put on a sheet are kept as the file's own bytes in the .xlsx the window saves (with their types), come back as two pictures when the
     // saved file is opened, and are written into a copy saved as an .xls (the old form's picture records) and read from it again.

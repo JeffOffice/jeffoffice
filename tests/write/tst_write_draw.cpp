@@ -135,6 +135,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "app/shapestyletools.h"
+#include "../shapestylepopup.h"
+#include "core/presets.h"
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QCheckBox>
@@ -379,6 +381,12 @@ bool hasColorAt(const QImage &page, double scale, double x, double y, QColor wan
 {
     const QColor c = page.pixelColor(QPoint(int(x * scale), int(y * scale)));
     return std::abs(c.red() - want.red()) < 40 && std::abs(c.green() - want.green()) < 40 && std::abs(c.blue() - want.blue()) < 40;
+}
+
+// Whether two colors are within `tolerance` of each other in each of red, green, and blue.
+bool colorNear(const QColor &a, const QColor &b, int tolerance)
+{
+    return std::abs(a.red() - b.red()) <= tolerance && std::abs(a.green() - b.green()) <= tolerance && std::abs(a.blue() - b.blue()) <= tolerance;
 }
 
 // What is the color of the words (pure red) on a page, as a mask of the same size.
@@ -9347,18 +9355,33 @@ private Q_SLOTS:
         const QColor want = ColorRef::scheme(2).resolve(doc->flow().env.colors);
         QImage solid = renderFirstPage(*doc, &scale);
         QVERIFY(solid != before);
-        QVERIFY2(hasColorAt(solid, scale, 270, 210, want), qPrintable(solid.pixelColor(int(270 * scale), int(210 * scale)).name()));
-        // Row 2 has a shadow: just outside the shape's right edge the page is no longer blank.
+        QVERIFY2(colorNear(solid.pixelColor(int(270 * scale), int(210 * scale)), want, 6), qPrintable(solid.pixelColor(int(270 * scale), int(210 * scale)).name()));
+        // Row 2 has a shadow (the look's own color, offset down and to the right): in the bands just outside the right and the bottom edges the page is the shadow's color, as dark as the look
+        // makes it at most (and no darker), and further out it is blank again.
         gallery->activate(QStringLiteral("2.2"));
         const QImage shadowed = renderFirstPage(*doc, &scale);
         QVERIFY(shapeHasEffect(*doc, 0, ShapeEffect::Shadow));
-        QVERIFY(!hasColorAt(shadowed, scale, 392, 250, Qt::white));
-        QVERIFY(hasColorAt(solid, scale, 392, 250, Qt::white));
-        // A gradient row: the top and the bottom of the shape differ. A double line row sets a compound line.
+        const ShapeStyleEdit shadowLook = shapeStyleEdit(2, 2, StyledItem::Shape);
+        QVERIFY(shadowLook.shadow);
+        const QColor shadowColor = shadowLook.shadowValue.color.resolve(doc->flow().env.colors);
+        const double darkest = 255 - (255 - shadowColor.red()) * (1 - shadowLook.shadowValue.transparency);
+        for (const QPointF &at : {QPointF(392, 250), QPointF(270, 272)}) {
+            const QColor c = shadowed.pixelColor(int(at.x() * scale), int(at.y() * scale));
+            QVERIFY2(c.red() >= darkest - 6 && c.red() < 250, qPrintable(c.name()));
+            QVERIFY2(std::abs(c.red() - c.green()) <= 6 && std::abs(c.green() - c.blue()) <= 6, qPrintable(c.name()));   // (black's shadow is gray)
+        }
+        QVERIFY(colorNear(shadowed.pixelColor(int(420 * scale), int(250 * scale)), Qt::white, 3));
+        QVERIFY(colorNear(solid.pixelColor(int(392 * scale), int(250 * scale)), Qt::white, 3));
+        // The solid look's fill is the same color, and a look without an outline in the middle of the shape is its fill alone.
+        QVERIFY(colorNear(shadowed.pixelColor(int(270 * scale), int(210 * scale)), shadowLook.fillValue.color.resolve(doc->flow().env.colors), 6));
+        // A gradient row: the top of the shape has the look's first color and the bottom its second.
         gallery->activate(QStringLiteral("4.2"));
         const QImage graded = renderFirstPage(*doc, &scale);
-        QVERIFY(!shapeHasEffect(*doc, 0, ShapeEffect::Shadow));
-        QVERIFY(graded.pixelColor(int(270 * scale), int(155 * scale)) != graded.pixelColor(int(270 * scale), int(265 * scale)));
+        QVERIFY(shapeHasEffect(*doc, 0, ShapeEffect::Shadow));   // (a look with no shadow leaves the one the shape has)
+        const Fill gradient = shapeStyleEdit(4, 2, StyledItem::Shape).fillValue;
+        QVERIFY(colorNear(graded.pixelColor(int(270 * scale), int(153 * scale)), gradient.color.resolve(doc->flow().env.colors), 14));
+        QVERIFY(colorNear(graded.pixelColor(int(270 * scale), int(267 * scale)), gradient.color2.resolve(doc->flow().env.colors), 14));
+        // A double line row sets a compound line.
         gallery->activate(QStringLiteral("5.2"));
         QVERIFY(documentXml(doc->toDocx()).contains("cmpd=\"dbl\""));
         // One step each: Undo takes the double line off, then the gradient.
@@ -9376,18 +9399,92 @@ private Q_SLOTS:
         QVERIFY(back.w.openFile(file));
         QVERIFY(shapeHasEffect(*back.w.document(), 0, ShapeEffect::Shadow));
         QCOMPARE(renderFirstPage(*back.w.document(), &scale), shadowed);
-        // The shots of the gallery and the tab, for looking at (when the folder is named; the window theme is set only then).
-        if (const QString dir = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS"); !dir.isEmpty()) {
+        // "Show all": six columns, six whole rows, nothing cut off (and a picture of it, for looking at, when the folder is named; the window theme is set only then).
+        const QString shots = qEnvironmentVariable("JO_SHAPESTYLES_SHOTS");
+        if (!shots.isEmpty()) {
             jp::applyUiTheme(1);
-            QDir().mkpath(dir);
-            QFrame *popup = jp::galleryPopup(gallery->items(), QSize(40, 28), 6, {}, [](const QString &) {}, &win.w);
-            popup->show();
-            popup->grab().save(dir + QStringLiteral("/jeffwrite-shape-styles-gallery.png"));
-            delete popup;
+            QDir().mkpath(shots);
+        }
+        shapestylepopup::checkShowAll(gallery, shots.isEmpty() ? QString() : shots + QStringLiteral("/jeffwrite-shape-styles-gallery.png"));
+        if (!shots.isEmpty()) {
             win.w.resize(1500, 800);
             win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Shape Format")));
-            win.w.grab().save(dir + QStringLiteral("/jeffwrite-shape-format-tab.png"));
+            win.w.grab().save(shots + QStringLiteral("/jeffwrite-shape-format-tab.png"));
         }
+    }
+
+    // What a look may change: a shape keeps its dash, its shadow when the look has none, and the weight of a line is the line's; a line in the pick takes only the look's color and stays seen; a
+    // picture in the pick is left as it is; and every shape picked is one step of Undo.
+    void aLookKeepsDashAndShadowColorsALineAndLeavesAPictureAlone()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(240, 100)), PictureResult::Ok);
+        c.setPosition(1);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("line"), QSizeF(200, 0)), PictureResult::Ok);
+        c.setPosition(2);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(100, 60)), PictureResult::Ok);
+        c.setPosition(3);
+        QCOMPARE(insertPicture(*doc, c, pngOf(60, 60, QColor(200, 30, 30)), QString(), PictureWrap::InFrontOfText), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, 0, 100, 100));
+        QVERIFY(setPicturePlace(*doc, 1, 100, 300));
+        QVERIFY(setPicturePlace(*doc, 2, 400, 100));
+        QVERIFY(setPicturePlace(*doc, 3, 400, 300));
+        QVERIFY(setShapeLine(*doc, 0, QStringLiteral("CC0000"), 4.5, QStringLiteral("dash")));
+        QVERIFY(setShapeFill(*doc, 0, QString()));
+        QVERIFY(setShapeEffect(*doc, 0, ShapeEffect::Shadow));
+        QVERIFY(setShapeLine(*doc, 1, QStringLiteral("0000FF"), 4, QStringLiteral("dash")));
+        win.w.view()->refresh();
+        win.w.view()->selectObjects({0, 1, 2, 3});
+        win.w.ribbon()->buildAllTabs();
+        auto *gallery = win.w.ribbon()->findChild<Gallery *>(QStringLiteral("shapeStyles"));
+        QVERIFY(gallery);
+        double scale = 1;
+        const QImage before = renderFirstPage(*doc, &scale);
+        const ColorScheme &colors = doc->flow().env.colors;
+        // Row 3 (an outline look, no shadow of its own), color 2.
+        gallery->activate(QStringLiteral("3.2"));
+        const QImage styled = renderFirstPage(*doc, &scale);
+        const QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY(xml.contains("prstDash val=\"dash\""));
+        QVERIFY(!xml.contains("prstDash val=\"solid\""));
+        // The box's dashed outline: along its top edge the outline color and the page's blank both show.
+        int inked = 0, blank = 0;
+        for (int x = 105; x < 335; ++x) {
+            const QColor p = styled.pixelColor(int(x * scale), int(100 * scale));
+            inked += colorNear(p, shapeStyleEdit(3, 2, StyledItem::Shape).outlineColor.resolve(colors), 12);
+            blank += !colorNear(p, shapeStyleEdit(3, 2, StyledItem::Shape).outlineColor.resolve(colors), 40);
+        }
+        QVERIFY2(inked > 20 && blank > 20, qPrintable(QStringLiteral("%1 inked, %2 blank").arg(inked).arg(blank)));
+        // The shadow it had is still there: the band outside its bottom edge is shadow gray, not blank.
+        QVERIFY(shapeHasEffect(*doc, 0, ShapeEffect::Shadow));
+        QVERIFY(!colorNear(styled.pixelColor(int(200 * scale), int(202 * scale)), Qt::white, 8));
+        QVERIFY(colorNear(before.pixelColor(int(200 * scale), int(212 * scale)), Qt::white, 3));
+        // The line is still seen, in the look's color, with its own weight (4 points) and dash; the look's weight is not its.
+        const QColor lineColor = shapeStyleEdit(3, 2, StyledItem::Line).outlineColor.resolve(colors);
+        bool seen = false;
+        for (int x = 100; x < 300 && !seen; ++x)
+            for (int y = 297; y < 304; ++y) seen = seen || colorNear(styled.pixelColor(int(x * scale), int(y * scale)), lineColor, 10);
+        QVERIFY(seen);
+        QVERIFY(xml.contains("w=\"50800\""));
+        // The picture is as it was, and its place still shows its own color.
+        QCOMPARE(styled.copy(int(400 * scale), int(300 * scale), int(60 * scale), int(60 * scale)), before.copy(int(400 * scale), int(300 * scale), int(60 * scale), int(60 * scale)));
+        QVERIFY(colorNear(styled.pixelColor(int(430 * scale), int(330 * scale)), QColor(200, 30, 30), 6));
+        // A look with no outline (row 2) never makes the line vanish.
+        gallery->activate(QStringLiteral("2.2"));
+        const QImage shadowed = renderFirstPage(*doc, &scale);
+        const QColor lineNow = shapeStyleEdit(2, 2, StyledItem::Line).outlineColor.resolve(colors);
+        seen = false;
+        for (int x = 100; x < 300 && !seen; ++x)
+            for (int y = 297; y < 304; ++y) seen = seen || colorNear(shadowed.pixelColor(int(x * scale), int(y * scale)), lineNow, 10);
+        QVERIFY(seen);
+        // Every picked shape took the look, in one step: Undo gives back the picture before it, and the two shapes before it.
+        QVERIFY(doc->undo());
+        QCOMPARE(renderFirstPage(*doc, &scale), styled);
+        QVERIFY(doc->undo());
+        QCOMPARE(renderFirstPage(*doc, &scale), before);
     }
 
     // The Picture Format tab's gallery and Picture Effects menu act on the selected picture: a click on a style is one step of Undo, and a pick in the menu adds an effect.
