@@ -257,6 +257,70 @@ private Q_SLOTS:
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 
+    void oneUndoGivesBackALetterAndTheLinesItMadeTaller()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(linesShapeBook(QString(), 1, 1600, false, QStringLiteral("DejaVu Sans"))) && e.settle());
+        e.win.w.objects()->layer()->select(liveId(e));
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        QTextDocument *d = edit->document();
+        // (The words, each run's size, and the height of each paragraph's lines.)
+        const auto state = [d] {
+            QStringList out;
+            out << d->toPlainText();
+            for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+                out << QStringLiteral("line %1/%2").arg(b.blockFormat().lineHeight(), 0, 'f', 3).arg(b.blockFormat().lineHeightType());
+                for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) out << QStringLiteral("%1 @%2").arg(it.fragment().charFormat().fontPointSize()).arg(it.fragment().position());
+            }
+            return out;
+        };
+        QString wrapped;
+        for (int i = 0; i < 14; ++i) wrapped += QStringLiteral("word ");
+        // A paragraph of one line, and one that wraps with another after it: one letter made much larger changes the pitch of their lines.
+        for (const QString &text : {QStringLiteral("abc def"), wrapped}) {
+            edit->selectAll();
+            QTest::keyClick(edit, Qt::Key_Delete);
+            QTest::keyClicks(edit, text);
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("next line"));
+            d->clearUndoRedoStacks();
+            const QStringList before = state();
+            QTextCursor start(d);
+            start.setPosition(1);
+            const double plain = start.charFormat().fontPointSize();
+            QTextCursor pick(d);
+            pick.setPosition(1);
+            pick.setPosition(3, QTextCursor::KeepAnchor);
+            edit->setTextCursor(pick);
+            edit->setFontSizePt(30);
+            const QStringList taller = state();
+            QVERIFY2(taller != before, "making a letter larger changed neither the sizes nor the lines");
+            // (Undo until the size is back: a step of the lines alone would be undone and made again by the editor, and the size would stay.)
+            int undone = 0;
+            while (undone < 4 && d->availableUndoSteps() > 0) {
+                edit->undo();
+                ++undone;
+            }
+            QVERIFY2(undone < 4, "Undo did not come to an end");
+            QCOMPARE(state(), before);
+            QCOMPARE(d->availableUndoSteps(), 0);
+            QCOMPARE(QTextCursor(d).charFormat().fontPointSize(), plain);
+            int redone = 0;
+            while (redone < 4 && d->availableRedoSteps() > 0) {
+                edit->redo();
+                ++redone;
+            }
+            QCOMPARE(state(), taller);
+            QCOMPARE(d->availableRedoSteps(), 0);
+        }
+        QTest::keyClick(edit, Qt::Key_Escape);
+        e.settle();
+    }
+
     void theLinesOfSeveralLinesStayWhereTheSheetDrawsThemWhileTheWordsAreTypedIn_data()
     {
         QTest::addColumn<QString>("body");

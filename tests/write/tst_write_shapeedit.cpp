@@ -360,6 +360,81 @@ private Q_SLOTS:
         for (double v : lineHeights(kept.get())) QCOMPARE(v, 0.0);
     }
 
+    void oneUndoGivesBackALetterAndTheLinesItMadeTaller()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        QVERIFY(insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 280)) == PictureResult::Ok);
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        // (The words, each letter's size, and the height of each paragraph's lines.)
+        const auto state = [edit] {
+            QStringList out;
+            const QTextDocument *d = edit->document();
+            out << d->toPlainText();
+            for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+                out << QStringLiteral("line %1/%2").arg(b.blockFormat().lineHeight(), 0, 'f', 3).arg(b.blockFormat().lineHeightType());
+                for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) out << QStringLiteral("%1 @%2").arg(it.fragment().charFormat().fontPointSize()).arg(it.fragment().position());
+            }
+            return out;
+        };
+        QTextDocument *d = edit->document();
+        const auto letterSize = [d, edit](int from, int to, double points) {
+            QTextCursor c(d);
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            edit->setTextCursor(c);
+            edit->setFontSizePt(points);
+        };
+        // A paragraph of one line, and a paragraph that wraps: one letter made much larger changes the pitch of the first and the second's lines.
+        QString wrapped;
+        for (int i = 0; i < 14; ++i) wrapped += QStringLiteral("word ");
+        for (const QString &text : {QStringLiteral("abc def"), wrapped + QStringLiteral("\nnext line")}) {
+            edit->selectAll();
+            QTest::keyClick(edit, Qt::Key_Delete);
+            QTest::keyClicks(edit, text.contains(QLatin1Char('\n')) ? text.left(text.indexOf(QLatin1Char('\n'))) : text);
+            if (text.contains(QLatin1Char('\n'))) {
+                QTest::keyClick(edit, Qt::Key_Return);
+                QTest::keyClicks(edit, text.mid(text.indexOf(QLatin1Char('\n')) + 1));
+            }
+            d->clearUndoRedoStacks();
+            const QStringList before = state();
+            QTextCursor start(d);
+            start.setPosition(1);
+            const double plain = start.charFormat().fontPointSize();
+            letterSize(1, 3, 30);
+            const QStringList taller = state();
+            QVERIFY2(taller != before, "making a letter larger changed neither the sizes nor the lines");
+            // (Undo until the size is back: it is the same two presses as without the editor's line heights. A step of the lines alone would be undone and made again by the editor, and the size would stay.)
+            int undone = 0;
+            while (undone < 4 && d->availableUndoSteps() > 0) {
+                edit->undo();
+                ++undone;
+            }
+            QVERIFY2(undone < 4, "Undo did not come to an end");
+            QCOMPARE(state(), before);
+            QCOMPARE(d->availableUndoSteps(), 0);
+            QCOMPARE(QTextCursor(d).charFormat().fontPointSize(), plain);
+            int redone = 0;
+            while (redone < 4 && d->availableRedoSteps() > 0) {
+                edit->redo();
+                ++redone;
+            }
+            QCOMPARE(state(), taller);
+            QCOMPARE(d->availableRedoSteps(), 0);
+        }
+        QVERIFY(w.view()->endShapeTextEdit(false));
+    }
+
     void theLinesOfSeveralLinesStayWhereThePageDrawsThemWhileTheWordsAreTypedIn_data()
     {
         QTest::addColumn<QString>("text");
