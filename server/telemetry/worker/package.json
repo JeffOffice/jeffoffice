@@ -5,7 +5,7 @@
   "type": "module",
   "description": "JeffOffice's anonymous usage statistics, as a Cloudflare Worker with a D1 database",
   "scripts": {
-    "test": "node --test --test-concurrency=1 test/",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
     "parity": "node parity.mjs"
   },
   "engines": { "node": ">=22" },
