@@ -10,7 +10,13 @@ namespace jp {
 
 QString shapeStyleName(int row, int slot)
 {
-    return QCoreApplication::translate("jp::ShapeStyles", "%1 style %2").arg(slotName(slot)).arg(row + 1);
+    // (what each row of looks shows: a pale fill with a thin outline, a solid fill with a darker thin outline, a solid fill with a shadow and no outline, an outline alone, a fill that
+    // goes from light to dark, and a white fill with a thick double outline)
+    static const char *const kinds[kShapeStyleRows] = {QT_TRANSLATE_NOOP("jp::ShapeStyles", "Light Fill"), QT_TRANSLATE_NOOP("jp::ShapeStyles", "Solid Fill"),
+                                                      QT_TRANSLATE_NOOP("jp::ShapeStyles", "Solid Fill With Shadow"), QT_TRANSLATE_NOOP("jp::ShapeStyles", "Outline Only"),
+                                                      QT_TRANSLATE_NOOP("jp::ShapeStyles", "Gradient Fill"), QT_TRANSLATE_NOOP("jp::ShapeStyles", "Double Outline")};
+    if (row < 0 || row >= kShapeStyleRows) return QString();
+    return QCoreApplication::translate("jp::ShapeStyles", "%1, %2").arg(QCoreApplication::translate("jp::ShapeStyles", kinds[row]), slotName(slot));
 }
 
 bool shapeStyleFromId(const QString &id, int *row, int *slot)

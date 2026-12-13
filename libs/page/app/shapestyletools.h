@@ -14,7 +14,7 @@ namespace jp {
 constexpr int kShapeStyleRows = 6;
 constexpr int kShapeStyleSlots = 6;
 
-// "Blue style 2": the tip of the tile of this row and color slot (as the scheme names the slot).
+// "Outline Only, Accent 2": the tip of the tile of this row (what kind of look it is) and color slot (as the scheme names the slot).
 QString shapeStyleName(int row, int slot);
 // A tile: the look drawn on a rounded rectangle in the colors of `scheme`, the shadow included.
 QPixmap shapeStylePixmap(int row, int slot, const ColorScheme &scheme, const QSize &tile);

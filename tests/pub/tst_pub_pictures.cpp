@@ -371,6 +371,17 @@ private Q_SLOTS:
 
     // Shape Styles (the gallery the apps share, libs/page/app/shapestyletools.h): a click gives the picked shape the look's fill, outline, and shadow as one step of Undo, drawn on the page,
     // and the saved and reopened publication has it.
+    // The tiles of the Shape Styles gallery say what each one is: the kind of look, then the color of the scheme.
+    void shapeStyleTilesAreNamedByTheirKindAndColor()
+    {
+        QSet<QString> names;
+        for (int row = 0; row < jp::kShapeStyleRows; ++row)
+            for (int slot = 0; slot < jp::kShapeStyleSlots; ++slot) names << jp::shapeStyleName(row, slot);
+        QCOMPARE(names.size(), jp::kShapeStyleRows * jp::kShapeStyleSlots);
+        QCOMPARE(jp::shapeStyleName(3, 2), QStringLiteral("Outline Only, Accent 2"));
+        QCOMPARE(jp::shapeStyleName(2, 0), QStringLiteral("Solid Fill With Shadow, Main"));
+    }
+
     void shapeStylesGalleryChangesTheDrawnShapeAsOneStepAndTheFileKeepsIt()
     {
         jp::MainWindow w;
