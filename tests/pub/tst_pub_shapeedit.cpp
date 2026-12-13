@@ -4,17 +4,25 @@
 #include "pubhelpers.h"
 #include "../shapeeditpage.h"
 
+#include "../applookguard.h"
 #include "app/theme.h"
+
+#include <memory>
 
 using namespace jp;
 
 class PubShapeEditTests : public QObject {
     Q_OBJECT
+private:
+    std::unique_ptr<jptest::AppLookGuard> m_look;
+
 private Q_SLOTS:
     void initTestCase()
     {
+        m_look = std::make_unique<jptest::AppLookGuard>();
         jp::applyUiTheme(0);   // (the app always has its style sheet)
     }
+    void cleanupTestCase() { m_look.reset(); }   // (the tests after this class see the look they had)
 
     void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn_data()
     {

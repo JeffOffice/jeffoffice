@@ -1,5 +1,6 @@
 // Where a word of a shape is drawn on the page just before the words are typed in, while they are, and just after: the editor must put its words where the page draws them.
 
+#include "../applookguard.h"
 #include "../isolatesettings.h"
 #include "app/pageview.h"
 #include "app/settings.h"
@@ -223,6 +224,8 @@ public:
         return out;
     }
 
+    std::unique_ptr<jptest::AppLookGuard> m_look;
+
 private Q_SLOTS:
     void initTestCase()
     {
@@ -230,8 +233,10 @@ private Q_SLOTS:
         Q_INIT_RESOURCE(write);
         setAppInfo(writeAppInfo());
         initCore();
+        m_look = std::make_unique<jptest::AppLookGuard>();
         jp::applyUiTheme(0);   // (the app always has its style sheet)
     }
+    void cleanupTestCase() { m_look.reset(); }   // (the tests after this class see the look they had)
 
     void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn_data()
     {
