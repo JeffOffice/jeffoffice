@@ -17420,7 +17420,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+544"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+622"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">El libro tiene más nombres que cualquier archivo real.</translation>
     </message>
@@ -17481,7 +17481,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1908"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1992"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">La hoja tiene más rangos combinados que cualquier archivo real.</translation>
     </message>
@@ -17521,15 +17521,15 @@ Open it in your email program, add recipients and send.</source>
         <location line="+83"/>
         <location line="+238"/>
         <location line="+171"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-732"/>
-        <location line="+691"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-711"/>
+        <location line="+670"/>
         <source>The read was stopped.</source>
         <translation type="unfinished">Se detuvo la lectura.</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+0"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-417"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-697"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-676"/>
         <source>The sheet has more cells than any real file has.</source>
         <translation type="unfinished">La hoja tiene más celdas que cualquier archivo real.</translation>
     </message>
@@ -17646,7 +17646,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Este archivo es un archivo compuesto, pero no contiene ningún libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1614"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1719"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17654,8 +17654,8 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">El archivo no contiene ningún libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1546"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2371"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1547"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2455"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">No existe esa hoja.</translation>
     </message>
@@ -17666,7 +17666,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">La parte de la hoja no está en el archivo.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2385"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2469"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Este libro está en un formato de archivo más antiguo que los que lee este programa.</translation>
@@ -17678,12 +17678,12 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+665"/>
+        <location line="+679"/>
         <source>A sheet is nested more deeply than any real file&apos;s.</source>
         <translation type="unfinished">Una hoja está anidada a más profundidad que en cualquier archivo real.</translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-670"/>
         <source>This file is protected with a password, and it was not opened with one.</source>
         <translation type="unfinished">Este archivo está protegido con contraseña y no se abrió con ninguna.</translation>
     </message>
@@ -17713,17 +17713,17 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">El libro tiene más cadenas que cualquier archivo real.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+55"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">El libro no tiene hojas.</translation>
     </message>
     <message>
-        <location line="+524"/>
+        <location line="+537"/>
         <source>The workbook&apos;s sheets share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Las hojas del libro comparten datos, algo que no ocurre en ningún archivo real.</translation>
     </message>
     <message>
-        <location line="+151"/>
+        <location line="+214"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Dos hojas del libro comparten datos, algo que no ocurre en ningún archivo real.</translation>
     </message>
@@ -17733,7 +17733,32 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">partes de gráficos</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+48"/>
+        <source>text boxes that could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text boxes inside groups of objects (not shown)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text boxes in the older form of this file (not shown)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text boxes past the limits on their number and size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text boxes with settings that are not read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>pictures that could not be read</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17749,11 +17774,6 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>text boxes</source>
-        <translation type="unfinished">cuadros de texto</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>shapes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17809,7 +17829,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-6"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-11"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; %2 en total</translation>
     </message>
@@ -17907,7 +17927,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="-124"/>
         <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-27"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-48"/>
         <source>charts</source>
         <translation type="unfinished">gráficos</translation>
     </message>
@@ -17932,7 +17952,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">la función LET (la fórmula conserva el valor que dio)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+42"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+68"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">imágenes y otros objetos de dibujo</translation>
     </message>
@@ -17996,7 +18016,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1426"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1427"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -18027,13 +18047,13 @@ Open it in your email program, add recipients and send.</source>
         </translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">Las fórmulas de la hoja son más costosas de leer que las de cualquier archivo real.</translation>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+737"/>
+        <location line="+716"/>
         <source>The sheet is larger than any real file&apos;s.</source>
         <translation type="unfinished">La hoja es más grande que la de cualquier archivo real.</translation>
     </message>
@@ -86110,7 +86130,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+950"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+951"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Asigne un nombre al estilo de tabla.</translation>
     </message>
@@ -86139,7 +86159,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-841"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-822"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">El archivo es demasiado grande para repararlo.</translation>
     </message>
