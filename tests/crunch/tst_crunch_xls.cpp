@@ -1,6 +1,8 @@
 // Tests of JeffCrunch's window with a workbook of the older binary format (.xls): it opens and shows, the formulas are worked out, what is not read is said, and saving asks for a
 // new name ending in .xlsx and never offers the file the workbook came from. Every workbook is built here, in a temporary folder.
 #include "../sheet/xlshelpers.h"
+#include "../chartfilehelpers.h"
+#include "../chartlookhelpers.h"
 #include "app/crunchinfo.h"
 #include "app/anchordialogs.h"
 #include "app/crunchwindow.h"
@@ -19,6 +21,7 @@
 #include "office/odfcrypt.h"
 #include "office/macroparts.h"
 #include "office/package.h"
+#include "office/chart_write.h"
 #include "../privacyhooks.h"
 #include "app/versionstore.h"
 #include "app/packandgo.h"
@@ -938,6 +941,62 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
         QVERIFY(!o.lossQuestions.isEmpty());
         QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: charts")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+    }
+
+    // The same for a workbook of the .xlsx form: a surface chart (flat, wireframe, or 3-D) is drawn as columns and the open says so with the same sentence; a chart of no such kind says nothing;
+    // and saving the workbook again keeps the chart as a surface chart.
+    void aSurfaceChartOfAnXlsxWorkbookIsToldAndKeptThroughASave()
+    {
+        const QString surface = QStringLiteral("Surface charts are shown as column charts, because this program does not draw surface charts yet.");
+        auto bookWith = [](const QByteArray &chart) {
+            const QByteArray in = jp::testing::workbookWithCharts(0, 0, chart);
+            jp::office::Package p;
+            if (!p.readLazy(in)) return QByteArray();
+            jp::office::PackageWriter w;
+            QStringList sources{QStringLiteral("/")};
+            for (const QString &name : p.partNames()) {
+                w.addPart(name, name == QStringLiteral("/xl/drawings/drawing1.xml") ? jp::testing::sheetDrawingForChart() : p.part(name), p.contentType(name));
+                sources << name;
+            }
+            for (const QString &source : std::as_const(sources))
+                for (const jp::office::Relationship &r : p.relationships(source)) w.addRelationshipWithId(source, r.id, r.type, r.target, r.external);
+            return w.finish();
+        };
+        const QByteArray flat = jp::testing::surfaceChartPart();
+        QVERIFY(!jp::office::chartIsFullyModeled(flat));   // (so the window refuses to rewrite it: the chart can't be changed, and a save keeps the part as it is)
+        QByteArray wire = flat;
+        wire.replace("<c:wireframe val=\"0\"/>", "<c:wireframe val=\"1\"/>");
+        QByteArray threeD = flat;
+        threeD.replace("surfaceChart>", "surface3DChart>");
+        QByteArray threeDWire = threeD;
+        threeDWire.replace("<c:wireframe val=\"0\"/>", "<c:wireframe val=\"1\"/>");
+        for (const QByteArray &chart : {flat, wire, threeD, threeDWire}) {
+            OldWindow o;
+            const QByteArray book = bookWith(chart);
+            QVERIFY(!book.isEmpty());
+            QVERIFY(o.open(book, QStringLiteral("surface.xlsx")));
+            QCOMPARE(o.told.join(QLatin1Char('|')), QStringLiteral("Open: ") + surface);
+            // saved again as .xlsx, the chart is still a surface chart (the kind is kept, not rewritten as columns)
+            QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+            QVERIFY(o.win.w.saveAs(o.folder.dir.filePath(QStringLiteral("again.xlsx"))));
+            QVERIFY2(savedOk(saved), "the save failed");
+            QFile f(o.folder.dir.filePath(QStringLiteral("again.xlsx")));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            jp::office::Package again;
+            QVERIFY(again.read(f.readAll()));
+            int surfaces = 0;
+            for (const QString &name : again.partNames()) {
+                if (!name.contains(QStringLiteral("/charts/chart"))) continue;
+                const QByteArray x = again.part(name);
+                if (x.contains("surfaceChart>") || x.contains("surface3DChart>")) ++surfaces;
+            }
+            QCOMPARE(surfaces, 1);
+        }
+        {   // (a workbook whose charts are of no surface kind says nothing about surfaces)
+            OldWindow o;
+            QVERIFY(o.open(bookWith(QByteArray()), QStringLiteral("plain.xlsx")));
+            QVERIFY2(!o.told.join(QLatin1Char('|')).contains(QLatin1String("Surface")), qPrintable(o.told.join(QLatin1Char('|'))));
+        }
     }
 
     // What the person is told says it plainly: the old format, that .xlsx is what is saved, and that the file is not changed; and it names no other program.

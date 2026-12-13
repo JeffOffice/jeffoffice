@@ -24,6 +24,7 @@
 #include "io/zipindex.h"
 #include "office/xmlstream.h"
 #include "io/cfb.h"
+#include "sheet/chartops.h"
 #include "sheet/csv.h"
 #include "sheet/ods.h"
 #include "sheet/xls.h"
@@ -37,6 +38,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QSet>
 #include <set>
@@ -3183,7 +3185,33 @@ QString Workbook::pivotsNotHeldNote() const
 
 std::shared_ptr<const KeptHistory> Workbook::keptHistory() const { return m_history ? m_history : (m_foreign ? m_foreign->keptHistory() : nullptr); }
 
-bool Workbook::hasSurfaceCharts() const { return m_xls && m_xls->surfaceCharts(); }
+// Whether a chart part names a surface plot: the element of a flat or wireframe surface (surfaceChart) or of a 3-D one (surface3DChart), in any prefix.
+static bool isSurfaceChartPart(const QByteArray &xml)
+{
+    static const QRegularExpression plot(QStringLiteral("<(?:[A-Za-z_][\\w.-]*:)?surface(?:3D)?Chart[\\s>/]"));
+    return plot.match(QString::fromUtf8(xml)).hasMatch();
+}
+
+bool Workbook::hasSurfaceCharts() const
+{
+    if (m_xls) return m_xls->surfaceCharts();
+    if (m_surfaceScan < 0) {
+        // (the chart parts of the package, up to the number of charts a workbook may hold, each up to the size of a chart part: the rest are not drawn either)
+        static const QRegularExpression chartPart(QStringLiteral("/charts/chart\\d*\\.xml$"), QRegularExpression::CaseInsensitiveOption);
+        const Package &pkg = objectPackage();
+        int looked = 0;
+        m_surfaceScan = 0;
+        for (const QString &name : pkg.partNames()) {
+            if (!chartPart.match(name).hasMatch() || pkg.partSize(name) > kMostChartPartBytes) continue;
+            if (++looked > kMostChartsInFile) break;
+            if (isSurfaceChartPart(pkg.part(name))) {
+                m_surfaceScan = 1;
+                break;
+            }
+        }
+    }
+    return m_surfaceScan > 0;
+}
 
 QStringList Workbook::skippedFeatures() const
 {

@@ -441,6 +441,7 @@ bool loadFirstScreen(const QString &path, LoadedBook *out, const std::function<b
         book->setObjectPackage(jp::office::sheet::makeObjectPackage(*book, &held));
         book->setHeldObjects(held);   // (the objects the file held are the window's objects: a file written from it has them as such)
     }
+    book->hasSurfaceCharts();   // (looked for now, on this thread: the window asks when the open is over)
     out->book = book;
     out->protectedFile = book->wasProtected();
     out->defaultPasswordOnly = book->openedWithDefaultPassword();

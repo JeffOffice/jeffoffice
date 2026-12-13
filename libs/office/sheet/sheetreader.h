@@ -328,7 +328,7 @@ public:
     void readOldStorages() { m_readOldStorages = true; }
     // Whether the older binary form the workbook was read from has embedded objects: they are not kept, only named when the person is told.
     bool hasOldObjects() const { return m_oldObjects > 0; }
-    // Whether the older binary form the workbook was read from has a surface chart: it is read and shown as a column chart, and said so on its own, not as left out.
+    // Whether the workbook has a surface chart (flat, wireframe, or 3-D): of the older binary form or of the .xlsx form, it is read and shown as a column chart, and said so on its own, not as left out.
     bool hasSurfaceCharts() const;
     const WorkbookInfo &info() const { return m_info; }
     const SharedStrings &sharedStrings() const { return m_shared; }
@@ -622,6 +622,7 @@ private:
     void holdRevisionLog(const QByteArray &stream);
     std::shared_ptr<const ForeignBook> m_foreign;
     std::shared_ptr<const Package> m_objectPackage;
+    mutable int m_surfaceScan = -1;   // whether a chart part of the package is a surface chart: -1 not looked yet (see hasSurfaceCharts)
     std::shared_ptr<const std::vector<std::vector<HeldObject>>> m_heldObjects;
     QString m_mainPart, m_sharedPart, m_stylesPart;
     bool m_stylesMissing = false, m_stylesSeeded = false;
