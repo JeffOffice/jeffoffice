@@ -199,7 +199,7 @@ std::vector<std::pair<quint32, double>> GridSheet::fitWidths(quint32 first, quin
     return out;
 }
 
-// The height a row needs for a wrapped text of that many lines in the cell's font: the height the painter gives the lines (wrappedHeight), the cell's padding above and below them, and its gridline.
+// The height a row needs for a wrapped text of two or more lines in the cell's font (one line keeps the font's own row height): the height the painter gives the lines (wrappedHeight), the cell's padding above and below them, and its gridline.
 // One function for the fit (cellFitHeight) and for the height a row has of its own (autoHeight), so that the last line is not cut.
 double GridSheet::wrappedBlockHeight(const CellLook &look, int lines) const { return m_meter->wrappedHeight(look, lines) + 3; }
 
@@ -223,7 +223,7 @@ double GridSheet::cellFitHeight(quint32 cellRow, quint32 cellCol, const Cell &ce
         if (text.size() > kMaxMeasuredChars) lines = int(std::ceil(double(lines) * text.size() / kMaxMeasuredChars));
         lines = std::min(lines, 409);   // (a row is at most 409 points high)
     }
-    return wrappedBlockHeight(look, lines);
+    return lines == 1 ? m_meter->lineHeight(look) + 3 : wrappedBlockHeight(look, lines);
 }
 
 double GridSheet::fitHeight(quint32 row, qint64 limit) const
@@ -319,7 +319,7 @@ double GridSheet::autoHeight(quint32 row, qint64 limit, qint64 *work) const
             lines = std::min(lines, 409);   // (a row is at most 409 points high)
         }
         // (one line is the font's own row height, the one that a row of that font has; lines past the first are what the painter spaces them by, so that none is cut)
-        tallest = std::max(tallest, lines == 1 ? std::max(m_meter->lineHeight(look) * scale, look.wrap ? wrappedBlockHeight(look, 1) : 0.0) : wrappedBlockHeight(look, lines));
+        tallest = std::max(tallest, lines == 1 ? m_meter->lineHeight(look) * scale : wrappedBlockHeight(look, lines));
         return true;
     });
     return tallest > 0 ? std::min(409.5, pointsForPixels(int(std::ceil(tallest - 0.01)))) : 0;

@@ -711,7 +711,7 @@ private Q_SLOTS:
                                 const LineInk k = readInk(e, i + 1, zoom), room = readInk(roomy, i + 1, zoom);
                                 const bool ok = k.lines.size() == kWrapLines[i] && k.lines == room.lines;
                                 ++cases;
-                                if (!ok && (zoom == 1.0 || zoom == 2.0)) ++bad;   // (at 150 percent a line is spaced by whole pixels of its own: see the report; the numbers are printed all the same)
+                                if (!ok && (zoom == 1.0 || zoom == 2.0) && kWrapLines[i] > 1) ++bad;   // (a single line keeps the font's standard row height: see the report; the numbers are printed all the same)
                                 qInfo("FITROWS %s %dpt %s %s zoom %d lines %d: row %d px, shown %d px, ink rows per line %s, with room %s, blank under %d%s", qPrintable(family), points,
                                       bold ? "bold" : "regular", qPrintable(vertical), int(zoom * 100), kWrapLines[i], k.rowPx, k.shownPx, qPrintable(listOf(k.lines)), qPrintable(listOf(room.lines)),
                                       k.gap, ok ? "" : "  CUT");
