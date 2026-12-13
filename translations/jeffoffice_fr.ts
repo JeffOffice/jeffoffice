@@ -2393,7 +2393,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Équation</translation>
     </message>
     <message>
-        <location line="+1071"/>
+        <location line="+1073"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Votre texte ici</translation>
     </message>
@@ -6830,7 +6830,7 @@ Article de dernière page	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+761"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Espace réservé</translation>
@@ -6851,7 +6851,7 @@ Article de dernière page	4</translation>
         <translation type="unfinished">Forme</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>Picture Placeholder</source>
         <translation type="unfinished">Espace réservé pour l&apos;image</translation>
     </message>
@@ -10434,7 +10434,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+107"/>
+        <location line="+113"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished">Texte Ajustement optimal (il est enregistré comme Réduire le texte pour l&apos;ajuster à la forme)</translation>
     </message>
@@ -17285,7 +17285,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+74"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+76"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Une partie du fichier contient plus de paramètres sur un même élément qu&apos;aucun fichier réel, elle ne peut donc pas être lue.</translation>
     </message>
@@ -17446,14 +17446,14 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">Ce fichier est une feuille de calcul écrite en texte brut et enregistrée avec le nom .%1. Ce programme ne peut pas encore ouvrir ce type de fichier.</translation>
     </message>
     <message>
-        <location line="+409"/>
+        <location line="+435"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation>les objets incorporés</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2323"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2349"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">La feuille nécessiterait plus de mémoire que celle de tout fichier réel.</translation>
     </message>
@@ -17648,7 +17648,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
         <translation type="unfinished">Le fichier ne contient aucun classeur.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1518"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1544"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Cette feuille n&apos;existe pas.</translation>
@@ -81943,7 +81943,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <translation type="unfinished">Ce fichier est trop volumineux pour être ouvert.</translation>
     </message>
     <message>
-        <location line="+186"/>
+        <location line="+187"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Le classeur ne contient aucune feuille.</translation>
     </message>
@@ -83901,7 +83901,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-442"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-468"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85808,7 +85808,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+948"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Donnez un nom au style de tableau.</translation>
     </message>

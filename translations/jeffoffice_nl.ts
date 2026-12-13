@@ -2393,7 +2393,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Vergelijking</translation>
     </message>
     <message>
-        <location line="+1071"/>
+        <location line="+1073"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Uw tekst hier</translation>
     </message>
@@ -6830,7 +6830,7 @@ Artikel achterpagina	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+761"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Tijdelijke aanduiding</translation>
@@ -6851,7 +6851,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Vorm</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>Picture Placeholder</source>
         <translation type="unfinished">Tijdelijke aanduiding voor afbeelding</translation>
     </message>
@@ -10434,7 +10434,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+107"/>
+        <location line="+113"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished">Tekst met beste passing (wordt opgeslagen als Tekst verkleinen om de vorm te laten passen)</translation>
     </message>
@@ -17285,7 +17285,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+74"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+76"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Een deel van het bestand heeft meer instellingen voor één item dan een echt bestand heeft. Het kan daarom niet worden gelezen.</translation>
     </message>
@@ -17446,14 +17446,14 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Dit bestand is een spreadsheet die als platte tekst is geschreven en is opgeslagen met de naam .%1. Dit programma kan dat soort bestanden nog niet openen.</translation>
     </message>
     <message>
-        <location line="+409"/>
+        <location line="+435"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation type="unfinished">ingesloten objecten</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2323"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2349"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
     </message>
@@ -17648,7 +17648,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het bestand bevat geen werkmap.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1518"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1544"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
@@ -81943,7 +81943,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Dit bestand is te groot om te openen.</translation>
     </message>
     <message>
-        <location line="+186"/>
+        <location line="+187"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">De werkmap bevat geen bladen.</translation>
     </message>
@@ -83901,7 +83901,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-442"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-468"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85808,7 +85808,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+948"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Geef de tabelstijl een naam.</translation>
     </message>

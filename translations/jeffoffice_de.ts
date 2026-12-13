@@ -2393,7 +2393,7 @@ Artikel auf der Rückseite	4</translation>
         <translation type="unfinished">Gleichung</translation>
     </message>
     <message>
-        <location line="+1071"/>
+        <location line="+1073"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Ihr Text hier</translation>
     </message>
@@ -6830,7 +6830,7 @@ Artikel auf der Rückseite	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+761"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Platzhalter</translation>
@@ -6851,7 +6851,7 @@ Artikel auf der Rückseite	4</translation>
         <translation type="unfinished">Form</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>Picture Placeholder</source>
         <translation type="unfinished">Bildplatzhalter</translation>
     </message>
@@ -10434,7 +10434,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+107"/>
+        <location line="+113"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished">Text mit optimaler Anpassung (wird als Text an Form anpassen gespeichert)</translation>
     </message>
@@ -17285,7 +17285,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+74"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+76"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Ein Teil der Datei enthält mehr Einstellungen für ein Element als jede echte Datei und kann daher nicht gelesen werden.</translation>
     </message>
@@ -17446,14 +17446,14 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Diese Datei ist eine Tabellenkalkulation als Nur-Text, die mit der Endung .%1 gespeichert wurde. Dieses Programm kann diese Art von Datei noch nicht öffnen.</translation>
     </message>
     <message>
-        <location line="+409"/>
+        <location line="+435"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
         <source>embedded objects</source>
         <translation>eingebettete Objekte</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+119"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2323"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2349"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Das Blatt würde mehr Arbeitsspeicher benötigen als in jeder echten Datei.</translation>
     </message>
@@ -17648,7 +17648,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Die Datei enthält keine Arbeitsmappe.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1518"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1544"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2275"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dieses Blatt gibt es nicht.</translation>
@@ -81943,7 +81943,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Diese Datei ist zu groß zum Öffnen.</translation>
     </message>
     <message>
-        <location line="+186"/>
+        <location line="+187"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Die Arbeitsmappe enthält keine Blätter.</translation>
     </message>
@@ -83901,7 +83901,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-442"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-468"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85808,7 +85808,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+948"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Geben Sie der Tabellenformatvorlage einen Namen.</translation>
     </message>

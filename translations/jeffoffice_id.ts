@@ -2392,7 +2392,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Persamaan</translation>
     </message>
     <message>
-        <location line="+1071"/>
+        <location line="+1073"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Teks Anda di Sini</translation>
     </message>
@@ -6828,7 +6828,7 @@ Berita halaman belakang	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+759"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+761"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Placeholder</translation>
@@ -6849,7 +6849,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Bentuk</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+61"/>
         <source>Picture Placeholder</source>
         <translation type="unfinished">Placeholder Gambar</translation>
     </message>
@@ -10405,7 +10405,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+84"/>
-        <location line="+107"/>
+        <location line="+113"/>
         <source>Best Fit text (it is saved as Shrink the text to fit the shape)</source>
         <translation type="unfinished">Teks Pas Terbaik (disimpan sebagai Perkecil teks agar pas dengan bentuk)</translation>
     </message>
@@ -17517,7 +17517,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     </message>
     <message>
         <location line="-23"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3204"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3232"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -17605,7 +17605,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">Berkas rusak, atau diubah setelah dilindungi: isinya yang dilindungi tidak dapat dibaca.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3130"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3156"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Sebagian berkas memiliki lebih banyak pengaturan pada satu item daripada berkas nyata mana pun, sehingga tidak dapat dibaca.</translation>
     </message>
@@ -17954,7 +17954,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">File ini adalah file majemuk, tetapi tidak memiliki buku kerja di dalamnya.</translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+153"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
         <source>embedded objects</source>
         <translation type="unfinished">objek tersemat</translation>
@@ -81824,7 +81824,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Berkas ini terlalu besar untuk dibuka.</translation>
     </message>
     <message>
-        <location line="+186"/>
+        <location line="+187"/>
         <source>The workbook has no sheets.</source>
         <translation type="unfinished">Buku kerja tidak memiliki lembar.</translation>
     </message>
@@ -83777,7 +83777,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1866"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1892"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85673,7 +85673,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+922"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+948"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Beri nama gaya tabel.</translation>
     </message>
