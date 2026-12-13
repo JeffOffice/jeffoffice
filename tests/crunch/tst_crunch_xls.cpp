@@ -1176,6 +1176,31 @@ private Q_SLOTS:
         }
     }
 
+    // The share of a picture cut off each side (properties 0x0100 top, 0x0101 bottom, 0x0102 left, 0x0103 right, each a fraction of the whole picture's height or width): what shows in the frame is the
+    // rest, stretched over it. The picture is a gradient (red with the distance across, green with the distance down), so that every sample says which part of the picture it is.
+    void theShareCutOffEachSideOfAPictureIsWhatTheFileSays()
+    {
+        QImage gradient(128, 64, QImage::Format_RGB32);
+        for (int y = 0; y < gradient.height(); ++y)
+            for (int x = 0; x < gradient.width(); ++x) gradient.setPixelColor(x, y, QColor(x * 2, y * 4, 0x80));
+        const double left = 0.125, top = 0.25, right = 0.375, bottom = 0.0625;
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPicture(QByteArray(), {{0x0100, quint32(top * 65536)}, {0x0101, quint32(bottom * 65536)}, {0x0102, quint32(left * 65536)}, {0x0103, quint32(right * 65536)}}, gradient)));
+        QVERIFY(o.win.w.objects());
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QPointF center;
+        const QImage image = drawnInBox(o.win.w, QSizeF(100, 50), &center);
+        QVERIFY(!image.isNull());
+        const QPointF origin(center.x() - 50, center.y() - 25);
+        for (const double u : {0.1, 0.5, 0.9})
+            for (const double v : {0.1, 0.5, 0.9}) {
+                const QColor seen = image.pixelColor(int(origin.x() + u * 100), int(origin.y() + v * 50));
+                const double wantRed = 255 * (left + u * (1 - left - right)), wantGreen = 255 * (top + v * (1 - top - bottom));
+                QVERIFY2(std::abs(seen.red() - wantRed) < 12 && std::abs(seen.green() - wantGreen) < 12,
+                         qPrintable(QStringLiteral("at %1,%2 of the frame: red %3 (wanted %4), green %5 (wanted %6)").arg(u).arg(v).arg(seen.red()).arg(wantRed).arg(seen.green()).arg(wantGreen)));
+            }
+    }
+
     // A picture of an old workbook, turned 30, 90, and 180 degrees, is drawn as a whole frame turned: the box the sheet gives it is the frame, whatever its proportions.
     void aTurnedPictureOfAnOldWorkbookIsNotSheared_data()
     {
