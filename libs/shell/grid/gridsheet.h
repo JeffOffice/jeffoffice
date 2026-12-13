@@ -224,6 +224,7 @@ public:
     // row holds nothing. Looks at most `limit` cells.
     // `work`, if given, is added the work done: 20 for each cell shown (its value made into the text it shows) and a unit for each character measured to wrap it.
     double autoHeight(quint32 row, qint64 limit = 2000, qint64 *work = nullptr) const;
+    double wrappedBlockHeight(const CellLook &look, int lines) const;
     int wrappedLines(const QString &text, const CellLook &look, double room) const;
     // The width that shows one cell's text whole (a number typed in it), 0 for a cell that holds nothing.
     double fitWidthOfCell(quint32 row, quint32 col) const;

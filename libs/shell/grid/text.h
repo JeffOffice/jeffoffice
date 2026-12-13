@@ -8,6 +8,7 @@
 #include "grid/look.h"
 
 #include <QString>
+#include <algorithm>
 
 #include <functional>
 
@@ -23,6 +24,9 @@ public:
     virtual double fitWidth(const QString &text, const CellLook &look) const { return width(text, look); }
     // The height of a line of text in the cell's font (what a row is made high enough for).
     virtual double lineHeight(const CellLook &look) const { return look.pointSize * 96.0 / 72.0 * 1.36; }
+    // The height of a text of that many lines that wrap (or break) in a cell, as the painter lays them out at 100%: never less than the lines at lineHeight each, and, for a meter that
+    // draws, the height the drawing takes (its lines are spaced by a whole number of pixels, a little more than lineHeight).
+    virtual double wrappedHeight(const CellLook &look, int lines) const { return std::max(1, lines) * lineHeight(look); }
 };
 
 enum class Kind : quint8 { Empty, Text, Number, Bool, Error };

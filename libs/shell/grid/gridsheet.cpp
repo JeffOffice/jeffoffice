@@ -199,6 +199,10 @@ std::vector<std::pair<quint32, double>> GridSheet::fitWidths(quint32 first, quin
     return out;
 }
 
+// The height a row needs for a wrapped text of that many lines in the cell's font: the height the painter gives the lines (wrappedHeight), the cell's padding above and below them, and its gridline.
+// One function for the fit (cellFitHeight) and for the height a row has of its own (autoHeight), so that the last line is not cut.
+double GridSheet::wrappedBlockHeight(const CellLook &look, int lines) const { return m_meter->wrappedHeight(look, lines) + 3; }
+
 // What one cell needs in pixels of height (0 for an empty or merged cell).
 double GridSheet::cellFitHeight(quint32 cellRow, quint32 cellCol, const Cell &cell) const
 {
@@ -212,14 +216,14 @@ double GridSheet::cellFitHeight(quint32 cellRow, quint32 cellCol, const Cell &ce
     if (s.kind == Kind::Empty) return 0;
     int lines = 1;
     if (look.wrap) {
+        // (the lines the painter breaks the text into, a word at a time: not the text's width over the room, which counts too few when a word does not fill the end of a line)
         const QString text = textOf(cellRow, cellCol, cell);
-        lines = int(text.count(QLatin1Char('\n'))) + 1;
         const double room = std::max(1.0, textRoom(columnWidth(cellCol), look));
-        double longest = 0;
-        for (const QString &line : text.split(QLatin1Char('\n'))) longest = std::max(longest, m_meter->width(line, look));
-        lines = std::max(lines, int(std::ceil(longest / room)));
+        lines = wrappedLines(text.left(kMaxMeasuredChars), look, room);
+        if (text.size() > kMaxMeasuredChars) lines = int(std::ceil(double(lines) * text.size() / kMaxMeasuredChars));
+        lines = std::min(lines, 409);   // (a row is at most 409 points high)
     }
-    return lines * m_meter->lineHeight(look) + 3;
+    return wrappedBlockHeight(look, lines);
 }
 
 double GridSheet::fitHeight(quint32 row, qint64 limit) const
@@ -315,7 +319,7 @@ double GridSheet::autoHeight(quint32 row, qint64 limit, qint64 *work) const
             lines = std::min(lines, 409);   // (a row is at most 409 points high)
         }
         // (one line is the font's own row height, the one that a row of that font has; lines past the first are what the painter spaces them by, so that none is cut)
-        tallest = std::max(tallest, lines == 1 ? m_meter->lineHeight(look) * scale : lines * m_meter->lineHeight(look));
+        tallest = std::max(tallest, lines == 1 ? std::max(m_meter->lineHeight(look) * scale, look.wrap ? wrappedBlockHeight(look, 1) : 0.0) : wrappedBlockHeight(look, lines));
         return true;
     });
     return tallest > 0 ? std::min(409.5, pointsForPixels(int(std::ceil(tallest - 0.01)))) : 0;

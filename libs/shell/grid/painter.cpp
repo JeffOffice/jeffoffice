@@ -106,6 +106,18 @@ public:
     double underlinePos() const { return m_metrics.underlinePos(); }
     double strikePos() const { return m_metrics.strikeOutPos(); }
     double lineWidth() const { return m_metrics.lineWidth(); }
+    // The height drawText gives a text of that many lines that wrap: the one drawing function's own answer for a first line, and for each line after it, so that the height of a row made for
+    // it and the lines the painter spaces agree on every machine (the font's metrics are rounded differently by each).
+    double wrappedHeight(int lines) const
+    {
+        if (m_firstLine < 0) {
+            const QRectF one = m_metrics.boundingRect(QRectF(0, 0, 1e5, 1e5), Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft, QStringLiteral("x"));
+            const QRectF two = m_metrics.boundingRect(QRectF(0, 0, 1e5, 1e5), Qt::TextWordWrap | Qt::AlignTop | Qt::AlignLeft, QStringLiteral("x\nx"));
+            m_firstLine = one.height();
+            m_nextLine = std::max(0.0, two.height() - one.height());
+        }
+        return m_firstLine + std::max(0, lines - 1) * m_nextLine;
+    }
     // The glyphs and where each begins (from 0), and the width of the line; false if a letter of the line is not one of the simple ones.
     bool layout(const QString &text, QList<quint32> *glyphs, QList<QPointF> *positions, double *width) const
     {
@@ -157,6 +169,7 @@ private:
     mutable quint32 m_glyph[256];
     mutable double m_advance[256];
     mutable bool m_known[256];
+    mutable double m_firstLine = -1, m_nextLine = 0;
 };
 
 // ---- measuring text, for the model
@@ -169,6 +182,7 @@ public:
         return face(look)->width(text);
     }
     double lineHeight(const CellLook &look) const override { return face(look)->lineSpacing(); }
+    double wrappedHeight(const CellLook &look, int lines) const override { return std::max(std::max(1, lines) * face(look)->lineSpacing(), face(look)->wrappedHeight(lines)); }
     // The exact size's advances (the font made 32 times as large, whole pixels, and the sum divided by 32), in the family the machine does not choose (jp::measuringFamily).
     double fitWidth(const QString &text, const CellLook &look) const override
     {
@@ -244,7 +258,8 @@ const QFont &GridPainter::fontFor(const CellLook &look)
     }
     if (!m_fontMade[id]) {
         QFont f(drawFamily(look.family));
-        f.setPixelSize(std::max(1, int(std::lround(look.pointSize * 96.0 / 72.0 * m_sheet->layout().zoom() * (look.vertAlign ? 0.65 : 1.0)))));
+        // (the font the meter measures at 100% (whole pixels), made as large as the zoom says: a line is then as many times the height the row was fitted for as the zoom is, not a pixel more)
+        f.setPixelSize(std::max(1, int(std::lround(std::max(1L, std::lround(look.pointSize * 96.0 / 72.0 * (look.vertAlign ? 0.65 : 1.0))) * m_sheet->layout().zoom()))));
         f.setBold(look.bold);
         f.setItalic(look.italic);
         f.setStrikeOut(look.strike);
