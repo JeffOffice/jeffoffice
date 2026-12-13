@@ -17478,7 +17478,8 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1556"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1581"/>
+        <location line="+625"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; всего %2</translation>
     </message>
@@ -17546,7 +17547,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="-82"/>
         <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-48"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-686"/>
         <source>charts</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
@@ -17591,7 +17592,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">функция LET (формула сохранит выданное ею значение)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+68"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+82"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
@@ -17832,7 +17833,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-945"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-971"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">В книге больше имён, чем в любом настоящем файле.</translation>
     </message>
@@ -17887,7 +17888,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1992"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2026"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Лист содержит больше объединённых диапазонов, чем допускается в любом реальном файле.</translation>
     </message>
@@ -18070,7 +18071,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Части листа нет в файле.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2472"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2506"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -18135,7 +18136,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Листы книги используют общие данные, чего не бывает в реальных файлах.</translation>
     </message>
     <message>
-        <location line="+214"/>
+        <location line="+226"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Два листа книги используют общие данные, чего не бывает в реальных файлах.</translation>
     </message>
@@ -18145,12 +18146,13 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">части диаграмм</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+61"/>
+        <location line="+621"/>
         <source>text boxes that could not be read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18171,6 +18173,11 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
+        <source>shapes and lines with settings that are not read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>pictures that could not be read</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18186,16 +18193,18 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+612"/>
         <source>shapes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-611"/>
+        <location line="+612"/>
         <source>lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-612"/>
         <source>groups of objects</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18234,7 +18243,7 @@ Open it in your email program, add recipients and send.</source>
         </translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+31"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">Формулы листа требуют больше работы на чтение, чем в любом реальном файле.</translation>
     </message>
@@ -18654,34 +18663,34 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+43"/>
-        <location line="+669"/>
+        <location line="+696"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished">объекты рисования такого типа, для которого в OpenDocument нет элемента</translation>
     </message>
     <message>
-        <location line="-665"/>
+        <location line="-692"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished">скрытые объекты рисования</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+33"/>
-        <location line="+414"/>
+        <location line="+34"/>
+        <location line="+440"/>
         <source>drawing objects past the %1 a workbook may have</source>
         <translation type="unfinished">объекты рисования сверх %1, которые может иметь книга</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-469"/>
         <source>drawing objects the drawing code does not read</source>
         <translation type="unfinished">объекты рисования, которые модуль рисования не читает</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>embedded objects whose picture can&apos;t be drawn (saved without one)</source>
         <translation type="unfinished">встроенные объекты, рисунок которых нельзя отобразить (сохраняются без него)</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+107"/>
         <source>gradient fills of drawing objects (they are written as the first color)</source>
         <translation type="unfinished">градиентные заливки объектов рисования (они записываются первым цветом)</translation>
     </message>
@@ -18691,12 +18700,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунковые и узорчатые заливки объектов рисования</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+15"/>
         <source>shadows and other effects of drawing objects</source>
         <translation type="unfinished">тени и другие эффекты объектов рисования</translation>
     </message>
     <message>
-        <location line="+214"/>
+        <location line="+234"/>
         <location line="+53"/>
         <source>embedded objects past the %1 a workbook may have, or the size they may come to together (saved as their pictures)</source>
         <translation type="unfinished">встроенные объекты сверх %1 на книгу или сверх допустимого общего размера (сохраняются как их рисунки)</translation>
@@ -85523,7 +85532,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">объекты рисования сверх %1, допустимых в книге</translation>
     </message>
     <message>
-        <location line="+191"/>
+        <location line="+211"/>
         <source>words of drawing objects past the %1 characters an object may have</source>
         <translation type="unfinished">текст объектов рисования сверх %1 символов, допустимых в объекте</translation>
     </message>
@@ -86357,7 +86366,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-822"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-830"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">Файл слишком большой для восстановления.</translation>
     </message>

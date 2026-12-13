@@ -17507,7 +17507,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1992"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2026"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">A folha tem mais intervalos unidos do que qualquer ficheiro real.</translation>
     </message>
@@ -17672,7 +17672,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">Este ficheiro é um ficheiro composto, mas não contém nenhum livro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1719"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1753"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17681,7 +17681,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+1547"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2455"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2489"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Essa folha não existe.</translation>
     </message>
@@ -17692,7 +17692,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">A parte da folha não está no ficheiro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2469"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2503"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Este livro está num formato de ficheiro mais antigo do que os que este programa lê.</translation>
@@ -17749,7 +17749,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">As folhas do livro partilham dados, o que não acontece em nenhum ficheiro real.</translation>
     </message>
     <message>
-        <location line="+214"/>
+        <location line="+226"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Duas folhas do livro partilham dados, o que não acontece em nenhum ficheiro real.</translation>
     </message>
@@ -17759,12 +17759,13 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">partes de gráficos</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+61"/>
+        <location line="+621"/>
         <source>text boxes that could not be read</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17785,6 +17786,11 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location line="+1"/>
+        <source>shapes and lines with settings that are not read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>pictures that could not be read</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17800,16 +17806,18 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location line="+1"/>
+        <location line="+612"/>
         <source>shapes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-611"/>
+        <location line="+612"/>
         <source>lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-612"/>
         <source>groups of objects</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17855,7 +17863,8 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-11"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-12"/>
+        <location line="+625"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; %2 no total</translation>
     </message>
@@ -17953,7 +17962,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     <message>
         <location line="-124"/>
         <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-48"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-686"/>
         <source>charts</source>
         <translation type="unfinished">gráficos</translation>
     </message>
@@ -17978,7 +17987,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">a função LET (a fórmula mantém o valor que devolveu)</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="+68"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+82"/>
         <source>pictures and other drawing objects</source>
         <translation type="unfinished">imagens e outros objetos de desenho</translation>
     </message>
@@ -18073,7 +18082,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         </translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+31"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">As fórmulas da folha são mais difíceis de ler do que as de qualquer ficheiro real.</translation>
     </message>
@@ -18616,34 +18625,34 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     </message>
     <message>
         <location line="+43"/>
-        <location line="+669"/>
+        <location line="+696"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished">objetos de desenho de um tipo para o qual o OpenDocument não tem elemento</translation>
     </message>
     <message>
-        <location line="-665"/>
+        <location line="-692"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished">objetos de desenho ocultos</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+33"/>
-        <location line="+414"/>
+        <location line="+34"/>
+        <location line="+440"/>
         <source>drawing objects past the %1 a workbook may have</source>
         <translation type="unfinished">objetos de desenho para além dos %1 que uma pasta de trabalho pode ter</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-469"/>
         <source>drawing objects the drawing code does not read</source>
         <translation type="unfinished">objetos de desenho que o código de desenho não lê</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>embedded objects whose picture can&apos;t be drawn (saved without one)</source>
         <translation type="unfinished">objetos incorporados cuja imagem não pode ser desenhada (guardados sem uma)</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+107"/>
         <source>gradient fills of drawing objects (they are written as the first color)</source>
         <translation type="unfinished">preenchimentos com gradação de objetos de desenho (são escritos como a primeira cor)</translation>
     </message>
@@ -18653,12 +18662,12 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
         <translation type="unfinished">preenchimentos com imagem e padrão de objetos de desenho</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+15"/>
         <source>shadows and other effects of drawing objects</source>
         <translation type="unfinished">sombras e outros efeitos de objetos de desenho</translation>
     </message>
     <message>
-        <location line="+214"/>
+        <location line="+234"/>
         <location line="+53"/>
         <source>embedded objects past the %1 a workbook may have, or the size they may come to together (saved as their pictures)</source>
         <translation type="unfinished">objetos incorporados para além do limite de %1 que uma pasta de trabalho pode ter, ou o tamanho que atingem em conjunto (guardados como as suas imagens)</translation>
@@ -85390,7 +85399,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">objetos de desenho além dos %1 que uma pasta de trabalho pode ter</translation>
     </message>
     <message>
-        <location line="+191"/>
+        <location line="+211"/>
         <source>words of drawing objects past the %1 characters an object may have</source>
         <translation type="unfinished">palavras de objetos de desenho além dos %1 carateres que um objeto pode ter</translation>
     </message>
@@ -86222,7 +86231,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-822"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-830"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">O ficheiro é demasiado grande para reparar.</translation>
     </message>
