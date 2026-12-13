@@ -757,6 +757,7 @@ private:
     QActionGroup *m_viewGroup = nullptr, *m_balloonGroup = nullptr;
     QToolButton *m_trackLabel = nullptr, *m_proofLabel = nullptr;
     QLabel *m_placeLabel = nullptr;
+    QLabel *m_extendLabel = nullptr;   // in the status bar while extend mode (F8) is on
     bool m_updatingReview = false;
     // Whether the text has changes and comments (looked for again when the text changed: at once in a short document, else a moment after the last edit).
     bool m_hasRevisions = false, m_hasComments = false;

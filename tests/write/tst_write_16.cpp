@@ -898,6 +898,171 @@ void WriteTests::showNotesGoesFromAnEndnoteMarkToItsEndnoteAndBackWithTheCaretRe
     QVERIFY(!w.view()->inEndnote());
 }
 
+namespace {
+
+// A window with three paragraphs, the first of three sentences, shown and active, and its text.
+struct ExtendWin {
+    WriteWindow w;
+    QString first = QStringLiteral("One two three. Four five six. Seven eight.");
+    ExtendWin()
+    {
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx("<w:p><w:r><w:t>" + first.toUtf8() + "</w:t></w:r></w:p><w:p><w:r><w:t>Second paragraph here.</w:t></w:r></w:p><w:p><w:r><w:t>Third</w:t></w:r></w:p>")), QString());
+        w.view()->paginateAll();
+        w.activateWindow();
+        w.view()->setFocus();
+    }
+    QTextCursor put(int position, int anchor = -1)
+    {
+        QTextCursor c(w.document()->story());
+        c.setPosition(anchor < 0 ? position : anchor);
+        c.setPosition(position, QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+        return c;
+    }
+    void key(int k, Qt::KeyboardModifiers m = Qt::NoModifier) { QTest::keyClick(w.view(), Qt::Key(k), m); }
+    int at(int a) const { return w.view()->cursor().anchor() == a ? a : -1; }
+    QString selected() const { return w.view()->cursor().selectedText(); }
+    QLabel *label() const { return w.findChild<QLabel *>(QStringLiteral("extendStatus")); }
+};
+
+} // namespace
+
+// F8 turns on extend mode, shown in the status bar; then the arrow keys, Home, End, Page Down, and a click extend the selection from where it began, with no Shift.
+void WriteTests::f8TurnsOnExtendModeWhereTheKeysAndAClickExtendTheSelectionWithoutShift()
+{
+    ExtendWin e;
+    QVERIFY(QTest::qWaitForWindowActive(&e.w));
+    QVERIFY(e.label());
+    QVERIFY(!e.label()->isVisible());
+    const int two = e.first.indexOf(QLatin1String("two"));
+    e.put(two);
+    QVERIFY(!e.w.view()->extendMode());
+    e.key(Qt::Key_F8);
+    QVERIFY(e.w.view()->extendMode());
+    QVERIFY(e.label()->isVisible());
+    QVERIFY(!e.w.view()->cursor().hasSelection());
+    for (int i = 0; i < 3; ++i) e.key(Qt::Key_Right);
+    QCOMPARE(e.selected(), QStringLiteral("two"));
+    e.key(Qt::Key_Home);   // (back past where it began: the selection is from the start of the line to where it began)
+    QCOMPARE(e.w.view()->cursor().position(), 0);
+    QCOMPARE(e.w.view()->cursor().anchor(), two);
+    e.key(Qt::Key_End);
+    QCOMPARE(e.w.view()->cursor().anchor(), two);
+    QCOMPARE(e.w.view()->cursor().position(), int(e.first.size()));
+    // A click goes on from the anchor.
+    const int five = e.first.indexOf(QLatin1String("five"));
+    QRect r, next;
+    QVERIFY(e.w.view()->positionRect(five, &r));
+    QVERIFY(e.w.view()->positionRect(five + 1, &next));
+    QTest::mouseClick(e.w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(r.x() + (next.x() - r.x()) / 3, r.center().y()));
+    QCOMPARE(e.w.view()->cursor().anchor(), two);
+    QCOMPARE(e.w.view()->cursor().position(), five);
+    // Page Down goes on down, and the anchor stays.
+    e.key(Qt::Key_PageDown);
+    QCOMPARE(e.w.view()->cursor().anchor(), two);
+    QVERIFY(e.w.view()->cursor().position() > e.first.size());
+    QVERIFY(e.w.view()->extendMode());
+    // With the mode off, the same keys only move the caret.
+    e.key(Qt::Key_Escape);
+    QVERIFY(!e.label()->isVisible());
+    e.put(two);
+    e.key(Qt::Key_Right);
+    QVERIFY(!e.w.view()->cursor().hasSelection());
+}
+
+// Pressed again, F8 selects the word where the mode began, then its sentence, its paragraph, and the document; Shift+F8 goes one step back, down to no selection with the mode still on.
+void WriteTests::f8AgainSelectsTheWordSentenceParagraphAndDocumentAndShiftF8GoesBack()
+{
+    ExtendWin e;
+    QVERIFY(QTest::qWaitForWindowActive(&e.w));
+    const int five = e.first.indexOf(QLatin1String("five")) + 2;   // (inside the word)
+    e.put(five);
+    e.key(Qt::Key_F8);
+    QVERIFY(!e.w.view()->cursor().hasSelection());
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.selected(), QStringLiteral("five"));
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.selected(), QStringLiteral("Four five six. "));
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.selected(), e.first + QChar(0x2029));
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.w.view()->cursor().selectionStart(), 0);
+    QCOMPARE(e.w.view()->cursor().selectionEnd(), e.w.document()->story()->characterCount() - 1);
+    e.key(Qt::Key_F8);   // (nothing is more than the document)
+    QCOMPARE(e.w.view()->cursor().selectionEnd(), e.w.document()->story()->characterCount() - 1);
+    e.key(Qt::Key_F8, Qt::ShiftModifier);
+    QCOMPARE(e.selected(), e.first + QChar(0x2029));
+    e.key(Qt::Key_F8, Qt::ShiftModifier);
+    QCOMPARE(e.selected(), QStringLiteral("Four five six. "));
+    e.key(Qt::Key_F8, Qt::ShiftModifier);
+    QCOMPARE(e.selected(), QStringLiteral("five"));
+    e.key(Qt::Key_F8, Qt::ShiftModifier);
+    QVERIFY(!e.w.view()->cursor().hasSelection());
+    QCOMPARE(e.w.view()->cursor().position(), five);
+    QVERIFY(e.w.view()->extendMode());
+    // The first sentence of a paragraph.
+    e.key(Qt::Key_Escape);
+    e.put(2);
+    e.key(Qt::Key_F8);
+    e.key(Qt::Key_F8);
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.selected(), QStringLiteral("One two three. "));
+}
+
+// Esc leaves extend mode and the selection stays; the keys then move the caret as ever.
+void WriteTests::escapeLeavesExtendModeAndKeepsTheSelection()
+{
+    ExtendWin e;
+    QVERIFY(QTest::qWaitForWindowActive(&e.w));
+    e.put(4);
+    e.key(Qt::Key_F8);
+    e.key(Qt::Key_F8);
+    QCOMPARE(e.selected(), QStringLiteral("two"));
+    e.key(Qt::Key_Escape);
+    QVERIFY(!e.w.view()->extendMode());
+    QVERIFY(!e.label()->isVisible());
+    QCOMPARE(e.selected(), QStringLiteral("two"));
+    e.key(Qt::Key_Right);   // (an arrow key with a selection and no mode: the caret goes to its end and the selection goes)
+    QVERIFY(!e.w.view()->cursor().hasSelection());
+}
+
+// Typing, Cut, and a look of the characters act on the selection that extend mode made, and leave the mode.
+void WriteTests::anEditLeavesExtendModeAndActsOnTheSelection()
+{
+    for (int how = 0; how < 3; ++how) {
+        ExtendWin e;
+        QVERIFY(QTest::qWaitForWindowActive(&e.w));
+        e.put(4);
+        e.key(Qt::Key_F8);
+        e.key(Qt::Key_F8);
+        QCOMPARE(e.selected(), QStringLiteral("two"));
+        if (how == 0) QTest::keyClicks(e.w.view(), QStringLiteral("2"));
+        else if (how == 1) {
+            e.w.refreshForTest();
+            QVERIFY(e.w.act(QStringLiteral("edit.cut"))->isEnabled());
+            e.w.act(QStringLiteral("edit.cut"))->trigger();
+            QVERIFY2(e.w.document()->story()->toPlainText().startsWith(QLatin1String("One three.")), qPrintable(e.w.document()->story()->toPlainText().left(30)));
+        }
+        else e.w.act(QStringLiteral("fmt.bold"))->trigger();
+        QVERIFY2(!e.w.view()->extendMode(), qPrintable(QString::number(how)));
+        QVERIFY2(!e.label()->isVisible(), qPrintable(QString::number(how)));
+        const QString text = e.w.document()->story()->toPlainText();
+        if (how == 0) QCOMPARE(text.left(13), QStringLiteral("One 2 three. "));
+        else if (how == 1) QCOMPARE(text.left(11), QStringLiteral("One three. "));   // (smart cut and paste takes the space with the word)
+        else {
+            QCOMPARE(text.left(14), QStringLiteral("One two three."));
+            QTextCursor c(e.w.document()->story());
+            c.setPosition(5);
+            QVERIFY(c.charFormat().fontWeight() > QFont::Normal);   // (the character before position 5 is the "w" of the word)
+        }
+        // The mode is off: an arrow key moves the caret and selects nothing.
+        e.key(Qt::Key_Right);
+        QVERIFY(!e.w.view()->cursor().hasSelection());
+    }
+}
+
 // A developer's hook, not a test: JW_TAIL_SHOTS names a folder for pictures of the border painter, the move handle, and Show Notes at work.
 namespace {
 

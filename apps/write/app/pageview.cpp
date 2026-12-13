@@ -146,6 +146,7 @@ PageView::~PageView()
 void PageView::setDocument(WriteDoc *doc)
 {
     setSelectObjectsMode(false);
+    leaveExtendMode();
     ++m_docEpoch;
     m_formFloor = doc ? doc->lastStepSerial() : 0;   // (the history of a document that is given is the one Undo is held to, under protection for forms)
     m_formEntry = QTextCursor();
@@ -716,6 +717,7 @@ void PageView::paginationStep()
 void PageView::documentChanged(int position, int, int added)
 {
     if (!m_doc) return;
+    leaveExtendMode();   // (an edit was made to the selection, and the mode is over)
     m_editEnd = position + added;
     if (m_doc->collapseActive()) QTimer::singleShot(0, this, [this] { if (m_doc) refreshCollapsed(*m_doc); });   // (the paragraphs the collapsed headings hide follow the text)
     const int page = m_doc->pager().pageOfPosition(std::clamp(position, 0, std::max(0, m_doc->story()->characterCount() - 1)));

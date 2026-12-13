@@ -305,6 +305,12 @@ void WriteWindow::buildStatusBar()
     m_sectionLabel->setToolTip(tr("The section the caret is in"));
     m_sectionLabel->hide();
     sb->addWidget(statusHolder(m_sectionLabel));
+    // Extend mode (F8), shown while it is on.
+    m_extendLabel = plainLabel(new QLabel(tr("Extend Selection"), this));
+    m_extendLabel->setObjectName(QStringLiteral("extendStatus"));
+    m_extendLabel->setToolTip(tr("Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops."));
+    m_extendLabel->hide();
+    sb->addWidget(statusHolder(m_extendLabel));
     m_wordLabel = new QLabel(this);
     m_wordLabel->setObjectName(QStringLiteral("wordCount"));
     m_wordLabel->setTextFormat(Qt::PlainText);

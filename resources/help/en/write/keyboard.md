@@ -11,6 +11,7 @@ You can do everything in JeffWrite with the keyboard. This page lists the keys.
 - **Page Up** and **Page Down** move by one window of text.
 - Hold **Shift** with any of these to select text as you move.
 - **Ctrl+A** selects everything.
+- **F8** turns on **extend mode**, and the status bar says "Extend Selection". Now the arrow keys, **Home**, **End**, **Page Up**, **Page Down**, and a click of the mouse select text as you go, with no need to hold Shift. Press **F8** again to select the word the mode began in. Press it again for the sentence, again for the paragraph, and again for the whole document. **Shift+F8** goes back one step. **Esc** turns extend mode off and keeps the selection. Typing, **Cut**, or a look such as **Bold** also turns it off, and does its work on the selection.
 
 ## Type and delete
 

@@ -1080,6 +1080,12 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         }
     }
     if (!m_doc) return;
+    if (m_extend) {   // (the keys that move the caret extend the selection, as with Shift)
+        switch (key) {
+        case Qt::Key_Left: case Qt::Key_Right: case Qt::Key_Up: case Qt::Key_Down: case Qt::Key_Home: case Qt::Key_End: case Qt::Key_PageUp: case Qt::Key_PageDown: m |= Qt::ShiftModifier; break;
+        default: break;
+        }
+    }
     m_movedFrom = m_cursor.position();
     const bool shift = m & Qt::ShiftModifier, ctrl = m & Qt::ControlModifier;
     const QTextCursor::MoveMode mode = shift ? QTextCursor::KeepAnchor : QTextCursor::MoveAnchor;
@@ -1269,6 +1275,11 @@ void PageView::keyPressEvent(QKeyEvent *e)
     // The Ctrl key tapped by itself after a paste opens the Paste Options (anything else between its press and release, and it is no tap); Esc ends the offer, and then does what it does besides.
     m_pasteOffer->keyPressed(e, pasteOptionsAvailable());
     if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier) endPasteOptions();
+    if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier && m_extend) {
+        leaveExtendMode();   // (the selection stays)
+        e->accept();
+        return;
+    }
     if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier && m_selectObjectsMode) {
         setSelectObjectsMode(false);
         e->accept();
@@ -1472,6 +1483,13 @@ void PageView::mousePressEvent(QMouseEvent *e)
     if (!m_doc) return;
     setFocus(Qt::MouseFocusReason);
     m_movedFrom = -1;   // (a click has no way it went)
+    if (m_extend && e->button() == Qt::LeftButton && !(e->modifiers() & Qt::ShiftModifier)) {
+        // In extend mode a click goes on from where the selection began, as a click with Shift does.
+        QMouseEvent shifted(e->type(), e->position(), e->globalPosition(), e->button(), e->buttons(), e->modifiers() | Qt::ShiftModifier);
+        mousePressEvent(&shifted);
+        e->accept();
+        return;
+    }
     if (m_selectObjectsMode && e->button() == Qt::LeftButton) {
         m_marquee.active = true;
         m_marquee.from = m_marquee.to = e->position().toPoint();
@@ -2091,6 +2109,93 @@ bool PageView::openNoteAt(int at)
     if (!m_doc || m_hf.active || m_cursor.document() != m_doc->story()) return false;
     const int id = footnoteReferenceAt(*m_doc, at);
     return id >= 0 && enterFootnote(id);
+}
+
+// The places the selection goes to in extend mode, from where the mode began: the word, the sentence (with the spaces after it), the paragraph (with its mark), and the story.
+QPair<int, int> PageView::extendRange(int level) const
+{
+    QTextDocument *d = m_cursor.document();
+    if (!d) return {0, 0};
+    const int last = std::max(0, d->characterCount() - 1);
+    const int origin = std::clamp(m_extendOrigin, 0, last);
+    if (level >= 4) return {0, last};
+    const QTextBlock block = d->findBlock(origin);
+    if (level == 3) return {block.position(), std::min(last, block.position() + block.length())};
+    if (level == 2) {
+        const QString text = block.text();
+        const int n = int(text.size()), at = std::clamp(origin - block.position(), 0, n);
+        int from = 0, to = n;
+        for (int i = 0; i < n; ++i) {
+            if (text[i] != QLatin1Char('.') && text[i] != QLatin1Char('!') && text[i] != QLatin1Char('?')) continue;
+            int j = i + 1;
+            while (j < n && QStringLiteral(")]}\"'\u201D\u2019").contains(text[j])) ++j;
+            if (j < n && !text[j].isSpace()) continue;
+            while (j < n && text[j].isSpace()) ++j;
+            if (j > at || j >= n) {
+                if (j > at) to = j;
+                break;
+            }
+            from = j;
+        }
+        return {block.position() + from, block.position() + to};
+    }
+    QTextCursor c(d);
+    c.setPosition(origin);
+    c.select(QTextCursor::WordUnderCursor);
+    return c.hasSelection() ? QPair<int, int>{c.selectionStart(), c.selectionEnd()} : QPair<int, int>{origin, origin};
+}
+
+void PageView::showExtendLevel(int level)
+{
+    m_extendLevel = level;
+    if (level <= 0) {
+        m_cursor.setPosition(std::clamp(m_extendOrigin, 0, std::max(0, m_cursor.document()->characterCount() - 1)));
+    } else {
+        const QPair<int, int> r = extendRange(level);
+        m_cursor.setPosition(r.first);
+        m_cursor.setPosition(r.second, QTextCursor::KeepAnchor);
+    }
+    m_movedFrom = -1;
+    caretMoved();
+}
+
+void PageView::extendSelection()
+{
+    if (!m_doc || !m_cursor.document()) return;
+    if (!m_extend) {
+        m_extend = true;
+        m_extendLevel = 0;
+        m_extendOrigin = m_cursor.anchor();
+        Q_EMIT extendModeChanged();
+        return;
+    }
+    const QPair<int, int> now{m_cursor.selectionStart(), m_cursor.selectionEnd()};
+    int level = m_extendLevel;
+    while (level < 4) {
+        ++level;
+        if (extendRange(level) != now) break;
+    }
+    showExtendLevel(level);
+}
+
+void PageView::shrinkExtendedSelection()
+{
+    if (!m_doc || !m_extend || !m_cursor.document()) return;
+    const QPair<int, int> now{m_cursor.selectionStart(), m_cursor.selectionEnd()};
+    int level = std::min(m_extendLevel, 4);
+    while (level > 0) {
+        --level;
+        if (level == 0 || extendRange(level) != now) break;
+    }
+    showExtendLevel(level);
+}
+
+void PageView::leaveExtendMode()
+{
+    if (!m_extend) return;
+    m_extend = false;
+    m_extendLevel = 0;
+    Q_EMIT extendModeChanged();
 }
 
 bool PageView::inEndnote() const

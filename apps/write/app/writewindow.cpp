@@ -168,6 +168,9 @@ WriteWindow::WriteWindow(QWidget *parent) : AppWindow(parent)
     connect(m_view, &write::PageView::selectionMade, this, &WriteWindow::paintFormatNow);
     connect(m_view, &write::PageView::headerFooterModeChanged, this, &WriteWindow::headerFooterModeChanged);
     connect(m_view, &write::PageView::noteModeChanged, this, queue);
+    connect(m_view, &write::PageView::extendModeChanged, this, [this] {
+        if (m_extendLabel) m_extendLabel->setVisible(m_view->extendMode());
+    });
     connect(m_view, &write::PageView::grammarStopped, this, [this] {
         statusBar()->showMessage(tr("This document is too large to check its grammar any further. The grammar check has stopped; spelling still works."), 15000);
     });
@@ -512,6 +515,8 @@ void WriteWindow::createFormatActions()
         showClipboardPane(this, ClipboardPaneHost{[this] { act("edit.paste")->trigger(); }, [v] { v->setFocus(); }, [v] { v->beginPasteGroup(); }, [v] { v->endPasteGroup(); }});
     });
     mk("edit.selectAll", tr("Select All"), "", QKeySequence::SelectAll, [v] { v->selectAll(); });
+    mk("edit.extendSelection", tr("Extend Selection"), "", QKeySequence(Qt::Key_F8), [v] { v->extendSelection(); });
+    mk("edit.shrinkSelection", tr("Shrink Selection"), "", QKeySequence(Qt::SHIFT | Qt::Key_F8), [v] { v->shrinkExtendedSelection(); });
     {
         QAction *selectObjects = mk("edit.selectObjects", tr("Select Objects"), "mouse-pointer-2", QKeySequence(), [this, v] { v->setSelectObjectsMode(act(QStringLiteral("edit.selectObjects"))->isChecked()); }, true);
         connect(v, &write::PageView::selectObjectsModeChanged, selectObjects, [selectObjects](bool on) {

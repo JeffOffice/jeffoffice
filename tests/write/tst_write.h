@@ -1917,6 +1917,10 @@ private Q_SLOTS:
     void aTableMovesInAColumnSectionAndNotInAHeaderWithNothingLost();
     void showNotesGoesFromAMarkToItsNoteAndBackAndFromTheTextToTheNearestMark();
     void showNotesGoesFromAnEndnoteMarkToItsEndnoteAndBackWithTheCaretReadyToEdit();
+    void f8TurnsOnExtendModeWhereTheKeysAndAClickExtendTheSelectionWithoutShift();
+    void f8AgainSelectsTheWordSentenceParagraphAndDocumentAndShiftF8GoesBack();
+    void escapeLeavesExtendModeAndKeepsTheSelection();
+    void anEditLeavesExtendModeAndActsOnTheSelection();
     void aCellSplitAcrossAPageGetsNoSideAtTheFootAndNoneAtTheTopOfTheNextPart();
     void theGeometryGivesNoSideToTheEndOfACellThatContinues();
     void aBorderPaintedInARightToLeftTableIsStoredOnTheSideThatIsDrawnWhereTheDragWent();

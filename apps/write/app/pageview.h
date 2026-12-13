@@ -576,6 +576,13 @@ public:
     void setTypingReplaces(bool on) { m_typingReplaces = on; }
     void setInsertKeyOvertype(bool on) { m_insertKeyOvertype = on; if (!on) m_overtype = false; }
     bool overtype() const { return m_overtype; }
+    // Extend mode (F8): the arrow keys, Home, End, Page Up, Page Down, and a click extend the selection from where it began, as with Shift. F8 again selects the word at the place where the mode
+    // began, then its sentence, its paragraph, and the whole story (a step that selects no more than the step before is skipped); Shift+F8 goes one step back. Esc leaves the mode and keeps the
+    // selection; any change to the text leaves it too, and that change is made to the selection.
+    bool extendMode() const { return m_extend; }
+    void extendSelection();
+    void shrinkExtendedSelection();
+    void leaveExtendMode();
 
     // Lays out every page now (for the count).
     void paginateAll();
@@ -613,6 +620,7 @@ Q_SIGNALS:
     void editBarcodeFieldWanted(int begin);   // a double click on a barcode field
     void grammarStopped();                  // the document is past the limit of work grammar checking may do: it has stopped (said once)
     void headerFooterModeChanged();         // a header or footer is edited now, or none is any more
+    void extendModeChanged();               // extend mode (F8) went on or off
     void noteModeChanged();                 // a footnote is edited now, or none is any more
     void selectObjectsModeChanged(bool on);   // Select Objects was turned on or off (by Esc, too)
     void notice(const QString &text);       // a sentence for the person about what a command could not do
@@ -813,6 +821,11 @@ private:
     int m_pressEnd = -1;   // the other end of the word a double click chose
     int m_pressAnchor = -1;   // where the press that began the drag was, for the selection the drag makes (the drag's own ends are moved to whole words)
     bool m_typingReplaces = true, m_insertKeyOvertype = false, m_overtype = false;
+    bool m_extend = false;
+    int m_extendLevel = 0;    // 0 none, then 1 the word, 2 the sentence, 3 the paragraph, 4 the story
+    int m_extendOrigin = 0;   // where the mode began
+    QPair<int, int> extendRange(int level) const;
+    void showExtendLevel(int level);
     PictureDrag m_pictureDrag;
     // Dragging the border at the right of a table's column, or at the foot of a row: the position of a cell of the column, its width when the drag began, and where the pointer began.
     struct ColumnDrag {
