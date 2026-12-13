@@ -948,6 +948,7 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
     const QString drawingType = QString(kRelNs) + QStringLiteral("/drawing"), imageType = QString(kRelNs) + QStringLiteral("/image");
     PackageWriter writer;
     int drawings = 0, mediaFiles = 0, chartFiles = 0, objectFiles = 0;
+    std::map<std::pair<const char *, qsizetype>, QString> partOfBytes;   // a picture that many sheets show (one set of bytes, held once) is one part
     const QString chartType = QString(kRelNs) + QStringLiteral("/chart");
     for (int i = 0; i < book.info().sheets.size(); ++i) {
         if (foreign ? !foreign->mayHaveDrawings(i) : !book.hasImportedPictures(i)) continue;
@@ -971,8 +972,14 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
         for (const ImportedMedia &m : d.media) {
             const QString extension = m.name.mid(m.name.lastIndexOf(QLatin1Char('.')) + 1).toLower();
             const char *type = odt::contentTypeOf(extension);
+            const auto same = partOfBytes.find({m.bytes.constData(), m.bytes.size()});
+            if (same != partOfBytes.end() && !m.bytes.isEmpty()) {
+                partOfMedia.append(same->second);
+                continue;
+            }
             const QString part = QStringLiteral("/xl/media/image%1.%2").arg(++mediaFiles).arg(extension);
             writer.addPart(part, m.bytes, type ? QString::fromLatin1(type) : QStringLiteral("application/octet-stream"));
+            partOfBytes[{m.bytes.constData(), m.bytes.size()}] = part;
             partOfMedia.append(part);
         }
         QVector<QString> partOfChart;
@@ -1257,6 +1264,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
     // the sheets, one at a time
     qint64 references = 0;
     int mediaFiles = 0;
+    std::map<std::pair<const char *, qsizetype>, int> fileOfBytes;   // a picture that many sheets show (one set of bytes, held once) is written once
     for (int i = 0; i < info.sheets.size(); ++i) {
         if (cancel && cancel->load(std::memory_order_relaxed)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
         Sheet sheet;
@@ -1312,7 +1320,13 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             for (int m = 0; m < sheet.importedDrawing.media.size(); ++m) {
                 const ImportedMedia &media = sheet.importedDrawing.media[m];
                 const QString extension = media.name.mid(media.name.lastIndexOf(QLatin1Char('.')) + 1).toLower();
+                const auto same = fileOfBytes.find({media.bytes.constData(), media.bytes.size()});
+                if (same != fileOfBytes.end() && !media.bytes.isEmpty()) {
+                    fileOfMedia[m] = same->second;
+                    continue;
+                }
                 fileOfMedia[m] = ++mediaFiles;
+                fileOfBytes[{media.bytes.constData(), media.bytes.size()}] = mediaFiles;
                 zip.add(QStringLiteral("xl/media/image%1.%2").arg(mediaFiles).arg(extension), media.bytes, extension != QLatin1String("png") && extension != QLatin1String("jpg") && extension != QLatin1String("jpeg"));
             }
             QVector<int> fileOfObject(sheet.importedDrawing.objects.size(), 0);

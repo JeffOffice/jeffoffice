@@ -5,7 +5,9 @@
 #include "office/odraw.h"
 #include "sheet/drawing.h"
 #include "sheet/notes.h"
+#include "io/zip.h"
 #include "sheet/xlsdrawing.h"
+#include "sheet/xlsxsave.h"
 
 #include <QBuffer>
 #include <QImage>
@@ -304,6 +306,32 @@ private Q_SLOTS:
             QCOMPARE(int(why), int(XlsPictureStore::Why::OverTotal));
             QVERIFY(store.get(1));   // (the first is still given)
         }
+    }
+
+    // One picture on every sheet of a workbook is held once and written once: the saved package has one picture file with a reference from each sheet's drawing, and the saved file reads back with
+    // the picture on every sheet.
+    void aPictureOnManySheetsIsWrittenOnce()
+    {
+        const QByteArray a = pngOf(10);
+        Book b;
+        b.after(pictureStore({a}, 6, 0));
+        const int sheets = 5;
+        for (int i = 0; i < sheets; ++i) b.sheet(QStringLiteral("S%1").arg(i + 1), dimensions(40, 8) + picture(1, kWhere, {}, 1));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        QByteArray bytes;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &bytes, &why), qPrintable(why));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(bytes, parts));
+        int files = 0, names = 0;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) {
+            if (it.key().startsWith(QLatin1String("xl/media/"))) ++files;
+            if (it.key().startsWith(QLatin1String("xl/drawings/_rels/")) && it.value().contains("../media/image1.png")) ++names;
+        }
+        QCOMPARE(files, 1);
+        QCOMPARE(parts.value(QStringLiteral("xl/media/image1.png")), a);
+        QCOMPARE(names, sheets);   // (every sheet's drawing names that one file)
     }
 
     // Many compressed pictures that each say they are as large as one may be: once the workbook's total is spent nothing more is inflated, and the rest are told as past the limits. What is
