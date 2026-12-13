@@ -28384,7 +28384,7 @@ Fonte: %3</translation>
     <message>
         <location line="-840"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1498"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29371,8 +29371,8 @@ Fonte: %3</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-52"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-510"/>
-        <location line="+660"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-524"/>
+        <location line="+674"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -29921,9 +29921,9 @@ Fonte: %3</translation>
     <message>
         <location line="-536"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-851"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-865"/>
         <location line="+26"/>
-        <location line="+978"/>
+        <location line="+992"/>
         <source>No Fill</source>
         <translation type="unfinished">Sem Preenchimento</translation>
     </message>
@@ -34756,7 +34756,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Esta planilha tem uma estrutura de tópicos. Substituí-la por uma criada a partir das fórmulas?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-829"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-843"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-149"/>
@@ -36736,20 +36736,20 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+978"/>
+        <location line="+992"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Preenchimento da Forma</translation>
     </message>
     <message>
-        <location line="-998"/>
+        <location line="-1012"/>
         <location line="+26"/>
-        <location line="+974"/>
+        <location line="+988"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Sem Contorno</translation>
     </message>
     <message>
-        <location line="-775"/>
+        <location line="-789"/>
         <source>Flip</source>
         <translation type="unfinished">Inverter</translation>
     </message>
@@ -36796,14 +36796,14 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+170"/>
         <location line="+13"/>
-        <location line="+77"/>
+        <location line="+91"/>
         <location line="+48"/>
         <location line="+42"/>
         <source>Edit Text</source>
         <translation type="unfinished">Editar Texto</translation>
     </message>
     <message>
-        <location line="-163"/>
+        <location line="-177"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">O texto desta forma não pode ser editado aqui.</translation>
     </message>
@@ -36814,7 +36814,7 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location line="-36"/>
-        <location line="+150"/>
+        <location line="+164"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">O texto vai em uma forma ou em uma caixa de texto. Escolha uma primeiro.</translation>
     </message>
@@ -36887,7 +36887,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Azul Claro</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-785"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-799"/>
         <source>Picture Style</source>
         <translation type="unfinished">Estilo de Imagem</translation>
     </message>
@@ -36898,24 +36898,24 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+791"/>
+        <location line="+805"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Redefinir Imagem e Tamanho</translation>
     </message>
     <message>
-        <location line="-791"/>
-        <location line="+790"/>
+        <location line="-805"/>
+        <location line="+804"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Redefinir Imagem</translation>
     </message>
     <message>
-        <location line="-761"/>
-        <location line="+756"/>
+        <location line="-775"/>
+        <location line="+770"/>
         <source>Change Picture</source>
         <translation type="unfinished">Alterar Imagem</translation>
     </message>
     <message>
-        <location line="-688"/>
+        <location line="-702"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Esta imagem não pode ser alterada aqui.</translation>
@@ -36927,12 +36927,12 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+661"/>
+        <location line="+675"/>
         <source>Fit</source>
         <translation type="unfinished">Ajustar</translation>
     </message>
     <message>
-        <location line="-639"/>
+        <location line="-653"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Cortar para Forma</translation>
     </message>
@@ -36948,7 +36948,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Opções de Texto</translation>
     </message>
     <message>
-        <location line="+288"/>
+        <location line="+302"/>
         <source>Light Green</source>
         <translation type="unfinished">Verde Claro</translation>
     </message>
@@ -38159,7 +38159,7 @@ Não é possível ler o arquivo.</translation>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-842"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">&quot;%1&quot; não é uma imagem que o JeffCrunch consegue ler, ou ela é grande demais.</translation>
     </message>
@@ -46373,9 +46373,9 @@ O arquivo não pode ser aberto.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1515"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6255"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6261"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -91587,7 +91587,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Esta caixa de texto contém mais do que palavras (uma tabela, uma imagem, um campo ou uma lista), então suas palavras não podem ser editadas aqui.</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+95"/>
         <location line="+29"/>
         <source>This text box can&apos;t hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.</source>
         <translation type="unfinished">Esta caixa de texto não comporta tantas palavras (no máximo 50.000 letras em 2.000 parágrafos), então elas ainda não foram inseridas nela. Remova algumas e pressione Esc novamente.</translation>
@@ -91687,7 +91687,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-463"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-468"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished">Essa não é uma imagem que o JeffWrite consiga ler.</translation>
@@ -91772,8 +91772,8 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5480"/>
-        <location line="+362"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5486"/>
+        <location line="+368"/>
         <location line="+2090"/>
         <location line="+1730"/>
         <location line="+162"/>
@@ -91791,8 +91791,8 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Ainda não é possível inserir uma imagem em um cabeçalho, um rodapé ou uma nota.</translation>
     </message>
     <message>
-        <location line="-5752"/>
-        <location line="+361"/>
+        <location line="-5758"/>
+        <location line="+367"/>
         <location line="+835"/>
         <location line="+4057"/>
         <location line="+522"/>
@@ -91800,7 +91800,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Não é possível inserir uma imagem aqui, ou este documento já contém o número máximo de imagens e objetos desenhados que o JeffWrite pode mostrar.</translation>
     </message>
     <message>
-        <location line="-5829"/>
+        <location line="-5835"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished">Ainda não é possível inserir uma imagem em uma nota.</translation>
     </message>
@@ -91810,7 +91810,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Este documento contém o número máximo de imagens e objetos desenhados que o JeffWrite pode mostrar. Salve-o e abra-o novamente para fazer mais alterações.</translation>
     </message>
     <message>
-        <location line="+1631"/>
+        <location line="+1637"/>
         <source>Edit Points is not offered for a shape that is flipped.</source>
         <translation type="unfinished">Editar Pontos não está disponível para uma forma que foi invertida.</translation>
     </message>

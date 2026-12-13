@@ -28179,7 +28179,7 @@ Source: %3</source>
     <message>
         <location line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1484"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1498"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -32565,9 +32565,9 @@ This file is protected with a password. Password:</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+24"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-851"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-865"/>
         <location line="+26"/>
-        <location line="+978"/>
+        <location line="+992"/>
         <source>No Fill</source>
         <translation type="unfinished"></translation>
     </message>
@@ -34117,8 +34117,8 @@ This file is protected with a password. Password:</source>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+48"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-42"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-709"/>
-        <location line="+660"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-723"/>
+        <location line="+674"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -34415,7 +34415,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-979"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-993"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-149"/>
@@ -36848,20 +36848,20 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+41"/>
         <location line="+26"/>
-        <location line="+978"/>
+        <location line="+992"/>
         <source>Shape Fill</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-998"/>
+        <location line="-1012"/>
         <location line="+26"/>
-        <location line="+974"/>
+        <location line="+988"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-775"/>
+        <location line="-789"/>
         <source>Flip</source>
         <translation type="unfinished"></translation>
     </message>
@@ -36908,15 +36908,15 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+170"/>
         <location line="+13"/>
-        <location line="+77"/>
+        <location line="+91"/>
         <location line="+48"/>
         <location line="+42"/>
         <source>Edit Text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-192"/>
-        <location line="+150"/>
+        <location line="-206"/>
+        <location line="+164"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -36983,7 +36983,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-785"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-799"/>
         <source>Picture Style</source>
         <translation type="unfinished"></translation>
     </message>
@@ -36994,24 +36994,24 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+791"/>
+        <location line="+805"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-791"/>
-        <location line="+790"/>
+        <location line="-805"/>
+        <location line="+804"/>
         <source>Reset Picture</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-761"/>
-        <location line="+756"/>
+        <location line="-775"/>
+        <location line="+770"/>
         <source>Change Picture</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-688"/>
+        <location line="-702"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished"></translation>
@@ -37023,12 +37023,12 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+661"/>
+        <location line="+675"/>
         <source>Fit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-639"/>
+        <location line="-653"/>
         <source>Crop to Shape</source>
         <translation type="unfinished"></translation>
     </message>
@@ -37054,7 +37054,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+252"/>
+        <location line="+266"/>
         <source>Light Green</source>
         <translation type="unfinished"></translation>
     </message>
@@ -37887,7 +37887,7 @@ The file can&apos;t be read.</source>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-842"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -46200,9 +46200,9 @@ The file can&apos;t be opened.</source>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1515"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6255"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6261"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -91288,7 +91288,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+95"/>
         <location line="+29"/>
         <source>This text box can&apos;t hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.</source>
         <translation type="unfinished"></translation>
@@ -91388,7 +91388,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-463"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-468"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished"></translation>
@@ -91473,8 +91473,8 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5480"/>
-        <location line="+362"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5486"/>
+        <location line="+368"/>
         <location line="+2090"/>
         <location line="+1730"/>
         <location line="+162"/>
@@ -91492,8 +91492,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-5752"/>
-        <location line="+361"/>
+        <location line="-5758"/>
+        <location line="+367"/>
         <location line="+835"/>
         <location line="+4057"/>
         <location line="+522"/>
@@ -91501,7 +91501,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-5829"/>
+        <location line="-5835"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91511,7 +91511,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1631"/>
+        <location line="+1637"/>
         <source>Edit Points is not offered for a shape that is flipped.</source>
         <translation type="unfinished"></translation>
     </message>
