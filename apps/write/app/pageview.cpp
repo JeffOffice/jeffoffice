@@ -909,6 +909,12 @@ void PageView::paintEvent(QPaintEvent *e)
             }
         }
     }
+    if (m_guideRow >= 0) {
+        p.save();
+        p.setPen(QPen(uiAccent(), 1, Qt::DashLine));
+        p.drawLine(0, m_guideRow, viewport()->width(), m_guideRow);
+        p.restore();
+    }
     if (m_marquee.active) {
         p.save();
         p.setPen(QPen(uiAccent(), 1, Qt::DashLine));

@@ -224,7 +224,7 @@ Not yet: vertical alignment of the page, line numbers, borders, mirrored margins
 
 The ruler (`app/ruler.cpp`) is above the pages and reads the paragraph at the start of the selection and the section the caret is in. Its markers are dragged with the mouse and each
 drag is one change on release: the indents are changed by the amount dragged in every paragraph the selection touches, the margins through Page Setup's code, and the tab stops
-(`core/rulerops.cpp`: at most 64 for a paragraph, at most 22 inches in, each with its leader) through the paragraph's format. Not yet: the vertical ruler, the column of the caret in a section of
+(`core/rulerops.cpp`: at most 64 for a paragraph, at most 22 inches in, each with its leader) through the paragraph's format. The vertical ruler (`VerticalRuler`, same file) drags the top and bottom margins and the header and footer distances through the same Page Setup code. Not yet: the column of the caret in a section of
 several columns (the ruler shows the whole text area), mirrored pages, the default tab stops, and a double click on the ruler for the Tabs dialog.
 
 ## Styles, Copy Formatting, Go To, and dragging text (beta wave D, November 1, 2026)

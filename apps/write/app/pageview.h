@@ -586,6 +586,15 @@ public:
     void shrinkExtendedSelection();
     void leaveExtendMode();
 
+    // A dashed guide line across the pages at this row of the view (the vertical ruler shows it while an edge of the text area is dragged); -1 for none.
+    void setGuideRow(int row)
+    {
+        if (m_guideRow == row) return;
+        m_guideRow = row;
+        viewport()->update();
+    }
+    int guideRow() const { return m_guideRow; }
+
     // Lays out every page now (for the count).
     void paginateAll();
     // The pages the window is set to show, laid out and drawn once more.
@@ -1103,6 +1112,7 @@ private:
     bool m_caretOn = true;
     double m_wantedX = -1;          // the x that Up and Down keep (frame-local), -1 for none
     bool m_dragging = false;
+    int m_guideRow = -1;
     int m_clicks = 0;
     QPoint m_lastPos;
     qint64 m_lastClickTime = 0;

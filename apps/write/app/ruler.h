@@ -84,7 +84,9 @@ private:
 };
 
 // The vertical ruler, left of the pages (View > Vertical Ruler): for each page on show, its top and bottom margins in gray and the text area in white, marked from the top of the text
-// area, up into the top margin and down to the bottom one, in the unit the options chose.
+// area, up into the top margin and down to the bottom one, in the unit the options chose. The edges of the text area are dragged to change the top and bottom margins, and the small
+// triangles at the left of the page's edges to change the distance of the header and of the footer from the edge; each drag shows a guide line across the page and is one change
+// to the document (one Undo takes it back), made to the section the caret is in. A margin is never dragged past the room the text needs.
 class VerticalRuler : public QWidget {
     Q_OBJECT
 public:
@@ -93,12 +95,48 @@ public:
     static constexpr int kWidth = 22;
     // The rows of the ruler (in pixels, from the top) where the text area of a page begins and ends: false where the page is not on show or the ruler is not drawn.
     bool textAreaOf(int page, double *top, double *bottom) const;
+    // The markers that are dragged, for tests and for the drag in progress.
+    enum class Marker { None, TopMargin, BottomMargin, HeaderDistance, FooterDistance };
+    // Where the marker of a page is in the ruler (the row of its line, in pixels from the top). False where the page is not on show.
+    bool markerRow(Marker marker, int page, double *row) const;
+    // The marker at a point of the ruler, and the page it is on.
+    Marker markerAt(const QPointF &point, int *page = nullptr) const;
+    // The value the marker is dragged to now (in points, as that marker counts: from the page's edge), while a drag runs.
+    bool dragging() const { return m_drag != Marker::None; }
+    double dragValue() const { return m_dragValue; }
 
 protected:
     void paintEvent(QPaintEvent *e) override;
+    void mousePressEvent(QMouseEvent *e) override;
+    void mouseMoveEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void keyPressEvent(QKeyEvent *e) override;
+    void focusOutEvent(QFocusEvent *e) override;
+    void hideEvent(QHideEvent *e) override;
+    bool event(QEvent *e) override;
 
 private:
+    struct Values {
+        bool valid = false;
+        int section = 0;
+        double paperHeight = 792;
+        double top = 72, bottom = 72, header = 36, footer = 36;   // as the section has them now, from the page's edges
+    };
+    Values read() const;
+    // The row of the page's top edge, and the points a pixel is.
+    double pageTopRow(int page) const;
+    double scale() const;
+    double valueAt(Marker marker, int page, double row, Qt::KeyboardModifiers modifiers) const;
+    double clamped(Marker marker, double value) const;
+    void cancelDrag();
+    void commit();
+
     PageView *m_view;
+    Marker m_drag = Marker::None;
+    int m_dragPage = -1;
+    double m_dragFrom = 0, m_dragValue = 0;
+    bool m_dragMoved = false;
+    Values m_values;   // read when the press was
 };
 
 } // namespace jp::write

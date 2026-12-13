@@ -465,11 +465,37 @@ VerticalRuler::VerticalRuler(PageView *view, QWidget *parent) : QWidget(parent),
     setObjectName(QStringLiteral("verticalRuler"));
     setFixedWidth(kWidth);
     setAccessibleName(QCoreApplication::translate("jp::write::Ruler", "Vertical ruler"));
-    setAccessibleDescription(QCoreApplication::translate("jp::write::Ruler", "The top and bottom margins of the pages on show."));
+    setAccessibleDescription(QCoreApplication::translate("jp::write::Ruler", "The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it."));
+    setMouseTracking(true);
     connect(view, &PageView::contentChanged, this, qOverload<>(&QWidget::update));
+    connect(view, &PageView::caretChanged, this, qOverload<>(&QWidget::update));
     connect(view, &PageView::zoomChanged, this, qOverload<>(&QWidget::update));
     connect(view, &PageView::pagesChanged, this, qOverload<>(&QWidget::update));
     connect(view->verticalScrollBar(), &QScrollBar::valueChanged, this, qOverload<>(&QWidget::update));
+}
+
+double VerticalRuler::scale() const { return m_view->zoom() * 96.0 / 72.0; }
+
+double VerticalRuler::pageTopRow(int page) const
+{
+    const QRect r = m_view->pageRect(page);
+    return mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y() + r.top();
+}
+
+VerticalRuler::Values VerticalRuler::read() const
+{
+    Values v;
+    WriteDoc *doc = m_view->document();
+    if (!doc) return v;
+    v.section = m_view->cursorSection();
+    const SectionSetup setup = pageSetupOf(doc->sectionProps(v.section), doc->differentOddEven());
+    v.valid = true;
+    v.paperHeight = doc->flow().section(v.section).pageSize().height();
+    v.top = setup.top;
+    v.bottom = setup.bottom;
+    v.header = setup.header;
+    v.footer = setup.footer;
+    return v;
 }
 
 bool VerticalRuler::textAreaOf(int page, double *top, double *bottom) const
@@ -479,11 +505,219 @@ bool VerticalRuler::textAreaOf(int page, double *top, double *bottom) const
     const QRect r = m_view->pageRect(page);
     if (r.isNull()) return false;
     const flow::Section &sec = doc->flow().section(m_view->cursorSection());
-    const double scale = m_view->zoom() * 96.0 / 72.0;
+    const double s = scale();
     const double offset = mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y();
-    if (top) *top = offset + r.top() + sec.margins.top() * scale;
-    if (bottom) *bottom = offset + r.bottom() - sec.margins.bottom() * scale;
+    double marginTop = sec.margins.top(), marginBottom = sec.margins.bottom();
+    // (what is dragged is drawn from the drag; the document is not changed until it ends)
+    if (m_drag == Marker::TopMargin) marginTop = m_dragValue;
+    else if (m_drag == Marker::BottomMargin) marginBottom = m_dragValue;
+    if (top) *top = offset + r.top() + marginTop * s;
+    if (bottom) *bottom = offset + r.bottom() - marginBottom * s;
     return true;
+}
+
+bool VerticalRuler::markerRow(Marker marker, int page, double *row) const
+{
+    WriteDoc *doc = m_view->document();
+    if (!doc || page < 0 || page >= m_view->pageCount() || m_view->pageRect(page).isNull()) return false;
+    const Values v = m_drag == Marker::None ? read() : m_values;
+    if (!v.valid) return false;
+    const QRect r = m_view->pageRect(page);
+    const double offset = mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y();
+    const double s = scale();
+    const double top = m_drag == Marker::TopMargin ? m_dragValue : v.top, bottom = m_drag == Marker::BottomMargin ? m_dragValue : v.bottom;
+    const double header = m_drag == Marker::HeaderDistance ? m_dragValue : v.header, footer = m_drag == Marker::FooterDistance ? m_dragValue : v.footer;
+    switch (marker) {
+    case Marker::TopMargin: *row = offset + r.top() + top * s; return true;
+    case Marker::BottomMargin: *row = offset + r.bottom() - bottom * s; return true;
+    case Marker::HeaderDistance: *row = offset + r.top() + header * s; return true;
+    case Marker::FooterDistance: *row = offset + r.bottom() - footer * s; return true;
+    default: return false;
+    }
+}
+
+namespace {
+constexpr double kEdgeHit = 3;       // how far (in pixels) from the line of a margin a press still takes it
+constexpr double kTriangleHit = 5;   // and from the point of a header or footer triangle
+constexpr int kTriangleWidth = 9;    // the triangles are drawn in the left of the band, this wide
+}
+
+VerticalRuler::Marker VerticalRuler::markerAt(const QPointF &p, int *page) const
+{
+    if (!m_view->document()) return Marker::None;
+    const int pages = std::min(m_view->pageCount(), 100000);
+    for (int pg = 0; pg < pages; ++pg) {
+        const QRect r = m_view->pageRect(pg);
+        if (r.isNull()) continue;
+        const double top = pageTopRow(pg), bottom = top + r.height();
+        if (bottom < 0) continue;
+        if (top > height()) break;
+        if (p.y() < top - kTriangleHit || p.y() > bottom + kTriangleHit) continue;
+        double row = 0;
+        // The small triangles first: they are the left of the band, where a margin's line is as well.
+        if (p.x() <= 4 + kTriangleWidth) {
+            for (Marker m : {Marker::HeaderDistance, Marker::FooterDistance})
+                if (markerRow(m, pg, &row) && std::abs(p.y() - row) <= kTriangleHit) {
+                    if (page) *page = pg;
+                    return m;
+                }
+        }
+        if (p.x() < 4 || p.x() > kWidth - 4) continue;
+        for (Marker m : {Marker::TopMargin, Marker::BottomMargin})
+            if (markerRow(m, pg, &row) && std::abs(p.y() - row) <= kEdgeHit) {
+                if (page) *page = pg;
+                return m;
+            }
+    }
+    return Marker::None;
+}
+
+double VerticalRuler::valueAt(Marker marker, int page, double row, Qt::KeyboardModifiers modifiers) const
+{
+    const QRect r = m_view->pageRect(page);
+    const double s = scale();
+    const double top = pageTopRow(page);
+    const bool fromBottom = marker == Marker::BottomMargin || marker == Marker::FooterDistance;
+    const double points = fromBottom ? (top + r.height() - row) / s : (row - top) / s;
+    if (modifiers & Qt::AltModifier) return std::round(points * 20) / 20;
+    const double step = scaleFor(Settings::get().unit()).snap;
+    return std::round(points / step) * step;
+}
+
+// The most each may be: the margins leave the least text between them, and the distances are no farther than the middle of the page or than that room allows.
+double VerticalRuler::clamped(Marker marker, double value) const
+{
+    const Values &v = m_values;
+    double most = 0;
+    switch (marker) {
+    case Marker::TopMargin: most = v.paperHeight - v.bottom - kLeastText; break;
+    case Marker::BottomMargin: most = v.paperHeight - v.top - kLeastText; break;
+    case Marker::HeaderDistance: most = std::min(v.paperHeight / 2, v.paperHeight - v.bottom - kLeastText); break;
+    case Marker::FooterDistance: most = std::min(v.paperHeight / 2, v.paperHeight - v.top - kLeastText); break;
+    default: break;
+    }
+    return std::clamp(value, 0.0, std::max(0.0, most));
+}
+
+void VerticalRuler::mousePressEvent(QMouseEvent *e)
+{
+    if (e->button() != Qt::LeftButton) return;
+    int page = -1;
+    const Marker m = markerAt(e->position(), &page);
+    if (m == Marker::None || page < 0 || m_view->editsBlockedAtSelection()) return;
+    m_values = read();
+    if (!m_values.valid) return;
+    m_drag = m;
+    m_dragPage = page;
+    m_dragFrom = m == Marker::TopMargin ? m_values.top : m == Marker::BottomMargin ? m_values.bottom : m == Marker::HeaderDistance ? m_values.header : m_values.footer;
+    m_dragValue = m_dragFrom;
+    m_dragMoved = false;
+    grabKeyboard();   // (Esc gives the drag up)
+    update();
+}
+
+void VerticalRuler::mouseMoveEvent(QMouseEvent *e)
+{
+    if (m_drag != Marker::None && !(e->buttons() & Qt::LeftButton)) cancelDrag();
+    if (m_drag == Marker::None) {
+        // The shape of the pointer says what a press would do.
+        setCursor(markerAt(e->position()) == Marker::None ? Qt::ArrowCursor : Qt::SizeVerCursor);
+        return;
+    }
+    const double v = clamped(m_drag, valueAt(m_drag, m_dragPage, e->position().y(), e->modifiers()));
+    if (std::abs(v - m_dragValue) > 0.001) m_dragMoved = true;
+    m_dragValue = v;
+    // The guide line across the page, where the edge would be.
+    double row = 0;
+    if (markerRow(m_drag, m_dragPage, &row)) {
+        const double offset = mapFromGlobal(m_view->viewport()->mapToGlobal(QPoint(0, 0))).y();
+        m_view->setGuideRow(int(std::lround(row - offset)));
+    }
+    update();
+}
+
+void VerticalRuler::mouseReleaseEvent(QMouseEvent *)
+{
+    if (m_drag == Marker::None) return;
+    if (m_dragMoved) {
+        const UntrackedGesture untrackedNote(m_view->document());
+        commit();
+    }
+    m_drag = Marker::None;
+    m_dragPage = -1;
+    m_view->setGuideRow(-1);
+    releaseKeyboard();
+    update();
+}
+
+void VerticalRuler::commit()
+{
+    WriteDoc *doc = m_view->document();
+    if (!doc || m_view->editsBlockedAtSelection()) return;
+    const SectionSetup before = pageSetupOf(doc->sectionProps(m_values.section), doc->differentOddEven());
+    SectionSetup after = before;
+    switch (m_drag) {
+    case Marker::TopMargin: after.top = m_dragValue; break;
+    case Marker::BottomMargin: after.bottom = m_dragValue; break;
+    case Marker::HeaderDistance: after.header = m_dragValue; break;
+    case Marker::FooterDistance: after.footer = m_dragValue; break;
+    default: return;
+    }
+    applyPageSetup(*doc, m_values.section, PageSetupScope::ThisSection, before, after);
+    m_view->refresh();
+}
+
+// A drag that is over without a release (the button let go outside the window, the focus or the ruler lost, Esc) changes nothing.
+void VerticalRuler::cancelDrag()
+{
+    if (m_drag == Marker::None) return;
+    m_drag = Marker::None;
+    m_dragPage = -1;
+    m_dragMoved = false;
+    m_view->setGuideRow(-1);
+    releaseKeyboard();
+    update();
+}
+
+void VerticalRuler::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Escape && m_drag != Marker::None) {
+        cancelDrag();
+        e->accept();
+        return;
+    }
+    QWidget::keyPressEvent(e);
+}
+
+void VerticalRuler::focusOutEvent(QFocusEvent *e)
+{
+    cancelDrag();
+    QWidget::focusOutEvent(e);
+}
+
+void VerticalRuler::hideEvent(QHideEvent *e)
+{
+    cancelDrag();
+    QWidget::hideEvent(e);
+}
+
+bool VerticalRuler::event(QEvent *e)
+{
+    if (e->type() == QEvent::ToolTip) {
+        const auto *h = static_cast<QHelpEvent *>(e);
+        const char *text = nullptr;
+        switch (markerAt(h->pos())) {
+        case Marker::TopMargin: text = QT_TRANSLATE_NOOP("jp::write::Ruler", "Top margin"); break;
+        case Marker::BottomMargin: text = QT_TRANSLATE_NOOP("jp::write::Ruler", "Bottom margin"); break;
+        case Marker::HeaderDistance: text = QT_TRANSLATE_NOOP("jp::write::Ruler", "Header distance from the top edge"); break;
+        case Marker::FooterDistance: text = QT_TRANSLATE_NOOP("jp::write::Ruler", "Footer distance from the bottom edge"); break;
+        default: break;
+        }
+        if (text) QToolTip::showText(h->globalPos(), QCoreApplication::translate("jp::write::Ruler", text), this);
+        else QToolTip::hideText();
+        return true;
+    }
+    return QWidget::event(e);
 }
 
 void VerticalRuler::paintEvent(QPaintEvent *)
@@ -538,6 +772,23 @@ void VerticalRuler::paintEvent(QPaintEvent *)
                 const double h = mid ? 4 : 2;
                 p.drawLine(QPointF(kWidth / 2.0 - h / 2, y), QPointF(kWidth / 2.0 + h / 2, y));
             }
+        }
+        // The header's and the footer's distance from the edge: a triangle at the left of the band, pointing at the line (the edges of the text area are what the margins are dragged by).
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(ink, 1));
+        p.setBrush(dark ? QColor(0x9A, 0xA4, 0xB2) : QColor(0xF4, 0xF5, 0xF7));
+        for (Marker m : {Marker::HeaderDistance, Marker::FooterDistance}) {
+            double row = 0;
+            if (!markerRow(m, page, &row) || row < -6 || row > height() + 6) continue;
+            p.drawPolygon(QPolygonF({QPointF(bandLeft - 3, row - 4), QPointF(bandLeft + 5, row), QPointF(bandLeft - 3, row + 4)}));
+        }
+        p.setRenderHint(QPainter::Antialiasing, false);
+        p.setBrush(Qt::NoBrush);
+        // The line of the edge that is being dragged.
+        double dragRow = 0;
+        if (m_drag != Marker::None && markerRow(m_drag, page, &dragRow)) {
+            p.setPen(QPen(uiAccent(), 1, Qt::DashLine));
+            p.drawLine(QPointF(0, std::round(dragRow) + 0.5), QPointF(kWidth, std::round(dragRow) + 0.5));
         }
     }
 }
