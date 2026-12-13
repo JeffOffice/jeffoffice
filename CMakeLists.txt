@@ -346,6 +346,7 @@ qt_add_executable(jptests
   tests/pub/tst_pub_tables.cpp
   tests/pub/tst_pub_text.cpp
   tests/pub/tst_pub_textbox.cpp
+  tests/pub/tst_pub_shapeedit.cpp
   tests/pub/tst_pub_numclick.cpp
   tests/pub/tst_pub_update.cpp
   tests/pub/tst_pub_window.cpp
@@ -672,6 +673,7 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_review.cpp
   tests/deck/tst_deck_speech.cpp
   tests/deck/tst_deck_textbox.cpp
+  tests/deck/tst_deck_shapeedit.cpp
   tests/deck/tst_deck_numclick.cpp
   tests/deck/tst_deck_outlineimport.cpp
   tests/deck/tst_deck_slidelist.cpp
@@ -824,6 +826,11 @@ target_link_libraries(writerepeattests PRIVATE jwcore Qt6::Test)
 set_target_properties(writerepeattests PROPERTIES WIN32_EXECUTABLE OFF)
 add_test(NAME writerepeattests COMMAND writerepeattests)
 set_tests_properties(writerepeattests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+qt_add_executable(writeshapeedittests tests/write/tst_write_shapeedit.cpp)
+target_link_libraries(writeshapeedittests PRIVATE jwcore Qt6::Test)
+set_target_properties(writeshapeedittests PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME writeshapeedittests COMMAND writeshapeedittests)
+set_tests_properties(writeshapeedittests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 qt_add_executable(writeodttests tests/write/tst_write_odt.cpp)
 target_link_libraries(writeodttests PRIVATE jwcore Qt6::Test)
 set_target_properties(writeodttests PROPERTIES WIN32_EXECUTABLE OFF)
@@ -937,6 +944,7 @@ target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_pasterich.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_quick.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_textbox.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_shapetext.cpp)
+target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_shapeedit.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_gaps.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_gaps2.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_volatile.cpp)

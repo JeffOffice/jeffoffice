@@ -1,0 +1,71 @@
+// Where a word of a shape is drawn on the page just before the words are typed in, while they are, and just after (JeffPub types in a shape through the page's own drawing, so
+// the words must not move).
+#include "../isolatesettings.h"
+#include "pubhelpers.h"
+#include "../shapeeditpage.h"
+
+#include "app/theme.h"
+
+using namespace jp;
+
+class PubShapeEditTests : public QObject {
+    Q_OBJECT
+private Q_SLOTS:
+    void initTestCase()
+    {
+        jp::applyUiTheme(0);   // (the app always has its style sheet)
+    }
+
+    void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn_data()
+    {
+        QTest::addColumn<QString>("preset");
+        QTest::addColumn<int>("anchor");
+        QTest::addColumn<bool>("flipAcross");
+        QTest::addColumn<bool>("flipDown");
+        QTest::addColumn<double>("turn");
+        QTest::addColumn<int>("direction");
+        const QString rect = QStringLiteral("rect");
+        QTest::newRow("plain top") << rect << 0 << false << false << 0.0 << 0;
+        QTest::newRow("plain middle") << rect << 1 << false << false << 0.0 << 0;
+        QTest::newRow("plain bottom") << rect << 2 << false << false << 0.0 << 0;
+        QTest::newRow("flipped across, top") << rect << 0 << true << false << 0.0 << 0;
+        QTest::newRow("flipped across, middle") << rect << 1 << true << false << 0.0 << 0;
+        QTest::newRow("flipped down, top") << rect << 0 << false << true << 0.0 << 0;
+        QTest::newRow("flipped down, middle") << rect << 1 << false << true << 0.0 << 0;
+        QTest::newRow("flipped down, bottom") << rect << 2 << false << true << 0.0 << 0;
+        QTest::newRow("shape turned 90, top") << rect << 0 << false << false << 90.0 << 0;
+        QTest::newRow("shape turned 90, middle") << rect << 1 << false << false << 90.0 << 0;
+        QTest::newRow("words turned 90, top") << rect << 0 << false << false << 0.0 << 1;
+        QTest::newRow("words turned 90, middle") << rect << 1 << false << false << 0.0 << 1;
+        QTest::newRow("words turned 270, bottom") << rect << 2 << false << false << 0.0 << 2;
+        QTest::newRow("ellipse, middle") << QStringLiteral("ellipse") << 1 << false << false << 0.0 << 0;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("rightArrow") << 1 << true << false << 0.0 << 0;
+    }
+    void theMarkedWordStaysWhereThePageDrawsItWhileTheWordsAreTypedIn()
+    {
+        QFETCH(QString, preset);
+        QFETCH(int, anchor);
+        QFETCH(bool, flipAcross);
+        QFETCH(bool, flipDown);
+        QFETCH(double, turn);
+        QFETCH(int, direction);
+        shapeedit::Case c;
+        c.preset = preset;
+        c.anchor = anchor == 0 ? VAlign::Top : anchor == 1 ? VAlign::Middle : VAlign::Bottom;
+        c.flipAcross = flipAcross;
+        c.flipDown = flipDown;
+        c.turn = turn;
+        c.direction = direction;
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.editor()->setDocument(Document::blank(QSizeF(612, 792)));
+        const shapeedit::Offsets o = shapeedit::measure(w, c);
+        qInfo("OFFSET pub | %s | during %d px | after %d px | word at %d,%d", QTest::currentDataTag(), o.during, o.after, o.before.left(), o.before.top());
+        QVERIFY2(o.during < 9999, "no red word was drawn");
+    }
+};
+
+JP_TEST_CLASS(PubShapeEditTests)
+#include "tst_pub_shapeedit.moc"

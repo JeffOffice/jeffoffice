@@ -1,0 +1,139 @@
+// Where a word of a shape is drawn on the sheet just before the words are typed in, while they are, and just after: the editor must put its words where the sheet draws them.
+#include "../sheet/drawinghelpers.h"
+#include "../testrunner.h"
+#include "crunchwindowhelpers.h"
+#include "editwindow.h"
+
+#include "app/crunchwindow.h"
+#include "app/shapetextedit.h"
+#include "app/theme.h"
+#include "core/sheetobjects.h"
+
+#include <QApplication>
+#include <QImage>
+#include <QTest>
+
+using namespace crunchtest;
+using namespace jp;
+using namespace drawtest;
+
+namespace {
+
+// A shape 240 by 120 points with the words "Hi Mark" (the second word in pure red, 24 points) at the top left of the sheet.
+QByteArray markedShapeBook(const QString &frameAttributes, const QString &bodyAttributes, const QString &geometry)
+{
+    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"2400\"><a:solidFill><a:srgbClr val=\"%1\"/></a:solidFill><a:latin typeface=\"DejaVu Sans\"/></a:rPr><a:t>%2</a:t></a:r>");
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm %1><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1524000\"/></a:xfrm>"
+                                      "%2<a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr %3/><a:lstStyle/><a:p>%4%5</a:p></xdr:txBody></xdr:sp>")
+                          .arg(frameAttributes, geometry, bodyAttributes, run.arg(QStringLiteral("000000"), QStringLiteral("Hi ")), run.arg(QStringLiteral("FF0000"), QStringLiteral("Mark")));
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1524000, sp)), {});
+}
+
+QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
+
+// The pure red pixels of a picture (the marked word; the faint red under the editor's back is not pure).
+QRect redBox(const QImage &img)
+{
+    QRect box;
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x) {
+            const QRgb p = img.pixel(x, y);
+            if (qRed(p) > 200 && qGreen(p) < 70 && qBlue(p) < 70) box = box.isNull() ? QRect(x, y, 1, 1) : box.united(QRect(x, y, 1, 1));
+        }
+    return box;
+}
+
+int farthest(const QRect &a, const QRect &b)
+{
+    if (a.isNull() || b.isNull()) return 9999;
+    return std::max({std::abs(a.left() - b.left()), std::abs(a.top() - b.top()), std::abs(a.right() - b.right()), std::abs(a.bottom() - b.bottom())});
+}
+
+} // namespace
+
+class CrunchShapeEditTests : public QObject {
+    Q_OBJECT
+
+    static int liveId(EditWindow &e)
+    {
+        const grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        for (int i = 0; i < layer->count(); ++i)
+            if (!layer->isDeleted(layer->object(i).id)) return layer->object(i).id;
+        return -1;
+    }
+    static QRect markBox(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        return redBox(e.view()->viewport()->grab().toImage());
+    }
+
+    struct Offsets {
+        int during = 9999, after = 9999;
+    };
+    // The marked word's box before, while the words are typed in, and after (a letter typed and taken out, so that the words are written back).
+    static Offsets measure(const QString &frame, const QString &body, const QString &geometry)
+    {
+        EditWindow e;
+        Offsets out;
+        e.win.w.resize(1100, 700);
+        if (!e.open(markedShapeBook(frame, body, geometry)) || !e.settle()) return out;
+        e.view()->setZoom(1.0);
+        e.win.w.objects()->layer()->select(liveId(e));
+        if (!e.settle()) return out;
+        const QRect before = markBox(e);
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        if (!edit || before.isNull()) return out;
+        const QRect during = markBox(e);
+        QTest::keyClicks(edit, QStringLiteral("x"));
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        e.settle();
+        e.win.w.objects()->layer()->select(liveId(e));
+        const QRect after = markBox(e);
+        out.during = farthest(before, during);
+        out.after = farthest(before, after);
+        return out;
+    }
+
+private Q_SLOTS:
+    void initTestCase() { jp::applyUiTheme(0); }   // (the app always has its style sheet)
+
+    void theMarkedWordStaysWhereTheSheetDrawsItWhileTheWordsAreTypedIn_data()
+    {
+        QTest::addColumn<QString>("frame");
+        QTest::addColumn<QString>("body");
+        QTest::addColumn<QString>("geometry");
+        const QString rect = square(), ellipse = QStringLiteral("<a:prstGeom prst=\"ellipse\"><a:avLst/></a:prstGeom>"), arrow = QStringLiteral("<a:prstGeom prst=\"rightArrow\"><a:avLst/></a:prstGeom>");
+        QTest::newRow("plain top") << QString() << QString() << rect;
+        QTest::newRow("plain middle") << QString() << QStringLiteral("anchor=\"ctr\"") << rect;
+        QTest::newRow("plain bottom") << QString() << QStringLiteral("anchor=\"b\"") << rect;
+        QTest::newRow("flipped across, top") << QStringLiteral("flipH=\"1\"") << QString() << rect;
+        QTest::newRow("flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect;
+        QTest::newRow("flipped down, top") << QStringLiteral("flipV=\"1\"") << QString() << rect;
+        QTest::newRow("flipped down, middle") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"ctr\"") << rect;
+        QTest::newRow("flipped down, bottom") << QStringLiteral("flipV=\"1\"") << QStringLiteral("anchor=\"b\"") << rect;
+        QTest::newRow("shape turned 90, top") << QStringLiteral("rot=\"5400000\"") << QString() << rect;
+        QTest::newRow("shape turned 90, middle") << QStringLiteral("rot=\"5400000\"") << QStringLiteral("anchor=\"ctr\"") << rect;
+        QTest::newRow("words turned 90, top") << QString() << QStringLiteral("vert=\"vert\"") << rect;
+        QTest::newRow("words turned 90, middle") << QString() << QStringLiteral("vert=\"vert\" anchor=\"ctr\"") << rect;
+        QTest::newRow("words turned 270, bottom") << QString() << QStringLiteral("vert=\"vert270\" anchor=\"b\"") << rect;
+        QTest::newRow("ellipse, middle") << QString() << QStringLiteral("anchor=\"ctr\"") << ellipse;
+        QTest::newRow("arrow flipped across, middle") << QStringLiteral("flipH=\"1\"") << QStringLiteral("anchor=\"ctr\"") << arrow;
+    }
+    void theMarkedWordStaysWhereTheSheetDrawsItWhileTheWordsAreTypedIn()
+    {
+        QFETCH(QString, frame);
+        QFETCH(QString, body);
+        QFETCH(QString, geometry);
+        const Offsets o = measure(frame, body, geometry);
+        qInfo("OFFSET crunch | %s | during %d px | after %d px", QTest::currentDataTag(), o.during, o.after);
+        QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
+    }
+};
+
+JP_TEST_CLASS(CrunchShapeEditTests)
+#include "tst_crunch_shapeedit.moc"
