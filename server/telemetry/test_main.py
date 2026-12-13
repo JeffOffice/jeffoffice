@@ -1216,7 +1216,7 @@ class Downloads(unittest.TestCase):
         self.assertEqual(d["downloads"]["github"]["platforms"]["windows"]["period"], 6)
         self.assertEqual(d["downloads"]["versions"]["0.28.0"], 10)   # 6 from GitHub, 4 from apt
         page = main.render_stats(d)
-        self.assertIn("daily counts start on 2026-11-04", page)
+        self.assertIn("Daily counts start on 2026-11-04", page)
         self.assertIn("Downloads by version, 30 days", page)
         self.assertIn("Snap Store installs by country", page)
         self.assertIn("apt update checks by country, 30 days", page)

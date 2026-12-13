@@ -124,7 +124,7 @@ function renderDownloads(d) {
   }
   const since = gh.since;
   let notes = since
-    ? `GitHub counts each time an installer is downloaded, including repeat downloads; daily counts start on ${e(since)}. All time is GitHub's own total. `
+    ? `GitHub counts downloads, not people: repeats count, and automatic programs, including our own release jobs, download most files at least once per release. The Windows .zip is not included. Daily counts start on ${e(since)}. All time is GitHub's own total. `
     : "GitHub's counts start with the first daily snapshot, which hasn't been taken yet. ";
   if (apt.connected) {
     notes += "For apt, the number is .deb downloads, and the graph shows update checks. For Snap, the number and graph show computers with the snap installed, not downloads.";

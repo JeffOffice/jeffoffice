@@ -1318,7 +1318,7 @@ def render_downloads(d):
             what = f"last fetched {snap['fetched']}"
         body += f'<tr><td class="muted small" colspan="4">Snap Store: {e(what)}</td></tr>'
     since = gh["since"]
-    notes = (f"GitHub counts each time an installer is downloaded, including repeat downloads; daily counts start on {e(since)}. All time is GitHub's own total. " if since else
+    notes = (f"GitHub counts downloads, not people: repeats count, and automatic programs, including our own release jobs, download most files at least once per release. The Windows .zip is not included. Daily counts start on {e(since)}. All time is GitHub's own total. " if since else
              "GitHub's counts start with the first daily snapshot, which hasn't been taken yet. ")
     notes += "For apt, the number is .deb downloads, and the graph shows update checks. For Snap, the number and graph show computers with the snap installed, not downloads." if apt["connected"] else ""
     table = (f'<section class="card"><h2>Downloads</h2><div class="tablewrap"><table class="dl"><tr><th></th><th class="spark">Per day</th>'
