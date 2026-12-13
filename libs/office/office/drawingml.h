@@ -49,6 +49,8 @@ struct DrawingBudget {
     bool ranOut[KindCount] = {};
     int barcodes = 0;        // barcodes honored as barcodes so far (office/barcodemarker.h: no more than kMostBarcodesHonored)
     qint64 keptBlipBytes = 0;   // bytes of the parts pictures keep for another program's extensions of their blips (kMaxKeptBlipBytes in all, not for each picture)
+    qint64 keptTableBytes = 0;   // bytes of the effects and bevels tables keep to be written back (kMaxKeptTableBytes in all, and each table up to a part of it)
+    bool tableMarkupLeftOut = false;   // an effect or a bevel of a table was too large, or named another part of the file, and was left out
     bool unknownDirection = false;   // a text direction the format does not list was read as across
     bool longBody = false;   // a text body was longer than one may be, however much is left, and was cut
 

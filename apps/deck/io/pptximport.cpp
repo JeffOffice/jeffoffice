@@ -858,6 +858,7 @@ void Importer::sayWhatRanOut()
     if (m_budget.ranOut[B::Paragraphs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 paragraphs of text in all; the rest are left out.").arg(pptxLimits().paragraphs));
     if (m_budget.ranOut[B::Runs]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 pieces of text in all; the rest are left out.").arg(pptxLimits().runs));
     if (m_budget.ranOut[B::Letters]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 letters of text in all; the rest are left out.").arg(pptxLimits().letters));
+    if (m_budget.tableMarkupLeftOut) note(QCoreApplication::translate("PptxImport", "Some effects of tables are left out: they are too large, or they point to another part of the file."));
     if (m_budget.unknownDirection) note(QCoreApplication::translate("PptxImport", "Some text has a direction this program does not have, so it is shown across."));
     if (m_budget.longBody) note(QCoreApplication::translate("PptxImport", "Some text is longer than a text box is read to, so the rest of it is left out."));
     if (m_keptRanOut)

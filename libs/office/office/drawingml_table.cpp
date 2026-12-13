@@ -31,6 +31,7 @@ constexpr int kMaxCells = kMostTableCells;
 constexpr int kTableCells = kTableCellsCost;
 constexpr double kMaxPoint = 1e6;   // points: the farthest a position or a size is taken to be
 constexpr qint64 kMaxKeptMarkup = 1 << 20;   // bytes of a table's effects and its cells' bevels kept to be written back, all together (real tables: a few hundred bytes)
+constexpr qint64 kMaxKeptTableBytes = 16 << 20;   // the same for all the tables of a file (real files: a few kilobytes)
 
 const QLatin1String kTableUri("http://schemas.openxmlformats.org/drawingml/2006/table");
 const QLatin1String kStrictTableUri("http://purl.oclc.org/ooxml/drawingml/table");
@@ -256,13 +257,17 @@ int clampSpan(const QDomElement &tc, const char *name, int room)
 }
 
 // The markup of an effect or a bevel the program does not draw, kept as the file had it (empty for one that names a part of the file, as it could not be written back
-// whole, and for one that passes the table's budget, which is then left out).
-QString keptMarkup(const QDomElement &e, qint64 *budget)
+// whole, and for one that passes the table's budget or the file's, which is then left out, and said so in the file's budget when there is one).
+QString keptMarkup(const QDomElement &e, qint64 *budget, DrawingBudget *file)
 {
     if (e.isNull()) return QString();
     const QString xml = standaloneXml(e);
-    if (xml.size() > *budget || xml.contains(QLatin1String("/relationships"))) return QString();
+    if (xml.size() > *budget || xml.contains(QLatin1String("/relationships")) || (file && xml.size() > kMaxKeptTableBytes - file->keptTableBytes)) {
+        if (file) file->tableMarkupLeftOut = true;
+        return QString();
+    }
     *budget -= xml.size();
+    if (file) file->keptTableBytes += xml.size();
     return xml;
 }
 
@@ -354,7 +359,7 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     // The table's effects (a shadow, a reflection) and its cells' bevels are not drawn: kept as the file had them, and written back.
     qint64 keptBudget = kMaxKeptMarkup;
     for (const char *name : {"effectLst", "effectDag"})
-        if (t->keptEffects.isEmpty()) t->keptEffects = keptMarkup(childNamed(tblPr, name), &keptBudget);
+        if (t->keptEffects.isEmpty()) t->keptEffects = keptMarkup(childNamed(tblPr, name), &keptBudget, ctx.budget);
 
     // The style: the file's definition, else the one we know by that id, else the usual style.
     std::array<Look, RegionCount> looks;
@@ -465,7 +470,7 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
             cell.border.right = edgeLeft(r, c + cell.colSpan);
             cell.border.top = edgeAbove(r, c);
             cell.border.bottom = edgeAbove(r + cell.rowSpan, c);
-            cell.keptCell3D = keptMarkup(childNamed(pr, "cell3D"), &keptBudget);
+            cell.keptCell3D = keptMarkup(childNamed(pr, "cell3D"), &keptBudget, ctx.budget);
         }
     return t;
 }

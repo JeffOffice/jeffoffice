@@ -1652,6 +1652,66 @@ private Q_SLOTS:
         QVERIFY2(xml.contains(QStringLiteral("cell3D")) && xml.contains(QStringLiteral("circle")), "the cell's bevel was lost");
     }
 
+    // An effect a table can't keep (past the 1 MB of one table, or naming a part of the file) or a file's tables past 16 MB in all are left out, and the open message says so;
+    // the table itself is read, and an effect that is kept raises no message.
+    void effectsOfTablesThatAreLeftOutAreToldOnOpen()
+    {
+        const QString told = QStringLiteral("Some effects of tables are left out");
+        auto tableWith = [](int id, const QString &pr) {
+            return QStringLiteral(
+                       "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"%1\" name=\"Table %1\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>"
+                       "<p:xfrm><a:off x=\"914400\" y=\"1828800\"/><a:ext cx=\"1828800\" cy=\"370840\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\">"
+                       "<a:tbl><a:tblPr firstRow=\"1\">%2</a:tblPr><a:tblGrid><a:gridCol w=\"1828800\"/></a:tblGrid>"
+                       "<a:tr h=\"370840\"><a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>One</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+                .arg(id)
+                .arg(pr);
+        };
+        auto open = [&](const QStringList &frames, QString *err, int *tables) {
+            Parts p = samplePptx();
+            QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml);
+            slide.replace(QStringLiteral("</p:spTree>"), frames.join(QString()) + QStringLiteral("</p:spTree>"));
+            p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+            auto d = deck::importPresentation(pack(p), err);
+            *tables = 0;
+            if (d)
+                for (const ItemPtr &it : d->pages[0]->items)
+                    if (it->type() == ItemType::Table) ++*tables;
+            return d;
+        };
+        const QString small = QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectLst>");
+        auto big = [](int bytes) { return QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\" descr=\"") + QString(bytes, QLatin1Char('x')) + QStringLiteral("\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectLst>"); };
+        QString err;
+        int tables = 0;
+        // One that is kept says nothing.
+        QVERIFY(open({tableWith(40, small)}, &err, &tables));
+        QCOMPARE(tables, 1);
+        QVERIFY2(!err.contains(told), qPrintable(err));
+        // One of more than a table may keep is left out, with the message, and the table is still there.
+        QVERIFY(open({tableWith(40, big(1200000))}, &err, &tables));
+        QCOMPARE(tables, 1);
+        QVERIFY2(err.count(told) == 1, qPrintable(err.left(300)));
+        // One that names a part of the file, under the usual prefix or another.
+        for (const QString &prefix : {QStringLiteral("r"), QStringLiteral("q")}) {
+            err.clear();
+            const QString named = QStringLiteral("<a:effectLst xmlns:%1=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><a:outerShdw blurRad=\"63500\"><a:blip %1:embed=\"rId9\"/></a:outerShdw></a:effectLst>").arg(prefix);
+            QVERIFY(open({tableWith(40, named)}, &err, &tables));
+            QCOMPARE(tables, 1);
+            QVERIFY2(err.count(told) == 1, qPrintable(prefix + err.left(300)));
+        }
+        // Tables that are each within their own part but past 16 MB in all: the ones past it are left out, and the message comes once.
+        QStringList many;
+        for (int i = 0; i < 18; ++i) many << tableWith(40 + i, big(1000000));
+        err.clear();
+        QVERIFY(open(many, &err, &tables));
+        QCOMPARE(tables, 18);
+        QVERIFY2(err.count(told) == 1, qPrintable(err.left(300)));
+        QStringList fewer;
+        for (int i = 0; i < 16; ++i) fewer << tableWith(40 + i, big(1000000));
+        err.clear();
+        QVERIFY(open(fewer, &err, &tables));
+        QVERIFY2(!err.contains(told), qPrintable(err.left(300)));
+    }
+
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
     void theTableLayoutTabForLooking()
     {
