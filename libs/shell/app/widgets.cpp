@@ -607,8 +607,8 @@ void Gallery::scroll(int dir)
 void Gallery::openMore()
 {
     const QVector<GalleryItem> items = m_provider ? m_provider() : m_items;
-    galleryPopup(items, m_itemSize, std::max(m_cols, std::min(8, int(std::ceil(std::sqrt(double(items.size())))) + 2)), m_footer,
-                 [this](const QString &id) { Q_EMIT activated(id); }, this);
+    galleryPopup(items, m_itemSize, m_moreCols > 0 ? m_moreCols : std::max(m_cols, std::min(8, int(std::ceil(std::sqrt(double(items.size())))) + 2)), m_footer,
+                 [this](const QString &id) { Q_EMIT activated(id); }, this, m_moreCols > 0);
 }
 
 namespace {
@@ -661,7 +661,7 @@ private:
 } // namespace
 
 QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, int columns, const QList<QAction *> &footer,
-                     const std::function<void(const QString &)> &onPick, QWidget *parent)
+                     const std::function<void(const QString &)> &onPick, QWidget *parent, bool fitGrid)
 {
     auto *pop = new QFrame(parent, Qt::Popup);
     pop->setAttribute(Qt::WA_DeleteOnClose);
@@ -681,6 +681,7 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
         list->setGridSize(itemSize + QSize(8, 8));
         list->setFrameShape(QFrame::NoFrame);
         list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        if (fitGrid) list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);   // (the list is as tall as its rows; a bar made while it is laid out would take a column)
         list->setFixedWidth((itemSize.width() + 8) * columns + 6);
         QObject::connect(list, &QListWidget::itemClicked, pop, [pop, onPick](QListWidgetItem *it) {
             const QString id = it->data(Qt::UserRole).toString();

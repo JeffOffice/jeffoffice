@@ -101,6 +101,8 @@ public:
     // The items it offers (the provider's, else those set) and the choosing of one as a click does (for the command search).
     QVector<GalleryItem> items() const { return m_provider ? m_provider() : m_items; }
     void activate(const QString &id) { Q_EMIT activated(id); }
+    // The columns of the "Show all" grid, shown whole (no scroll bar, every row): the default (0) is as many as the number of items calls for, at least the columns shown.
+    void setMoreColumns(int columns) { m_moreCols = columns; }
 
 Q_SIGNALS:
     void activated(const QString &id);
@@ -118,6 +120,7 @@ private:
     QListWidget *m_list;
     QSize m_itemSize;
     int m_cols;
+    int m_moreCols = 0;
     QString m_current;
 };
 
@@ -150,7 +153,7 @@ private:
 };
 
 QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, int columns, const QList<QAction *> &footer,
-                     const std::function<void(const QString &)> &onPick, QWidget *parent);
+                     const std::function<void(const QString &)> &onPick, QWidget *parent, bool fitGrid = false);   // fitGrid: no scroll bar, every row shown
 
 // ---------- text ----------
 class JO_COMMON_EXPORT FontCombo : public QComboBox {

@@ -58,6 +58,7 @@ QVector<GalleryItem> shapeStyleItems(const ColorScheme &scheme, const QSize &til
 Gallery *makeShapeStyleGallery(const std::function<ColorScheme()> &colors, const std::function<void(int, int)> &apply)
 {
     auto *gal = new Gallery(QSize(40, 28), 6);
+    gal->setMoreColumns(kShapeStyleSlots);   // (Show all: a row for each kind of look, a column for each color)
     gal->setTitle(QCoreApplication::translate("jp::ShapeStyles", "Shape Styles"));
     gal->setObjectName(QStringLiteral("shapeStyles"));
     gal->setItemsProvider([colors] { return shapeStyleItems(colors()); });
