@@ -1525,8 +1525,8 @@ void GridView::mousePressEvent(QMouseEvent *e)
             return false;
         };
         if (h.kind == Hit::Kind::Cell && !inAnyRange()) setSelectionInternal(nav.click(h.row, h.col));
-        else if (h.kind == Hit::Kind::RowHeader && !(m_selection.whole == Selection::Whole::Rows && h.row >= m_selection.range.row1 && h.row <= m_selection.range.row2)) setSelectionInternal(nav.selectRows(h.row, h.row));
-        else if (h.kind == Hit::Kind::ColumnHeader && !(m_selection.whole == Selection::Whole::Columns && h.col >= m_selection.range.col1 && h.col <= m_selection.range.col2)) setSelectionInternal(nav.selectColumns(h.col, h.col));
+        else if (h.kind == Hit::Kind::RowHeader && !((m_selection.whole == Selection::Whole::Rows || m_selection.whole == Selection::Whole::All) && h.row >= m_selection.range.row1 && h.row <= m_selection.range.row2)) setSelectionInternal(nav.selectRows(h.row, h.row));
+        else if (h.kind == Hit::Kind::ColumnHeader && !((m_selection.whole == Selection::Whole::Columns || m_selection.whole == Selection::Whole::All) && h.col >= m_selection.range.col1 && h.col <= m_selection.range.col2)) setSelectionInternal(nav.selectColumns(h.col, h.col));
         Q_EMIT contextMenuRequested(e->globalPosition().toPoint());
         return;
     }
@@ -1866,6 +1866,12 @@ void GridView::clearCopyBorder()
     m_copyBorder = GridRange{-1, -1, -1, -1};
     m_copyTimer.stop();
     viewport()->update();
+}
+
+int GridView::headerAtGlobal(const QPoint &globalPos) const
+{
+    const Hit h = m_sheet.layout().hit(mirror(viewport()->mapFromGlobal(globalPos)));
+    return h.kind == Hit::Kind::ColumnHeader ? 1 : h.kind == Hit::Kind::RowHeader ? 2 : 0;
 }
 
 void GridView::mouseDoubleClickEvent(QMouseEvent *e)

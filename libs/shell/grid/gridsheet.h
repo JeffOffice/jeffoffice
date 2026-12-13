@@ -3,6 +3,7 @@
 // cell shows (from the calculation once there is one, else the result the file stored), and the text of each value in its format, kept in a cache so that a screen is drawn from
 // text made once. It reads the sheet and the workbook's styles and shared strings where they are (nothing is copied), and changes nothing in them.
 
+#include <vector>
 #include "grid/condformat.h"
 #include "grid/layout.h"
 #include "grid/look.h"
@@ -214,6 +215,10 @@ public:
     // The cells measured by fitWidth and fitPixels so far (counted, for tests).
     qint64 cellsMeasured() const { return m_measured; }
     double fitHeight(quint32 row, qint64 limit = 20000) const;
+    // The columns (rows) first to last that hold something, each with the size fitWidth (fitHeight) gives it, in order: one walk over the cells in the range, so the work is the cells
+    // of the used part and not a search of every column (row) of the sheet. Each column (row) looks at most `limit` of its cells.
+    std::vector<std::pair<quint32, double>> fitWidths(quint32 first, quint32 last, qint64 limit = 200000) const;
+    std::vector<std::pair<quint32, double>> fitHeights(quint32 first, quint32 last, qint64 limit = 20000) const;
     // The height (in points) that the text of the row needs when its height is the program's to choose: as many lines as each cell shows (a wrapped cell as many as its width needs, a
     // cell of several lines that wraps one for each), each as tall as a line of the cell's font, where a line of the sheet's standard font is the sheet's standard row height. 0 if the
     // row holds nothing. Looks at most `limit` cells.
@@ -224,6 +229,8 @@ public:
     double fitWidthOfCell(quint32 row, quint32 col) const;
 
 private:
+    double cellFitPixels(quint32 row, quint32 col, const Cell &cell, bool formulasOnly) const;
+    double cellFitHeight(quint32 row, quint32 col, const Cell &cell) const;
     GridData m_data;
     GridLayout m_layout;
     LookTable m_looks;

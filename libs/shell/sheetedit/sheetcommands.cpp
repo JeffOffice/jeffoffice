@@ -373,12 +373,13 @@ SheetCommands::Result SheetCommands::fit(bool column)
     res.title = column ? QCoreApplication::translate("jp::CrunchWindow", "Column Width") : QCoreApplication::translate("jp::CrunchWindow", "Row Height");
     quint32 first = 0, last = 0;
     selectedLines(column, &first, &last);
-    std::vector<std::pair<quint32, double>> sizes;
     const grid::GridSheet &gs = m_ctl->view()->sheet();
-    for (quint32 i = first; i <= last && sizes.size() < 20000; ++i) {
-        const double size = column ? gs.fitWidth(i) : gs.fitHeight(i);
-        if (size > 0) sizes.push_back({i, size});
-        if (i == 0xFFFFFFFFu) break;
+    const int mdw = gs.looks().maxDigitWidth();
+    // (one walk over the cells of the selection: the work is what the used part holds, however many columns or rows the selection reaches; one that already has the size it needs is left as it is)
+    std::vector<std::pair<quint32, double>> sizes;
+    for (const auto &[i, size] : column ? gs.fitWidths(first, last) : gs.fitHeights(first, last)) {
+        const int have = column ? gs.layout().cols.size(i) : gs.layout().rows.size(i);
+        if (have != (column ? grid::GridSheet::columnPixels(size, mdw) : grid::GridSheet::rowPixels(size))) sizes.push_back({i, size});
     }
     if (sizes.empty()) return res;
     res.done = true;

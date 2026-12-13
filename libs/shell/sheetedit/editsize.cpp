@@ -498,24 +498,52 @@ EditSession::Outcome EditSession::fitColumns(int sheet, const std::vector<std::p
         out.problem = why;
         return out;
     }
-    Step step;
-    for (const auto &[col, width] : widths) {
-        if (col >= kMaxColumns) continue;
-        SizeEdit e;
-        e.sheet = sheet;
-        e.columns = true;
-        e.first = e.last = col;
-        e.columnsBefore = m_book->calc->columnRuns(sheet, col, col);
-        ColumnSpan c = e.columnsBefore.empty() ? ColumnSpan() : e.columnsBefore.front();
-        const bool had = !e.columnsBefore.empty();
+    // (one edit for the whole range, made from one read of the runs there and one pass along them: an edit for each column read and rewrote the whole list each time)
+    std::vector<std::pair<quint32, double>> sorted;
+    for (const auto &w : widths)
+        if (w.first < kMaxColumns) sorted.push_back(w);
+    if (sorted.empty()) return out;
+    std::sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    SizeEdit e;
+    e.sheet = sheet;
+    e.columns = true;
+    e.first = sorted.front().first;
+    e.last = sorted.back().first;
+    e.columnsBefore = m_book->calc->columnRuns(sheet, e.first, e.last);
+    const std::vector<ColumnSpan> &before = e.columnsBefore;
+    size_t at = 0;
+    quint32 cursor = before.empty() ? 0 : before.front().first;   // (the start of what is not yet written of before[at])
+    auto rest = [&] {   // the part of before[at] not written yet
+        if (at < before.size() && cursor <= before[at].last) {
+            ColumnSpan c = before[at];
+            c.first = cursor;
+            e.columnsAfter.push_back(c);
+        }
+        if (++at < before.size()) cursor = before[at].first;
+    };
+    for (const auto &[col, width] : sorted) {
+        while (at < before.size() && before[at].last < col) rest();
+        ColumnSpan c;
+        if (at < before.size() && before[at].first <= col) {
+            c = before[at];
+            if (cursor < col) {
+                ColumnSpan left = c;
+                left.first = cursor;
+                left.last = col - 1;
+                e.columnsAfter.push_back(left);
+            }
+            cursor = col + 1;
+        }
         c.first = c.last = col;
         c.width = width;
         c.customWidth = false;
-        if (had || width >= 0 || c.hidden || c.style != 0) e.columnsAfter.push_back(c);
-        if (!sameList(e.columnsBefore, e.columnsAfter)) step.sizes.push_back(e);
+        e.columnsAfter.push_back(c);
     }
-    if (step.sizes.empty()) return out;
-    pushNoGrowth(std::move(step), widths.size() == 1 ? tr("Fitting a column to its contents") : tr("Fitting columns to their contents"));
+    while (at < before.size()) rest();
+    if (sameList(e.columnsBefore, e.columnsAfter)) return out;
+    Step step;
+    step.sizes.push_back(std::move(e));
+    pushNoGrowth(std::move(step), sorted.size() == 1 ? tr("Fitting a column to its contents") : tr("Fitting columns to their contents"));
     return out;
 }
 
@@ -533,23 +561,32 @@ EditSession::Outcome EditSession::fitRows(int sheet, const std::vector<std::pair
         out.problem = tr("That is more rows than JeffCrunch changes at once (%1). Select fewer rows.").arg(QLocale().toString(kMaxRowsPerResize));
         return out;
     }
-    Step step;
-    for (const auto &[row, height] : heights) {
-        if (row >= kMaxRows) continue;
-        SizeEdit e;
-        e.sheet = sheet;
-        e.columns = false;
-        e.first = e.last = row;
-        e.rowsBefore = m_book->calc->rowSpecsIn(sheet, row, row);
-        RowSpec r = e.rowsBefore.empty() ? RowSpec() : e.rowsBefore.front();
-        const bool had = !e.rowsBefore.empty();
+    // (one edit for the whole range, as fitColumns makes it: an edit for each row read and rewrote the whole list of rows' sizes each time, which took minutes for a sheet of many rows)
+    std::vector<std::pair<quint32, double>> sorted;
+    for (const auto &h : heights)
+        if (h.first < kMaxRows) sorted.push_back(h);
+    if (sorted.empty()) return out;
+    std::sort(sorted.begin(), sorted.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    SizeEdit e;
+    e.sheet = sheet;
+    e.columns = false;
+    e.first = sorted.front().first;
+    e.last = sorted.back().first;
+    e.rowsBefore = m_book->calc->rowSpecsIn(sheet, e.first, e.last);
+    size_t at = 0;
+    for (const auto &[row, height] : sorted) {
+        while (at < e.rowsBefore.size() && e.rowsBefore[at].row < row) e.rowsAfter.push_back(e.rowsBefore[at++]);
+        RowSpec r;
+        if (at < e.rowsBefore.size() && e.rowsBefore[at].row == row) r = e.rowsBefore[at++];
         r.row = row;
         r.height = height;
         r.customHeight = false;
-        if (had || height >= 0 || r.hidden || r.customFormat) e.rowsAfter.push_back(r);
-        if (!sameList(e.rowsBefore, e.rowsAfter)) step.sizes.push_back(e);
+        e.rowsAfter.push_back(r);
     }
-    if (step.sizes.empty()) return out;
+    while (at < e.rowsBefore.size()) e.rowsAfter.push_back(e.rowsBefore[at++]);
+    if (sameList(e.rowsBefore, e.rowsAfter)) return out;
+    Step step;
+    step.sizes.push_back(std::move(e));
     pushNoGrowth(std::move(step), heights.size() == 1 ? tr("Fitting a row to its contents") : tr("Fitting rows to their contents"));
     return out;
 }

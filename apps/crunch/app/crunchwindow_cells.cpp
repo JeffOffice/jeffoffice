@@ -646,10 +646,9 @@ void CrunchWindow::fitSelection(bool column)
         selectedLines(column, &first, &last);
         const grid::GridSheet &gs = m_view->sheet();
         const int mdw = gs.looks().maxDigitWidth();
-        for (quint32 i = first; i <= last && i - first < 20000; ++i) {
-            const double size = column ? gs.fitWidth(i) : gs.fitHeight(i);
-            if (size > 0) m_view->setViewSizes(column, i, i, column ? grid::GridSheet::columnPixels(size, mdw) : grid::GridSheet::rowPixels(size));
-            if (i == 0xFFFFFFFFu) break;
+        for (const auto &[i, size] : column ? gs.fitWidths(first, last) : gs.fitHeights(first, last)) {
+            const int px = column ? grid::GridSheet::columnPixels(size, mdw) : grid::GridSheet::rowPixels(size);
+            if (px != (column ? gs.layout().cols.size(i) : gs.layout().rows.size(i))) m_view->setViewSizes(column, i, i, px);
         }
         return;
     }
@@ -700,10 +699,19 @@ void CrunchWindow::showContextMenu(const QPoint &globalPos)
     for (const char *id : {"edit.cut", "edit.copy", "edit.paste", "paste.special"}) add(id);
     if (act(QStringLiteral("edit.insertClip"))->isEnabled() && m_view->selection().whole == grid::Selection::Whole::None) add("edit.insertClip");
     menu->addSeparator();
-    const grid::Selection::Whole whole = m_view->selection().whole;
+    grid::Selection::Whole whole = m_view->selection().whole;
+    const bool allSelected = whole == grid::Selection::Whole::All;
+    // (with the whole sheet selected, a right click on a header gives the menu of that header's rows or columns: they are all selected)
+    if (whole == grid::Selection::Whole::All) {
+        const int over = m_view->headerAtGlobal(globalPos);
+        if (over == 1) whole = grid::Selection::Whole::Columns;
+        else if (over == 2) whole = grid::Selection::Whole::Rows;
+    }
     if (whole == grid::Selection::Whole::Rows) {
-        add("cells.insert.rows");
-        add("cells.delete.rows");
+        if (!allSelected) {
+            add("cells.insert.rows");
+            add("cells.delete.rows");
+        }
         add("edit.clear.contents");
         menu->addSeparator();
         add("format.rowHeight");
@@ -713,8 +721,10 @@ void CrunchWindow::showContextMenu(const QPoint &globalPos)
         menu->addSeparator();
         add("format.cells");
     } else if (whole == grid::Selection::Whole::Columns) {
-        add("cells.insert.columns");
-        add("cells.delete.columns");
+        if (!allSelected) {
+            add("cells.insert.columns");
+            add("cells.delete.columns");
+        }
         add("edit.clear.contents");
         menu->addSeparator();
         add("format.columnWidth");

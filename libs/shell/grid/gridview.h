@@ -111,6 +111,8 @@ public:
     // Freezes as people expect: the rows from the first one in view down to (but not including) `row` stay in place, and the columns from the first in view to `col`; rows and columns
     // scrolled out of sight before them stay out of sight, and the part that scrolls begins at `row` and `col`. A row at or above the first in view freezes no rows (and the sheet is
     // left scrolled as it was); likewise columns.
+    // What a point on the screen is over: 1 a column header, 2 a row header, 0 anything else.
+    int headerAtGlobal(const QPoint &globalPos) const;
     void freezeAt(qint64 row, qint64 col);
     // Freezes the first row in view (and keeps the columns frozen), the first column in view (and keeps the rows), or lets everything go (the sheet stays scrolled as it was).
     void freezeTopRow();

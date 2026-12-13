@@ -133,6 +133,22 @@ double GridSheet::formulaPixels(quint32 row, quint32 col) const
     return s.kind != Kind::Empty && s.width > 0 ? neededPixels(s, look, m_looks.maxDigitWidth(), *m_meter) : 0;
 }
 
+// What one cell needs in pixels to show whole (0 for an empty, merged, or wrapped cell, which does not decide).
+double GridSheet::cellFitPixels(quint32 cellRow, quint32 cellCol, const Cell &cell, bool formulasOnly) const
+{
+    if (cell.type == jp::office::sheet::CellType::Empty && !cell.hasFormula()) return 0;
+    if (m_layout.merges.at(cellRow, cellCol) >= 0) return 0;   // (a merged cell does not decide)
+    if (formulasOnly && !cell.hasFormula()) return 0;
+    const CellLook &look = lookOf(cellRow, cellCol, cell.style);
+    if (look.wrap) return 0;
+    ++m_measured;
+    // (with the formulas shown, a formula is the text of it)
+    const bool formula = m_showFormulas && cell.hasFormula() && !m_data.sheet->formulaText(cell).isEmpty();
+    const Shown s = showValue(formula ? jp::calc::Value::text(QLatin1Char('=') + displayFormula(m_data.sheet->formulaText(cell))) : valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, 1e9,
+                              m_looks.maxDigitWidth(), *m_meter, &m_symbols);
+    return s.kind != Kind::Empty && s.width > 0 ? neededPixels(s, look, m_looks.maxDigitWidth(), *m_meter) : 0;
+}
+
 double GridSheet::fitPixels(quint32 col, qint64 limit, bool formulasOnly) const
 {
     if (!m_data.sheet) return 0;
@@ -140,20 +156,54 @@ double GridSheet::fitPixels(quint32 col, qint64 limit, bool formulasOnly) const
     qint64 seen = 0;
     m_data.sheet->cells.forEachInRange(0, col, jp::office::sheet::kMaxRows - 1, col, [&](quint32 cellRow, quint32 cellCol, const Cell &cell) {
         if (++seen > limit) return false;
-        if (cell.type == jp::office::sheet::CellType::Empty && !cell.hasFormula()) return true;
-        if (m_layout.merges.at(cellRow, cellCol) >= 0) return true;   // (a merged cell does not decide)
-        if (formulasOnly && !cell.hasFormula()) return true;
-        const CellLook &look = lookOf(cellRow, cellCol, cell.style);
-        if (look.wrap) return true;
-        ++m_measured;
-        // (with the formulas shown, a formula is the text of it)
-        const bool formula = m_showFormulas && cell.hasFormula() && !m_data.sheet->formulaText(cell).isEmpty();
-        const Shown s = showValue(formula ? jp::calc::Value::text(QLatin1Char('=') + displayFormula(m_data.sheet->formulaText(cell))) : valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, 1e9,
-                                  m_looks.maxDigitWidth(), *m_meter, &m_symbols);
-        if (s.kind != Kind::Empty && s.width > 0) widest = std::max(widest, neededPixels(s, look, m_looks.maxDigitWidth(), *m_meter));
+        widest = std::max(widest, cellFitPixels(cellRow, cellCol, cell, formulasOnly));
         return true;
     });
     return widest;
+}
+
+// The columns first to last that hold something, each with what fitWidth would give it: one walk over the cells of the range, so the work is what the range holds (a whole sheet's
+// columns cost the cells of the used part, not a search of each of the 16,384 columns).
+std::vector<std::pair<quint32, double>> GridSheet::fitWidths(quint32 first, quint32 last, qint64 limit) const
+{
+    std::vector<std::pair<quint32, double>> out;
+    if (!m_data.sheet || last < first) return out;
+    last = std::min<quint32>(last, jp::office::sheet::kMaxColumns - 1);
+    if (first > last) return out;
+    std::vector<double> widest(last - first + 1, 0);
+    std::vector<qint64> seen(widest.size(), 0);
+    m_data.sheet->cells.forEachInRange(0, first, jp::office::sheet::kMaxRows - 1, last, [&](quint32 cellRow, quint32 cellCol, const Cell &cell) {
+        const size_t at = cellCol - first;
+        if (++seen[at] > limit) return true;
+        widest[at] = std::max(widest[at], cellFitPixels(cellRow, cellCol, cell, false));
+        return true;
+    });
+    for (size_t i = 0; i < widest.size(); ++i)
+        if (widest[i] > 0) out.push_back({first + quint32(i), widthForPixels(int(std::ceil(widest[i])), m_looks.maxDigitWidth())});
+    return out;
+}
+
+// What one cell needs in pixels of height (0 for an empty or merged cell).
+double GridSheet::cellFitHeight(quint32 cellRow, quint32 cellCol, const Cell &cell) const
+{
+    if (cell.type == jp::office::sheet::CellType::Empty && !cell.hasFormula()) return 0;
+    if (m_layout.merges.at(cellRow, cellCol) >= 0) return 0;
+    const CellLook &look = lookOf(cellRow, cellCol, cell.style);
+    const jp::calc::Value v = valueOf(cellRow, cellCol, cell);
+    // (a cell that does not wrap shows one line, whatever the value, unless it has none: no need to make the text of it)
+    if (!look.wrap && !v.isArray()) return v.isEmpty() ? 0 : m_meter->lineHeight(look) + 3;
+    const Shown s = showValue(v, look, m_data.dateSystem, columnWidth(cellCol), m_looks.maxDigitWidth(), *m_meter, &m_symbols);
+    if (s.kind == Kind::Empty) return 0;
+    int lines = 1;
+    if (look.wrap) {
+        const QString text = textOf(cellRow, cellCol, cell);
+        lines = int(text.count(QLatin1Char('\n'))) + 1;
+        const double room = std::max(1.0, textRoom(columnWidth(cellCol), look));
+        double longest = 0;
+        for (const QString &line : text.split(QLatin1Char('\n'))) longest = std::max(longest, m_meter->width(line, look));
+        lines = std::max(lines, int(std::ceil(longest / room)));
+    }
+    return lines * m_meter->lineHeight(look) + 3;
 }
 
 double GridSheet::fitHeight(quint32 row, qint64 limit) const
@@ -163,24 +213,38 @@ double GridSheet::fitHeight(quint32 row, qint64 limit) const
     qint64 seen = 0;
     m_data.sheet->cells.forEachInRange(row, 0, row, jp::office::sheet::kMaxColumns - 1, [&](quint32 cellRow, quint32 cellCol, const Cell &cell) {
         if (++seen > limit) return false;
-        if (cell.type == jp::office::sheet::CellType::Empty && !cell.hasFormula()) return true;
-        if (m_layout.merges.at(cellRow, cellCol) >= 0) return true;
-        const CellLook &look = lookOf(cellRow, cellCol, cell.style);
-        const Shown s = showValue(valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, columnWidth(cellCol), m_looks.maxDigitWidth(), *m_meter, &m_symbols);
-        if (s.kind == Kind::Empty) return true;
-        int lines = 1;
-        if (look.wrap) {
-            const QString text = textOf(cellRow, cellCol, cell);
-            lines = int(text.count(QLatin1Char('\n'))) + 1;
-            const double room = std::max(1.0, textRoom(columnWidth(cellCol), look));
-            double longest = 0;
-            for (const QString &line : text.split(QLatin1Char('\n'))) longest = std::max(longest, m_meter->width(line, look));
-            lines = std::max(lines, int(std::ceil(longest / room)) + (text.contains(QLatin1Char('\n')) ? 0 : 0));
-        }
-        tallest = std::max(tallest, lines * m_meter->lineHeight(look) + 3);
+        tallest = std::max(tallest, cellFitHeight(cellRow, cellCol, cell));
         return true;
     });
     return tallest > 0 ? pointsForPixels(int(std::ceil(tallest))) : 0;
+}
+
+// The rows first to last that hold something, each with what fitHeight would give it, from one walk over the cells of the range (see fitWidths).
+std::vector<std::pair<quint32, double>> GridSheet::fitHeights(quint32 first, quint32 last, qint64 limit) const
+{
+    std::vector<std::pair<quint32, double>> out;
+    if (!m_data.sheet || last < first) return out;
+    last = std::min<quint32>(last, jp::office::sheet::kMaxRows - 1);
+    if (first > last) return out;
+    double tallest = 0;
+    qint64 seen = 0;
+    qint64 current = -1;
+    auto close = [&] {
+        if (current >= 0 && tallest > 0) out.push_back({quint32(current), pointsForPixels(int(std::ceil(tallest)))});
+    };
+    m_data.sheet->cells.forEachInRange(first, 0, last, jp::office::sheet::kMaxColumns - 1, [&](quint32 cellRow, quint32 cellCol, const Cell &cell) {
+        if (qint64(cellRow) != current) {
+            close();
+            current = cellRow;
+            tallest = 0;
+            seen = 0;
+        }
+        if (++seen > limit) return true;
+        tallest = std::max(tallest, cellFitHeight(cellRow, cellCol, cell));
+        return true;
+    });
+    close();
+    return out;
 }
 
 // The lines a text takes in a room of that width when it wraps at the spaces (a word wider than the room breaks across lines), each paragraph (a line break in the text) on lines of its own.
