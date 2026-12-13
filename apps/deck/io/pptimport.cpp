@@ -66,7 +66,8 @@ constexpr qint64 kMaxTotalParagraphs = 200000, kMaxTotalPieces = 500000;
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;
 // Telling which kinds of parts are in a file (animations, sounds, movies, charts, embedded objects) looks at no more than this many objects of the document's list
-// (real files list a few hundred at most) and no more than this many slides' and masters' tag lists; the records of all of it are also counted in kMaxRecords.
+// (real files list a few hundred at most). Its records are counted apart from the file's own, in a second budget of kMaxRecords, so that reading a file
+// is the same with or without it; the tag lists of slides and masters are bounded by that budget alone.
 constexpr int kMaxObjectsScanned = 20000;
 constexpr int kMaxFooterChars = 1000;   // of a footer or a date text
 constexpr int kMaxPp9Entries = 20000;   // the runs of one text that its extension says more of
@@ -164,26 +165,35 @@ public:
     const QByteArray &data() const { return m_d; }
     QByteArray slice(qint64 off, qint64 len) const { return off >= 0 && len >= 0 && off + len <= m_d.size() ? m_d.mid(off, len) : QByteArray(); }
     // The records one level down, from `start` to `end`; a record that doesn't fit ends the list.
-    QVector<Rec> in(qint64 start, qint64 end)
-    {
-        QVector<Rec> out;
-        end = std::min<qint64>(end, m_d.size());
-        while (start >= 0 && start + 8 <= end && m_left > 0) {
-            Rec r;
-            if (!recAt(m_d, start, end, &r)) break;
-            out << r;
-            --m_left;
-            start = r.end();
-        }
-        if (m_left <= 0) m_exhausted = true;
-        return out;
-    }
+    QVector<Rec> in(qint64 start, qint64 end) { return take(start, end, m_left, &m_exhausted); }
     QVector<Rec> in(const Rec &box) { return in(box.off, box.end()); }
+    // The same, drawing on a budget of its own, so that looking for the kinds of parts that are not read never uses up what reading the file has.
+    QVector<Rec> inScan(const Rec &box)
+    {
+        bool cut = false;
+        return take(box.off, box.end(), m_scanLeft, &cut);
+    }
     bool exhausted() const { return m_exhausted; }
 
 private:
+    QVector<Rec> take(qint64 start, qint64 end, qint64 &left, bool *exhausted)
+    {
+        QVector<Rec> out;
+        end = std::min<qint64>(end, m_d.size());
+        while (start >= 0 && start + 8 <= end && left > 0) {
+            Rec r;
+            if (!recAt(m_d, start, end, &r)) break;
+            out << r;
+            --left;
+            start = r.end();
+        }
+        if (left <= 0) *exhausted = true;
+        return out;
+    }
+
     QByteArray m_d;
     qint64 m_left = kMaxRecords;
+    qint64 m_scanLeft = kMaxRecords;
     bool m_exhausted = false;
 };
 
@@ -1352,15 +1362,22 @@ void Importer::scanTimeline(const QVector<Rec> &kids)
     if (m_animations) return;
     for (const Rec &r : kids) {
         if (r.type != RT_ProgTags) continue;
-        for (const Rec &tag : m_ppt.in(r)) {
+        for (const Rec &tag : m_ppt.inScan(r)) {
             if (tag.type != RT_ProgBinaryTag) continue;
-            const QVector<Rec> parts = m_ppt.in(tag);
+            const QVector<Rec> parts = m_ppt.inScan(tag);
             const Rec *data = find(parts, RT_BinaryTagData);
             if (!data) continue;
-            const QVector<Rec> inside = m_ppt.in(*data);
-            // (a timeline that holds only its root, with no node below it, has no effect in it)
-            const Rec *root = find(inside, RT_TimeExtTimeNodeContainer);
-            if (find(inside, RT_BuildList) || (root && find(m_ppt.in(*root), RT_TimeExtTimeNodeContainer))) {
+            const QVector<Rec> inside = m_ppt.inScan(*data);
+            // (a timeline that is only its root, or its root and the empty main sequence below it, has no effect in it: an effect is a node
+            // below a node of the root)
+            bool effect = find(inside, RT_BuildList) != nullptr;
+            if (const Rec *root = find(inside, RT_TimeExtTimeNodeContainer); root && !effect)
+                for (const Rec &sequence : m_ppt.inScan(*root))
+                    if (sequence.type == RT_TimeExtTimeNodeContainer && find(m_ppt.inScan(sequence), RT_TimeExtTimeNodeContainer)) {
+                        effect = true;
+                        break;
+                    }
+            if (effect) {
                 m_animations = true;
                 return;
             }
@@ -1374,7 +1391,7 @@ void Importer::scanObjects(const Rec &list)
 {
     const QByteArray &d = m_ppt.data();
     int looked = 0;
-    for (const Rec &o : m_ppt.in(list)) {
+    for (const Rec &o : m_ppt.inScan(list)) {
         if (++looked > kMaxObjectsScanned) {
             m_objectsCut = true;
             break;
@@ -1384,7 +1401,7 @@ void Importer::scanObjects(const Rec &list)
         case RT_ExVideo: case RT_ExAviMovie: case RT_ExMciMovie: m_movies = true; break;
         case RT_ExControl: m_objects = true; break;
         case RT_ExOleEmbed: case RT_ExOleLink: {
-            const QVector<Rec> kids = m_ppt.in(o);
+            const QVector<Rec> kids = m_ppt.inScan(o);
             const Rec *atom = find(kids, RT_ExOleObjAtom);
             quint32 sub = 0;
             if (atom && atom->len >= 24) {
@@ -1407,7 +1424,7 @@ void Importer::scanSounds(const QVector<Rec> &docKids)
 {
     if (m_sounds) return;
     if (const Rec *c = find(docKids, RT_SoundCollection))
-        for (const Rec &s : m_ppt.in(*c))
+        for (const Rec &s : m_ppt.inScan(*c))
             if (s.type == RT_Sound) {
                 m_sounds = true;
                 return;

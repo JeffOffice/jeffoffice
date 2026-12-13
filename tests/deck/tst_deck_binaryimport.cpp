@@ -851,8 +851,11 @@ private:
     static QByteArray pptSlideWith(const QByteArray &extra) { return pptBox(1006, slideAtom(1, QByteArray(), 0x80000001, 0, 7) + pptDrawing() + extra); }
     // A slide's tag list holding `inside` in its binary tag.
     static QByteArray pptTagsOf(const QByteArray &inside) { return pptBox(5000, pptBox(5002, pptRec(4026, utf16(QStringLiteral("___PPT10")), 0) + pptBox(5003, inside))); }
-    // A timeline root with one node below it, or alone.
-    static QByteArray pptTimeline(bool withNode) { return pptBox(0xF144, pptRec(0xF127, QByteArray(20, '\0')) + (withNode ? pptBox(0xF144, pptRec(0xF127, QByteArray(20, '\0'))) : QByteArray())); }
+    // A timeline: its root alone (0), the root and the empty main sequence below it (1), or an effect in that sequence (2).
+    static QByteArray pptTimeline(int levels)
+    {
+        return pptBox(0xF144, pptRec(0xF127, QByteArray(20, '\0')) + (levels > 0 ? pptTimeline(levels - 1) : QByteArray()));
+    }
     // A list of objects holding `entries`, as a document's.
     static QByteArray pptObjectList(const QByteArray &entries) { return pptBox(1033, pptRec(1034, le(1, 4)) + entries); }
     // An OLE embed of sub-type `sub`, as the object list has it.
@@ -878,8 +881,10 @@ private Q_SLOTS:
         // A file with none of them says nothing.
         QVERIFY2(toldOpening(QByteArray(), QByteArray()).isEmpty(), "plain");
         // A timeline with an effect in it: animations, and only those. A timeline that is only its root has no effect, and a build list is one.
-        QCOMPARE(kindsNamed(toldOpening(QByteArray(), pptTagsOf(pptTimeline(true)))), QStringList{QStringLiteral("animations")});
-        QVERIFY(toldOpening(QByteArray(), pptTagsOf(pptTimeline(false))).isEmpty());
+        QCOMPARE(kindsNamed(toldOpening(QByteArray(), pptTagsOf(pptTimeline(2)))), QStringList{QStringLiteral("animations")});
+        QVERIFY(toldOpening(QByteArray(), pptTagsOf(pptTimeline(0))).isEmpty());
+        // The root and an empty main sequence, with no effect in it, are no animation.
+        QVERIFY2(toldOpening(QByteArray(), pptTagsOf(pptTimeline(1))).isEmpty(), "an empty sequence");
         QCOMPARE(kindsNamed(toldOpening(QByteArray(), pptTagsOf(pptBox(0x2B02, QByteArray())))), QStringList{QStringLiteral("animations")});
         // Each kind of the object list, alone.
         const QVector<QPair<QByteArray, QString>> each{
@@ -899,7 +904,7 @@ private Q_SLOTS:
         QCOMPARE(kindsNamed(toldOpening(pptBox(0x07E4, pptRec(0x07E5, le(1, 4)) + pptBox(0x07E6, QByteArray())), QByteArray())), QStringList{QStringLiteral("sounds")});
         QVERIFY(toldOpening(pptBox(0x07E4, pptRec(0x07E5, le(1, 4))), QByteArray()).isEmpty());
         // Several kinds: each named once, in the same order.
-        const QString all = toldOpening(pptObjectList(pptBox(0x100F, QByteArray()) + pptBox(0x1006, QByteArray()) + pptOleEmbed(4) + pptOleEmbed(0) + pptOleEmbed(0)), pptTagsOf(pptTimeline(true)));
+        const QString all = toldOpening(pptObjectList(pptBox(0x100F, QByteArray()) + pptBox(0x1006, QByteArray()) + pptOleEmbed(4) + pptOleEmbed(0) + pptOleEmbed(0)), pptTagsOf(pptTimeline(2)));
         QCOMPARE(kindsNamed(all), (QStringList{QStringLiteral("animations"), QStringLiteral("sounds"), QStringLiteral("movies"), QStringLiteral("charts"), QStringLiteral("embedded objects")}));
         QCOMPARE(all.count(QLatin1Char('\n')), 4);
     }
@@ -915,6 +920,27 @@ private Q_SLOTS:
         QVERIFY2(kindsNamed(within) == QStringList{QStringLiteral("movies")} && !within.contains(QStringLiteral("more objects")), qPrintable(within));
     }
 
+    // Looking for the kinds of parts not read draws on a budget of its own: a file that opens whole opens the same with it. A list of 520,000 objects (4 MB) read twice
+    // (once for the links, once for the kinds) used up the file's own million records, and the slide's shapes and the master were then lost without a word.
+    void lookingForPartsNotReadNeverChangesWhatIsRead()
+    {
+        QByteArray list = pptRec(1034, le(1, 4));
+        list += pptRec(0x0FFF, QByteArray()).repeated(520000);
+        const QByteArray slide = pptBox(1006, slideAtom(1, QByteArray(), 0x80000001, 0, 7) + pptDrawing(pptTinyShape().repeated(100)));
+        auto openWith = [&](const QByteArray &documentExtra, QString *err) { return deck::importBinaryPresentation(pptOf(slidePersist(5, 0, 0x100), {{5, slide}}, documentExtra), err); };
+        QString plainErr, err;
+        auto plain = openWith(QByteArray(), &plainErr);
+        QVERIFY2(plain, qPrintable(plainErr));
+        QCOMPARE(int(plain->pages[0]->items.size()), 100);
+        auto many = openWith(pptBox(1033, list), &err);
+        QVERIFY2(many, qPrintable(err));
+        QCOMPARE(int(many->pages[0]->items.size()), 100);
+        QCOMPARE(many->masters.size(), plain->masters.size());
+        QVERIFY2(!err.contains(QStringLiteral("master")), qPrintable(err));
+        // (the list is more than the kinds are looked for in, which the message says)
+        QVERIFY2(err.contains(QStringLiteral("more objects than can be looked at")), qPrintable(err));
+    }
+
     // The window says it, in the message it has for what was left out.
     void theWindowTellsOfPartsNotReadWhenAnOldPresentationOpens()
     {
@@ -923,7 +949,7 @@ private Q_SLOTS:
         const QString path = dir.filePath(QStringLiteral("old.ppt"));
         QFile f(path);
         QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(true)))}}, pptObjectList(pptOleEmbed(4))));
+        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(2)))}}, pptObjectList(pptOleEmbed(4))));
         f.close();
         DeckWindow w;
         QStringList told;
@@ -953,7 +979,7 @@ private Q_SLOTS:
         QVERIFY(dir.isValid());
         QFile f(dir.filePath(QStringLiteral("old.ppt")));
         QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(true)))}},
+        f.write(pptOf(slidePersist(5, 0, 0x100), {{5, pptSlideWith(pptTagsOf(pptTimeline(2)))}},
                       pptObjectList(pptBox(0x100F, QByteArray()) + pptBox(0x1006, QByteArray()) + pptOleEmbed(4) + pptOleEmbed(0))));
         f.close();
         DeckWindow w;
