@@ -42,7 +42,8 @@ export function exportStatements(path) {
         values = [];
         size = head.length;
       };
-      for (const row of db.prepare(`SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${order}`).iterate()) {
+      // all(), not iterate(): Node 22.13 can free the statement while iterate() is still reading ("statement has been finalized").
+      for (const row of db.prepare(`SELECT ${columns.join(", ")} FROM ${table} ORDER BY ${order}`).all()) {
         const tuple = "(" + columns.map((c) => literal(row[c])).join(", ") + ")";
         if (values.length >= MAX_ROWS || size + tuple.length + 2 > MAX_STATEMENT) flush();
         values.push(tuple);
