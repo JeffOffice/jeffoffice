@@ -92,6 +92,8 @@ private Q_SLOTS:
             QVERIFY(e.open(sheetOf({"A1=1"})));
             QVERIFY(e.settle());
             QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+            e.win.w.resize(1100, 900);   // (tall enough that the reflection under the shape is on the screen on every machine)
+            QTRY_VERIFY(e.view()->viewport()->height() >= 500);
             QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
             crunch::SheetObjects *o = e.win.w.objects();
             auto idNow = [o] { return o->idsOf(0).front(); };   // (a change makes the object again: it has a new number)
@@ -125,6 +127,7 @@ private Q_SLOTS:
             const QJsonObject inFile = o->shapeEffectsOf(0, idNow()).toJson();
             {
                 EditWindow back;
+                back.win.w.resize(1100, 900);
                 QVERIFY(back.win.open(e.copyOfFile()));
                 QVERIFY(back.settle());
                 QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
