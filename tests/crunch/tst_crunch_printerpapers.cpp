@@ -360,7 +360,22 @@ private Q_SLOTS:
             QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
             const auto again = reopened(copy);
             QVERIFY(again);
-            QVERIFY2(paperOf(again->w) == want, qPrintable(QStringLiteral("%1 x %2").arg(paperOf(again->w).width()).arg(paperOf(again->w).height())));
+            // (the file holds centimeters to four decimals, and nothing is rounded when it is read: within 0.002 point)
+            const QSizeF got = paperOf(again->w);
+            QVERIFY2(std::abs(got.width() - want.width()) < 0.002 && std::abs(got.height() - want.height()) < 0.002, qPrintable(QStringLiteral("%1 x %2").arg(got.width()).arg(got.height())));
+            // a size that is not a quarter point is written as it always was, and read as it is written
+            PageSetup odd = w.session()->pages().sheet(0);
+            odd.paperWidth = 300.0045;
+            odd.paperHeight = 500.0031;
+            QVERIFY(w.session()->setPageSetup(0, odd, QStringLiteral("odd")).ok);
+            const QString copy2 = e.folder.dir.filePath(QStringLiteral("copy2.ods"));
+            QSignalSpy exported2(&w, &CrunchWindow::copyExported);
+            QVERIFY(w.saveAs(copy2, true));
+            QVERIFY(exported2.count() > 0 || exported2.wait(20000));
+            const auto other = reopened(copy2);
+            QVERIFY(other);
+            QVERIFY2(std::abs(paperOf(other->w).width() - 300.0045) < 0.02 && std::abs(paperOf(other->w).height() - 500.0031) < 0.02, qPrintable(QString::number(paperOf(other->w).width(), 'f', 4)));
+            QVERIFY2(paperOf(other->w).width() != 300.0 && paperOf(other->w).height() != 500.0, "a size near a quarter point was pulled to it on read");
         }
         // the older kind keeps only the paper's number: the person is told, and the copy opens on the usual paper
         {

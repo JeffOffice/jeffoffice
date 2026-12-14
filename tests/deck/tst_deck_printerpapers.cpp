@@ -203,6 +203,36 @@ private Q_SLOTS:
     void aPresentationSetToAPrintersSizeKeepsItInEveryKindOfFileAndOpensTheSameWithNoPrinter()
     {
         QTemporaryDir dir;
+    void anOpenDocumentPresentationReadsAndSavesItsSizeAsItIsWrittenWithNothingRoundedOnRead()
+    {
+        // sizes a file may hold that are a hair away from a quarter point (959.7543 is 0.0043 from 959.75; 793.7503 is 0.0003 from 793.75)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        jptest::FakePaperSource none;
+        none.printer.clear();
+        jp::ScopedPrinterPaperSource scope(&none);
+        AnswerAsk answer;
+        for (const QSizeF &held : {QSizeF(959.7543, 540.0), QSizeF(793.7503, 595.2499)}) {
+            const QString first = dir.filePath(QStringLiteral("held%1.odp").arg(int(held.width())));
+            {
+                DeckWindow w;
+                deck::setSlideSize(*w.editor()->doc(), held);
+                QVERIFY(w.saveTo(first));
+            }
+            DeckWindow v;
+            QVERIFY(v.openFile(first));
+            const QSizeF read = v.editor()->doc()->pageSize();
+            // (the file holds centimeters to four decimals: within 0.0015 point of what was set; a size pulled to the quarter point would be 0.0043 away)
+            QVERIFY2(std::abs(read.width() - held.width()) < 0.0015 && std::abs(read.height() - held.height()) < 0.0015, qPrintable(QStringLiteral("%1 x %2").arg(read.width(), 0, 'f', 4).arg(read.height(), 0, 'f', 4)));
+            // saved again and read again, it is the same size to the last digit
+            const QString second = dir.filePath(QStringLiteral("again%1.odp").arg(int(held.width())));
+            QVERIFY(v.saveTo(second));
+            DeckWindow x;
+            QVERIFY(x.openFile(second));
+            QCOMPARE(x.editor()->doc()->pageSize(), read);
+        }
+    }
+
         QVERIFY(dir.isValid());
         jptest::FakePaperSource fake;
         fake.list = {{QStringLiteral("Odd photo"), QSizeF(288.25, 431.75)}, {QStringLiteral("Wide roll"), QSizeF(2592, 3600)}};
@@ -226,7 +256,10 @@ private Q_SLOTS:
                 jp::ScopedPrinterPaperSource none(&nothing);
                 DeckWindow v;
                 QVERIFY2(v.openFile(path), qPrintable(ending));
-                QCOMPARE(v.editor()->doc()->pageSize(), want);
+                // (the OpenDocument kinds write centimeters to four decimals and nothing is rounded when one is read: within 0.002 point)
+                const QSizeF got = v.editor()->doc()->pageSize();
+                if (ending == QLatin1String("odp") || ending == QLatin1String("otp")) QVERIFY2(std::abs(got.width() - want.width()) < 0.002 && std::abs(got.height() - want.height()) < 0.002, qPrintable(ending));
+                else QCOMPARE(got, want);
                 // and the box shows it as a size of its own, with its numbers
                 withDialog([&] { v.act("design.sizeCustom")->trigger(); }, QStringLiteral("slideSizeDialog"), [&](QDialog *dlg) {
                     QCOMPARE(dlg->findChild<QComboBox *>(QStringLiteral("slideSizePreset"))->currentText(), QStringLiteral("Custom"));

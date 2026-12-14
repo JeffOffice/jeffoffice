@@ -3,6 +3,7 @@
 // Formulas are written in OpenFormula with their results. The content is written as it is made, in pieces, so a large sheet takes the memory its package does and not the memory its
 // XML would; a document is never made past the size the reader accepts.
 
+#include "core/papersnap.h"
 #include "sheet/oldsave.h"
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
@@ -657,7 +658,7 @@ private:
     // ---- page styles
 
     static QString cm(double inches) { return QString::number(std::max(0.0, inches) * 2.54, 'f', 3) + QLatin1String("cm"); }
-    // (a paper of a size of its own is written to four decimals, so that the size read back is the one that was written to the quarter of a point)
+    // (a paper of a size of its own that is a quarter-point size, as a printer's is, is written to four decimals, so that the size read back is within 0.002 point of it)
     static QString cmOwn(double inches) { return QString::number(std::max(0.0, inches) * 2.54, 'f', 4) + QLatin1String("cm"); }
 
     // The paper in inches (width, height) for the format's paper numbers that are in common use; letter for any other.
@@ -733,7 +734,7 @@ private:
     {
         double pw = 8.5, ph = 11;
         paperInches(p.paperSize, p.paperWidth, p.paperHeight, &pw, &ph);
-        const bool own = !isKnownPaperSize(p.paperSize) && p.paperWidth > 0 && p.paperHeight > 0;
+        const bool own = !isKnownPaperSize(p.paperSize) && p.paperWidth > 0 && p.paperHeight > 0 && jp::nearQuarterPoint(p.paperWidth) && jp::nearQuarterPoint(p.paperHeight);
         const bool landscape = p.orientation == PageOrientation::Landscape;
         if (landscape) std::swap(pw, ph);
         const HeaderFooter &h = p.headerFooter;
