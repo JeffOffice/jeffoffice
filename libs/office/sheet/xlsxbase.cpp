@@ -37,6 +37,7 @@ QString baseMainPart() { return QStringLiteral("/xl/workbook.xml"); }
 QString baseSharedStringsPart() { return QStringLiteral("/xl/sharedStrings.xml"); }
 QString baseStylesPart() { return QStringLiteral("/xl/styles.xml"); }
 QString baseSheetPart(int index) { return QStringLiteral("/xl/worksheets/sheet%1.xml").arg(index + 1); }
+QString baseChartSheetPart(int index) { return QStringLiteral("/xl/chartsheets/sheet%1.xml").arg(index + 1); }
 
 namespace {
 
@@ -1106,6 +1107,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         }
         info.sheets = read;
     }
+    // (a sheet that is a chart is written as one: the part of its own kind, with the drawing that holds its chart)
+    const auto isChartSheet = [&info](int i) { return i >= 0 && i < info.sheets.size() && info.sheets[i].kind == SheetKind::Chartsheet; };
     ZipWriter zip;
     // The charts of the older form are counted first, so that the content types (the first entry of the file) can name them: the drawing of a sheet, and the parts of its charts.
     std::vector<int> drawingOf(size_t(info.sheets.size()), 0), firstChart(size_t(info.sheets.size()), 0);
@@ -1229,7 +1232,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                  "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>"
                  "<Override PartName=\"/xl/workbook.xml\" ContentType=\"" + (project ? macroMainType(MacroProgram::Workbook, MacroKind::Plain, true).toLatin1() : QByteArray("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml")) + "\"/>";
         for (int i = 0; i < info.sheets.size(); ++i)
-            types += "<Override PartName=\"" + baseSheetPart(i).toLatin1() + "\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>";
+            types += "<Override PartName=\"" + (isChartSheet(i) ? baseChartSheetPart(i) : baseSheetPart(i)).toLatin1() + "\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml." + (isChartSheet(i) ? "chartsheet" : "worksheet") + "+xml\"/>";
         types += "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>"
                  "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/>";
         for (int d = 1; d <= drawings; ++d) types += "<Override PartName=\"/xl/drawings/drawing" + num(d) + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/>";
@@ -1256,7 +1259,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         QByteArray rels = kXmlHead;
         rels += "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
         for (int i = 0; i < info.sheets.size(); ++i)
-            rels += "<Relationship Id=\"rId" + num(i + 1) + "\" Type=\"" + kRelNs + "/worksheet\" Target=\"worksheets/sheet" + num(i + 1) + ".xml\"/>";
+            rels += "<Relationship Id=\"rId" + num(i + 1) + "\" Type=\"" + kRelNs + (isChartSheet(i) ? "/chartsheet\" Target=\"chartsheets/sheet" : "/worksheet\" Target=\"worksheets/sheet") + num(i + 1) + ".xml\"/>";
         rels += "<Relationship Id=\"rId" + num(info.sheets.size() + 1) + "\" Type=\"" + kRelNs + "/styles\" Target=\"styles.xml\"/>";
         rels += "<Relationship Id=\"rId" + num(info.sheets.size() + 2) + "\" Type=\"" + kRelNs + "/sharedStrings\" Target=\"sharedStrings.xml\"/>";
         for (int k = 1; k <= links; ++k) rels += "<Relationship Id=\"rIdExt" + num(k) + "\" Type=\"" + kRelNs + "/externalLink\" Target=\"externalLinks/externalLink" + num(k) + ".xml\"/>";
@@ -1301,13 +1304,19 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         if (!(project || storages) || !isCodeName(sheet.codeName) || codeNamesTaken.contains(sheet.codeName.toLower())) sheet.codeName.clear();
         else codeNamesTaken.insert(sheet.codeName.toLower());
         QByteArray sheetRels;   // (the relationships of the sheet: its drawing, and its notes)
-        zip.beginStream(baseSheetPart(i).mid(1), true);
-        Out sink(&zip);
-        SheetWriter writer(book, sheet, &sink, cancel, &references);
-        if (book.isConverted()) writer.setUsableLinks(&usableLinks);
-        const bool ok = writer.write();
-        zip.endStream();
-        if (!ok) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
+        if (isChartSheet(i)) {
+            // (a sheet that is a chart has no cells: its part names the drawing that holds the chart, and nothing else of the sheet is written)
+            const bool drawn = !sheet.importedCharts.isEmpty() || !sheet.importedDrawing.isEmpty();
+            zip.add(baseChartSheetPart(i).mid(1), QByteArray(kXmlHead) + "<chartsheet xmlns=\"" + kMainNs + "\" xmlns:r=\"" + kRelNs + "\">" + (drawn ? "<drawing r:id=\"rId1\"/>" : "") + "</chartsheet>", true);
+        } else {
+            zip.beginStream(baseSheetPart(i).mid(1), true);
+            Out sink(&zip);
+            SheetWriter writer(book, sheet, &sink, cancel, &references);
+            if (book.isConverted()) writer.setUsableLinks(&usableLinks);
+            const bool ok = writer.write();
+            zip.endStream();
+            if (!ok) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
+        }
         // (a sheet's drawing holds its charts, and the pictures or other objects it was read with: one part, written once below)
         QByteArray anchors;
         QByteArray drawingRels = kXmlHead;
@@ -1418,7 +1427,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             }
         }
         if (!sheetRels.isEmpty())
-            zip.add(QStringLiteral("xl/worksheets/_rels/sheet%1.xml.rels").arg(i + 1),
+            zip.add(QStringLiteral("xl/%1/_rels/sheet%2.xml.rels").arg(isChartSheet(i) ? QStringLiteral("chartsheets") : QStringLiteral("worksheets")).arg(i + 1),
                     QByteArray(kXmlHead) + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + sheetRels + "</Relationships>", true);
     }
     if (namesLate) {

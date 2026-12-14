@@ -2506,6 +2506,62 @@ private Q_SLOTS:
         }
     }
 
+    // A chart sheet of an old workbook stays a chart sheet in the copies saved through the window: the .xlsx copy has it as a sheet of its own kind (with its chart), and so has the .xls copy (the tab, with its
+    // name); the reopened copy has the kind too.
+    void aChartSheetOfAnOldWorkbookIsAChartSheetInTheCopiesTheWindowSaves()
+    {
+        const QString name = QStringLiteral("Sales chart");
+        const auto kindsOf = [](const Window &w) {
+            QStringList out;
+            const auto *book = static_cast<const jp::office::sheet::Workbook *>(w.w.liveBookForTest());
+            for (const int place : book->info().order) out << QString::number(int(book->info().sheets[place].kind));
+            return out;
+        };
+        const QStringList chartKinds = {QString::number(int(jp::office::sheet::SheetKind::Worksheet)), QString::number(int(jp::office::sheet::SheetKind::Chartsheet))};
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, name)));
+        QCOMPARE(kindsOf(o.win), chartKinds);
+        // the .xlsx copy
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        QStringList chartSheetParts, chartParts;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) {
+            if (it.key().startsWith(QLatin1String("xl/chartsheets/")) && it.key().endsWith(QLatin1String(".xml")) && !it.key().contains(QLatin1String("_rels"))) chartSheetParts << it.key();
+            if (it.key().startsWith(QLatin1String("xl/charts/chart"))) chartParts << it.key();
+        }
+        QCOMPARE(chartSheetParts.size(), 1);
+        QVERIFY(!chartParts.isEmpty());
+        QVERIFY2(parts.value(QStringLiteral("xl/_rels/workbook.xml.rels")).contains("/chartsheet\""), parts.value(QStringLiteral("xl/_rels/workbook.xml.rels")).constData());
+        QVERIFY(parts.value(QStringLiteral("[Content_Types].xml")).contains("spreadsheetml.chartsheet+xml"));
+        {
+            Window second;
+            QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+            QCOMPARE(kindsOf(second), chartKinds);
+        }
+        // the .xls copy: the sheet record of the second sheet is the kind that is a chart
+        QVERIFY(o.activate());
+        const QString xlsCopy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(xlsCopy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(xlsCopy), &written));
+        QList<int> types;
+        for (const auto &r : recordsOf(written.stream(QStringLiteral("Workbook"))))
+            if (r.first == 0x0085) types << quint8(r.second[5]);
+        QCOMPARE(types, QList<int>({0, 2}));
+        {
+            Window third;
+            QVERIFY(third.open(o.copyOfSaved(QStringLiteral("copy.xls"), QStringLiteral("again.xls"))));
+            QCOMPARE(kindsOf(third), chartKinds);
+            // (the copy's chart sheet holds a chart with no series: the reopened copy names "charts" among the parts it does not show, which is true of it)
+            QVERIFY2(third.told.join(QLatin1Char('\n')).contains(QLatin1String("doesn't read yet: charts. They are not shown")), qPrintable(third.told.join(QLatin1Char('\n'))));
+        }
+    }
+
     // ---- the embedded objects of an old workbook
 
     // The streams under a storage of a compound file, by path (the bytes of an object, compared as they are).
