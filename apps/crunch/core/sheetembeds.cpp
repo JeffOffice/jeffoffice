@@ -3,6 +3,7 @@
 
 #include "app/objects.h"
 #include "office/package.h"
+#include "render/metafile.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
@@ -38,6 +39,25 @@ bool hasObjectRelationship(const jp::office::Package &package, const QString &pa
 } // namespace
 
 SheetEmbeds::SheetEmbeds(QObject *parent) : QObject(parent) {}
+
+QImage SheetEmbeds::otherPictureImage(const QByteArray &bytes, const QString &extension)
+{
+    if (bytes.isEmpty() || bytes.size() > ole::limits().objectBytes) return QImage();
+    if (extension == QLatin1String("emf") || extension == QLatin1String("wmf")) {
+        jp::Metafile metafile;
+        if (!metafile.load(bytes) || !metafile.isValid()) return QImage();
+        g_previewReads.fetch_add(1, std::memory_order_relaxed);
+        return metafile.toImage(1600);
+    }
+    QByteArray copy = bytes;
+    QBuffer buffer(&copy);
+    if (!buffer.open(QIODevice::ReadOnly)) return QImage();
+    QImageReader reader(&buffer);
+    const QSize size = reader.size();
+    if (!size.isValid() || qint64(size.width()) * size.height() * 4 > kMaxPreviewBytes) return QImage();
+    g_previewReads.fetch_add(1, std::memory_order_relaxed);
+    return jp::readPictureWithinLimits(reader);
+}
 
 qint64 SheetEmbeds::previewReads() { return g_previewReads.load(std::memory_order_relaxed); }
 qint64 SheetEmbeds::scanLimit() { return g_scanLimit; }
@@ -231,7 +251,7 @@ jp::grid::LayerObject SheetEmbeds::layerObject(int, const std::shared_ptr<Item> 
         const std::shared_ptr<Item> i = weak.lock();
         if (!i || !i->object || q.pixels.isEmpty() || q.inner.isEmpty()) return nullptr;
         if (!i->pictureRead) {
-            i->picture = previewImage(i->object->previewPng);
+            i->picture = i->object->previewPng.isEmpty() ? otherPictureImage(i->object->otherPicture, i->object->otherPictureExt) : previewImage(i->object->previewPng);
             i->pictureRead = true;
         }
         const QImage picture = i->picture;

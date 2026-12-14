@@ -49,6 +49,9 @@ public:
     // The picture of an object as an image, unpacked (null for one that is not a PNG, or that would unpack to more than kMaxPreviewBytes: that is looked at in the header, before any of it is
     // unpacked).
     static QImage previewImage(const QByteArray &png);
+    // The picture of an object that has none as a PNG, from the picture the file gave it (a metafile drawn, any other picture read within the picture limits): null if it cannot be. Made when the object is
+    // first drawn, never at the open.
+    static QImage otherPictureImage(const QByteArray &bytes, const QString &extension);
     // How many pictures have been unpacked (for a test to count that a picture is unpacked once, not at every drawing).
     static qint64 previewReads();
 

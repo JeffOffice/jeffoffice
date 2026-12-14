@@ -8,12 +8,10 @@
 
 #include "office/odraw_read.h"
 #include "ole/embedobj.h"
-#include "render/metafile.h"
 #include "sheet/odsdraw.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
-#include <QGuiApplication>
 #include <QImage>
 #include <QImageReader>
 #include <QSet>
@@ -310,27 +308,19 @@ void XlsFrames::frame(const DrawingAnchor &anchor, qint64 *x1, qint64 *y1, qint6
 
 namespace {
 
-// The picture an embedded object shows, as the PNG the object core keeps: a PNG as it is, a picture of another kind read and written again, a metafile drawn. Empty if it is none of these, a side is past the
-// object core's, or the result is past its byte cap (the picture is then the file's own, shown as a box that names the object).
+// The picture an embedded object shows, as the PNG the object core keeps: only a PNG within the object core's caps, as the file has it (nothing is decoded or written again here). Any other picture (a
+// metafile, a JPEG, a bitmap, a PNG past the caps) is empty: the object keeps the file's own picture, and the window draws it when it is first shown.
 QByteArray previewPngOf(const XlsPictureStore::Picture &picture)
 {
-    if (picture.bytes.isEmpty() || picture.bytes.size() > ole::limits().pictureBytes * 4) return QByteArray();
     const ole::Limits &limit = ole::limits();
-    if (picture.extension == QLatin1String("emf") || picture.extension == QLatin1String("wmf")) {
-        // (a metafile is drawn with the program's fonts: a program with no windowing system, a tool of the command line, has none to draw it with, and the picture stays the file's own)
-        if (!qobject_cast<QGuiApplication *>(QCoreApplication::instance())) return QByteArray();
-        Metafile metafile;
-        if (!metafile.load(picture.bytes) || !metafile.isValid()) return QByteArray();
-        return ole::pngOf(metafile.toImage(std::min(1600, limit.pictureSide)));
-    }
+    if (picture.extension != QLatin1String("png") || picture.bytes.isEmpty() || picture.bytes.size() > limit.pictureBytes) return QByteArray();
     QByteArray bytes = picture.bytes;
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer);
     const QSize size = reader.size();
     if (!size.isValid() || size.width() > limit.pictureSide || size.height() > limit.pictureSide || qint64(size.width()) * size.height() > qint64(limit.pictureSide) * 1024) return QByteArray();
-    if (picture.extension == QLatin1String("png") && picture.bytes.size() <= limit.pictureBytes) return picture.bytes;
-    return ole::pngOf(reader.read());
+    return picture.bytes;
 }
 
 } // namespace

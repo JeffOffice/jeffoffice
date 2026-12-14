@@ -451,6 +451,35 @@ QByteArray oldBookWithOle(const QImage &image, quint32 key = 0xA1, const QString
     return jp::cfb::write(f);
 }
 
+// An old workbook with `count` embedded objects, each a picture (the one picture, whose blip is of kind `blipKind`: 6 a PNG, 5 a JPEG) and an object record that names the storage MBD<key>: the keys are
+// 0x100 + i (all 0xA1 with `sameKey`). A storage holds `dataBytes` bytes and a CompObj stream with the program ID `compObj` (the stream's own bytes; none by default is "Package"). `hidden` sets the
+// picture's property that hides it. `nest` puts the data under that many storages inside the object's storage.
+QByteArray oldBookWithOles(const QByteArray &picture, int blipKind, int count, int dataBytes = kOleDataBytes, bool hidden = false, const QByteArray &compObj = QByteArray(), int nest = 0, bool sameKey = false)
+{
+    xlstest::Book b;
+    b.after(xlstest::pictureStore({picture}, blipKind));
+    QByteArray sheet = xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1);
+    for (int i = 0; i < count; ++i) {
+        const quint32 key = sameKey ? 0xA1 : quint32(0x100 + i);
+        QList<QPair<int, quint32>> props;
+        if (hidden) props << QPair<int, quint32>(0x03BF, 0x00020002);
+        sheet += xlstest::pictureShape(1, {1, 0, 2, 0, 4, 0, 6, 0}, props) + xlstest::oleObject(1 + i, key, QStringLiteral("Item"), 1);
+    }
+    b.sheet(QStringLiteral("S"), sheet);
+    jp::cfb::File f;
+    if (!jp::cfb::read(b.file(), &f)) return QByteArray();
+    for (int i = 0; i < (sameKey ? 1 : count); ++i) {
+        const quint32 key = sameKey ? 0xA1 : quint32(0x100 + i);
+        const int o = addEntry(&f, 0, QStringLiteral("MBD%1").arg(key, 8, 16, QLatin1Char('0')).toUpper(), true);
+        addEntry(&f, o, QStringLiteral("\x01Ole10Native"), false, bytesOf(i + 5, dataBytes));
+        addEntry(&f, o, QStringLiteral("\x01" "CompObj"), false, compObj.isEmpty() ? compObjOf(QStringLiteral("Package")) : compObj);
+        int parent = o;
+        for (int d = 0; d < nest; ++d) parent = addEntry(&f, parent, QStringLiteral("N%1").arg(d), true);
+        if (nest > 0) addEntry(&f, parent, QStringLiteral("Deep"), false, bytesOf(77, 40));
+    }
+    return jp::cfb::write(f);
+}
+
 // The compound file of an old workbook that holds a macro project (a storage with modules, one stream of them long enough to lie in whole sectors and one short enough for the small-stream area)
 // and `objects` embedded objects (a storage each, with a nested storage), and one other storage that is not kept.
 QByteArray oldBookWithKept(int objects = 2, bool project = true, bool userFunction = false, bool streams = true)
@@ -2626,6 +2655,69 @@ private Q_SLOTS:
         for (int c : written.entries[0].children) QVERIFY2(!jp::office::sheet::isObjectStorageName(written.entries[c].name), qPrintable(written.entries[c].name));
         const QString asked = o.lossQuestions.join(QLatin1Char('\n'));
         QVERIFY2(asked.contains(QLatin1String("embedded objects")), qPrintable(asked));
+    }
+
+    // The picture an object of an old workbook shows, when it is not a PNG, is not decoded at the open: the object keeps the file's own picture, and the window decodes it when the object is first drawn, once
+    // however many times it is drawn; a copy as .xlsx has the file's picture as it was, and the reopened object draws it again.
+    void anObjectPictureThatIsNotAPngIsDecodedOnlyWhenTheObjectIsDrawn()
+    {
+        const QImage image = quartersOf(80, 60);
+        QByteArray jpeg;
+        {
+            QBuffer buffer(&jpeg);
+            buffer.open(QIODevice::WriteOnly);
+            QVERIFY(image.save(&buffer, "JPEG", 100));
+        }
+        const auto drawnOf = [&](CrunchWindow &w, int id) {
+            crunch::SheetEmbeds *embeds = w.objects()->embeds();
+            const auto lo = embeds->layerObjectOf(0, id);
+            jp::grid::RenderRequest q;
+            q.pixels = image.size();
+            q.units = QSizeF(image.size());
+            q.inner = QRectF(QPointF(0, 0), QSizeF(image.size()));
+            const std::function<QImage()> job = lo && lo->prepare ? lo->prepare(q) : std::function<QImage()>();
+            return job ? job() : QImage();
+        };
+        const auto looksLikeQuarters = [&](const QImage &drawn) {
+            if (drawn.isNull()) return false;
+            const QImage want = quartersOf(drawn.width(), drawn.height());
+            for (const QPoint &at : {QPoint(drawn.width() / 4, drawn.height() / 4), QPoint(3 * drawn.width() / 4, drawn.height() / 4), QPoint(drawn.width() / 4, 3 * drawn.height() / 4), QPoint(3 * drawn.width() / 4, 3 * drawn.height() / 4)}) {
+                const QColor a = drawn.pixelColor(at), b = want.pixelColor(at);
+                if (std::abs(a.red() - b.red()) > 25 || std::abs(a.green() - b.green()) > 25 || std::abs(a.blue() - b.blue()) > 25) return false;
+            }
+            return true;
+        };
+        const qint64 before = crunch::SheetEmbeds::previewReads();
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithOles(jpeg, 5, 4)));
+        crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
+        QTRY_COMPARE(embeds->countOf(0), 4);
+        // nothing is decoded by the open, and each object holds the picture as the file had it
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(0));
+        const std::vector<int> ids = embeds->idsOf(0);
+        for (int id : ids) {
+            const auto object = embeds->objectOf(0, id);
+            QVERIFY(object);
+            QVERIFY(object->previewPng.isEmpty());
+            QCOMPARE(object->otherPicture, jpeg);
+        }
+        // drawn: decoded when the object is first drawn, and not again at the next drawing
+        QVERIFY2(looksLikeQuarters(drawnOf(o.win.w, ids[0])), "the picture of the first object is not drawn");
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(1));
+        QVERIFY(looksLikeQuarters(drawnOf(o.win.w, ids[0])));
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(1));
+        // a copy as .xlsx keeps the file's picture, and the reopened object draws it
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        Window second;
+        QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+        crunch::SheetEmbeds *again = second.w.objects()->embeds();
+        QTRY_COMPARE(again->countOf(0), 4);
+        const qint64 afterOpen = crunch::SheetEmbeds::previewReads();
+        QVERIFY2(looksLikeQuarters(drawnOf(second.w, again->idsOf(0).front())), "the picture of the object is not drawn after the reopen");
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - afterOpen, qint64(1));
     }
 
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
