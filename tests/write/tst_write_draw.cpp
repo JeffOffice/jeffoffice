@@ -3970,6 +3970,7 @@ private Q_SLOTS:
             const int steps = int(doc->undoNames(1000).size());
             entry->menu()->actions().at(pick.entry)->trigger();
             QCOMPARE(int(doc->undoNames(1000).size()), steps + 1);
+            QCOMPARE(doc->undoNames(1).value(0), QStringLiteral("Shape Effects"));   // (named as it is in the other apps)
             const QImage drawn = renderFirstPage(*doc, &scale);
             QVERIFY2(drawn != plain, pick.name);
             // Saved by the window and opened again by a window: the same picture.

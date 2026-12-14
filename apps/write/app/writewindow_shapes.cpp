@@ -1137,8 +1137,11 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("shapeEffects")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         m->setObjectName(QStringLiteral("shapeEffectsMenu"));
-        fillShapeEffectsMenu(m, true, [this](const QString &, const EffectChange &change) {
-            m_view->changeSelectedPicture([change](write::WriteDoc &d, int position) { return write::setShapeEffects(d, position, change); });
+        fillShapeEffectsMenu(m, true, [this](const QString &label, const EffectChange &change) {
+            m_view->changeSelectedPicture([change, label](write::WriteDoc &d, int position) {
+                const write::WriteDoc::StepName stepName(d, label);   // (the step reads "Shape Effects", as it does in the other apps)
+                return write::setShapeEffects(d, position, change);
+            });
             m_view->setFocus(Qt::OtherFocusReason);
         });
         return m;
