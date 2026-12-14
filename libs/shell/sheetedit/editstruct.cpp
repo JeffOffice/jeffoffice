@@ -690,7 +690,7 @@ unsigned EditSession::cutKindsOn(int sheet) const
             const auto it = named.constFind(name);
             raw |= it == named.constEnd() ? unsigned(CutOther) : *it;
         } else if (depth == 4 && inExtensions) {
-            raw |= name == QLatin1String("x14:sparklineGroups") ? unsigned(CutSparklines) : unsigned(CutOther);   // (an extension that is not the sparklines)
+            raw |= name == QLatin1String("x14:sparklineGroups") ? unsigned(CutSparklines) : (name == QLatin1String("dataValidations") || name.endsWith(QLatin1String(":dataValidations"))) ? unsigned(CutValidation) : unsigned(CutOther);   // (an extension that is not the sparklines or the rules of validation)
         }
     }
     if (xml.hasError()) raw |= CutOther;
@@ -800,6 +800,12 @@ void EditSession::followEdit(const StructEdit &edit, StructChange *sc, bool forw
             // workbook, where Undo has put them back as they were.
             m_condTouched.insert(edit.sheet);
             m_validationsChanged.insert(edit.sheet);
+            {
+                const Sheet &held = calc.sheet(edit.sheet);
+                bool inExtension = held.validationsInExtension;
+                for (const jp::office::sheet::Validation &v : held.validations) inExtension = inExtension || jp::office::sheet::validationNeedsExtension(v);
+                if (inExtension) m_validationExtensionChanged.insert(edit.sheet);
+            }
             // (and the filter, with the criteria of the columns that were deleted, which the file's own filter lost: it is written from the workbook, where Undo has put it back as it was)
             // (and the sort the filter keeps: the saved file moved it with the cells and cannot move it back; the workbook never moved it, so what it has is what the sheet had)
             if (sc->record.filterSaved || !calc.autoFilterOf(edit.sheet).sortState.isEmpty()) m_filtersChanged.insert(edit.sheet);

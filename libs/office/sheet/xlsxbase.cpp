@@ -636,6 +636,11 @@ public:
         m_out += pageSetupElementsXml(m_sheet.page, QByteArray());
         if (!m_sheet.importedCharts.isEmpty() || !m_sheet.importedDrawing.isEmpty()) m_out += "<drawing r:id=\"rId1\"/>";   // (the drawing the charts of an older workbook are in: see writeBaseXlsx)
         if (!m_sheet.importedNotes.isEmpty()) m_out += "<legacyDrawing r:id=\"rId3\"/>";   // (the drawing of the notes of an OpenDocument sheet: see writeBaseXlsx)
+        const QByteArray validationExtension = validationsExtensionXml(m_sheet.validations);
+        if (!validationExtension.isEmpty()) {
+            if (conditionalExtensions.isEmpty()) conditionalExtensions = "<extLst>" + validationExtension + "</extLst>";
+            else conditionalExtensions.insert(conditionalExtensions.lastIndexOf("</extLst>"), validationExtension);
+        }
         m_out += conditionalExtensions;
         m_out += "</worksheet>";
         m_out.flush();

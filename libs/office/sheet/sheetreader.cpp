@@ -2130,6 +2130,7 @@ bool SheetReader::read(QIODevice *in)
             } else if (inX14Rules && depth == 5 && isElement(r, "dataValidation")) {
                 inX14Rule = true;
                 x14Rule = readRule(r);
+                x14Rule.inExtension = true;
                 x14Ranges.clear();
             } else if (inX14Rule && depth == 6 && (isElement(r, "formula1") || isElement(r, "formula2"))) {
                 x14Which = isElement(r, "formula1") ? 1 : 2;   // (its text is in the element inside)

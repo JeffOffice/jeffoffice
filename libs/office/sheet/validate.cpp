@@ -165,6 +165,8 @@ void Calculation::setValidations(int sheet, const QVector<Validation> &rules)
 {
     if (sheet < 0 || sheet >= int(m_sheets.size())) return;
     m_sheets[size_t(sheet)].validations = rules;
+    for (const Validation &v : rules)
+        if (validationNeedsExtension(v)) m_sheets[size_t(sheet)].validationsInExtension = true;
     forgetRuleIndex();   // (the lookup of a cell's rule is made again from the new rules)
 }
 

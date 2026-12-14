@@ -1913,6 +1913,26 @@ QByteArray dropEmptyExtensionRulesImpl(const QByteArray &extLst)
     // (an entry whose `sqref` has no cells in it goes, and what that leaves empty)
     int exts = 0;
     const QByteArray out = rebuilt(extLst, [&](const Child &k, const QByteArray &part) -> QByteArray {
+        if (k.local == "ext" && attrOf(part, "uri").contains(QLatin1String("CCE6A557"))) {
+            // (the 2010 rules of validation: an entry with no cells left goes, and the list and the extension with it when nothing is left)
+            int validations = 0;
+            const QByteArray ext = rebuilt(part, [&](const Child &c, const QByteArray &container) -> QByteArray {
+                if (c.local != "dataValidations") return container;
+                int left = 0;
+                const QByteArray made = rebuilt(container, [&](const Child &, const QByteArray &entry) -> QByteArray {
+                    qsizetype oe = 0, cs = 0;
+                    for (const Child &e : childrenOf(entry, &oe, &cs))
+                        if (e.local == "sqref" && (e.end < 0 || textOfElement(entry.mid(e.start, e.end - e.start)).trimmed().isEmpty())) return QByteArray();
+                    ++left;
+                    return entry;
+                });
+                validations += left;
+                return left ? withAttr(made, "count", QByteArray::number(left)) : QByteArray();
+            });
+            if (!validations) return QByteArray();
+            ++exts;
+            return ext;
+        }
         if (k.local != "ext" || !attrOf(part, "uri").contains(QLatin1String(kX14Uri))) {
             ++exts;
             return part;
@@ -2259,15 +2279,16 @@ QByteArray tailWithTableParts(const QByteArray &after, const std::vector<QString
 }
 
 // The tail with the sparklines' extension made, replaced, or taken out (the extension list is made, where the format has it, when there is none, and goes when nothing is left in it).
-QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGroup> &groups, const QByteArray &prefix)
+// (`ext` is the entry, whole; `uri` names the one the file has, and `childName`, when there is one, names a child that makes an entry of another uri the same kind.)
+QByteArray tailWithExtensionEntry(const QByteArray &after, QByteArray ext, const QByteArray &prefix, const QByteArray &uri, const QByteArray &childName)
 {
-    QByteArray ext = sparklineExtensionXml(groups);
     if (!prefix.isEmpty()) {
         ext.replace("<ext ", "<" + prefix + "ext ");
         ext.replace("</ext>", "</" + prefix + "ext>");
     }
     Tag t;
     qsizetype pos = 0, listStart = -1, listEnd = -1, listClose = -1, worksheetClose = -1, openExt = -1;
+    bool openIsMine = false;
     std::vector<std::pair<qsizetype, qsizetype>> mine;   // the sparklines' extensions (a file may have more than one: the first takes the groups, the others go)
     int depth = 0;
     bool listSelfClosing = false;
@@ -2283,8 +2304,9 @@ QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGr
                 listClose = t.start;
             }
             if (depth == 1 && t.local == "ext" && openExt >= 0) {
-                mine.push_back({openExt, t.end});
+                if (openIsMine) mine.push_back({openExt, t.end});
                 openExt = -1;
+                openIsMine = false;
             }
             continue;
         }
@@ -2296,10 +2318,15 @@ QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGr
             }
         } else if (depth == 1 && listStart >= 0 && listEnd < 0 && t.local == "ext" && openExt < 0) {
             const QByteArray tag = after.mid(t.start, t.end - t.start);
-            if (tag.contains(sparklineExtensionUri())) {
-                if (t.selfClosing) mine.push_back({t.start, t.end});
-                else openExt = t.start;
+            const bool named = tag.contains(uri);
+            if (t.selfClosing) {
+                if (named) mine.push_back({t.start, t.end});
+            } else {
+                openExt = t.start;
+                openIsMine = named;
             }
+        } else if (depth == 2 && openExt >= 0 && !childName.isEmpty() && t.local == childName) {
+            openIsMine = true;
         }
         if (!t.selfClosing) ++depth;
     }
@@ -2339,6 +2366,19 @@ QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGr
     return after.left(worksheetClose) + list + after.mid(worksheetClose);
 }
 
+// The tail with the sparklines' extension made, replaced, or taken out.
+QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGroup> &groups, const QByteArray &prefix)
+{
+    return tailWithExtensionEntry(after, sparklineExtensionXml(groups), prefix, sparklineExtensionUri(), QByteArray());
+}
+
+// The tail with the extension entry that holds the rules of validation that read other sheets made from `rules`, replaced, or taken out.
+QByteArray tailWithValidationExtension(const QByteArray &after, const QVector<Validation> &rules, const QByteArray &prefix)
+{
+    if (!prefix.isEmpty()) return after;   // (as for the main list)
+    return tailWithExtensionEntry(after, validationsExtensionXml(rules), prefix, "{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}", "dataValidations");
+}
+
 class Patcher {
 public:
     Patcher(QIODevice *in, PartSink *out, const SheetChanges &changes, bool hasShared, const std::atomic<bool> *cancel) : m_in(in), m_out(out), m_hasShared(hasShared), m_cancel(cancel)
@@ -2357,6 +2397,7 @@ public:
         if (changes.replaceColumns) m_columns = &changes.columns;
         if (changes.replaceMerges) m_merges = &changes.merges;
         if (changes.replaceValidations) m_validations = &changes.validations;
+        m_validationExtension = changes.replaceValidations && changes.replaceValidationExtension;
         if (changes.replaceIgnoredErrors) m_ignored = &changes.ignoredErrors;
         if (changes.replaceScenarios) m_scenarios = &changes.scenarios;
         if (changes.setPage) m_page = &changes.page;
@@ -2912,6 +2953,7 @@ private:
                 if (m_filter) tail = tailWithFilter(tail, *m_filter, m_prefix);
                 if (m_merges) tail = tailWithMerges(tail, *m_merges, m_prefix);
                 if (m_validations) tail = tailWithValidations(tail, *m_validations, m_prefix);
+                if (m_validations && m_validationExtension) tail = tailWithValidationExtension(tail, *m_validations, m_prefix);
                 if (m_scenarios) tail = tailWithScenarios(tail, *m_scenarios, m_prefix);
                 if (m_ignored) tail = tailWithIgnoredErrors(tail, *m_ignored, m_prefix);
                 if (m_page) tail = patchPageSetupTail(tail, *m_page, m_prefix);
@@ -2964,6 +3006,7 @@ private:
     const std::vector<ColumnSpan> *m_columns = nullptr;
     const std::vector<CellRange> *m_merges = nullptr;
     const QVector<Validation> *m_validations = nullptr;
+    bool m_validationExtension = false;   // the extension entry of the rules is made from them too
     const QVector<IgnoredError> *m_ignored = nullptr;
     const ScenarioList *m_scenarios = nullptr;
     const PageSetup *m_page = nullptr;

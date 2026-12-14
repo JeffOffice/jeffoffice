@@ -281,57 +281,119 @@ static QByteArray messageAttr(const char *name, const QString &value)
     return attr(name, v);
 }
 
-QByteArray validationsXml(const QVector<Validation> &rules)
+bool validationNeedsExtension(const Validation &rule)
+{
+    if (rule.inExtension) return true;
+    for (const QString *f : {&rule.formula1, &rule.formula2}) {
+        bool quoted = false;
+        for (const QChar c : *f) {
+            if (c == QLatin1Char('"')) quoted = !quoted;
+            else if (!quoted && c == QLatin1Char('!')) return true;
+        }
+    }
+    return false;
+}
+
+bool validationExtensionsDiffer(const QVector<Validation> &a, const QVector<Validation> &b)
+{
+    QVector<const Validation *> x, y;
+    for (const Validation &v : a)
+        if (validationNeedsExtension(v)) x.push_back(&v);
+    for (const Validation &v : b)
+        if (validationNeedsExtension(v)) y.push_back(&v);
+    if (x.size() != y.size()) return true;
+    for (int i = 0; i < x.size(); ++i) {
+        const Validation &p = *x[i], &q = *y[i];
+        if (p.type != q.type || p.style != q.style || p.compare != q.compare || p.allowBlank != q.allowBlank || p.dropDown != q.dropDown || p.showError != q.showError || p.showInput != q.showInput
+            || p.errorTitle != q.errorTitle || p.error != q.error || p.promptTitle != q.promptTitle || p.prompt != q.prompt || p.formula1 != q.formula1 || p.formula2 != q.formula2 || !(p.ranges == q.ranges))
+            return true;
+    }
+    return false;
+}
+
+namespace {
+
+// One rule as the file writes it: the main list's element (`extension` false), or the entry of the 2010 extension list, whose formulas and cells are elements. Empty for a rule that says nothing.
+QByteArray validationEntry(const Validation &v, bool extension)
 {
     using V = Validation;
+    if (v.type == V::Type::Any && !v.showInput && !v.showError) return QByteArray();
+    const QByteArray where = sqref(v.ranges);
+    if (where.isEmpty()) return QByteArray();
+    const char *type = "none";
+    switch (v.type) {
+    case V::Type::Any: type = "none"; break;
+    case V::Type::Whole: type = "whole"; break;
+    case V::Type::Decimal: type = "decimal"; break;
+    case V::Type::List: type = "list"; break;
+    case V::Type::Date: type = "date"; break;
+    case V::Type::Time: type = "time"; break;
+    case V::Type::TextLength: type = "textLength"; break;
+    case V::Type::Custom: type = "custom"; break;
+    }
+    const QByteArray p = extension ? "x14:" : "";
+    QByteArray e = "<" + p + "dataValidation" + attr("type", type);
+    if (v.style == V::Style::Warning) e += attr("errorStyle", "warning");
+    else if (v.style == V::Style::Information) e += attr("errorStyle", "information");
+    const char *op = nullptr;
+    switch (v.compare) {
+    case V::Compare::Between: break;
+    case V::Compare::NotBetween: op = "notBetween"; break;
+    case V::Compare::Equal: op = "equal"; break;
+    case V::Compare::NotEqual: op = "notEqual"; break;
+    case V::Compare::Greater: op = "greaterThan"; break;
+    case V::Compare::Less: op = "lessThan"; break;
+    case V::Compare::GreaterEqual: op = "greaterThanOrEqual"; break;
+    case V::Compare::LessEqual: op = "lessThanOrEqual"; break;
+    }
+    if (op) e += attr("operator", op);
+    if (v.allowBlank) e += attr("allowBlank", "1");
+    if (!v.dropDown) e += attr("showDropDown", "1");
+    if (v.showInput) e += attr("showInputMessage", "1");
+    if (v.showError) e += attr("showErrorMessage", "1");
+    if (!v.errorTitle.isEmpty()) e += messageAttr("errorTitle", v.errorTitle);
+    if (!v.error.isEmpty()) e += messageAttr("error", v.error);
+    if (!v.promptTitle.isEmpty()) e += messageAttr("promptTitle", v.promptTitle);
+    if (!v.prompt.isEmpty()) e += messageAttr("prompt", v.prompt);
+    auto formula = [&](const char *name, const QString &text) -> QByteArray {
+        if (text.isEmpty()) return QByteArray();
+        return extension ? "<x14:" + QByteArray(name) + "><xm:f>" + escapeText(text) + "</xm:f></x14:" + name + ">" : "<" + QByteArray(name) + ">" + escapeText(text) + "</" + name + ">";
+    };
+    if (extension) return e + ">" + formula("formula1", v.formula1) + formula("formula2", v.formula2) + "<xm:sqref>" + where + "</xm:sqref></x14:dataValidation>";
+    return e + attr("sqref", where) + ">" + formula("formula1", v.formula1) + formula("formula2", v.formula2) + "</dataValidation>";
+}
+
+} // namespace
+
+QByteArray validationsXml(const QVector<Validation> &rules)
+{
     QByteArray items;
     int count = 0;
     for (const Validation &v : rules) {
-        if (v.type == V::Type::Any && !v.showInput && !v.showError) continue;
-        const QByteArray where = sqref(v.ranges);
-        if (where.isEmpty()) continue;
-        const char *type = "none";
-        switch (v.type) {
-        case V::Type::Any: type = "none"; break;
-        case V::Type::Whole: type = "whole"; break;
-        case V::Type::Decimal: type = "decimal"; break;
-        case V::Type::List: type = "list"; break;
-        case V::Type::Date: type = "date"; break;
-        case V::Type::Time: type = "time"; break;
-        case V::Type::TextLength: type = "textLength"; break;
-        case V::Type::Custom: type = "custom"; break;
-        }
-        QByteArray e = "<dataValidation" + attr("type", type);
-        if (v.style == V::Style::Warning) e += attr("errorStyle", "warning");
-        else if (v.style == V::Style::Information) e += attr("errorStyle", "information");
-        const char *op = nullptr;
-        switch (v.compare) {
-        case V::Compare::Between: break;
-        case V::Compare::NotBetween: op = "notBetween"; break;
-        case V::Compare::Equal: op = "equal"; break;
-        case V::Compare::NotEqual: op = "notEqual"; break;
-        case V::Compare::Greater: op = "greaterThan"; break;
-        case V::Compare::Less: op = "lessThan"; break;
-        case V::Compare::GreaterEqual: op = "greaterThanOrEqual"; break;
-        case V::Compare::LessEqual: op = "lessThanOrEqual"; break;
-        }
-        if (op) e += attr("operator", op);
-        if (v.allowBlank) e += attr("allowBlank", "1");
-        if (!v.dropDown) e += attr("showDropDown", "1");
-        if (v.showInput) e += attr("showInputMessage", "1");
-        if (v.showError) e += attr("showErrorMessage", "1");
-        if (!v.errorTitle.isEmpty()) e += messageAttr("errorTitle", v.errorTitle);
-        if (!v.error.isEmpty()) e += messageAttr("error", v.error);
-        if (!v.promptTitle.isEmpty()) e += messageAttr("promptTitle", v.promptTitle);
-        if (!v.prompt.isEmpty()) e += messageAttr("prompt", v.prompt);
-        e += attr("sqref", where) + ">";
-        if (!v.formula1.isEmpty()) e += "<formula1>" + escapeText(v.formula1) + "</formula1>";
-        if (!v.formula2.isEmpty()) e += "<formula2>" + escapeText(v.formula2) + "</formula2>";
-        items += e + "</dataValidation>";
+        if (validationNeedsExtension(v)) continue;
+        const QByteArray e = validationEntry(v, false);
+        if (e.isEmpty()) continue;
+        items += e;
         ++count;
     }
     if (count == 0) return QByteArray();
     return "<dataValidations" + attr("count", num(count)) + ">" + items + "</dataValidations>";
+}
+
+QByteArray validationsExtensionXml(const QVector<Validation> &rules)
+{
+    QByteArray items;
+    int count = 0;
+    for (const Validation &v : rules) {
+        if (!validationNeedsExtension(v)) continue;
+        const QByteArray e = validationEntry(v, true);
+        if (e.isEmpty()) continue;
+        items += e;
+        ++count;
+    }
+    if (count == 0) return QByteArray();
+    return "<ext xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" uri=\"{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}\"><x14:dataValidations xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\""
+           + attr("count", num(count)) + ">" + items + "</x14:dataValidations></ext>";
 }
 
 QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint32)> &dxfOf)
@@ -384,7 +446,7 @@ QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint3
     o += conditionalFormatsXml(sheet.conditionalFormats, &extensions, 0, dxfOf);
     o += validationsXml(sheet.validations);
     o += "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>";
-    const QByteArray spark = sheet.sparklinesLossy ? QByteArray() : sparklineExtensionXml(sheet.sparklineGroups);
+    const QByteArray spark = (sheet.sparklinesLossy ? QByteArray() : sparklineExtensionXml(sheet.sparklineGroups)) + validationsExtensionXml(sheet.validations);
     if (!spark.isEmpty()) {
         if (extensions.isEmpty()) extensions = "<extLst>" + spark + "</extLst>";
         else extensions.insert(extensions.lastIndexOf("</extLst>"), spark);

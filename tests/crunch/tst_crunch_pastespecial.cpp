@@ -464,7 +464,7 @@ private Q_SLOTS:
         QVERIFY(!ruleAt(e, QStringLiteral("D2")) && !ruleAt(e, QStringLiteral("E2")));   // (the rule that reads cells is left out)
     }
 
-    // Rules a sheet keeps in the file's extension part (a list that reads another sheet): a copy of them goes to another sheet of the workbook; a paste of rules onto that sheet is told, not done silently.
+    // Rules a sheet keeps in the file's extension part (a list that reads another sheet): a copy of them goes to another sheet of the workbook; a paste of rules onto that sheet is done as on any other.
     void rulesInTheExtensionPartAreCarriedOrTold()
     {
         const QString after = QStringLiteral(
@@ -484,17 +484,18 @@ private Q_SLOTS:
         QVERIFY2(there.ok && there.problem.isEmpty(), qPrintable(there.problem));
         QVERIFY(ruleAt(e, QStringLiteral("C1"), 1));
         QCOMPARE(ruleAt(e, QStringLiteral("C1"), 1)->formula1, QStringLiteral("Sheet2!$A$1:$A$3"));
-        // on the sheet that keeps rules in the extension part they cannot be changed: Paste Special says so, and so does a paste of everything (its cells are pasted)
+        // on the sheet that keeps rules in the extension part they are pasted as on any other: Paste Special says nothing, and a paste of everything pastes the cells and their rules
         copyRange(e, QStringLiteral("B2"));
-        paste(e, QStringLiteral("F2"), "paste.validation");
-        QVERIFY(!e.win.told.isEmpty());
-        QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(QLatin1String("can't change")), qPrintable(e.win.told.join(QLatin1Char('\n'))));
-        QVERIFY(!ruleAt(e, QStringLiteral("F2")));
         e.win.told.clear();
-        paste(e, QStringLiteral("F2"));
-        QTRY_COMPARE(shown(e, QStringLiteral("F2")), QStringLiteral("5"));
-        QTRY_VERIFY(!e.win.told.isEmpty());
-        QVERIFY2(e.win.told.join(QLatin1Char('\n')).contains(QLatin1String("were pasted, but not")), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+        paste(e, QStringLiteral("F2"), "paste.validation");
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+        QVERIFY(ruleAt(e, QStringLiteral("F2")));
+        QCOMPARE(ruleAt(e, QStringLiteral("F2"))->formula2, QStringLiteral("9"));
+        QVERIFY(ruleAt(e, QStringLiteral("D2"))->inExtension);   // (the rule that reads the other sheet is still where the file keeps it)
+        paste(e, QStringLiteral("F3"));
+        QTRY_COMPARE(shown(e, QStringLiteral("F3")), QStringLiteral("5"));
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('\n'))));
+        QVERIFY(ruleAt(e, QStringLiteral("F3")));
     }
 
     // Cells moved to another sheet take their rules with them (the sheet they left has none over them), and Undo gives both back as one step.
@@ -1209,7 +1210,7 @@ private Q_SLOTS:
         }
     }
 
-    // After a cut and paste on a sheet that keeps some rules where JeffCrunch can't change them, the person is told the rules were not pasted only when they were not: the rule of a cell that moves
+    // After a cut and paste on a sheet that keeps some rules in the extension part, the person is told nothing: the rule of a cell that moves
     // is moved with it, so there is nothing to tell.
     void aCutOnASheetWithRulesInTheExtensionPartTellsNothingFalse()
     {

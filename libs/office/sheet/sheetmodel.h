@@ -1551,7 +1551,12 @@ struct Validation {
     QString errorTitle, error, promptTitle, prompt;
     QVector<CellRange> ranges;     // the cells it is for (sqref)
     QString formula1, formula2;    // as the file writes them (the limits, the choices, or the formula), relative to the first cell of the first range
+    bool inExtension = false;      // the file keeps it in the 2010 extension list (x14:dataValidations), which a rule that reads another sheet is written in
 };
+// Whether a rule is written in the extension list of the sheet: one the file had there, or one whose formulas read another sheet (a "!" outside quotes).
+bool validationNeedsExtension(const Validation &rule);
+// Whether the rules that are written in the extension list differ (as a list, in order) between two sets of rules.
+bool validationExtensionsDiffer(const QVector<Validation> &a, const QVector<Validation> &b);
 // What a sheet keeps of rules of validation, read by the .xlsx and the .ods readers alike: the rules, the ranges of one rule, and the characters of a title and of a message.
 constexpr qsizetype kMaxValidations = 20000;
 constexpr qsizetype kMaxValidationRanges = 64;
@@ -1799,7 +1804,7 @@ struct Sheet {
     QVector<Validation> validations;  // the rules for what may be put in cells
     QVector<IgnoredError> ignoredErrors;   // the checks of Error Checking that are left out for cells
     ScenarioList scenarios;           // the scenarios of the Scenario Manager
-    bool validationsInExtension = false;   // some of them are in the file's 2010 extension (they are kept there; a change to the rules is not written over them)
+    bool validationsInExtension = false;   // some of them are in the file's 2010 extension (the rules that read other sheets are written there)
     QVector<CondRule> conditionalFormats;   // the rules of conditional formatting, by priority
     QVector<SparklineGroup> sparklineGroups;   // the sparklines (see sheet/sparkline.h)
     bool sparklinesLossy = false;     // the file has sparkline parts that the model does not hold whole: they are shown, and written back only as the file has them

@@ -1935,6 +1935,7 @@ private:
     std::set<int> m_ignoredChanged;                       // the sheets whose ignored errors a step changed
     std::set<int> m_scenariosChanged;                     // the sheets whose scenarios a step changed
     std::map<quint64, jp::office::sheet::RichText> m_rich;   // the formatting inside the text of cells a person made (by mark): written as runs
+    std::set<int> m_validationExtensionChanged;           // those of them whose rules in the 2010 extension list changed (the entry in the file is made again from the rules)
     std::set<int> m_validationsChanged;                   // the sheets whose rules of validation a step changed
     std::set<int> m_sparklinesChanged;                    // the sheets whose sparklines a step changed
     std::set<int> m_tabColorsChanged;                     // the sheets whose tab color a step changed

@@ -513,6 +513,7 @@ void EditSession::cleanChanged(bool clean)
     m_ignoredChanged.clear();
     m_scenariosChanged.clear();
     m_validationsChanged.clear();
+    m_validationExtensionChanged.clear();
     m_sparklinesChanged.clear();
     m_sheetOps.clear();
     m_copies.clear();
@@ -2260,6 +2261,7 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
         SheetChanges &sc = changes.sheets[sheet];
         sc.replaceValidations = true;
         sc.validations = calc->sheet(sheet).validations;
+        sc.replaceValidationExtension = m_validationExtensionChanged.count(sheet) > 0;
     }
     // the runs of columns of the sheets whose columns were sized or inserted or deleted, as the sheet has them now; and the sizes of the rows a step changed
     {
@@ -2613,6 +2615,7 @@ void EditSession::saved(const Snapshot &snapshot, const Package &package)
     m_ignoredChanged.clear();
     m_scenariosChanged.clear();
     m_validationsChanged.clear();
+    m_validationExtensionChanged.clear();
     m_sparklinesChanged.clear();
     m_sheetOps.clear();
     m_copies.clear();

@@ -639,11 +639,6 @@ EditSession::Outcome EditSession::setValidations(int sheet, QVector<jp::office::
         out.problem = why;
         return out;
     }
-    if (m_book->calc->sheet(sheet).validationsInExtension) {
-        out.ok = false;
-        out.problem = tr("Some of this sheet's rules for what may be entered are stored in a part that JeffCrunch can't change (a list that reads cells of another sheet, for example), so it leaves the rules as they are.");
-        return out;
-    }
     if (rules.size() > kMaxValidationRules) {
         out.ok = false;
         out.problem = tr("A sheet can have up to %1 rules for what may be entered.").arg(kMaxValidationRules);
@@ -972,6 +967,7 @@ bool EditSession::applySheetEdits(Step *step, bool forward, Calculation *calc, W
         case SheetEdit::Kind::Validations:
             calc->setValidations(e.sheet, forward ? e.rulesAfter : e.rulesBefore);
             m_validationsChanged.insert(e.sheet);
+            if (jp::office::sheet::validationExtensionsDiffer(e.rulesBefore, e.rulesAfter)) m_validationExtensionChanged.insert(e.sheet);
             break;
         case SheetEdit::Kind::Sparklines:
             calc->setSparklines(e.sheet, forward ? e.sparksAfter : e.sparksBefore);

@@ -57,7 +57,9 @@ QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint3
 // extension too: the list of extensions (which ends the sheet) is put there, empty if there is none.
 // With `extensions`, the 2010 entries the data bars need go there (an extension list); their ids are numbered from `idBase` + 1.
 QByteArray conditionalFormatsXml(const QVector<CondRule> &rules, QByteArray *extensions = nullptr, int idBase = 0, const std::function<qint32(qint32)> &dxfOf = std::function<qint32(qint32)>());
+// The rules the main list can hold, as the `dataValidations` element; and the rest (those that read another sheet) as an entry of the extension list (an `ext` element, for inside `extLst`). Empty for none.
 QByteArray validationsXml(const QVector<Validation> &rules);
+QByteArray validationsExtensionXml(const QVector<Validation> &rules);
 // A differential format (a look a conditional format applies) as a `dxf` element; its number format, if it has one, is written with the place `numberFormatId`.
 QByteArray differentialFormatXml(const DifferentialFormat &format, int numberFormatId);
 

@@ -117,6 +117,7 @@ struct SheetChanges {
     std::vector<CellRange> merges;
     // And the rules of validation, when a person changed them: the file's `dataValidations` is made from these (see validationsXml).
     bool replaceValidations = false;
+    bool replaceValidationExtension = false;   // (and the 2010 extension entry the rules that read other sheets are in: left as the file has it unless a rule in it changed)
     QVector<Validation> validations;
     // And the checks of Error Checking left out for cells: the file's `ignoredErrors` is made from these.
     bool replaceIgnoredErrors = false;

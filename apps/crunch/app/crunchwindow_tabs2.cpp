@@ -831,11 +831,12 @@ void CrunchWindow::dataValidationDialog()
             return;
         }
         QString problem;
-        const std::optional<jp::office::sheet::Validation> rule = dialog.rule(&problem);
+        std::optional<jp::office::sheet::Validation> rule = dialog.rule(&problem);
         if (!rule) {
             notice(tr("Data Validation"), problem);
             continue;
         }
+        if (held) rule->inExtension = held->inExtension;   // (a rule the file keeps in the extension list stays there)
         setValidationOn(where, rule);
         return;
     }

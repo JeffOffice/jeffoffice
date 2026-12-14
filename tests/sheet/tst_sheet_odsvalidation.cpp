@@ -493,7 +493,9 @@ private Q_SLOTS:
         QMap<QString, QByteArray> parts;
         QVERIFY(jp::readZip(xlsx, parts));
         const QByteArray sheetXml = parts.value(QStringLiteral("xl/worksheets/sheet1.xml"));
-        QCOMPARE(sheetXml.count("<dataValidation "), 3);
+        // (the rules that read another sheet are in the extension list, the others in the main list)
+        QCOMPARE(sheetXml.count("<dataValidation ") + sheetXml.count("<x14:dataValidation "), 3);
+        QVERIFY(sheetXml.count("<x14:dataValidation ") >= 1);
         QVERIFY(sheetXml.indexOf("<dataValidations") > sheetXml.indexOf("</sheetData>"));
         jp::office::Package package;
         Workbook fromXlsx;
