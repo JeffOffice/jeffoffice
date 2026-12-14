@@ -2427,6 +2427,50 @@ private Q_SLOTS:
         QCOMPARE(mediaEntries(zip), 0);
     }
 
+    // The custom effects of a whole file are held to one total besides each slide's: slides that each fit their own share are kept until the file's total is reached, the rest are left
+    // out and the open says so. Counted in bytes of the saved timing, not in time. Fails when off: yes (with no total, every slide keeps its effects).
+    void odpCustomEffectsOfAWholeFileAreBounded()
+    {
+        const QString good = QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"x-width;x\" smil:keyTimes=\"0;1\"/>");
+        const QString sixty = showPart() + good.repeated(60) + QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"") + QString(190, QLatin1Char(' ')) + QStringLiteral("1;x\" smil:keyTimes=\"0;1\"/>");
+        auto slide = [&](int number, int effects) {
+            QString timing;
+            for (int i = 0; i < effects; ++i) timing += customEffect(sixty);
+            return QStringLiteral("<draw:page draw:name=\"p%1\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\"><draw:custom-shape draw:id=\"a\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\">"
+                                  "<draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape><anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\">"
+                                  "<anim:par smil:begin=\"0s\">%2</anim:par></anim:par></anim:seq></anim:par></draw:page>").arg(number).arg(timing);
+        };
+        auto open = [&](int slides, int effects, QStringList *skipped) {
+            QString body;
+            for (int i = 0; i < slides; ++i) body += slide(i, effects);
+            QString err;
+            auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), body)), &err, skipped);
+            if (!d) qWarning("%s", qPrintable(err));
+            return d;
+        };
+        // One slide with 100 of them: how much timing that is, and that it is under the slide's own share.
+        QStringList skipped;
+        auto one = open(1, 100, &skipped);
+        QVERIFY(one);
+        const qint64 oneSlide = one->pages[0]->props.value(QStringLiteral("timingXml")).toString().size();
+        QVERIFY2(oneSlide > (1 << 20) && oneSlide < (3 << 20), qPrintable(QString::number(oneSlide)));
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        const int slides = int(deck::kMaxDeckCustomEffectBytes / oneSlide) + 3;
+        skipped.clear();
+        auto d = open(slides, 100, &skipped);
+        QVERIFY(d);
+        qint64 total = 0;
+        int kept = 0;
+        for (const auto &page : d->pages) {
+            const qint64 size = page->props.value(QStringLiteral("timingXml")).toString().size();
+            total += size;
+            kept += size > 0;
+        }
+        QVERIFY2(total <= deck::kMaxDeckCustomEffectBytes + (1 << 20), qPrintable(QString::number(total)));
+        QVERIFY2(kept >= 2 && kept < slides, qPrintable(QString::number(kept)));
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("come to more than 16 MB in this file")), qPrintable(skipped.join(QLatin1Char('\n'))));
+    }
+
     // A motion path that also turns (more than one part) is not a standard path row: it is kept as it is written, saved by the app, and read back by the app, with nothing left out.
     // Fails when off: yes (with the fallback to a custom effect off, the effect is left out and counted).
     void odpMotionPathWithMorePartsSurvivesSaveAndOpen()

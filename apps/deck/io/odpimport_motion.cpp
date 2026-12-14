@@ -682,12 +682,18 @@ struct EffectReader {
             bigger = true;
             return false;
         }
+        if (customBytes + a.xml.size() > deckLeft) {
+            deckBigger = true;
+            return false;
+        }
         customBytes += a.xml.size();
         keep(a);
         return true;
     }
     qint64 customBytes = 0;
     bool bigger = false;   // a slide's custom effects went past kMaxCustomBytes
+    qint64 deckLeft = 0;     // what the whole file's custom effects may still come to (as this slide begins)
+    bool deckBigger = false; // the whole file's custom effects went past kMaxDeckCustomEffectBytes
 
     static QString soundBase(const QString &href) { return href.mid(href.lastIndexOf(QLatin1Char('/')) + 1); }
 
@@ -983,9 +989,15 @@ void Reader::readAnimations(const QDomElement &pageElement, Page &page, const QH
     const QDomElement root = kid(pageElement, "anim:par");
     if (root.isNull()) return;
     EffectReader reader{page, byId, m_paragraphOf, {}, 0, 0, 0, false};
+    reader.deckLeft = std::max<qint64>(0, deck::kMaxDeckCustomEffectBytes - m_customEffectBytes);
     reader.keepSound = [this](const QString &href, bool *unread) { return keepEffectSound(href, unread); };
     reader.walk(root, 0);
     m_effectSoundsLeftOut += reader.soundsLeftOut;
+    m_customEffectBytes += reader.customBytes;
+    if (reader.deckBigger && !m_said.contains(QStringLiteral("effects-deck-big"))) {
+        m_said.insert(QStringLiteral("effects-deck-big"));
+        note(QCoreApplication::translate("OdpImport", "The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.").arg(deck::kMaxDeckCustomEffectBytes >> 20));
+    }
     if (reader.bigger && !m_said.contains(QStringLiteral("effects-big"))) {
         m_said.insert(QStringLiteral("effects-big"));
         note(QCoreApplication::translate("OdpImport", "A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.").arg(kMaxCustomBytes >> 20));

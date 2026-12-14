@@ -106,6 +106,8 @@ enum class EffectStart { OnClick, WithPrevious, AfterPrevious };
 enum class SoundKind { None, StopPrevious, File };
 // The most a sound of an effect may be, in bytes: a file is cut off before it is read when it is larger.
 constexpr qint64 kMaxEffectSoundBytes = qint64(32) << 20;
+// What the timing of the animation effects with no standard kind may come to in a whole .odp file (a slide has its own, smaller share). Real files have a few thousand bytes of them.
+constexpr qint64 kMaxDeckCustomEffectBytes = qint64(16) << 20;
 
 struct Effect {
     EffectClass cls = EffectClass::Other;
