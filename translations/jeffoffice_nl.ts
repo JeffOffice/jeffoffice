@@ -6121,7 +6121,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+479"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+974"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+988"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -17146,7 +17146,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Regel voor rijhoogte</translation>
     </message>
     <message>
-        <location line="+324"/>
+        <location line="+330"/>
         <source>Compare as</source>
         <translation type="unfinished">Vergelijken als</translation>
     </message>
@@ -22363,7 +22363,7 @@ Desktop publishing</translation>
         <translation type="unfinished">(Vervolg van pagina %1)</translation>
     </message>
     <message>
-        <location line="+6959"/>
+        <location line="+6986"/>
         <source>Notes</source>
         <translation>Notities</translation>
     </message>
@@ -22863,7 +22863,7 @@ Desktop publishing</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+629"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+631"/>
         <location line="+150"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">De afbeelding op het klembord is te groot om te gebruiken.</translation>
@@ -68012,7 +68012,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-880"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-894"/>
         <source>Document%1</source>
         <translation type="unfinished">Document%1</translation>
     </message>
@@ -68074,13 +68074,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Het document gebruikt nu de nieuwste indelingsregels.</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <location filename="../apps/write/app/writewindow_repeat.cpp" line="+110"/>
         <source>Formatting is limited in this document. Only styles that are not locked can be used.</source>
         <translation type="unfinished">De opmaak is beperkt in dit document. Alleen stijlen die niet zijn vergrendeld, kunnen worden gebruikt.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Undo</source>
         <translation type="unfinished">Ongedaan maken</translation>
     </message>
@@ -86349,7 +86349,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">[afbeelding]</translation>
     </message>
     <message>
-        <location line="+572"/>
+        <location line="+574"/>
         <source>[Table: %1 rows by %2 columns]</source>
         <translation type="unfinished">[Tabel: %1 rijen bij %2 kolommen]</translation>
     </message>
@@ -91345,7 +91345,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation>Koptekst</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+280"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+284"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Plaats in dit document: %1</translation>
     </message>
@@ -91355,7 +91355,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Ctrl+klik om de koppeling te volgen</translation>
     </message>
     <message>
-        <location line="+549"/>
+        <location line="+573"/>
         <source>Section Break</source>
         <translation type="unfinished">Sectie-einde</translation>
     </message>
@@ -91365,7 +91365,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Pagina-einde</translation>
     </message>
     <message>
-        <location line="+496"/>
+        <location line="+502"/>
         <source>Drag along the lines of a table to draw or erase its borders.</source>
         <translation type="unfinished">Sleep langs de lijnen van een tabel om de randen ervan te tekenen of te wissen.</translation>
     </message>
@@ -91386,8 +91386,8 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">+%1 meer</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-607"/>
-        <location line="+728"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-608"/>
+        <location line="+729"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Bronopmaak behouden</translation>
@@ -91398,14 +91398,14 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het Klembord is vol. Plak het om het leeg te maken.</translation>
     </message>
     <message>
-        <location line="-112"/>
-        <location line="+729"/>
+        <location line="-113"/>
+        <location line="+730"/>
         <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Opmaak samenvoegen</translation>
     </message>
     <message>
-        <location line="-792"/>
+        <location line="-794"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">De notities in deze selectie zijn te lang om te kopiëren of knippen. Selecteer minder tekst en probeer het opnieuw.</translation>
     </message>
@@ -91425,14 +91425,14 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze selectie bevat meer tabellen, of meer cellen, dan een kopie als tabellen behoudt, dus worden ze als hun woorden gekopieerd.</translation>
     </message>
     <message>
-        <location line="+51"/>
-        <location line="+729"/>
+        <location line="+52"/>
+        <location line="+730"/>
         <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Alleen tekst behouden</translation>
     </message>
     <message>
-        <location line="-735"/>
+        <location line="-736"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Plakken binnen hetzelfde document</translation>
     </message>
@@ -91447,7 +91447,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Plakken uit andere programma&apos;s</translation>
     </message>
     <message>
-        <location line="+724"/>
+        <location line="+725"/>
         <source>Match Destination Table Style</source>
         <translation type="unfinished">Stijl van doeltabel aanhouden</translation>
     </message>
@@ -91530,7 +91530,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Plakopties. Gebruik de pijltjestoetsen en Enter om te kiezen, of Esc om ze te verlaten.</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+190"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Overtypen: typen vervangt de letters na de invoegpositie. Druk op Invoegen om terug te gaan.</translation>
     </message>
@@ -91540,17 +91540,17 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Invoegen: typen duwt de letters na de invoegpositie opzij.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+90"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished">Op een tekstvak kan alleen een tekstvak volgen dat geen tekst heeft en nog niet in een keten zit.</translation>
     </message>
     <message>
-        <location line="+453"/>
+        <location line="+458"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Zet de tabel neer tussen alinea&apos;s, niet in een tabel.</translation>
     </message>
     <message>
-        <location line="+390"/>
+        <location line="+392"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished">De inhoud van dit afbeeldingsbesturingselement kan niet worden bewerkt.</translation>
     </message>
@@ -91818,7 +91818,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Er staat geen afbeelding op het klembord die JeffWrite kan lezen.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-875"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-4096"/>
         <source>That shape can&apos;t be put here.</source>
@@ -91862,7 +91862,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">%1 kan niet als afbeelding worden geopend.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2388"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2447"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">Er wordt niets geplakt, omdat de klembordgeschiedenis bij deze kopie een afbeelding, grafiek of object heeft weggelaten om klein te blijven. Kopieer het opnieuw.</translation>
     </message>
@@ -92101,7 +92101,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2609"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
         <source>Column 1</source>
         <translation type="unfinished">Kolom 1</translation>
     </message>
@@ -92314,8 +92314,28 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The top and bottom margins of the pages on show.</source>
-        <translation type="unfinished">De boven- en ondermarges van de getoonde pagina&apos;s.</translation>
+        <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+248"/>
+        <source>Top margin</source>
+        <translation type="unfinished">Bovenmarge</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom margin</source>
+        <translation type="unfinished">Ondermarge</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Header distance from the top edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Footer distance from the bottom edge</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -92833,7 +92853,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2342"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Een tabel kan maximaal 20.000 rijen hebben.</translation>
     </message>
@@ -92904,7 +92924,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Een tabel kan niet onder de laatste alinea van het document worden verplaatst.</translation>
     </message>
     <message>
-        <location line="+522"/>
+        <location line="+524"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Een tabel kan niet dieper dan 8 tabellen worden genest.</translation>
     </message>
@@ -93015,7 +93035,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Deze wijziging is niet doorgevoerd: de rijen bevatten te veel tabellen om als verwijderd te markeren.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1162"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1185"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

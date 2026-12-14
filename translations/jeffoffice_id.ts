@@ -6120,7 +6120,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+479"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+974"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+988"/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
     </message>
@@ -17116,7 +17116,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Aturan Tinggi Baris</translation>
     </message>
     <message>
-        <location line="+324"/>
+        <location line="+330"/>
         <source>Compare as</source>
         <translation type="unfinished">Bandingkan sebagai</translation>
     </message>
@@ -22325,7 +22325,7 @@ Penerbitan desktop</translation>
         <translation type="unfinished">(Lanjutan dari halaman %1)</translation>
     </message>
     <message>
-        <location line="+6959"/>
+        <location line="+6986"/>
         <source>Notes</source>
         <translation>Catatan</translation>
     </message>
@@ -22821,7 +22821,7 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+629"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+631"/>
         <location line="+150"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
@@ -67915,7 +67915,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-880"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-894"/>
         <source>Document%1</source>
         <translation type="unfinished">Dokumen%1</translation>
     </message>
@@ -67977,13 +67977,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Dokumen kini menggunakan aturan tata letak terbaru.</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <location filename="../apps/write/app/writewindow_repeat.cpp" line="+110"/>
         <source>Formatting is limited in this document. Only styles that are not locked can be used.</source>
         <translation type="unfinished">Pemformatan terbatas dalam dokumen ini. Hanya gaya yang tidak dikunci yang dapat digunakan.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Undo</source>
         <translation type="unfinished">Urungkan</translation>
     </message>
@@ -86214,7 +86214,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">[gambar]</translation>
     </message>
     <message>
-        <location line="+572"/>
+        <location line="+574"/>
         <source>[Table: %1 rows by %2 columns]</source>
         <translation type="unfinished">[Tabel: %1 baris x %2 kolom]</translation>
     </message>
@@ -91202,7 +91202,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Header</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+280"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+284"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Tempatkan di dokumen ini: %1</translation>
     </message>
@@ -91212,7 +91212,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Ctrl+klik untuk mengikuti tautan</translation>
     </message>
     <message>
-        <location line="+549"/>
+        <location line="+573"/>
         <source>Section Break</source>
         <translation type="unfinished">Pemisah Bagian</translation>
     </message>
@@ -91222,7 +91222,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Pemisah Halaman</translation>
     </message>
     <message>
-        <location line="+496"/>
+        <location line="+502"/>
         <source>Drag along the lines of a table to draw or erase its borders.</source>
         <translation type="unfinished">Seret di sepanjang garis tabel untuk menggambar atau menghapus bingkainya.</translation>
     </message>
@@ -91243,8 +91243,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">+%1 lagi</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-607"/>
-        <location line="+728"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-608"/>
+        <location line="+729"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Pertahankan Format Sumber</translation>
@@ -91255,14 +91255,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Spike penuh. Tempel untuk mengosongkannya.</translation>
     </message>
     <message>
-        <location line="-112"/>
-        <location line="+729"/>
+        <location line="-113"/>
+        <location line="+730"/>
         <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Gabungkan Format</translation>
     </message>
     <message>
-        <location line="-792"/>
+        <location line="-794"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Catatan dalam pilihan ini terlalu panjang untuk disalin atau dipotong. Pilih lebih sedikit teks, lalu coba lagi.</translation>
     </message>
@@ -91282,14 +91282,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Pilihan ini memiliki lebih banyak tabel, atau lebih banyak sel, daripada yang dapat disimpan sebagai tabel saat disalin, sehingga disalin sebagai kata-katanya.</translation>
     </message>
     <message>
-        <location line="+51"/>
-        <location line="+729"/>
+        <location line="+52"/>
+        <location line="+730"/>
         <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Pertahankan Hanya Teks</translation>
     </message>
     <message>
-        <location line="-735"/>
+        <location line="-736"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Menempel dalam dokumen yang sama</translation>
     </message>
@@ -91304,7 +91304,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menempel dari program lain</translation>
     </message>
     <message>
-        <location line="+724"/>
+        <location line="+725"/>
         <source>Match Destination Table Style</source>
         <translation type="unfinished">Sesuaikan dengan Gaya Tabel Tujuan</translation>
     </message>
@@ -91387,7 +91387,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Opsi Tempel. Gunakan tombol panah dan Enter untuk memilih, atau Esc untuk keluar.</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+190"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Timpa: mengetik menggantikan huruf setelah kursor. Tekan Insert untuk kembali.</translation>
     </message>
@@ -91397,17 +91397,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Sisip: mengetik mendorong huruf setelah kursor ke depan.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+90"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished">Kotak teks hanya dapat diikuti kotak teks lain yang tidak berisi kata dan belum berada dalam rantai.</translation>
     </message>
     <message>
-        <location line="+453"/>
+        <location line="+458"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Letakkan tabel di antara paragraf, bukan di dalam tabel.</translation>
     </message>
     <message>
-        <location line="+390"/>
+        <location line="+392"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished">Isi kontrol gambar ini tidak dapat diedit.</translation>
     </message>
@@ -91675,7 +91675,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tidak ada gambar di papan klip yang dapat dibaca JeffWrite.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-875"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-4096"/>
         <source>That shape can&apos;t be put here.</source>
@@ -91719,7 +91719,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">%1 tidak dapat dibuka sebagai gambar.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2388"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2447"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">Tidak ada yang ditempel, karena riwayat papan klip tidak menyimpan gambar, bagan, atau objek dalam salinan ini agar tetap kecil. Salin kembali.</translation>
     </message>
@@ -91958,7 +91958,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2609"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
         <source>Column 1</source>
         <translation type="unfinished">Kolom 1</translation>
     </message>
@@ -92171,8 +92171,28 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The top and bottom margins of the pages on show.</source>
-        <translation type="unfinished">Margin atas dan bawah dari halaman yang ditampilkan.</translation>
+        <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+248"/>
+        <source>Top margin</source>
+        <translation type="unfinished">Margin atas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom margin</source>
+        <translation type="unfinished">Margin bawah</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Header distance from the top edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Footer distance from the bottom edge</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -92688,7 +92708,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2342"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Tabel dapat memiliki paling banyak 20.000 baris.</translation>
     </message>
@@ -92759,7 +92779,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tabel tidak dapat dipindahkan ke bawah paragraf terakhir dokumen.</translation>
     </message>
     <message>
-        <location line="+522"/>
+        <location line="+524"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Tabel tidak dapat disarangkan lebih dari 8 tabel.</translation>
     </message>
@@ -92870,7 +92890,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Perubahan ini tidak dilakukan: baris berisi terlalu banyak tabel untuk ditandai sebagai dihapus.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1162"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1185"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>

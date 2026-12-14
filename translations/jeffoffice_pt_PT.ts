@@ -6121,7 +6121,7 @@ Artigo da contracapa	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+479"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+974"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+988"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
     </message>
@@ -17146,7 +17146,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Regra da altura da linha</translation>
     </message>
     <message>
-        <location line="+324"/>
+        <location line="+330"/>
         <source>Compare as</source>
         <translation type="unfinished">Comparar como</translation>
     </message>
@@ -22363,7 +22363,7 @@ Paginação eletrónica</translation>
         <translation type="unfinished">(Continuação da página %1)</translation>
     </message>
     <message>
-        <location line="+6959"/>
+        <location line="+6986"/>
         <source>Notes</source>
         <translation>Notas</translation>
     </message>
@@ -22863,7 +22863,7 @@ Paginação eletrónica</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+629"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+631"/>
         <location line="+150"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">A imagem na área de transferência é demasiado grande para ser utilizada.</translation>
@@ -68012,7 +68012,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-880"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-894"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -68074,13 +68074,13 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">O documento usa agora as regras de esquema mais recentes.</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <location filename="../apps/write/app/writewindow_repeat.cpp" line="+110"/>
         <source>Formatting is limited in this document. Only styles that are not locked can be used.</source>
         <translation type="unfinished">A formatação está limitada neste documento. Só podem ser usados estilos que não estejam bloqueados.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+26"/>
         <source>Undo</source>
         <translation type="unfinished">Anular</translation>
     </message>
@@ -86349,7 +86349,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">[imagem]</translation>
     </message>
     <message>
-        <location line="+572"/>
+        <location line="+574"/>
         <source>[Table: %1 rows by %2 columns]</source>
         <translation type="unfinished">[Tabela: %1 linhas por %2 colunas]</translation>
     </message>
@@ -91345,7 +91345,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation>Cabeçalho</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+280"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+284"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Local neste documento: %1</translation>
     </message>
@@ -91355,7 +91355,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Ctrl+clique para seguir a ligação</translation>
     </message>
     <message>
-        <location line="+549"/>
+        <location line="+573"/>
         <source>Section Break</source>
         <translation type="unfinished">Quebra de Secção</translation>
     </message>
@@ -91365,7 +91365,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Quebra de Página</translation>
     </message>
     <message>
-        <location line="+496"/>
+        <location line="+502"/>
         <source>Drag along the lines of a table to draw or erase its borders.</source>
         <translation type="unfinished">Arraste ao longo das linhas de uma tabela para desenhar ou apagar os seus limites.</translation>
     </message>
@@ -91386,8 +91386,8 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">+%1 mais</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-607"/>
-        <location line="+728"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-608"/>
+        <location line="+729"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Manter Formatação de Origem</translation>
@@ -91398,14 +91398,14 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">A Área de Transferência Temporária está cheia. Cole-a para a esvaziar.</translation>
     </message>
     <message>
-        <location line="-112"/>
-        <location line="+729"/>
+        <location line="-113"/>
+        <location line="+730"/>
         <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Unir Formatação</translation>
     </message>
     <message>
-        <location line="-792"/>
+        <location line="-794"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">As notas nesta seleção são demasiado longas para copiar ou cortar. Selecione menos texto e tente novamente.</translation>
     </message>
@@ -91425,14 +91425,14 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Esta seleção tem mais tabelas, ou mais células, do que uma cópia mantém como tabelas, pelo que são copiadas como as suas palavras.</translation>
     </message>
     <message>
-        <location line="+51"/>
-        <location line="+729"/>
+        <location line="+52"/>
+        <location line="+730"/>
         <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Manter Apenas o Texto</translation>
     </message>
     <message>
-        <location line="-735"/>
+        <location line="-736"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Colar dentro do mesmo documento</translation>
     </message>
@@ -91447,7 +91447,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Colar de outros programas</translation>
     </message>
     <message>
-        <location line="+724"/>
+        <location line="+725"/>
         <source>Match Destination Table Style</source>
         <translation type="unfinished">Corresponder ao Estilo da Tabela de Destino</translation>
     </message>
@@ -91530,7 +91530,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Opções de Colagem. Use as teclas de seta e Enter para escolher, ou Esc para as deixar.</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+190"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Substituição: escrever substitui as letras após o cursor. Prima Insert para voltar atrás.</translation>
     </message>
@@ -91540,17 +91540,17 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Inserção: escrever empurra as letras após o cursor.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+90"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished">A uma caixa de texto só pode seguir-se uma caixa de texto que não tenha texto e ainda não esteja em nenhuma cadeia.</translation>
     </message>
     <message>
-        <location line="+453"/>
+        <location line="+458"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished">Largue a tabela entre parágrafos, não dentro de uma tabela.</translation>
     </message>
     <message>
-        <location line="+390"/>
+        <location line="+392"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished">O conteúdo deste controlo de imagem não pode ser editado.</translation>
     </message>
@@ -91818,7 +91818,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Não existe nenhuma imagem na área de transferência que o JeffWrite consiga ler.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-873"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-875"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
         <location filename="../apps/write/core/pictureops.cpp" line="-4096"/>
         <source>That shape can&apos;t be put here.</source>
@@ -91862,7 +91862,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Não é possível abrir %1 como imagem.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2388"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2447"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">Nada foi colado, porque o histórico da área de transferência deixou de guardar uma imagem, gráfico ou objeto desta cópia para que esta permaneça pequena. Copie-o novamente.</translation>
     </message>
@@ -92101,7 +92101,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2609"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
         <source>Column 1</source>
         <translation type="unfinished">Coluna 1</translation>
     </message>
@@ -92314,8 +92314,28 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The top and bottom margins of the pages on show.</source>
-        <translation type="unfinished">As margens superior e inferior das páginas visíveis.</translation>
+        <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+248"/>
+        <source>Top margin</source>
+        <translation type="unfinished">Margem superior</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bottom margin</source>
+        <translation type="unfinished">Margem inferior</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Header distance from the top edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Footer distance from the bottom edge</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -92833,7 +92853,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2342"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Uma tabela pode ter, no máximo, 20 000 linhas.</translation>
     </message>
@@ -92904,7 +92924,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Uma tabela não pode ser movida para abaixo do último parágrafo do documento.</translation>
     </message>
     <message>
-        <location line="+522"/>
+        <location line="+524"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Uma tabela não pode ser aninhada em mais de 8 níveis de tabelas.</translation>
     </message>
@@ -93015,7 +93035,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
         <translation type="unfinished">Esta alteração não foi feita: as linhas contêm tabelas demasiadas para as marcar como eliminadas.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1162"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1185"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
