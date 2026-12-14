@@ -1474,6 +1474,7 @@ private Q_SLOTS:
     void tablePropertiesKeepWhatThePersonDidNotChange();
     void aTableMarkedAsDecorativeKeepsTheMarkWhenTheFileIsSaved();
     void aDecorativeTablesMarkInTheRootsIgnorableListLeavesThePartsWellFormed();
+    void aTablesAltTextIsWrittenAndReadInAnOdt();
     void aTableCanBeMarkedAsDecorativeAndTheMarkIsWrittenAndRead();
     void theTablePropertiesDialogMarksATableAsDecorative();
     void theAccessibilityCheckTreatsADecorativeTableAndAPictureAsDecorative();

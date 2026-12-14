@@ -300,6 +300,8 @@ void Reader::addField(ParaCtx *pc, const QString &instr, const QString &result, 
 namespace {
 // The most addresses of linked pictures one document keeps.
 constexpr int kMostLinkedImages = 5000;
+// The most characters of a table's alt text (title or description) that is read (real ones are a sentence or two, under 500).
+constexpr int kMostTableAltText = 10000;
 }
 
 QString Reader::imageRelationship(const Odf &o, int image, bool *linked)
@@ -2205,6 +2207,12 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
     else if (mOk && ml != 0) tblPr += "<w:tblInd w:w=\"" + num(ml) + "\" w:type=\"dxa\"/>";
     tblPr += "<w:tblLayout w:type=\"fixed\"/>";
     tblPr += "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar>";
+    // The table's alt text: its title and description (table:title and table:desc, which the format has), as a .docx writes them (a caption and a description). Both are held to a length a person writes.
+    for (const char *const kind : {"title", "desc"}) {
+        const int e = o.child(n, kind[0] == 't' ? "table:title" : "table:desc");
+        const QString text = e >= 0 ? t.text(e).left(kMostTableAltText).trimmed() : QString();
+        if (!text.isEmpty()) tblPr += QByteArray(kind[0] == 't' ? "<w:tblCaption w:val=\"" : "<w:tblDescription w:val=\"") + esc(text) + "\"/>";
+    }
     // (The mark of ours for a table that adds nothing a screen reader should read: the format has none.)
     if (const int jo = t.namespaceId("urn:jeffoffice:odf-extension"); jo >= 0 && t.attr(n, "decorative", jo) == QLatin1String("true"))
         tblPr += QByteArray("<jwr:decorative xmlns:jwr=\"") + wml::kTableDecorativeNamespace + "\"/>";

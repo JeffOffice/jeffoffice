@@ -1524,6 +1524,59 @@ void WriteTests::aTableMarkedAsDecorativeKeepsTheMarkWhenTheFileIsSaved()
 }
 
 
+// A table's alt text (its caption and description in a .docx) is its title and description in an .odt (the format's own elements, the first things in the table), written and read, and read
+// back as the same words in both formats; a title or description that is far too long (a hostile file) is held to a length a person writes.
+void WriteTests::aTablesAltTextIsWrittenAndReadInAnOdt()
+{
+    const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblCaption w:val=\"Sales &amp; costs\"/><w:tblDescription w:val=\"Sales by region.&#10;Two lines\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid>"
+                             "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+    auto doc = open(makeDocx("<w:p><w:r><w:t>before</w:t></w:r></w:p>" + table + "<w:p><w:r><w:t>after</w:t></w:r></w:p>", kStyles));
+    QVERIFY(doc);
+    QTextCursor in = cursorAt(*doc, QStringLiteral("cell"));
+    QCOMPARE(tablePropsAt(*doc, in).altTitle, QStringLiteral("Sales & costs"));
+    QString err;
+    const QByteArray odt = doc->toOdt(&err);
+    QVERIFY2(!odt.isEmpty(), qPrintable(err));
+    QMap<QString, QByteArray> parts;
+    QVERIFY(jp::readZip(odt, parts));
+    const QByteArray content = parts.value(QStringLiteral("content.xml"));
+    const qsizetype tableAt = content.indexOf("<table:table "), title = content.indexOf("<table:title>Sales &amp; costs</table:title>"), desc = content.indexOf("<table:desc>"), column = content.indexOf("<table:table-column");
+    QVERIFY2(tableAt >= 0 && title > tableAt && desc > title && column > desc, content.mid(std::max<qsizetype>(0, tableAt), 900).constData());
+    auto again = WriteDoc::fromFile(odt, &err);
+    QVERIFY2(again, qPrintable(err));
+    QTextCursor inAgain = cursorAt(*again, QStringLiteral("cell"));
+    QCOMPARE(tablePropsAt(*again, inAgain).altTitle, QStringLiteral("Sales & costs"));
+    QCOMPARE(tablePropsAt(*again, inAgain).altText, tablePropsAt(*doc, in).altText);
+    QVERIFY(tablePropsAt(*again, inAgain).altText.startsWith(QStringLiteral("Sales by region.")));
+    const QByteArray docx = documentXml(again->toDocx());
+    QVERIFY2(docx.contains("<w:tblCaption w:val=\"Sales &amp; costs\"/>") && docx.contains("<w:tblDescription"), docx.left(2500).constData());
+    // A table with no alt text has no title or description.
+    auto plain = open(tableDocx(2, 2));
+    QVERIFY(plain);
+    QMap<QString, QByteArray> plainParts;
+    QVERIFY(jp::readZip(plain->toOdt(&err), plainParts));
+    QVERIFY(!plainParts.value(QStringLiteral("content.xml")).contains("<table:title>") && !plainParts.value(QStringLiteral("content.xml")).contains("<table:desc>"));
+    // Far too long a title: held to 10000 characters.
+    const QByteArray huge(30000, 'x');
+    QByteArray big = odt;
+    {
+        QMap<QString, QByteArray> p2 = parts;
+        QByteArray c = p2.value(QStringLiteral("content.xml"));
+        c.replace("<table:title>Sales &amp; costs</table:title>", "<table:title>" + huge + "</table:title>");
+        p2.insert(QStringLiteral("content.xml"), c);
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), QByteArray("application/vnd.oasis.opendocument.text"), false);
+        for (auto it = p2.cbegin(); it != p2.cend(); ++it)
+            if (it.key() != QLatin1String("mimetype")) z.add(it.key(), it.value(), true);
+        big = z.finish();
+    }
+    auto hostile = WriteDoc::fromFile(big, &err);
+    QVERIFY2(hostile, qPrintable(err));
+    QTextCursor inHostile = cursorAt(*hostile, QStringLiteral("cell"));
+    QCOMPARE(int(tablePropsAt(*hostile, inHostile).altTitle.size()), 10000);
+}
+
+
 // The root of a part names the namespaces to pass by in mc:Ignorable: the list is read as XML reads attributes (either quote, spaces around the equals sign), so a list the file already
 // has is added to, never repeated (which would make the part unreadable), whichever way it is written; the part with no list gets one; and saved again, nothing changes.
 void WriteTests::aDecorativeTablesMarkInTheRootsIgnorableListLeavesThePartsWellFormed()

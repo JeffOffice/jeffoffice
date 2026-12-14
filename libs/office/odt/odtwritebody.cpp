@@ -2636,6 +2636,14 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
     if (tblPr >= 0)
         for (int c = t.firstChild(tblPr); c >= 0 && !tableDecorative; c = t.next(c)) tableDecorative = t.localName(c) == "decorative";
     QByteArray x = "<table:table table:name=\"Table" + num(++m_tableCount) + "\" table:style-name=\"" + esc(tableStyle) + "\"" + (m_tableJoined ? " jo:adjacent=\"true\"" : "") + (tableDecorative ? " jo:decorative=\"true\"" : "") + ">";
+    // The table's alt text (a caption and a description in a .docx) is its title and description in the format (the first things in the table).
+    if (tblPr >= 0) {
+        for (const char *const kind : {"tblCaption", "tblDescription"}) {
+            const int e = t.child(tblPr, kind);
+            const QString text = e >= 0 ? t.attr(e, "val") : QString();
+            if (!text.isEmpty()) x += QByteArray(kind[3] == 'C' ? "<table:title>" : "<table:desc>") + esc(text, false) + (kind[3] == 'C' ? "</table:title>" : "</table:desc>");
+        }
+    }
     m_tableJoined = false;
     for (int i = 0; i < ncols; ++i) {
         const QString cs = m_sink->make("Col", "table-column", "", "<style:table-column-properties style:column-width=\"" + inchesFromTwips(double(cols[i])).toUtf8() + "\"/>");
