@@ -93,7 +93,13 @@ class SheetOdsValidationTests : public QObject {
     {
         QCOMPARE(b.validations.size(), a.validations.size());
         for (qsizetype i = 0; i < a.validations.size(); ++i) {
-            const Validation &x = a.validations[i], &y = b.validations[i];
+            // (the rules are matched by their cells: the xlsx form lists the rules that read another sheet after the others)
+            const Validation &x = a.validations[i];
+            const Validation *found = nullptr;
+            for (const Validation &c : b.validations)
+                if (rangesOf(c) == rangesOf(x)) found = &c;
+            QVERIFY(found);
+            const Validation &y = *found;
             QCOMPARE(int(y.type), int(x.type));
             QCOMPARE(int(y.style), int(x.style));
             QCOMPARE(int(y.compare), int(x.compare));
