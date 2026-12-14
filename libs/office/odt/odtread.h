@@ -129,7 +129,7 @@ private:
     const MasterPageDef *masterNamed(const QString &name) const;
     QByteArray bordersXml(const Props &p, const QString &kind, const char *tag, bool cell) const;
     // The page's borders (w:pgBorders) from a page layout's properties, with the margins (twips: top, left, bottom, right) made the whole distance out to the text.
-    QByteArray pageBordersXml(const Props &p, qint64 margins[4]) const;
+    QByteArray pageBordersXml(const Props &p, qint64 margins[4], qint64 pageW, qint64 pageH) const;
     QByteArray shadingXml(const QString &color) const;
     QByteArray fontsXml(const Props &p, const QString &kind) const;
     QString fontFamily(const QString &name) const;

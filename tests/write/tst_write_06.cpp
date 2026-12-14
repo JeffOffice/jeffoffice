@@ -1162,6 +1162,56 @@ void WriteTests::anArtPageBorderIsKeptDrawnPlainAndToldOnOpen()
 }
 
 
+// The padding of a page layout in an .odt counts in the margin on every side, with a border on that side or without one (the text area is inside both), as the file lays the page out; a
+// padding that is far too big is held so that a text area remains (the width and height of the text are at least an inch).
+void WriteTests::thePaddingOfAnOdtPageCountsOnEverySideAndIsHeld()
+{
+    const char ns[] = " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+                      " xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\"";
+    auto fileWith = [&](const QByteArray &layoutAttributes) {
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), QByteArray("application/vnd.oasis.opendocument.text"), false);
+        z.add(QStringLiteral("content.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content") + ns + " office:version=\"1.2\"><office:body><office:text><text:p>Words</text:p></office:text></office:body></office:document-content>", true);
+        z.add(QStringLiteral("styles.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-styles") + ns + " office:version=\"1.2\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties"
+                         " fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin-top=\"0.5in\" fo:margin-bottom=\"0.5in\" fo:margin-left=\"0.5in\" fo:margin-right=\"0.5in\" " + layoutAttributes +
+                         "/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/></office:master-styles></office:document-styles>",
+              true);
+        QString err;
+        return WriteDoc::fromFile(z.finish(), &err);
+    };
+    auto near = [](double a, double b) { return std::abs(a - b) < 0.2; };
+    // Padding and no border at all: every side's margin is the margin and the padding.
+    auto plain = fileWith("fo:padding=\"0.5in\"");
+    QVERIFY(plain);
+    const flow::Section &p = plain->flow().section(0);
+    QVERIFY(!p.pageBorders.any());
+    QVERIFY(near(p.margins.top(), 72) && near(p.margins.left(), 72) && near(p.margins.bottom(), 72) && near(p.margins.right(), 72));
+    // A border on the top only, a padding on the left too: the left side's padding is not dropped.
+    auto sided = fileWith("fo:border-top=\"2pt solid #000000\" fo:padding-top=\"0.1in\" fo:padding-left=\"0.2in\"");
+    QVERIFY(sided);
+    const flow::Section &s = sided->flow().section(0);
+    QVERIFY(s.pageBorders.top.present && !s.pageBorders.left.present);
+    QVERIFY(near(s.margins.top(), 36 + 2 + 7.2) && near(s.margins.left(), 36 + 14.4) && near(s.margins.right(), 36) && near(s.margins.bottom(), 36));
+    // The same file saved as an .odt and opened again lays out the same.
+    QString err;
+    const QByteArray saved = sided->toOdt();
+    auto again = WriteDoc::fromFile(saved, &err);
+    QVERIFY2(again, qPrintable(err));
+    const flow::Section &a = again->flow().section(0);
+    QVERIFY(near(a.margins.top(), s.margins.top()) && near(a.margins.left(), s.margins.left()) && near(a.margins.right(), s.margins.right()) && near(a.margins.bottom(), s.margins.bottom()));
+    // A padding that is far too big (a hostile file): no more than two inches a side, and the text is at least an inch wide and an inch high.
+    for (const char *attrs : {"fo:padding=\"99999999pt\"", "fo:border=\"1pt solid #000000\" fo:padding=\"99999999pt\"", "fo:padding-left=\"99999999pt\" fo:padding-right=\"1pt\""}) {
+        auto huge = fileWith(attrs);
+        QVERIFY2(huge, attrs);
+        const flow::Section &h = huge->flow().section(0);
+        QVERIFY2(h.margins.left() + h.margins.right() <= 612 - 72 + 0.5, attrs);
+        QVERIFY2(h.margins.top() + h.margins.bottom() <= 792 - 72 + 0.5, attrs);
+        QVERIFY2(h.margins.left() <= 36 + 144 + 3 && h.margins.top() <= 36 + 144 + 3, attrs);
+    }
+}
+
+
 // The page border of an .odt that another program wrote (one border for all four sides, a shadow, and the padding inside it) is read: from the text, with the shadow, when the padding is
 // a distance a page border can have, and from the page's edge when it is more; the margin is the whole distance from the page's edge to the text.
 void WriteTests::aPageBorderOfAnOdtOfAnotherProgramIsRead()

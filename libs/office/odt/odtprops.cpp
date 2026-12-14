@@ -125,7 +125,12 @@ QByteArray Reader::bordersXml(const Props &p, const QString &kind, const char *t
     return x.isEmpty() ? x : QByteArray("<w:") + tag + ">" + x + "</w:" + tag + ">";
 }
 
-QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4]) const
+// The most padding a page border has on a side (twips). Real files use 0.1 to 0.3 inch; a padding beyond it is a hostile or broken one, and the text area must remain.
+constexpr qint64 kMostPagePadding = 2 * 1440;
+// The least the text area of a page has, in the width or in the height, after the padding is added to the margins (twips).
+constexpr qint64 kLeastPageText = 1440;
+
+QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4], qint64 pageW, qint64 pageH) const
 {
     static const char *const sides[] = {"top", "left", "bottom", "right"};
     // Where the distance is measured from: what a file of ours says; else (a file of another program) from the text, when the padding is a distance a page border can have, and from the page's edge when it is not.
@@ -142,6 +147,27 @@ QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4]) const
     }
     const QString shadowText = p.value(QStringLiteral("page:style:shadow")).trimmed();
     const bool shadow = !shadowText.isEmpty() && shadowText != QLatin1String("none");
+    // The padding of each side counts in the margin with a border or without one, as the file says (the text area is what is left inside both), held so that the text area remains.
+    qint64 paddings[4];
+    const qint64 before[4] = {margins[0], margins[1], margins[2], margins[3]};
+    for (int i = 0; i < 4; ++i) {
+        QString pad = p.value(QStringLiteral("page:fo:padding-") + QLatin1String(sides[i]));
+        if (pad.isEmpty()) pad = p.value(QStringLiteral("page:fo:padding"));
+        bool ok = false;
+        paddings[i] = std::clamp<qint64>(lengthToTwips(pad, &ok), 0, kMostPagePadding);
+    }
+    for (const int axis : {0, 1}) {   // (top and bottom, then left and right)
+        const int a = axis == 0 ? 0 : 1, b = axis == 0 ? 2 : 3;
+        const qint64 extent = axis == 0 ? pageH : pageW;
+        const qint64 room = std::max<qint64>(0, extent - kLeastPageText - before[a] - before[b]);
+        if (paddings[a] + paddings[b] > room) {
+            const qint64 sum = paddings[a] + paddings[b];
+            paddings[a] = paddings[a] * room / sum;
+            paddings[b] = paddings[b] * room / sum;
+        }
+        margins[a] += paddings[a];
+        margins[b] += paddings[b];
+    }
     QByteArray x;
     for (int i = 0; i < 4; ++i) {
         const QString side = QLatin1String(sides[i]);
@@ -166,14 +192,11 @@ QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4]) const
             }
             if (total > 0) sz = int(std::max(2.0, std::min(96.0, std::round(total * 8))));
         }
-        QString pad = p.value(QStringLiteral("page:fo:padding-") + side);
-        if (pad.isEmpty()) pad = p.value(QStringLiteral("page:fo:padding"));
-        bool ok = false;
-        const qint64 padding = std::max<qint64>(0, lengthToTwips(pad, &ok));
+        const qint64 padding = paddings[i];
         const qint64 width = std::lround(sz * 2.5);
-        // The margin the document has is all of it, out to the text; the distance the border is at is the padding (measured from the text), or the margin (from the page's edge).
-        const qint64 distance = fromText ? padding : margins[i];
-        margins[i] += width + padding;
+        // The margin the document has is all of it, out to the text; the distance the border is at is the padding (measured from the text), or the margin the file has (from the page's edge).
+        const qint64 distance = fromText ? padding : before[i];
+        margins[i] += width;
         x += QByteArray("<w:") + sides[i] + " w:val=\"" + val.toLatin1() + "\" w:sz=\"" + num(sz) + "\" w:space=\"" + num(std::min<qint64>(31, (distance + 10) / 20)) + "\" w:color=\"" + color.toLatin1() + "\"" +
              (shadow ? " w:shadow=\"1\"" : "") + "/>";
     }

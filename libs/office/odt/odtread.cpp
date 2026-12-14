@@ -702,7 +702,7 @@ QByteArray Reader::sectPrXml(const SectionState &s)
     };
     qint64 top = margin("top", 1440), bottom = margin("bottom", 1440), left = margin("left", 1440), right = margin("right", 1440);
     qint64 sideMargins[4] = {top, left, bottom, right};
-    const QByteArray pageBorders = pageBordersXml(layout.props, sideMargins);
+    const QByteArray pageBorders = pageBordersXml(layout.props, sideMargins, w, h);
     top = sideMargins[0];
     left = sideMargins[1];
     bottom = sideMargins[2];
