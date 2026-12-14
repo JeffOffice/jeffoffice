@@ -214,7 +214,7 @@ private Q_SLOTS:
         QTest::addColumn<QString>("name");
         QTest::addColumn<bool>("asCopy");
         QTest::newRow("save as a template") << QStringLiteral("made.xltx") << false;
-        QTest::newRow("save a copy as a template") << QStringLiteral("made.ots") << true;
+        QTest::newRow("save a copy as a template") << QStringLiteral("made.xltx") << true;
     }
     void savingToATemplateNameDoesNotKeepItInRecent()
     {
