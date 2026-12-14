@@ -3827,8 +3827,8 @@
          "text": "472e717675026f366d104304f6ba29adc5380fa468dcc58849dc6b1836354708"
         },
         {
-         "status": "todo",
-         "text": "eb8507fa2ba7c3a8a2e86fad4969bf4c3d839ff52cf53396d80377f01e2efd59"
+         "status": "partly",
+         "text": "8a3557d59633cff3feebb40976c3638946378a3ba9a6e69ec1865fe78fef0be5"
         },
         {
          "hide_soon": true,
@@ -3966,7 +3966,7 @@
         },
         {
          "status": "partly",
-         "text": "d5c0b5a8335cf34493b22ffa85052b37a927c25500c6d260af345491b3ad0a93"
+         "text": "37920480a738177ae24fa48c6b37476987ad49e4883d0fac53d1a399f71cf80d"
         }
        ]
       }
@@ -4336,7 +4336,7 @@
         },
         {
          "status": "partly",
-         "text": "dd4f448b416d32bd868fd27be6a65725c3a2a6a774e0dee82cb15913813097f5"
+         "text": "aef319fcb44bea75d9e02472fa879b3f65893591dd3c29cd36325672fbc492be"
         },
         {
          "hide_soon": true,
@@ -12633,6 +12633,18 @@
     "fr": ""
    }
   },
+  "37920480a738177ae24fa48c6b37476987ad49e4883d0fac53d1a399f71cf80d": {
+   "drop": false,
+   "en": "Format speaker notes with bold, italic, bulleted and numbered lists, and links, edited like slide text. Notes show formatted in the notes pane, Notes Page view, Presenter View, printed notes pages, and the Speaker Notes box of the slide show.",
+   "es": "Dé formato a las notas del orador con negrita, cursiva, listas con viñetas y numeradas, y vínculos, y edítelas como el texto de las diapositivas. Las notas se muestran con formato en el panel de notas, la vista Página de notas, la vista del presentador, las páginas de notas impresas y el cuadro de notas del orador de la presentación.",
+   "fr": "Mettez en forme les notes du présentateur avec du gras, de l’italique, des listes à puces et numérotées, et des liens, et modifiez-les comme le texte des diapositives. Les notes s’affichent mises en forme dans le volet des notes, la vue Pages de notes, le mode Présentateur, les pages de notes imprimées et la zone de notes du diaporama.",
+   "soon": {
+    "drop": false,
+    "en": "Pictures in notes",
+    "es": "Imágenes en las notas",
+    "fr": "Images dans les notes"
+   }
+  },
   "37dd787ba79df56ac7b51033436135ca3726b527b574be39e24b9216ccf97c75": {
    "drop": false,
    "en": "The recipient picker reads lists in `.xls`, `.ods`, and `.fods`, with numbers as the cells show them.",
@@ -18873,6 +18885,18 @@
     "fr": "À propos avec recherche de mises à jour"
    }
   },
+  "8a3557d59633cff3feebb40976c3638946378a3ba9a6e69ec1865fe78fef0be5": {
+   "drop": false,
+   "en": "Resize a table by height and width, with rows and columns kept in proportion, and lock its aspect ratio. Bring Forward, Send Backward, Selection Pane, and Align work on a selected table, and each change is one Undo step.",
+   "es": "Cambie el tamaño de una tabla por alto y ancho, con las filas y columnas en proporción, y bloquee su relación de aspecto. Traer adelante, Enviar atrás, el panel de selección y Alinear funcionan con una tabla seleccionada, y cada cambio es un paso de Deshacer.",
+   "fr": "Redimensionnez un tableau en hauteur et en largeur, avec les lignes et les colonnes en proportion, et verrouillez son rapport hauteur/largeur. Avancer, Reculer, le volet Sélection et Aligner fonctionnent sur un tableau sélectionné, et chaque modification est une étape d’annulation.",
+   "soon": {
+    "drop": false,
+    "en": "Table Effects: shadow, reflection, and cell bevel drawn",
+    "es": "Efectos de tabla: sombra, reflejo y bisel de celda dibujados",
+    "fr": "Effets de tableau : ombre, reflet et biseau de cellule affichés"
+   }
+  },
   "8a595c96ab44d0fa7af9d6110397e80bd6dbe8fe9376ce2b2cfbc295d8385524": {
    "drop": false,
    "en": "Start from a blank page size, choose more blank page sizes, or create a new page size.",
@@ -21355,6 +21379,18 @@
     "en": "Picture properties: locked, and a picture as a cell’s fill or the sheet’s background",
     "es": "Propiedades de imagen: bloqueada, e imagen como relleno de celda o fondo de la hoja",
     "fr": "Propriétés d’image : verrouillée, et image en remplissage de cellule ou en arrière-plan de la feuille"
+   }
+  },
+  "aef319fcb44bea75d9e02472fa879b3f65893591dd3c29cd36325672fbc492be": {
+   "drop": true,
+   "en": "",
+   "es": "",
+   "fr": "",
+   "soon": {
+    "drop": false,
+    "en": "Animations, sounds, movies, charts, and embedded objects of old files",
+    "es": "Animaciones, sonidos, películas, gráficos y objetos incrustados de archivos antiguos",
+    "fr": "Animations, sons, vidéos, graphiques et objets incorporés des anciens fichiers"
    }
   },
   "af2773748096f099a3cf5e03605755f0b21f43c0581731306be55e976fda028e": {
@@ -24069,18 +24105,6 @@
     "fr": "Diapositive comme objet et objets liés"
    }
   },
-  "d5c0b5a8335cf34493b22ffa85052b37a927c25500c6d260af345491b3ad0a93": {
-   "drop": false,
-   "en": "Speaker notes keep formatting: bold, italic, bulleted and numbered lists, and links. Edit them like slide text; they appear formatted in the notes pane, Notes Page view, Presenter View, and the slide show’s Speaker Notes box.",
-   "es": "Las notas del orador conservan el formato: negrita, cursiva, listas con viñetas y numeradas, y vínculos. Edítelas como el texto de las diapositivas; se muestran con formato en el panel de notas, la vista Página de notas, la vista del presentador y el cuadro de notas del orador de la presentación.",
-   "fr": "Les notes du présentateur conservent la mise en forme : gras, italique, listes à puces et numérotées, et liens. Modifiez-les comme le texte des diapositives ; elles s’affichent mises en forme dans le volet des notes, la vue Pages de notes, le mode Présentateur et la zone de notes du diaporama.",
-   "soon": {
-    "drop": false,
-    "en": "Pictures in notes",
-    "es": "Imágenes en las notas",
-    "fr": "Images dans les notes"
-   }
-  },
   "d5cd4da1739bb2d16d8857657bf5cd7d4bdb24b8525e22ed63b4d67f232feb81": {
    "drop": false,
    "en": "Fonts and colors follow the theme, including heading and body fonts and accent colors with tints, so a theme change restyles the document. A command changes the theme’s colors and fonts in one step that undoes.",
@@ -24739,18 +24763,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "dd4f448b416d32bd868fd27be6a65725c3a2a6a774e0dee82cb15913813097f5": {
-   "drop": false,
-   "en": "Transitions of old binary files are read.",
-   "es": "Las transiciones de los archivos binarios antiguos se leen.",
-   "fr": "Les transitions des anciens fichiers binaires sont lues.",
-   "soon": {
-    "drop": false,
-    "en": "Animations, sounds, movies, charts, and embedded objects of old binary files",
-    "es": "Animaciones, sonidos, películas, gráficos y objetos incrustados de archivos binarios antiguos",
-    "fr": "Animations, sons, vidéos, graphiques et objets incorporés des anciens fichiers binaires"
    }
   },
   "dd5b242cb9eb094df97e00a58e800ced2a9ec58a016d9192793a87bee3421acc": {
@@ -25831,18 +25843,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "eb8507fa2ba7c3a8a2e86fad4969bf4c3d839ff52cf53396d80377f01e2efd59": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Table Size, Arrange, and Table Effects (shadow, reflection, cell bevel)",
-    "es": "Tamaño de tabla, organizar y efectos de tabla (sombra, reflejo, bisel de celda)",
-    "fr": "Taille du tableau, organisation et effets de tableau (ombre, reflet, biseau de cellule)"
    }
   },
   "ebb60229c1bced492b8bfcb8248b0563fd8bb531fa36e6b467ff566f2f5bd4f6": {
