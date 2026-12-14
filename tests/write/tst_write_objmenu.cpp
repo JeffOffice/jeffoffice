@@ -557,7 +557,39 @@ private Q_SLOTS:
         }
     }
 
-    // Lock anchor, Allow overlap, and Layout in table cell: each set in the window, kept through Save and Open, and a place measured from something the window does not name is kept as it was.
+    // Allow overlap and Layout in table cell are not in the window (the layout does not act on them); what a file says of them stays through an OK, here with another switch changed.
+    void allowOverlapAndLayoutInCellStayInTheFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("flags.docx"));
+        QVERIFY(writeFile(path, anchoredDocx("<wp:positionH relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionH>", "<wp:positionV relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionV>",
+                                              "locked=\"0\" layoutInCell=\"0\" allowOverlap=\"0\"")));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        QVERIFY(w.openFile(path));
+        QTRY_VERIFY(w.document());
+        const int at = firstPictureIn(w.document()->story());
+        QVERIFY(at >= 0);
+        w.view()->selectPicture(at);
+        QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        answerPositionWindow([](QDialog *d) {
+            QVERIFY(!d->findChild<QCheckBox *>(QStringLiteral("allowOverlap")));
+            QVERIFY(!d->findChild<QCheckBox *>(QStringLiteral("layoutInCell")));
+            d->findChild<QCheckBox *>(QStringLiteral("lockAnchor"))->setChecked(true);
+        });
+        actionOf(w, "picture.sizePosition")->trigger();
+        const QString out = dir.filePath(QStringLiteral("flags-out.docx"));
+        QVERIFY(w.saveTo(out));
+        const QString xml = partOf(out, QStringLiteral("/word/document.xml"));
+        QVERIFY(xml.contains(QStringLiteral("locked=\"1\"")));
+        QVERIFY(xml.contains(QStringLiteral("allowOverlap=\"0\"")));
+        QVERIFY(xml.contains(QStringLiteral("layoutInCell=\"0\"")));
+    }
+
+    // Lock anchor: set in the window, kept through Save and Open, and a place measured from something the window does not name is kept as it was.
     void theOptionsAndAnUnknownPlaceSurviveSaveAndOpen()
     {
         int at = 0;
@@ -575,14 +607,10 @@ private Q_SLOTS:
         QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
         answerPositionWindow([](QDialog *d) {
             d->findChild<QCheckBox *>(QStringLiteral("lockAnchor"))->setChecked(true);
-            d->findChild<QCheckBox *>(QStringLiteral("allowOverlap"))->setChecked(false);
-            d->findChild<QCheckBox *>(QStringLiteral("layoutInCell"))->setChecked(false);
         });
         actionOf(w, "picture.sizePosition")->trigger();
         PicturePosition got;
         QTRY_VERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &got) && got.lockAnchor);
-        QVERIFY(!got.allowOverlap);
-        QVERIFY(!got.layoutInCell);
         QCOMPARE(got.hFrom, QStringLiteral("rightMargin"));
         QCOMPARE(got.hOffset, 12.5);
         QTemporaryDir dir;
@@ -605,8 +633,6 @@ private Q_SLOTS:
         QCOMPARE(kept.hOffset, got.hOffset);
         QCOMPARE(kept.vFrom, got.vFrom);
         QCOMPARE(kept.lockAnchor, true);
-        QCOMPARE(kept.allowOverlap, false);
-        QCOMPARE(kept.layoutInCell, false);
     }
 
     // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture is replaced where it is (the same box, the same wrap, the same alt text) in one step.

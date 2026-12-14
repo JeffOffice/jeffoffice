@@ -155,8 +155,7 @@ void WriteWindow::sizePositionDialog()
     };
     QCheckBox *moves = box("moveWithText", tr("Move object with text"), now.movesWithText());
     QCheckBox *lock = box("lockAnchor", tr("Lock anchor"), now.lockAnchor);
-    QCheckBox *overlap = box("allowOverlap", tr("Allow overlap"), now.allowOverlap);
-    QCheckBox *inCell = box("layoutInCell", tr("Layout in table cell"), now.layoutInCell);
+    // (Allow overlap and Layout in table cell stay in the file as they are: the layout does not act on them, so the window does not offer them.)
     // Moving with the text is measuring from the paragraph or the line: the box and the choice of what the place is measured from say the same thing.
     auto fromMoves = [v] { const QString name = v.from->currentData().toString(); return name == QLatin1String("paragraph") || name == QLatin1String("line"); };
     auto syncMoves = [=] { moves->setEnabled(!v.byFile->isChecked()); };
@@ -197,8 +196,6 @@ void WriteWindow::sizePositionDialog()
     keepAcross = take(h, true);
     keepDown = take(v, false);
     made.lockAnchor = lock->isChecked();
-    made.allowOverlap = overlap->isChecked();
-    made.layoutInCell = inCell->isChecked();
     m_view->changeSelectedPicture([this, made, keepAcross, keepDown](write::WriteDoc &d, int position) mutable {
         const write::WriteDoc::StepGroup step(d);
         QRectF was;
