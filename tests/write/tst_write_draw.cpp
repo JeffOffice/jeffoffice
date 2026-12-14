@@ -3988,16 +3988,24 @@ private Q_SLOTS:
                 plain.save(keep + QStringLiteral("/shapefx-write-%1-plain.png").arg(QLatin1String(pick.name)));
                 drawn.save(keep + QStringLiteral("/shapefx-write-%1-drawn.png").arg(QLatin1String(pick.name)));
             }
-            // The step undoes, and a .odt, which has no place for the effect, says what it leaves out.
-            QStringList notKept;
-            QString err;
-            QVERIFY(!doc->toOdt(&err, &notKept).isEmpty());
-            QVERIFY2(notKept.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")), pick.name);
+            // A .odt, which has no place for the effect, says what it leaves out, through the window's own Save As; the step undoes, and a .odt saved then says nothing of it.
+            QStringList told;
+            win.w.setFormatAsker([&](const QStringList &lost) {
+                told << lost.join(QLatin1String(" ; "));
+                return WriteWindow::FormatChoice::Keep;
+            });
+            auto saveOdt = [&](const char *name) {
+                told.clear();
+                const QString odt = dir.filePath(QStringLiteral("%1-%2.odt").arg(QLatin1String(pick.name), QLatin1String(name)));
+                win.w.setSavePathChooser([&](const QString &, const QString &) { return odt; });
+                return win.w.saveAs();
+            };
+            QVERIFY(saveOdt("with"));
+            QVERIFY2(told.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")), pick.name);
             QVERIFY(doc->undo());
             QCOMPARE(renderFirstPage(*doc, &scale), plain);
-            notKept.clear();
-            QVERIFY(!doc->toOdt(&err, &notKept).isEmpty());
-            QVERIFY(!notKept.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")));
+            QVERIFY(saveOdt("without"));
+            QVERIFY2(!told.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")), pick.name);
         }
     }
 
