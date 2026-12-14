@@ -317,6 +317,7 @@ qt_add_executable(jptests
   tests/pub/pubhelpers.cpp
   tests/pub/tst_pub_charts.cpp
   tests/pub/tst_pub_commands.cpp
+  tests/pub/tst_pub_templateopen.cpp
   tests/pub/tst_pub_dict.cpp
   tests/pub/tst_pub_drawshared.cpp
   tests/pub/tst_pub_embedobj.cpp
@@ -653,6 +654,7 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_binaryshapes.cpp
   tests/deck/tst_deck_charts.cpp
   tests/deck/tst_deck_file.cpp
+  tests/deck/tst_deck_templateopen.cpp
   tests/deck/tst_deck_fonts.cpp
   tests/deck/tst_deck_format.cpp
   tests/deck/tst_deck_info.cpp
@@ -901,6 +903,11 @@ target_link_libraries(writefiletests PRIVATE jwcore Qt6::Test)
 set_target_properties(writefiletests PROPERTIES WIN32_EXECUTABLE OFF)
 add_test(NAME writefiletests COMMAND writefiletests)
 set_tests_properties(writefiletests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+qt_add_executable(writetemplatetests tests/write/tst_write_templateopen.cpp)
+target_link_libraries(writetemplatetests PRIVATE jwcore Qt6::Test)
+set_target_properties(writetemplatetests PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME writetemplatetests COMMAND writetemplatetests)
+set_tests_properties(writetemplatetests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
 # JeffCrunch, the spreadsheet app: like JeffWrite, everything except main() is a library its tests link. It reads workbooks in libs/office/sheet, works their formulas out
@@ -953,7 +960,7 @@ set_target_properties(jeffcrunch PROPERTIES OUTPUT_NAME JeffCrunch)
 jo_add_launcher(jeffcrunch JeffCrunch jeffcrunch)
 install(TARGETS jeffcrunch RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 # The tests of the window (the grid's own are in sheettests).
-qt_add_executable(crunchtests tests/testrunner.cpp tests/crunch/tst_crunch.cpp tests/crunch/tst_crunch_edit.cpp tests/crunch/tst_crunch_edit_02.cpp tests/crunch/tst_crunch_ops.cpp tests/crunch/tst_crunch_cells.cpp tests/crunch/tst_crunch_sizes.cpp tests/crunch/tst_crunch_fitall.cpp tests/crunch/tst_crunch_clip.cpp tests/crunch/tst_crunch_rules.cpp tests/crunch/tst_crunch_xls.cpp tests/crunch/tst_crunch_convert.cpp tests/crunch/tst_crunch_copy.cpp tests/crunch/tst_crunch_datatable.cpp tests/sheet/sheethelpers.cpp tests/sheet/xlshelpers.cpp tests/sheet/odshelpers.cpp tests/crunch/tst_crunch_format.cpp tests/crunch/tst_crunch_formatcodes.cpp tests/crunch/tst_crunch_formatdialog.cpp tests/crunch/tst_crunch_formatui.cpp tests/crunch/tst_crunch_condfmt.cpp tests/crunch/tst_crunch_sheets.cpp tests/crunch/tst_crunch_review.cpp tests/crunch/tst_crunch_drawings.cpp tests/crunch/tst_crunch_objects.cpp tests/crunch/tst_crunch_equation.cpp tests/crunch/tst_crunch_print.cpp tests/crunch/tst_crunch_print_02.cpp tests/crunch/tst_crunch_find.cpp tests/crunch/tst_crunch_sort.cpp tests/crunch/tst_crunch_datatools.cpp tests/crunch/tst_crunch_filter.cpp tests/crunch/tst_crunch_function.cpp tests/crunch/tst_crunch_charts.cpp tests/crunch/tst_crunch_names.cpp tests/crunch/tst_crunch_formulas.cpp tests/crunch/tst_crunch_notes.cpp tests/crunch/tst_crunch_notesconv.cpp tests/crunch/tst_crunch_links.cpp tests/crunch/tst_crunch_protect.cpp tests/crunch/tst_crunch_autoheight.cpp tests/crunch/tst_crunch_text.cpp tests/crunch/tst_crunch_tables.cpp tests/crunch/tst_crunch_stepseditor.cpp tests/crunch/tst_crunch_pivot.cpp tests/crunch/tst_crunch_structmodel.cpp tests/crunch/structmodel.cpp tests/crunch/tst_crunch_viewedit.cpp tests/crunch/tst_crunch_keep.cpp tests/crunch/tst_crunch_controls.cpp tests/crunch/tst_crunch_hostile.cpp tests/crunch/tst_crunch_outline.cpp tests/crunch/tst_crunch_point.cpp tests/crunch/tst_crunch_sparklines.cpp tests/crunch/tst_crunch_info.cpp tests/crunch/tst_crunch_c12home.cpp tests/crunch/tst_crunch_c12cells.cpp tests/crunch/tst_crunch_c12fill.cpp tests/crunch/tst_crunch_themes.cpp tests/crunch/tst_crunch_c13lines.cpp)
+qt_add_executable(crunchtests tests/testrunner.cpp tests/crunch/tst_crunch.cpp tests/crunch/tst_crunch_edit.cpp tests/crunch/tst_crunch_edit_02.cpp tests/crunch/tst_crunch_ops.cpp tests/crunch/tst_crunch_cells.cpp tests/crunch/tst_crunch_sizes.cpp tests/crunch/tst_crunch_fitall.cpp tests/crunch/tst_crunch_clip.cpp tests/crunch/tst_crunch_rules.cpp tests/crunch/tst_crunch_xls.cpp tests/crunch/tst_crunch_convert.cpp tests/crunch/tst_crunch_copy.cpp tests/crunch/tst_crunch_datatable.cpp tests/sheet/sheethelpers.cpp tests/sheet/xlshelpers.cpp tests/sheet/odshelpers.cpp tests/crunch/tst_crunch_format.cpp tests/crunch/tst_crunch_formatcodes.cpp tests/crunch/tst_crunch_formatdialog.cpp tests/crunch/tst_crunch_formatui.cpp tests/crunch/tst_crunch_condfmt.cpp tests/crunch/tst_crunch_sheets.cpp tests/crunch/tst_crunch_review.cpp tests/crunch/tst_crunch_drawings.cpp tests/crunch/tst_crunch_objects.cpp tests/crunch/tst_crunch_equation.cpp tests/crunch/tst_crunch_print.cpp tests/crunch/tst_crunch_print_02.cpp tests/crunch/tst_crunch_find.cpp tests/crunch/tst_crunch_sort.cpp tests/crunch/tst_crunch_datatools.cpp tests/crunch/tst_crunch_filter.cpp tests/crunch/tst_crunch_function.cpp tests/crunch/tst_crunch_charts.cpp tests/crunch/tst_crunch_names.cpp tests/crunch/tst_crunch_formulas.cpp tests/crunch/tst_crunch_notes.cpp tests/crunch/tst_crunch_notesconv.cpp tests/crunch/tst_crunch_links.cpp tests/crunch/tst_crunch_protect.cpp tests/crunch/tst_crunch_autoheight.cpp tests/crunch/tst_crunch_text.cpp tests/crunch/tst_crunch_tables.cpp tests/crunch/tst_crunch_stepseditor.cpp tests/crunch/tst_crunch_pivot.cpp tests/crunch/tst_crunch_structmodel.cpp tests/crunch/structmodel.cpp tests/crunch/tst_crunch_viewedit.cpp tests/crunch/tst_crunch_keep.cpp tests/crunch/tst_crunch_template.cpp tests/crunch/tst_crunch_controls.cpp tests/crunch/tst_crunch_hostile.cpp tests/crunch/tst_crunch_outline.cpp tests/crunch/tst_crunch_point.cpp tests/crunch/tst_crunch_sparklines.cpp tests/crunch/tst_crunch_info.cpp tests/crunch/tst_crunch_c12home.cpp tests/crunch/tst_crunch_c12cells.cpp tests/crunch/tst_crunch_c12fill.cpp tests/crunch/tst_crunch_themes.cpp tests/crunch/tst_crunch_c13lines.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_tabs2.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_c12file.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_c13file.cpp)

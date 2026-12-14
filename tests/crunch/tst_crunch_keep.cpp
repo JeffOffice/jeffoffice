@@ -2811,6 +2811,13 @@ private Q_SLOTS:
             const auto restore = qScopeGuard([] { recovery::setRoot(QString()); });
             EditWindow e;
             QVERIFY(e.open(book, QStringLiteral("model.") + ending));
+            if (ending == QLatin1String("xltx")) {
+                // (a template opens as a new workbook with no file: it is saved as a template of its own first, which is the file that has versions)
+                QSignalSpy first(&e.win.w, &CrunchWindow::saved);
+                QVERIFY(e.win.w.saveAs(e.path));
+                QVERIFY(savedOk(first));
+                QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isSaving(), 60000);
+            }
             e.select(QStringLiteral("A1"));
             e.enter(QStringLiteral("3"));
             QVERIFY(e.settle());
@@ -2894,7 +2901,10 @@ private Q_SLOTS:
             QVERIFY2(!e.win.w.saveAs(e.folder.dir.filePath(QStringLiteral("model.") + other)), qPrintable(ending));
             QVERIFY2(e.win.told.last().contains(QLatin1String(".") + ending), qPrintable(e.win.told.last()));
             QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            // (a template opens as a new workbook with no file: Save asks for a name, and the person names the template itself)
+            e.win.w.setSavePicker([&](const QString &, const QString &) { return e.path; });
             QVERIFY(e.win.w.save());
+            e.win.w.setSavePicker({});
             QVERIFY2(savedOk(saved), "the save failed");
             QVERIFY(QString::fromUtf8(readParts(e.path).value(QStringLiteral("[Content_Types].xml"))).contains(QString::fromLatin1(type.toLatin1())));
         }
