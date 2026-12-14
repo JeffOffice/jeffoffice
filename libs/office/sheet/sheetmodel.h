@@ -1551,6 +1551,7 @@ struct Validation {
     QString errorTitle, error, promptTitle, prompt;
     QVector<CellRange> ranges;     // the cells it is for (sqref)
     QString formula1, formula2;    // as the file writes them (the limits, the choices, or the formula), relative to the first cell of the first range
+    QString imeMode;               // the file's input-method hint for the rule (kept as it is, and written back)
     bool inExtension = false;      // the file keeps it in the 2010 extension list (x14:dataValidations), which a rule that reads another sheet is written in
 };
 // Whether a rule is written in the extension list of the sheet: one the file had there, or one whose formulas read another sheet (a "!" outside quotes).

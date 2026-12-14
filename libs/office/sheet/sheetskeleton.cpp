@@ -347,6 +347,7 @@ QByteArray validationEntry(const Validation &v, bool extension)
     case V::Compare::LessEqual: op = "lessThanOrEqual"; break;
     }
     if (op) e += attr("operator", op);
+    if (!v.imeMode.isEmpty()) e += textAttr("imeMode", v.imeMode);
     if (v.allowBlank) e += attr("allowBlank", "1");
     if (!v.dropDown) e += attr("showDropDown", "1");
     if (v.showInput) e += attr("showInputMessage", "1");

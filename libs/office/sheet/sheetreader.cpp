@@ -1073,6 +1073,7 @@ Validation SheetReader::readRule(const QXmlStreamReader &r) const
     v.error = attribute(r, "error").toString().left(kMaxValidationMessage);
     v.promptTitle = attribute(r, "promptTitle").toString().left(kMaxValidationTitle);
     v.prompt = attribute(r, "prompt").toString().left(kMaxValidationMessage);
+    v.imeMode = attribute(r, "imeMode").toString().left(24);
     for (const QString &part : attribute(r, "sqref").toString().split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
         CellRange range;
         if (parseRangeRef(part, &range) && v.ranges.size() < kMaxValidationRanges) v.ranges.append(range);

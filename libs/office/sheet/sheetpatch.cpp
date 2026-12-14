@@ -14,6 +14,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <list>
@@ -2376,7 +2377,31 @@ QByteArray tailWithSparklines(const QByteArray &after, const QVector<SparklineGr
 QByteArray tailWithValidationExtension(const QByteArray &after, const QVector<Validation> &rules, const QByteArray &prefix)
 {
     if (!prefix.isEmpty()) return after;   // (as for the main list)
-    return tailWithExtensionEntry(after, validationsExtensionXml(rules), prefix, "{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}", "dataValidations");
+    QByteArray ext = validationsExtensionXml(rules);
+    // (what the file's own container says besides the count, such as a window position, is kept: the plain attributes of the first one, up to a fixed length)
+    const qsizetype at = after.indexOf("<x14:dataValidations ");
+    if (at >= 0 && !ext.isEmpty()) {
+        const qsizetype open = at, close = after.indexOf('>', at);
+        QByteArray carried;
+        if (open >= 0 && close > open) {
+            const QByteArray tag = after.mid(at, close - at);
+            qsizetype i = tag.indexOf(' ');
+            while (i >= 0 && i < tag.size() && carried.size() < 1000) {
+                while (i < tag.size() && (tag[i] == ' ' || tag[i] == '\t' || tag[i] == '\n' || tag[i] == '\r')) ++i;
+                const qsizetype eq = tag.indexOf('=', i);
+                if (eq < 0 || tag.mid(eq + 1, 1) != "\"") break;
+                const qsizetype end = tag.indexOf('"', eq + 2);
+                if (end < 0) break;
+                const QByteArray name = tag.mid(i, eq - i).trimmed(), value = tag.mid(eq + 2, end - eq - 2);
+                bool plain = !name.isEmpty() && name != "count";
+                for (const char c : name) plain = plain && (std::isalnum(static_cast<unsigned char>(c)) || c == '_');
+                if (plain && value.size() < 200) carried += " " + name + "=\"" + value + "\"";
+                i = end + 1;
+            }
+        }
+        ext.replace("<x14:dataValidations ", "<x14:dataValidations" + carried + " ");
+    }
+    return tailWithExtensionEntry(after, ext, prefix, "{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}", "dataValidations");
 }
 
 class Patcher {

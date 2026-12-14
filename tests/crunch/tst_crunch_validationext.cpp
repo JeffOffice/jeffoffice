@@ -244,6 +244,37 @@ private Q_SLOTS:
         QVERIFY(over.problem.contains(QString::number(kMaxValidations)));
     }
 
+    // The entry made again when one of its rules is changed keeps what the program does not edit: the input-mode hint of each rule, and the attributes the container has besides its count.
+    void aRebuiltExtensionEntryKeepsTheInputModeAndTheContainersAttributes()
+    {
+        QString xml = rulesXml();
+        xml.replace(QStringLiteral("xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" count=\"2\">"),
+                    QStringLiteral("xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" count=\"2\" disablePrompts=\"1\" xWindow=\"11\" yWindow=\"22\">"));
+        xml.replace(QStringLiteral("allowBlank=\"1\" showErrorMessage=\"1\" imeMode=\"hiragana\""), QStringLiteral("allowBlank=\"1\" showErrorMessage=\"1\" imeMode=\"off\""));
+        xml.replace(QStringLiteral("showInputMessage=\"1\" promptTitle"), QStringLiteral("imeMode=\"hiragana\" showInputMessage=\"1\" promptTitle"));
+        EditWindow e;
+        QVERIFY(e.open(book(xml)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVector<Validation> rules = s->validationsOf(0);
+        for (Validation &v : rules)
+            if (v.formula1 == kList && v.ranges.first().col1 == 3) v.error = QStringLiteral("Pick a name");   // (the rule on D2: the entry is made again)
+        QVERIFY(s->setValidations(0, rules, QStringLiteral("rule")).ok);
+        QVERIFY(saveNow(e));
+        const QByteArray entry = extensionEntryOf(firstSheetOf(e.path));
+        QVERIFY(entry.contains("Pick a name"));
+        QCOMPARE(entry.count("imeMode=\"off\""), 1);
+        QCOMPARE(entry.count("imeMode=\"hiragana\""), 1);
+        QVERIFY(entry.contains("disablePrompts=\"1\""));
+        QVERIFY(entry.contains("xWindow=\"11\""));
+        QVERIFY(entry.contains("yWindow=\"22\""));
+        QCOMPARE(entry.count("<x14:dataValidations "), 1);
+        EditWindow again;
+        QVERIFY(reopen(again, e.path));
+        QCOMPARE(ruleAt(again, QStringLiteral("F3"))->imeMode, QStringLiteral("hiragana"));
+        QCOMPARE(ruleAt(again, QStringLiteral("D2"))->imeMode, QStringLiteral("off"));
+    }
+
     // The rule opens like any other: its list is offered, a typed value is checked against it, and it is held in the model with the cells it is for.
     void aRuleInTheExtensionListIsOffered()
     {
