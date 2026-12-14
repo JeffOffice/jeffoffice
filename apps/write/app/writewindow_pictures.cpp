@@ -12,6 +12,7 @@
 #include "core/mergeops.h"
 #include "app/filedialogs.h"
 #include "app/iconpicker.h"
+#include "app/clipboardpicture.h"
 #include "app/objectmenu.h"
 #include "app/onlinepictures.h"
 #include "app/icons.h"
@@ -429,6 +430,8 @@ void WriteWindow::refreshPictureUi()
             a->setProperty("tipBeforeSidePicture", QVariant());
         }
     }
+    // (From Clipboard is Change Picture's, and needs a picture on the clipboard as well.)
+    act("picture.changeClipboard")->setEnabled(act("picture.change")->isEnabled() && jp::clipboardHoldsPicture());
     refreshShapeUi();
     refreshGraphicsUi(inSide ? write::PictureInfo() : info);
 }

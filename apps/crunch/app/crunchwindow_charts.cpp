@@ -2,6 +2,7 @@
 // properties and the context menu of an object, and Copy, Cut, and Paste of a chart. Each change is one step of Undo (core/objectstate.h); the chart model it changes is
 // libs/office/sheet/chartedit.h's, and what it writes is libs/office/office/chart_write.h's.
 
+#include "app/clipboardpicture.h"
 #include "app/objectmenu.h"
 #include "app/bodyoptionsdialog.h"
 #include "app/plaintext.h"
@@ -990,6 +991,7 @@ void CrunchWindow::updateChartState()
         }
         act(QStringLiteral("object.compress"))->setEnabled(picture);
         for (const char *name : {"object.changePicture", "object.resetPicture", "object.resetPictureSize"}) act(QString::fromLatin1(name))->setEnabled(picture);
+        act(QStringLiteral("object.changePictureClipboard"))->setEnabled(picture && jp::clipboardHoldsPicture());   // (From Clipboard is Change Picture's, and needs a picture on the clipboard as well)
         {
             // (Text Warp bends the words of Text Art: no other shape has words that bend)
             const bool art = shape && pickedIsTextArt();

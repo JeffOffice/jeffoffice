@@ -1,5 +1,6 @@
 #include "app/picturetools.h"
 
+#include "app/clipboardpicture.h"
 #include "app/formatpresets.h"
 #include "app/icons.h"
 #include "core/blipeffects.h"
@@ -141,6 +142,21 @@ bool changePictureTo(Editor *ed, const QString &pictureIdIn, const QString &imag
     const QSize px = ed->doc()->imageSize(imageId);
     ed->change(QCoreApplication::translate("jp::PictureTools", "Change Picture"), [&] { changePictureImage(pic, imageId, px); });
     return true;
+}
+
+bool changePictureFromClipboard(Editor *ed, const QString &pictureIdIn, QString *why)
+{
+    const QString pictureId = pictureIdIn;   // (a copy, as changePictureTo takes: the caller may hold the id of the picture itself)
+    if (!ed || !dynamic_cast<PictureItem *>(ed->doc()->item(pictureId))) return false;
+    bool tooLarge = false;
+    const QByteArray png = clipboardPicturePng(&tooLarge);
+    if (png.isEmpty()) {
+        if (why) *why = tooLarge ? QCoreApplication::translate("jp::PictureTools", "The picture on the clipboard is too large to use.") : QCoreApplication::translate("jp::PictureTools", "There is no picture on the clipboard.");
+        return false;
+    }
+    const QString imageId = ed->doc()->addImage(png, QStringLiteral("png"));
+    if (imageId.isEmpty()) return false;
+    return changePictureTo(ed, pictureId, imageId);
 }
 
 void fillPictureBorderMenu(QMenu *menu, Editor *ed, QWidget *dialogParent, const std::function<void()> &options)

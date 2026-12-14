@@ -416,7 +416,7 @@
     ]},
     {"name": "Picture Format", "keytip": "JP", "context": "Picture Tools", "color": "pictureFormat", "groups": [
       {"name": "Insert", "keytip": "ZI", "items": [
-        {"large": "pic.change", "keytip": "CP", "split": true, "menu": ["pic.change", "pic.remove"]},
+        {"large": "pic.change", "keytip": "CP", "split": true, "menu": ["pic.change", "pic.changeClipboard", "pic.remove"]},
         {"large": "pic.swap", "keytip": "SW"},
         {"large": "pic.arrangeThumbs", "keytip": "AT"}
       ]},

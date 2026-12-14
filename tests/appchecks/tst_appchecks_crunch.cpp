@@ -662,6 +662,7 @@ private Q_SLOTS:
             {QStringLiteral("chartdesign.saveAsPicture"), QStringLiteral("it writes a picture file and nothing on the screen changes; the chart tests open the file")},
         };
         m_app.neverRun = {
+            {QStringLiteral("object.changePictureClipboard"), QStringLiteral("it is on only with a picture picked and a picture on the clipboard, which no place here has together; CrunchObjectMenuTests::changePictureFromTheClipboard runs it")},
             {QStringLiteral("edit.repeat"), QStringLiteral("it is on only after a command that can be repeated was given, and no place here gave one; CrunchLines13Tests::repeatDoesTheLastFormatAgainAsOneStep runs it")},
             {QStringLiteral("design.themes.reset"), QStringLiteral("it is on only once the theme differs from the one the workbook was opened with, which no place here changes; theMenusChangeTheThemeInOneStepAndTheCellsFollow runs it")},
             {QStringLiteral("cond.clearSelection"), QStringLiteral("it is on only when a rule of conditional formatting covers the selected cells, and no place here has a rule; the conditional formatting tests run it")},

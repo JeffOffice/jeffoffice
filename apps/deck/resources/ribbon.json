@@ -1778,7 +1778,9 @@
             },
             {
               "large": "pic.change",
-              "keytip": "CP"
+              "keytip": "CP",
+              "split": true,
+              "menu": ["pic.change", "pic.changeClipboard"]
             },
             {
               "small": {

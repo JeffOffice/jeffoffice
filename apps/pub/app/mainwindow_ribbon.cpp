@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include "app/mainwindow.h"
 #include "app/textoptions.h"
+#include "app/clipboardpicture.h"
 #include "app/picturetools.h"
 #include "app/shapestyletools.h"
 #include "app/taskpane.h"
@@ -1131,6 +1132,8 @@ void MainWindow::refreshUi()
 
     for (const char *id : {"pic.markKeep", "pic.markRemove", "pic.discardRemoval", "pic.keepRemoval"}) act(id)->setEnabled(!ed->removeBgItem.isEmpty());   // (only while Remove Background is open)
     if (!ed->removeBgItem.isEmpty()) act("pic.change")->setEnabled(false);   // (the picture in the mode is not changed for another, as in JeffDeck)
+    // (From Clipboard is Change Picture's: off in the same cases, and when no picture is selected or the clipboard holds none)
+    act("pic.changeClipboard")->setEnabled(ed->removeBgItem.isEmpty() && ed->single() && ed->single()->type() == ItemType::Picture && jp::clipboardHoldsPicture());
     act("edit.undo")->setEnabled(ed->undoStack()->canUndo() || editing);
     act("edit.redo")->setEnabled(ed->undoStack()->canRedo());
     if (m_pageNumbersDoc != d || m_pageNumbersStep != ed->undoStack()->index() || m_pageNumbersStep < 0) {
@@ -1145,7 +1148,7 @@ void MainWindow::refreshUi()
     act("edit.redo")->setToolTip(jp::plainToolTip(KeyMap::tipWithShownKey(tr("Redo %1 (Ctrl+Y)").arg(ed->undoStack()->redoText()), QStringLiteral("Ctrl+Y"), act("edit.redo"))));
     act("pd.extraContent")->setEnabled(!d->extra.empty());
     for (const char *id : {"edit.cut", "edit.copy", "edit.duplicate", "edit.duplicateMany", "edit.delete"}) act(id)->setEnabled(sel || (editing && ed->cursor().hasSelection()));
-    for (const char *id : {"arr.front", "arr.forward", "arr.backward", "arr.back", "arr.rotR", "arr.rotL", "arr.flipH", "arr.flipV", "obj.format", "obj.lock"})
+    for (const char *id : {"arr.front", "arr.forward", "arr.backward", "arr.back", "arr.rotR", "arr.rotL", "arr.flipH", "arr.flipV", "obj.format", "obj.sizePos", "obj.lock"})
         act(id)->setEnabled(sel);
     for (const char *id : {"arr.eqW", "arr.eqH", "arr.eqBoth"}) act(id)->setEnabled(kind == "multi");
     act("arr.sendMaster")->setEnabled(sel);

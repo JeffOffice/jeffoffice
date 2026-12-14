@@ -2279,7 +2279,12 @@
             },
             {
               "large": "picture.change",
-              "keytip": "CH"
+              "keytip": "CH",
+              "split": true,
+              "menu": [
+                "picture.change",
+                "picture.changeClipboard"
+              ]
             },
             {
               "large": "picture.reset",

@@ -629,6 +629,7 @@ private:
     void wrapDistanceDialog();
     void sizePositionDialog();
     void changeSelectedPicture();
+    void changeSelectedPictureFromClipboard();
     void compressPicturesDialog();
     void shapeRibbonParts(RibbonParts &parts);
     void refreshShapeUi();

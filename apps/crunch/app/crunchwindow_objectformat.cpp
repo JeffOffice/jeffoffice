@@ -18,6 +18,7 @@
 #include "office/bodyoptions.h"
 #include "app/spelling.h"
 #include "app/settings.h"
+#include "app/clipboardpicture.h"
 #include "app/crunchwindow.h"
 #include "core/cellstyles.h"
 
@@ -789,9 +790,27 @@ bool CrunchWindow::changePictureFromFile(const QString &path)
         notice(title, tr("\"%1\" is not a picture JeffCrunch can read, or it is too large.").arg(QFileInfo(path).fileName()));
         return false;
     }
-    const QByteArray bytes = file.read(crunch::kMaxClipMediaBytes + 1);
+    return changePictureTo(file.read(crunch::kMaxClipMediaBytes + 1), QFileInfo(path).fileName());
+}
+
+// Change Picture > From Clipboard: the picture on the clipboard takes the place of the picked one, as a file's does.
+bool CrunchWindow::changePictureFromClipboard()
+{
+    if (pickedObject() < 0 || !m_objects || m_objects->kindOf(m_sheet, pickedObject()) != ObjectKind::Picture) return false;
+    bool tooLarge = false;
+    const QByteArray png = jp::clipboardPicturePng(&tooLarge);
+    if (png.isEmpty()) {
+        notice(tr("Change Picture"), tooLarge ? tr("The picture on the clipboard is too large to use.") : tr("There is no picture on the clipboard."));
+        return false;
+    }
+    return changePictureTo(png, QStringLiteral("clipboard.png"));
+}
+
+bool CrunchWindow::changePictureTo(const QByteArray &bytes, const QString &name)
+{
+    const QString title = tr("Change Picture");
     crunch::ObjectClip fresh;
-    if (!pictureClip(bytes, QFileInfo(path).fileName(), 0, 0, QString(), &fresh) || fresh.media.size() != 1 || fresh.width <= 0 || fresh.height <= 0) return false;
+    if (!pictureClip(bytes, name, 0, 0, QString(), &fresh) || fresh.media.size() != 1 || fresh.width <= 0 || fresh.height <= 0) return false;
     return restyleObject(title, [&](QDomElement &el, grid::ObjectBox *box) {
         if (el.localName() != QLatin1String("pic")) return false;
         // A picture of the old proportions keeps the cut and the size; any other has no cut, keeps its width, and takes the new proportions.
@@ -1625,6 +1644,8 @@ void CrunchWindow::createObjectFormatActions()
         Settings::get().setValue(QStringLiteral("dirs/pictures"), QFileInfo(path).absolutePath());
         changePictureFromFile(path);
     });
+    mkObject("object.changePictureClipboard", tr("From Clipboard"), "clipboard-paste", [this] { changePictureFromClipboard(); });
+    jp::watchClipboard(this, [this] { updateChartState(); });
     mkObject("object.resetPicture", tr("Reset Picture"), "rotate-ccw", [this] { resetPicture(false); });
     mkObject("object.resetPictureSize", tr("Reset Picture & Size"), "rotate-ccw", [this] { resetPicture(true); });
     mkObject("object.editText", tr("Edit Text…"), "text-cursor-input", [this] { editObjectText(); });

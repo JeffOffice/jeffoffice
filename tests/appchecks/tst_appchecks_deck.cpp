@@ -407,6 +407,7 @@ private Q_SLOTS:
             {QStringLiteral("win.cascade"), QStringLiteral("it sets the open windows in a stack, and with one window the window keeps its place on the screen the checks run on; the window tests cascade two windows")},
         };
         m_app.neverRun = {
+            {QStringLiteral("pic.changeClipboard"), QStringLiteral("it is on only with a picture picked and a picture on the clipboard, which no place here has together; DeckObjectMenuTests::changePictureFromTheClipboard runs it")},
             {QStringLiteral("pic.discardRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.keepRemoval"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},
                           {QStringLiteral("pic.markKeep"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; DeckRemoveBgTests run it")},

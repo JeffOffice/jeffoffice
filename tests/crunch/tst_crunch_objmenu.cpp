@@ -65,7 +65,32 @@ QByteArray pngOf(int w, int h, QColor color)
     return bytes;
 }
 
+QRect boxOf(const QImage &image, QColor color)
+{
+    int x0 = image.width(), y0 = image.height(), x1 = -1, y1 = -1;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            if (std::abs(c.red() - color.red()) < 30 && std::abs(c.green() - color.green()) < 30 && std::abs(c.blue() - color.blue()) < 30) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = std::max(y1, y);
+            }
+        }
+    return x1 < 0 ? QRect() : QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
 
+struct ClipboardGuard {
+    QMimeData *saved = new QMimeData;
+    ClipboardGuard()
+    {
+        const QMimeData *now = QApplication::clipboard()->mimeData();
+        if (now)
+            for (const QString &f : now->formats()) saved->setData(f, now->data(f));
+    }
+    ~ClipboardGuard() { QApplication::clipboard()->setMimeData(saved); }
+};
 
 }
 
@@ -136,6 +161,51 @@ private Q_SLOTS:
         const Seen byMouse = takeMenu();
         QVERIFY(byMouse.opened);
         QCOMPARE(byKey.texts, byMouse.texts);
+    }
+
+    // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture is replaced where it is (the same box) as one step.
+    void changePictureFromTheClipboard()
+    {
+        ClipboardGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Window win;
+        QVERIFY(win.openBlank());
+        QVERIFY(pictureOn(win, dir, kRed));
+        crunch::SheetObjects *o = win.w.objects();
+        const int id = o->layer()->selectedId();
+        QVERIFY(id >= 0);
+        QRect red;
+        QTRY_VERIFY(!(red = boxOf(win.w.view()->viewport()->grab().toImage(), kRed)).isEmpty());
+        QTRY_VERIFY(!o->layer()->deviceRect(id, grid::Pane::Body).isEmpty());
+        const grid::ObjectBox box = o->layer()->boxNow(id);
+        QApplication::clipboard()->setText(QStringLiteral("only words"));
+        win.w.view()->selectCell(0, 0);
+        o->layer()->select(id);
+        QTRY_VERIFY(win.w.act(QStringLiteral("object.changePicture"))->isEnabled());
+        QTRY_VERIFY(!win.w.act(QStringLiteral("object.changePictureClipboard"))->isEnabled());
+        QImage blue(240, 120, QImage::Format_RGB32);
+        blue.fill(kBlue);
+        QApplication::clipboard()->setImage(blue);
+        QTRY_VERIFY(win.w.act(QStringLiteral("object.changePictureClipboard"))->isEnabled());
+        const int steps = win.w.undoStack()->count();
+        win.w.act(QStringLiteral("object.changePictureClipboard"))->trigger();
+        QCOMPARE(win.w.undoStack()->count(), steps + 1);
+        const int now = o->layer()->selectedId();
+        QVERIFY(now >= 0);
+        QCOMPARE(o->layer()->boxNow(now).w, box.w);
+        QCOMPARE(o->layer()->boxNow(now).h, box.h);
+        QApplication::processEvents();
+        QTRY_VERIFY(!boxOf(win.w.view()->viewport()->grab().toImage(), kBlue).isEmpty());
+        const QImage after = win.w.view()->viewport()->grab().toImage();
+        QVERIFY(boxOf(after, kRed).isEmpty());
+        // (the same box, to the pixel its edge may fall on)
+        const QRect shown = boxOf(after, kBlue);
+        QVERIFY2(std::abs(shown.x() - red.x()) <= 2 && std::abs(shown.y() - red.y()) <= 2 && std::abs(shown.width() - red.width()) <= 3 && std::abs(shown.height() - red.height()) <= 3, "the same box");
+        win.w.undoStack()->undo();
+        QApplication::processEvents();
+        QTRY_VERIFY(!boxOf(win.w.view()->viewport()->grab().toImage(), kRed).isEmpty());
+        QVERIFY(boxOf(win.w.view()->viewport()->grab().toImage(), kBlue).isEmpty());
     }
 
     // With JO_SHOT_DIR set: the menu of a picture, for looking at; skipped otherwise.

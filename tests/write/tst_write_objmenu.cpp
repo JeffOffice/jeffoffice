@@ -91,6 +91,9 @@ QRect boxOf(const QImage &page, QColor color)
     return x1 < 0 ? QRect() : QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 }
 
+// The same box, to the pixel its edge may fall on.
+bool nearBox(const QRect &a, const QRect &b) { return !a.isEmpty() && std::abs(a.x() - b.x()) <= 1 && std::abs(a.y() - b.y()) <= 1 && std::abs(a.width() - b.width()) <= 2 && std::abs(a.height() - b.height()) <= 2; }
+
 struct Seen {
     bool opened = false;
     QStringList texts;
@@ -160,6 +163,17 @@ void answerPositionWindow(const std::function<void(QDialog *)> &fill, bool accep
     timer->start();
 }
 
+// The clipboard as the test found it, put back at the end.
+struct ClipboardGuard {
+    QMimeData *saved = new QMimeData;
+    ClipboardGuard()
+    {
+        const QMimeData *now = QApplication::clipboard()->mimeData();
+        if (now)
+            for (const QString &f : now->formats()) saved->setData(f, now->data(f));
+    }
+    ~ClipboardGuard() { QApplication::clipboard()->setMimeData(saved); }
+};
 
 QAction *actionOf(WriteWindow &w, const char *id) { return w.findChild<QAction *>(QString::fromLatin1(id)); }
 
@@ -404,6 +418,43 @@ private Q_SLOTS:
         QCOMPARE(kept.lockAnchor, true);
         QCOMPARE(kept.allowOverlap, false);
         QCOMPARE(kept.layoutInCell, false);
+    }
+
+    // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture is replaced where it is (the same box, the same wrap, the same alt text) in one step.
+    void changePictureFromTheClipboard()
+    {
+        ClipboardGuard guard;
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at), QString());
+        QVERIFY(setPictureAltText(*w.document(), at, QStringLiteral("A red square")));
+        double scale = 0;
+        const QRect red = boxOf(pageOf(w, &scale), kRed);
+        QVERIFY(!red.isEmpty());
+        w.view()->selectPicture(at);
+        QApplication::clipboard()->setText(QStringLiteral("only words"));
+        QTRY_VERIFY(actionOf(w, "picture.change")->isEnabled());
+        QTRY_VERIFY(!actionOf(w, "picture.changeClipboard")->isEnabled());
+        QImage blue(120, 80, QImage::Format_RGB32);   // (the shape the picture has: it keeps its size)
+        blue.fill(kBlue);
+        QApplication::clipboard()->setImage(blue);
+        QTRY_VERIFY(actionOf(w, "picture.changeClipboard")->isEnabled());
+        actionOf(w, "picture.changeClipboard")->trigger();
+        QTRY_VERIFY(!boxOf(pageOf(w, &scale), kBlue).isEmpty());
+        QVERIFY(boxOf(pageOf(w, &scale), kRed).isEmpty());
+        QVERIFY2(nearBox(boxOf(pageOf(w, &scale), kBlue), red), "the same box");
+        const PictureInfo info = pictureAt(*w.document(), w.document()->story(), at);
+        QVERIFY(info.valid);
+        QCOMPARE(info.wrap, PictureWrap::Square);
+        QCOMPARE(info.alt, QStringLiteral("A red square"));
+        QCOMPARE(info.width, 60.0);
+        // One undo brings the first picture back.
+        w.document()->undo();
+        QTRY_VERIFY(!boxOf(pageOf(w, &scale), kRed).isEmpty());
+        QVERIFY(boxOf(pageOf(w, &scale), kBlue).isEmpty());
     }
 
     // The shared builder adds the entries a menu lacks (each once, in the program's own commands), leaves out what has no action, and says which entries those were.

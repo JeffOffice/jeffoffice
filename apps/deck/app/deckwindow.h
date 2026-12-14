@@ -340,6 +340,7 @@ public:
     // Picture Format > Change Picture: the selected picture shows the picture of `path` (asked for when empty), keeping its size, place, crop, and formatting;
     // one step. False when none is chosen or the file can't be read as a picture.
     bool changePictureFromFile(const QString &path = QString());
+    bool changePictureFromClipboard();   // Change Picture > From Clipboard
     // The color the selected pictures have clear (Set Transparent Color picks it from the window).
     void setPictureTransparentColor(const QColor &color);
     // Set Transparent Color at a click (in the window's coordinates): the color is that of the picture's own pixel there, from the picture as it was put in, not from what is

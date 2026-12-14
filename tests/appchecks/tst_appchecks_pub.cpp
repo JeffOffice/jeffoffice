@@ -574,6 +574,7 @@ private Q_SLOTS:
             {QStringLiteral("win.cascade"), QStringLiteral("it places the open windows, and there is one")},
         };
         m_app.neverRun = {
+            {QStringLiteral("pic.changeClipboard"), QStringLiteral("it is on only with a picture picked and a picture on the clipboard, which no place here has together; PubObjectMenuTests::changePictureFromTheClipboard runs it")},
             
             {QStringLiteral("mm.formatField"), QStringLiteral("it works only with the caret in a merge field, which no place here has; the Format Merge Field test runs it on one")},
             {QStringLiteral("pic.markKeep"), QStringLiteral("it works only while Remove Background is open on a picture, which no place here has; the Remove Background tests run it")},

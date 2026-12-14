@@ -742,7 +742,7 @@
           "name": "Adjust",
           "keytip": "ZA",
           "items": [
-            {"large": "object.changePicture", "keytip": "CP"},
+            {"large": "object.changePicture", "keytip": "CP", "split": true, "menu": ["object.changePicture", "object.changePictureClipboard"]},
             {"small": "object.compress", "keytip": "CM"},
             {"small": "object.resetPicture", "keytip": "RP", "split": true, "menu": ["object.resetPicture", "object.resetPictureSize"]}
           ]

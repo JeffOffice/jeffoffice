@@ -8,6 +8,7 @@
 #include "io/importers.h"
 #include "app/appfuncs.h"
 #include "app/clipboardpane.h"
+#include "app/clipboardpicture.h"
 #include "app/objects.h"
 #include "app/pagegoto.h"
 #include "app/pagenumbers.h"
@@ -1315,6 +1316,13 @@ void MainWindow::createActions()
     mk("pic.change", tr("Change Picture"), "image-up", QKeySequence(), [this] {
         if (Item *it = m_ed->single(); it && it->type() == ItemType::Picture) insertPictureFromFile(it->id);
     });
+    mk("pic.changeClipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] {
+        Item *it = m_ed->single();
+        if (!it || it->type() != ItemType::Picture) return;
+        QString why;
+        if (!changePictureFromClipboard(m_ed, it->id, &why) && !why.isEmpty()) statusBar()->showMessage(why, 6000);
+    });
+    jp::watchClipboard(this, [this] { refreshUi(); });
     mk("pic.remove", tr("Remove Picture"), "image-off", QKeySequence(), [ed] {
         if (auto *p = dynamic_cast<PictureItem *>(ed->single())) ed->change(tr("Remove Picture"), [p] { p->imageId.clear(); });
     });

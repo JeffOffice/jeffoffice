@@ -11,6 +11,7 @@
 #include "app/pictureask.h"
 #include "app/filedialogs.h"
 #include "app/picturecompress.h"
+#include "app/clipboardpicture.h"
 #include "app/picturetools.h"
 #include "app/settings.h"
 #include "app/ribbon.h"
@@ -101,6 +102,8 @@ void DeckWindow::createCropActions()
     });
 
     mk("pic.change", tr("Change Picture…"), "image-up", QKeySequence(), [this] { changePictureFromFile(); });
+    mk("pic.changeClipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] { changePictureFromClipboard(); });
+    jp::watchClipboard(this, [this] { refreshCrop(); });
     mk("pic.reset", tr("Reset Picture"), "rotate-ccw", QKeySequence(), [this, ed] {
         leaveCrop(ed);
         resetSelectedPictures(ed, false);
@@ -254,6 +257,18 @@ bool DeckWindow::changePictureFromFile(const QString &chosen)
     return changePictureTo(m_ed, pic->id, imageId);
 }
 
+// Change Picture > From Clipboard: the selected picture shows the picture on the clipboard, keeping its size, place, crop, and formatting.
+bool DeckWindow::changePictureFromClipboard()
+{
+    auto *pic = dynamic_cast<PictureItem *>(m_ed->single());
+    if (!pic || pic->imageId.isEmpty() || !pic->mediaKind.isEmpty() || !pic->chartXml.isEmpty()) return false;
+    leaveCrop(m_ed);
+    QString why;
+    if (jp::changePictureFromClipboard(m_ed, pic->id, &why)) return true;
+    if (!why.isEmpty()) statusBar()->showMessage(why, 6000);
+    return false;
+}
+
 // The Picture Format tab shows while one picture is selected (a movie or sound has its own tab, Playback).
 void DeckWindow::refreshCrop()
 {
@@ -267,6 +282,7 @@ void DeckWindow::refreshCrop()
     bool plain = false;
     for (const PictureItem *p : pictures) plain = plain || (p->mediaKind.isEmpty() && p->chartXml.isEmpty());
     act("pic.change")->setEnabled(shows);
+    act("pic.changeClipboard")->setEnabled(shows && jp::clipboardHoldsPicture());   // (From Clipboard is Change Picture's, and needs a picture on the clipboard as well)
     act("pic.removeBackground")->setEnabled(shows && plain && m_ed->removeBgItem.isEmpty() && !m_ed->readOnly());   // (not in a presentation open for reading only)
     act("pic.reset")->setEnabled(plain);
     act("pic.resetSize")->setEnabled(plain);

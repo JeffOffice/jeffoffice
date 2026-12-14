@@ -71,7 +71,35 @@ void rightClick(QWidget *viewport, const QPoint &at)
     QTest::mouseRelease(viewport, Qt::RightButton, Qt::NoModifier, at);
 }
 
+QRect boxOf(const QImage &image, QColor color)
+{
+    int x0 = image.width(), y0 = image.height(), x1 = -1, y1 = -1;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, y);
+            if (std::abs(c.red() - color.red()) < 30 && std::abs(c.green() - color.green()) < 30 && std::abs(c.blue() - color.blue()) < 30) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = std::max(y1, y);
+            }
+        }
+    return x1 < 0 ? QRect() : QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+}
 
+// The same box, to the pixel its edge may fall on.
+bool nearBox(const QRect &a, const QRect &b) { return !a.isEmpty() && std::abs(a.x() - b.x()) <= 1 && std::abs(a.y() - b.y()) <= 1 && std::abs(a.width() - b.width()) <= 2 && std::abs(a.height() - b.height()) <= 2; }
+
+struct ClipboardGuard {
+    QMimeData *saved = new QMimeData;
+    ClipboardGuard()
+    {
+        const QMimeData *now = QApplication::clipboard()->mimeData();
+        if (now)
+            for (const QString &f : now->formats()) saved->setData(f, now->data(f));
+    }
+    ~ClipboardGuard() { QApplication::clipboard()->setMimeData(saved); }
+};
 
 }
 
@@ -137,6 +165,54 @@ private Q_SLOTS:
         const Seen byShiftF10 = menuSeenWhile([&] { QTest::keyClick(cv, Qt::Key_F10, Qt::ShiftModifier); });
         QVERIFY(byShiftF10.opened);
         QCOMPARE(byShiftF10.texts, byMouse.texts);
+    }
+
+    // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture shows in the frame the old one had, with its look, as one step.
+    void changePictureFromTheClipboard()
+    {
+        ClipboardGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        w.resize(1440, 900);
+        w.show();
+        PictureItem *pic = pictureOn(w, dir, kRed);
+        QVERIFY(pic);
+        const QString id = pic->id;
+        Editor *ed = w.editor();
+        auto picture = [&] { return static_cast<PictureItem *>(ed->doc()->item(id)); };
+        ed->beginChange(QStringLiteral("Dress"));
+        picture()->maskShape = QStringLiteral("ellipse");
+        picture()->altText = QStringLiteral("A red picture");
+        ed->endChange();
+        const QRectF frame = picture()->rect;
+        const QString old = picture()->imageId;
+        Canvas *cv = w.canvas();
+        QApplication::processEvents();
+        const QRect red = boxOf(cv->viewport()->grab().toImage(), kRed);
+        QVERIFY(!red.isEmpty());
+        QApplication::clipboard()->setText(QStringLiteral("only words"));
+        QTRY_VERIFY(w.act(QStringLiteral("pic.change"))->isEnabled());
+        QTRY_VERIFY(!w.act(QStringLiteral("pic.changeClipboard"))->isEnabled());
+        QImage blue(200, 100, QImage::Format_RGB32);
+        blue.fill(kBlue);
+        QApplication::clipboard()->setImage(blue);
+        QTRY_VERIFY(w.act(QStringLiteral("pic.changeClipboard"))->isEnabled());
+        const int steps = ed->undoStack()->count();
+        w.act(QStringLiteral("pic.changeClipboard"))->trigger();
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QVERIFY(picture()->imageId != old);
+        QCOMPARE(picture()->rect, frame);
+        QCOMPARE(picture()->maskShape, QStringLiteral("ellipse"));
+        QCOMPARE(picture()->altText, QStringLiteral("A red picture"));
+        QApplication::processEvents();
+        const QImage after = cv->viewport()->grab().toImage();
+        QVERIFY(boxOf(after, kRed).isEmpty());
+        QVERIFY2(nearBox(boxOf(after, kBlue), red), "the same box");
+        ed->undo();
+        QApplication::processEvents();
+        QCOMPARE(picture()->imageId, old);
+        QVERIFY2(nearBox(boxOf(cv->viewport()->grab().toImage(), kRed), red), "the same box");
     }
 
     // With JO_SHOT_DIR set: the menu of a picture, for looking at; skipped otherwise.

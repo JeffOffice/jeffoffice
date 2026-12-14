@@ -2,6 +2,7 @@
 // core/pictureops.h and core/equationops.h).
 
 #include "app/chartfromfile.h"
+#include "app/clipboardpicture.h"
 #include "app/writewindow.h"
 #include "app/plaintext.h"
 #include "app/chartedit.h"
@@ -807,6 +808,8 @@ void WriteWindow::createPictureAdjustActions()
         m_view->setFocus(Qt::OtherFocusReason);
     });
     mk("picture.change", tr("Change Picture…"), "replace", QKeySequence(), [this] { changeSelectedPicture(); });
+    mk("picture.changeClipboard", tr("From Clipboard"), "clipboard-paste", QKeySequence(), [this] { changeSelectedPictureFromClipboard(); });
+    jp::watchClipboard(this, [this] { refreshPictureUi(); });
     mk("picture.compress", tr("Compress Pictures…"), "minimize-2", QKeySequence(), [this] { compressPicturesDialog(); });
     static const int steps[] = {-40, -20, 20, 40};
     for (const int v : steps) {
@@ -942,6 +945,23 @@ void WriteWindow::changeSelectedPicture()
     m_doc->pictureNotice.clear();
     const bool changed = m_view->changeSelectedPicture([bytes](write::WriteDoc &d, int position) { return write::changePictureFile(d, position, bytes) == write::PictureResult::Ok; });
     if (!changed && m_doc->pictureNotice.isEmpty()) statusBar()->showMessage(tr("%1 can't be opened as a picture.").arg(QFileInfo(path).fileName()), 8000);
+    m_view->setFocus(Qt::OtherFocusReason);
+}
+
+// Change Picture > From Clipboard: the picture on the clipboard takes the place of the selected one, as a file's does.
+void WriteWindow::changeSelectedPictureFromClipboard()
+{
+    const int at = m_view->selectedPicture();
+    if (!m_doc || at < 0) return;
+    bool tooLarge = false;
+    const QByteArray png = jp::clipboardPicturePng(&tooLarge);
+    if (png.isEmpty()) {
+        statusBar()->showMessage(tooLarge ? tr("The picture on the clipboard is too large to use.") : tr("There is no picture on the clipboard."), 6000);
+        return;
+    }
+    m_doc->pictureNotice.clear();
+    const bool changed = m_view->changeSelectedPicture([png](write::WriteDoc &d, int position) { return write::changePictureFile(d, position, png) == write::PictureResult::Ok; });
+    if (!changed && m_doc->pictureNotice.isEmpty()) statusBar()->showMessage(tr("The picture on the clipboard can't be used here."), 8000);
     m_view->setFocus(Qt::OtherFocusReason);
 }
 
