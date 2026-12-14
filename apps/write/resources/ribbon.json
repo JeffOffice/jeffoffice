@@ -2772,11 +2772,7 @@
               "menu": "@shapeGradient"
             },
             {
-              "large": {
-                "id": "ribbon.shapeEffects",
-                "text": "Effects",
-                "icon": "sparkles"
-              },
+              "large": "shape.effects",
               "keytip": "EF",
               "menu": "@shapeEffects"
             },

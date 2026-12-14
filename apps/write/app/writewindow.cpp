@@ -279,7 +279,14 @@ bool WriteWindow::numbersLetGoBefore(const QString &id)
     return m_commandHookForTest && m_commandHookForTest(id, m_view && m_view->numbersPicked());
 }
 
-QAction *WriteWindow::act(const QString &id) const { return m_actions.value(id); }
+QAction *WriteWindow::act(const QString &id) const
+{
+    if (QAction *a = m_actions.value(id)) return a;
+    // (The first Shape Effects entries of this app were a command each; they are the Shape Effects menu now. A ribbon group or a quick toolbar a person made with one keeps its place, as the menu.)
+    static const QStringList retired = {QStringLiteral("shape.effect.none"),    QStringLiteral("shape.effect.shadow"),    QStringLiteral("shape.effect.glow"),
+                                        QStringLiteral("shape.effect.reflection"), QStringLiteral("shape.effect.softEdges"), QStringLiteral("shape.effect.bevel")};
+    return retired.contains(id) ? m_actions.value(QStringLiteral("shape.effects")) : nullptr;
+}
 
 void WriteWindow::showUntrackedNotice()
 {

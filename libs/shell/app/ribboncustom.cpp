@@ -15,6 +15,7 @@
 #include <QSet>
 #include <QToolButton>
 #include <algorithm>
+#include <set>
 
 namespace jp {
 
@@ -579,9 +580,11 @@ RibbonGroup *addUserGroup(RibbonTab *page, const RibbonCustom::Group &g, AppWind
     RibbonGroup *rg = page->addGroup(g.name);
     rg->setId(g.id);
     rg->setProperty(kUserGroup, true);
+    QSet<QAction *> held;   // (two ids of a retired command that are one command now give one button)
     for (const RibbonCustom::Item &it : g.items) {
         QAction *a = win->act(it.cmd);
-        if (!a) continue;
+        if (!a || held.contains(a)) continue;
+        held.insert(a);
         QMenu *menu = nullptr;
         bool split = false;
         if (const QToolButton *src = menus.value(a)) {
@@ -673,11 +676,13 @@ void RibbonCustom::applyQuick(Ribbon *r, AppWindow *win) const
     }
     bool menuCommand = false;
     for (const QString &id : quick)
-        if (!id.isEmpty())
-            if (RibbonTab *source = r->tab(r->menuCommandTab(id))) {
+        if (!id.isEmpty()) {
+            const QAction *own = win->act(id);   // (a command's retired id names the command that took its place)
+            if (RibbonTab *source = r->tab(r->menuCommandTab(own ? own->objectName() : id))) {
                 source->ensureBuilt();   // (only the tab a menu's button is on)
                 menuCommand = true;
             }
+        }
     const QHash<QAction *, QToolButton *> menus = menuCommand ? menuButtons(r) : QHash<QAction *, QToolButton *>();
     // (Undo and Redo and the like have their arrows on the ribbon file's own quick toolbar, not in a group: a command with no menu among the groups has the one the file gives it there)
     const QList<Ribbon::QuickEntry> defaults = r->defaultQuickAccess();
@@ -686,6 +691,7 @@ void RibbonCustom::applyQuick(Ribbon *r, AppWindow *win) const
     for (int i = 0; i < r->tabCount(); ++i)
         if (!r->tabName(i).startsWith(QLatin1String("user:"))) used << r->tabKeytip(i);
     QList<Ribbon::QuickEntry> entries;
+    std::set<QAction *> quickHeld;
     int n = 0;
     for (const QString &id : quick) {
         if (id.isEmpty()) {
@@ -693,7 +699,7 @@ void RibbonCustom::applyQuick(Ribbon *r, AppWindow *win) const
             continue;
         }
         QAction *a = win->act(id);
-        if (!a) continue;
+        if (!a || !quickHeld.insert(a).second) continue;   // (two ids of a retired command that are one command now give one button)
         Ribbon::QuickEntry e;
         e.action = a;
         if (const QToolButton *src = menus.value(a)) {

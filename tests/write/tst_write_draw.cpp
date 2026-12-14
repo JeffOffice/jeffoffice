@@ -56,6 +56,8 @@
 #include "app/widgets.h"
 #include "../shell/shapetexttest.h"
 #include "app/ribbon.h"
+#include "app/ribboncustom.h"
+#include <QToolButton>
 #include "app/writewindow.h"
 #include "core/appinfo.h"
 #include "app/writeinfo.h"
@@ -4030,6 +4032,51 @@ private Q_SLOTS:
             }
             QVERIFY(entries >= 4);
         }
+    }
+
+    // A ribbon group or a quick toolbar a person made with the old one-command Shape Effects entries (No Effect, Shadow, Glow, and the rest) keeps its place: each is the Shape Effects menu now, once in
+    // a place however many of the old ones were there. They were dropped without a word.
+    void aRibbonOrQuickToolbarMadeWithTheOldShapeEffectsEntriesHoldsTheMenu()
+    {
+        const auto reset = qScopeGuard([] {
+            RibbonCustom().save();
+            RibbonCustom::applyAll();
+        });
+        Win win;
+        RibbonCustom c;
+        const QString tab = c.addTab(QStringLiteral("Mine"));
+        const QString group = c.addGroup(tab, QStringLiteral("My Group"));
+        QVERIFY(c.addCommand(group, QStringLiteral("shape.effect.glow")));
+        QVERIFY(c.addCommand(group, QStringLiteral("shape.effect.none")));
+        QVERIFY(c.addCommand(group, QStringLiteral("shape.effect.bevel")));
+        c.quickSet = true;
+        c.quick = {QStringLiteral("file.save"), QStringLiteral("shape.effect.shadow"), QStringLiteral("shape.effect.softEdges")};
+        c.save();
+        RibbonCustom::applyAll();
+        RibbonCustom::load().applyTo(&win.w);
+        QAction *effects = win.w.act(QStringLiteral("shape.effects"));
+        QVERIFY(effects);
+        QCOMPARE(effects->text(), QStringLiteral("Shape Effects"));
+        QCOMPARE(win.w.act(QStringLiteral("shape.effect.glow")), effects);
+        int inGroup = 0, withMenu = 0;
+        for (RibbonGroup *g : win.w.ribbon()->tab(tab)->groups())
+            if (g->title() == QLatin1String("My Group"))
+                for (QToolButton *b : g->findChildren<QToolButton *>())
+                    if (b->defaultAction() == effects) {
+                        ++inGroup;
+                        if (b->menu()) ++withMenu;
+                    }
+        QCOMPARE(inGroup, 1);
+        QCOMPARE(withMenu, 1);
+        int quick = 0;
+        for (QToolButton *b : win.w.ribbon()->quickAccessButtons())
+            if (b->defaultAction() == effects) {
+                ++quick;
+                QVERIFY(b->menu());
+            }
+        QCOMPARE(quick, 1);
+        // (what the person saved is as it was saved: nothing is rewritten)
+        QVERIFY(RibbonCustom::load().toJson().contains("shape.effect.glow"));
     }
 
     // A shape whose shadow comes only from its style (a reference into the theme's effects): "No Shadow" turns that shadow off, a Glow keeps it, and the file keeps what was chosen. Pixels.

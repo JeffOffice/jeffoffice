@@ -261,6 +261,8 @@ void WriteWindow::createShapeActions()
         m_view->distributeSelectedObjects(false);
         m_view->setFocus(Qt::OtherFocusReason);
     });
+    // The Shape Effects button of the Shape Format tab (it opens the menu; the command is here so that a ribbon or quick toolbar a person made can hold it).
+    mk(QStringLiteral("shape.effects"), QCoreApplication::translate("jp::PictureTools", "Shape Effects"), "sparkles", QKeySequence(), [] {});
     for (const TextArtTransform &t : textArtTransforms()) {
         const QString id = t.id;
         mk(QStringLiteral("shape.textArt.warp.") + id, t.name, "waves", QKeySequence(), [this, id] {
