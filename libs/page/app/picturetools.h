@@ -7,6 +7,7 @@
 #include "app/infopage.h"
 #include "app/widgets.h"
 #include "core/style.h"
+#include "core/texteffects.h"
 
 #include <QMenu>
 #include <QImage>
@@ -44,6 +45,10 @@ void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString 
 // Shape Effects, the menu of every app that has shapes: Shadow, Reflection, Glow, and Soft Edges, and with `solid` Bevel and 3-D Rotation too (an app offers those only where it draws and saves
 // them), each with its presets and a "No" entry first. Each entry calls `apply` with the step's name and what it does to the shape's effects; `options` (if set) is the Options entry at the bottom.
 void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &apply, const std::function<void()> &options = {});
+// Text Effects, the menu of every app that has words in shapes: Shadow, Reflection, and Glow, each with its presets and a "No" entry first. Each entry calls `effect` with what it does to the
+// effects of letters (`letters`) and to those of an object that is made of letters, such as Text Art (`art`); the caller uses the one that fits what is selected. `scheme` gives the glow its color.
+using TextEffectChange = std::function<void(TextEffects &)>;
+void fillTextEffectsMenu(QMenu *menu, const ColorScheme &scheme, const std::function<void(const TextEffectChange &letters, const EffectChange &art)> &effect);
 
 // Sharpen and soften, color temperature, and the artistic effects (core/picturefx.h): the same commands, names, and steps in every app that edits pictures as objects.
 // Each command changes the selected pictures through `apply`, as one step called `step`.

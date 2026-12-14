@@ -273,29 +273,9 @@ void DeckWindow::fillTextOutlineMenu(QMenu *menu)
 
 void DeckWindow::fillTextEffectsMenu(QMenu *menu)
 {
-    menu->clear();
-    auto effect = [this](const std::function<void(TextEffects &)> &runs, const std::function<void(Effects &)> &art) {
+    jp::fillTextEffectsMenu(menu, m_ed->doc()->colors, [this](const TextEffectChange &runs, const EffectChange &art) {
         changeLetters(tr("Text Effects"), [runs](QTextCharFormat &cf) { formatops::changeTextEffects(cf, runs); }, [art](Item &it) { art(it.fx); });
-    };
-    QMenu *shadow = menu->addMenu(icon("layers"), tr("Shadow"));
-    shadow->addAction(tr("No Shadow"), shadow, [effect] { effect([](TextEffects &fx) { fx.outer.on = false; }, [](Effects &fx) { fx.shadow.on = false; }); });
-    shadow->addSeparator();
-    for (int i = 0; i < formatpresets::shadowCount(); ++i)
-        shadow->addAction(formatpresets::shadowName(i), shadow, [effect, i] { effect([i](TextEffects &fx) { formatpresets::applyTextShadow(fx, i); }, [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
-    QMenu *reflection = menu->addMenu(icon("flip-vertical-2"), tr("Reflection"));
-    reflection->addAction(tr("No Reflection"), reflection, [effect] { effect([](TextEffects &fx) { fx.reflection.on = false; }, [](Effects &fx) { fx.reflection.on = false; }); });
-    reflection->addSeparator();
-    for (int i = 0; i < formatpresets::reflectionCount(); ++i)
-        reflection->addAction(formatpresets::reflectionName(i), reflection, [effect, i] { effect([i](TextEffects &fx) { formatpresets::applyTextReflection(fx, i); }, [i](Effects &fx) { formatpresets::applyReflection(fx, i); }); });
-    QMenu *glow = menu->addMenu(icon("sparkles"), tr("Glow"));
-    glow->addAction(tr("No Glow"), glow, [effect] { effect([](TextEffects &fx) { fx.glow.on = false; }, [](Effects &fx) { fx.glow.on = false; }); });
-    glow->addSeparator();
-    const ColorScheme scheme = m_ed->doc()->colors;
-    for (int i = 0; i < formatpresets::glowCount(); ++i)
-        glow->addAction(formatpresets::glowName(i), glow, [effect, scheme, i] {
-            effect([scheme, i](TextEffects &fx) { formatpresets::applyTextGlow(fx, i, ColorRef::scheme(Accent1).resolve(scheme)); },
-                   [i](Effects &fx) { formatpresets::applyGlow(fx, i, ColorRef::scheme(Accent1)); });
-        });
+    });
     // Transform warps Text Art; the words of a shape are not warped.
     bool art = false;
     for (const Item *it : m_formatPane->session()->leaves()) art = art || it->type() == ItemType::TextArt;

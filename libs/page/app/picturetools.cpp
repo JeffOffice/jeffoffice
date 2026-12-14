@@ -287,6 +287,28 @@ void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(cons
     fillEffectsMenu(menu, QCoreApplication::translate("jp::PictureTools", "Shape Effects"), solid, effects, options);
 }
 
+void fillTextEffectsMenu(QMenu *menu, const ColorScheme &scheme, const std::function<void(const TextEffectChange &letters, const EffectChange &art)> &effect)
+{
+    menu->clear();
+    QMenu *shadow = menu->addMenu(icon("layers"), QCoreApplication::translate("jp::PictureTools", "Shadow"));
+    shadow->addAction(QCoreApplication::translate("jp::PictureTools", "No Shadow"), shadow, [effect] { effect([](TextEffects &fx) { fx.outer.on = false; }, [](Effects &fx) { fx.shadow.on = false; }); });
+    shadow->addSeparator();
+    for (int i = 0; i < formatpresets::shadowCount(); ++i)
+        shadow->addAction(formatpresets::shadowName(i), shadow, [effect, i] { effect([i](TextEffects &fx) { formatpresets::applyTextShadow(fx, i); }, [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
+    QMenu *reflection = menu->addMenu(icon("flip-vertical-2"), QCoreApplication::translate("jp::PictureTools", "Reflection"));
+    reflection->addAction(QCoreApplication::translate("jp::PictureTools", "No Reflection"), reflection, [effect] { effect([](TextEffects &fx) { fx.reflection.on = false; }, [](Effects &fx) { fx.reflection.on = false; }); });
+    reflection->addSeparator();
+    for (int i = 0; i < formatpresets::reflectionCount(); ++i)
+        reflection->addAction(formatpresets::reflectionName(i), reflection, [effect, i] { effect([i](TextEffects &fx) { formatpresets::applyTextReflection(fx, i); }, [i](Effects &fx) { formatpresets::applyReflection(fx, i); }); });
+    QMenu *glow = menu->addMenu(icon("sparkles"), QCoreApplication::translate("jp::PictureTools", "Glow"));
+    glow->addAction(QCoreApplication::translate("jp::PictureTools", "No Glow"), glow, [effect] { effect([](TextEffects &fx) { fx.glow.on = false; }, [](Effects &fx) { fx.glow.on = false; }); });
+    glow->addSeparator();
+    for (int i = 0; i < formatpresets::glowCount(); ++i)
+        glow->addAction(formatpresets::glowName(i), glow, [effect, scheme, i] {
+            effect([scheme, i](TextEffects &fx) { formatpresets::applyTextGlow(fx, i, ColorRef::scheme(Accent1).resolve(scheme)); }, [i](Effects &fx) { formatpresets::applyGlow(fx, i, ColorRef::scheme(Accent1)); });
+        });
+}
+
 QVector<GalleryItem> cropShapeItems()
 {
     QVector<GalleryItem> v;
