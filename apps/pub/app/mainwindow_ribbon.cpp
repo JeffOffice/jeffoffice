@@ -931,7 +931,6 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
             askPrinterPapers();
         });
         onPrinterPapersChanged(sizeMenu, rebuild);
-        askPrinterPapers();
         return sizeMenu;
     };
 

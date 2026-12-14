@@ -42,6 +42,7 @@ public:
         const QPrinterInfo info = QPrinterInfo::defaultPrinter();
         return info.isNull() ? QString() : info.printerName();
     }
+    QStringList printers() const override { return QPrinterInfo::availablePrinterNames(); }
 };
 
 PrinterPaperSource *g_source = nullptr;   // null: the system's
@@ -57,6 +58,7 @@ struct Subscriber {
 class Hub : public QObject {
 public:
     QString defaultPrinter;
+    QStringList printers;                         // the printers the computer had when last asked (empty: not told)
     QHash<QString, QList<PrinterPaper>> papers;   // by printer
     bool asking = false;                          // an answer is on its way (asked, and not yet taken in)
     bool again = false;                           // asked once more while one was on its way
@@ -64,7 +66,7 @@ public:
     QList<Subscriber> subscribers;
 
     void ask();
-    void deliver(quint64 generation, const QString &defaultName, const QString &printer, const QList<PrinterPaper> &list);
+    void deliver(quint64 generation, const QString &defaultName, const QStringList &names, const QString &printer, const QList<PrinterPaper> &list);
     void tell()
     {
         const QList<Subscriber> now = subscribers;   // (a call may add or take away subscribers)
@@ -108,20 +110,23 @@ void Hub::ask()
     }
     jp::runDetached([this, src, chosen, gen] {
         const QString def = src->defaultPrinter();
-        const QString printer = chosen.isEmpty() ? def : chosen;
+        const QStringList names = src->printers();
+        const bool gone = !chosen.isEmpty() && !names.isEmpty() && !names.contains(chosen);   // (a printer chosen once that the computer no longer has)
+        const QString printer = chosen.isEmpty() || gone ? def : chosen;
         const QList<PrinterPaper> list = printer.isEmpty() ? QList<PrinterPaper>() : src->papers(printer);
-        QMetaObject::invokeMethod(this, [this, gen, def, printer, list] { deliver(gen, def, printer, list); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, gen, def, names, printer, list] { deliver(gen, def, names, printer, list); }, Qt::QueuedConnection);
         const QMutexLocker lock(&g_running);
         --g_threads;
         g_ended.wakeAll();
     });
 }
 
-void Hub::deliver(quint64 gen, const QString &defaultName, const QString &printer, const QList<PrinterPaper> &list)
+void Hub::deliver(quint64 gen, const QString &defaultName, const QStringList &names, const QString &printer, const QList<PrinterPaper> &list)
 {
     if (gen != generation) return;   // (the source it came from is gone)
     asking = false;
     defaultPrinter = defaultName;
+    printers = names;
     if (!printer.isEmpty()) papers.insert(printer, list);
     tell();
     if (again) {
@@ -225,15 +230,23 @@ bool printerPapersSettled() { return !hub().asking; }
 
 void onPrinterPapersChanged(QObject *context, const std::function<void()> &f) { hub().subscribers.push_back({context, f}); }
 
-void setSelectedPrinter(const QString &name)
+void setSelectedPrinter(const QString &name, bool askAgain)
 {
-    if (name == g_selected) return;
-    g_selected = name;
-    hub().tell();   // (what is known of this printer is shown at once)
-    hub().ask();
+    if (name != g_selected) {
+        g_selected = name;
+        hub().tell();   // (what is known of this printer is shown at once)
+    }
+    if (askAgain) hub().ask();
 }
 
-QString selectedPrinter() { return g_selected.isEmpty() ? hub().defaultPrinter : g_selected; }
+QString selectedPrinter()
+{
+    const Hub &h = hub();
+    if (g_selected.isEmpty()) return h.defaultPrinter;
+    // (a printer that was chosen and is gone: the default one)
+    if (!h.printers.isEmpty() && !h.printers.contains(g_selected)) return h.defaultPrinter;
+    return g_selected;
+}
 
 namespace {
 // Waits for the threads that ask the source to end, and forgets every answer: the source, or the one before, is the only one that is known.
@@ -247,6 +260,7 @@ void forgetAnswers()
     ++h.generation;
     h.asking = h.again = false;
     h.defaultPrinter.clear();
+    h.printers.clear();
     h.papers.clear();
 }
 } // namespace
@@ -319,8 +333,7 @@ void followPrinterPapers(QMenu *menu, QAction *before, const std::function<QList
         fill();
         askPrinterPapers();
     });
-    onPrinterPapersChanged(f, fill);
-    askPrinterPapers();
+    onPrinterPapersChanged(f, fill);   // (the printer is asked when the menu shows, not when it is made)
 }
 
 int addPrinterPaperActions(QMenu *menu, QAction *before, const QList<QSizeF> &standard, const std::function<void(const PrinterPaper &)> &choose,

@@ -3,6 +3,7 @@
 #include "../testrunner.h"
 #include "../isolatesettings.h"
 #include "app/printerpapers.h"
+#include "app/printpage.h"
 #include "app/settings.h"
 
 #include <QAction>
@@ -292,6 +293,39 @@ private Q_SLOTS:
         SETTLE_PRINTERS();
         QCOMPARE(menu.actions().size(), 5);
         QVERIFY(menu.actions()[2]->text().startsWith(QStringLiteral("Postcard (")));
+    }
+
+    void aPrintPageTellsTheMenusItsChoiceAtOnceAndWhenItChanges()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        fake.byPrinter.insert(QStringLiteral("Another printer"), {{QStringLiteral("Postcard"), QSizeF(288, 420)}});
+        ScopedPrinterPaperSource scope(&fake);
+        QComboBox box;   // (the page's printer box as it is made, with the printer remembered from last time on it)
+        fillPrinterBox(&box, {QStringLiteral("Test printer"), QStringLiteral("Another printer")}, QStringLiteral("Another printer"));
+        followPrinterChoice(&box);
+        QCOMPARE(selectedPrinter(), QStringLiteral("Another printer"));   // (told at once, not when the person first touches the box)
+        askPrinterPapers();
+        SETTLE_PRINTERS();
+        QCOMPARE(jptest::settledExtras({}).size(), 1);
+        box.setCurrentIndex(0);
+        QCOMPARE(selectedPrinter(), QStringLiteral("Test printer"));
+        SETTLE_PRINTERS();
+        QCOMPARE(jptest::settledExtras({}).size(), 5);
+        box.setCurrentIndex(box.count() - 1);   // (a PDF file is no printer: the default one)
+        SETTLE_PRINTERS();
+        QCOMPARE(selectedPrinter(), fake.printer);
+    }
+
+    void aPrinterThatWasChosenAndIsGoneFallsBackToTheDefaultOne()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        ScopedPrinterPaperSource scope(&fake);
+        setSelectedPrinter(QStringLiteral("Printer that is gone"));
+        SETTLE_PRINTERS();
+        QCOMPARE(selectedPrinter(), fake.printer);
+        QCOMPARE(jptest::settledExtras({}).size(), 5);   // (the default printer's sizes, not none)
     }
 
     void thePrintPagesChoiceOfPrinterIsTheOneAsked()

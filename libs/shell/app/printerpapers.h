@@ -9,6 +9,7 @@
 #include <QList>
 #include <QSizeF>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 #include <functional>
 
@@ -34,11 +35,13 @@ public:
     virtual QList<PrinterPaper> papers(const QString &printer) const = 0;
     // The printer to ask when none was chosen on a Print page (the computer's default one); empty for none.
     virtual QString defaultPrinter() const = 0;
+    // The names of the printers the computer has now (empty: not told). A printer that was chosen once and is not among them has gone: the default one is used instead.
+    virtual QStringList printers() const { return {}; }
 };
 
-// The printer a Print page last chose in this run (empty: the computer's default one). The Print pages tell it here; the menus follow. Telling it asks the printer again.
-// selectedPrinter is the one chosen, or the default one as it was when last asked (empty until the first answer comes).
-void setSelectedPrinter(const QString &name);
+// The printer a Print page last chose in this run (empty: the computer's default one). The Print pages tell it here; the menus follow. Telling it asks the printer again (unless `askAgain` is false: a Print page that has just been made tells its first choice without asking, as it is the menus and lists that ask when they show).
+// selectedPrinter is the one chosen, or the default one as it was when last asked (empty until the first answer comes); a chosen printer that the computer no longer has gives the default one.
+void setSelectedPrinter(const QString &name, bool askAgain = true);
 QString selectedPrinter();
 
 // Asks the printer again, on a thread of its own, at once and without waiting; asking while an answer is on its way asks once more when it has come. When an answer has come,

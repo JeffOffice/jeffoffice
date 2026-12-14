@@ -232,6 +232,54 @@ private Q_SLOTS:
         }, false);
     }
 
+    void theChoiceOfPrinterOnThePrintPageChangesTheSizeList()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        fake.byPrinter.insert(QStringLiteral("Another printer"), {{QStringLiteral("Postcard"), QSizeF(288, 420)}});
+        jp::ScopedPrinterPaperSource scope(&fake);
+        DeckWindow w;
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        SHOW_MENU(m);
+        QVERIFY(printerAction(m, QStringLiteral("Label")));
+        w.showFileScreen(QStringLiteral("print"));
+        auto *box = w.findChild<QComboBox *>(QStringLiteral("printPrinter"));
+        QVERIFY(box);
+        // (the printers the page has are the computer's own; two of ours go in front, and the page is told as it is with its own box)
+        box->insertItem(0, QStringLiteral("Another printer"), QStringLiteral("Another printer"));
+        box->insertItem(0, QStringLiteral("Test printer"), QStringLiteral("Test printer"));
+        box->setCurrentIndex(1);
+        SETTLE_PRINTERS();
+        QVERIFY(printerAction(m, QStringLiteral("Postcard (")));
+        QVERIFY(!printerAction(m, QStringLiteral("Label")));
+        box->setCurrentIndex(0);
+        SETTLE_PRINTERS();
+        QVERIFY(printerAction(m, QStringLiteral("Label")));
+        QVERIFY(!printerAction(m, QStringLiteral("Postcard (")));
+    }
+
+    void aPortraitPresentationKeepsTheCheckMarkAndTakesAPrintersSizeAsALandscapeSlideThatUndoes()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}, {QStringLiteral("Label 2 x 4 in"), QSizeF(144, 288)}};
+        jp::ScopedPrinterPaperSource scope(&fake);
+        DeckWindow w;
+        AnswerAsk answer;
+        deck::setSlideSize(*w.editor()->doc(), QSizeF(288, 420));   // (a slide that is higher than wide)
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        SHOW_MENU(m);
+        QVERIFY(needAction(m, QStringLiteral("Postcard ("))->isChecked());   // (the same paper, turned)
+        QVERIFY(!needAction(m, QStringLiteral("Label"))->isChecked());
+        needAction(m, QStringLiteral("Label"))->trigger();
+        QTRY_COMPARE(w.editor()->doc()->pageSize(), QSizeF(288, 144));   // (as a slide: wider than high)
+        w.editor()->undo();
+        QCOMPARE(w.editor()->doc()->pageSize(), QSizeF(288, 420));
+        SHOW_MENU(m);
+        QVERIFY(needAction(m, QStringLiteral("Postcard ("))->isChecked());
+    }
+
     void aPrintersSizeIsLabeledWithTheNumbersItIsAppliedAsInTheMenuAndInTheBox()
     {
         jptest::FakePaperSource fake;

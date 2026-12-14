@@ -100,8 +100,9 @@ PrinterChoice printerChoice(const QComboBox *box)
 void followPrinterChoice(QComboBox *box)
 {
     // (the printer the person chose is the one whose paper sizes the Size menus and Page Setup lists show; a PDF file is no printer: the computer's default one is asked then)
-    // (nothing is told when the box is made: it starts on the default printer, which is what is asked when no choice was made)
+    // (the choice the box has now is told at once: a printer remembered from last time is the one the menus use before the person touches the box)
     QObject::connect(box, &QComboBox::currentIndexChanged, box, [box] { setSelectedPrinter(printerChoice(box).printer); });
+    setSelectedPrinter(printerChoice(box).printer, false);
 }
 
 QComboBox *makePrinterBox(QWidget *parent)

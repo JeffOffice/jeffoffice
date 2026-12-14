@@ -275,6 +275,34 @@ private Q_SLOTS:
         });
     }
 
+    void theChoiceOfPrinterOnThePrintPageChangesTheSizeList()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        fake.byPrinter.insert(QStringLiteral("Another printer"), {{QStringLiteral("Postcard"), QSizeF(288, 420)}});
+        ScopedPrinterPaperSource scope(&fake);
+        WriteWindow w;
+        Quiet quiet(w);
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        SHOW_MENU(m);
+        QVERIFY(printerAction(m, QStringLiteral("Label")));
+        w.showFileScreen(QStringLiteral("print"));
+        auto *box = w.findChild<QComboBox *>(QStringLiteral("printPrinter"));
+        QVERIFY(box);
+        // (the printers the page has are the computer's own; two of ours go in front, and the page is told as it is with its own box)
+        box->insertItem(0, QStringLiteral("Another printer"), QStringLiteral("Another printer"));
+        box->insertItem(0, QStringLiteral("Test printer"), QStringLiteral("Test printer"));
+        box->setCurrentIndex(1);
+        SETTLE_PRINTERS();
+        QVERIFY(printerAction(m, QStringLiteral("Postcard (")));
+        QVERIFY(!printerAction(m, QStringLiteral("Label")));
+        box->setCurrentIndex(0);
+        SETTLE_PRINTERS();
+        QVERIFY(printerAction(m, QStringLiteral("Label")));
+        QVERIFY(!printerAction(m, QStringLiteral("Postcard (")));
+    }
+
     void pageSetupWithNoPrinterIsTheStandardListAndCustomSize()
     {
         FakePaperSource fake;

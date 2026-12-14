@@ -49,6 +49,13 @@ public:
         wait();
         return printer;
     }
+    QStringList printers() const override
+    {
+        wait();
+        QStringList out = byPrinter.keys();
+        if (!printer.isEmpty() && !out.contains(printer)) out << printer;
+        return out;
+    }
 
 private:
     void wait() const
