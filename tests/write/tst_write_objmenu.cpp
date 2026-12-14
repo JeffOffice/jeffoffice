@@ -19,6 +19,7 @@
 #include <QStatusBar>
 #include <QContextMenuEvent>
 #include <QDialog>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QMenu>
@@ -97,16 +98,20 @@ QByteArray anchorRun(const QByteArray &posH, const QByteArray &posV, const QByte
 }
 
 // `where`: the picture is in the body, in the page's header, or in its first footnote.
-enum class Where { Body, Header };
+enum class Where { Body, Header, Cell };
 
-QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags = "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where where = Where::Body, bool linked = false)
+QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags = "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where where = Where::Body, bool linked = false, bool rtl = false)
 {
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
     const QByteArray run = anchorRun(posH, posV, flags, linked);
-    QByteArray body = "<w:p><w:r><w:t>Text before </w:t></w:r>";
+    const QByteArray ppr = rtl ? "<w:pPr><w:bidi/></w:pPr>" : "";
+    QByteArray body = "<w:p>" + ppr + "<w:r><w:t>Text before </w:t></w:r>";
     if (where == Where::Body) body += run;
     body += "</w:p>";
+    if (where == Where::Cell)
+        body = "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"5000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/></w:tcPr><w:p>" + ppr +
+               "<w:r><w:t>Text in a cell </w:t></w:r>" + run + "</w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>After the table</w:t></w:r></w:p>";
     if (where == Where::Header) body += "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId3\"/></w:sectPr>";
     w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body>" + body + "</w:body></w:document>",
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
@@ -860,6 +865,49 @@ private Q_SLOTS:
         QCOMPARE(sub->actions().size(), 1);   // (the front entry was not added a second time)
         QCOMPARE(completeObjectMenu(&menu, entries), QStringList{QStringLiteral("format")});
         QCOMPARE(menu.actions().size(), now.size());   // (a second call adds nothing)
+    }
+
+    // With JO_K_DIR set: files of the Position window's results (a picture in the text, in a right-to-left paragraph, and in a table cell), saved as .docx and .odt for another program to read; skipped otherwise.
+    void positionResultsForAnotherProgram()
+    {
+        const QString out = qEnvironmentVariable("JO_K_DIR");
+        if (out.isEmpty()) QSKIP("JO_K_DIR is not set");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        struct Case {
+            const char *name;
+            Where where;
+            bool rtl;
+        };
+        for (const Case &c : {Case{"plain", Where::Body, false}, Case{"rtl", Where::Body, true}, Case{"cell", Where::Cell, false}}) {
+            const QString path = dir.filePath(QStringLiteral("in-%1.docx").arg(QLatin1String(c.name)));
+            QVERIFY(writeFile(path, anchoredDocx("<wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH>", "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>",
+                                                  "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", c.where, false, c.rtl)));
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1000, 700);
+            w.show();
+            QVERIFY(w.openFile(path));
+            QTRY_VERIFY(w.document());
+            const int at = firstPictureIn(w.document()->story());
+            QVERIFY(at >= 0);
+            w.view()->selectPicture(at);
+            QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+            // 100 points from the page's left edge, and 150 from its top.
+            answerPositionWindow([](QDialog *d) {
+                d->findChild<QComboBox *>(QStringLiteral("hFrom"))->setCurrentIndex(d->findChild<QComboBox *>(QStringLiteral("hFrom"))->findData(QStringLiteral("page")));
+                d->findChild<QRadioButton *>(QStringLiteral("hByOffset"))->setChecked(true);
+                d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"))->setValue(100);
+                d->findChild<QComboBox *>(QStringLiteral("vFrom"))->setCurrentIndex(d->findChild<QComboBox *>(QStringLiteral("vFrom"))->findData(QStringLiteral("page")));
+                d->findChild<QDoubleSpinBox *>(QStringLiteral("vOffset"))->setValue(150);
+            });
+            actionOf(w, "picture.sizePosition")->trigger();
+            QRectF ours;
+            QTRY_VERIFY(w.view()->pictureOnPage(at, &ours));
+            qInfo("K %s ours left=%.2f top=%.2f", c.name, ours.left(), ours.top());
+            QVERIFY(w.saveTo(QDir(out).filePath(QStringLiteral("%1.docx").arg(QLatin1String(c.name)))));
+            QVERIFY(w.saveTo(QDir(out).filePath(QStringLiteral("%1.odt").arg(QLatin1String(c.name)))));
+        }
     }
 
     // With JO_SHOT_DIR set: the menu of a picture and the Size and Position window, for looking at; skipped otherwise.
