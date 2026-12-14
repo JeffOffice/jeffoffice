@@ -1600,11 +1600,11 @@
        "items": [
         {
          "status": "partly",
-         "text": "a185a6e27101d41ff1c1987394ff2936007a33da9475c431dbf6da3aa909ec63"
+         "text": "bb235e1373d10eb626a8a14695fcc6075e7936246bf1ac0c100a21fd46773d0f"
         },
         {
          "status": "partly",
-         "text": "22998fdad1206050b415d9ce0d5db18e4bfc0cf352f96110205035667f46b38c"
+         "text": "2fc4a1ac17cf0aac28efa471999c45c30bd2103b1eda3174cdcaaec2bf761452"
         },
         {
          "status": "partly",
@@ -6645,7 +6645,7 @@
         },
         {
          "status": "partly",
-         "text": "8795cdd033fd762eacbf24ab1162fe34540ec4e17796ed94b72a003f521c7349"
+         "text": "ba45d1984f9975f47dee4070286fde29bc7d291d4ae42c4be7bb89b982a71304"
         },
         {
          "hide_soon": true,
@@ -10773,18 +10773,6 @@
     "fr": ""
    }
   },
-  "22998fdad1206050b415d9ce0d5db18e4bfc0cf352f96110205035667f46b38c": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Text styles, text fill, text outline, and text effects for shapes, and align and group for objects",
-    "es": "Estilos de texto, relleno de texto, contorno de texto y efectos de texto para formas, y alinear y agrupar para objetos",
-    "fr": "Styles de texte, remplissage du texte, contour du texte et effets de texte pour les formes, et alignement et groupement des objets"
-   }
-  },
   "22e897f131ff4accc97c200970340e662355cc781b8b70da06ae35d653ba8c96": {
    "drop": false,
    "en": "Saves `.xlsx` by default, `.xls` and `.ods` copies, `.csv`, `.tsv`, and `.txt`.",
@@ -11971,6 +11959,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "2fc4a1ac17cf0aac28efa471999c45c30bd2103b1eda3174cdcaaec2bf761452": {
+   "drop": false,
+   "en": "Rotate shapes, change their order, align, group, and ungroup them, and use the Selection Pane to list, pick, and reorder the sheet's objects. Apply text styles and text warp to text styles, and add shadow, reflection, and glow effects to the words of a shape or text box.",
+   "es": "Gire formas, cambie su orden, alíneelas, agrúpelas y desagrúpelas, y use el panel de selección para enumerar, elegir y reordenar los objetos de la hoja. Aplique estilos de texto y deformación de texto, y agregue efectos de sombra, reflejo y resplandor a las palabras de una forma o un cuadro de texto.",
+   "fr": "Faites pivoter les formes, modifiez leur ordre, alignez-les, groupez-les et dissociez-les, et utilisez le volet de sélection pour lister, choisir et réordonner les objets de la feuille. Appliquez des styles de texte et une déformation du texte, et ajoutez des effets d’ombre, de reflet et de lueur aux mots d’une forme ou d’une zone de texte.",
+   "soon": {
+    "drop": false,
+    "en": "Text fill and text outline for other text",
+    "es": "Relleno y contorno de texto para otro texto",
+    "fr": "Remplissage et contour du texte pour les autres textes"
    }
   },
   "2feeef90d0d00a296443c58938ec231e930268bc3d5fc52b880c33d985f7d02d": {
@@ -18669,18 +18669,6 @@
     "fr": ""
    }
   },
-  "8795cdd033fd762eacbf24ab1162fe34540ec4e17796ed94b72a003f521c7349": {
-   "drop": false,
-   "en": "Insert lines, rectangles, basic shapes, block arrows, equation shapes, flowchart shapes, stars and banners, and callouts by clicking or dragging on the page. Type text inside a shape, connect shapes with connectors that stay joined, and reshape outlines with edit points.",
-   "es": "Inserte líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuación, formas de diagrama de flujo, estrellas y cintas, y llamadas haciendo clic o arrastrando en la página. Escriba texto dentro de una forma, una las formas con conectores que permanecen unidos y modifique los contornos con puntos de edición.",
-   "fr": "Insérez des lignes, des rectangles, des formes de base, des flèches pleines, des formes d’équation, des formes d’organigramme, des étoiles et bannières, et des bulles en cliquant ou en faisant glisser sur la page. Saisissez du texte dans une forme, reliez les formes avec des connecteurs qui restent attachés et modifiez les contours avec des points de modification.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "87bf192fae02faddb26072e3ca125c7422fb2b1a50227338c3cc036dae3db0c4": {
    "drop": false,
    "en": "Replace Fonts lists every font the presentation uses, with how many places use each, and swaps the one you pick for another in slides, notes, tables, shapes, text styles, masters, and layouts, as one Undo step. The theme’s heading and body fonts are listed separately and change only when picked.",
@@ -20505,18 +20493,6 @@
     "fr": ""
    }
   },
-  "a185a6e27101d41ff1c1987394ff2936007a33da9475c431dbf6da3aa909ec63": {
-   "drop": false,
-   "en": "Pick a shape style from a gallery of 36 looks in the workbook’s theme colors, set a shape’s fill and outline (color, none, weight, dashes), and rotate it. Each change is one step of Undo and keeps the shape’s name, alternative text, place, and order.",
-   "es": "Elija un estilo de forma de una galería de 36 aspectos en los colores del tema del libro, defina el relleno y el contorno de una forma (color, ninguno, grosor, guiones) y gírela. Cada cambio es un paso de Deshacer y conserva el nombre, el texto alternativo, la posición y el orden de la forma.",
-   "fr": "Choisissez un style de forme dans une galerie de 36 aspects aux couleurs du thème du classeur, réglez le remplissage et le contour d’une forme (couleur, aucun, épaisseur, tirets) et faites-la pivoter. Chaque modification correspond à une étape d’annulation et conserve le nom, le texte de remplacement, la position et l’ordre de la forme.",
-   "soon": {
-    "drop": false,
-    "en": "Change shape, edit points, and shape effects",
-    "es": "Cambiar forma, editar puntos y efectos de forma",
-    "fr": "Changement de forme, modification des points et effets de forme"
-   }
-  },
   "a19ae38e77b110d8f8c9a010b56b49c441046f1e071c3e57ae8b899263d2ed47": {
    "drop": false,
    "en": "A selected pivot chart has the Chart tab (kind, data, titles, labels, Save as Picture), and its changes stay after a refresh.",
@@ -22077,6 +22053,18 @@
     "fr": ""
    }
   },
+  "ba45d1984f9975f47dee4070286fde29bc7d291d4ae42c4be7bb89b982a71304": {
+   "drop": false,
+   "en": "Insert lines, rectangles, basic shapes, block arrows, equation shapes, flowchart shapes, stars and banners, and callouts by choosing a shape and dragging on the page. Type text inside any shape that is not a line, text style, or group; set fill, outline, effects, rotation, and wrapping; resize with handles; align and distribute objects; glue connectors to shapes; and reshape outlines with edit points.",
+   "es": "Inserte líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuaciones, formas de diagrama de flujo, estrellas y cintas, y llamadas eligiendo una forma y arrastrando sobre la página. Escriba texto dentro de cualquier forma que no sea una línea, un estilo de texto o un grupo; defina relleno, contorno, efectos, giro y ajuste del texto; cambie el tamaño con los controladores; alinee y distribuya objetos; una conectores a las formas; y modifique contornos con puntos de edición.",
+   "fr": "Insérez des lignes, des rectangles, des formes de base, des flèches pleines, des formes d’équation, des formes d’organigramme, des étoiles et bannières, et des légendes en choisissant une forme et en faisant glisser sur la page. Saisissez du texte dans toute forme qui n’est ni une ligne, ni un style de texte, ni un groupe ; réglez le remplissage, le contour, les effets, la rotation et l’habillage ; redimensionnez avec les poignées ; alignez et répartissez les objets ; reliez des connecteurs aux formes ; et modifiez les contours avec les points de modification.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "ba70f1c66a75655a89185731312cc5b92c6691bff5e6371363223f4863963c7d": {
    "drop": false,
    "en": "Links",
@@ -22111,6 +22099,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "bb235e1373d10eb626a8a14695fcc6075e7936246bf1ac0c100a21fd46773d0f": {
+   "drop": false,
+   "en": "Set a shape's fill, outline (color, none, weight, and dashes), and rotation; pick from 36 shape styles in the workbook's theme colors; and add shadow, reflection, glow, soft edges, bevel, and 3-D rotation effects, each as one step of Undo.",
+   "es": "Defina el relleno, el contorno (color, ninguno, grosor y guiones) y el giro de una forma; elija entre 36 estilos de forma con los colores del tema del libro; y agregue efectos de sombra, reflejo, resplandor, bordes suaves, bisel y rotación 3D, cada uno como un paso de deshacer.",
+   "fr": "Réglez le remplissage, le contour (couleur, aucun, épaisseur et tirets) et la rotation d’une forme ; choisissez parmi 36 styles de forme aux couleurs du thème du classeur ; et ajoutez des effets d’ombre, de reflet, de lueur, de contours estompés, de biseau et de rotation 3D, chacun en une seule étape d’annulation.",
+   "soon": {
+    "drop": false,
+    "en": "Change shape, edit points, and reroute connectors",
+    "es": "Cambiar forma, puntos de edición y redirigir conectores",
+    "fr": "Changement de forme, points de modification et réacheminement des connecteurs"
    }
   },
   "bb3a1305fe1eaa6905fbb030ddeb8210685e14db91088c87d9ea349483c39f54": {
