@@ -1737,6 +1737,13 @@ private:
     bool deleteObject(int id, const QString &noticeTitle = QString());
     int removeListedHiddenObjects();   // (Inspect's Remove All: the hidden objects the Selection Pane lists, taken away as one step; how many)
     std::unique_ptr<crunch::SheetObjects> m_objects;
+    // The Locked mark each member of a group made in this window had before it was grouped (and, for a member that is a group, its members' marks), by sheet and the group's id: Ungroup gives them
+    // back. The file cannot say it (a group has one mark), so a group of a file that was opened has none and its parts take the group's.
+    struct GroupPart {
+        bool locked = false;
+        std::vector<GroupPart> parts;
+    };
+    std::map<std::pair<int, int>, std::vector<GroupPart>> m_groupParts;
     std::function<bool(jp::objects::Source, bool, jp::objects::SourceChoice *)> m_objectAsker;
     jp::EmbeddedEdit *m_objectEdit = nullptr;
     struct EmbedEditing {

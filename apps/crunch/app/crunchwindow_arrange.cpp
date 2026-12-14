@@ -205,7 +205,15 @@ bool CrunchWindow::groupObjects()
     }
     // (the group is locked if any object in it was, and free if none was: a group is not locked by being new)
     bool anyLocked = false;
-    for (const int id : ids) anyLocked = anyLocked || m_objects->lockedOf(m_sheet, id);
+    std::vector<GroupPart> marks;
+    for (const int id : ids) {
+        GroupPart part;
+        part.locked = m_objects->lockedOf(m_sheet, id);
+        const auto inner = m_groupParts.find({m_sheet, id});
+        if (inner != m_groupParts.end()) part.parts = inner->second;
+        anyLocked = anyLocked || part.locked;
+        marks.push_back(part);
+    }
     std::vector<crunch::ObjectEdit> edits;
     crunch::ObjectEdit add;
     add.sheet = m_sheet;
@@ -233,6 +241,7 @@ bool CrunchWindow::groupObjects()
         notice(title, o.problem);
         return false;
     }
+    if (m_groupParts.size() < 1000) m_groupParts[{m_sheet, made}] = marks;   // (a bounded list: past it, a group's parts take the group's mark)
     pickObjects({made});
     return true;
 }
@@ -261,9 +270,15 @@ bool CrunchWindow::ungroupObjects()
     }
     m_objects->layer()->attach(&m_view->sheet().layout());
     const bool groupLocked = m_objects->lockedOf(m_sheet, id);
+    // (the parts of a group made here have the marks they had; one of a file that was opened, or whose members were changed, takes the group's)
+    const auto held = m_groupParts.find({m_sheet, id});
+    const std::vector<GroupPart> *own = held != m_groupParts.end() && held->second.size() == parts.size() ? &held->second : nullptr;
     std::vector<int> made;
     auto drop = [&] {
-        for (const int m : made) m_objects->discardMade(m_sheet, m);
+        for (const int m : made) {
+            m_objects->discardMade(m_sheet, m);
+            m_groupParts.erase({m_sheet, m});
+        }
     };
     std::vector<crunch::ObjectEdit> edits;
     for (const crunch::GroupMember &p : parts) {
@@ -283,7 +298,9 @@ bool CrunchWindow::ungroupObjects()
         e.sheet = m_sheet;
         e.id = now;
         e.before = m_objects->stateOf(m_sheet, now);
-        e.before.locked = groupLocked ? 1 : 0;   // (what comes out of a group is locked as the group was)
+        const bool partLocked = own ? (*own)[made.size() - 1].locked : groupLocked;   // (what comes out of a group is locked as it was before it was grouped, or as the group is)
+        e.before.locked = partLocked ? 1 : 0;
+        if (own && !(*own)[made.size() - 1].parts.empty() && m_groupParts.size() < 1000) m_groupParts[{m_sheet, now}] = (*own)[made.size() - 1].parts;
         e.after = e.before;
         e.after.deleted = false;
         edits.push_back(e);

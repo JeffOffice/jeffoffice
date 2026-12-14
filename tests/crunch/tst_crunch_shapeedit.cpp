@@ -1166,7 +1166,7 @@ private Q_SLOTS:
         QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
     }
 
-    // Group makes a group locked if an object in it was and free if none was; Ungroup gives the parts the group's mark. On a protected sheet that keeps its objects, a group of free objects is made and split.
+    // Group makes a group locked if an object in it was and free if none was; Ungroup gives each part the mark it had before it was grouped. On a protected sheet that keeps its objects, a group of free objects is made and split.
     void groupAndUngroupKeepTheLockedMarkOfWhatIsInThem()
     {
         const QString locked = QStringLiteral("<xdr:clientData/>"), free = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
@@ -1199,7 +1199,8 @@ private Q_SLOTS:
                 QVERIFY(e.win.w.ungroupObjects());
                 const std::vector<int> parts = e.win.w.pickedObjects();
                 QCOMPARE(int(parts.size()), 2);
-                for (const int id : parts) QCOMPARE(o->lockedOf(0, id), c.groupLocked);
+                QCOMPARE(o->lockedOf(0, parts[0]), c.red == locked);   // (each part has the mark it had before it was grouped)
+                QCOMPARE(o->lockedOf(0, parts[1]), c.blue == locked);
                 // and Undo and Redo of the group give the mark back as it was
                 e.win.w.undoStack()->undo();
                 e.win.w.undoStack()->undo();
@@ -1210,6 +1211,98 @@ private Q_SLOTS:
                 QCOMPARE(o->lockedOf(0, picked.front()), c.groupLocked);
             }
         }
+    }
+
+    // A free object grouped with a locked one is free again when the group is taken apart, through Undo and Redo and a save in between; a group opened from a file (which has one mark for the whole) gives its parts the group's mark.
+    void ungroupGivesEachPartItsOwnMarkBackAndAReopenedGroupItsOwn()
+    {
+        const QString locked = QStringLiteral("<xdr:clientData/>"), free = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(locked, free)) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        e.win.w.pickObjects({0, 1});
+        QVERIFY(e.win.w.groupObjects());
+        const int group = e.win.w.pickedObjects().front();
+        QVERIFY(o->lockedOf(0, group));
+        // a save in between: the file holds one mark for the group
+        QVERIFY(!savedDrawing(e).isEmpty());
+        QVERIFY(e.win.w.ungroupObjects());
+        std::vector<int> parts = e.win.w.pickedObjects();
+        QCOMPARE(int(parts.size()), 2);
+        QVERIFY(o->lockedOf(0, parts[0]));
+        QVERIFY(!o->lockedOf(0, parts[1]));
+        // Undo and Redo of the ungroup, and of the group, leave the marks as they were
+        e.win.w.undoStack()->undo();
+        e.win.w.undoStack()->redo();
+        QVERIFY(o->lockedOf(0, parts[0]));
+        QVERIFY(!o->lockedOf(0, parts[1]));
+        e.win.w.undoStack()->undo();
+        e.win.w.undoStack()->undo();
+        e.win.w.undoStack()->redo();
+        QVERIFY(o->lockedOf(0, group));
+        e.win.w.pickObjects({group});
+        QVERIFY(e.win.w.ungroupObjects());
+        parts = e.win.w.pickedObjects();
+        QCOMPARE(int(parts.size()), 2);
+        QVERIFY(o->lockedOf(0, parts[0]));
+        QVERIFY(!o->lockedOf(0, parts[1]));
+        // regrouped, saved, and opened again: the file has one mark for the group, so the parts take it
+        e.win.w.pickObjects({parts[0], parts[1]});
+        QVERIFY(e.win.w.groupObjects());
+        QVERIFY(!savedDrawing(e).isEmpty());
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        EditWindow again;
+        again.win.w.resize(1100, 700);
+        QVERIFY(again.open(bytes, QStringLiteral("again.xlsx")) && again.settle());
+        QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
+        again.win.w.pickObjects({0});
+        QVERIFY(again.win.w.objects()->lockedOf(0, 0));
+        QVERIFY(again.win.w.ungroupObjects());
+        const std::vector<int> back = again.win.w.pickedObjects();
+        QCOMPARE(int(back.size()), 2);
+        for (const int id : back) QVERIFY(again.win.w.objects()->lockedOf(0, id));
+    }
+
+    // Groups inside groups: taking them apart one by one gives every object its own mark back.
+    void ungroupOfAGroupInAGroupGivesEveryObjectItsOwnMarkBack()
+    {
+        const QString locked = QStringLiteral("<xdr:clientData/>"), free = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
+        const auto guard = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(locked, free)) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        // a third object: a copy of the free one
+        o->layer()->select(1);
+        e.win.w.act(QStringLiteral("edit.copy"))->trigger();
+        e.win.w.act(QStringLiteral("edit.paste"))->trigger();
+        const int third = o->layer()->selectedId();
+        QVERIFY2(third > 1, "nothing was pasted");
+        QVERIFY(!o->lockedOf(0, third));
+        e.win.w.pickObjects({0, 1});
+        QVERIFY(e.win.w.groupObjects());
+        const int inner = e.win.w.pickedObjects().front();
+        e.win.w.pickObjects({inner, third});
+        QVERIFY(e.win.w.groupObjects());
+        const int outer = e.win.w.pickedObjects().front();
+        QVERIFY(o->lockedOf(0, outer));
+        QVERIFY(e.win.w.ungroupObjects());
+        std::vector<int> parts = e.win.w.pickedObjects();
+        QCOMPARE(int(parts.size()), 2);
+        QVERIFY(o->lockedOf(0, parts[0]));    // the group of the first two
+        QVERIFY(!o->lockedOf(0, parts[1]));   // the copy
+        e.win.w.pickObjects({parts[0]});
+        QVERIFY(e.win.w.ungroupObjects());
+        parts = e.win.w.pickedObjects();
+        QCOMPARE(int(parts.size()), 2);
+        QVERIFY(o->lockedOf(0, parts[0]));
+        QVERIFY(!o->lockedOf(0, parts[1]));
     }
 
     // Delete with several objects picked on a protected sheet that keeps its objects: when every one is locked all are refused and Undo has no step for it; when some are free, those go as one step.
