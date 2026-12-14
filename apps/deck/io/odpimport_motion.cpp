@@ -346,7 +346,8 @@ struct EffectReader {
         int number = 0, firstParagraph = -1, lastParagraph = -1;
         QPainterPath path;
         if (extras || iterating || sounded() || moves != 1 || others || !aim(parts, &number, &firstParagraph, &lastParagraph) || firstParagraph >= 0 || !motionPathOf(at(move, "svg:path"), pathLeft, &path) || path.elementCount() < 2) {
-            ++lost;
+            // (a path with more parts than one move, a paragraph as its target, or a sound: kept as it is written, as a custom effect)
+            if (!custom(e, nodeType, QStringLiteral("motion-path"), parts)) ++lost;
             return;
         }
         pathLeft -= path.elementCount();
@@ -636,7 +637,8 @@ struct EffectReader {
         timing(a, e, nodeType);
         a.duration = int(std::clamp(std::round(length), 0.0, 3600000.0));
         // The effect's own node: what it repeats, whether it takes its work with it, how it speeds up and slows down, its text by word or letter, and its sound.
-        QString attrs = QStringLiteral(" presetID=\"0\" presetClass=\"%1\" presetSubtype=\"0\"").arg(cls == QLatin1String("entrance") ? QStringLiteral("entr") : cls == QLatin1String("exit") ? QStringLiteral("exit") : QStringLiteral("emph"));
+        QString attrs = QStringLiteral(" presetID=\"0\" presetClass=\"%1\" presetSubtype=\"0\"")
+                            .arg(cls == QLatin1String("entrance") ? QStringLiteral("entr") : cls == QLatin1String("exit") ? QStringLiteral("exit") : cls == QLatin1String("motion-path") ? QStringLiteral("path") : QStringLiteral("emph"));
         if (a.repeat > 1) attrs += QStringLiteral(" repeatCount=\"%1\"").arg(qint64(std::round(a.repeat * 1000)));
         double smooth = 0;
         if (parseNumber(at(e, "smil:accelerate"), &smooth) && smooth > 0) attrs += QStringLiteral(" accel=\"%1\"").arg(qint64(std::clamp(smooth, 0.0, 1.0) * 100000));
@@ -682,7 +684,7 @@ struct EffectReader {
     static Anim makeCustom(const QString &cls, const QString &)
     {
         Anim a;
-        a.cls = cls == QLatin1String("entrance") ? EffectClass::Entrance : cls == QLatin1String("exit") ? EffectClass::Exit : EffectClass::Emphasis;
+        a.cls = cls == QLatin1String("entrance") ? EffectClass::Entrance : cls == QLatin1String("exit") ? EffectClass::Exit : cls == QLatin1String("motion-path") ? EffectClass::MotionPath : EffectClass::Emphasis;
         return a;
     }
 

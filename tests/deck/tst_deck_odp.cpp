@@ -2349,6 +2349,33 @@ private Q_SLOTS:
         QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
     }
 
+    // A motion path that also turns (more than one part) is not a standard path row: it is kept as it is written, saved by the app, and read back by the app, with nothing left out.
+    // Fails when off: yes (with the fallback to a custom effect off, the effect is left out and counted).
+    void odpMotionPathWithMorePartsSurvivesSaveAndOpen()
+    {
+        const QString effect = QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"motion-path\">"
+                                              "<anim:animateMotion smil:dur=\"2s\" smil:fill=\"hold\" smil:targetElement=\"a\" svg:path=\"M 0 0 L 0.2 0.1 L 0.3 0.3\"/>"
+                                              "<anim:animateTransform smil:dur=\"2s\" smil:fill=\"hold\" smil:targetElement=\"a\" smil:attributeName=\"transform\" svg:type=\"rotate\" smil:by=\"90\"/></anim:par>");
+        QStringList skipped;
+        auto d = openWithEffects(effect, &skipped);
+        QVERIFY(d);
+        deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 1);
+        QVERIFY(seq.effects[0].custom());
+        QCOMPARE(seq.effects[0].cls, deck::EffectClass::MotionPath);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        QString err;
+        const QByteArray bytes = deck::exportOdp(*d, false, &err, &skipped);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        auto back = deck::importOdp(bytes, &err, &skipped);
+        QVERIFY2(back, qPrintable(err));
+        seq = deck::readAnimations(*back->pages[0], back.get());
+        QCOMPARE(int(seq.effects.size()), 1);
+        QCOMPARE(seq.effects[0].cls, deck::EffectClass::MotionPath);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+    }
+
     // The writer holds a slide's motion paths to the same count: at it, all are saved and come back; past it the effect is left out and the save says so.
     void odpWritesAtMostAsManyMotionPathElementsAsItReads()
     {
