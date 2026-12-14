@@ -298,6 +298,7 @@ void SheetObjects::open(const std::shared_ptr<Workbook> &book)
     m_shown = -1;
     m_objectsMade = 0;
     m_deadMade = 0;
+    m_hiddenListed = 0;
     m_chartPartsRead = 0;
 }
 

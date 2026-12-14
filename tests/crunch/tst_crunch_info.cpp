@@ -1214,6 +1214,28 @@ private Q_SLOTS:
         for (const char *name : {"HiddenSecretChart", "HiddenSecretPicture", "HiddenSecretShape", "HiddenSecretTextBox"}) QVERIFY2(!fileHolds(e.path, QString::fromLatin1(name)), name);
     }
 
+    // The limit on listed hidden objects is for one workbook as it is opened: the same window opened on its file again (Version History, restore) lists as many as the first time.
+    void theHiddenListLimitStartsAgainWhenTheWorkbookIsOpenedAgain()
+    {
+        struct Reset {
+            ~Reset() { crunch::SheetObjects::setHiddenListedLimit(0); }
+        } reset;
+        crunch::SheetObjects::setHiddenListedLimit(3);
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.objects()->hiddenObjects().size(), size_t(3));
+        QSignalSpy kept(&e.win.w, &CrunchWindow::versionKept);
+        QVERIFY(e.win.w.saveVersion(QStringLiteral("First")));
+        QVERIFY(kept.count() > 0 || kept.wait(20000));
+        QSignalSpy loaded(&e.win.w, &CrunchWindow::loadFinished);
+        QVERIFY(e.win.w.restoreVersion(e.win.w.versions().first().file));
+        QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0, 60000);
+        QVERIFY(e.settle());
+        e.win.w.objects()->show(0);
+        QCOMPARE(e.win.w.objects()->hiddenObjects().size(), size_t(3));
+    }
+
     // Inspect reads the drawing's bytes, so no kind of object is skipped: a hidden shape inside a group that shows, one inside an alternate-content wrapper (in the anchor, and around the anchor),
     // a hidden table frame, and a hidden chart whose part is missing are all counted and taken out, and what shows (the group, its other shape, the shape beside) stays. A plain save first
     // does not make the count forget them.
