@@ -351,7 +351,7 @@ void Exporter::writeAnimations(X &x, const Page &page)
 {
     const Timeline tl = timelineOf(page);
     if (tl.isEmpty() && tl.triggers.isEmpty()) return;
-    int lost = 0, dimmed = 0, iterated = 0, sounded = 0;
+    int lost = 0, dimmed = 0, sounded = 0;   // (sounded: effects whose sound could not be saved)
     int pathLeft = kMaxMotionPathElements;   // (the elements the motion paths of this slide may have together, as the reader takes them)
     // An effect that plays, pauses, or stops a movie or sound: the call the other suite writes for it, in a part of its own. Empty when
     // the effect asks for anything else, or of something that isn't here.
@@ -408,9 +408,6 @@ void Exporter::writeAnimations(X &x, const Page &page)
                 ++lost;
                 continue;
             }
-            if (e.iterate > 0) ++iterated;
-            // A sound with an effect has no place in what is written here: the effect plays without it, and the person is told.
-            if (e.sound != SoundKind::None) ++sounded;
             // A dim to a color at the next click has no match here: the effect is kept and told of.
             if (!e.dimOnNextClick.isEmpty()) ++dimmed;
             X ex;
@@ -434,6 +431,12 @@ void Exporter::writeAnimations(X &x, const Page &page)
             if (!subType.isEmpty()) ex.attr("presentation:preset-sub-type", subType);
             // The parts: what each behavior does to its target, as a node of its own.
             X inner;
+            // The parts of an effect that plays its text by word or by letter go inside a node that says so, one for each target (in the order the targets come).
+            struct Piece {
+                QString target, xml;
+                bool whole = true;
+            };
+            QVector<Piece> byTarget;
             for (const Behavior &b : e.behaviors) {
                 // The targets: a whole object, or the paragraphs of its text.
                 QStringList targets;
@@ -452,16 +455,17 @@ void Exporter::writeAnimations(X &x, const Page &page)
                 if (firstTarget.isEmpty()) firstTarget = targets.first();
                 const double rel = std::max(0.0, b.timing.begin - e.begin);
                 for (const QString &target : std::as_const(targets)) {
+                    X node;
                     auto common = [&](bool withBegin) {
-                        if (withBegin) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
+                        if (withBegin) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
                     };
                     auto finish = [&] {
-                        if (b.timing.hold) inner.attr("smil:fill", "hold");
-                        if (b.timing.autoReverse) inner.attr("smil:autoReverse", "true");
-                        if (b.timing.accel > 0.001) inner.attr("smil:accelerate", number(b.timing.accel, 3));
-                        if (b.timing.decel > 0.001) inner.attr("smil:decelerate", number(b.timing.decel, 3));
-                        inner.attr("smil:targetElement", target);
+                        if (b.timing.hold) node.attr("smil:fill", "hold");
+                        if (b.timing.autoReverse) node.attr("smil:autoReverse", "true");
+                        if (b.timing.accel > 0.001) node.attr("smil:accelerate", number(b.timing.accel, 3));
+                        if (b.timing.decel > 0.001) node.attr("smil:decelerate", number(b.timing.decel, 3));
+                        node.attr("smil:targetElement", target);
                     };
                     switch (b.kind) {
                     case Behavior::Kind::Set: {
@@ -470,10 +474,10 @@ void Exporter::writeAnimations(X &x, const Page &page)
                             usable = false;
                             break;
                         }
-                        inner.open("anim:set");
+                        node.open("anim:set");
                         common(true);
-                        inner.attr("smil:fill", "hold").attr("smil:targetElement", target);
-                        inner.attr("smil:attributeName", "visibility").attr("smil:to", b.to).close();
+                        node.attr("smil:fill", "hold").attr("smil:targetElement", target);
+                        node.attr("smil:attributeName", "visibility").attr("smil:to", b.to).close();
                         aimed = true;
                         break;
                     }
@@ -484,14 +488,14 @@ void Exporter::writeAnimations(X &x, const Page &page)
                             usable = false;
                             break;
                         }
-                        inner.open("anim:transitionFilter");
-                        if (b.timing.begin - e.begin > 0.5) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
-                        if (b.timing.hold) inner.attr("smil:fill", "hold");
-                        inner.attr("smil:targetElement", target).attr("smil:type", type).attr("smil:subtype", subtype);
-                        if (!b.entering) inner.attr("smil:mode", "out");
-                        if (reverse) inner.attr("smil:direction", "reverse");
-                        inner.close();
+                        node.open("anim:transitionFilter");
+                        if (b.timing.begin - e.begin > 0.5) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
+                        if (b.timing.hold) node.attr("smil:fill", "hold");
+                        node.attr("smil:targetElement", target).attr("smil:type", type).attr("smil:subtype", subtype);
+                        if (!b.entering) node.attr("smil:mode", "out");
+                        if (reverse) node.attr("smil:direction", "reverse");
+                        node.close();
                         aimed = true;
                         break;
                     }
@@ -501,26 +505,26 @@ void Exporter::writeAnimations(X &x, const Page &page)
                             usable = false;
                             break;
                         }
-                        inner.open("anim:animate");
-                        if (rel > 0.5) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
+                        node.open("anim:animate");
+                        if (rel > 0.5) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
                         finish();
-                        inner.attr("smil:attributeName", name);
+                        node.attr("smil:attributeName", name);
                         if (!b.keys.isEmpty()) {
                             QStringList values, times;
                             for (const Keyframe &k : b.keys) {
                                 values << formula(k.value);
                                 times << number(k.at, 4);
                             }
-                            inner.attr("smil:values", values.join(QLatin1Char(';'))).attr("smil:keyTimes", times.join(QLatin1Char(';')));
+                            node.attr("smil:values", values.join(QLatin1Char(';'))).attr("smil:keyTimes", times.join(QLatin1Char(';')));
                         } else {
-                            if (!b.from.isEmpty()) inner.attr("smil:from", formula(b.from));
-                            if (!b.to.isEmpty()) inner.attr("smil:to", formula(b.to));
-                            if (!b.by.isEmpty()) inner.attr("smil:by", formula(b.by));
+                            if (!b.from.isEmpty()) node.attr("smil:from", formula(b.from));
+                            if (!b.to.isEmpty()) node.attr("smil:to", formula(b.to));
+                            if (!b.by.isEmpty()) node.attr("smil:by", formula(b.by));
                         }
-                        if (b.discrete) inner.attr("smil:calcMode", "discrete");
-                        if (b.additive == QLatin1String("sum")) inner.attr("smil:additive", "sum");
-                        inner.close();
+                        if (b.discrete) node.attr("smil:calcMode", "discrete");
+                        if (b.additive == QLatin1String("sum")) node.attr("smil:additive", "sum");
+                        node.close();
                         aimed = true;
                         break;
                     }
@@ -530,37 +534,37 @@ void Exporter::writeAnimations(X &x, const Page &page)
                             break;
                         }
                         pathLeft -= b.path.elementCount();
-                        inner.open("anim:animateMotion");
-                        if (rel > 0.5) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
+                        node.open("anim:animateMotion");
+                        if (rel > 0.5) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
                         finish();
-                        inner.attr("svg:path", motionPath(b.path)).close();
+                        node.attr("svg:path", motionPath(b.path)).close();
                         aimed = true;
                         break;
                     }
                     case Behavior::Kind::Scale: {
-                        inner.open("anim:animateTransform");
-                        if (rel > 0.5) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
+                        node.open("anim:animateTransform");
+                        if (rel > 0.5) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
                         finish();
-                        inner.attr("smil:attributeName", "transform").attr("svg:type", "scale");
+                        node.attr("smil:attributeName", "transform").attr("svg:type", "scale");
                         if (std::fabs(b.scaleFrom.x() - 1) < 1e-6 && std::fabs(b.scaleFrom.y() - 1) < 1e-6)
-                            inner.attr("smil:by", QStringLiteral("%1,%2").arg(number(b.scaleTo.x() - 1, 4), number(b.scaleTo.y() - 1, 4)));
+                            node.attr("smil:by", QStringLiteral("%1,%2").arg(number(b.scaleTo.x() - 1, 4), number(b.scaleTo.y() - 1, 4)));
                         else
-                            inner.attr("smil:from", QStringLiteral("%1,%2").arg(number(b.scaleFrom.x(), 4), number(b.scaleFrom.y(), 4))).attr("smil:to", QStringLiteral("%1,%2").arg(number(b.scaleTo.x(), 4), number(b.scaleTo.y(), 4)));
-                        inner.close();
+                            node.attr("smil:from", QStringLiteral("%1,%2").arg(number(b.scaleFrom.x(), 4), number(b.scaleFrom.y(), 4))).attr("smil:to", QStringLiteral("%1,%2").arg(number(b.scaleTo.x(), 4), number(b.scaleTo.y(), 4)));
+                        node.close();
                         aimed = true;
                         break;
                     }
                     case Behavior::Kind::Rotate: {
-                        inner.open("anim:animateTransform");
-                        if (rel > 0.5) inner.attr("smil:begin", seconds(rel));
-                        if (b.timing.duration >= 0) inner.attr("smil:dur", seconds(b.timing.duration));
+                        node.open("anim:animateTransform");
+                        if (rel > 0.5) node.attr("smil:begin", seconds(rel));
+                        if (b.timing.duration >= 0) node.attr("smil:dur", seconds(b.timing.duration));
                         finish();
-                        inner.attr("smil:attributeName", "transform").attr("svg:type", "rotate");
-                        if (std::fabs(b.rotateFrom) < 1e-6) inner.attr("smil:by", number(b.rotateTo, 3));
-                        else inner.attr("smil:from", number(b.rotateFrom, 3)).attr("smil:to", number(b.rotateTo, 3));
-                        inner.close();
+                        node.attr("smil:attributeName", "transform").attr("svg:type", "rotate");
+                        if (std::fabs(b.rotateFrom) < 1e-6) node.attr("smil:by", number(b.rotateTo, 3));
+                        else node.attr("smil:from", number(b.rotateFrom, 3)).attr("smil:to", number(b.rotateTo, 3));
+                        node.close();
                         aimed = true;
                         break;
                     }
@@ -571,6 +575,26 @@ void Exporter::writeAnimations(X &x, const Page &page)
                         usable = false;
                         break;
                     }
+                    if (e.iterate > 0) {
+                        QString part = node.str();
+                        if (!b.target.paragraphs()) part.replace(QStringLiteral(" smil:targetElement=\"%1\"").arg(target), QStringLiteral(" smil:targetElement=\"%1\" anim:sub-item=\"text\"").arg(target));
+                        auto found = std::find_if(byTarget.begin(), byTarget.end(), [&](const Piece &t) { return t.target == target; });
+                        if (found == byTarget.end()) byTarget.push_back({target, part, !b.target.paragraphs()});
+                        else found->xml += part;
+                    } else {
+                        inner.raw(node.str());
+                    }
+                }
+            }
+            if (e.iterate > 0) {
+                // (between one piece and the next: a share of the effect's length; the share is also written as it is, for this program to read exactly)
+                const QString interval = QStringLiteral("PT%1S").arg(number(e.gap(e.single()) / 1000.0, 6));
+                for (const auto &t : std::as_const(byTarget)) {
+                    inner.open("anim:iterate").attr("smil:begin", "0s").attr("smil:targetElement", t.target);
+                    if (t.whole) inner.attr("anim:sub-item", "text");
+                    inner.attr("anim:iterate-type", e.iterate == 1 ? "by-word" : "by-letter").attr("anim:iterate-interval", interval);
+                    if (e.iterateMs < 0) inner.attr("jo:iterate-percent", number(e.iteratePct * 100, 4));
+                    inner.raw(t.xml).close();
                 }
             }
             if (!aimed || !usable) {
@@ -579,6 +603,21 @@ void Exporter::writeAnimations(X &x, const Page &page)
             }
             // Hidden when the next click comes.
             if (e.hideOnNextClick && !firstTarget.isEmpty()) inner.open("anim:set").attr("smil:dur", seconds(1)).attr("smil:fill", "hold").attr("smil:targetElement", firstTarget).attr("smil:attributeName", "visibility").attr("smil:to", "hidden").close();
+            // Its sound: the file, kept in the package (an effect whose sound has no bytes here plays without it, and the person is told), or the stopping of the sounds before it.
+            if (e.sound == SoundKind::File && !e.soundMedia.isEmpty()) {
+                const QString part = addMedia(e.soundMedia, nullptr, QStringLiteral("audio"));
+                if (part.isEmpty()) {
+                    ++sounded;
+                } else {
+                    inner.open("anim:audio").attr("smil:begin", "0s").attr("xlink:href", part);
+                    if (!e.soundName.isEmpty()) inner.attr("jo:name", e.soundName);
+                    inner.close();
+                }
+            } else if (e.sound == SoundKind::File) {
+                ++sounded;
+            } else if (e.sound == SoundKind::StopPrevious) {
+                inner.open("anim:command").attr("smil:begin", "0s").attr("anim:command", "stop-audio").close();
+            }
             ex.raw(inner.str());
             ex.close();
             Out o;
@@ -629,8 +668,7 @@ void Exporter::writeAnimations(X &x, const Page &page)
         clicked.raw(body.str()).close().close();
     }
     if (dimmed > 0) say(QCoreApplication::translate("OdpExport", "%1: the color an object is dimmed to after its effect has no match in this kind of file, so the object keeps its own color.").arg(m_where));
-    if (sounded > 0) say(QCoreApplication::translate("OdpExport", "%1: the sounds that effects play are not saved in this kind of file, so the effects play without them.").arg(m_where));
-    if (iterated > 0) say(QCoreApplication::translate("OdpExport", "%1: text that is animated by word or by letter is saved as one animation of the whole text.").arg(m_where));
+    if (sounded > 0) say(QCoreApplication::translate("OdpExport", "%1: a sound that an effect plays could not be read, so that effect is saved without it.").arg(m_where));
     if (lost > 0) say(QCoreApplication::translate("OdpExport", "%1: animation effects that have no match in this kind of file were left out.").arg(m_where));
     if (steps.str().isEmpty() && clicked.str().isEmpty()) return;
     x.open("anim:par").attr("smil:dur", "indefinite").attr("smil:restart", "never").attr("presentation:node-type", "timing-root");
@@ -712,5 +750,29 @@ void Exporter::writeShowSettings(X &x)
 namespace jp::deck {
 
 QString odpPresetName(EffectClass cls, int id, int sub, const QString &variant, QString *subType) { return odpw::presetName(cls, id, sub, variant, subType); }
+
+QString odpFilterOf(const QString &type, const QString &subtype, bool reverse)
+{
+    // Every filter the writer can name, each by what it is written as; the first of two that are written alike is the one read back.
+    static const QHash<QString, QString> table = [] {
+        QHash<QString, QString> t;
+        QStringList names{QStringLiteral("fade"), QStringLiteral("dissolve")};
+        for (const char *d : {"up", "down", "left", "right"}) names << QStringLiteral("wipe(%1)").arg(QLatin1String(d));
+        for (const char *d : {"in", "out"})
+            for (const char *o : {"Vertical", "Horizontal"}) names << QStringLiteral("barn(%1%2)").arg(QLatin1String(d), QLatin1String(o));
+        for (const char *what : {"blinds", "checkerboard", "randombar", "box", "circle", "diamond", "plus", "wheel"})
+            for (const char *o : {"in", "out", "vertical", "horizontal", "across", "down", "1", "2", "3", "4", "8"}) names << QStringLiteral("%1(%2)").arg(QLatin1String(what), QLatin1String(o));
+        for (const QString &n : std::as_const(names)) {
+            QString ty, sub;
+            bool rev = false;
+            if (odpw::filterNames(n, &ty, &sub, &rev)) {
+                const QString key = ty + QLatin1Char('|') + sub + QLatin1Char('|') + (rev ? QLatin1Char('1') : QLatin1Char('0'));
+                if (!t.contains(key)) t.insert(key, n);
+            }
+        }
+        return t;
+    }();
+    return table.value(type + QLatin1Char('|') + subtype + QLatin1Char('|') + (reverse ? QLatin1Char('1') : QLatin1Char('0')));
+}
 
 } // namespace jp::deck

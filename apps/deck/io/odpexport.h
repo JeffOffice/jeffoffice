@@ -50,6 +50,8 @@ QByteArray exportOdp(const Document &doc, bool asTemplate = false, QString *erro
 // The names the file gives an effect of the standard kind, for its class, preset number, subtype, and way (the variant's key; empty for one with no
 // name); the reader of animations (odpimport_motion.cpp) turns them back into the effect.
 QString odpPresetName(EffectClass cls, int id, int sub, const QString &variant, QString *subType);
+// The filter an effect's own parts name ("wipe(left)", "fade", ...) for the transition type, subtype, and direction the file gives; empty for a form with no match.
+QString odpFilterOf(const QString &type, const QString &subtype, bool reverse);
 
 // Writes the file at `path`, an .otp when its ending is that. The old file
 // stays whole until the new one is complete.

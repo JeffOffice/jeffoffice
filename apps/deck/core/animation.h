@@ -121,6 +121,7 @@ struct Effect {
     double iterateMs = -1;           // or, when the file says so, this many ms (-1: not so)
     SoundKind sound = SoundKind::None;   // a sound it starts with (its media id in soundMedia), or the stopping of the sounds before it
     QString soundMedia;
+    QString soundName;               // and the name of its file, as the file keeps it
     int units = 0;                   // how many pieces its text has (textPieces): set where the document is known, 0 for none or not known
     // How long one play takes, the pieces' delays not counted.
     double single() const;

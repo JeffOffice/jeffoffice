@@ -293,6 +293,8 @@ private:
     // odpimport_motion.cpp
     void readComments(const QDomElement &pageElement, Page &page);
     void readAnimations(const QDomElement &pageElement, Page &page, const QHash<QString, ItemPtr> &byId);
+    // The sound an effect plays, a file of the package, kept among the presentation's media (its id; empty, with `unread` set, for a file that can't be taken).
+    QString keepEffectSound(const QString &href, bool *unread);
     void readShow(const QDomElement &presentation);
     void readTransition(const Bag &pageStyle, Page &page);
     void readFooters(const QDomElement &pageElement, const Bag &pageStyle, Page &page);
@@ -328,7 +330,9 @@ private:
     bool m_notesPictures = false;   // a notes page held a picture, which is not read
     QHash<QString, QString> m_footerDecls, m_dateDecls, m_dateCodes;   // (m_dateCodes: the field code of a current date, from the style it names)
     QSet<QString> m_fixedDates;   // the names of the date declarations that are a fixed date (their text is the date)
-    int m_transitionsLost = 0, m_effectsLost = 0, m_commentsRead = 0;
+    int m_transitionsLost = 0, m_effectsLost = 0, m_commentsRead = 0, m_effectSoundsLeftOut = 0;
+    qint64 m_effectSoundBytes = 0;   // what the sounds of effects come to in all
+    QHash<QString, QString> m_effectSoundIds;   // the part -> its id among the media, for a file more than one effect plays
     QHash<QString, QPair<QString, int>> m_paragraphOf;   // the slide's paragraphs that have an id: the story, and the paragraph's place in it
     QHash<QString, int> m_pageByName;   // the name of each slide read -> its place in the presentation
     QSizeF m_slideSize;

@@ -2182,6 +2182,173 @@ private Q_SLOTS:
         QVERIFY2(skipped.value(0).startsWith(QStringLiteral("1 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
     }
 
+    // ---- damaged files: custom effects, sounds on effects, and text by word or by letter
+
+    // A slide with one shape `a` and the given effects (in one click step), read as the app reads a file.
+    static std::unique_ptr<Document> openWithEffects(const QString &effects, QStringList *skipped, const QMap<QString, QByteArray> &parts = {})
+    {
+        const QString head = QStringLiteral("<draw:page draw:name=\"p\" draw:style-name=\"dp1\" draw:master-page-name=\"Default\">");
+        const QString shapeXml = QStringLiteral("<draw:custom-shape draw:id=\"a\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
+        const QString timing = QStringLiteral("<anim:par presentation:node-type=\"timing-root\"><anim:seq presentation:node-type=\"main-sequence\"><anim:par smil:begin=\"next\"><anim:par smil:begin=\"0s\">") + effects +
+                               QStringLiteral("</anim:par></anim:par></anim:seq></anim:par>");
+        QString err;
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(odptest::sampleAutomaticStyles(), head + shapeXml + timing + QStringLiteral("</draw:page>")), odptest::odpStyles(), parts), &err, skipped);
+        if (!d) qWarning("%s", qPrintable(err));
+        return d;
+    }
+    static QString customEffect(const QString &parts, const QString &attrs = QString())
+    {
+        return QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\"") + attrs + QStringLiteral(">") + parts + QStringLiteral("</anim:par>");
+    }
+    static QString showPart() { return QStringLiteral("<anim:set smil:dur=\"0.001s\" smil:fill=\"hold\" smil:targetElement=\"a\" smil:attributeName=\"visibility\" smil:to=\"visible\"/>"); }
+    static QString fadeEffect(const QString &inner = QString(), const QString &before = QString(), const QString &after = QString())
+    {
+        return QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-fade-in\">") + before + showPart() +
+               QStringLiteral("<anim:transitionFilter smil:dur=\"0.5s\" smil:targetElement=\"a\" smil:type=\"fade\" smil:subtype=\"crossfade\"/>") + inner + after + QStringLiteral("</anim:par>");
+    }
+
+    // Effects of no standard kind read back from a file with parts that are too many, too long, or not what they say: each is left out and counted, never guessed, and the work stays
+    // bounded. Fails when off: yes (with the limits removed the largest effects are read in full).
+    void odpCustomEffectsFromADamagedFileAreBounded()
+    {
+        QStringList skipped;
+        // A good one is read: a part that moves in, and one that wipes.
+        auto good = QStringLiteral("<anim:animate smil:dur=\"1s\" smil:fill=\"hold\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"x-width;x\" smil:keyTimes=\"0;1\"/>");
+        auto d = openWithEffects(customEffect(showPart() + good, QStringLiteral(" smil:begin=\"0s\"")), &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 1);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // Too many keyframes, a formula that is not one, and a name of a value that is not a number: one left out each, counted together.
+        QString many;
+        for (int i = 0; i < 100000; ++i) many += QStringLiteral("0;");
+        many += QStringLiteral("1");
+        const QString bad[] = {
+            QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"") + many + QStringLiteral("\"/>"),
+            QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"system(1);x\" smil:keyTimes=\"0;1\"/>"),
+            QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"x;x\" smil:keyTimes=\"0;1;2\"/>"),
+            QStringLiteral("<anim:animateColor smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"fill-color\" smil:to=\"#ff0000\"/>"),
+            QStringLiteral("<anim:transitionFilter smil:dur=\"1s\" smil:targetElement=\"a\" smil:type=\"noSuchWipe\" smil:subtype=\"x\"/>"),
+        };
+        QString effects;
+        for (const QString &part : bad) effects += customEffect(showPart() + part);
+        skipped.clear();
+        d = openWithEffects(effects, &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        QVERIFY2(skipped.value(0).startsWith(QStringLiteral("5 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // More parts than an effect holds.
+        QString parts = showPart();
+        for (int i = 0; i < deck::kMaxEffectBehaviors + 100; ++i) parts += good;
+        skipped.clear();
+        d = openWithEffects(customEffect(parts), &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        QVERIFY2(skipped.value(0).startsWith(QStringLiteral("1 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // Many effects, each with the most parts: the slide's custom effects are held to what they may come to together, and the rest said to be left out.
+        const QString sixty = showPart() + good.repeated(60) + QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"") + QString(190, QLatin1Char(' ')) + QStringLiteral("1;x\" smil:keyTimes=\"0;1\"/>");
+        effects.clear();
+        for (int i = 0; i < 1500; ++i) effects += customEffect(sixty);
+        skipped.clear();
+        d = openWithEffects(effects, &skipped);
+        QVERIFY(d);
+        const int kept = int(deck::readAnimations(*d->pages[0], d.get()).effects.size());
+        QVERIFY2(kept > 0 && kept < 1500, qPrintable(QString::number(kept)));
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("effects with no standard form than fit in 4 MB")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        QVERIFY(d->pages[0]->props.value(QStringLiteral("timingXml")).toString().size() < (6 << 20));
+    }
+
+    // The sound of an effect is a file of the package: a name that goes outside it, a place that is not a file, a part that is not a sound, and one that is too large leave the effect
+    // with no sound, said so, and the effect kept; the same file named twice is kept once. Fails when off: yes (with the sound not read, the good one has none).
+    void odpEffectSoundsFromADamagedFileAreChecked()
+    {
+        const QByteArray wav = []() {
+            QByteArray pcm(1600, '\x10');
+            auto le32 = [](quint32 v) { return QByteArray(reinterpret_cast<const char *>(&v), 4); };
+            auto le16 = [](quint16 v) { return QByteArray(reinterpret_cast<const char *>(&v), 2); };
+            const QByteArray fmt = le16(1) + le16(1) + le32(8000) + le32(16000) + le16(2) + le16(16);
+            return "RIFF" + le32(quint32(4 + 8 + fmt.size() + 8 + pcm.size())) + "WAVE" + "fmt " + le32(quint32(fmt.size())) + fmt + "data" + le32(quint32(pcm.size())) + pcm;
+        }();
+        QByteArray huge(int(deck::kMaxEffectSoundBytes) + 1, '\0');
+        huge.replace(0, wav.size(), wav);
+        const QMap<QString, QByteArray> parts{{QStringLiteral("Media/tone.wav"), wav}, {QStringLiteral("Media/notes.txt"), QByteArray("http://example.test/list.m3u8\nplease fetch")}, {QStringLiteral("Media/huge.wav"), huge}};
+        auto audio = [](const QString &href) { return QStringLiteral("<anim:audio smil:begin=\"0s\" xlink:href=\"%1\"/>").arg(href); };
+        QStringList skipped;
+        auto d = openWithEffects(fadeEffect(audio(QStringLiteral("Media/tone.wav"))) + fadeEffect(audio(QStringLiteral("./Media/tone.wav"))), &skipped, parts);
+        QVERIFY(d);
+        deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 2);
+        QCOMPARE(seq.effects[0].sound, deck::SoundKind::File);
+        QCOMPARE(d->media.value(seq.effects[0].soundMedia).bytes, wav);
+        QCOMPARE(seq.effects[1].soundMedia, seq.effects[0].soundMedia);
+        QCOMPARE(int(d->media.size()), 1);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        for (const char *href : {"../Media/tone.wav", "/Media/tone.wav", "http://example.test/tone.wav", "file:///etc/passwd", "Media/missing.wav", "Media/notes.txt", "Media/huge.wav", "C:\\tone.wav", ""}) {
+            skipped.clear();
+            d = openWithEffects(fadeEffect(audio(QString::fromLatin1(href))), &skipped, parts);
+            QVERIFY(d);
+            seq = deck::readAnimations(*d->pages[0], d.get());
+            QCOMPARE(int(seq.effects.size()), 1);
+            QCOMPARE(seq.effects[0].sound, deck::SoundKind::None);
+            QVERIFY2(d->media.isEmpty(), href);
+            QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("sounds of animation effects could not be read")), href);
+        }
+        // Two sounds on one effect, or one that begins late: kept without a sound, and said.
+        skipped.clear();
+        d = openWithEffects(fadeEffect(audio(QStringLiteral("Media/tone.wav")) + audio(QStringLiteral("Media/tone.wav"))), &skipped, parts);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 1);
+        QCOMPARE(deck::readAnimations(*d->pages[0], d.get()).effects[0].sound, deck::SoundKind::None);
+        QVERIFY(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("could not be read")));
+    }
+
+    // Text by word or by letter from a damaged file: a kind that has no match (by paragraph), one inside another, and a time that is not a time. The first two are left out and counted;
+    // a time past what a share of the effect can be is kept as a time (no more than the limit); and a long run of them is read in bounded work.
+    // Fails when off: yes (with the iterate not read, the good one is all at once).
+    void odpTextBuildFromADamagedFileIsRead()
+    {
+        auto iterate = [](const QString &type, const QString &interval, const QString &extra = QString(), const QString &inner = QString()) {
+            return QStringLiteral("<anim:iterate smil:begin=\"0s\" smil:targetElement=\"a\" anim:sub-item=\"text\" anim:iterate-type=\"%1\" anim:iterate-interval=\"%2\"%3>").arg(type, interval, extra) + showPart() +
+                   QStringLiteral("<anim:transitionFilter smil:dur=\"0.5s\" smil:targetElement=\"a\" smil:type=\"fade\" smil:subtype=\"crossfade\"/>") + inner + QStringLiteral("</anim:iterate>");
+        };
+        auto effect = [](const QString &inner) { return QStringLiteral("<anim:par presentation:node-type=\"on-click\" presentation:preset-class=\"entrance\" presentation:preset-id=\"ooo-entrance-fade-in\">") + inner + QStringLiteral("</anim:par>"); };
+        QStringList skipped;
+        auto d = openWithEffects(effect(iterate(QStringLiteral("by-letter"), QStringLiteral("0.125s"))), &skipped);
+        QVERIFY(d);
+        deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 1);
+        QVERIFY(!seq.effects[0].custom());
+        QCOMPARE(seq.effects[0].textBuild, deck::TextBuild::ByLetter);
+        QCOMPARE(seq.effects[0].textDelay, 25);   // (a quarter of the half second)
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // No match: by paragraph, one inside another.
+        skipped.clear();
+        d = openWithEffects(effect(iterate(QStringLiteral("by-paragraph"), QStringLiteral("0.1s"))) + effect(iterate(QStringLiteral("by-word"), QStringLiteral("0.1s"), QString(), iterate(QStringLiteral("by-letter"), QStringLiteral("0.1s")))), &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        QVERIFY2(skipped.value(0).startsWith(QStringLiteral("2 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // A time that is no time is the usual share; one that is huge is held to the limit, and kept as a time of its own.
+        skipped.clear();
+        d = openWithEffects(effect(iterate(QStringLiteral("by-word"), QStringLiteral("soon"))) + effect(iterate(QStringLiteral("by-word"), QStringLiteral("99999s"))) + effect(iterate(QStringLiteral("by-word"), QStringLiteral("0.1s"), QStringLiteral(" xmlns:jo=\"urn:jeffoffice:names:extension:1.0\" jo:iterate-percent=\"1e99\""))), &skipped);
+        QVERIFY(d);
+        seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 3);
+        QCOMPARE(seq.effects[0].textBuild, deck::TextBuild::ByWord);
+        QCOMPARE(seq.effects[0].textDelay, 10);
+        QVERIFY(seq.effects[1].custom());
+        const deck::Timeline tl = deck::timelineOf(*d->pages[0]);
+        QCOMPARE(int(tl.steps.size()), 3);   // (a click for each)
+        QCOMPARE(tl.steps[1].effects[0].iterate, 1);
+        QCOMPARE(tl.steps[1].effects[0].iterateMs, deck::kMaxIterateMs);
+        QCOMPARE(seq.effects[2].textDelay, 20);   // (the share the file gives is not a share: its time is a fifth of the half second)
+        // A run of them in one effect is read in bounded work, and left out.
+        QString run;
+        for (int i = 0; i < 60000; ++i) run += QStringLiteral("<anim:iterate smil:targetElement=\"a\" anim:iterate-type=\"by-word\" anim:iterate-interval=\"0.1s\"/>");
+        skipped.clear();
+        d = openWithEffects(effect(run), &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+    }
+
     // The writer holds a slide's motion paths to the same count: at it, all are saved and come back; past it the effect is left out and the save says so.
     void odpWritesAtMostAsManyMotionPathElementsAsItReads()
     {
@@ -2542,9 +2709,9 @@ private Q_SLOTS:
         }
     }
 
-    // What the other suite's file holds of an effect that has no match here is counted and told at opening, never read as a plain effect: an effect by word, one with a sound, and a click on an object that is not on the slide
-    // (each effect it starts counts). What has a match is read: hiding the object after the effect, and at the next click.
-    void effectsByWordWithASoundAndOnAMissingObjectAreToldAtOpening()
+    // What the other suite's file holds that has no match here is told at opening, never read as something it is not: a sound that is not in the file (the effect is kept without it), and a click on an object
+    // that is not on the slide (each effect it starts counts). What has a match is read: text by word, hiding the object after the effect, and at the next click.
+    void effectsWithAMissingSoundAndOnAMissingObjectAreToldAtOpening()
     {
         const QString shapes = QStringLiteral("<draw:custom-shape draw:id=\"id1\" svg:x=\"1cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"2cm\"><draw:enhanced-geometry draw:type=\"rectangle\"/></draw:custom-shape>");
         const QString show = QStringLiteral("<anim:set smil:begin=\"0s\" smil:dur=\"0.001s\" smil:fill=\"hold\" smil:targetElement=\"id1\" smil:attributeName=\"visibility\" smil:to=\"visible\"/>"
@@ -2568,11 +2735,16 @@ private Q_SLOTS:
         auto d = open(main + byWord + sound + plain + hideAfter + hideOnClick + close + QStringLiteral("</anim:par>"), &notes);
         QVERIFY(d);
         const deck::AnimSequence seq = deck::readAnimations(*d->pages[0], d.get());
-        QCOMPARE(int(seq.effects.size()), 3);
-        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("2 animation effect")), qPrintable(notes.join(QLatin1Char('\n'))));
-        QCOMPARE(int(seq.effects[0].after), int(deck::AfterEffect::None));
-        QCOMPARE(int(seq.effects[1].after), int(deck::AfterEffect::Hide));
-        QCOMPARE(int(seq.effects[2].after), int(deck::AfterEffect::HideOnNextClick));
+        // The effect by word is read as one (its time a fifth of the effect's half second), the one whose sound is not in the file is kept with no sound and the notes say so.
+        QCOMPARE(int(seq.effects.size()), 5);
+        QVERIFY2(!notes.join(QLatin1Char('\n')).contains(QStringLiteral("were left out")), qPrintable(notes.join(QLatin1Char('\n'))));
+        QVERIFY2(notes.join(QLatin1Char('\n')).contains(QStringLiteral("sounds of animation effects could not be read")), qPrintable(notes.join(QLatin1Char('\n'))));
+        QCOMPARE(int(seq.effects[0].textBuild), int(deck::TextBuild::ByWord));
+        QCOMPARE(seq.effects[0].textDelay, 20);
+        QCOMPARE(int(seq.effects[1].sound), int(deck::SoundKind::None));
+        QCOMPARE(int(seq.effects[2].after), int(deck::AfterEffect::None));
+        QCOMPARE(int(seq.effects[3].after), int(deck::AfterEffect::Hide));
+        QCOMPARE(int(seq.effects[4].after), int(deck::AfterEffect::HideOnNextClick));
         // Three effects started by a click on an object the slide does not have: three are left out.
         notes.clear();
         auto d2 = open(main + plain + close + QStringLiteral("<anim:seq smil:begin=\"id9.click\" presentation:node-type=\"interactive-sequence\"><anim:par smil:begin=\"0s\"><anim:par smil:begin=\"0s\">") + plain + plain + plain +

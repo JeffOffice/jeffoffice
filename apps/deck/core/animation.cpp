@@ -555,8 +555,7 @@ void collectEffects(const QDomElement &childTnLst, double base, QVector<Effect> 
                 break;
             }
             // A sound it starts with, or the stopping of the sounds before it.
-            QString soundName;
-            soundOfEffectNode(cTn, &e.sound, &e.soundMedia, &soundName);
+            soundOfEffectNode(cTn, &e.sound, &e.soundMedia, &e.soundName);
             out.push_back(e);
         } else {
             collectEffects(pChild(cTn, "childTnLst"), begin, out, limit, depth + 1);

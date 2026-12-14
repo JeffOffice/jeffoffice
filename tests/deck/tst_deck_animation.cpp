@@ -2347,8 +2347,8 @@ private Q_SLOTS:
         QCOMPARE(none.result().textBuild, deck::TextBuild::ByLetter);   // (what it had stays)
     }
 
-    // The app's own save and open: text by letter is kept in .pptx, and .odp, which saves the whole text as one, tells the person.
-    // Fails when off: yes (with the iterate not written, the open has the text all at once).
+    // The app's own save and open: text by letter is kept in .pptx and in .odp (by word too, and aimed at paragraphs), nothing is said to be left out.
+    // Fails when off: yes (with the iterate not written, or not read, the open has the text all at once).
     void windowTextByLetterSurvivesSaveAndOpen()
     {
         QTemporaryDir dir;
@@ -2358,12 +2358,14 @@ private Q_SLOTS:
             w.resize(1200, 800);
             w.show();
             Editor *ed = w.editor();
-            triggerSlide(ed, animTiming(animSteps({animFadeIn(10, 500)})));
+            triggerSlide(ed, animTiming(animSteps({animFadeIn(10, 500), animFadeIn(11, 400)})));
             Page &page = *ed->doc()->pages[0];
             deck::AnimSequence seq = deck::readAnimations(page, ed->doc());
-            QCOMPARE(int(seq.effects.size()), 1);
+            QCOMPARE(int(seq.effects.size()), 2);
             seq.effects[0].textBuild = deck::TextBuild::ByLetter;
             seq.effects[0].textDelay = 25;
+            seq.effects[1].textBuild = deck::TextBuild::ByWord;
+            seq.effects[1].textDelay = 40;
             deck::setAnimations(*ed->doc(), page, seq);
             w.setNotifier([](const QString &, const QString &) {});
             const QString path = dir.filePath(QStringLiteral("letters.") + QLatin1String(ext));
@@ -2372,16 +2374,21 @@ private Q_SLOTS:
                 QString exportError;
                 QStringList told;
                 QVERIFY(!deck::exportOdp(*ed->doc(), false, &exportError, &told).isEmpty());
-                QVERIFY2(told.join(QString()).contains(QStringLiteral("animated by word or by letter is saved as one animation")), qPrintable(told.join(QLatin1Char('|'))));
-                continue;
+                QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
             }
             DeckWindow second;
+            QStringList opening;
+            second.setNotifier([&opening](const QString &title, const QString &text) { opening << title + QStringLiteral(": ") + text; });
             QVERIFY2(second.openFile(path), ext);
+            QVERIFY2(opening.isEmpty(), qPrintable(opening.join(QLatin1Char('|'))));
             const deck::AnimSequence opened = deck::readAnimations(*second.editor()->doc()->pages[0], second.editor()->doc());
-            QCOMPARE(int(opened.effects.size()), 1);
+            QCOMPARE(int(opened.effects.size()), 2);
             QVERIFY(!opened.effects[0].custom());
             QCOMPARE(opened.effects[0].textBuild, deck::TextBuild::ByLetter);
             QCOMPARE(opened.effects[0].textDelay, 25);
+            QVERIFY(!opened.effects[1].custom());
+            QCOMPARE(opened.effects[1].textBuild, deck::TextBuild::ByWord);
+            QCOMPARE(opened.effects[1].textDelay, 40);
         }
     }
 
@@ -2982,8 +2989,101 @@ private Q_SLOTS:
         QCOMPARE(doc->media.size(), before + 2);
     }
 
+    // ---- custom effects in an .odp ----
+
+    static QString customAnim(int spid, const char *attribute, const char *from, const char *to, int delay, int ms)
+    {
+        return animXml("<p:anim calcmode='lin' valueType='num'><p:cBhvr><p:cTn id='%1' dur='%2' fill='hold'><p:stCondLst><p:cond delay='%3'/></p:stCondLst></p:cTn>%4<p:attrNameLst><p:attrName>%5</p:attrName></p:attrNameLst></p:cBhvr>"
+                       "<p:tavLst><p:tav tm='0'><p:val><p:strVal val='%6'/></p:val></p:tav><p:tav tm='100000'><p:val><p:strVal val='%7'/></p:val></p:tav></p:tavLst></p:anim>")
+            .arg(animId()).arg(ms).arg(delay).arg(animTarget(spid), QString::fromLatin1(attribute), QString::fromLatin1(from), QString::fromLatin1(to));
+    }
+    static QString customScale(int spid, int percent, int ms)
+    {
+        return animXml("<p:animScale><p:cBhvr><p:cTn id='%1' dur='%2' fill='hold'/>%3</p:cBhvr><p:by x='%4' y='%4'/></p:animScale>").arg(animId()).arg(ms).arg(animTarget(spid)).arg(percent * 1000);
+    }
+    static QString customRotate(int spid, int degrees, int ms)
+    {
+        return animXml("<p:animRot by='%4'><p:cBhvr><p:cTn id='%1' dur='%2' fill='hold'/>%3</p:cBhvr></p:animRot>").arg(animId()).arg(ms).arg(animTarget(spid)).arg(degrees * 60000);
+    }
+    // An effect with a preset number no kind here has (a custom one), with `attrs` more on its node and `iterate` after its start.
+    static QString customNode(const char *cls, const char *nodeType, int delay, const QString &attrs, const QString &iterate, const QStringList &behaviors)
+    {
+        return animXml("<p:par><p:cTn id='%1' presetID='99' presetClass='%2' presetSubtype='0' fill='hold'%3 nodeType='%4'><p:stCondLst><p:cond delay='%5'/></p:stCondLst>%6<p:childTnLst>%7</p:childTnLst></p:cTn></p:par>")
+            .arg(animId()).arg(QString::fromLatin1(cls), attrs, QString::fromLatin1(nodeType)).arg(delay).arg(iterate, behaviors.join(QString()));
+    }
+
+    // What the timeline plays, as lines that do not depend on the numbers the shapes were given: each effect and each of its behaviors.
+    static QStringList playedLines(const Page &page)
+    {
+        QHash<int, QString> names;
+        for (const ItemPtr &it : page.items) names.insert(it->sourceId, it->name);
+        const deck::Timeline tl = deck::timelineOf(page);
+        QStringList out;
+        auto number = [](double v) { return QString::number(std::round(v * 1000) / 1000); };
+        for (int s = 0; s < tl.steps.size(); ++s)
+            for (const deck::Effect &e : tl.steps[s].effects) {
+                if (e.implied) continue;
+                out << QStringLiteral("step %1 class %2 start %3 begin %4 repeat %5 remove %6 hide %7 iterate %8 pct %9 ms %10 sound %11")
+                           .arg(s).arg(int(e.cls)).arg(int(e.start)).arg(number(e.begin), number(e.repeat)).arg(e.remove).arg(e.hideOnNextClick).arg(e.iterate).arg(number(e.iteratePct)).arg(number(e.iterateMs)).arg(int(e.sound));
+                for (const deck::Behavior &b : e.behaviors) {
+                    QStringList keys;
+                    for (const deck::Keyframe &k : b.keys) keys << number(k.at) + QLatin1Char('=') + k.value;
+                    out << QStringLiteral("  kind %1 on %2 [%3-%4] begin %5 dur %6 hold %7 accel %8 decel %9 rev %10 attr %11 to %12 from %13 by %14 keys %15 filter %16 entering %17 scale %18,%19-%20,%21 rotate %22-%23")
+                               .arg(int(b.kind)).arg(names.value(b.target.shape), QString::number(b.target.firstParagraph), QString::number(b.target.lastParagraph), number(b.timing.begin), number(b.timing.duration))
+                               .arg(b.timing.hold).arg(number(b.timing.accel), number(b.timing.decel)).arg(b.timing.autoReverse).arg(b.attribute, b.to, b.from, b.by, keys.join(QLatin1Char(';')), b.filter)
+                               .arg(b.entering).arg(number(b.scaleFrom.x()), number(b.scaleFrom.y()), number(b.scaleTo.x()), number(b.scaleTo.y())).arg(number(b.rotateFrom), number(b.rotateTo));
+                }
+            }
+        return out;
+    }
+
+    // Effects of kinds with no standard form (an entrance that moves in while it wipes, an emphasis that grows and turns, an exit that fades and slides) and text by word
+    // by a time of its own, saved as an .odp through the window and opened again: each plays the same (its start, order, delay, and every part), and nothing is said to be left out.
+    // Fails when off: yes (with the reader leaving the effects out, the open has no effects).
+    void windowCustomEffectsSurviveOdpSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        Editor *ed = w.editor();
+        const QString timing = animTiming(
+            animStep({animGroup(0, {customNode("entr", "clickEffect", 0, QString(), animXml("<p:iterate type='wd'><p:tmAbs val='80'/></p:iterate>"),
+                                               {animShow(10, true), customAnim(10, "ppt_x", "#ppt_x-#ppt_w", "#ppt_x", 0, 800), animFilter(10, "wipe(left)", true, 800)}),
+                                    customNode("emph", "withEffect", 200, animXml(" repeatCount='2000'"), QString(), {customScale(11, 150, 600), customRotate(11, 90, 600)})})}) +
+            animStep({animGroup(0, {customNode("exit", "clickEffect", 0, QString(), QString(), {animFilter(12, "fade", false, 500), customAnim(12, "ppt_y", "#ppt_y", "#ppt_y+0.2", 100, 400), animShow(12, false, 500)})})}) +
+            animStep({animGroup(0, {customNode("entr", "clickEffect", 0, QString(), QString(), {animShow(11, true), animFilter(11, "fade", true, 300)})}),
+                      animGroup(300, {customNode("entr", "afterEffect", 0, QString(), QString(), {animShow(12, true), animFilter(12, "wipe(up)", true, 400)})})}));
+        triggerSlide(ed, timing);
+        Page &page = *ed->doc()->pages[0];
+        const QStringList before = playedLines(page);
+        QVERIFY2(before.size() >= 14, qPrintable(before.join(QLatin1Char('\n'))));
+        for (const deck::Anim &a : deck::readAnimations(page, ed->doc()).effects) QVERIFY(a.custom());
+        w.setNotifier([](const QString &, const QString &) {});
+        const QString path = dir.filePath(QStringLiteral("custom.odp"));
+        QVERIFY(w.saveTo(path));
+        QString exportError;
+        QStringList told;
+        QVERIFY(!deck::exportOdp(*ed->doc(), false, &exportError, &told).isEmpty());
+        QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+        DeckWindow second;
+        QStringList opening;
+        second.setNotifier([&opening](const QString &title, const QString &text) { opening << title + QStringLiteral(": ") + text; });
+        QVERIFY2(second.openFile(path), "open");
+        QVERIFY2(opening.isEmpty(), qPrintable(opening.join(QLatin1Char('|'))));
+        const QStringList after = playedLines(*second.editor()->doc()->pages[0]);
+        QCOMPARE(after.join(QLatin1Char('\n')), before.join(QLatin1Char('\n')));
+        // Saved again from what was read, the same.
+        const QString again = dir.filePath(QStringLiteral("again.odp"));
+        QVERIFY(second.saveTo(again));
+        DeckWindow third;
+        QVERIFY(third.openFile(again));
+        QCOMPARE(playedLines(*third.editor()->doc()->pages[0]).join(QLatin1Char('\n')), before.join(QLatin1Char('\n')));
+    }
+
     // The sounds of effects survive the window's save and open: one part for the same file used twice, one relationship, the effect still editable with its sound, a
-    // second save the same; an .odp is told it cannot hold them. Fails when off: yes (with the sounds not kept in the file, the opened effect has none).
+    // second save the same; an .odp keeps them in its package and reads them back. Fails when off: yes (with the sounds not kept in the file, the opened effect has none).
     void windowSoundSurvivesSaveAndOpen()
     {
         QTemporaryDir dir;
@@ -3012,8 +3112,29 @@ private Q_SLOTS:
             if (QLatin1String(ext) == QLatin1String("odp")) {
                 QString exportError;
                 QStringList told;
-                QVERIFY(!deck::exportOdp(*ed->doc(), false, &exportError, &told).isEmpty());
-                QVERIFY2(told.join(QString()).contains(QStringLiteral("sounds that effects play are not saved")), qPrintable(told.join(QLatin1Char('|'))));
+                const QByteArray bytes = deck::exportOdp(*ed->doc(), false, &exportError, &told);
+                QVERIFY(!bytes.isEmpty());
+                QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+                // The sound is one part of the package, named by both effects, and the third effect stops it.
+                QMap<QString, QByteArray> pack;
+                QString err;
+                QVERIFY2(readZip(bytes, pack, &err), qPrintable(err));
+                int parts = 0;
+                for (auto it = pack.cbegin(); it != pack.cend(); ++it) parts += it.value() == wav;
+                QCOMPARE(parts, 1);
+                const QString content = QString::fromUtf8(pack.value(QStringLiteral("content.xml")));
+                QCOMPARE(int(content.count(QStringLiteral("<anim:audio "))), 2);
+                QCOMPARE(int(content.count(QStringLiteral("anim:command=\"stop-audio\""))), 1);
+                DeckWindow again;
+                QVERIFY2(again.openFile(path), ext);
+                const deck::AnimSequence back = deck::readAnimations(*again.editor()->doc()->pages[0], again.editor()->doc());
+                QCOMPARE(int(back.effects.size()), 3);
+                for (const deck::Anim &a : back.effects) QVERIFY(!a.custom());
+                QCOMPARE(back.effects[0].sound, deck::SoundKind::File);
+                QCOMPARE(back.effects[0].soundName, QStringLiteral("tone.wav"));
+                QCOMPARE(again.editor()->doc()->media.value(back.effects[0].soundMedia).bytes, wav);
+                QCOMPARE(back.effects[1].soundMedia, back.effects[0].soundMedia);
+                QCOMPARE(back.effects[2].sound, deck::SoundKind::StopPrevious);
                 continue;
             }
             QFile file(path);
