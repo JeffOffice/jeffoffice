@@ -313,7 +313,7 @@ bool DeckWindow::saveTo(const QString &path, bool asCopy)
     }
     if (!namesProblems.isEmpty()) notice(tr("Save"), privacy::notTakenOutMessage(namesProblems));
     if (asCopy) {
-        Settings::get().addRecentFile(path);
+        if (keepInRecent(path)) Settings::get().addRecentFile(path);
         telemetry::count(QStringLiteral("file.save.") + fileKind(path));
         statusBar()->showMessage(tr("Saved a copy as %1").arg(QFileInfo(path).fileName()), 4000);
         if (deck::formatOfFileName(path) != deck::FileFormat::Odp) tellOfLeftOut(tr("Save a Copy"), QFileInfo(path).fileName(), skipped);
@@ -329,7 +329,7 @@ bool DeckWindow::saveTo(const QString &path, bool asCopy)
     m_recoveredFrom.clear();
     m_templatePath = deck::presentationKindOf(path) == deck::PresentationKind::Template ? path : QString();
     noteSaved(path);   // (a file whose editing was enabled loses its download mark)
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(QStringLiteral("file.save.") + fileKind(path));
     updateTitle();
     if (skipped.isEmpty()) statusBar()->showMessage(tr("Saved %1").arg(QFileInfo(path).fileName()), 4000);

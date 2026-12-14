@@ -1,12 +1,17 @@
 // JeffDeck: a template file opens as a new presentation that has no file of its own, never as the template: Save asks for a name, and the template on disk is never written.
 // Every template is made here by the program's own writer.
+#include "../crashhelper.h"
 #include "deckhelpers.h"
 #include "app/filetasks.h"
+#include "app/recovery.h"
 #include "app/settings.h"
+#include "../isolatesettings.h"
 #include "../restorerecent.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 
 class DeckTemplateOpenTests : public QObject {
@@ -67,6 +72,65 @@ private Q_SLOTS:
         QVERIFY(!Settings::get().recentFiles().contains(templatePath));
     }
 
+    // The helper run of the test below (it does nothing otherwise): opens the template, changes it, keeps the copy it makes of the unsaved presentation, and ends with no clean exit.
+    void crashHelper()
+    {
+        if (!jptest::isCrashHelper()) QSKIP("started by the test that needs it");
+        recovery::setRoot(jptest::crashEnv(jptest::kCrashRoot));
+        recovery::setCopySuffix(QStringLiteral(".pptx"));
+        DeckWindow w;
+        QVERIFY(w.openFile(jptest::crashEnv(jptest::kCrashFile)));
+        w.newSlide();
+        w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(!w.recoveryCopy().isEmpty(), 60000);
+        jptest::endWithoutCleanExit();
+    }
+    // After a crash the copy kept of a presentation made from a template comes back as a new presentation, and Save never writes the template.
+    void aPresentationMadeFromATemplateIsRecoveredAfterACrashAndSaveNeverWritesTheTemplate_data()
+    {
+        QTest::addColumn<QString>("ending");
+        for (const char *e : {"potx", "otp"}) QTest::newRow(e) << QString::fromLatin1(e);
+    }
+    void aPresentationMadeFromATemplateIsRecoveredAfterACrashAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(QString, ending);
+        QTemporaryDir dir, root;
+        QVERIFY(dir.isValid() && root.isValid());
+        const QString templatePath = dir.filePath(QStringLiteral("look.") + ending);
+        QString err;
+        auto d = deck::newPresentation();
+        QVERIFY2(deck::savePresentationFile(*d, templatePath, &err), qPrintable(err));
+        const QByteArray before = fileBytes(templatePath);
+        QString why;
+        QVERIFY2(jptest::runCrashHelper({QStringLiteral("--class"), QStringLiteral("DeckTemplateOpenTests"), QStringLiteral("crashHelper")}, root.path(), templatePath, &why), qPrintable(why));
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".pptx"));
+        const auto restore = qScopeGuard([] {
+            recovery::setRoot(QString());
+            recovery::setCopySuffix(QStringLiteral(".jpub"));
+        });
+        const QVector<recovery::Recovered> orphans = recovery::orphans();
+        QCOMPARE(orphans.size(), 1);
+        DeckWindow host;
+        DeckWindow *recovered = host.openRecovered(orphans.first());
+        QVERIFY(recovered);
+        QVERIFY2(recovered->editor()->filePath().isEmpty(), qPrintable(recovered->editor()->filePath()));
+        QString suggested;
+        const QString target = dir.filePath(QStringLiteral("saved.pptx"));
+        recovered->setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return target;
+        });
+        QVERIFY(recovered->save());
+        QVERIFY(!suggested.isEmpty());
+        QVERIFY2(!isTemplateFileName(suggested) && QFileInfo(suggested).fileName() != QFileInfo(templatePath).fileName(), qPrintable(suggested));
+        QCOMPARE(recovered->editor()->filePath(), target);
+        recovered->editor()->markSaved();
+        QVERIFY(fileBytes(templatePath) == before);
+        recovery::discard(orphans.first());
+    }
+
     // Opened for reading only, a template is itself what is shown (nothing is made from it); the way to change one is to save a new presentation over it as a template.
     void aTemplateOpenedForReadingOnlyIsTheTemplateItself()
     {
@@ -81,6 +145,86 @@ private Q_SLOTS:
         QVERIFY(w.openFile(templatePath, OpenHow::ReadOnly));
         QCOMPARE(w.editor()->filePath(), templatePath);
         QVERIFY(w.isReadOnly());
+    }
+
+    // A link is a template when the name given or the file it comes to is: Save can never write the template through it.
+    void aLinkToATemplateOpensAsANewPresentationAndSaveNeverWritesTheTemplate_data()
+    {
+        QTest::addColumn<bool>("templateIsTheTarget");
+        QTest::newRow("a plain name linked to a template") << true;
+        QTest::newRow("a template name linked to a plain presentation") << false;
+    }
+    void aLinkToATemplateOpensAsANewPresentationAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(bool, templateIsTheTarget);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString targetPath = dir.filePath(templateIsTheTarget ? QStringLiteral("look.potx") : QStringLiteral("plain.pptx"));
+        const QString linkPath = dir.filePath(templateIsTheTarget ? QStringLiteral("view.pptx") : QStringLiteral("view.potx"));
+        QString err;
+        auto d = deck::newPresentation();
+        QVERIFY2(deck::savePresentationFile(*d, targetPath, &err), qPrintable(err));
+        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        const QByteArray before = fileBytes(targetPath);
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(linkPath));
+            QVERIFY2(w.editor()->filePath().isEmpty(), qPrintable(w.editor()->filePath()));
+            QVERIFY(!Settings::get().recentFiles().contains(linkPath));
+            w.newSlide();
+            QString suggested;
+            const QString target = dir.filePath(QStringLiteral("mine.pptx"));
+            w.setSavePathChooser([&](const QString &s, const QString &) {
+                suggested = s;
+                return target;
+            });
+            QVERIFY(w.save());
+            QVERIFY(!suggested.isEmpty());
+            QCOMPARE(w.editor()->filePath(), target);
+            w.editor()->markSaved();
+        }
+        QVERIFY(fileBytes(targetPath) == before);
+    }
+
+    // The place a file is kept does not make it a template here: a presentation in My Templates opens as itself.
+    void aPresentationInMyTemplatesOpensAsItself()
+    {
+        jptest::RecentGuard recentGuard;
+        jptest::TestModeGuard testMode;
+        const QString folder = myTemplatesFolder();
+        QDir(folder).removeRecursively();
+        QVERIFY(QDir().mkpath(folder));
+        const auto cleanFolder = qScopeGuard([&] { QDir(folder).removeRecursively(); });
+        const QString path = folder + QStringLiteral("/kept.pptx");
+        QString err;
+        auto d = deck::newPresentation();
+        QVERIFY2(deck::savePresentationFile(*d, path, &err), qPrintable(err));
+        DeckWindow w;
+        QVERIFY(w.openFile(path));
+        QCOMPARE(w.editor()->filePath(), path);
+        QVERIFY(Settings::get().recentFiles().contains(path));
+    }
+
+    // Saving to a template name does not put the template in Recent, as opening it does not.
+    void savingToATemplateNameDoesNotKeepItInRecent_data()
+    {
+        QTest::addColumn<bool>("asCopy");
+        QTest::newRow("save as") << false;
+        QTest::newRow("save a copy") << true;
+    }
+    void savingToATemplateNameDoesNotKeepItInRecent()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(bool, asCopy);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("made.potx"));
+        DeckWindow w;
+        QVERIFY(w.saveTo(path, asCopy));
+        QVERIFY(QFileInfo::exists(path));
+        QVERIFY(!Settings::get().recentFiles().contains(path));
+        w.editor()->markSaved();
     }
 
     void aNewPresentationFromATemplateCanBeSavedAsATemplateOverTheOldOne()
