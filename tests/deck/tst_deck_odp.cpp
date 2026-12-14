@@ -2270,7 +2270,7 @@ private Q_SLOTS:
         }();
         QByteArray huge(int(deck::kMaxEffectSoundBytes) + 1, '\0');
         huge.replace(0, wav.size(), wav);
-        const QMap<QString, QByteArray> parts{{QStringLiteral("Media/tone.wav"), wav}, {QStringLiteral("Media/notes.txt"), QByteArray("http://example.test/list.m3u8\nplease fetch")}, {QStringLiteral("Media/huge.wav"), huge},
+        const QMap<QString, QByteArray> parts{{QStringLiteral("Media/tone.wav"), wav}, {QStringLiteral("Media/take..2.wav"), wav}, {QStringLiteral("Media/Track 1: intro.wav"), wav}, {QStringLiteral("Media/notes.txt"), QByteArray("http://example.test/list.m3u8\nplease fetch")}, {QStringLiteral("Media/huge.wav"), huge},
                                              {QStringLiteral("Media/picture.wav"), QByteArray("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", 16) + QByteArray(100, '\x07')}, {QStringLiteral("Media/clip.ogg"), QByteArray("OggS\0\x02", 6) + QByteArray(100, '\x07')}};
         auto audio = [](const QString &href) { return QStringLiteral("<anim:audio smil:begin=\"0s\" xlink:href=\"%1\"/>").arg(href); };
         QStringList skipped;
@@ -2283,7 +2283,7 @@ private Q_SLOTS:
         QCOMPARE(seq.effects[1].soundMedia, seq.effects[0].soundMedia);
         QCOMPARE(int(d->media.size()), 1);
         QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
-        for (const char *href : {"../Media/tone.wav", "/Media/tone.wav", "http://example.test/tone.wav", "file:///etc/passwd", "Media/missing.wav", "Media/notes.txt", "Media/huge.wav", "Media/picture.wav", "C:\\tone.wav", ""}) {
+        for (const char *href : {"../Media/tone.wav", "Media/../Media/tone.wav", "Media/..", "drive:Media/tone.wav", "/Media/tone.wav", "http://example.test/tone.wav", "file:///etc/passwd", "Media/missing.wav", "Media/notes.txt", "Media/huge.wav", "Media/picture.wav", "C:\\tone.wav", ""}) {
             skipped.clear();
             d = openWithEffects(fadeEffect(audio(QString::fromLatin1(href))), &skipped, parts);
             QVERIFY(d);
@@ -2292,6 +2292,16 @@ private Q_SLOTS:
             QCOMPARE(seq.effects[0].sound, deck::SoundKind::None);
             QVERIFY2(d->media.isEmpty(), href);
             QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("sounds of animation effects could not be read")), href);
+        }
+        // A plain name with dots or a colon inside the package is kept; one that goes up is not.
+        for (const char *href : {"Media/take..2.wav", "Media/Track 1: intro.wav"}) {
+            skipped.clear();
+            d = openWithEffects(fadeEffect(audio(QString::fromLatin1(href))), &skipped, parts);
+            QVERIFY(d);
+            seq = deck::readAnimations(*d->pages[0], d.get());
+            QCOMPARE(int(seq.effects.size()), 1);
+            QVERIFY2(seq.effects[0].sound == deck::SoundKind::File, href);
+            QVERIFY2(skipped.isEmpty(), href);
         }
         // Another kind of sound is read by its first bytes, not by its name.
         skipped.clear();

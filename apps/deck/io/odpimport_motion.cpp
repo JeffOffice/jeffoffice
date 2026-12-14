@@ -942,7 +942,9 @@ QString Reader::keepEffectSound(const QString &href, bool *unread)
     static const QString prefix = QStringLiteral("vnd.sun.star.Package:");
     if (path.startsWith(prefix, Qt::CaseInsensitive)) path.remove(0, prefix.size());
     if (path.startsWith(QLatin1String("./"))) path.remove(0, 2);
-    if (path.isEmpty() || path.contains(QLatin1String("..")) || path.contains(QLatin1Char(':')) || path.startsWith(QLatin1Char('/')) || path.startsWith(QLatin1Char('#')) || path.contains(QLatin1Char('\\')))
+    // (refused: an absolute path, a place with a scheme or a drive, a part that goes up, a fragment; a plain name that has dots or a colon inside the package is fine)
+    static const QRegularExpression scheme(QStringLiteral("^[A-Za-z][A-Za-z0-9+.-]*:"));
+    if (path.isEmpty() || path.startsWith(QLatin1Char('/')) || path.startsWith(QLatin1Char('#')) || path.contains(QLatin1Char('\\')) || scheme.match(path).hasMatch() || path.split(QLatin1Char('/')).contains(QLatin1String("..")))
         return QString();
     const QString part = QStringLiteral("/") + path;
     if (!m_pkg.hasPart(part)) return QString();
