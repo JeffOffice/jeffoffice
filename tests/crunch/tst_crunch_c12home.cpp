@@ -433,8 +433,14 @@ private Q_SLOTS:
             o->layer()->select(o->idsOf(0).front());
             const QImage drawn = shapeShot(e);
             QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
-            QVERIFY2(e.win.w.save(), kind.ext);
+            // (a template opens as a copy with no file of its own, so Save would ask for a name: the save is made to a path, as the answer to that question)
+            e.path = e.folder.dir.filePath(QStringLiteral("saved.%1").arg(QLatin1String(kind.ext)));
+            QVERIFY2(e.win.w.saveAs(e.path), kind.ext);
             QVERIFY2(savedOk(saved), kind.ext);
+            QMap<QString, QByteArray> writtenParts;
+            QFile written(e.path);
+            QVERIFY2(written.open(QIODevice::ReadOnly) && readZip(written.readAll(), writtenParts), kind.ext);
+            QVERIFY2(writtenParts[QStringLiteral("[Content_Types].xml")].contains(kind.type), kind.ext);
             EditWindow back;
             back.win.w.resize(1100, 900);
             QVERIFY(back.win.open(e.copyOfFile()));
