@@ -308,6 +308,39 @@ private Q_SLOTS:
         }
     }
 
+    // Text Effects on a shape that has no words yet (a file's shape with no place for words): the choice is a step, kept in the shape's empty paragraph for the words typed in it, and saved; it was
+    // an entry that was on and did nothing.
+    void theTextEffectsMenuOnAShapeWithNoWordsIsOneStepThatIsSaved()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(twoCell(6, 2, 9, 6, shapeElement(2, QStringLiteral("Box")))), {})));
+        QVERIFY(e.settle());
+        e.win.w.resize(1100, 900);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        o->layer()->select(o->idsOf(0).front());
+        QStringList told;
+        e.win.w.setNotifier([&told](const QString &t, const QString &x) { told << t + QStringLiteral(": ") + x; });
+        QAction *entry = effectsEntry(effectsMenuOf(e, "textEffectsMenu"), QStringLiteral("Glow"), 2);
+        QVERIFY(entry && entry->isEnabled());
+        const int steps = e.win.w.undoStack()->count();
+        entry->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Text Effects"));
+        QVERIFY2(told.isEmpty(), qPrintable(told.join(QLatin1Char('|'))));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        jp::office::Package p;
+        QString why;
+        QVERIFY(p.readLazyFile(e.path, &why));
+        const QByteArray drawing = p.part(QStringLiteral("/xl/drawings/drawing1.xml"));
+        const int end = int(drawing.indexOf("<a:endParaRPr"));
+        QVERIFY(end > 0 && drawing.indexOf("<a:glow", end) > end && drawing.indexOf("<a:glow", end) < drawing.indexOf("</a:endParaRPr>", end));
+        e.win.w.undoStack()->undo();
+        QCOMPARE(e.win.w.undoStack()->index(), steps);
+    }
+
     // A shape whose shadow comes only from its style (a reference into the theme's effects, as a shape from another program has): "No Shadow" turns that shadow off, and a Glow keeps it. Pixels.
     static QByteArray themedShapeBook(bool withEffect)
     {

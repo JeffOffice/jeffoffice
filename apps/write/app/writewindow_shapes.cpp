@@ -1137,6 +1137,7 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("shapeEffects")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         m->setObjectName(QStringLiteral("shapeEffectsMenu"));
+        connect(m, &QMenu::aboutToShow, m, [this] { refreshShapeEffectsMenus(); });
         fillShapeEffectsMenu(m, true, [this](const QString &label, const EffectChange &change) {
             m_view->changeSelectedPicture([change, label](write::WriteDoc &d, int position) {
                 const write::WriteDoc::StepName stepName(d, label);   // (the step reads "Shape Effects", as it does in the other apps)
@@ -1301,6 +1302,18 @@ void WriteWindow::mergeShapes(jp::pathops::Op op)
     m_view->setFocus(Qt::OtherFocusReason);
 }
 
+// The Shape Effects menus take a shape or a text box, not a group (a group is one object: its parts take no effects through it) or a locked one: for those the entries are shown off, not left
+// on to do nothing.
+void WriteWindow::refreshShapeEffectsMenus()
+{
+    const int at = m_doc ? m_view->selectedPicture() : -1;
+    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->story(), at) : write::PictureInfo();
+    const bool shape = info.valid && info.kind != write::DrawnKind::Picture && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram;
+    const bool on = shape && info.editable && !write::isGroupAt(*m_doc, at);
+    for (QMenu *m : findChildren<QMenu *>(QStringLiteral("shapeEffectsMenu")))
+        for (QAction *a : m->actions()) a->setEnabled(on);
+}
+
 void WriteWindow::refreshShapeUi()
 {
     const bool body = m_doc && !m_view->inHeaderFooter() && !m_view->inNote();
@@ -1321,6 +1334,7 @@ void WriteWindow::refreshShapeUi()
     const bool editable = shape && info.editable && !group;
     const bool drawn = info.valid && info.editable && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram && !group;
     const bool picture = info.valid && info.kind == write::DrawnKind::Picture && info.editable;
+    refreshShapeEffectsMenus();
     for (QAction *a : m_actions) {
         const QString name = a->objectName();
         if (name.startsWith(QLatin1String("shape."))) a->setEnabled(editable);

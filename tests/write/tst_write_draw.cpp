@@ -3999,6 +3999,39 @@ private Q_SLOTS:
         }
     }
 
+    // A group is one object and takes no effects through the menu: the Shape Effects entries are shown off for it (they were on and did nothing, with no word said), and are on for a shape.
+    void theShapeEffectsMenuIsShownOffForAGroupAndOnForAShape()
+    {
+        for (const bool grouped : {true, false}) {
+            Win win;
+            write::WriteDoc *doc = win.w.document();
+            QTextCursor c(doc->story());
+            c.setPosition(0);
+            QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(120, 60)), PictureResult::Ok);
+            c.setPosition(0);
+            QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(120, 60)), PictureResult::Ok);
+            const QVector<int> places = drawnPlaces(*doc);
+            QVERIFY(setPicturePlace(*doc, places[0], 150, 150));
+            QVERIFY(setPicturePlace(*doc, places[1], 300, 150));
+            int pick = places[0];
+            if (grouped) QVERIFY(groupObjects(*doc, {places[0], places[1]}, {QRectF(150, 150, 120, 60), QRectF(300, 150, 120, 60)}, &pick));
+            win.w.view()->refresh();
+            win.w.view()->selectPicture(pick);
+            win.w.refreshNow();
+            win.w.ribbon()->buildAllTabs();
+            auto *menu = win.w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            int entries = 0;
+            for (QAction *a : menu->actions()) {
+                if (a->isSeparator()) continue;
+                ++entries;
+                QCOMPARE(a->isEnabled(), !grouped);
+            }
+            QVERIFY(entries >= 4);
+        }
+    }
+
     // A shape whose shadow comes only from its style (a reference into the theme's effects): "No Shadow" turns that shadow off, a Glow keeps it, and the file keeps what was chosen. Pixels.
     void theShapeEffectsMenuTurnsOffAndKeepsAShadowThatTheThemeStyleGives()
     {

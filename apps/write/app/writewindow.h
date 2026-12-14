@@ -633,6 +633,7 @@ private:
     void compressPicturesDialog();
     void shapeRibbonParts(RibbonParts &parts);
     void refreshShapeUi();
+    void refreshShapeEffectsMenus();
     void editShapeText();
     void turnSelectedShape(double degrees, bool relative);
     void alignSelectedObject(int align);
