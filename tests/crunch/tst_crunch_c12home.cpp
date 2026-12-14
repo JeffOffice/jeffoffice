@@ -21,6 +21,8 @@
 #include "app/theme.h"
 #include "core/sheetobjects.h"
 #include "core/printjob.h"
+#include "app/protectdialogs.h"
+#include "sheet/protection.h"
 #include "sheet/drawing.h"
 #include "../chartlookhelpers.h"
 #include "../sheet/drawinghelpers.h"
@@ -341,6 +343,110 @@ private Q_SLOTS:
         QCOMPARE(e.win.w.undoStack()->index(), steps);
     }
 
+    // On a protected sheet the effects menus are refused for a locked object as every other edit is (no step, and the notice says why), and an object the sheet leaves free takes them.
+    void theEffectsMenusAreRefusedForALockedObjectOfAProtectedSheet()
+    {
+        for (const bool text : {false, true}) {
+            for (const bool locked : {true, false}) {
+                QString anchors = twoCell(6, 2, 9, 6, shapeElement(2, QStringLiteral("Box")));
+                if (!locked) anchors.replace(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"));
+                EditWindow e;
+                QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(anchors), {})));
+                QVERIFY(e.settle());
+                e.win.w.resize(1100, 900);
+                crunch::SheetObjects *o = e.win.w.objects();
+                QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+                e.win.w.anchorHooks().protectAsker = [](ProtectRequest *) { return true; };
+                e.win.w.act(QStringLiteral("protect.sheet"))->trigger();
+                QVERIFY(e.win.w.session()->protectionOf(0).enabled);
+                QStringList told;
+                e.win.w.setNotifier([&told](const QString &t, const QString &x) { told << t + QStringLiteral(": ") + x; });
+                o->layer()->select(o->idsOf(0).front());
+                QCOMPARE(o->lockedOf(0, o->idsOf(0).front()), locked);
+                QAction *entry = effectsEntry(effectsMenuOf(e, text ? "textEffectsMenu" : "shapeEffectsMenu"), QStringLiteral("Glow"), 2);
+                QVERIFY(entry);
+                const int steps = e.win.w.undoStack()->count();
+                entry->trigger();
+                QCOMPARE(e.win.w.undoStack()->count(), steps + (locked ? 0 : 1));
+                QCOMPARE(told.isEmpty(), !locked);
+            }
+        }
+    }
+
+    // Frozen panes: a glow on a shape that lies over the frozen rows and columns is drawn, scrolling the sheet away and back leaves nothing behind, and Undo gives the picture before.
+    void aGlowOverFrozenPanesIsDrawnAndScrollsWithoutLeavingPixels()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(twoCell(1, 1, 4, 4, shapeElement(2, QStringLiteral("Box")))), {})));
+        QVERIFY(e.settle());
+        e.win.w.resize(1100, 900);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        e.view()->selectCell(3, 2);
+        e.win.w.act(QStringLiteral("view.freeze"))->trigger();
+        QCOMPARE(e.view()->sheet().layout().frozenRows(), qint64(3));
+        QCOMPARE(e.view()->sheet().layout().frozenCols(), qint64(2));
+        o->layer()->select(o->idsOf(0).front());
+        const QImage plain = shapeShot(e);
+        effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Glow"), 2)->trigger();
+        o->layer()->select(o->idsOf(0).front());
+        const QImage drawn = shapeShot(e);
+        QVERIFY(drawn != plain);
+        jp::grid::GridView::ViewState state = e.view()->viewState();
+        const jp::grid::GridView::ViewState home = state;
+        state.scrollY = 3000;
+        e.view()->setViewState(state);
+        shapeShot(e);
+        e.view()->setViewState(home);
+        QVERIFY(shapeShot(e) == drawn);
+        e.win.w.undoStack()->undo();
+        o->layer()->select(o->idsOf(0).front());
+        QVERIFY(shapeShot(e) == plain);
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        if (!keep.isEmpty()) drawn.save(keep + QStringLiteral("/frozen-glow-fixed.png"));
+    }
+
+    // A workbook with macros (.xlsm) and a template (.xltx) saved by the window keep the effects of a shape and of its words: opened again, the shape is drawn as it was.
+    void aSaveAsXlsmOrXltxKeepsTheEffectsOfAShape()
+    {
+        struct Kind {
+            const char *ext, *type;
+        };
+        for (const Kind &kind : {Kind{"xlsm", "application/vnd.ms-excel.sheet.macroEnabled.main+xml"}, Kind{"xltx", "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml"}}) {
+            QMap<QString, QByteArray> parts;
+            QVERIFY(readZip(bookWithDrawing({dataSheet()}, drawingPart(twoCell(6, 2, 9, 6, shapeElement(2, QStringLiteral("Box"), QStringLiteral("rect"), QStringLiteral("Hi there")))), {}), parts));
+            QByteArray &types = parts[QStringLiteral("[Content_Types].xml")];
+            QVERIFY(types.contains("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
+            types.replace("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", kind.type);
+            ZipWriter z;
+            for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+            EditWindow e;
+            QVERIFY(e.open(z.finish(), QStringLiteral("book.%1").arg(QLatin1String(kind.ext))));
+            QVERIFY(e.settle());
+            e.win.w.resize(1100, 900);
+            crunch::SheetObjects *o = e.win.w.objects();
+            QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+            o->layer()->select(o->idsOf(0).front());
+            effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Glow"), 2)->trigger();
+            o->layer()->select(o->idsOf(0).front());
+            effectsEntry(effectsMenuOf(e, "textEffectsMenu"), QStringLiteral("Shadow"), 2)->trigger();
+            o->layer()->select(o->idsOf(0).front());
+            const QImage drawn = shapeShot(e);
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY2(e.win.w.save(), kind.ext);
+            QVERIFY2(savedOk(saved), kind.ext);
+            EditWindow back;
+            back.win.w.resize(1100, 900);
+            QVERIFY(back.win.open(e.copyOfFile()));
+            QVERIFY(back.settle());
+            QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+            const int id = back.win.w.objects()->idsOf(0).front();
+            back.win.w.objects()->layer()->select(id);
+            QVERIFY2(back.win.w.objects()->shapeEffectsOf(0, id).glow.on, kind.ext);
+            QVERIFY2(shapeShot(back) == drawn, kind.ext);
+        }
+    }
+
     // A shape whose shadow comes only from its style (a reference into the theme's effects, as a shape from another program has): "No Shadow" turns that shadow off, and a Glow keeps it. Pixels.
     static QByteArray themedShapeBook(bool withEffect)
     {
@@ -395,6 +501,11 @@ private Q_SLOTS:
         QVERIFY(o->shapeEffectsOf(0, pick()).shadow.on);
         const QImage glowing = shapeShot(e);
         QVERIFY(glowing != before);
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        if (!keep.isEmpty()) {
+            before.save(keep + QStringLiteral("/theme-shadow-crunch-before.png"));
+            glowing.save(keep + QStringLiteral("/theme-shadow-crunch-glow-fixed.png"));
+        }
         effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Glow"), 0)->trigger();
         QVERIFY(o->shapeEffectsOf(0, pick()).shadow.on);
         QVERIFY(!o->shapeEffectsOf(0, pick()).glow.on);
@@ -407,6 +518,7 @@ private Q_SLOTS:
         const QImage off = shapeShot(e);
         QVERIFY(off != before);
         QVERIFY(off == withNoStyle);
+        if (!keep.isEmpty()) off.save(keep + QStringLiteral("/theme-shadow-crunch-off-fixed.png"));
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
         QVERIFY(e.win.w.save());
         QVERIFY(savedOk(saved));

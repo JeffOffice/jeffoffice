@@ -4139,7 +4139,13 @@ private Q_SLOTS:
         sub("Glow", 2)->trigger();
         QCOMPARE(int(doc->undoNames(1000).size()), steps + 1);
         QVERIFY(fxOf(*doc).glow.on && fxOf(*doc).shadow.on);
-        QVERIFY(renderFirstPage(*doc, &scale) != before);
+        const QImage glowing = renderFirstPage(*doc, &scale);
+        QVERIFY(glowing != before);
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        if (!keep.isEmpty()) {
+            before.save(keep + QStringLiteral("/theme-shadow-write-before.png"));
+            glowing.save(keep + QStringLiteral("/theme-shadow-write-glow-fixed.png"));
+        }
         sub("Glow", 0)->trigger();
         QVERIFY(fxOf(*doc).shadow.on && !fxOf(*doc).glow.on);
         QVERIFY(renderFirstPage(*doc, &scale) == before);
@@ -4151,6 +4157,7 @@ private Q_SLOTS:
         const QImage off = renderFirstPage(*doc, &scale);
         QVERIFY(off != before);
         QVERIFY(off == withNoStyle);
+        if (!keep.isEmpty()) off.save(keep + QStringLiteral("/theme-shadow-write-off-fixed.png"));
         const QString saved = dir.filePath(QStringLiteral("saved.docx"));
         w.setSavePathChooser([&](const QString &, const QString &) { return saved; });
         QVERIFY(w.saveAs());
