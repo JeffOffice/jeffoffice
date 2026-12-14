@@ -83,7 +83,7 @@ Only pictures in the body of the document are made smaller. Pictures in a header
 
 ## Wrap text round a picture
 
-**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**.
+**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**. The right-click menu of a picture, shape, or text box also has **Cut**, **Copy**, **Paste**, **Arrange** (**Bring to Front**, **Bring Forward**, **Send to Back**, and **Send Backward**), and **Size and Position…**. The Menu key on the keyboard opens the same menu where the object is.
 
 - **In Line with Text**: the picture is a character of its line, and moves with the words around it.
 - **Square**: the words go round a rectangle that holds the picture.

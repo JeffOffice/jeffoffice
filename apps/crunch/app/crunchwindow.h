@@ -1981,6 +1981,7 @@ private:
     bool chartPlanFor(jp::office::sheet::ChartKind kind, int inRows, jp::office::sheet::ChartPlan *plan, bool forPreview = false);
     jp::office::sheet::DrawingAnchor newObjectAnchor(double width, double height);
     void objectContextMenu(int id, const QPoint &global);
+    QPointer<QMenu> m_objectMenu;   // the right-click menu of an object, while it is up
     std::function<bool(InsertChartChoice *)> m_insertChartAsker;
     std::function<bool(const QVector<jp::office::sheet::ChartKind> &, InsertChartChoice *)> m_recommendedAsker;
     std::function<QString()> m_picturePicker;

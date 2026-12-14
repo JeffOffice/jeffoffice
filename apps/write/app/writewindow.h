@@ -854,6 +854,7 @@ private:
     StylesPane *m_styles = nullptr;
     QDockWidget *m_stylesDock = nullptr;
     AppliedFormatPane *m_inspector = nullptr;
+    bool m_menuOpen = false;   // the right-click menu is up
     QDockWidget *m_inspectorDock = nullptr;
     void refreshStyleInspector();
     PainterMode m_painter = PainterMode::Off;

@@ -12,6 +12,7 @@
 #include "core/mergeops.h"
 #include "app/filedialogs.h"
 #include "app/iconpicker.h"
+#include "app/objectmenu.h"
 #include "app/onlinepictures.h"
 #include "app/icons.h"
 #include "app/pageview.h"
@@ -469,6 +470,17 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
             m_view->setFocus(Qt::OtherFocusReason);
         });
     }
+    // What the menu of an object has in every program: Cut, Copy, Paste, the order, and Size and Position. (There is no window or pane for the look of an object, so Format is left out.)
+    jp::ObjectMenuActions entries;
+    entries.cut = act("edit.cut");
+    entries.copy = act("edit.copy");
+    entries.paste = act("edit.paste");
+    entries.front = act("picture.order.front");
+    entries.forward = act("picture.order.forward");
+    entries.backward = act("picture.order.backward");
+    entries.back = act("picture.order.back");
+    entries.sizePosition = act("picture.sizePosition");
+    jp::completeObjectMenu(&menu, entries);
 }
 
 // The side and the room round the picture, after the kinds of wrap in a menu.

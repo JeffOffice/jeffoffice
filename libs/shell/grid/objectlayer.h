@@ -225,6 +225,7 @@ public:
     bool press(const QPoint &point, const GridLayout &layout, Qt::KeyboardModifiers modifiers) override;
     void setMirrored(bool mirrored) override { m_mirrored = mirrored; }
     bool key(QKeyEvent *event) override;
+    bool menuPointOfPicked(QPoint *point) const override;
     void layoutChanged() override;
     bool mouseMove(const QPoint &point, const GridLayout &layout, Qt::MouseButtons buttons, Qt::KeyboardModifiers modifiers) override;
     bool mouseRelease(const QPoint &point, const GridLayout &layout, Qt::KeyboardModifiers modifiers) override;

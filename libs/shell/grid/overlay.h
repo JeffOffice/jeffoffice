@@ -53,6 +53,12 @@ public:
         Q_UNUSED(layout);
         return std::nullopt;
     }
+    // Where the menu of the picked object opens when the keyboard asks for it (the Menu key, Shift+F10): a point of the viewport, in the form `contextMenu` takes; false when nothing is picked.
+    virtual bool menuPointOfPicked(QPoint *point) const
+    {
+        Q_UNUSED(point);
+        return false;
+    }
     // The right button was pressed at a point of the viewport (`global` on the screen): true if an object was under it (the overlay asks for its menu), else the cells' own menu.
     virtual bool contextMenu(const QPoint &point, const QPoint &global, const GridLayout &layout)
     {

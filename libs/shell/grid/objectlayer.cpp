@@ -1454,13 +1454,22 @@ bool ObjectLayer::nudge(int dx, int dy, bool resize, bool snap, double step)
     return true;
 }
 
+bool ObjectLayer::menuPointOfPicked(QPoint *point) const
+{
+    if (m_selected < 0) return false;
+    const QRect box = deviceRect(m_selected, Pane::Body);
+    if (box.isEmpty()) return false;
+    *point = box.center();
+    return true;
+}
+
 bool ObjectLayer::key(QKeyEvent *event)
 {
     if (m_boxArmed && event->key() == Qt::Key_Escape) {
         armBox(false);
         return true;
     }
-    if (m_selected < 0) return false;
+    if (m_selected < 0 || entryOf(m_selected) >= m_entries.size()) return false;   // (a pick of an object the layer does not hold yet has no keys)
     if (m_entries[entryOf(m_selected)].object.keys && m_entries[entryOf(m_selected)].object.keys(event)) return true;
     switch (event->key()) {
     case Qt::Key_Shift:
@@ -1468,6 +1477,10 @@ bool ObjectLayer::key(QKeyEvent *event)
     case Qt::Key_Alt:
     case Qt::Key_Meta:
     case Qt::Key_AltGr: return false;
+    case Qt::Key_Menu: return false;   // (the menu of the object is asked of the view, which knows where the object is; the object stays picked)
+    case Qt::Key_F10:
+        if (event->modifiers() == Qt::ShiftModifier) return false;
+        break;
     case Qt::Key_Delete:
     case Qt::Key_Backspace:
         if (!m_deleteHook) break;

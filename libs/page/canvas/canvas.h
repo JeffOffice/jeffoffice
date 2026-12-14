@@ -96,6 +96,8 @@ public:
     QWidget *rulerCorner() const { return m_corner; }   // the box where the rulers meet
     void setRulersVisible(bool on);
     QRectF caretViewRect() const;
+    // Where the menu opens when the keyboard asks for it (Shift+F10, the Menu key), on the screen: below the text cursor, else in the middle of the selection, else in the middle of the view.
+    QPoint menuAnchor() const;
     // For screen readers: a rectangle of the page on the screen, and where
     // the character at `pos` of the text being typed is.
     QRect screenRect(const QRectF &pageRect) const;

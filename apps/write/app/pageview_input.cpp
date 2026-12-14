@@ -1274,6 +1274,14 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->ignore();
         return;
     }
+    // The menu of the picked picture, shape, or text box from the keyboard, where it is. (The platforms that send the Menu key on as a request of their own send it after this, and the window ignores
+    // a request while its menu is open.)
+    if ((e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier)) && selectedPicture() >= 0 && !m_shapeEditor) {
+        m_contextAt = -1;
+        Q_EMIT contextMenuWanted(menuAnchor());
+        e->accept();
+        return;
+    }
     // The Ctrl key tapped by itself after a paste opens the Paste Options (anything else between its press and release, and it is no tap); Esc ends the offer, and then does what it does besides.
     m_pasteOffer->keyPressed(e, pasteOptionsAvailable());
     if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier) endPasteOptions();
@@ -1634,9 +1642,9 @@ void PageView::mousePressEvent(QMouseEvent *e)
     // A click in the second or a later copy of an endnote (which the pages show, and no more) is a click at the same place of its first copy, the note's own.
     if (!m_note.active && !m_hf.active && m_cursor.document() == m_doc->story()) at = placeInFirstCopy(at);
     if (e->button() == Qt::RightButton) {
-        // A right click on a picture selects it, and the menu is for it.
-        if (const int picture = pictureAtPoint(e->position().toPoint()); picture >= 0 && picture != selectedPicture()) {
-            selectPicture(picture);
+        // A right click on a picture selects it (one that is picked stays so), and the menu is for it.
+        if (const int picture = pictureAtPoint(e->position().toPoint()); picture >= 0) {
+            if (picture != selectedPicture()) selectPicture(picture);
             m_contextAt = picture;
             return;
         }
@@ -2785,10 +2793,21 @@ void PageView::contextMenuEvent(QContextMenuEvent *e)
         return;
     }
     m_contextAt = -1;   // (from the keyboard it is the caret's)
+    e->accept();
+    Q_EMIT contextMenuWanted(menuAnchor());
+}
+
+// Where the menu opens when the keyboard asks for it, on the screen: below the picked picture, shape, or text box, else below the caret.
+QPoint PageView::menuAnchor()
+{
+    QRectF box;
+    if (const int picture = selectedPicture(); picture >= 0 && pictureRect(picture, &box)) {
+        const QRect in = viewport()->rect().adjusted(0, 0, -1, -1);
+        return viewport()->mapToGlobal(QPoint(std::clamp(int(box.center().x()), in.left(), in.right()), std::clamp(int(box.center().y()), in.top(), in.bottom())));
+    }
     QRect r;
     caretRect(&r);
-    e->accept();
-    Q_EMIT contextMenuWanted(viewport()->mapToGlobal(r.bottomLeft()));
+    return viewport()->mapToGlobal(r.bottomLeft());
 }
 
 void PageView::wheelEvent(QWheelEvent *e)

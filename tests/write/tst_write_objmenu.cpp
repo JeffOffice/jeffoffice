@@ -2,6 +2,7 @@
 // of XML and a picture made in code; the places are read off the pages drawn in the same run.
 
 #include "../isolatesettings.h"
+#include "app/objectmenu.h"
 #include "app/pageview.h"
 #include "app/writewindow.h"
 #include "core/pictureops.h"
@@ -90,7 +91,54 @@ QRect boxOf(const QImage &page, QColor color)
     return x1 < 0 ? QRect() : QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 }
 
+struct Seen {
+    bool opened = false;
+    QStringList texts;
+    QList<QAction *> actions;
+};
 
+void gather(const QMenu *menu, Seen *seen)
+{
+    for (QAction *a : menu->actions()) {
+        if (a->isSeparator()) continue;
+        seen->texts << a->text();
+        seen->actions << a;
+        if (a->menu()) gather(a->menu(), seen);
+    }
+}
+
+// Runs `open`, which makes a menu come up (and waits in it), looks at the menu as it is up, and closes it.
+template <class F>
+Seen menuSeenWhile(F open, const QString &shot = QString())
+{
+    Seen seen;
+    int tries = 0;
+    QTimer timer;
+    timer.setInterval(20);
+    QObject::connect(&timer, &QTimer::timeout, &timer, [&] {
+        if (auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+            seen.opened = true;
+            gather(m, &seen);
+            if (!shot.isEmpty()) m->grab().save(shot);
+            m->close();
+            timer.stop();
+        } else if (++tries > 250) {
+            timer.stop();
+        }
+    });
+    timer.start();
+    open();
+    return seen;
+}
+
+// A right click as a person makes it: the press, the platform's request for the menu, and the release.
+void rightClick(QWidget *viewport, const QPoint &at)
+{
+    QTest::mousePress(viewport, Qt::RightButton, Qt::NoModifier, at);
+    QContextMenuEvent ask(QContextMenuEvent::Mouse, at, viewport->mapToGlobal(at));
+    QApplication::sendEvent(viewport, &ask);
+    QTest::mouseRelease(viewport, Qt::RightButton, Qt::NoModifier, at);
+}
 
 // The window of Size and Position, once it is up: `fill` sets what the test sets, and the window is accepted (or rejected).
 void answerPositionWindow(const std::function<void(QDialog *)> &fill, bool accept = true)
@@ -129,6 +177,76 @@ class ObjectMenuTests : public QObject {
     }
 
 private Q_SLOTS:
+    // A right click on a picture that is not picked picks it, and the menu has Cut, Copy, Paste, Bring to Front, Send to Back, and Size and Position, each the window's own command.
+    void aRightClickOnAnUnpickedPictureOffersTheObjectMenu()
+    {
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at), QString());
+        QTextCursor home(w.document()->story());
+        w.view()->setCursor(home);
+        QVERIFY(w.view()->selectedPicture() < 0);
+        QRectF box;
+        QTRY_VERIFY(w.view()->pictureRect(at, &box));
+        const Seen seen = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
+        QVERIFY(seen.opened);
+        QCOMPARE(w.view()->selectedPicture(), at);
+        for (const char *id : {"edit.cut", "edit.copy", "edit.paste", "picture.order.front", "picture.order.back", "picture.order.forward", "picture.order.backward", "picture.sizePosition"}) {
+            QAction *want = actionOf(w, id);
+            QVERIFY(want);
+            QVERIFY2(seen.actions.contains(want), id);
+        }
+        // (the entries are the window's own commands, so each is off exactly when the ribbon's is)
+        QVERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        // Format has no window in this program: it is left out.
+        QVERIFY(!seen.texts.contains(QStringLiteral("Format…")));
+    }
+
+    // The menu key opens the same menu where the picture is.
+    void theMenuKeyOpensTheSameMenu()
+    {
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at), QString());
+        w.view()->selectPicture(at);
+        w.view()->setFocus();
+        QTRY_VERIFY(w.view()->hasFocus());
+        const Seen byKey = menuSeenWhile([&] { QTest::keyClick(w.view(), Qt::Key_Menu); });
+        QVERIFY(byKey.opened);
+        QVERIFY(byKey.actions.contains(actionOf(w, "picture.sizePosition")));
+        QRectF box;
+        QTRY_VERIFY(w.view()->pictureRect(at, &box));
+        const Seen byMouse = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
+        QVERIFY(byMouse.opened);
+        QVERIFY2(byKey.texts == byMouse.texts, qPrintable(byKey.texts.join(QLatin1Char('|')) + QStringLiteral("\n--\n") + byMouse.texts.join(QLatin1Char('|'))));
+    }
+
+    // The window offers its entry only for an object that is set at a place, as the ribbon's command is.
+    void sizeAndPositionIsOffForAPictureInLine()
+    {
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at, PictureWrap::Inline), QString());
+        w.view()->selectPicture(at);
+        QTRY_VERIFY(!actionOf(w, "picture.sizePosition")->isEnabled());
+        QRectF box;
+        QTRY_VERIFY(w.view()->pictureRect(at, &box));
+        const Seen seen = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
+        QVERIFY(seen.opened);
+        const int k = seen.actions.indexOf(actionOf(w, "picture.sizePosition"));
+        QVERIFY(k >= 0);
+        QVERIFY(!seen.actions[k]->isEnabled());
+    }
+
     // Horizontal, vertical, and the options: each set in the window shows in the drawn page, and one undo takes the whole OK back.
     void thePositionWindowPlacesThePictureOnThePage()
     {
@@ -286,6 +404,54 @@ private Q_SLOTS:
         QCOMPARE(kept.lockAnchor, true);
         QCOMPARE(kept.allowOverlap, false);
         QCOMPARE(kept.layoutInCell, false);
+    }
+
+    // The shared builder adds the entries a menu lacks (each once, in the program's own commands), leaves out what has no action, and says which entries those were.
+    void theSharedBuilderAddsWhatAMenuLacks()
+    {
+        QMenu menu;
+        QAction cut(QStringLiteral("Cut")), copy(QStringLiteral("Copy")), paste(QStringLiteral("Paste")), front(QStringLiteral("Front")), back(QStringLiteral("Back")), size(QStringLiteral("Size"));
+        menu.addAction(&cut);
+        QMenu *sub = menu.addMenu(QStringLiteral("Order"));
+        sub->addAction(&front);   // (an entry under a submenu is there)
+        ObjectMenuActions entries;
+        entries.cut = &cut;
+        entries.copy = &copy;
+        entries.paste = &paste;
+        entries.front = &front;
+        entries.back = &back;
+        entries.sizePosition = &size;
+        const QStringList left = completeObjectMenu(&menu, entries);
+        QCOMPARE(left, QStringList{QStringLiteral("format")});   // (no Bring Forward or Send Backward: not reported)
+        const QList<QAction *> now = menu.actions();
+        QCOMPARE(now.count(&cut), 1);
+        QVERIFY(menuHasAction(&menu, &copy) && menuHasAction(&menu, &paste) && menuHasAction(&menu, &back) && menuHasAction(&menu, &size));
+        QCOMPARE(sub->actions().size(), 1);   // (the front entry was not added a second time)
+        QCOMPARE(completeObjectMenu(&menu, entries), QStringList{QStringLiteral("format")});
+        QCOMPARE(menu.actions().size(), now.size());   // (a second call adds nothing)
+    }
+
+    // With JO_SHOT_DIR set: the menu of a picture and the Size and Position window, for looking at; skipped otherwise.
+    void pictureOfTheMenuAndTheWindow()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });   // (the theme the run started with)
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at), QString());
+        QRectF box;
+        QTRY_VERIFY(w.view()->pictureRect(at, &box));
+        const Seen seen = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); }, dir + QStringLiteral("/write-object-menu.png"));
+        QVERIFY(seen.opened);
+        QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        answerPositionWindow([dir](QDialog *d) { d->grab().save(dir + QStringLiteral("/write-size-and-position.png")); }, false);
+        actionOf(w, "picture.sizePosition")->trigger();
+        QTRY_VERIFY(QFileInfo::exists(dir + QStringLiteral("/write-size-and-position.png")));
     }
 };
 

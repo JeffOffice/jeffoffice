@@ -2,6 +2,7 @@
 // properties and the context menu of an object, and Copy, Cut, and Paste of a chart. Each change is one step of Undo (core/objectstate.h); the chart model it changes is
 // libs/office/sheet/chartedit.h's, and what it writes is libs/office/office/chart_write.h's.
 
+#include "app/objectmenu.h"
 #include "app/bodyoptionsdialog.h"
 #include "app/plaintext.h"
 #include "app/equationtab.h"
@@ -1059,8 +1060,10 @@ void CrunchWindow::objectContextMenu(int id, const QPoint &global)
         controlMenu->popup(global);
         return;
     }
+    if (m_objectMenu && m_objectMenu->isVisible()) return;   // (the Menu key arrives twice on some systems)
     QMenu *menu = buildObjectMenu(id, this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
+    m_objectMenu = menu;
     menu->popup(global);
 }
 
@@ -1117,6 +1120,17 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
     }
     menu->addSeparator();
     menu->addAction(act(QStringLiteral("object.properties")));
+    // What the menu of an object has in every program: Properties is this program's window for the size and the place (it has none for the look of a picture or a shape, so that entry is left out).
+    jp::ObjectMenuActions entries;
+    entries.cut = act(QStringLiteral("edit.cut"));
+    entries.copy = copy;
+    entries.paste = act(QStringLiteral("edit.paste"));
+    entries.front = act(QStringLiteral("object.front"));
+    entries.forward = act(QStringLiteral("object.forward"));
+    entries.backward = act(QStringLiteral("object.backward"));
+    entries.back = act(QStringLiteral("object.back"));
+    entries.sizePosition = act(QStringLiteral("object.properties"));
+    jp::completeObjectMenu(menu, entries);
     return menu;
 }
 

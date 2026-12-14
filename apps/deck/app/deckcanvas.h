@@ -42,17 +42,12 @@ public:
     void setReviewMarks(const QVector<ReviewMark> &marks, int slideLevel);
     const QVector<ReviewMark> &reviewMarks() const { return m_marks; }
     int reviewSlideLevel() const { return m_slideMarks; }
-    // Where the menu opens when the keyboard asks for it (Shift+F10, the Menu key), on the screen: below the text cursor,
-    // else in the middle of the selection, else in the middle of the view.
-    QPoint menuAnchor() const;
 
 protected:
     void paintEvent(QPaintEvent *e) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
-    void keyPressEvent(QKeyEvent *e) override;
-    void contextMenuEvent(QContextMenuEvent *e) override;
     bool viewportEvent(QEvent *e) override;
 
 private:

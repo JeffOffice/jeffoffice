@@ -1,5 +1,6 @@
 #include "core/chartobject.h"
 #include <QScopeGuard>
+#include "app/objectmenu.h"
 #include "app/commandsearch.h"
 #include "app/uistyle.h"
 #include "app/keymap.h"
@@ -2327,6 +2328,8 @@ void MainWindow::editEquationWith(QString id, const QString &pick)
 // ---------------- context menu ----------------
 void MainWindow::contextMenu(const QPoint &global)
 {
+    if (m_menuOpen) return;   // the Menu key arrives twice on some systems
+    refreshUi();   // what the commands may do is up to date, not as of the last timer tick
     QMenu menu(this);
     const QString kind = m_ed->selectionKind();
     if (m_ed->isEditingText()) {
@@ -2394,6 +2397,18 @@ void MainWindow::contextMenu(const QPoint &global)
         menu.addAction(act(kind == "table" ? "tbl.format" : "obj.format"));
         menu.addAction(act("ins.link"));
         menu.addAction(act("comment.new"));
+        // What the menu of an object has in every program, and this one lacked: Size and Position.
+        jp::ObjectMenuActions entries;
+        entries.cut = act("edit.cut");
+        entries.copy = act("edit.copy");
+        entries.paste = act("edit.paste");
+        entries.front = act("arr.front");
+        entries.forward = act("arr.forward");
+        entries.backward = act("arr.backward");
+        entries.back = act("arr.back");
+        entries.sizePosition = act("obj.sizePos");
+        entries.format = act(kind == "table" ? "tbl.format" : "obj.format");
+        jp::completeObjectMenu(&menu, entries);
     } else {
         menu.addAction(act("edit.paste"));
         menu.addSeparator();
@@ -2410,7 +2425,9 @@ void MainWindow::contextMenu(const QPoint &global)
         zoom->addAction(act("zoom.width"));
         zoom->addAction(act("zoom.100"));
     }
+    m_menuOpen = true;
     menu.exec(global);
+    m_menuOpen = false;
 }
 
 void MainWindow::screenshotTo(const QString &path)

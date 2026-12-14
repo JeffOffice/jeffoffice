@@ -691,9 +691,13 @@ void WriteWindow::showZoomDialog()
 
 void WriteWindow::showContextMenu(const QPoint &globalPos)
 {
+    if (m_menuOpen) return;   // the Menu key arrives twice on some systems
+    refreshUi();   // what the commands may do is up to date, not as of the last timer tick
     QMenu menu(this);
     fillContextMenu(menu);
+    m_menuOpen = true;
     menu.exec(globalPos);
+    m_menuOpen = false;
 }
 
 void WriteWindow::fillContextMenu(QMenu &menu)

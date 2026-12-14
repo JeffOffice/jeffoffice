@@ -7,6 +7,7 @@
 #include "app/chartedit.h"
 #include "app/editor.h"
 #include "app/icons.h"
+#include "app/objectmenu.h"
 #include "app/proofingdialogs.h"
 
 #include <QAction>
@@ -83,6 +84,18 @@ QMenu *DeckWindow::slideContextMenu(QWidget *parent)
             menu->addSeparator();
         }
         add(nullptr, {"shape.saveAsPicture", "shape.sizePos", "shape.format", "shape.altText", "insert.link", "comment.new"});
+        // What the menu of an object has in every program (it has all of it; the shared builder adds what a menu lacks).
+        jp::ObjectMenuActions entries;
+        entries.cut = act("edit.cut");
+        entries.copy = act("edit.copy");
+        entries.paste = act("edit.paste");
+        entries.front = act("arr.front");
+        entries.forward = act("arr.forward");
+        entries.backward = act("arr.backward");
+        entries.back = act("arr.back");
+        entries.sizePosition = act("shape.sizePos");
+        entries.format = act("shape.format");
+        jp::completeObjectMenu(menu, entries);
     } else {
         add(nullptr, {"edit.paste"});
         pasteOptions();

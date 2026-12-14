@@ -3031,6 +3031,13 @@ void Canvas::handleTextKey(QKeyEvent *e)
 
 void Canvas::keyPressEvent(QKeyEvent *e)
 {
+    // The menu from the keyboard, where the selection is. (The platforms that send the Menu key on as a request of their own send it after this, and the window ignores a request
+    // while its menu is open.)
+    if (e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier)) {
+        Q_EMIT contextMenuWanted(menuAnchor());
+        e->accept();
+        return;
+    }
     if (e->key() == Qt::Key_Escape && !m_commentDragId.isEmpty()) {
         m_commentDragId.clear();
         m_commentDragMoved = false;
@@ -3229,7 +3236,17 @@ void Canvas::focusOutEvent(QFocusEvent *e)
     viewport()->update();
 }
 
-void Canvas::contextMenuEvent(QContextMenuEvent *e) { Q_EMIT contextMenuWanted(e->globalPos()); }
+void Canvas::contextMenuEvent(QContextMenuEvent *e) { Q_EMIT contextMenuWanted(e->reason() == QContextMenuEvent::Keyboard ? menuAnchor() : e->globalPos()); }
+
+QPoint Canvas::menuAnchor() const
+{
+    QPointF at = viewport()->rect().center();
+    const QRectF caret = m_ed->isEditingText() ? caretViewRect() : QRectF();
+    if (!caret.isNull()) at = caret.bottomLeft() + QPointF(0, 2);
+    else if (const QRectF box = m_ed->selectionBounds(); !box.isNull()) at = pageToView(box.center());
+    const QRect in = viewport()->rect().adjusted(0, 0, -1, -1);
+    return viewport()->mapToGlobal(QPoint(std::clamp(int(at.x()), in.left(), in.right()), std::clamp(int(at.y()), in.top(), in.bottom())));
+}
 
 bool Canvas::viewportEvent(QEvent *e)
 {

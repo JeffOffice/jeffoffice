@@ -290,6 +290,7 @@ private:
     TaskPane *m_task;
     CommentsPane *m_comments = nullptr;
     FormatPane *m_formatPane = nullptr;
+    bool m_menuOpen = false;   // the right-click menu is up
     Backstage *m_backstage;
     QSplitter *m_split;
     QHash<QString, QAction *> m_actions;

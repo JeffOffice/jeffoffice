@@ -41,6 +41,7 @@ public:
     bool mouseRelease(const QPoint &point, const grid::GridLayout &layout, Qt::KeyboardModifiers modifiers) override;
     std::optional<Qt::CursorShape> cursorAt(const QPoint &point, const grid::GridLayout &layout) override;
     bool contextMenu(const QPoint &point, const QPoint &global, const grid::GridLayout &layout) override;
+    bool menuPointOfPicked(QPoint *point) const override { return m_layer->menuPointOfPicked(point); }
     bool doubleClick(const QPoint &point, const grid::GridLayout &layout) override;
     bool wheel(const QPoint &point, const grid::GridLayout &layout, double steps) override;
     bool key(QKeyEvent *event) override;
