@@ -80,6 +80,7 @@ private Q_SLOTS:
         recovery::setCopySuffix(QStringLiteral(".pptx"));
         DeckWindow w;
         QVERIFY(w.openFile(jptest::crashEnv(jptest::kCrashFile)));
+        QVERIFY(w.editor()->filePath().isEmpty());   // (a new presentation made from the template: no file of its own)
         w.newSlide();
         w.autoRecover();
         QTRY_VERIFY_WITH_TIMEOUT(!w.recoveryCopy().isEmpty(), 60000);

@@ -228,9 +228,11 @@ private Q_SLOTS:
         QVERIFY(e.win.open(made));
         const QString path = e.folder.dir.filePath(name);
         QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);   // (a copy of another kind does not say "saved": the window is not the file)
         QVERIFY(e.win.w.saveAs(path, asCopy));
-        if (!asCopy) QVERIFY(savedOk(saved));
-        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(path) && !e.win.w.isSaving(), 60000);   // (a copy of another kind does not say "saved": the window is not the file)
+        if (asCopy) QTRY_VERIFY_WITH_TIMEOUT(copied.count() > 0, 60000);
+        else QVERIFY(savedOk(saved));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(path) && !e.win.w.isSaving(), 60000);
         QVERIFY(!Settings::get().recentFiles().contains(path));
     }
 
@@ -264,6 +266,7 @@ private Q_SLOTS:
         recovery::setCopySuffix(QStringLiteral(".xlsx"));
         EditWindow e;
         QVERIFY(e.win.open(jptest::crashEnv(jptest::kCrashFile)));
+        QVERIFY(e.win.w.filePath().isEmpty());   // (a new workbook made from the template: no file of its own)
         e.select(QStringLiteral("A1"));
         e.enter(QStringLiteral("42"));
         QVERIFY(e.settle());
