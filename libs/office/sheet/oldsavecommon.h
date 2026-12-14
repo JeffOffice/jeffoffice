@@ -16,12 +16,14 @@ struct Written {
     int place = 0;
     QString name;
     QString formulaName;
+    bool chart = false;   // a chart sheet (written only when the format has one: see sheetsToWrite)
 };
 
-// The sheets of the workbook that are written, in the order of the tabs: worksheets only (a chart sheet, a dialog sheet, and a macro sheet are not cells), at most `limit`, with the
+// The sheets of the workbook that are written, in the order of the tabs: worksheets only (a dialog sheet and a macro sheet are not cells), and chart sheets when `chartSheets` (a format that has a
+// sheet that is a chart keeps the tab and its name; its chart is not written), at most `limit`, with the
 // names made valid (at most 31 characters, none of []:*?/\, none twice in capitals or small letters). What is left out or changed is told in `report`. A workbook with no sheet to
 // write gets one empty sheet.
-std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName, CopyReport *report);
+std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName, CopyReport *report, bool chartSheets = false);
 
 // The cells of a sheet in the order of rows, then columns.
 // The cells of the sheet in order of row, then column: at most `maxCells` of them are copied (the first in that order), and `notCopied` (if given) is how many were left out.

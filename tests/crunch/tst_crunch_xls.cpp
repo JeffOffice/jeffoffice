@@ -299,7 +299,7 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 
 
 // An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
-QByteArray oldBookWithChart(int groupKind, bool threeD)
+QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString())
 {
     using xlstest::rec;
     using xlstest::W;
@@ -325,6 +325,12 @@ QByteArray oldBookWithChart(int groupKind, bool threeD)
     b.after(xlstest::supbookInternal(1) + xlstest::externSheet({{0, 0, 0}}));
     QByteArray cells = xlstest::dimensions(4, 3) + xlstest::label(0, 1, QStringLiteral("Sales")) + xlstest::label(0, 2, QStringLiteral("Costs"));
     for (int r = 1; r <= 3; ++r) cells += xlstest::label(r, 0, QStringLiteral("c%1").arg(r)) + xlstest::number(r, 1, r * 10) + xlstest::number(r, 2, r * 3);
+    if (!chartSheetName.isEmpty()) {
+        // (the chart is a sheet of its own, named as the tab shows it, after the sheet that holds its cells)
+        b.sheet(QStringLiteral("Data"), cells);
+        b.sheet(chartSheetName, body, 0, 2);
+        return b.file();
+    }
     cells += drawing + object + rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6)) + body + rec(0x000A);
     b.sheet(QStringLiteral("Data"), cells);
     return b.file();
@@ -2367,6 +2373,55 @@ private Q_SLOTS:
         QVERIFY2(savedOk(saved), "the save failed");
         const QString said = o.told.join(QLatin1Char('\n'));
         QVERIFY2(said.contains(QLatin1String("These parts of the file will not be in the copy")) && said.contains(QLatin1String("embedded objects")), qPrintable(said));
+    }
+
+    // A chart sheet of an old workbook is a tab with its own name: shown, and kept in the .xlsx copy and in the .xls copy (a sheet of that name; the .xls copy has no chart, and the notes say so).
+    void aChartSheetOfAnOldWorkbookKeepsItsTabInEveryCopy()
+    {
+        const auto tabs = [](Window &w) {
+            QStringList out;
+            for (int i = 0; i < w.w.sheetTabs()->count(); ++i) out << w.w.sheetTabs()->tabData(i).toString();
+            return out;
+        };
+        const QString name = QStringLiteral("Sales chart");
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, name)));
+        QCOMPARE(tabs(o.win), QStringList({QStringLiteral("Data"), name}));
+        // the .xls copy: a record for each sheet, the second of the kind that is a chart
+        const QString xlsCopy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(xlsCopy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(xlsCopy), &written));
+        QStringList names;
+        for (const auto &r : recordsOf(written.stream(QStringLiteral("Workbook"))))
+            if (r.first == 0x0085) {
+                const int count = quint8(r.second[6]);
+                names << (quint8(r.second[7]) & 1 ? QString::fromUtf16(reinterpret_cast<const char16_t *>(r.second.constData() + 8), count) : QString::fromLatin1(r.second.constData() + 8, count));
+            }
+        QCOMPARE(names, QStringList({QStringLiteral("Data"), name}));
+        const QString asked = o.lossQuestions.join(QLatin1Char('\n'));
+        QVERIFY2(asked.contains(QLatin1String("charts")), qPrintable(asked));
+        {
+            Window second;
+            QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xls"), QStringLiteral("again.xls"))));
+            QCOMPARE(tabs(second), QStringList({QStringLiteral("Data"), name}));
+        }
+        // the .xlsx copy
+        QVERIFY(o.activate());   // (the window that read the copy closed, and no window is the active one)
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        const QByteArray workbook = parts.value(QStringLiteral("xl/workbook.xml"));
+        QVERIFY2(workbook.contains("<sheet name=\"Data\"") && workbook.contains("<sheet name=\"Sales chart\""), workbook.constData());
+        {
+            Window third;
+            QVERIFY(third.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+            QCOMPARE(tabs(third), QStringList({QStringLiteral("Data"), name}));
+        }
     }
 
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.

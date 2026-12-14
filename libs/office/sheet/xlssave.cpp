@@ -184,7 +184,7 @@ public:
 
     bool run(QByteArray *out, QString *error)
     {
-        m_written = oldsave::sheetsToWrite(m_book, kMaxXlsSheets, 31, m_report);
+        m_written = oldsave::sheetsToWrite(m_book, kMaxXlsSheets, 31, m_report, true);
         for (size_t i = 0; i < m_written.size(); ++i) {
             m_placeToWritten.insert(m_written[i].place, int(i));
             m_cx.sheetNames << m_written[i].formulaName;
@@ -242,7 +242,7 @@ public:
         }
         *out = jp::cfb::write(file);
         if (m_report) {
-            m_report->notKept = m_features.result();
+            m_report->notKept << m_features.result();   // (after what the choice of sheets said)
             if (m_formulasAsValues > 0) m_report->notKept << QCoreApplication::translate("Sheet", "%1 formulas the format cannot hold (they keep the value they came to)").arg(m_formulasAsValues);
             if (m_unknownErrors > 0) m_report->notKept << QCoreApplication::translate("Sheet", "Cells with the error #UNKNOWN! (%1), which the old format has no code for; they show #N/A").arg(m_unknownErrors);
             m_report->formulas = m_formulas;
@@ -888,10 +888,43 @@ private:
     }
     std::vector<QByteArray> noteRecords;
 
+    // A chart sheet: the substream of a sheet that is a chart, with a chart that holds no series (the writer has no charts: the tab and its name are what the copy keeps, and the notes say the chart is left out).
+    // The records are those a chart sheet has in the order the format gives them (section 2.1.7.20.1).
+    void buildChartSheet(QByteArray *out)
+    {
+        *out += bof(0x0020);
+        writePageSetup(out, PageSetup());
+        put(out, 0x0033, W().u16(3));                                   // (the size the chart is printed at: the page)
+        put(out, 0x1001, W().u16(0));                                   // (units)
+        put(out, 0x1002, W().u32(0).u32(0).u32(0x01E00000).u32(0x01200000));   // (the chart: its place and size, in points)
+        put(out, 0x1033, W());
+        put(out, 0x00A0, W().u16(1).u16(1));                            // (zoom: one to one)
+        put(out, 0x1064, W().u32(0xFFFFFFFF).u32(0xFFFFFFFF));          // (plot growth: none)
+        put(out, 0x1044, W().u16(0).u16(0));                            // (sheet properties)
+        put(out, 0x1045, W().u16(1));                                   // (axes used: one group)
+        put(out, 0x1041, W().u16(0).u32(0).u32(0).u32(0x01E00000).u32(0x01200000));   // (axis parent)
+        put(out, 0x1033, W());
+        put(out, 0x104F, W().u16(2).u16(2).u32(0).u32(0).u32(0).u32(0).u32(0));
+        put(out, 0x1014, W().raw(QByteArray(16, '\0')).u16(0).u16(0));   // (chart format: one group of columns, with no series in it)
+        put(out, 0x1033, W());
+        put(out, 0x1017, W().u16(0).u16(150).u16(0));
+        put(out, 0x1022, W().raw(QByteArray(8, '\0')));
+        put(out, 0x1034, W());
+        put(out, 0x1034, W());
+        put(out, 0x1034, W());
+        put(out, 0x0200, W().u32(0).u32(0).u16(0).u16(0).u16(0));          // (dimensions of the data of the chart: none)
+        for (int i = 1; i <= 3; ++i) put(out, 0x1065, W().u16(i));
+        put(out, 0x000A, W());
+    }
+
     bool buildSheet(int index, QByteArray *dst, QString *error)
     {
         const Written &w = m_written[size_t(index)];
         m_currentSheet = index;
+        if (w.chart) {
+            buildChartSheet(dst);
+            return true;
+        }
         Sheet sheet;
         if (w.place >= 0) {
             m_book.readSheet(w.place, &sheet);
@@ -1603,7 +1636,7 @@ private:
         qsizetype boundSize = 0;
         for (size_t i = 0; i < m_written.size(); ++i) {
             W b;
-            b.u32(0).u8(m_book.info().sheets.value(m_written[i].place).state == SheetState::Hidden ? 1 : m_book.info().sheets.value(m_written[i].place).state == SheetState::VeryHidden ? 2 : 0).u8(0);
+            b.u32(0).u8(m_book.info().sheets.value(m_written[i].place).state == SheetState::Hidden ? 1 : m_book.info().sheets.value(m_written[i].place).state == SheetState::VeryHidden ? 2 : 0).u8(m_written[i].chart ? 2 : 0);
             b.u8(int(m_written[i].name.size())).u8(isWide(m_written[i].name) ? 1 : 0);
             const bool wide = isWide(m_written[i].name);
             for (const QChar ch : m_written[i].name) {
@@ -1634,7 +1667,7 @@ private:
         for (size_t i = 0; i < m_written.size(); ++i) {
             const SheetEntry &e = m_book.info().sheets.value(m_written[i].place);
             W b;
-            b.u32(quint32(offset)).u8(e.state == SheetState::Hidden ? 1 : e.state == SheetState::VeryHidden ? 2 : 0).u8(0);
+            b.u32(quint32(offset)).u8(e.state == SheetState::Hidden ? 1 : e.state == SheetState::VeryHidden ? 2 : 0).u8(m_written[i].chart ? 2 : 0);
             const bool wide = isWide(m_written[i].name);
             b.u8(int(m_written[i].name.size())).u8(wide ? 1 : 0);
             for (const QChar ch : m_written[i].name) {

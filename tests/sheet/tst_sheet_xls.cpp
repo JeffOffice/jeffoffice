@@ -216,8 +216,8 @@ private Q_SLOTS:
         QVERIFY(!w.info().iterate);
     }
 
-    // A copy that leaves a chart sheet out still opens on the sheet that was active: the active and first tabs are numbered among the sheets written, not among all.
-    void theActiveTabOfACopyCountsOnlyTheSheetsWritten()
+    // A copy keeps a chart sheet as a tab, and the active and first tabs are numbered among the sheets written.
+    void theActiveTabOfACopyCountsTheSheetsWritten()
     {
         Book b;
         b.globals(rec(0x003D, W().u16(0).u16(0).u16(0).u16(0).u16(0).u16(2).u16(2).u16(1).u16(600)));
@@ -234,15 +234,110 @@ private Q_SLOTS:
         QVERIFY2(saveXls(wb, &out, &report, &why), qPrintable(why));
         Workbook copy;
         QVERIFY2(copy.openBinary(out, &why), qPrintable(why));
-        QCOMPARE(copy.info().sheets.size(), 3);
+        QCOMPARE(copy.info().sheets.size(), 4);
+        QVERIFY(copy.info().sheets[0].kind == SheetKind::Chartsheet);
         QCOMPARE(copy.info().sheets[copy.info().activeTab].name, QStringLiteral("B"));
         QCOMPARE(copy.info().sheets[copy.info().firstSheet].name, QStringLiteral("B"));
-        // (and the document of the other form opens on it too)
+        // (and the document of the other form, which has no sheet that is a chart, opens on it too: the sheet is left out there)
         QByteArray ods;
         QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
         QMap<QString, QByteArray> parts;
         QVERIFY(jp::readZip(ods, parts));
         QVERIFY2(parts.value(QStringLiteral("settings.xml")).contains("config:name=\"ActiveTable\" config:type=\"string\">B<"), parts.value(QStringLiteral("settings.xml")).right(600).constData());
+    }
+
+    // An .xls copy keeps a chart sheet as a sheet that is a chart, with its name and its place among the tabs, and says its chart is left out; a formula on a sheet after it still reads the sheet it read.
+    void aChartSheetKeepsItsNameAndKindInAnXlsCopy()
+    {
+        Book b;
+        b.after(supbookInternal(3) + externSheet({{0, 0, 0}}));
+        b.sheet(QStringLiteral("Data"), number(0, 0, 7));
+        b.sheet(QStringLiteral("Sales chart"), QByteArray(), 0, 2);
+        b.sheet(QStringLiteral("After"), formulaNumber(0, 0, tRef3d(0, 0, 0), 7));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openBook(b, &wb, &why), qPrintable(why));
+        QCOMPARE(wb.info().sheets[1].name, QStringLiteral("Sales chart"));
+        QVERIFY(wb.info().sheets[1].kind == SheetKind::Chartsheet);
+        QByteArray out;
+        CopyReport report;
+        QVERIFY2(saveXls(wb, &out, &report, &why), qPrintable(why));
+        Workbook copy;
+        QVERIFY2(copy.openBinary(out, &why), qPrintable(why));
+        QCOMPARE(copy.info().sheets.size(), 3);
+        QCOMPARE(copy.info().sheets[1].name, QStringLiteral("Sales chart"));
+        QVERIFY(copy.info().sheets[0].kind == SheetKind::Worksheet);
+        QVERIFY(copy.info().sheets[1].kind == SheetKind::Chartsheet);
+        QCOMPARE(copy.info().sheets[2].name, QStringLiteral("After"));
+        Sheet after;
+        QVERIFY(copy.readSheet(2, &after));
+        const auto cell = after.cells.find(0, 0);
+        QVERIFY(cell && cell->hasFormula());
+        QCOMPARE(after.formulaText(*cell), QStringLiteral("Data!A1"));
+        QVERIFY2(report.notKept.filter(QStringLiteral("the charts on chart sheets (1)")).size() == 1, qPrintable(report.notKept.join(QLatin1Char('\n'))));
+        QVERIFY(report.notKept.filter(QStringLiteral("no sheet that is a chart")).isEmpty());
+        // (the document of the other form has no sheet that is a chart: it says so, and the chart sheet is not in it)
+        CopyReport odsReport;
+        QByteArray ods;
+        QVERIFY2(saveOds(wb, &ods, &odsReport, &why), qPrintable(why));
+        QVERIFY2(odsReport.notKept.filter(QStringLiteral("no sheet that is a chart")).size() == 1, qPrintable(odsReport.notKept.join(QLatin1Char('\n'))));
+    }
+
+    // A chart sheet whose record is damaged (its name says more characters than the record holds) or whose stream is cut short is still a sheet of that name that is a chart, and the sheets after it are read; a copy
+    // of what was read never writes more sheets than the format holds, chart sheets counted.
+    void aDamagedChartSheetRecordKeepsTheOtherSheetsAndTheCopyIsBounded()
+    {
+        Book b;
+        b.sheet(QStringLiteral("Data"), number(0, 0, 7));
+        b.sheet(QStringLiteral("Chart1"), QByteArray(), 0, 2);
+        b.sheet(QStringLiteral("After"), number(0, 0, 8));
+        QByteArray stream = b.stream();
+        // (the chart sheet's record: the offset, the state, the type, then the count of characters, which is made to claim 200 where the record holds six)
+        int found = 0;
+        for (qsizetype at = 0; at + 4 <= stream.size();) {
+            const quint16 id = quint16(quint8(stream[at]) | (quint8(stream[at + 1]) << 8));
+            const qsizetype len = quint8(stream[at + 2]) | (quint8(stream[at + 3]) << 8);
+            if (id == 0x0085 && len >= 8 && quint8(stream[at + 4 + 5]) == 2) {
+                stream[at + 4 + 6] = char(200);
+                ++found;
+            }
+            at += 4 + len;
+        }
+        QCOMPARE(found, 1);
+        Workbook wb;
+        QString why;
+        QVERIFY2(wb.openBinary(stream, &why), qPrintable(why));
+        QCOMPARE(wb.info().sheets.size(), 3);
+        QVERIFY(wb.info().sheets[1].kind == SheetKind::Chartsheet);
+        QVERIFY(wb.info().sheets[1].name.size() <= 6);
+        QCOMPARE(wb.info().sheets[2].name, QStringLiteral("After"));
+        Sheet after;
+        QVERIFY(wb.readSheet(2, &after));
+        QCOMPARE(shown(wb, after, QStringLiteral("A1")), QStringLiteral("n:8"));
+        // (a stream cut off in the middle of the chart sheet: the sheets before it are whole, and the chart sheet is still in the list)
+        Book c;
+        c.sheet(QStringLiteral("Data"), number(0, 0, 7));
+        c.sheet(QStringLiteral("Chart1"), QByteArray(), 0, 2);
+        const QByteArray whole = c.stream();
+        Workbook cut;
+        QString cutWhy;
+        cut.openBinary(whole.left(whole.size() - 6), &cutWhy);
+        if (cut.isBinary()) {
+            QVERIFY(cut.info().sheets.size() >= 1);
+            QCOMPARE(cut.info().sheets[0].name, QStringLiteral("Data"));
+        }
+        // (a workbook of more chart sheets than the format has places for: the copy has no more than the format holds, and says what it cut)
+        Book many;
+        for (int i = 0; i < 300; ++i) many.sheet(QStringLiteral("C%1").arg(i), QByteArray(), 0, 2);
+        Workbook big;
+        QVERIFY2(openBook(many, &big, &why), qPrintable(why));
+        QByteArray bigOut;
+        CopyReport bigReport;
+        QVERIFY2(saveXls(big, &bigOut, &bigReport, &why), qPrintable(why));
+        Workbook bigCopy;
+        QVERIFY2(bigCopy.openBinary(bigOut, &why), qPrintable(why));
+        QCOMPARE(bigCopy.info().sheets.size(), 255);
+        QVERIFY2(bigReport.trimmed.filter(QStringLiteral("past the first 255")).size() == 1, qPrintable(bigReport.trimmed.join(QLatin1Char('\n'))));
     }
 
     // Open and Repair finds a workbook stream with no container at all, at any byte of the file (here after 37 bytes of something else), and a sound container's stream as it is.

@@ -35,18 +35,19 @@ QString validName(QString name, int maxChars)
 
 } // namespace
 
-std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName, CopyReport *report)
+std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName, CopyReport *report, bool chartSheets)
 {
     std::vector<Written> out;
     QSet<QString> used;
     const WorkbookInfo &info = book.info();
-    qint64 skippedKinds = 0, chartSheets = 0, cut = 0, renamed = 0;
+    qint64 skippedKinds = 0, chartsLeft = 0, chartsKept = 0, cut = 0, renamed = 0;
     for (int place : info.order) {
         if (place < 0 || place >= info.sheets.size()) continue;
         const SheetEntry &e = info.sheets[place];
         if (e.deleted) continue;
-        if (e.kind != SheetKind::Worksheet) {
-            if (e.kind == SheetKind::Chartsheet) ++chartSheets;
+        const bool chart = e.kind == SheetKind::Chartsheet && chartSheets;
+        if (e.kind != SheetKind::Worksheet && !chart) {
+            if (e.kind == SheetKind::Chartsheet) ++chartsLeft;
             else ++skippedKinds;
             continue;
         }
@@ -56,6 +57,8 @@ std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName,
         }
         Written w;
         w.place = place;
+        w.chart = chart;
+        if (chart) ++chartsKept;
         w.formulaName = e.name;
         w.name = validName(e.name, maxName);
         if (w.name != e.name) ++renamed;
@@ -76,7 +79,8 @@ std::vector<Written> sheetsToWrite(const Workbook &book, int limit, int maxName,
         out.push_back(w);
     }
     if (report) {
-        if (chartSheets > 0) report->notKept << QCoreApplication::translate("Sheet", "chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it").arg(chartSheets);
+        if (chartsLeft > 0) report->notKept << QCoreApplication::translate("Sheet", "chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it").arg(chartsLeft);
+        if (chartsKept > 0) report->notKept << QCoreApplication::translate("Sheet", "the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it").arg(chartsKept);
         if (skippedKinds > 0) report->notKept << QCoreApplication::translate("Sheet", "sheets that are dialogs or macros (%1)").arg(skippedKinds);
         if (cut > 0) report->trimmed << QCoreApplication::translate("Sheet", "%1 sheets past the first %2 that the format holds").arg(cut).arg(limit);
         if (renamed > 0) report->trimmed << QCoreApplication::translate("Sheet", "%1 sheet names changed to names the format allows").arg(renamed);
