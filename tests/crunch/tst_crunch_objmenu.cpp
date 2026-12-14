@@ -11,15 +11,21 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
+#include <QGuiApplication>
 #include <QRandomGenerator>
 #include <QMenu>
 #include <QMimeData>
 #include <QScopeGuard>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
 using namespace jp;
 using namespace crunchtest;
+
+// The clipboard belongs to the person where the platform is a real one: these tests run on the offscreen platform, whose clipboard is the program's own.
+#define SKIP_UNLESS_OFFSCREEN() \
+    if (QGuiApplication::platformName() != QLatin1String("offscreen")) QSKIP("the clipboard is the person's own unless the platform is offscreen")
 
 namespace {
 
@@ -127,12 +133,14 @@ private Q_SLOTS:
         QCOMPARE(o->layer()->selectedId(), id);
         const Seen seen = takeMenu();
         QVERIFY(seen.opened);
-        for (const char *name : {"edit.cut", "edit.paste", "object.front", "object.forward", "object.backward", "object.back", "object.properties"}) {
+        for (const char *name : {"edit.cut", "edit.paste", "object.front", "object.forward", "object.backward", "object.back", "object.properties", "object.changePicture", "object.changePictureClipboard"}) {
             QAction *want = win.w.act(QString::fromLatin1(name));
             QVERIFY(want);
             QVERIFY2(seen.actions.contains(want), name);
         }
-        QVERIFY(seen.texts.contains(QStringLiteral("Copy")));
+        // (Copy is the ribbon's own, with its shortcut shown.)
+        QVERIFY(seen.actions.contains(win.w.act(QStringLiteral("edit.copy"))));
+        QVERIFY(!win.w.act(QStringLiteral("edit.copy"))->shortcut().isEmpty());
         // (the entries are the window's own commands: each is off exactly when the ribbon's is)
         for (QAction *a : seen.actions)
             if (a->objectName().startsWith(QLatin1String("object.")) || a->objectName().startsWith(QLatin1String("edit."))) QCOMPARE(a->isEnabled(), win.w.act(a->objectName())->isEnabled());
@@ -153,10 +161,18 @@ private Q_SLOTS:
         win.w.view()->setFocus();
         QTRY_VERIFY(win.w.view()->hasFocus());
         o->layer()->select(id);   // (the person picked it with the grid in focus)
+        QSignalSpy asked(o->layer(), &grid::ObjectLayer::contextMenuRequested);
         QTest::keyClick(win.w.view(), Qt::Key_Menu);
         const Seen byKey = takeMenu();
         QVERIFY(byKey.opened);
         QVERIFY(byKey.actions.contains(win.w.act(QStringLiteral("object.properties"))));
+        // The menu is asked for on the picture (where the menu's own corner lands is the screen's to say).
+        const QRect device = o->layer()->deviceRect(id, grid::Pane::Body);
+        const QRect onScreen(win.w.view()->viewport()->mapToGlobal(device.topLeft()), device.size());
+        QCOMPARE(asked.count(), 1);
+        QCOMPARE(asked.last().at(0).toInt(), id);
+        const QPoint P = asked.last().at(1).toPoint();
+        QVERIFY2(onScreen.adjusted(-1, -1, 1, 1).contains(P), qPrintable(QStringLiteral("%1,%2 not in %3,%4 %5x%6").arg(P.x()).arg(P.y()).arg(onScreen.x()).arg(onScreen.y()).arg(onScreen.width()).arg(onScreen.height())));
         o->layer()->select(-1);
         QTest::mouseClick(win.w.view()->viewport(), Qt::RightButton, Qt::NoModifier, o->layer()->deviceRect(id, grid::Pane::Body).center());
         const Seen byMouse = takeMenu();
@@ -164,9 +180,33 @@ private Q_SLOTS:
         QCOMPARE(byKey.texts, byMouse.texts);
     }
 
+    // A view with its cells off (as a chart sheet's is) gives the menu of the picked object from the keyboard, as the mouse does.
+    void theMenuKeyWorksOnAViewWithItsCellsOff()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Window win;
+        QVERIFY(win.openBlank());
+        QVERIFY(pictureOn(win, dir, kRed));
+        crunch::SheetObjects *o = win.w.objects();
+        const int id = o->layer()->selectedId();
+        QVERIFY(id >= 0);
+        QTRY_VERIFY(!o->layer()->deviceRect(id, grid::Pane::Body).isEmpty());
+        win.w.view()->setFocus();
+        QTRY_VERIFY(win.w.view()->hasFocus());
+        win.w.view()->setCellsEnabled(false);
+        o->layer()->select(id);
+        QTest::keyClick(win.w.view(), Qt::Key_Menu);
+        const Seen seen = takeMenu();
+        win.w.view()->setCellsEnabled(true);
+        QVERIFY(seen.opened);
+        QVERIFY(seen.actions.contains(win.w.act(QStringLiteral("object.properties"))));
+    }
+
     // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture is replaced where it is (the same box) as one step.
     void changePictureFromTheClipboard()
     {
+        SKIP_UNLESS_OFFSCREEN();
         ClipboardGuard guard;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -194,15 +234,16 @@ private Q_SLOTS:
         QCOMPARE(win.w.undoStack()->count(), steps + 1);
         const int now = o->layer()->selectedId();
         QVERIFY(now >= 0);
+        // (the same box, in the sheet's own units)
+        QCOMPARE(o->layer()->boxNow(now).x, box.x);
+        QCOMPARE(o->layer()->boxNow(now).y, box.y);
         QCOMPARE(o->layer()->boxNow(now).w, box.w);
         QCOMPARE(o->layer()->boxNow(now).h, box.h);
         QApplication::processEvents();
         QTRY_VERIFY(!boxOf(win.w.view()->viewport()->grab().toImage(), kBlue).isEmpty());
         const QImage after = win.w.view()->viewport()->grab().toImage();
         QVERIFY(boxOf(after, kRed).isEmpty());
-        // (the same box, to the pixel its edge may fall on)
-        const QRect shown = boxOf(after, kBlue);
-        QVERIFY2(std::abs(shown.x() - red.x()) <= 2 && std::abs(shown.y() - red.y()) <= 2 && std::abs(shown.width() - red.width()) <= 3 && std::abs(shown.height() - red.height()) <= 3, "the same box");
+        QVERIFY(!boxOf(after, kBlue).isEmpty());
         win.w.undoStack()->undo();
         QApplication::processEvents();
         QTRY_VERIFY(!boxOf(win.w.view()->viewport()->grab().toImage(), kRed).isEmpty());
@@ -212,6 +253,7 @@ private Q_SLOTS:
     // A picture on the clipboard that would be longer than a workbook keeps (as a PNG) is refused with the notice the other routes of a picture give, and nothing changes.
     void aLargeClipboardPictureIsRefused()
     {
+        SKIP_UNLESS_OFFSCREEN();
         ClipboardGuard guard;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

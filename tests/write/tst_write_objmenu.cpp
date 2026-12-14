@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
+#include <QGuiApplication>
 #include <QRandomGenerator>
 #include <QStatusBar>
 #include <QContextMenuEvent>
@@ -23,6 +24,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QScopeGuard>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextCursor>
@@ -35,6 +37,10 @@
 
 using namespace jp;
 using namespace jp::write;
+
+// The clipboard belongs to the person where the platform is a real one: these tests run on the offscreen platform, whose clipboard is the program's own.
+#define SKIP_UNLESS_OFFSCREEN() \
+    if (QGuiApplication::platformName() != QLatin1String("offscreen")) QSKIP("the clipboard is the person's own unless the platform is offscreen")
 
 namespace {
 
@@ -155,8 +161,6 @@ QRect boxOf(const QImage &page, QColor color)
     return x1 < 0 ? QRect() : QRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
 }
 
-// The same box, to the pixel its edge may fall on.
-bool nearBox(const QRect &a, const QRect &b) { return !a.isEmpty() && std::abs(a.x() - b.x()) <= 1 && std::abs(a.y() - b.y()) <= 1 && std::abs(a.width() - b.width()) <= 2 && std::abs(a.height() - b.height()) <= 2; }
 
 struct Seen {
     bool opened = false;
@@ -272,7 +276,11 @@ private Q_SLOTS:
         const Seen seen = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
         QVERIFY(seen.opened);
         QCOMPARE(w.view()->selectedPicture(), at);
-        for (const char *id : {"edit.cut", "edit.copy", "edit.paste", "picture.order.front", "picture.order.back", "picture.order.forward", "picture.order.backward", "picture.sizePosition"}) {
+        // (The four order entries are in a submenu named Order, as in the other programs; Change Picture is a submenu of its two ways.)
+        QVERIFY(seen.texts.contains(QStringLiteral("Order")));
+        QVERIFY(!seen.texts.contains(QStringLiteral("Arrange")));
+        QVERIFY(seen.texts.contains(QStringLiteral("Change Picture")));
+        for (const char *id : {"edit.cut", "edit.copy", "edit.paste", "picture.order.front", "picture.order.back", "picture.order.forward", "picture.order.backward", "picture.sizePosition", "picture.change", "picture.changeClipboard"}) {
             QAction *want = actionOf(w, id);
             QVERIFY(want);
             QVERIFY2(seen.actions.contains(want), id);
@@ -295,11 +303,21 @@ private Q_SLOTS:
         w.view()->selectPicture(at);
         w.view()->setFocus();
         QTRY_VERIFY(w.view()->hasFocus());
+        QSignalSpy asked(w.view(), &PageView::contextMenuWanted);
         const Seen byKey = menuSeenWhile([&] { QTest::keyClick(w.view(), Qt::Key_Menu); });
         QVERIFY(byKey.opened);
         QVERIFY(byKey.actions.contains(actionOf(w, "picture.sizePosition")));
         QRectF box;
         QTRY_VERIFY(w.view()->pictureRect(at, &box));
+        // It is asked for on the picture (the point the menu opens at; where the menu's own corner lands is the screen's to say), by Shift+F10 as well.
+        const QRect onScreen(w.view()->viewport()->mapToGlobal(box.topLeft().toPoint()), box.size().toSize());
+        QCOMPARE(asked.count(), 1);
+        QPoint P = asked.last().first().toPoint();
+        QVERIFY2(onScreen.adjusted(-1, -1, 1, 1).contains(P), qPrintable(QStringLiteral("%1,%2 not in %3,%4 %5x%6").arg(P.x()).arg(P.y()).arg(onScreen.x()).arg(onScreen.y()).arg(onScreen.width()).arg(onScreen.height())));
+        const Seen byShiftF10 = menuSeenWhile([&] { QTest::keyClick(w.view(), Qt::Key_F10, Qt::ShiftModifier); });
+        QVERIFY(byShiftF10.opened);
+        QCOMPARE(asked.count(), 2);
+        QVERIFY(onScreen.adjusted(-1, -1, 1, 1).contains(asked.last().first().toPoint()));
         const Seen byMouse = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
         QVERIFY(byMouse.opened);
         QVERIFY2(byKey.texts == byMouse.texts, qPrintable(byKey.texts.join(QLatin1Char('|')) + QStringLiteral("\n--\n") + byMouse.texts.join(QLatin1Char('|'))));
@@ -316,6 +334,18 @@ private Q_SLOTS:
         w.setDocument(pictureDoc(&at, PictureWrap::Inline), QString());
         w.view()->selectPicture(at);
         QTRY_VERIFY(!actionOf(w, "picture.sizePosition")->isEnabled());
+        // The entry says why it is off, and what to do; for a picture at a place it has no such words.
+        QTRY_VERIFY2(actionOf(w, "picture.sizePosition")->toolTip().contains(QStringLiteral("set at a place on the page")), qPrintable(actionOf(w, "picture.sizePosition")->toolTip()));
+        {
+            int placed = 0;
+            w.setDocument(pictureDoc(&placed), QString());
+            w.view()->selectPicture(placed);
+            QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+            QVERIFY(!actionOf(w, "picture.sizePosition")->toolTip().contains(QStringLiteral("set at a place on the page")));
+            w.setDocument(pictureDoc(&at, PictureWrap::Inline), QString());
+            w.view()->selectPicture(at);
+            QTRY_VERIFY(!actionOf(w, "picture.sizePosition")->isEnabled());
+        }
         QRectF box;
         QTRY_VERIFY(w.view()->pictureRect(at, &box));
         const Seen seen = menuSeenWhile([&] { rightClick(w.view()->viewport(), box.center().toPoint()); });
@@ -701,6 +731,7 @@ private Q_SLOTS:
     // Change Picture > From Clipboard: off while the clipboard holds no picture; with one, the picture is replaced where it is (the same box, the same wrap, the same alt text) in one step.
     void changePictureFromTheClipboard()
     {
+        SKIP_UNLESS_OFFSCREEN();
         ClipboardGuard guard;
         int at = 0;
         WriteWindow w;
@@ -713,6 +744,8 @@ private Q_SLOTS:
         const QRect red = boxOf(pageOf(w, &scale), kRed);
         QVERIFY(!red.isEmpty());
         w.view()->selectPicture(at);
+        QRectF wasOnPage;
+        QVERIFY(w.view()->pictureOnPage(at, &wasOnPage));
         QApplication::clipboard()->setText(QStringLiteral("only words"));
         QTRY_VERIFY(actionOf(w, "picture.change")->isEnabled());
         QTRY_VERIFY(!actionOf(w, "picture.changeClipboard")->isEnabled());
@@ -723,7 +756,10 @@ private Q_SLOTS:
         actionOf(w, "picture.changeClipboard")->trigger();
         QTRY_VERIFY(!boxOf(pageOf(w, &scale), kBlue).isEmpty());
         QVERIFY(boxOf(pageOf(w, &scale), kRed).isEmpty());
-        QVERIFY2(nearBox(boxOf(pageOf(w, &scale), kBlue), red), "the same box");
+        // (the same box: its rectangle on the page, in points)
+        QRectF nowOnPage;
+        QVERIFY(w.view()->pictureOnPage(at, &nowOnPage));
+        QVERIFY2(std::abs(nowOnPage.left() - wasOnPage.left()) < 0.5 && std::abs(nowOnPage.top() - wasOnPage.top()) < 0.5 && std::abs(nowOnPage.width() - wasOnPage.width()) < 0.5 && std::abs(nowOnPage.height() - wasOnPage.height()) < 0.5, "the same box");
         const PictureInfo info = pictureAt(*w.document(), w.document()->story(), at);
         QVERIFY(info.valid);
         QCOMPARE(info.wrap, PictureWrap::Square);
@@ -738,6 +774,7 @@ private Q_SLOTS:
     // A picture on the clipboard that would be longer than a document takes (as a PNG) is refused with the words the picture file's route gives, and nothing changes.
     void aLargeClipboardPictureIsRefusedAsAFileIs()
     {
+        SKIP_UNLESS_OFFSCREEN();
         ClipboardGuard guard;
         int at = 0;
         WriteWindow w;
@@ -760,6 +797,7 @@ private Q_SLOTS:
     // A picture that was linked to a file and is changed (from the clipboard or from a file) is in the document and names no old link.
     void aChangedPictureNamesNoOldLink()
     {
+        SKIP_UNLESS_OFFSCREEN();
         ClipboardGuard guard;
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
