@@ -5171,7 +5171,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+22"/>
         <source>AutoCorrect…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">AutoCorrectie…</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -5182,12 +5182,12 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="-5"/>
         <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">AutoCorrectie plaatst een symbool in het eigen lettertype van de tekst. Kies eerst het eigen lettertype van de tekst in de lijst Lettertype.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Replace this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze tekst vervangen</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -6894,7 +6894,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location line="+28"/>
         <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot;: het artistieke effect dat een ander programma aan deze afbeelding heeft gegeven, blijft in de eigen pixels van de afbeelding staan en kan niet meer worden gewijzigd of verwijderd.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -17762,69 +17762,69 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+61"/>
         <location line="+621"/>
         <source>text boxes that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken die niet konden worden gelezen</translation>
     </message>
     <message>
         <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken binnen groepen objecten (niet getoond)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes in the older form of this file (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken in de oudere vorm van dit bestand (niet getoond)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken die de limieten voor aantal en grootte overschrijden</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tekstvakken met instellingen die niet worden gelezen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>shapes and lines with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vormen en lijnen met instellingen die niet worden gelezen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">afbeeldingen die niet konden worden gelezen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">afbeeldingen die de limieten voor aantal en grootte overschrijden</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>links on pictures</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">koppelingen op afbeeldingen</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+612"/>
         <source>shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vormen</translation>
     </message>
     <message>
         <location line="-611"/>
         <location line="+612"/>
         <source>lines</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lijnen</translation>
     </message>
     <message>
         <location line="-612"/>
         <source>groups of objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">groepen objecten</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>other drawn objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">andere getekende objecten</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
@@ -25086,7 +25086,7 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektekst opmaken…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25096,7 +25096,7 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reeks verwijderen…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25223,37 +25223,37 @@ Bron: %3</translation>
     <message>
         <location line="+617"/>
         <source>The cells of this chart&apos;s numbers are not laid out with the names along one side and the words along the other, so a series can&apos;t be added, taken away, or swapped here. Edit Data changes the cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De cellen met de getallen van deze grafiek zijn niet zo ingedeeld dat de namen langs één kant staan en de woorden langs de andere, dus een reeks kan hier niet worden toegevoegd, verwijderd of omgewisseld. Gegevens bewerken wijzigt de cellen.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit soort grafiek behoudt de reeksen die het heeft, dus er kan hier geen reeks worden toegevoegd, verwijderd of omgewisseld.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een grafiek heeft minstens één reeks nodig, dus de laatste kan niet worden verwijderd.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een grafiek bevat maximaal %1 reeksen, dus er kunnen er niet meer worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Omwisselen zou meer dan %1 reeksen opleveren (één reeks voor elk van de %2 punten), en dat is meer dan een grafiek kan bevatten.</translation>
     </message>
     <message>
         <location line="+112"/>
         <source>There is no room for another series next to the chart&apos;s numbers: the sheet ends there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Er is geen ruimte voor nog een reeks naast de getallen van de grafiek: het werkblad houdt daar op.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>The cells next to the chart&apos;s numbers already hold something, so a series can&apos;t be added there. Clear them, or move that data, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De cellen naast de getallen van de grafiek bevatten al iets, dus er kan hier geen reeks worden toegevoegd. Maak ze leeg of verplaats die gegevens en probeer het opnieuw.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -25939,17 +25939,17 @@ Bron: %3</translation>
         <location line="+37"/>
         <location line="+4"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit soort grafiek behoudt de reeksen die het heeft, dus er kan hier geen reeks worden toegevoegd, verwijderd of omgewisseld.</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een grafiek bevat maximaal %1 reeksen, dus er kunnen er niet meer worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een grafiek heeft minstens één reeks nodig, dus de laatste kan niet worden verwijderd.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -25972,19 +25972,19 @@ Bron: %3</translation>
         <location line="+7"/>
         <location line="+16"/>
         <source>Remove Series</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reeks verwijderen</translation>
     </message>
     <message>
         <location line="-14"/>
         <location line="+3"/>
         <source>Series to take away</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Te verwijderen reeks</translation>
     </message>
     <message>
         <location line="+31"/>
         <location line="+9"/>
         <source>The rows and columns of this chart can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De rijen en kolommen van deze grafiek kunnen hier niet worden gewijzigd.</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -26011,12 +26011,12 @@ Bron: %3</translation>
         <location line="+17"/>
         <location line="+11"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektekst opmaken</translation>
     </message>
     <message>
         <location line="-11"/>
         <source>This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze grafiek toont nog geen titel, as, legenda of gegevenslabels. Voeg er een toe met Grafiekelementen en stel daarna de tekst in.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -28900,7 +28900,7 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektekst opmaken…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -33518,7 +33518,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+2"/>
         <source>(new workbook)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">(nieuwe werkmap)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -33528,7 +33528,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+10"/>
         <source>The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De werkbladen worden uit deze werkmap gehaald. Formules in andere werkbladen die ernaar verwijzen tonen een fout. Ongedaan maken herstelt ze hier.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -33554,42 +33554,42 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="-90"/>
         <source>The other workbook was closed, so nothing was done.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De andere werkmap is gesloten, dus er is niets gedaan.</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>nothing was moved</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">er is niets verplaatst</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>nothing was copied</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">er is niets gekopieerd</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook was closed or replaced while the new workbook was opening, so %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap is gesloten of vervangen terwijl de nieuwe werkmap werd geopend, dus %1.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een werkblad is verwijderd terwijl de nieuwe werkmap werd geopend, dus %1. Er is niets in deze werkmap gewijzigd.</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een werkmap moet minstens één zichtbaar werkblad hebben. Toon een ander werkblad of voeg er een toe en verplaats daarna dit werkblad.</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Werkbladen naar andere werkmap verplaatsen</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The sheet was copied, but could not be taken out of this workbook: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het werkblad is gekopieerd, maar kon niet uit deze werkmap worden gehaald: %1</translation>
     </message>
     <message>
         <location line="-108"/>
@@ -49596,27 +49596,27 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="+494"/>
         <source>Chart title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektitel</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Titel horizontale as</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Titel verticale as</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Labels horizontale as</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Labels verticale as</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49626,17 +49626,17 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="+1"/>
         <source>Data labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gegevenslabels</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektekst opmaken</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Text of the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tekst van de grafiek</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -49652,12 +49652,12 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="-3"/>
         <source>Same as the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hetzelfde als de grafiek</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Size in points</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte in punten</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -49683,7 +49683,7 @@ Het bestand kan niet worden geopend.</translation>
         <location line="+3"/>
         <location line="+4"/>
         <source>Filled in part: as the chart has it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Opgevuld deel: zoals de grafiek het heeft</translation>
     </message>
     <message>
         <location line="-3"/>
@@ -49698,7 +49698,7 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="+2"/>
         <source>Automatic color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Automatische kleur</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -49708,12 +49708,12 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="+5"/>
         <source>The chart with this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De grafiek met deze tekst</translation>
     </message>
     <message>
         <location line="+102"/>
         <source>Color of the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kleur van de tekst</translation>
     </message>
 </context>
 <context>
@@ -62896,7 +62896,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location filename="../libs/page/app/shapestyletools.cpp" line="+19"/>
         <source>Light Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lichte opvulling</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62906,7 +62906,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Solid Fill With Shadow</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Effen opvulling met schaduw</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62916,12 +62916,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Gradient Fill</source>
-        <translation type="unfinished">Kleurovergang-opvulling</translation>
+        <translation type="unfinished">Opvulling met kleurovergang</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Double Outline</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dubbele omtrek</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -68042,12 +68042,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <location line="+1"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
         <source>Extend Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Selectie uitbreiden</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Selectie verkleinen</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -69198,7 +69198,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafiektekst opmaken…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -69208,7 +69208,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reeks verwijderen…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -70895,7 +70895,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
         <source>This symbol can&apos;t have a shortcut key.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aan dit symbool kan geen sneltoets worden toegewezen.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -70905,7 +70905,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+0"/>
         <source>That key is kept for the system and for typing.</source>
-        <translation type="unfinished">Die toets is gereserveerd voor het systeem en voor typen.</translation>
+        <translation type="unfinished">Die toets is gereserveerd voor het systeem en voor het typen.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -71050,7 +71050,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+6"/>
         <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Uitbreidmodus: met de pijltoetsen en een klik selecteert u tekst. F8 selecteert meer, Shift+F8 selecteert minder en Esc stopt.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -72500,12 +72500,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+15"/>
         <location line="+20"/>
         <source>This endnote can&apos;t be shown now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze eindnoot kan nu niet worden weergegeven.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>This document has no footnotes or endnotes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit document heeft geen voetnoten of eindnoten.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -75909,7 +75909,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+12"/>
         <source>pictures in headers and footers</source>
-        <translation type="unfinished">afbeeldingen in kop- en voetteksten</translation>
+        <translation type="unfinished">afbeeldingen in koptekst en voettekst</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -78032,7 +78032,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-50"/>
         <source>sparklines that read other sheets</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sparklines die andere werkbladen lezen</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78042,37 +78042,37 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+23"/>
         <source>rules of conditional formatting that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor voorwaardelijke opmaak die andere werkbladen, namen of tabellen lezen</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>rules for what can be typed that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor invoer die andere werkbladen, namen of tabellen lezen</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>conversations of comments</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">discussies van opmerkingen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>notes past the first %1 of the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">notities na de eerste %1 van het werkblad</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>links to places in the workbook that point outside the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">koppelingen naar plaatsen in de werkmap die buiten het werkblad verwijzen</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>names that belong to the sheet alone and read other sheets or names</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">namen die alleen bij het werkblad horen en andere werkbladen of namen lezen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>names of the cell styles: the cells look the same</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">namen van de celstijlen: de cellen zien er hetzelfde uit</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -78108,23 +78108,23 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+8"/>
         <location line="+365"/>
         <source>notes and links (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">notities en koppelingen (%1)</translation>
     </message>
     <message>
         <location line="-363"/>
         <location line="+349"/>
         <source>conditional formats (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">voorwaardelijke opmaak (%1)</translation>
     </message>
     <message>
         <location line="-340"/>
         <source>Notes and links: a workbook opened from this kind of file can&apos;t hold them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Notities en koppelingen: een werkmap die uit dit type bestand is geopend, kan ze niet bevatten.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Conditional formats: save that workbook as an .xlsx workbook first to keep them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Voorwaardelijke opmaak: sla die werkmap eerst op als .xlsx-werkmap om ze te behouden.</translation>
     </message>
     <message>
         <location line="+47"/>
@@ -78149,62 +78149,62 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can&apos;t come with it. Copy the sheet instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze werkmap heeft geen opmaak waarop kan worden voortgebouwd, dus de lettertypen, kleuren en randen van het werkblad kunnen er niet mee worden overgenomen. Kopieer in plaats daarvan het werkblad.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>These will be lost:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze gaan verloren:</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>These will not be copied:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze worden niet gekopieerd:</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De formules die andere werkbladen van %1 lezen, worden koppelingen naar het bestand. De kopie toont de waarden die %1 nu heeft.</translation>
     </message>
     <message>
         <location line="+239"/>
         <source>formatting inside the text of cells (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">opmaak binnen de tekst van cellen (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>sparklines (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sparklines (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>cells left out of Error Checking (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cellen uitgesloten van foutcontrole (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>scenarios (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">scenario&apos;s (%1)</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>rules for what can be typed (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">regels voor invoer (%1)</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>filter (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filter (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>page setup and print settings (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pagina-instelling en afdrukinstellingen (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>color of the tab (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kleur van het tabblad (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -78214,12 +78214,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+9"/>
         <source>The sheet was not moved, because this workbook can&apos;t take all of it: %1. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Het werkblad is niet verplaatst, omdat deze werkmap niet alles kan opnemen: %1. Er is niets gewijzigd.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>These could not be copied: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Deze konden niet worden gekopieerd: %1.</translation>
     </message>
     <message>
         <location line="-337"/>
@@ -78250,12 +78250,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+35"/>
         <source>A sheet that reads the sheets it goes with can&apos;t be put in without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een werkblad dat de werkbladen waarbij het hoort leest, kan niet zonder die werkbladen worden ingevoegd.</translation>
     </message>
     <message>
         <location line="+17"/>
         <source>A workbook can&apos;t have two sheets with the same name.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een werkmap kan niet twee werkbladen met dezelfde naam hebben.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78276,17 +78276,17 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-301"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Werkbladen naar andere werkmap verplaatsen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Move Sheet to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Werkblad naar andere werkmap verplaatsen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Copy Sheets to Another Workbook</source>
-        <translation type="unfinished">Bladen naar een andere werkmap kopiëren</translation>
+        <translation type="unfinished">Werkbladen naar andere werkmap kopiëren</translation>
     </message>
     <message>
         <location line="+39"/>

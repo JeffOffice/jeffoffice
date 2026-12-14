@@ -5171,7 +5171,7 @@ Artículo de contraportada	4</translation>
     <message>
         <location line="+22"/>
         <source>AutoCorrect…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Autocorrección…</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -5182,12 +5182,12 @@ Artículo de contraportada	4</translation>
     <message>
         <location line="-5"/>
         <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La autocorrección inserta un símbolo con la fuente propia del texto. Elija primero la fuente propia del texto en la lista Fuente.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Replace this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reemplazar este texto</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -6894,7 +6894,7 @@ Artículo de contraportada	4</translation>
     <message>
         <location line="+28"/>
         <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot;: el efecto artístico que aplicó otro programa a esta imagen se conserva en los píxeles de la imagen y ya no se puede cambiar ni quitar.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -17762,69 +17762,69 @@ Open it in your email program, add recipients and send.</source>
         <location line="+61"/>
         <location line="+621"/>
         <source>text boxes that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto que no se pudieron leer</translation>
     </message>
     <message>
         <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto dentro de grupos de objetos (no se muestran)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes in the older form of this file (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto en la forma anterior de este archivo (no se muestran)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto que superan los límites de cantidad y tamaño</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">cuadros de texto con configuraciones que no se leen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>shapes and lines with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formas y líneas con configuraciones que no se leen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">imágenes que no se pudieron leer</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">imágenes que superan los límites de cantidad y tamaño</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>links on pictures</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vínculos en imágenes</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+612"/>
         <source>shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formas</translation>
     </message>
     <message>
         <location line="-611"/>
         <location line="+612"/>
         <source>lines</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">líneas</translation>
     </message>
     <message>
         <location line="-612"/>
         <source>groups of objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">grupos de objetos</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>other drawn objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">otros objetos dibujados</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
@@ -25086,7 +25086,7 @@ Origen: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formato de texto del gráfico…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25096,7 +25096,7 @@ Origen: %3</translation>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quitar serie…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25223,37 +25223,37 @@ Origen: %3</translation>
     <message>
         <location line="+617"/>
         <source>The cells of this chart&apos;s numbers are not laid out with the names along one side and the words along the other, so a series can&apos;t be added, taken away, or swapped here. Edit Data changes the cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Los valores de este gráfico no están dispuestos con los nombres en un lado y las etiquetas en el otro, así que aquí no se puede agregar, quitar ni intercambiar una serie. Modificar datos cambia las celdas.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este tipo de gráfico conserva las series que tiene, así que aquí no se puede agregar, quitar ni intercambiar ninguna.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un gráfico necesita al menos una serie, así que no se puede quitar la última.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un gráfico admite como máximo %1 series, así que no se pueden agregar más.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Intercambiar produciría más de %1 series (una serie por cada uno de los %2 puntos), lo que es más de lo que admite un gráfico.</translation>
     </message>
     <message>
         <location line="+112"/>
         <source>There is no room for another series next to the chart&apos;s numbers: the sheet ends there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No hay espacio para otra serie junto a los valores del gráfico: la hoja termina ahí.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>The cells next to the chart&apos;s numbers already hold something, so a series can&apos;t be added there. Clear them, or move that data, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Las celdas junto a los valores del gráfico ya contienen algo, así que no se puede agregar una serie allí. Bórrelas o mueva esos datos e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -25939,17 +25939,17 @@ Origen: %3</translation>
         <location line="+37"/>
         <location line="+4"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este tipo de gráfico conserva las series que tiene, así que aquí no se puede agregar, quitar ni intercambiar ninguna.</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un gráfico admite como máximo %1 series, así que no se pueden agregar más.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un gráfico necesita al menos una serie, así que no se puede quitar la última.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -25972,19 +25972,19 @@ Origen: %3</translation>
         <location line="+7"/>
         <location line="+16"/>
         <source>Remove Series</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quitar serie</translation>
     </message>
     <message>
         <location line="-14"/>
         <location line="+3"/>
         <source>Series to take away</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Serie que quitar</translation>
     </message>
     <message>
         <location line="+31"/>
         <location line="+9"/>
         <source>The rows and columns of this chart can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Aquí no se pueden cambiar las filas ni las columnas de este gráfico.</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -26011,12 +26011,12 @@ Origen: %3</translation>
         <location line="+17"/>
         <location line="+11"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formato de texto del gráfico</translation>
     </message>
     <message>
         <location line="-11"/>
         <source>This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este gráfico todavía no muestra título, ejes, leyenda ni etiquetas de datos. Agregue uno con Elementos del gráfico y luego defina su texto.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -28900,7 +28900,7 @@ Origen: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formato de texto del gráfico…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -33518,7 +33518,7 @@ El archivo existente no se ha modificado.</translation>
     <message>
         <location line="+2"/>
         <source>(new workbook)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">(nuevo libro)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -33528,7 +33528,7 @@ El archivo existente no se ha modificado.</translation>
     <message>
         <location line="+10"/>
         <source>The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Las hojas se quitan de este libro. Las fórmulas de otras hojas que las lean mostrarán un error. Deshacer aquí las devuelve.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -33554,42 +33554,42 @@ El archivo existente no se ha modificado.</translation>
     <message>
         <location line="-90"/>
         <source>The other workbook was closed, so nothing was done.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El otro libro se cerró, así que no se hizo nada.</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>nothing was moved</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">no se movió nada</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>nothing was copied</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">no se copió nada</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook was closed or replaced while the new workbook was opening, so %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este libro se cerró o se reemplazó mientras se abría el nuevo libro, así que %1.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Se eliminó una hoja mientras se abría el nuevo libro, así que %1. No se modificó nada en este libro.</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un libro debe tener al menos una hoja visible. Muestre otra hoja o agregue una, y luego mueva esta.</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mover hojas a otro libro</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The sheet was copied, but could not be taken out of this workbook: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La hoja se copió, pero no se pudo quitar de este libro: %1</translation>
     </message>
     <message>
         <location line="-108"/>
@@ -49596,27 +49596,27 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="+494"/>
         <source>Chart title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Título del gráfico</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Título del eje horizontal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Título del eje vertical</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Etiquetas del eje horizontal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Etiquetas del eje vertical</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49626,17 +49626,17 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="+1"/>
         <source>Data labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Etiquetas de datos</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formato de texto del gráfico</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Text of the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Texto del gráfico</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -49652,12 +49652,12 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="-3"/>
         <source>Same as the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Igual que el gráfico</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Size in points</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tamaño en puntos</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -49683,7 +49683,7 @@ No se puede abrir el archivo.</translation>
         <location line="+3"/>
         <location line="+4"/>
         <source>Filled in part: as the chart has it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Parte rellena: como la tiene el gráfico</translation>
     </message>
     <message>
         <location line="-3"/>
@@ -49698,7 +49698,7 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="+2"/>
         <source>Automatic color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Color automático</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -49708,12 +49708,12 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="+5"/>
         <source>The chart with this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">El gráfico con este texto</translation>
     </message>
     <message>
         <location line="+102"/>
         <source>Color of the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Color del texto</translation>
     </message>
 </context>
 <context>
@@ -62896,7 +62896,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location filename="../libs/page/app/shapestyletools.cpp" line="+19"/>
         <source>Light Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Relleno claro</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62906,7 +62906,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+1"/>
         <source>Solid Fill With Shadow</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Relleno sólido con sombra</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62921,7 +62921,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+0"/>
         <source>Double Outline</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Contorno doble</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -68042,12 +68042,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <location line="+1"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
         <source>Extend Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ampliar selección</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Reducir selección</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -69198,7 +69198,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formato del texto del gráfico…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -69208,7 +69208,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quitar serie…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -70895,7 +70895,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
         <source>This symbol can&apos;t have a shortcut key.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este símbolo no puede tener una tecla de acceso directo.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -71050,7 +71050,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+6"/>
         <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Modo de ampliación: las teclas de flecha y un clic seleccionan texto. F8 selecciona más, Mayús+F8 selecciona menos y Esc lo detiene.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -72500,12 +72500,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+15"/>
         <location line="+20"/>
         <source>This endnote can&apos;t be shown now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Esta nota al final no se puede mostrar ahora.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>This document has no footnotes or endnotes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este documento no tiene notas al pie ni notas al final.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -78032,7 +78032,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-50"/>
         <source>sparklines that read other sheets</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">minigráficos que leen otras hojas</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78042,37 +78042,37 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+23"/>
         <source>rules of conditional formatting that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">reglas de formato condicional que leen otras hojas, nombres o tablas</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>rules for what can be typed that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">reglas para lo que se puede escribir que leen otras hojas, nombres o tablas</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>conversations of comments</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">conversaciones de comentarios</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>notes past the first %1 of the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">notas más allá de las primeras %1 de la hoja</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>links to places in the workbook that point outside the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">vínculos a lugares del libro que apuntan fuera de la hoja</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>names that belong to the sheet alone and read other sheets or names</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nombres que pertenecen solo a la hoja y leen otras hojas o nombres</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>names of the cell styles: the cells look the same</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nombres de los estilos de celda: las celdas se ven igual</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -78108,23 +78108,23 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+8"/>
         <location line="+365"/>
         <source>notes and links (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">notas y vínculos (%1)</translation>
     </message>
     <message>
         <location line="-363"/>
         <location line="+349"/>
         <source>conditional formats (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formatos condicionales (%1)</translation>
     </message>
     <message>
         <location line="-340"/>
         <source>Notes and links: a workbook opened from this kind of file can&apos;t hold them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Notas y vínculos: un libro abierto desde este tipo de archivo no puede contenerlos.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Conditional formats: save that workbook as an .xlsx workbook first to keep them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Formatos condicionales: guarda antes ese libro como libro .xlsx para conservarlos.</translation>
     </message>
     <message>
         <location line="+47"/>
@@ -78149,62 +78149,62 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can&apos;t come with it. Copy the sheet instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este libro no tiene formatos en los que basarse, así que las fuentes, colores y bordes de la hoja no pueden acompañarla. Copia la hoja en su lugar.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>These will be lost:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Se perderán:</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>These will not be copied:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se copiarán:</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Las fórmulas que leen otras hojas de %1 se convierten en vínculos a su archivo. La copia muestra los valores que %1 tiene ahora.</translation>
     </message>
     <message>
         <location line="+239"/>
         <source>formatting inside the text of cells (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formato dentro del texto de las celdas (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>sparklines (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">minigráficos (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>cells left out of Error Checking (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">celdas excluidas de la Comprobación de errores (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>scenarios (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">escenarios (%1)</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>rules for what can be typed (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">reglas para lo que se puede escribir (%1)</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>filter (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filtro (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>page setup and print settings (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">configuración de página y de impresión (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>color of the tab (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">color de la pestaña (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -78214,12 +78214,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+9"/>
         <source>The sheet was not moved, because this workbook can&apos;t take all of it: %1. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La hoja no se movió, porque este libro no puede admitirla completa: %1. No se cambió nada.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>These could not be copied: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">No se pudieron copiar: %1.</translation>
     </message>
     <message>
         <location line="-337"/>
@@ -78250,12 +78250,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+35"/>
         <source>A sheet that reads the sheets it goes with can&apos;t be put in without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Una hoja que lee las hojas con las que va no se puede insertar sin ellas.</translation>
     </message>
     <message>
         <location line="+17"/>
         <source>A workbook can&apos;t have two sheets with the same name.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Un libro no puede tener dos hojas con el mismo nombre.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78276,17 +78276,17 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-301"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mover hojas a otro libro</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Move Sheet to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mover hoja a otro libro</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Copy Sheets to Another Workbook</source>
-        <translation type="unfinished">Copiar hojas a otro libro de trabajo</translation>
+        <translation type="unfinished">Copiar hojas a otro libro</translation>
     </message>
     <message>
         <location line="+39"/>

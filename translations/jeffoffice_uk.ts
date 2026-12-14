@@ -4720,7 +4720,7 @@ Back page story	4</source>
     <message>
         <location line="+9"/>
         <source>AutoCorrect…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Автовиправлення…</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -4731,12 +4731,12 @@ Back page story	4</source>
     <message>
         <location line="-5"/>
         <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Автовиправлення вставляє символ зі шрифту самого тексту. Спочатку виберіть шрифт тексту у списку «Шрифт».</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Replace this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Замінити цей текст</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -6896,7 +6896,7 @@ Back page story	4</source>
     <message>
         <location line="+28"/>
         <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">«%1»: художній ефект, який інша програма застосувала до цього малюнка, зберігається в його власних пікселях і більше не можна змінити або вилучити.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -18385,69 +18385,69 @@ Open it in your email program, add recipients and send.</source>
         <location line="+61"/>
         <location line="+621"/>
         <source>text boxes that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстових полів, які не вдалося прочитати</translation>
     </message>
     <message>
         <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстових полів у групах об&apos;єктів (не показано)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes in the older form of this file (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстових полів у старішій формі цього файлу (не показано)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстових полів, що перевищують обмеження кількості та розміру</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">текстових полів з параметрами, які не зчитуються</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>shapes and lines with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фігур і ліній з параметрами, які не зчитуються</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">малюнків, які не вдалося прочитати</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">малюнків, що перевищують обмеження кількості та розміру</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>links on pictures</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">посилань на малюнках</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+612"/>
         <source>shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фігур</translation>
     </message>
     <message>
         <location line="-611"/>
         <location line="+612"/>
         <source>lines</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ліній</translation>
     </message>
     <message>
         <location line="-612"/>
         <source>groups of objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">груп об&apos;єктів</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>other drawn objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">інших намальованих об&apos;єктів</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -25155,17 +25155,17 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формат тексту діаграми…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Add Series</source>
-        <translation type="unfinished">Додати серію</translation>
+        <translation type="unfinished">Додати ряд</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити ряд…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25267,37 +25267,37 @@ Source: %3</source>
     <message>
         <location line="+617"/>
         <source>The cells of this chart&apos;s numbers are not laid out with the names along one side and the words along the other, so a series can&apos;t be added, taken away, or swapped here. Edit Data changes the cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки з числами цієї діаграми не розташовані так, щоб назви були вздовж одного боку, а слова вздовж іншого, тому ряд тут не можна додати, видалити або поміняти місцями. Змінити комірки можна через «Редагувати дані».</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма такого типу зберігає наявні ряди, тому тут не можна додати, видалити або поміняти їх місцями.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма має містити принаймні один ряд, тому останній ряд не можна видалити.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма містить не більше %1 рядів, тому додати більше не можна.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перестановка створила б більше ніж %1 рядів (по одному ряду для кожної з %2 точок), а діаграма стільки не містить.</translation>
     </message>
     <message>
         <location line="+112"/>
         <source>There is no room for another series next to the chart&apos;s numbers: the sheet ends there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Поруч з числами діаграми немає місця для ще одного ряду: аркуш закінчується.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>The cells next to the chart&apos;s numbers already hold something, so a series can&apos;t be added there. Clear them, or move that data, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Комірки поруч із числами діаграми вже чимось заповнені, тому ряд там не можна додати. Очистіть їх або перемістіть ці дані та спробуйте знову.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -25983,17 +25983,17 @@ Source: %3</source>
         <location line="+37"/>
         <location line="+4"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма такого типу зберігає наявні ряди, тому тут не можна додати, видалити або поміняти їх місцями.</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма містить не більше %1 рядів, тому додати більше не можна.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма має містити принаймні один ряд, тому останній ряд не можна видалити.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -26009,26 +26009,26 @@ Source: %3</source>
     <message>
         <location line="-73"/>
         <source>Add Series</source>
-        <translation type="unfinished">Додати серію</translation>
+        <translation type="unfinished">Додати ряд</translation>
     </message>
     <message>
         <location line="+8"/>
         <location line="+7"/>
         <location line="+16"/>
         <source>Remove Series</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити ряд</translation>
     </message>
     <message>
         <location line="-14"/>
         <location line="+3"/>
         <source>Series to take away</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ряд для видалення</translation>
     </message>
     <message>
         <location line="+31"/>
         <location line="+9"/>
         <source>The rows and columns of this chart can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рядки й стовпці цієї діаграми тут змінити не можна.</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -26055,12 +26055,12 @@ Source: %3</source>
         <location line="+17"/>
         <location line="+11"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формат тексту діаграми</translation>
     </message>
     <message>
         <location line="-11"/>
         <source>This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця діаграма ще не має заголовка, осей, легенди чи підписів даних. Додайте їх через «Елементи діаграми», а потім задайте текст.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -29950,7 +29950,7 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формат тексту діаграми…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -37113,7 +37113,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+2"/>
         <source>(new workbook)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">(нова книга)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -37123,7 +37123,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+10"/>
         <source>The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуші вилучено з цієї книги. Формули в інших аркушах, які їх використовують, показуватимуть помилку. Скасувати дію тут можна, щоб повернути їх.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -37149,42 +37149,42 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-90"/>
         <source>The other workbook was closed, so nothing was done.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Другу книгу було закрито, тому нічого не зроблено.</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>nothing was moved</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">нічого не переміщено</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>nothing was copied</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">нічого не скопійовано</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook was closed or replaced while the new workbook was opening, so %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цю книгу було закрито або замінено під час відкриття нової книги, тому %1.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуш було видалено під час відкриття нової книги, тому %1. Нічого в цій книзі не змінено.</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">У книзі має бути принаймні один видимий аркуш. Покажіть інший аркуш або додайте новий, а потім перемістіть цей.</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемістити аркуші до іншої книги</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The sheet was copied, but could not be taken out of this workbook: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуш було скопійовано, але не вдалося вилучити його з цієї книги: %1</translation>
     </message>
     <message>
         <location line="-108"/>
@@ -49672,27 +49672,27 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+494"/>
         <source>Chart title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заголовок діаграми</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заголовок горизонтальної осі</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заголовок вертикальної осі</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Підписи горизонтальної осі</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Підписи вертикальної осі</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49702,17 +49702,17 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+1"/>
         <source>Data labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Підписи даних</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формат тексту діаграми</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Text of the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Текст діаграми</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -49728,12 +49728,12 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-3"/>
         <source>Same as the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Як у діаграми</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Size in points</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір у пунктах</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -49759,7 +49759,7 @@ The file can&apos;t be opened.</source>
         <location line="+3"/>
         <location line="+4"/>
         <source>Filled in part: as the chart has it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заповнення частини: як у діаграми</translation>
     </message>
     <message>
         <location line="-3"/>
@@ -49774,7 +49774,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+2"/>
         <source>Automatic color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Автоматичний колір</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -49784,12 +49784,12 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+5"/>
         <source>The chart with this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграма з цим текстом</translation>
     </message>
     <message>
         <location line="+102"/>
         <source>Color of the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Колір тексту</translation>
     </message>
 </context>
 <context>
@@ -62986,7 +62986,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location filename="../libs/page/app/shapestyletools.cpp" line="+19"/>
         <source>Light Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Світла заливка</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62996,7 +62996,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+1"/>
         <source>Solid Fill With Shadow</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Суцільна заливка з тінню</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -63011,7 +63011,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+0"/>
         <source>Double Outline</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Подвійний контур</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -68163,12 +68163,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+1"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
         <source>Extend Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розширити виділення</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Звузити виділення</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -68612,12 +68612,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+15"/>
         <location line="+20"/>
         <source>This endnote can&apos;t be shown now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цю кінцеву виноску не можна показати зараз.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>This document has no footnotes or endnotes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей документ не містить виносок або кінцевих виносок.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -70205,17 +70205,17 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
         <source>This symbol can&apos;t have a shortcut key.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Цей символ не може мати комбінації клавіш.</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>%1 is already the key of %2.</source>
-        <translation type="unfinished">%1 уже є клавішею для %2.</translation>
+        <translation type="unfinished">%1 уже є комбінацією клавіш для %2.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>That key is kept for the system and for typing.</source>
-        <translation type="unfinished">Цю клавішу зарезервовано для системи та введення тексту.</translation>
+        <translation type="unfinished">Ця комбінація зарезервована для системи та введення тексту.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -72026,7 +72026,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+6"/>
         <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Режим розширення: клавіші зі стрілками та клік вибирають текст. F8 розширює виділення, Shift+F8 звужує його, а Esc завершує режим.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -72624,17 +72624,17 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формат тексту діаграми…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Add Series</source>
-        <translation type="unfinished">Додати серію</translation>
+        <translation type="unfinished">Додати ряд</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити ряд…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -78149,7 +78149,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-50"/>
         <source>sparklines that read other sheets</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">спарклайни, що читають інші аркуші</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78159,37 +78159,37 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+23"/>
         <source>rules of conditional formatting that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила умовного форматування, що читають інші аркуші, імена або таблиці</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>rules for what can be typed that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила для введення даних, що читають інші аркуші, імена або таблиці</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>conversations of comments</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ланцюжки коментарів</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>notes past the first %1 of the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">примітки після перших %1 аркуша</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>links to places in the workbook that point outside the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">посилання на місця в книзі, що вказують за межі аркуша</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>names that belong to the sheet alone and read other sheets or names</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">імена, що належать лише аркушу та читають інші аркуші або імена</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>names of the cell styles: the cells look the same</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">назви стилів комірок: комірки виглядатимуть однаково</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -78225,23 +78225,23 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+8"/>
         <location line="+365"/>
         <source>notes and links (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">примітки та посилання (%1)</translation>
     </message>
     <message>
         <location line="-363"/>
         <location line="+349"/>
         <source>conditional formats (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">умовні формати (%1)</translation>
     </message>
     <message>
         <location line="-340"/>
         <source>Notes and links: a workbook opened from this kind of file can&apos;t hold them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Примітки та посилання: книга, відкрита з файлу такого типу, не може їх зберігати.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Conditional formats: save that workbook as an .xlsx workbook first to keep them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Умовні формати: щоб їх зберегти, спочатку збережіть цю книгу як книгу .xlsx.</translation>
     </message>
     <message>
         <location line="+47"/>
@@ -78266,77 +78266,77 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can&apos;t come with it. Copy the sheet instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ця книга не має форматів, на які можна спертися, тому шрифти, кольори та рамки аркуша не можуть перейти разом із ним. Натомість скопіюйте аркуш.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>These will be lost:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це буде втрачено:</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>These will not be copied:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Це не буде скопійовано:</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Формули, що читають інші аркуші %1, стануть посиланнями на його файл. Копія показуватиме значення, які %1 має зараз.</translation>
     </message>
     <message>
         <location line="+239"/>
         <source>formatting inside the text of cells (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">форматування всередині тексту комірок (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>sparklines (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">спарклайни (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>cells left out of Error Checking (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">комірки, виключені з перевірки помилок (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>scenarios (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">сценарії (%1)</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>rules for what can be typed (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">правила для введення даних (%1)</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>filter (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">фільтр (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>page setup and print settings (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">параметри сторінки та друку (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>color of the tab (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">колір ярлика (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>the name %1 (%2)</source>
-        <translation type="unfinished">ім&apos;я %1 (%2)</translation>
+        <translation type="unfinished">назва %1 (%2)</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>The sheet was not moved, because this workbook can&apos;t take all of it: %1. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуш не переміщено, бо ця книга не може вмістити його повністю: %1. Нічого не змінено.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>These could not be copied: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Їх не вдалося скопіювати: %1.</translation>
     </message>
     <message>
         <location line="-337"/>
@@ -78369,12 +78369,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+35"/>
         <source>A sheet that reads the sheets it goes with can&apos;t be put in without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Аркуш, що читає аркуші, з якими він пов&apos;язаний, не можна вставити без них.</translation>
     </message>
     <message>
         <location line="+17"/>
         <source>A workbook can&apos;t have two sheets with the same name.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">У книзі не може бути двох аркушів з однаковою назвою.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78395,12 +78395,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-301"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемістити аркуші до іншої книги</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Move Sheet to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемістити аркуш до іншої книги</translation>
     </message>
     <message>
         <location line="+0"/>

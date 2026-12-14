@@ -1311,6 +1311,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Dos hojas del libro comparten datos, algo que no ocurre en ningún fichero real.</translation>
     </message>
     <message>
+        <source>text boxes in the older form of this file (not shown)</source>
+        <translation type="unfinished">cuadros de texto en la forma anterior de este fichero (no se muestran)</translation>
+    </message>
+    <message>
         <source>the links from tables to the files their rows were loaded from (Refresh needs them)</source>
         <translation type="unfinished">los vínculos de las tablas a los ficheros de los que se cargaron sus filas (Actualizar los necesita)</translation>
     </message>
@@ -3219,8 +3223,16 @@ No se pudo aplicar la contraseña al fichero.</translation>
         <translation type="unfinished">Un libro abierto desde un fichero de texto o de página web no tiene comentarios en los que buscar.</translation>
     </message>
     <message>
+        <source>Notes and links: a workbook opened from this kind of file can't hold them.</source>
+        <translation type="unfinished">Notas y vínculos: un libro abierto desde este tipo de fichero no puede contenerlos.</translation>
+    </message>
+    <message>
         <source>Formulas on this sheet read other sheets of %1, so the copy has to keep a link to its file. Save %1 as a file of the .xlsx kind first, and then copy the sheet.</source>
         <translation type="unfinished">Las fórmulas de esta hoja leen otras hojas de %1, así que la copia debe conservar un vínculo a su fichero. Guarde primero %1 como fichero de tipo .xlsx y luego copie la hoja.</translation>
+    </message>
+    <message>
+        <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
+        <translation type="unfinished">Las fórmulas que leen otras hojas de %1 se convierten en vínculos a su fichero. La copia muestra los valores que %1 tiene ahora.</translation>
     </message>
     <message>
         <source>The links read the saved file once they are updated, so save %1 to keep these values.</source>

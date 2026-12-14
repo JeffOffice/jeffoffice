@@ -1,49 +1,49 @@
 # Formas y cuadros de texto
-<!-- keywords: cuadrícula de dibujo, ajustar a la cuadrícula, guías de alineación, guías, alinear objetos, alinear, espaciado de la cuadrícula, panel de selección, ocultar objeto, cambiar nombre del objeto, nombre del objeto, forma, formas, cuadro de texto, cuadro de texto vertical, rectángulo, flecha, estrella, llamada, línea, dibujar, insertar forma, formato de forma, relleno, contorno, grosor, guiones, girar, dirección del texto, texto vertical, dibujar cuadro de texto, cambiar forma, editar texto, barra lateral, cita destacada, pancarta, estilos de forma, degradado, alinear, relleno degradado, agrupar, desagrupar, seleccionar varios, relleno de imagen, texto artístico, deformar, lienzo de dibujo, conector, conectar formas, unir, vincular cuadros de texto, crear vínculo, romper vínculo, cuadros de texto vinculados, cadena, diagrama, diagramas, seleccionar objetos, seleccionar, rectángulo de selección -->
+<!-- keywords: cuadrícula de dibujo, ajustar a la cuadrícula, guías de alineación, guías, alinear objetos, alinear objetos, espaciado de la cuadrícula, panel de selección, ocultar objeto, cambiar nombre del objeto, nombre del objeto, forma, formas, cuadro de texto, cuadro de texto, rectángulo, flecha, estrella, llamada, línea, dibujar, insertar forma, formato de forma, relleno, contorno, grosor, guiones, girar, dirección del texto, texto vertical, dibujar cuadro de texto, cambiar forma, editar texto, barra lateral, cita destacada, pancarta, estilos de forma, degradado, alinear, relleno degradado, agrupar, desagrupar, seleccionar varios, relleno de imagen, texto artístico, deformar, lienzo de dibujo, conector, conectar formas, punto de conexión, vincular cuadros de texto, crear vínculo, romper vínculo, cuadros de texto vinculados, cadena, diagrama, diagramas -->
 
-Una **forma** es una figura dibujada, como un rectángulo, una flecha, una estrella o un globo de diálogo. Un **cuadro de texto** es una forma que contiene palabras. Ambos flotan sobre la página, y las palabras del documento rodean. Este tema muestra cómo insertarlos y cambiarlos.
+Una **forma** es una figura dibujada, como un rectángulo, una flecha, una estrella o un globo de diálogo. Un **cuadro de texto** es una forma que contiene palabras. Ambos flotan sobre la página, y las palabras del documento se ajustan alrededor de ellos. Este tema explica cómo insertarlos y cambiarlos.
 
 ## Insertar una forma
 
-1. Coloque el cursor donde debe anclarse la forma. (La forma queda unida a ese párrafo y se mueve con él).
+1. Coloque el cursor donde debe anclarse la forma. (La forma queda vinculada a ese párrafo y se mueve con él).
 2. Haga clic en **Insertar > Formas** y elija una forma de la lista. Las formas se agrupan en líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuación, formas de diagrama de flujo, estrellas y cintas, y llamadas.
 
-La forma aparece con sus controladores, y se abre la pestaña **Formato de forma**. Es azul, con una línea azul más oscura alrededor. Las palabras rodean la forma con un ajuste cuadrado.
+La forma aparece con sus controladores, y se abre la pestaña **Formato de forma**. Es azul, con una línea azul más oscura alrededor. Las palabras se ajustan alrededor de ella, con ajuste cuadrado.
 
-Una **línea** tiene la longitud de una forma propia y no tiene relleno. La **flecha** es una línea con una punta al final. **Flecha en codo** dobla una vez en ángulo recto, y **Flecha curvada** se dobla en una curva suave. Ambas tienen punta al final. Para unir dos formas con una línea que siga unida, consulte «Unir formas con un conector» más abajo.
+Una **línea** tiene la longitud de una forma propia y no tiene relleno. La **Flecha** es una línea con punta al final. **Flecha en codo** se dobla una vez en ángulo recto, y **Flecha curvada** se dobla en una curva suave. Ambas tienen punta al final. Para unir dos formas con una línea que se mantenga unida, consulte «Unir formas con un conector» más abajo.
 
 ## Insertar un cuadro de texto
 
-Para dibujarlo, haga clic en **Insertar > Cuadro de texto > Dibujar cuadro de texto** y arrastre sobre la página desde una esquina hasta la esquina opuesta. Al soltar, el cuadro aparece delante del texto, seleccionado, con el aspecto del Cuadro de texto sencillo, y el cursor está dentro para que pueda escribir de inmediato. Haga clic sin arrastrar para insertar un cuadro del tamaño habitual en el punto del clic. Mantenga pulsada la tecla Mayús mientras arrastra para que el cuadro quede cuadrado. Pulse Esc para cancelar sin dibujar. Dibujar un cuadro es un paso que se puede deshacer.
+Para dibujarlo, haga clic en **Insertar > Cuadro de texto > Dibujar cuadro de texto** y arrastre sobre la página desde una esquina hasta la esquina opuesta. Al soltar, el cuadro aparece delante del texto, seleccionado, con el aspecto del Cuadro de texto sencillo, y el cursor está dentro para que pueda escribir de inmediato. Haga clic sin arrastrar para insertar un cuadro del tamaño habitual en el punto del clic. Mantenga pulsada la tecla Mayús mientras arrastra para que el cuadro quede cuadrado. Pulse Esc para salir sin dibujar. Dibujar un cuadro es un paso que se puede deshacer.
 
 O bien, haga clic en **Insertar > Cuadro de texto** y elija un diseño.
 
 - **Cuadro de texto sencillo** tiene una línea fina alrededor. **Cuadro de texto simple** no tiene línea ni color.
-- **Barra lateral** es un cuadro alto y de tono pálido para una nota junto al texto.
-- **Cita destacada** es texto grande en cursiva, sin marco, para una frase que quiere que se note.
-- **Pancarta** es una franja oscura a lo ancho de la página, con palabras claras.
-- **Nota** es un cuadro amarillo pálido.
+- **Barra lateral** es un cuadro alto y de tono claro para una nota junto al texto.
+- **Cita destacada** es texto grande en cursiva, sin marco, para una frase que quiere que el lector note.
+- **Pancarta** es una barra oscura que atraviesa la página, con palabras claras.
+- **Nota** es un cuadro de color amarillo pálido.
 
-Para girar las palabras, seleccione el cuadro de texto y haga clic en **Formato de forma > Dirección del texto**. **Horizontal** es la forma habitual. **Girar todo el texto 90°** hace que las palabras bajen por el cuadro, y **Girar todo el texto 270°** hace que suban. El cuadro conserva su tamaño, las palabras se vuelven a componer y el cambio es un paso que se puede deshacer. Un cuadro vinculado a otro conserva su vínculo. Un documento guardado como fichero .odt también conserva la dirección.
+Para girar las palabras, seleccione el cuadro de texto y haga clic en **Formato de forma > Dirección del texto**. **Horizontal** es la forma habitual. **Girar todo el texto 90°** hace que las palabras bajen por el cuadro, y **Girar todo el texto 270°** las hace subir. El cuadro conserva su tamaño, las palabras se vuelven a componer y el cambio es un paso que se puede deshacer. Un cuadro vinculado a otro conserva su vínculo. Un documento guardado como fichero .odt también conserva la dirección.
 
-Para definir cómo se colocan las palabras en una forma o un cuadro de texto, selecciónelo y haga clic en **Formato de forma > Opciones de texto**. Elija dónde se sitúan las palabras de arriba abajo (**Arriba**, **Centro** o **Abajo**), en qué sentido van (en horizontal, o giradas un cuarto de vuelta en cualquier sentido, tanto en una forma como en un cuadro de texto), si las palabras se reducen cuando no caben o si la forma se hace tan alta como necesiten sus palabras (tan ancha, en el caso de palabras giradas), si las líneas se cortan en los lados de la forma, los márgenes izquierdo, derecho, superior e inferior, y el número de columnas con el espacio entre ellas. Cada cambio es un paso que puede deshacer. Una forma que no contiene palabras, una línea y el texto artístico no tienen este comando. Una forma que se ajusta a sus palabras sigue su tamaño cuando se escriben las palabras, y el nuevo tamaño acompaña a lo que escribe en un solo paso que puede deshacer. Un fichero .rtf no puede contener una forma dibujada, así que el programa lo indica al guardar en ese formato.
+Para definir cómo se colocan las palabras dentro de una forma o un cuadro de texto, selecciónelo y haga clic en **Formato de forma > Opciones de texto**. Elija la posición vertical de las palabras (**Arriba**, **Centro** o **Abajo**), la dirección en que corren (horizontal, o girada un cuarto de vuelta en cualquier sentido, tanto para una forma como para un cuadro de texto), si las palabras se reducen cuando no caben o si la forma se hace tan alta como necesitan las palabras (tan ancha, para palabras giradas), si las líneas se parten en los lados de la forma, los márgenes izquierdo, derecho, superior e inferior, y el número de columnas con el espacio entre ellas. Cada cambio es un paso que puede deshacer. Una forma que no contiene palabras, una línea y el Texto artístico no tienen este comando. Una forma que se ajusta a su texto sigue a las palabras cuando se escriben, y el nuevo tamaño acompaña a lo que escribe en un solo paso que puede deshacer. Un fichero .rtf no puede contener una forma dibujada, así que se lo indica al guardar en ese formato.
 
-Para cambiar las palabras, seleccione el cuadro de texto y haga clic en **Formato de forma > Editar texto**. Escriba las palabras. Cada línea que escriba es un párrafo. La ventana puede editar un cuadro de texto que solo contenga palabras. Si un cuadro contiene una tabla, una imagen o una lista, el comando está desactivado y el cuadro se conserva tal como estaba.
+Para cambiar las palabras, seleccione el cuadro de texto y haga clic en **Formato de forma > Editar texto**. Escriba las palabras. Cada línea que escriba es un párrafo. La ventana puede editar un cuadro de texto que contenga solo palabras. Si un cuadro contiene una tabla, una imagen o una lista, el comando está desactivado y el cuadro se conserva tal como estaba.
 
 ## Cambiar una forma
 
-Haga clic en la forma para seleccionarla. Arrastre un controlador para cambiar su tamaño, o arrástrela para moverla. Después use la pestaña **Formato de forma**.
+Haga clic en la forma para seleccionarla. Arrastre un controlador para cambiar su tamaño, o arrastre la forma para moverla. Después use la pestaña **Formato de forma**.
 
-- **Estilos de forma** elige un relleno y una línea a la vez.
+- **Estilos de forma** elige a la vez un relleno, una línea y una sombra, entre seis tipos de aspecto en cada uno de los seis colores de la combinación de colores. Un **Deshacer** devuelve el aspecto anterior.
 - **Relleno de forma** define el color del interior de la forma. Elija **Sin relleno** para verla transparente.
 - **Contorno de forma** define el color de la línea que la rodea. Elija **Sin contorno** para quitar la línea.
-- **Grosor** es el grosor de la línea. **Guiones** hace que la línea sea continua, punteada o de trazos.
-- **Degradado** rellena la forma con un color que se funde en otro. Las cinco primeras opciones pasan de un tono más claro a otro más oscuro del color propio de la forma (o del azul, si no tiene color), en la dirección que elija. **Puesta de sol** pasa de amarillo a rojo.
+- **Grosor** es el grosor de la línea. **Guiones** hace la línea continua, punteada o discontinua.
+- **Degradado** rellena la forma con un color que se funde en otro. Las cinco primeras opciones van de un tono más claro a otro más oscuro del color propio de la forma (o del azul, si no tiene color), en la dirección que elija. **Puesta de sol** pasa de amarillo a rojo.
 - **Relleno de imagen** extiende una imagen de un fichero sobre el interior de la forma o del cuadro de texto. Para volver a un color, use **Relleno de forma**.
 - **Alinear** alinea la forma con los márgenes o con la página. Consulte [Agregar y cambiar imágenes](pictures).
-- **Cambiar forma** pone otra forma en el mismo lugar, con el mismo tamaño y colores.
-- **Girar** gira la forma un cuarto de vuelta a la derecha o a la izquierda, o la devuelve a su posición sin giro. Su menú también incluye **Voltear verticalmente** y **Voltear horizontalmente**, que reflejan la forma (o una imagen, un cuadro de texto o un grupo) de arriba abajo o de izquierda a derecha. Elija de nuevo el mismo volteo para deshacerlo. Las palabras de una forma o de un cuadro de texto nunca se reflejan: siguen siendo legibles, y solo se voltean el contorno, el relleno y la posición. Un grupo girado no se puede voltear.
-- **Ajustar texto** indica cómo rodean las palabras a la forma. Consulte [Agregar y cambiar imágenes](pictures) para ver qué significa cada opción.
+- **Cambiar forma** coloca otra forma en el mismo lugar, con el mismo tamaño y los mismos colores.
+- **Girar** gira la forma un cuarto de vuelta a la derecha o a la izquierda, o la devuelve sin giro. Su menú también tiene **Voltear verticalmente** y **Voltear horizontalmente**, que reflejan la forma (o una imagen, un cuadro de texto o un grupo) de arriba abajo o de izquierda a derecha. Elija el mismo volteo otra vez para deshacerlo. Las palabras de una forma o de un cuadro de texto nunca se reflejan: siguen siendo legibles, y solo se voltean el contorno, el relleno y la posición. Un grupo girado no se puede voltear.
+- **Ajustar texto** indica cómo se ajustan las palabras alrededor de la forma. Consulte [Agregar y cambiar imágenes](pictures) para ver qué significa cada opción.
 - **Texto alternativo** describe la forma para las personas que no pueden verla. **Marcar como decorativo** indica a los lectores de pantalla que la omitan.
 - **Altura** y **Anchura** definen el tamaño con números.
 
@@ -51,97 +51,97 @@ Cada cambio es un paso que se puede deshacer.
 
 ## Combinar formas
 
-Seleccione dos o más formas o cuadros de texto que estén situados en un mismo lugar de la misma página (haga clic en la primera y, después, mantenga pulsada la tecla **Ctrl** mientras hace clic en las demás), y luego haga clic en **Formato de forma > Insertar formas > Combinar formas**. La nueva forma tiene el relleno, la línea, los efectos, las palabras, el ajuste y el texto alternativo de la forma que seleccionó primero, y aparece donde estaban las anteriores. Las demás formas desaparecen. Combinar formas está desactivado cuando algo de la selección es una imagen, un gráfico, un grupo, una línea o texto artístico, está alineado con el texto o se encuentra en otra página.
+Seleccione dos o más formas o cuadros de texto que estén situados en un mismo lugar de la misma página (haga clic en la primera y, manteniendo pulsada la tecla **Ctrl**, haga clic en las demás) y, a continuación, haga clic en **Formato de forma > Insertar formas > Combinar formas**. La nueva forma tiene el relleno, la línea, los efectos, las palabras, el ajuste y el texto alternativo de la forma que seleccionó primero, y se coloca donde estaban las anteriores. Las demás formas desaparecen. Combinar formas está desactivado cuando algo de la selección es una imagen, un gráfico, un grupo, una línea o texto artístico, está en línea con el texto o se encuentra en otra página.
 
 - **Unión** crea una sola forma con todo lo que cubren las formas.
-- **Combinar** conserva lo que cubre solo una de las formas y recorta las zonas donde se solapan.
-- **Restar** quita las demás formas de la que seleccionó primero.
+- **Combinar** conserva lo que cubre solo una de las formas y recorta los lugares donde se superponen.
+- **Restar** quita las otras formas de la que seleccionó primero.
 - **Intersección** conserva solo lo que cubren todas las formas.
 - **Fragmentar** corta las formas en todas las piezas que forman. Cada pieza es una forma propia, con el aspecto de la primera forma y sin palabras.
 
-Una forma girada o volteada se combina donde está en la página. Los agujeros siguen siendo agujeros. Puede combinar hasta 64 formas a la vez, y un fragmento puede generar hasta 256 piezas. Una combinación que tarda mucho muestra un cuadro con **Cancelar**, y las formas se mantienen como estaban si cancela.
+Una forma girada o volteada se combina donde está en la página. Los huecos siguen siendo huecos. Puede combinar hasta 64 formas a la vez, y un fragmento puede generar hasta 256 piezas. Una combinación que tarda mucho muestra un cuadro con **Cancelar**, y las formas quedan como estaban si cancela.
 
-Las palabras de la primera forma se conservan con ella. Si alguna de las otras formas tiene palabras, se le pregunta una vez antes de eliminarlas, y la barra de estado lo indica después. Cada combinación es un paso de Deshacer, y las nuevas formas quedan seleccionadas. La nueva forma es una forma libre: **Modificar puntos** funciona sobre ella. Se guarda en un fichero `.docx` o `.odt` como cualquier otra forma libre.
+Las palabras de la primera forma se conservan con ella. Si alguna de las otras formas tiene palabras, se le pregunta una sola vez antes de eliminarlas, y la barra de estado lo indica después. Cada combinación es un paso de Deshacer, y las nuevas formas quedan seleccionadas. La nueva forma es una forma libre: **Modificar puntos** funciona sobre ella. Se guarda en un fichero `.docx` o `.odt` como cualquier otra forma libre.
 
 ## Texto artístico
 
-El **texto artístico** son unas pocas palabras dibujadas con letras grandes y en negrita, que se doblan para formar una figura, como una onda o un arco.
+**Texto artístico** son unas pocas palabras dibujadas en letras grandes y en negrita que se curvan formando una figura, como una onda o un arco.
 
 1. Haga clic en **Insertar > Texto artístico** y elija un estilo. Aparecen las palabras «Escriba aquí el texto» en el cursor.
 2. Haga clic en **Formato de forma > Editar texto** y escriba sus propias palabras. Cada línea que escriba es una línea del texto artístico.
-3. Haga clic en **Estilos de texto artístico** para probar otro aspecto, y en **Deformar texto** para elegir la figura a la que se doblan las palabras. «Sencillo» las mantiene rectas.
+3. Haga clic en **Estilos de texto artístico** para probar otro aspecto, y en **Deformar texto** para elegir la forma a la que se curvan las palabras. «Sencillo» las mantiene rectas.
 
-El texto artístico se estira para llenar su marco, así que arrastre un controlador para hacerlo más alto, más ancho o más pequeño. Cada cambio es un paso que se puede deshacer.
+El texto artístico se estira para ocupar su marco, así que arrastre un controlador para hacerlo más alto, más ancho o más pequeño. Cada cambio es un paso que se puede deshacer.
 
 ## Lienzo de dibujo
 
 Un **lienzo de dibujo** es un marco para formas que pertenecen juntas.
 
-1. Haga clic en **Insertar > Lienzo de dibujo**. Aparece un marco con una línea discontinua clara.
-2. Coloque encima del lienzo las formas que desee.
-3. Haga clic en el lienzo, mantenga pulsada la tecla **Ctrl** mientras hace clic en cada forma, y haga clic en **Agrupar**.
+1. Haga clic en **Insertar > Lienzo de dibujo**. Aparece un marco con una línea discontinua de tono claro.
+2. Coloque encima las formas que quiera.
+3. Haga clic en el lienzo, mantenga pulsada la tecla **Ctrl** y haga clic en cada forma, y después haga clic en **Agrupar**.
 
-El lienzo y sus formas ahora se mueven y cambian de tamaño como una sola pieza.
+El lienzo y sus formas se mueven y cambian de tamaño como una sola pieza.
 
 ## Alinear objetos con la cuadrícula y las guías de alineación
 
-Dos opciones de la pestaña **Vista**, en el grupo **Cuadrícula**, le ayudan a colocar imágenes, formas y cuadros de texto exactamente donde quiera. Se aplican a objetos que están en un lugar de la página, no a objetos que se mueven junto con el texto. Son opciones suyas, no parte del documento: se mantienen igual en todos los documentos y ventanas, nunca se guardan en un fichero y nunca se imprimen.
+Dos opciones de la pestaña **Vista**, en el grupo **Cuadrícula**, le ayudan a colocar imágenes, formas y cuadros de texto exactamente donde quiera. Se aplican a objetos situados en un lugar de la página, no a objetos que se mueven con el texto. Son opciones suyas, no parte del documento: se mantienen iguales en todos los documentos y ventanas, nunca se guardan en un fichero y nunca se imprimen.
 
-- **Cuadrícula de dibujo** muestra un patrón de puntos pequeños sobre cada página. No es lo mismo que **Líneas de cuadrícula**, que muestra los bordes de las celdas de tabla.
-- **Ajustar a la cuadrícula** atrae el objeto hacia los puntos mientras lo arrastra o cambia su tamaño: sus bordes se colocan en las líneas de puntos más cercanas.
-- **Guías de alineación** dibuja una línea roja fina cuando un borde o el centro del objeto que arrastra se alinea con un borde o el centro de otro objeto de la misma página, con el borde o el centro de la página, o con un margen. El objeto se ajusta a la línea cuando está a pocos píxeles de ella.
-- **Cuadrícula y guías** abre un cuadro donde define la separación entre puntos, en las unidades que eligió en Archivo > Opciones, y activa o desactiva cada una de estas opciones.
+- **Cuadrícula de dibujo** muestra un patrón de pequeños puntos sobre cada página. No es lo mismo que **Líneas de cuadrícula**, que muestra los bordes de las celdas de las tablas.
+- **Ajustar a la cuadrícula** atrae el objeto hacia los puntos mientras lo arrastra o cambia su tamaño: sus bordes se alinean con las líneas de puntos más cercanas.
+- **Guías de alineación** dibuja una línea roja fina cuando un borde o el centro del objeto que arrastra se alinea con un borde o el centro de otro objeto de la misma página, con el borde o el centro de la página, o con un margen. El objeto se ajusta a la línea cuando queda a unos pocos píxeles de ella.
+- **Cuadrícula y guías** abre un cuadro en el que define el espaciado entre puntos, en las unidades que eligió en Archivo > Opciones, y activa o desactiva cada una de estas opciones.
 
-Mantenga pulsada la tecla **Alt** mientras arrastra para desactivar el ajuste solo en ese arrastre. Un objeto girado se alinea según el cuadro más pequeño que lo contiene por completo. No se ajusta nada cuando ambas opciones están desactivadas.
+Mantenga pulsada la tecla **Alt** mientras arrastra para desactivar el ajuste solo en ese arrastre. Un objeto girado se alinea según el cuadro más pequeño que lo contiene por completo. Nada se ajusta cuando ambas opciones están desactivadas.
 
-Si también usa JeffDeck, tenga en cuenta las diferencias. En JeffDeck, las guías de alineación están activadas desde el principio, la cuadrícula se guarda en la presentación y una línea guía atraviesa toda la diapositiva. En JeffWrite, las tres opciones empiezan desactivadas, son suyas en este equipo, y una línea guía se mantiene en la página sobre la que arrastra.
+Si también usa JeffDeck, tenga en cuenta las diferencias. En JeffDeck, las guías de alineación están activadas desde el principio, la cuadrícula se guarda en la presentación y una línea guía atraviesa toda la diapositiva. En JeffWrite, las tres opciones empiezan desactivadas, son suyas en este equipo, y una línea guía permanece en la página sobre la que arrastra.
 
 ## Unir formas con un conector
 
-Un **conector** es una línea o una flecha que permanece unida a dos formas. Cuando mueve cualquiera de las dos formas, o cambia su tamaño, el conector mueve su extremo para seguirla.
+Un **conector** es una línea o una flecha que permanece unida a dos formas. Cuando mueve una de las formas, o cambia su tamaño, el conector mueve su extremo para seguirla.
 
 1. Haga clic en la primera forma. Mantenga pulsada la tecla **Ctrl** y haga clic en la segunda forma.
-2. Haga clic en **Conectar** en la parte **Organizar** de la pestaña, y elija **Conector recto**, **Conector angular** o **Conector curvado**.
+2. Haga clic en **Conectar**, en la parte **Organizar** de la pestaña, y elija **Conector recto**, **Conector angular** o **Conector curvado**.
 
 El conector va entre los dos puntos de conexión más cercanos de las formas. Un rectángulo tiene cuatro puntos de conexión (el centro de cada lado), y una elipse tiene ocho. El conector tiene una punta de flecha en la segunda forma.
 
-Si arrastra el propio conector, o cambia su tamaño, se suelta de las formas y pasa a ser una línea normal. Las formas deben flotar sobre la página. Otros programas mantienen el conector unido cuando abren el fichero.
+Si arrastra el propio conector, o cambia su tamaño, deja de estar unido a las formas y pasa a ser una línea normal. Las formas deben flotar sobre la página. Otros programas mantienen el conector unido cuando abren el fichero.
 
 ## Agrupar formas
 
 Un **grupo** une varias formas, cuadros de texto, líneas e imágenes en un solo objeto. El grupo se mueve y cambia de tamaño como una sola pieza.
 
-1. Haga clic en el primer objeto. Mantenga pulsada la tecla **Ctrl** y haga clic en cada uno de los demás objetos que quiera añadir. Cada uno recibe una línea alrededor. (Mantenga pulsada la tecla **Ctrl** y haga clic de nuevo en un objeto para quitarlo).
-2. Haga clic en **Agrupar** en la parte **Organizar** de la pestaña (o pulse Ctrl+Alt+G).
+1. Haga clic en el primer objeto. Mantenga pulsada la tecla **Ctrl** y haga clic en cada objeto que quiera añadir. Cada uno obtiene una línea alrededor. (Mantenga pulsada la tecla **Ctrl** y haga clic de nuevo en un objeto para quitarlo).
+2. Haga clic en **Agrupar**, en la parte **Organizar** de la pestaña (o pulse Ctrl+Alt+G).
 
-Todos los objetos deben flotar sobre la página. Un objeto alineado con el texto no puede unirse a un grupo: cambie antes su **Ajustar texto**. Un gráfico no puede unirse a un grupo. Un grupo nunca contiene otro grupo: si también selecciona un grupo, sus partes se unen al nuevo grupo.
+Todos los objetos deben flotar sobre la página. Un objeto en línea con el texto no puede unirse a un grupo: cambie antes su **Ajustar texto**. Un gráfico no puede unirse a un grupo. Un grupo nunca contiene otro grupo: si selecciona también un grupo, sus partes se unen al nuevo grupo.
 
-Cuando varios objetos están seleccionados a la vez, puede arrastrar uno de ellos y todos se mueven.
+Cuando varios objetos están seleccionados juntos, puede arrastrar uno de ellos, y todos se mueven.
 
-Para desagrupar, seleccione el grupo y haga clic en **Desagrupar**. Cada parte vuelve a su lugar en la página y queda seleccionada. Un grupo girado no se puede desagrupar.
+Para separar un grupo, selecciónelo y haga clic en **Desagrupar**. Cada parte vuelve a su lugar propio en la página y permanece seleccionada. Un grupo girado no se puede separar.
 
-Para volver a agrupar el último grupo que desagrupó, haga clic en **Volver a agrupar**. Funciona mientras todas sus partes sigan en el documento, aunque haya movido algunas, y las une donde están ahora, con el ajuste, el nombre y el texto alternativo que tenía el grupo.
+Para volver a unir el último grupo que separó, haga clic en **Volver a agrupar**. Funciona mientras todas sus partes siguen en el documento, aunque haya movido algunas, y las une donde están ahora, con el ajuste, el nombre y el texto alternativo que tenía el grupo.
 
-Puede mover un grupo, cambiar su tamaño, cambiar su capa (**Traer adelante**, **Enviar atrás**) y darle texto alternativo. Para cambiar el relleno o las palabras de una parte, desagrupe antes el grupo. Todo esto es un paso que se puede deshacer.
+Puede mover un grupo, cambiar su tamaño, cambiar su capa (**Traer adelante**, **Enviar atrás**) y darle texto alternativo. Para cambiar el relleno o las palabras de una parte, separe antes el grupo. Todo esto es un paso que se puede deshacer.
 
 ## Seleccionar objetos con un rectángulo
 
-Haga clic en **Inicio > Seleccionar > Seleccionar objetos** para activar un modo en el que el ratón elige imágenes, formas y cuadros de texto en lugar de texto. Haga clic en un objeto para elegirlo. Arrastre un rectángulo para elegir todos los objetos que queden completamente dentro de él, sin mantener pulsada ninguna tecla: un rectángulo que solo toca un objeto lo deja fuera. Un clic en un espacio vacío anula la selección. No se selecciona texto ni se coloca el cursor en las palabras, así que no mueve un cuadro de texto por accidente mientras apunta a uno pequeño. Mientras el modo está activo, escribir no cambia sus palabras, y las teclas de flecha no hacen nada. **Supr** o **Retroceso** elimina los objetos elegidos, en un paso que se puede deshacer. **Seleccionar todo** (Ctrl+A) elige los objetos de la página que está viendo. Haga doble clic en un objeto para salir del modo y abrirlo como lo haría normalmente, por ejemplo para escribir en un cuadro de texto. Pulse **Esc**, o haga clic de nuevo en **Seleccionar objetos**, para volver al texto. El modo también termina al ejecutar cualquier otro comando, cambiar el zoom o la vista, abrir otro documento o hacer clic fuera de la ventana. Los objetos que están dentro de un encabezado, un pie de página o una nota no se pueden elegir de este modo; abra esa parte para trabajar con ellos.
+Haga clic en **Inicio > Seleccionar > Seleccionar objetos** para activar un modo en el que el ratón elige imágenes, formas y cuadros de texto en lugar de texto. Haga clic en un objeto para elegirlo. Arrastre un rectángulo para elegir todos los objetos que queden completamente dentro de él, sin mantener nada pulsado: un rectángulo que solo toca un objeto lo deja fuera. Un clic en un espacio vacío anula la selección. No se selecciona texto ni se coloca el cursor en las palabras, así que no puede mover un cuadro de texto por accidente mientras apunta a uno pequeño. Mientras el modo está activo, escribir no cambia sus palabras, y las teclas de flecha no hacen nada. **Suprimir** o **Retroceso** elimina los objetos elegidos, en un paso que puede deshacer. **Seleccionar todo** (Ctrl+E) elige los objetos de la página que está viendo. Haga doble clic en un objeto para salir del modo y abrirlo como lo haría normalmente, por ejemplo para escribir en un cuadro de texto. Pulse **Esc**, o haga clic de nuevo en **Seleccionar objetos**, para volver al texto. El modo también termina al ejecutar cualquier otro comando, cambiar el zoom o la vista, abrir otro documento o hacer clic fuera de la ventana. Los objetos que están dentro de un encabezado, un pie de página o una nota no se pueden elegir de este modo; abra esa parte para trabajar con ellos.
 
 ## El panel de selección
 
-**Vista > Panel de selección**, o **Organizar > Panel de selección** en las pestañas Formato de imagen y Formato de forma, muestra por nombre los objetos flotantes del documento, empezando por el que está delante. Los objetos alineados con el texto no aparecen en la lista, porque no tienen capa.
+**Vista > Panel de selección**, o **Organizar > Panel de selección** en las pestañas Formato de imagen y Formato de forma, muestra por nombre los objetos flotantes del documento, empezando por el que está delante. Los objetos en línea con el texto no aparecen en la lista, porque no tienen capa.
 
 - Haga clic en un nombre para seleccionar ese objeto.
 - Haga doble clic en un nombre, o pulse **F2**, para escribir un nuevo nombre para el objeto.
-- Desmarque la casilla junto a un nombre para ocultar el objeto. Un objeto oculto no se dibuja, y el texto no deja espacio para él. Sigue en el documento, y otros programas que abran el fichero también lo mantienen oculto. Marque la casilla para volver a mostrarlo. **Mostrar todo** y **Ocultar todo** cambian todas las casillas.
-- Seleccione un nombre y haga clic en **Traer adelante** o **Enviar atrás** para mover el objeto un puesto, o arrastre el nombre. Un objeto puede pasar de estar delante del texto a estar detrás.
+- Desmarque la casilla junto a un nombre para ocultar el objeto. Un objeto oculto no se dibuja, y el texto no le deja espacio. Sigue en el documento, y otros programas que abran el fichero también lo mantienen oculto. Marque la casilla para volver a mostrarlo. **Mostrar todo** y **Ocultar todo** cambian todas las casillas.
+- Seleccione un nombre y haga clic en **Traer adelante** o **Enviar atrás** para mover el objeto un lugar, o arrastre el nombre. Un objeto puede pasar de delante del texto a detrás de él.
 
 Cada una de estas acciones es un paso que se puede deshacer.
 
 ## Formas en otros documentos
 
-JeffWrite dibuja las formas y los cuadros de texto que contiene un documento, con su relleno, su línea y su giro. Puede cambiar los que el documento guarda como forma o cuadro de texto simple. Un grupo de un documento se dibuja con todas sus partes, y se conserva tal como estaba.
+JeffWrite dibuja las formas y los cuadros de texto que contiene un documento, con su relleno, su línea y su giro. Puede cambiar los que el documento guarda como una forma o un cuadro de texto simple. Un grupo de un documento se dibuja con todas sus partes, y se conserva tal como estaba.
 
 ## Vincular cuadros de texto
 
@@ -151,16 +151,16 @@ Cuando las palabras de un cuadro de texto no caben, puede hacer que continúen e
 2. Haga clic en el primer cuadro de texto. En la pestaña **Formato de forma**, haga clic en **Crear vínculo**. El puntero se convierte en una mano.
 3. Haga clic en el segundo cuadro de texto. (Pulse **Esc** si cambia de opinión).
 
-Ahora las palabras del primer cuadro continúan en el segundo. Si cambia el tamaño de un cuadro, o escribe más palabras, las palabras pasan solas de un cuadro a otro. Solo puede ser el siguiente un cuadro sin palabras y que todavía no esté vinculado. Los cuadros pueden estar en páginas distintas, así que un artículo puede continuar en la página 5. Si las palabras son demasiadas para el último cuadro, aparece en pantalla una pequeña caja roja con un signo más en su esquina inferior derecha, para que sepa que hay palabras sin mostrar. Haga el cuadro más grande, o vincule un cuadro más. Una cadena admite hasta 64 cuadros.
+Ahora las palabras del primer cuadro continúan en el segundo. Si cambia el tamaño de un cuadro, o escribe más palabras, las palabras pasan solas de un cuadro al otro. Solo puede ser el siguiente un cuadro sin palabras y que todavía no esté vinculado. Los cuadros pueden estar en páginas distintas, así que un artículo puede continuar en la página 5. Si las palabras son demasiadas para el último cuadro, aparece en pantalla una pequeña caja roja con un signo más en su esquina inferior derecha, para que sepa que hay palabras que no se muestran. Haga el cuadro más grande, o vincule uno más. Una cadena admite hasta 64 cuadros.
 
-Para cortar una cadena, haga clic en un cuadro que tenga otro detrás y haga clic en **Romper vínculo**. Los cuadros siguientes se convierten en cuadros normales sin palabras. Las palabras se quedan en el primer cuadro. Crear vínculo y Romper vínculo son acciones que puede deshacer, una a una.
+Para cortar una cadena, haga clic en un cuadro que tenga otro después, y haga clic en **Romper vínculo**. Los cuadros posteriores se convierten en cuadros normales sin palabras. Las palabras se quedan en el primer cuadro. Crear vínculo y Romper vínculo son, cada uno, un paso que puede deshacer.
 
 Las palabras de una cadena vinculada se guardan en el primer cuadro. Para cambiarlas, seleccione el primer cuadro y haga clic en **Editar texto**.
 
 ## Diagramas en otros documentos
 
-Un **diagrama** es una imagen de cuadros y flechas, como un proceso o un árbol genealógico, que hizo otro programa. JeffWrite muestra un diagrama a partir de la imagen que el documento conserva junto a él. El diagrama es un solo objeto: haga clic en él para seleccionarlo, arrástrelo para moverlo y arrastre un controlador para cambiar su tamaño. Se imprime y se guarda en PDF con líneas nítidas a cualquier tamaño.
+Un **diagrama** es una imagen de cuadros y flechas, como un proceso o un árbol genealógico, que creó otro programa. JeffWrite muestra un diagrama a partir de la imagen que el documento guarda junto a él. El diagrama es un único objeto: haga clic en él para seleccionarlo, arrástrelo para moverlo y arrastre un controlador para cambiar su tamaño. Se imprime y se guarda en PDF con líneas nítidas a cualquier tamaño.
 
-JeffWrite todavía no puede cambiar el contenido de un diagrama. Al guardar, el diagrama se escribe de nuevo tal como estaba, para que el programa que lo creó pueda seguir modificándolo. Si un documento no tiene imagen de un diagrama, JeffWrite muestra la pequeña imagen que venía con él, o un cuadro gris sencillo que indica que es un diagrama.
+JeffWrite todavía no puede cambiar lo que hay dentro de un diagrama. Al guardar, el diagrama se escribe de nuevo tal como estaba, para que el programa que lo creó pueda seguir modificándolo. Si un documento no tiene imagen de un diagrama, JeffWrite muestra la pequeña imagen que llegó con él, o un cuadro gris sencillo que indica que es un diagrama.
 
-Si agranda o reduce un diagrama en JeffWrite, la imagen se estira al nuevo tamaño, igual que una imagen. El nuevo tamaño se guarda, y la imagen lo ocupa cuando vuelve a abrir el documento.
+Si agranda o reduce un diagrama en JeffWrite, la imagen se estira al nuevo tamaño, igual que una imagen. El nuevo tamaño se guarda, y la imagen lo ocupa al volver a abrir el documento.

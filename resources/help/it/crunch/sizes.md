@@ -1,36 +1,36 @@
 # Modificare la larghezza delle colonne e l'altezza delle righe
-<!-- keywords: larghezza predefinita, altezza riga predefinita, larghezza standard, altezza standard, larghezza, altezza, colonna, riga, dimensioni, ridimensionare, allargare, più larga, più alta, più stretta, più bassa, adattare, adatta, nascondere, scoprire, mostrare, trascinare, bordo, doppio clic, caratteri, punti, Ctrl+0, Ctrl+9, pixel, numero troppo largo, cancelletti, ### -->
+<!-- keywords: larghezza predefinita, altezza riga predefinita, larghezza standard, altezza standard, larghezza, altezza, colonna, riga, dimensioni, più largo, più alto, più stretto, più basso, adatta, adattamento, nascondi, mostra, trascina, bordo, doppio clic, caratteri, punti, Ctrl+0, Ctrl+9, pixel, numero troppo largo, cancelletti -->
 
-La **larghezza di una colonna** si misura in caratteri, cioè in quante cifre ci stanno affiancate. L'**altezza di una riga** si misura in punti, un'unità usata in tipografia (72 punti formano un pollice). Una colonna normale contiene circa 8 cifre e una riga normale è alta 15 punti.
+La **larghezza di una colonna** si misura in caratteri: quante cifre entrano nella colonna. L'**altezza di una riga** si misura in punti, un'unità usata per i caratteri tipografici (72 punti corrispondono a un pollice). La colonna standard contiene circa 8 cifre, e la riga standard è alta 15 punti.
 
 ## Trascinare un bordo
 
-Posizionare il puntatore sulla linea tra due lettere di colonna (o tra due numeri di riga). Il puntatore assume la forma di frecce ed è possibile trascinare la linea. Una linea tratteggiata indica dove si troverà il bordo e non cambia nulla finché non si rilascia il pulsante del mouse. Trascinando la linea fino all'altro bordo, la colonna o la riga viene nascosta.
+Punta la linea tra due lettere di colonna (o tra due numeri di riga). Il puntatore cambia in frecce e puoi trascinare la linea. Una linea tratteggiata mostra dove si troverà il bordo, e non cambia nulla finché non rilasci il pulsante del mouse. Trascina la linea fino all'altro bordo per nascondere la colonna o la riga.
 
-Se sono selezionate colonne (o righe) intere e si trascina il bordo di una di esse, tutte assumono le stesse dimensioni.
+Se sono selezionate intere colonne (o righe) e trascini il bordo di una di esse, tutte assumono la stessa dimensione.
 
 ## Adattare al contenuto
 
-**Fare doppio clic** sul bordo per rendere la colonna larga quanto basta per il contenuto più lungo, o la riga alta quanto basta per la sua riga di testo più alta. Lo stesso risultato si ottiene con **Home > Formato > Adatta larghezza colonne** e **Adatta altezza righe**, per tutte le colonne o righe selezionate contemporaneamente. Una colonna o una riga vuota mantiene le proprie dimensioni.
+**Fai doppio clic** sul bordo per rendere la colonna abbastanza larga per il contenuto più lungo, oppure la riga abbastanza alta per la sua riga più alta. Lo stesso risultato si ottiene con **Home > Formato > Adatta larghezza colonne** e **Adatta altezza righe**, per tutte le colonne o righe selezionate insieme. Il testo che va a capo nella propria cella viene adattato alla sua riga più lunga, ma un paragrafo lungo richiede circa 50 cifre, e mai meno della parola più lunga; adatta poi le righe per mostrare ogni riga di testo. Una colonna o una riga vuota mantiene le proprie dimensioni. Per adattare tutte le colonne o tutte le righe del foglio, fai clic sul quadratino in alto a sinistra del foglio (oppure premi due volte **Ctrl+A**), quindi fai doppio clic su un bordo di colonna o di riga.
 
-## Digitare le dimensioni
+## Digitare una dimensione
 
-Selezionare le colonne o le righe, quindi scegliere **Home > Formato > Larghezza colonne** o **Altezza righe** e digitare le dimensioni. Con un valore pari a 0 vengono nascoste.
+Seleziona le colonne o le righe, quindi usa **Home > Formato > Larghezza colonna** o **Altezza riga** e digita la dimensione. Con il valore 0 le colonne o le righe vengono nascoste.
 
-## Modificare le dimensioni standard
+## Modificare la dimensione standard
 
-Le colonne e le righe a cui non sono state assegnate dimensioni proprie assumono le dimensioni **standard**: 8,43 caratteri di larghezza e 15 punti di altezza, a meno che la cartella di lavoro non indichi diversamente. Per modificarle per l'intero foglio, scegliere **Home > Formato > Larghezza predefinita** o **Altezza righe predefinita**, digitare le dimensioni e fare clic su **OK**. Tutte le colonne (o righe) a cui non sono state assegnate dimensioni proprie cambiano immediatamente; quelle ridimensionate manualmente mantengono le proprie dimensioni. Questa operazione può essere annullata in un unico passaggio e la cartella di lavoro conserva il nuovo valore standard.
+Le colonne e le righe che non hanno una dimensione propria assumono la dimensione **standard**: 8,43 caratteri di larghezza e 15 punti di altezza, salvo diversa indicazione nella cartella di lavoro. Per modificarla per l'intero foglio, usa **Home > Formato > Larghezza predefinita** o **Altezza riga predefinita**, digita la dimensione e fai clic su **OK**. Ogni colonna (o riga) a cui non è stata assegnata una dimensione propria cambia subito; quelle che hai dimensionato tu mantengono la loro misura. Si tratta di un'unica operazione che puoi annullare, e la cartella di lavoro memorizza la nuova dimensione standard.
 
 ## Nascondere e mostrare
 
-**Ctrl+0** nasconde le colonne selezionate e **Ctrl+9** nasconde le righe selezionate. Per mostrare quelle nascoste, selezionare le colonne o le righe adiacenti su entrambi i lati (o un intervallo che le comprende) e scegliere **Home > Formato > Scopri colonne** o **Scopri righe**. Questi comandi sono disponibili anche nel menu di scelta rapida delle lettere di colonna e dei numeri di riga.
+**Ctrl+0** nasconde le colonne selezionate, e **Ctrl+9** nasconde le righe selezionate. Per mostrare quelle nascoste, seleziona le colonne o le righe sui due lati (oppure un intervallo che le comprenda) e usa **Home > Formato > Scopri colonne** o **Scopri righe**. Anche il menu contestuale che appare con il clic destro sulle lettere di colonna e sui numeri di riga contiene questi comandi.
 
-## Un numero troppo largo per la cella
+## Un numero troppo largo per la sua cella
 
-Quando si digita o si incolla un numero che non entra nella colonna, la colonna si allarga per mostrarlo, se ha ancora la larghezza iniziale. Una colonna di cui è stata impostata manualmente la larghezza la mantiene, e un numero che non vi entra viene visualizzato come una serie di caratteri **#** finché non si allarga la colonna. La digitazione e l'allargamento costituiscono un unico passaggio, quindi **Annulla** li annulla entrambi.
+Quando digiti o incolli un numero che non entra nella sua colonna, la colonna si allarga per mostrarlo, purché abbia ancora la larghezza iniziale. Una colonna la cui larghezza hai impostato tu mantiene quella larghezza, e un numero che non vi entra viene mostrato con cancelletti **#** finché non allarghi la colonna. Digitazione e allargamento formano un'unica operazione, quindi **Annulla** le annulla entrambe.
 
-Ogni modifica è un passaggio che può essere annullato e il file conserva le dimensioni. Per avere un'idea delle proporzioni: con lo zoom al 100%, una colonna larga 8,43 caratteri misura circa 64 pixel e una riga alta 15 punti misura 20 pixel.
+Ogni modifica è un'operazione che puoi annullare, e il file memorizza le dimensioni. Per avere un'idea delle proporzioni: con zoom al 100%, una colonna larga 8,43 caratteri misura circa 64 pixel e una riga alta 15 punti misura 20 pixel.
 
-## Righe che si adattano al testo
+## Righe che crescono con il loro testo
 
-Una riga a cui non è stata assegnata un'altezza propria si adatta al contenuto. Attivando **Testo a capo**, la riga si allunga per mostrare tutte le righe di testo; aumentando la dimensione del carattere o digitando più righe in una cella (tenere premuto **Alt** e premere **Invio** per andare a capo, il che attiva anche Testo a capo), la riga si allunga per contenerle. Quando il testo viene eliminato o la colonna viene allargata, la riga si accorcia di nuovo. Una riga di cui è stata impostata manualmente l'altezza, o che è stata nascosta, rimane invariata. Queste modifiche dipendono dal contenuto delle celle e quindi non costituiscono passaggi a sé stanti: Annulla modifica le celle e la riga si adatta di conseguenza. In un foglio molto grande vengono misurate solo le righe visualizzate, e ogni riga viene misurata quando la si raggiunge scorrendo.
+Una riga a cui non hai assegnato un'altezza propria si adatta al suo contenuto. Attiva **Testo a capo** e la riga cresce per mostrare tutte le righe di testo; aumenta la dimensione dei caratteri, oppure digita più righe in una cella (tieni premuto **Alt** e premi **Invio** per andare a capo, operazione che attiva anche Testo a capo), e la riga cresce per contenerle. Quando il testo viene eliminato, oppure la colonna viene allargata, la riga torna più bassa. Una riga la cui altezza hai impostato tu, o che hai nascosto, resta com'è. Queste variazioni dipendono dal contenuto delle celle, quindi non sono operazioni a sé stanti: Annulla agisce sul contenuto delle celle, e la riga lo segue. Un foglio molto grande viene misurato solo nella parte visualizzata, e una riga viene misurata quando vi scorri fino.

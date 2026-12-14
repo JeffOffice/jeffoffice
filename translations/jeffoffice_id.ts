@@ -5170,7 +5170,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="+22"/>
         <source>AutoCorrect…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koreksi Otomatis…</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -5181,12 +5181,12 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="-5"/>
         <source>AutoCorrect puts in a symbol of the text&apos;s own font. Choose the text&apos;s own font in the Font list first.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Koreksi Otomatis memasukkan simbol dari font teks itu sendiri. Pilih font teks tersebut di daftar Font terlebih dahulu.</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>Replace this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ganti teks ini</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -6892,7 +6892,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location line="+28"/>
         <source>&quot;%1&quot;: the artistic effect another program gave this picture stays in the picture&apos;s own pixels, and can no longer be changed or taken off.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&quot;%1&quot;: efek artistik yang diberikan program lain pada gambar ini tetap ada di piksel gambar itu sendiri, dan tidak dapat lagi diubah atau dihapus.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -18085,69 +18085,69 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <location line="+61"/>
         <location line="+621"/>
         <source>text boxes that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks yang tidak dapat dibaca</translation>
     </message>
     <message>
         <location line="-620"/>
         <source>text boxes inside groups of objects (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks di dalam kelompok objek (tidak ditampilkan)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes in the older form of this file (not shown)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks dalam bentuk lama berkas ini (tidak ditampilkan)</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks yang melebihi batas jumlah dan ukurannya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>text boxes with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kotak teks dengan pengaturan yang tidak dibaca</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>shapes and lines with settings that are not read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bentuk dan garis dengan pengaturan yang tidak dibaca</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures that could not be read</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gambar yang tidak dapat dibaca</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>pictures past the limits on their number and size</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gambar yang melebihi batas jumlah dan ukurannya</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>links on pictures</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tautan pada gambar</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+612"/>
         <source>shapes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bentuk</translation>
     </message>
     <message>
         <location line="-611"/>
         <location line="+612"/>
         <source>lines</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">garis</translation>
     </message>
     <message>
         <location line="-612"/>
         <source>groups of objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">kelompok objek</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>other drawn objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">objek gambar lainnya</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -25067,17 +25067,17 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format Teks Bagan…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Add Series</source>
-        <translation type="unfinished">Tambah Serangkaian</translation>
+        <translation type="unfinished">Tambahkan Seri</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Seri…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -25179,37 +25179,37 @@ Sumber: %3</translation>
     <message>
         <location line="+617"/>
         <source>The cells of this chart&apos;s numbers are not laid out with the names along one side and the words along the other, so a series can&apos;t be added, taken away, or swapped here. Edit Data changes the cells.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel dari angka bagan ini tidak disusun dengan nama di satu sisi dan kata-kata di sisi lainnya, sehingga seri tidak dapat ditambahkan, dihapus, atau ditukar di sini. Edit Data mengubah sel.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jenis bagan ini mempertahankan seri yang dimilikinya, sehingga seri tidak dapat ditambahkan, dihapus, atau ditukar di sini.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan memerlukan setidaknya satu seri, sehingga seri terakhir tidak dapat dihapus.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan memuat paling banyak %1 seri, sehingga tidak dapat menambahkan lagi.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Swapping would make more than %1 series (a series for each of the %2 points), which is more than a chart holds.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Menukar akan membuat lebih dari %1 seri (satu seri untuk setiap %2 titik), yang melebihi kapasitas bagan.</translation>
     </message>
     <message>
         <location line="+112"/>
         <source>There is no room for another series next to the chart&apos;s numbers: the sheet ends there.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Tidak ada ruang untuk seri lain di samping angka bagan: lembar kerja berakhir di sana.</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>The cells next to the chart&apos;s numbers already hold something, so a series can&apos;t be added there. Clear them, or move that data, and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sel di samping angka bagan sudah berisi data, sehingga seri tidak dapat ditambahkan di sana. Kosongkan sel tersebut, atau pindahkan data itu, lalu coba lagi.</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -25895,17 +25895,17 @@ Sumber: %3</translation>
         <location line="+37"/>
         <location line="+4"/>
         <source>This kind of chart keeps the series it has, so one can&apos;t be added, taken away, or swapped here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jenis bagan ini mempertahankan seri yang dimilikinya, sehingga seri tidak dapat ditambahkan, dihapus, atau ditukar di sini.</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>A chart holds at most %1 series, so no more can be added.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan memuat paling banyak %1 seri, sehingga tidak dapat menambahkan lagi.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A chart needs at least one series, so the last one can&apos;t be taken away.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan memerlukan setidaknya satu seri, sehingga seri terakhir tidak dapat dihapus.</translation>
     </message>
     <message>
         <location line="+23"/>
@@ -25921,26 +25921,26 @@ Sumber: %3</translation>
     <message>
         <location line="-73"/>
         <source>Add Series</source>
-        <translation type="unfinished">Tambah Serangkaian</translation>
+        <translation type="unfinished">Tambahkan Seri</translation>
     </message>
     <message>
         <location line="+8"/>
         <location line="+7"/>
         <location line="+16"/>
         <source>Remove Series</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Seri</translation>
     </message>
     <message>
         <location line="-14"/>
         <location line="+3"/>
         <source>Series to take away</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seri yang akan dihapus</translation>
     </message>
     <message>
         <location line="+31"/>
         <location line="+9"/>
         <source>The rows and columns of this chart can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Baris dan kolom bagan ini tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+40"/>
@@ -25967,12 +25967,12 @@ Sumber: %3</translation>
         <location line="+17"/>
         <location line="+11"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format Teks Bagan</translation>
     </message>
     <message>
         <location line="-11"/>
         <source>This chart shows no title, axis, legend, or data labels yet. Add one with Chart Parts, then set its text.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan ini belum menampilkan judul, sumbu, legenda, atau label data. Tambahkan satu dengan Elemen Bagan, lalu atur teksnya.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -29692,7 +29692,7 @@ Sumber: %3</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format Teks Bagan…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -36413,7 +36413,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+2"/>
         <source>(new workbook)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">(buku kerja baru)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -36423,7 +36423,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+10"/>
         <source>The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar kerja dikeluarkan dari buku kerja ini. Rumus di lembar lain yang membacanya akan menampilkan kesalahan. Urungkan di sini untuk mengembalikannya.</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -36449,42 +36449,42 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="-90"/>
         <source>The other workbook was closed, so nothing was done.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja lain telah ditutup, sehingga tidak ada yang dilakukan.</translation>
     </message>
     <message>
         <location line="+38"/>
         <source>nothing was moved</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tidak ada yang dipindahkan</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>nothing was copied</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tidak ada yang disalin</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>This workbook was closed or replaced while the new workbook was opening, so %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini ditutup atau diganti saat buku kerja baru sedang dibuka, sehingga %1.</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah lembar dihapus saat buku kerja baru sedang dibuka, sehingga %1. Tidak ada yang diubah di buku kerja ini.</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>A workbook must have at least one sheet that is shown. Show another sheet, or add one, and then move this one.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja harus memiliki setidaknya satu lembar yang ditampilkan. Tampilkan lembar lain, atau tambahkan satu, lalu pindahkan lembar ini.</translation>
     </message>
     <message>
         <location line="+36"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan Lembar ke Buku Kerja Lain</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The sheet was copied, but could not be taken out of this workbook: %1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Lembar telah disalin, tetapi tidak dapat dikeluarkan dari buku kerja ini: %1</translation>
     </message>
     <message>
         <location line="-108"/>
@@ -49520,27 +49520,27 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="+494"/>
         <source>Chart title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Judul bagan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Judul sumbu horizontal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis title</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Judul sumbu vertikal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Horizontal axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Label sumbu horizontal</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Vertical axis labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Label sumbu vertikal</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -49550,17 +49550,17 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="+1"/>
         <source>Data labels</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Label data</translation>
     </message>
     <message>
         <location line="+7"/>
         <source>Format Chart Text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format Teks Bagan</translation>
     </message>
     <message>
         <location line="+5"/>
         <source>Text of the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Teks bagan</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -49576,12 +49576,12 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="-3"/>
         <source>Same as the chart</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sama seperti bagan</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Size in points</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran dalam poin</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -49607,7 +49607,7 @@ Berkas tidak dapat dibuka.</translation>
         <location line="+3"/>
         <location line="+4"/>
         <source>Filled in part: as the chart has it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Diisi sebagian: seperti yang dimiliki bagan</translation>
     </message>
     <message>
         <location line="-3"/>
@@ -49622,7 +49622,7 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="+2"/>
         <source>Automatic color</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Warna otomatis</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -49632,12 +49632,12 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="+5"/>
         <source>The chart with this text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan dengan teks ini</translation>
     </message>
     <message>
         <location line="+102"/>
         <source>Color of the text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Warna teks</translation>
     </message>
 </context>
 <context>
@@ -62806,17 +62806,17 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location filename="../libs/page/app/shapestyletools.cpp" line="+19"/>
         <source>Light Fill</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Isian Terang</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Solid Fill</source>
-        <translation type="unfinished">Isian Solid</translation>
+        <translation type="unfinished">Isian Padat</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Solid Fill With Shadow</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Isian Padat dengan Bayangan</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -62831,7 +62831,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+0"/>
         <source>Double Outline</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Garis Tepi Ganda</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -67945,12 +67945,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+1"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
         <source>Extend Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perluas Pilihan</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Shrink Selection</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Perkecil Pilihan</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -68390,12 +68390,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+15"/>
         <location line="+20"/>
         <source>This endnote can&apos;t be shown now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Catatan akhir ini tidak dapat ditampilkan sekarang.</translation>
     </message>
     <message>
         <location line="-2"/>
         <source>This document has no footnotes or endnotes.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dokumen ini tidak memiliki catatan kaki atau catatan akhir.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -71544,7 +71544,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/writewindow_keys.cpp" line="+97"/>
         <source>This symbol can&apos;t have a shortcut key.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Simbol ini tidak dapat memiliki tombol pintasan.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -71554,7 +71554,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+0"/>
         <source>That key is kept for the system and for typing.</source>
-        <translation type="unfinished">Pintasan itu disimpan untuk sistem dan pengetikan.</translation>
+        <translation type="unfinished">Tombol itu disediakan untuk sistem dan untuk pengetikan.</translation>
     </message>
     <message>
         <location line="+18"/>
@@ -71699,7 +71699,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+6"/>
         <source>Extend mode: the arrow keys and a click select text. F8 selects more, Shift+F8 selects less, and Esc stops.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Mode Perluas: tombol panah dan klik memilih teks. F8 memilih lebih banyak, Shift+F8 memilih lebih sedikit, dan Esc menghentikan.</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -72643,17 +72643,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Format Chart Text…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format Teks Bagan…</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Add Series</source>
-        <translation type="unfinished">Tambah Serangkaian</translation>
+        <translation type="unfinished">Tambah Seri</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Remove Series…</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Seri…</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -76824,7 +76824,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+12"/>
         <source>pictures in headers and footers</source>
-        <translation type="unfinished">gambar dalam header dan footer</translation>
+        <translation type="unfinished">gambar di header dan footer</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -77915,7 +77915,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-50"/>
         <source>sparklines that read other sheets</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sparkline yang membaca sheet lain</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -77925,37 +77925,37 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+23"/>
         <source>rules of conditional formatting that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan pemformatan bersyarat yang membaca sheet lain, nama, atau tabel</translation>
     </message>
     <message>
         <location line="+8"/>
         <source>rules for what can be typed that read other sheets, names, or tables</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan untuk apa yang dapat diketik yang membaca sheet lain, nama, atau tabel</translation>
     </message>
     <message>
         <location line="+26"/>
         <source>conversations of comments</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">percakapan komentar</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>notes past the first %1 of the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">catatan melewati %1 pertama dari sheet</translation>
     </message>
     <message>
         <location line="+13"/>
         <source>links to places in the workbook that point outside the sheet</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tautan ke lokasi di buku kerja yang mengarah ke luar sheet</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>names that belong to the sheet alone and read other sheets or names</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nama yang hanya milik sheet dan membaca sheet atau nama lain</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>names of the cell styles: the cells look the same</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">nama gaya sel: sel tampak sama</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -77991,23 +77991,23 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+8"/>
         <location line="+365"/>
         <source>notes and links (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">catatan dan tautan (%1)</translation>
     </message>
     <message>
         <location line="-363"/>
         <location line="+349"/>
         <source>conditional formats (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">format bersyarat (%1)</translation>
     </message>
     <message>
         <location line="-340"/>
         <source>Notes and links: a workbook opened from this kind of file can&apos;t hold them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Catatan dan tautan: buku kerja yang dibuka dari jenis berkas ini tidak dapat menyimpannya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Conditional formats: save that workbook as an .xlsx workbook first to keep them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Format bersyarat: simpan buku kerja itu sebagai buku kerja .xlsx terlebih dahulu agar tetap tersimpan.</translation>
     </message>
     <message>
         <location line="+47"/>
@@ -78032,62 +78032,62 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3"/>
         <source>This workbook has no formats to build on, so the fonts, colors, and borders of the sheet can&apos;t come with it. Copy the sheet instead.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku kerja ini tidak memiliki format yang dapat menjadi dasar, sehingga font, warna, dan bingkai sheet tidak dapat ikut dipindahkan. Salin sheet saja sebagai gantinya.</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>These will be lost:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hal berikut akan hilang:</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>These will not be copied:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hal berikut tidak akan disalin:</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>The formulas that read other sheets of %1 become links to its file. The copy shows the values %1 has now.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rumus yang membaca sheet lain dari %1 akan menjadi tautan ke berkasnya. Salinan menampilkan nilai yang dimiliki %1 saat ini.</translation>
     </message>
     <message>
         <location line="+239"/>
         <source>formatting inside the text of cells (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pemformatan di dalam teks sel (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
         <source>sparklines (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sparkline (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>cells left out of Error Checking (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">sel yang dikecualikan dari Pemeriksaan Kesalahan (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>scenarios (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">skenario (%1)</translation>
     </message>
     <message>
         <location line="+25"/>
         <source>rules for what can be typed (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aturan untuk apa yang dapat diketik (%1)</translation>
     </message>
     <message>
         <location line="+28"/>
         <source>filter (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">filter (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>page setup and print settings (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">pengaturan halaman dan pengaturan cetak (%1)</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>color of the tab (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">warna tab (%1)</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -78097,12 +78097,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+9"/>
         <source>The sheet was not moved, because this workbook can&apos;t take all of it: %1. Nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sheet tidak dipindahkan, karena buku kerja ini tidak dapat menampung semuanya: %1. Tidak ada yang diubah.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>These could not be copied: %1.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Item berikut tidak dapat disalin: %1.</translation>
     </message>
     <message>
         <location line="-337"/>
@@ -78131,12 +78131,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+35"/>
         <source>A sheet that reads the sheets it goes with can&apos;t be put in without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sheet yang membaca sheet pendampingnya tidak dapat dimasukkan tanpa mereka.</translation>
     </message>
     <message>
         <location line="+17"/>
         <source>A workbook can&apos;t have two sheets with the same name.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah buku kerja tidak dapat memiliki dua sheet dengan nama yang sama.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -78157,17 +78157,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-301"/>
         <source>Move Sheets to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan Sheet ke Buku Kerja Lain</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Move Sheet to Another Workbook</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan Sheet ke Buku Kerja Lain</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Copy Sheets to Another Workbook</source>
-        <translation type="unfinished">Salin Lembar ke Buku Kerja Lain</translation>
+        <translation type="unfinished">Salin Sheet ke Buku Kerja Lain</translation>
     </message>
     <message>
         <location line="+39"/>
