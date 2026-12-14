@@ -411,7 +411,10 @@ struct EffectReader {
     void behaviors(const QDomElement &e, int depth, QVector<Part> *out, double offset, const QString &inherited)
     {
         for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
-            if (++nodes > kMaxNodes) return;
+            if (++nodes > kMaxNodes) {
+                extras = true;   // (the rest of the effect is not read: the effect is left out and counted, not kept with fewer parts)
+                return;
+            }
             const QString tag = tagOf(c);
             double begin = 0;
             if (tag == QLatin1String("anim:iterate")) {

@@ -2353,13 +2353,24 @@ private Q_SLOTS:
         d = openWithEffects(effect(iterate(QStringLiteral("by-word"), QStringLiteral("0.1s"), QStringLiteral(" xmlns:jo=\"urn:jeffoffice:names:extension:1.0\" jo:iterate-percent=\"1e99\""))), &skipped);
         QVERIFY(d);
         QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
-        // A run of them in one effect is read in bounded work, and left out.
+        // A long run of nodes inside one by-letter effect is read in bounded work: the reader stops at the slide's node budget, and the effect, whose last part (hiding it at the next click)
+        // is past that, is left out and counted; with no bound the last part is reached and the effect is kept.
         QString run;
-        for (int i = 0; i < 60000; ++i) run += QStringLiteral("<anim:iterate smil:targetElement=\"a\" anim:iterate-type=\"by-word\" anim:iterate-interval=\"0.1s\"/>");
+        for (int i = 0; i < 60000; ++i) run += QStringLiteral("<anim:par/>");
+        const QString hide = QStringLiteral("<anim:set smil:targetElement=\"a\" smil:attributeName=\"visibility\" smil:to=\"hidden\"/>");
         skipped.clear();
-        d = openWithEffects(effect(run), &skipped);
+        d = openWithEffects(effect(iterate(QStringLiteral("by-letter"), QStringLiteral("0.125s"), QString(), run + hide)), &skipped);
         QVERIFY(d);
         QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        QVERIFY2(skipped.value(0).startsWith(QStringLiteral("1 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // The same effect with a short run is kept, with its hiding.
+        skipped.clear();
+        d = openWithEffects(effect(iterate(QStringLiteral("by-letter"), QStringLiteral("0.125s"), QString(), QStringLiteral("<anim:par/>").repeated(100) + hide)), &skipped);
+        QVERIFY(d);
+        seq = deck::readAnimations(*d->pages[0], d.get());
+        QCOMPARE(int(seq.effects.size()), 1);
+        QCOMPARE(seq.effects[0].after, deck::AfterEffect::HideOnNextClick);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
     }
 
     // Parts nested deeper than the reader walks are not dropped quietly: the effect is left out and the open says so; the same effect with its parts near the top is kept.
