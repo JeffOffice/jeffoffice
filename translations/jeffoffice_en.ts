@@ -653,7 +653,7 @@
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
             <numerusform>%n chart could not keep its workbook, so only the numbers the chart shows are kept.</numerusform>
@@ -1233,7 +1233,7 @@
 <context>
     <name>jp::office::wml</name>
     <message numerus="yes">
-        <location filename="../libs/office/wml/wmlread.cpp" line="+1648"/>
+        <location filename="../libs/office/wml/wmlread.cpp" line="+1650"/>
         <source>%n part or link of the file had a name that could not be used, and was left out.</source>
         <translation>
             <numerusform>%n part or link of the file had a name that could not be used, and was left out.</numerusform>

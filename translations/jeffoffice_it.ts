@@ -17146,7 +17146,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
         <translation type="unfinished">Regola altezza riga</translation>
     </message>
     <message>
-        <location line="+330"/>
+        <location line="+342"/>
         <source>Compare as</source>
         <translation type="unfinished">Confronta come</translation>
     </message>
@@ -46502,7 +46502,7 @@ Il file non può essere aperto.</translation>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>Non è stato possibile conservare la cartella di lavoro di %n grafico, quindi vengono conservati solo i numeri che il grafico mostra.</numerusform>
@@ -47326,9 +47326,24 @@ Il file non può essere aperto.</translation>
     </message>
     <message>
         <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
-        <location line="+24"/>
+        <location line="+45"/>
         <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
         <translation type="unfinished">Le immagini in un&apos;intestazione o piè di pagina dopo le prime %1 di ciascuna sono state omesse, perché un&apos;intestazione o un piè di pagina ne mostra non più di questo numero.</translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -86415,7 +86430,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">[Tabella: %1 righe per %2 colonne]</translation>
     </message>
     <message>
-        <location line="+593"/>
+        <location line="+595"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished">Il file non contiene alcun documento.</translation>
     </message>
@@ -86476,7 +86491,7 @@ Impossibile applicare la password al file.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1018"/>
+        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1051"/>
         <source>The document could not be packaged.</source>
         <translation type="unfinished">Impossibile creare il pacchetto del documento.</translation>
     </message>
@@ -86779,7 +86794,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::write::Access</name>
     <message>
-        <location filename="../apps/write/core/accessops.cpp" line="+68"/>
+        <location filename="../apps/write/core/accessops.cpp" line="+79"/>
         <source>The table has no header row. Screen readers read the header row as the names of the columns.</source>
         <translation type="unfinished">La tabella non ha una riga di intestazione. Gli screen reader leggono la riga di intestazione come nomi delle colonne.</translation>
     </message>
@@ -90376,12 +90391,12 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+306"/>
+        <location line="+311"/>
         <source>Whole document</source>
         <translation type="unfinished">Intero documento</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-298"/>
         <source>Columns</source>
         <translation>Colonne</translation>
     </message>
@@ -90402,12 +90417,12 @@ Impossibile applicare la password al file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+276"/>
+        <location line="+309"/>
         <source>Width</source>
         <translation>Larghezza</translation>
     </message>
     <message>
-        <location line="-275"/>
+        <location line="-308"/>
         <source>Spacing</source>
         <translation>Spaziatura</translation>
     </message>
@@ -90511,18 +90526,38 @@ Impossibile applicare la password al file.</translation>
         <translation>Numerazione</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+58"/>
+        <source>As in the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Shadow</source>
+        <translation>Ombreggiatura</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>3-D</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Style</source>
         <translation>Stile</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Effect</source>
+        <translation type="unfinished">Effetto</translation>
+    </message>
+    <message>
         <location line="+2"/>
-        <location line="+198"/>
+        <location line="+214"/>
         <source>Color</source>
         <translation>Colore</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-213"/>
         <source>Distance</source>
         <translation>Distanza</translation>
     </message>
@@ -90537,7 +90572,7 @@ Impossibile applicare la password al file.</translation>
         <translation>Pagine</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+76"/>
         <source>Use separator</source>
         <translation>Usa separatore</translation>
     </message>
@@ -90593,7 +90628,7 @@ Impossibile applicare la password al file.</translation>
         <translation>Formati disponibili</translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-363"/>
         <source>Page Borders</source>
         <translation type="unfinished">Bordi di pagina</translation>
     </message>
@@ -90620,25 +90655,25 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="-120"/>
         <location line="+122"/>
-        <location line="+166"/>
+        <location line="+215"/>
         <source>None</source>
         <translation type="unfinished">Nessuno</translation>
     </message>
     <message>
-        <location line="-400"/>
+        <location line="-449"/>
         <source>Number of columns</source>
         <translation>Numero di colonne</translation>
     </message>
     <message>
         <location line="+30"/>
         <location line="+162"/>
-        <location line="+97"/>
-        <location line="+84"/>
+        <location line="+130"/>
+        <location line="+100"/>
         <source>Apply to</source>
         <translation>Applica a</translation>
     </message>
     <message>
-        <location line="-273"/>
+        <location line="-322"/>
         <source>Alignment Tab</source>
         <translation type="unfinished">Scheda Allineamento</translation>
     </message>
@@ -90703,13 +90738,13 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Tratteggiato</translation>
     </message>
     <message>
-        <location line="+28"/>
-        <location line="+206"/>
+        <location line="+33"/>
+        <location line="+250"/>
         <source>Text</source>
         <translation>Testo</translation>
     </message>
     <message>
-        <location line="-205"/>
+        <location line="-249"/>
         <source>Edge of page</source>
         <translation type="unfinished">Bordo della pagina</translation>
     </message>
@@ -90724,7 +90759,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Questa sezione, tutte tranne la prima pagina</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+81"/>
         <source>Page Number Format</source>
         <translation type="unfinished">Formato numero di pagina</translation>
     </message>
@@ -90791,13 +90826,13 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Continua dalla sezione precedente</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+170"/>
+        <location line="-213"/>
+        <location line="+219"/>
         <source>Start at</source>
         <translation>Inizia da</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-260"/>
         <source>Hyphenation zone</source>
         <translation>Area di sillabazione</translation>
     </message>
@@ -90807,7 +90842,7 @@ Impossibile applicare la password al file.</translation>
         <translation>Limita i trattini di sillabazione consecutivi a</translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+297"/>
         <source>Drop Cap</source>
         <translation type="unfinished">Capolettera</translation>
     </message>
@@ -92162,7 +92197,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2622"/>
         <source>Column 1</source>
         <translation type="unfinished">Colonna 1</translation>
     </message>
@@ -92914,7 +92949,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2355"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Una tabella può contenere al massimo 20.000 righe.</translation>
     </message>
@@ -92985,7 +93020,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Una tabella non può essere spostata sotto l&apos;ultimo paragrafo del documento.</translation>
     </message>
     <message>
-        <location line="+524"/>
+        <location line="+535"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Una tabella non può essere annidata più di 8 tabelle in profondità.</translation>
     </message>
@@ -93160,12 +93195,12 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+275"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+276"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished">spazi oltre il numero mantenuto</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <location line="+7"/>
         <source>pictures that the file only links to</source>
         <translation type="unfinished">immagini a cui il file fa solo riferimento tramite collegamento</translation>
@@ -93324,7 +93359,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile leggere styles.xml: %1</translation>
     </message>
     <message>
-        <location line="+694"/>
+        <location line="+701"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Il file non contiene testo.</translation>
     </message>
@@ -93390,17 +93425,22 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">colonne di larghezza diversa (salvate come colonne uguali)</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>page borders</source>
-        <translation type="unfinished">bordi di pagina</translation>
+        <location line="+21"/>
+        <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+16"/>
+        <source>a shadow on some sides of the page borders only (saved on all of them)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>line numbers</source>
         <translation type="unfinished">numeri di riga</translation>
     </message>
     <message>
-        <location line="+326"/>
+        <location line="+349"/>
         <source>tracked changes to tables, columns, and page setup (saved as they stand now)</source>
         <translation type="unfinished">revisioni di tabelle, colonne e impostazioni di pagina (salvate nello stato attuale)</translation>
     </message>
@@ -93498,7 +93538,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">equazioni che non possono essere mantenute come formule (mantenute come testo semplice)</translation>
     </message>
     <message>
-        <location line="+424"/>
+        <location line="+436"/>
         <source>a table with more cells than are kept</source>
         <translation type="unfinished">una tabella con più celle del numero mantenuto</translation>
     </message>

@@ -17116,7 +17116,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Aturan Tinggi Baris</translation>
     </message>
     <message>
-        <location line="+330"/>
+        <location line="+342"/>
         <source>Compare as</source>
         <translation type="unfinished">Bandingkan sebagai</translation>
     </message>
@@ -46430,7 +46430,7 @@ Berkas tidak dapat dibuka.</translation>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n bagan tidak dapat mempertahankan buku kerjanya, sehingga hanya angka yang ditampilkan bagan yang dipertahankan.</numerusform>
@@ -47253,9 +47253,24 @@ Berkas tidak dapat dibuka.</translation>
     </message>
     <message>
         <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
-        <location line="+24"/>
+        <location line="+45"/>
         <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
         <translation type="unfinished">Gambar dalam header atau footer setelah %1 pertama dari masing-masing dihilangkan, karena header atau footer hanya menampilkan sebanyak itu.</translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -86280,7 +86295,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">[Tabel: %1 baris x %2 kolom]</translation>
     </message>
     <message>
-        <location line="+593"/>
+        <location line="+595"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished">Berkas tidak memiliki dokumen di dalamnya.</translation>
     </message>
@@ -86339,7 +86354,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1018"/>
+        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1051"/>
         <source>The document could not be packaged.</source>
         <translation type="unfinished">Dokumen tidak dapat dikemas.</translation>
     </message>
@@ -86639,7 +86654,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Access</name>
     <message>
-        <location filename="../apps/write/core/accessops.cpp" line="+68"/>
+        <location filename="../apps/write/core/accessops.cpp" line="+79"/>
         <source>The table has no header row. Screen readers read the header row as the names of the columns.</source>
         <translation type="unfinished">Tabel tidak memiliki baris header. Pembaca layar membaca baris header sebagai nama kolom.</translation>
     </message>
@@ -90233,12 +90248,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+306"/>
+        <location line="+311"/>
         <source>Whole document</source>
         <translation type="unfinished">Seluruh dokumen</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-298"/>
         <source>Columns</source>
         <translation>Kolom</translation>
     </message>
@@ -90259,12 +90274,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+276"/>
+        <location line="+309"/>
         <source>Width</source>
         <translation>Lebar</translation>
     </message>
     <message>
-        <location line="-275"/>
+        <location line="-308"/>
         <source>Spacing</source>
         <translation>Spasi</translation>
     </message>
@@ -90368,18 +90383,38 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Penomoran</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+58"/>
+        <source>As in the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Shadow</source>
+        <translation type="unfinished">Bayangan</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>3-D</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Style</source>
         <translation>Gaya</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Effect</source>
+        <translation type="unfinished">Efek</translation>
+    </message>
+    <message>
         <location line="+2"/>
-        <location line="+198"/>
+        <location line="+214"/>
         <source>Color</source>
         <translation>Warna</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-213"/>
         <source>Distance</source>
         <translation>Jarak</translation>
     </message>
@@ -90394,7 +90429,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Halaman</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+76"/>
         <source>Use separator</source>
         <translation>Gunakan pemisah</translation>
     </message>
@@ -90450,7 +90485,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Format yang tersedia</translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-363"/>
         <source>Page Borders</source>
         <translation type="unfinished">Bingkai Halaman</translation>
     </message>
@@ -90477,25 +90512,25 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-120"/>
         <location line="+122"/>
-        <location line="+166"/>
+        <location line="+215"/>
         <source>None</source>
         <translation type="unfinished">Tidak ada</translation>
     </message>
     <message>
-        <location line="-400"/>
+        <location line="-449"/>
         <source>Number of columns</source>
         <translation>Jumlah kolom</translation>
     </message>
     <message>
         <location line="+30"/>
         <location line="+162"/>
-        <location line="+97"/>
-        <location line="+84"/>
+        <location line="+130"/>
+        <location line="+100"/>
         <source>Apply to</source>
         <translation>Terapkan ke</translation>
     </message>
     <message>
-        <location line="-273"/>
+        <location line="-322"/>
         <source>Alignment Tab</source>
         <translation type="unfinished">Tab Perataan</translation>
     </message>
@@ -90560,13 +90595,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Putus-putus</translation>
     </message>
     <message>
-        <location line="+28"/>
-        <location line="+206"/>
+        <location line="+33"/>
+        <location line="+250"/>
         <source>Text</source>
         <translation>Teks</translation>
     </message>
     <message>
-        <location line="-205"/>
+        <location line="-249"/>
         <source>Edge of page</source>
         <translation type="unfinished">Tepi halaman</translation>
     </message>
@@ -90581,7 +90616,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bagian ini, semua kecuali halaman pertama</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+81"/>
         <source>Page Number Format</source>
         <translation type="unfinished">Format Nomor Halaman</translation>
     </message>
@@ -90648,13 +90683,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lanjutkan dari bagian sebelumnya</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+170"/>
+        <location line="-213"/>
+        <location line="+219"/>
         <source>Start at</source>
         <translation>Mulai dari</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-260"/>
         <source>Hyphenation zone</source>
         <translation>Zona penyambungan kata</translation>
     </message>
@@ -90664,7 +90699,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Batasi penyambungan berturut-turut menjadi</translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+297"/>
         <source>Drop Cap</source>
         <translation type="unfinished">Huruf Awal Besar</translation>
     </message>
@@ -92019,7 +92054,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2622"/>
         <source>Column 1</source>
         <translation type="unfinished">Kolom 1</translation>
     </message>
@@ -92769,7 +92804,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2355"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Tabel dapat memiliki paling banyak 20.000 baris.</translation>
     </message>
@@ -92840,7 +92875,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tabel tidak dapat dipindahkan ke bawah paragraf terakhir dokumen.</translation>
     </message>
     <message>
-        <location line="+524"/>
+        <location line="+535"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Tabel tidak dapat disarangkan lebih dari 8 tabel.</translation>
     </message>
@@ -93015,12 +93050,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+275"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+276"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished">lebih banyak spasi daripada yang dapat dipertahankan</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <location line="+7"/>
         <source>pictures that the file only links to</source>
         <translation type="unfinished">gambar yang hanya ditautkan oleh berkas</translation>
@@ -93179,7 +93214,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">styles.xml tidak dapat dibaca: %1</translation>
     </message>
     <message>
-        <location line="+694"/>
+        <location line="+701"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Berkas ini tidak memiliki teks.</translation>
     </message>
@@ -93245,17 +93280,22 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">kolom dengan lebar berbeda (disimpan sebagai kolom sama lebar)</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>page borders</source>
-        <translation type="unfinished">bingkai halaman</translation>
+        <location line="+21"/>
+        <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+16"/>
+        <source>a shadow on some sides of the page borders only (saved on all of them)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>line numbers</source>
         <translation type="unfinished">nomor baris</translation>
     </message>
     <message>
-        <location line="+326"/>
+        <location line="+349"/>
         <source>tracked changes to tables, columns, and page setup (saved as they stand now)</source>
         <translation type="unfinished">perubahan terlacak pada tabel, kolom, dan pengaturan halaman (disimpan sebagaimana adanya saat ini)</translation>
     </message>
@@ -93353,7 +93393,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">persamaan yang tidak dapat dipertahankan sebagai rumus (dipertahankan sebagai teks biasa)</translation>
     </message>
     <message>
-        <location line="+424"/>
+        <location line="+436"/>
         <source>a table with more cells than are kept</source>
         <translation type="unfinished">tabel dengan lebih banyak sel daripada yang disimpan</translation>
     </message>

@@ -159,7 +159,7 @@ Click **Table Properties** on **Table Layout**, or on the right-click menu. It h
 - **Row**: the height and whether it is a least height or an exact one, **Do not let the row break across pages**, and **Repeat as header row at the top of each page**. A header row shows again at the top of each page a long table runs onto. The button **Table Layout > Repeat Header Rows** does the same for the selected rows.
 - **Column**: the width of the column, in points or as a percent of the table. The two boxes follow each other.
 - **Cell**: where the words sit up and down, which way they run, and whether the words may wrap.
-- **Alt Text**: a title and a description of the table for people who can't see it.
+- **Alt Text**: a title and a description of the table for people who can't see it. Tick **Mark as Decorative** for a table that only lays out the page and holds no data. It has no alt text then, and the Accessibility Checker does not ask for a header row of it. The mark is kept in a .docx or .odt file saved by JeffWrite, and other programs ignore it.
 
 ## What JeffWrite keeps
 

@@ -17146,7 +17146,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
         <translation type="unfinished">Regel für Zeilenhöhe</translation>
     </message>
     <message>
-        <location line="+330"/>
+        <location line="+342"/>
         <source>Compare as</source>
         <translation type="unfinished">Vergleichen als</translation>
     </message>
@@ -46502,7 +46502,7 @@ Die Datei kann nicht geöffnet werden.</translation>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>%n Diagramm konnte seine Arbeitsmappe nicht behalten, daher bleiben nur die Zahlen erhalten, die das Diagramm anzeigt.</numerusform>
@@ -47326,9 +47326,24 @@ Die Datei kann nicht geöffnet werden.</translation>
     </message>
     <message>
         <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
-        <location line="+24"/>
+        <location line="+45"/>
         <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
         <translation type="unfinished">Bilder in einer Kopf- oder Fußzeile nach dem ersten %1 jeder Kopf- oder Fußzeile wurden weggelassen, weil eine Kopf- oder Fußzeile nicht mehr als das anzeigt.</translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -86415,7 +86430,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">[Tabelle: %1 Zeilen mal %2 Spalten]</translation>
     </message>
     <message>
-        <location line="+593"/>
+        <location line="+595"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished">Die Datei enthält kein Dokument.</translation>
     </message>
@@ -86476,7 +86491,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1018"/>
+        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1051"/>
         <source>The document could not be packaged.</source>
         <translation type="unfinished">Das Dokument konnte nicht gepackt werden.</translation>
     </message>
@@ -86779,7 +86794,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::write::Access</name>
     <message>
-        <location filename="../apps/write/core/accessops.cpp" line="+68"/>
+        <location filename="../apps/write/core/accessops.cpp" line="+79"/>
         <source>The table has no header row. Screen readers read the header row as the names of the columns.</source>
         <translation type="unfinished">Die Tabelle hat keine Kopfzeile. Bildschirmleseprogramme lesen die Kopfzeile als Spaltennamen.</translation>
     </message>
@@ -90376,12 +90391,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+306"/>
+        <location line="+311"/>
         <source>Whole document</source>
         <translation type="unfinished">Gesamtes Dokument</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-298"/>
         <source>Columns</source>
         <translation>Spalten</translation>
     </message>
@@ -90402,12 +90417,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+276"/>
+        <location line="+309"/>
         <source>Width</source>
         <translation>Breite</translation>
     </message>
     <message>
-        <location line="-275"/>
+        <location line="-308"/>
         <source>Spacing</source>
         <translation>Abstand</translation>
     </message>
@@ -90511,18 +90526,38 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Nummerierung</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+58"/>
+        <source>As in the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Shadow</source>
+        <translation type="unfinished">Schatten</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>3-D</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Style</source>
         <translation>Formatvorlage</translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Effect</source>
+        <translation type="unfinished">Effekt</translation>
+    </message>
+    <message>
         <location line="+2"/>
-        <location line="+198"/>
+        <location line="+214"/>
         <source>Color</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-213"/>
         <source>Distance</source>
         <translation>Abstand</translation>
     </message>
@@ -90537,7 +90572,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Seiten</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+76"/>
         <source>Use separator</source>
         <translation>Trennzeichen verwenden</translation>
     </message>
@@ -90593,7 +90628,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Verfügbare Formate</translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-363"/>
         <source>Page Borders</source>
         <translation type="unfinished">Seitenrahmen</translation>
     </message>
@@ -90620,25 +90655,25 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="-120"/>
         <location line="+122"/>
-        <location line="+166"/>
+        <location line="+215"/>
         <source>None</source>
         <translation type="unfinished">Keine</translation>
     </message>
     <message>
-        <location line="-400"/>
+        <location line="-449"/>
         <source>Number of columns</source>
         <translation>Anzahl der Spalten</translation>
     </message>
     <message>
         <location line="+30"/>
         <location line="+162"/>
-        <location line="+97"/>
-        <location line="+84"/>
+        <location line="+130"/>
+        <location line="+100"/>
         <source>Apply to</source>
         <translation>Übernehmen für</translation>
     </message>
     <message>
-        <location line="-273"/>
+        <location line="-322"/>
         <source>Alignment Tab</source>
         <translation type="unfinished">Registerkarte Ausrichtung</translation>
     </message>
@@ -90703,13 +90738,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Gestrichelt</translation>
     </message>
     <message>
-        <location line="+28"/>
-        <location line="+206"/>
+        <location line="+33"/>
+        <location line="+250"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
-        <location line="-205"/>
+        <location line="-249"/>
         <source>Edge of page</source>
         <translation type="unfinished">Seitenrand</translation>
     </message>
@@ -90724,7 +90759,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Dieser Abschnitt, alle außer erster Seite</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+81"/>
         <source>Page Number Format</source>
         <translation type="unfinished">Seitenzahlformat</translation>
     </message>
@@ -90791,13 +90826,13 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Vom vorherigen Abschnitt fortsetzen</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+170"/>
+        <location line="-213"/>
+        <location line="+219"/>
         <source>Start at</source>
         <translation>Beginnen bei</translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-260"/>
         <source>Hyphenation zone</source>
         <translation>Silbentrennzone</translation>
     </message>
@@ -90807,7 +90842,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation>Aufeinanderfolgende Trennstriche begrenzen auf</translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+297"/>
         <source>Drop Cap</source>
         <translation type="unfinished">Initiale</translation>
     </message>
@@ -92162,7 +92197,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2622"/>
         <source>Column 1</source>
         <translation type="unfinished">Spalte 1</translation>
     </message>
@@ -92914,7 +92949,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2355"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Eine Tabelle kann höchstens 20.000 Zeilen enthalten.</translation>
     </message>
@@ -92985,7 +93020,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Eine Tabelle kann nicht unter den letzten Absatz des Dokuments verschoben werden.</translation>
     </message>
     <message>
-        <location line="+524"/>
+        <location line="+535"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished">Eine Tabelle kann nicht tiefer als 8 Tabellen verschachtelt werden.</translation>
     </message>
@@ -93160,12 +93195,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+275"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+276"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished">mehr Leerzeichen als beibehalten werden</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <location line="+7"/>
         <source>pictures that the file only links to</source>
         <translation type="unfinished">Bilder, die in der Datei nur verknüpft sind</translation>
@@ -93324,7 +93359,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">styles.xml kann nicht gelesen werden: %1</translation>
     </message>
     <message>
-        <location line="+694"/>
+        <location line="+701"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Die Datei enthält keinen Text.</translation>
     </message>
@@ -93390,17 +93425,22 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Spalten unterschiedlicher Breite (werden als gleich breite gespeichert)</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>page borders</source>
-        <translation type="unfinished">Seitenrahmen</translation>
+        <location line="+21"/>
+        <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+16"/>
+        <source>a shadow on some sides of the page borders only (saved on all of them)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>line numbers</source>
         <translation type="unfinished">Zeilennummern</translation>
     </message>
     <message>
-        <location line="+326"/>
+        <location line="+349"/>
         <source>tracked changes to tables, columns, and page setup (saved as they stand now)</source>
         <translation type="unfinished">nachverfolgte Änderungen an Tabellen, Spalten und Seiteneinrichtung (im aktuellen Zustand gespeichert)</translation>
     </message>
@@ -93498,7 +93538,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
         <translation type="unfinished">Formeln, die nicht als Formeln beibehalten werden können (als reiner Text beibehalten)</translation>
     </message>
     <message>
-        <location line="+424"/>
+        <location line="+436"/>
         <source>a table with more cells than are kept</source>
         <translation type="unfinished">eine Tabelle mit mehr Zellen als beibehalten werden</translation>
     </message>

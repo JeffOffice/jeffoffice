@@ -17093,7 +17093,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+330"/>
+        <location line="+342"/>
         <source>Compare as</source>
         <translation type="unfinished"></translation>
     </message>
@@ -46329,7 +46329,7 @@ The file can&apos;t be opened.</source>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
         <location line="+33"/>
         <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+512"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -47152,8 +47152,23 @@ The file can&apos;t be opened.</source>
     </message>
     <message>
         <location filename="../apps/write/core/writedoc.cpp" line="-3"/>
-        <location line="+24"/>
+        <location line="+45"/>
         <source>Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-36"/>
+        <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -86124,7 +86139,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+593"/>
+        <location line="+595"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -86183,7 +86198,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1018"/>
+        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1051"/>
         <source>The document could not be packaged.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -86483,7 +86498,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Access</name>
     <message>
-        <location filename="../apps/write/core/accessops.cpp" line="+68"/>
+        <location filename="../apps/write/core/accessops.cpp" line="+79"/>
         <source>The table has no header row. Screen readers read the header row as the names of the columns.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90077,12 +90092,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+306"/>
+        <location line="+311"/>
         <source>Whole document</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-298"/>
         <source>Columns</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90103,12 +90118,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+276"/>
+        <location line="+309"/>
         <source>Width</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-275"/>
+        <location line="-308"/>
         <source>Spacing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90212,18 +90227,38 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+58"/>
+        <source>As in the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Shadow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>3-D</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <source>Style</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+1"/>
+        <source>Effect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+2"/>
-        <location line="+198"/>
+        <location line="+214"/>
         <source>Color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-213"/>
         <source>Distance</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90238,7 +90273,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+76"/>
         <source>Use separator</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90294,7 +90329,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-314"/>
+        <location line="-363"/>
         <source>Page Borders</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90321,25 +90356,25 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-120"/>
         <location line="+122"/>
-        <location line="+166"/>
+        <location line="+215"/>
         <source>None</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-400"/>
+        <location line="-449"/>
         <source>Number of columns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+30"/>
         <location line="+162"/>
-        <location line="+97"/>
-        <location line="+84"/>
+        <location line="+130"/>
+        <location line="+100"/>
         <source>Apply to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-273"/>
+        <location line="-322"/>
         <source>Alignment Tab</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90404,13 +90439,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
-        <location line="+206"/>
+        <location line="+33"/>
+        <location line="+250"/>
         <source>Text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-205"/>
+        <location line="-249"/>
         <source>Edge of page</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90425,7 +90460,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+81"/>
         <source>Page Number Format</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90492,13 +90527,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+170"/>
+        <location line="-213"/>
+        <location line="+219"/>
         <source>Start at</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-211"/>
+        <location line="-260"/>
         <source>Hyphenation zone</source>
         <translation type="unfinished"></translation>
     </message>
@@ -90508,7 +90543,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+297"/>
         <source>Drop Cap</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91863,7 +91898,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2611"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2622"/>
         <source>Column 1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92613,7 +92648,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2344"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2355"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92684,7 +92719,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+524"/>
+        <location line="+535"/>
         <source>A table can&apos;t be nested deeper than 8 tables.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92859,12 +92894,12 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+275"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+276"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <location line="+7"/>
         <source>pictures that the file only links to</source>
         <translation type="unfinished"></translation>
@@ -93023,7 +93058,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+694"/>
+        <location line="+701"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -93089,17 +93124,22 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>page borders</source>
+        <location line="+21"/>
+        <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+16"/>
+        <source>a shadow on some sides of the page borders only (saved on all of them)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>line numbers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+326"/>
+        <location line="+349"/>
         <source>tracked changes to tables, columns, and page setup (saved as they stand now)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -93197,7 +93237,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+424"/>
+        <location line="+436"/>
         <source>a table with more cells than are kept</source>
         <translation type="unfinished"></translation>
     </message>
