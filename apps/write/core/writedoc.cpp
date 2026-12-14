@@ -178,6 +178,10 @@ flow::PageBorders pageBordersOf(const QVector<RawChild> &extra)
             s.line = val == QLatin1String("double") ? flow::PageBorders::Side::Line::Double : val == QLatin1String("dotted") ? flow::PageBorders::Side::Line::Dotted
                      : val == QLatin1String("dashed") || val == QLatin1String("dashSmallGap") || val == QLatin1String("dotDash") || val == QLatin1String("dotDotDash") ? flow::PageBorders::Side::Line::Dashed
                                                                                                                                                         : flow::PageBorders::Side::Line::Single;
+            if (val == QLatin1String("threeDEmboss") || val == QLatin1String("outset")) s.line = flow::PageBorders::Side::Line::Raised;
+            else if (val == QLatin1String("threeDEngrave") || val == QLatin1String("inset")) s.line = flow::PageBorders::Side::Line::Sunken;
+            const QString shadow = at.value(QStringLiteral("shadow"));
+            s.shadow = shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on");
             const QString name = m.captured(1);
             (name == QLatin1String("top") ? out.top : name == QLatin1String("left") ? out.left : name == QLatin1String("bottom") ? out.bottom : out.right) = s;
         }
@@ -521,6 +525,17 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *err
     if (notes) *notes = rn.notes;
     doc->build(std::move(d));
     doc->m_flow->env.familyAliases = office::EmbeddedFonts::use(doc.get(), std::move(faces));
+    // Page borders of little pictures are kept (the section's own XML is written back as it was) and drawn as plain lines: say so.
+    bool art = false;
+    for (int i = 0; i < int(doc->flow().sections.size()) && !art; ++i) {
+        const flow::PageBorders &b = doc->flow().section(i).pageBorders;
+        art = (b.top.present && b.top.art) || (b.left.present && b.left.art) || (b.bottom.present && b.bottom.art) || (b.right.present && b.right.art);
+    }
+    if (art) {
+        const QString note = QCoreApplication::translate("jp::Editor", "Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.");
+        doc->readNotes << note;
+        if (notes) *notes << note;
+    }
     return doc;
 }
 

@@ -1029,6 +1029,179 @@ void WriteTests::aSectionsPageBordersAreRead()
 }
 
 
+namespace {
+
+// A page of one section whose four borders are `sideAttributes` (the line, as w:top and the rest write it), measured from the page's edge.
+QByteArray pageWithBorders(const QByteArray &sideAttributes)
+{
+    QByteArray sides;
+    for (const char *name : {"top", "left", "bottom", "right"}) sides += QByteArray("<w:") + name + " " + sideAttributes + "/>";
+    return "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+           "<w:pgBorders w:offsetFrom=\"page\">" + sides + "</w:pgBorders></w:sectPr>";
+}
+
+// The gray of the page picture at a place given in points from the page's corner (the picture is 816 pixels across a 612-point page).
+int grayAt(const QImage &img, double xPoints, double yPoints)
+{
+    const double perPoint = img.width() / 612.0;
+    return qGray(img.pixel(int(xPoints * perPoint), int(yPoints * perPoint)));
+}
+
+QImage pictureOf(const WriteDoc &doc)
+{
+    PageView view;
+    view.resize(1000, 700);
+    view.setDocument(const_cast<WriteDoc *>(&doc));
+    return view.pageImage(0, 816);
+}
+
+} // namespace
+
+// A shadow border and a 3-D border are drawn, and each differs from a plain box in the picture at the place it should: the shadow is a black bar outside the bottom and right lines, and
+// a 3-D border is two tones across its width (light outside on the top and left, dark outside on the bottom and right, and a sunken one the other way round).
+void WriteTests::aShadowAndA3DPageBorderAreDrawnApartFromABox()
+{
+    // (Lines of 6 points, from the page's edge by 24: the top line is the points 24 to 30 down, the bottom one 762 to 768, the right one 582 to 588 across; a shadow's bar is 6 points beside the
+    // bottom and the right ones.)
+    const QByteArray line = "w:val=\"single\" w:sz=\"48\" w:space=\"24\" w:color=\"auto\"";
+    auto make = [&](const QByteArray &attributes) {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBorders(attributes)));
+        return doc;
+    };
+    auto box = make(line);
+    auto shadow = make(line + " w:shadow=\"1\"");
+    auto raised = make("w:val=\"threeDEmboss\" w:sz=\"48\" w:space=\"24\" w:color=\"auto\"");
+    auto sunken = make("w:val=\"threeDEngrave\" w:sz=\"48\" w:space=\"24\" w:color=\"auto\"");
+    QVERIFY(box && shadow && raised && sunken);
+    const QImage boxPicture = pictureOf(*box), shadowPicture = pictureOf(*shadow), raisedPicture = pictureOf(*raised), sunkenPicture = pictureOf(*sunken);
+    // The line itself is ink in the box and the shadow ones.
+    QVERIFY(grayAt(boxPicture, 300, 27) < 40 && grayAt(shadowPicture, 300, 27) < 40 && grayAt(boxPicture, 300, 765) < 40 && grayAt(shadowPicture, 300, 765) < 40);
+    // The shadow: bars of ink where the box has the paper, below the bottom line and beside the right one, and none at the top or the left.
+    QVERIFY2(grayAt(boxPicture, 300, 771) > 240 && grayAt(boxPicture, 591, 400) > 240, "the box has paper outside its lines");
+    QVERIFY2(grayAt(shadowPicture, 300, 771) < 40 && grayAt(shadowPicture, 591, 400) < 40,
+             qPrintable(QStringLiteral("shadow bars %1 and %2").arg(grayAt(shadowPicture, 300, 771)).arg(grayAt(shadowPicture, 591, 400))));
+    QVERIFY(grayAt(shadowPicture, 300, 18) > 240 && grayAt(shadowPicture, 18, 400) > 240);
+    // 3-D: the top line is light outside (24 to 27 points) and dark inside (27 to 30); the bottom line the other way round; a sunken border swaps them.
+    const int lightTop = grayAt(raisedPicture, 300, 25.5), darkTop = grayAt(raisedPicture, 300, 28.5), darkBottom = grayAt(raisedPicture, 300, 766.5), lightBottom = grayAt(raisedPicture, 300, 763.5);
+    QVERIFY2(lightTop > 120 && lightTop < 200 && darkTop < 40, qPrintable(QStringLiteral("top of a raised border: %1 outside, %2 inside").arg(lightTop).arg(darkTop)));
+    QVERIFY2(darkBottom < 40 && lightBottom > 120 && lightBottom < 200, qPrintable(QStringLiteral("bottom of a raised border: %1 outside, %2 inside").arg(darkBottom).arg(lightBottom)));
+    QVERIFY(grayAt(sunkenPicture, 300, 25.5) < 40 && grayAt(sunkenPicture, 300, 28.5) > 120 && grayAt(sunkenPicture, 300, 28.5) < 200);
+    QVERIFY(grayAt(sunkenPicture, 300, 766.5) > 120 && grayAt(sunkenPicture, 300, 766.5) < 200 && grayAt(sunkenPicture, 300, 763.5) < 40);
+}
+
+// The shadow and the 3-D kind of a page border come back from the files: a .docx keeps w:shadow and the 3-D kind (through the document's own save), and a .odt keeps both
+// (the format's shadow and its raised and sunken line styles) through the document's own save and open, with the border's width, color, and distance.
+void WriteTests::aShadowAnd3DPageBorderComeBackFromDocxAndOdt()
+{
+    using Line = flow::PageBorders::Side::Line;
+    struct Case { QByteArray attributes; bool shadow; Line line; };
+    for (const Case &c : {Case{"w:val=\"single\" w:sz=\"16\" w:space=\"20\" w:color=\"000080\" w:shadow=\"1\"", true, Line::Single}, Case{"w:val=\"threeDEmboss\" w:sz=\"24\" w:space=\"10\" w:color=\"FF0000\"", false, Line::Raised},
+                          Case{"w:val=\"inset\" w:sz=\"24\" w:space=\"10\" w:color=\"FF0000\"", false, Line::Sunken}}) {
+        for (bool fromPage : {true, false}) {
+            QByteArray sect = pageWithBorders(c.attributes);
+            if (!fromPage) sect.replace(" w:offsetFrom=\"page\"", "");
+            auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), sect));
+            QVERIFY(doc);
+            QVERIFY(doc->flow().section(0).pageBorders.top.shadow == c.shadow && doc->flow().section(0).pageBorders.top.line == c.line);
+            const QByteArray docx = doc->toDocx();
+            QVERIFY2(documentXml(docx).contains(c.attributes), documentXml(docx).constData());
+            QString err;
+            QStringList notes;
+            const QByteArray odt = doc->toOdt(&err, &notes);
+            QVERIFY2(!odt.isEmpty(), qPrintable(err));
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(odt, parts));
+            const QByteArray styles = parts.value(QStringLiteral("styles.xml"));
+            QVERIFY2(styles.contains("fo:border-top=\"") && styles.contains("fo:border-right=\""), styles.constData());
+            QVERIFY2((c.line == Line::Raised) == styles.contains(" ridge "), styles.constData());
+            QVERIFY2((c.line == Line::Sunken) == styles.contains(" inset "), styles.constData());
+            QCOMPARE(styles.contains("style:shadow=\"#"), c.shadow);
+            QVERIFY2(!notes.join(QLatin1Char(' ')).contains(QLatin1String("border")), qPrintable(notes.join(QLatin1Char(' '))));
+            auto again = WriteDoc::fromFile(odt, &err);
+            QVERIFY2(again, qPrintable(err));
+            const flow::PageBorders &b = again->flow().section(0).pageBorders, &a = doc->flow().section(0).pageBorders;
+            QVERIFY(b.any() && b.fromPage == fromPage);
+            for (auto side : {&flow::PageBorders::top, &flow::PageBorders::left, &flow::PageBorders::bottom, &flow::PageBorders::right}) {
+                const flow::PageBorders::Side &x = a.*side, &y = b.*side;
+                QVERIFY(y.present && y.shadow == x.shadow && y.line == x.line && y.width == x.width && y.color == x.color);
+                QVERIFY2(std::abs(y.space - x.space) < 0.6, qPrintable(QStringLiteral("distance %1 became %2").arg(x.space).arg(y.space)));
+            }
+            // The page has the room it had: the text area is the same.
+            QCOMPARE(again->flow().section(0).margins.top(), doc->flow().section(0).margins.top());
+            QCOMPARE(again->flow().section(0).margins.left(), doc->flow().section(0).margins.left());
+            // (and saved as a .docx again it names the same borders)
+            const QByteArray back = documentXml(again->toDocx());
+            QVERIFY2(c.shadow == back.contains("w:shadow=\"1\""), back.constData());
+            QCOMPARE(back.contains("threeDEmboss"), c.line == Line::Raised);
+            QCOMPARE(back.contains("w:val=\"inset\""), c.line == Line::Sunken);
+        }
+    }
+}
+
+// A page border of little pictures is kept when the file is saved (as the file wrote it), drawn as a plain line, and the person is told when the file is opened that it is not drawn.
+void WriteTests::anArtPageBorderIsKeptDrawnPlainAndToldOnOpen()
+{
+    const QByteArray art = "w:val=\"apples\" w:sz=\"24\" w:space=\"20\" w:color=\"auto\"";
+    QStringList notes;
+    QString err;
+    auto doc = WriteDoc::fromDocx(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBorders(art)), &err, &notes);
+    QVERIFY2(doc, qPrintable(err));
+    QVERIFY(doc->flow().section(0).pageBorders.top.art && doc->flow().section(0).pageBorders.top.line == flow::PageBorders::Side::Line::Single);
+    QVERIFY(documentXml(doc->toDocx()).contains(art));
+    QVERIFY2(notes.size() == 1 && notes[0].contains(QLatin1String("Page borders")), qPrintable(notes.join(QLatin1Char('|'))));
+    QCOMPARE(doc->readNotes, notes);
+    // A file with plain borders says nothing.
+    QStringList none;
+    auto plain = WriteDoc::fromDocx(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBorders("w:val=\"single\" w:sz=\"8\" w:space=\"20\" w:color=\"auto\"")), &err, &none);
+    QVERIFY(plain);
+    QVERIFY2(none.isEmpty(), qPrintable(none.join(QLatin1Char('|'))));
+    // Saved as a .odt the borders are told as saved plain.
+    QStringList saved;
+    QVERIFY(!doc->toOdt(&err, &saved).isEmpty());
+    QVERIFY2(saved.join(QLatin1Char('|')).contains(QLatin1String("page borders")), qPrintable(saved.join(QLatin1Char('|'))));
+}
+
+
+// The page border of an .odt that another program wrote (one border for all four sides, a shadow, and the padding inside it) is read: from the text, with the shadow, when the padding is
+// a distance a page border can have, and from the page's edge when it is more; the margin is the whole distance from the page's edge to the text.
+void WriteTests::aPageBorderOfAnOdtOfAnotherProgramIsRead()
+{
+    const char ns[] = " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+                      " xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\"";
+    auto fileWith = [&](const QByteArray &layoutAttributes) {
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), QByteArray("application/vnd.oasis.opendocument.text"), false);
+        z.add(QStringLiteral("content.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content") + ns + " office:version=\"1.2\"><office:body><office:text><text:p>Words</text:p></office:text></office:body></office:document-content>", true);
+        z.add(QStringLiteral("styles.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-styles") + ns + " office:version=\"1.2\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties"
+                         " fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin-top=\"0.5in\" fo:margin-bottom=\"0.5in\" fo:margin-left=\"0.5in\" fo:margin-right=\"0.5in\" " + layoutAttributes +
+                         "/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/></office:master-styles></office:document-styles>",
+              true);
+        QString err;
+        return WriteDoc::fromFile(z.finish(), &err);
+    };
+    auto near = [](double a, double b) { return std::abs(a - b) < 0.2; };
+    auto text = fileWith("fo:border=\"3pt solid #000080\" fo:padding=\"0.4in\" style:shadow=\"#808080 0.07in 0.07in\"");
+    QVERIFY(text);
+    const flow::PageBorders &t = text->flow().section(0).pageBorders;
+    QVERIFY(t.any() && !t.fromPage && t.top.shadow && t.right.shadow && t.top.line == flow::PageBorders::Side::Line::Single);
+    QVERIFY(t.top.width == 3 && t.top.color == QColor(0, 0, 0x80) && near(t.top.space, 28.8));
+    QVERIFY(near(text->flow().section(0).margins.top(), 36 + 3 + 28.8) && near(text->flow().section(0).margins.left(), 36 + 3 + 28.8));
+    // A raised border, each side its own, with no shadow.
+    auto raised = fileWith("fo:border-top=\"2pt ridge #FF0000\" fo:padding-top=\"0.1in\" style:shadow=\"none\"");
+    QVERIFY(raised);
+    const flow::PageBorders &r = raised->flow().section(0).pageBorders;
+    QVERIFY(r.top.present && !r.left.present && !r.top.shadow && r.top.line == flow::PageBorders::Side::Line::Raised);
+    QVERIFY(near(raised->flow().section(0).margins.top(), 36 + 2 + 7.2) && near(raised->flow().section(0).margins.left(), 36));
+    // More padding than a page border can have is measured from the page's edge.
+    auto far = fileWith("fo:border=\"1pt solid #000000\" fo:padding=\"0.8in\"");
+    QVERIFY(far);
+    const flow::PageBorders &f = far->flow().section(0).pageBorders;
+    QVERIFY(f.fromPage && near(f.top.space, 31) && !f.top.shadow);
+    QVERIFY(near(far->flow().section(0).margins.top(), 36 + 1 + 57.6));
+}
+
+
 // A field that sets the text after it at a place (ADVANCE with \\y: so many points from the page's top) asks its paragraph to be no higher than that: the paragraph's first line
 // is there when it would be higher (the other directions of the field move nothing here), and the file comes back as it was.
 void WriteTests::anAdvanceFieldSetsItsParagraphAtThePlaceFromThePagesTop()

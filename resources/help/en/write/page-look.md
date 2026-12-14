@@ -27,9 +27,12 @@ Choose **Design > Page Borders**.
 
 1. Click **Box** to put a line on all four sides. Or tick just the sides you want. **None** takes the border away.
 2. Pick a **Style** (single, thick, double, dotted, or dashed), a **Width**, and a **Color**.
-3. **Distance** is how far the line is from where you measure it. **Measure from** is the **Text** or the **Edge of page**.
-4. **Pages** says whether the border is on every page or just on the first page of the section, or on all of them but the first.
-5. Choose **This section** or **Whole document**, then click **OK**.
+3. Under **Effect**, tick **Shadow** to put a dark bar along the right and bottom sides, or **3-D** to make each line two tones, light on the outside of the top and left sides and dark on the outside of the bottom and right ones, as if it stood out from the page. You can have one or the other, and the **Style** box is not used with **3-D**.
+4. **Distance** is how far the line is from where you measure it. **Measure from** is the **Text** or the **Edge of page**.
+5. **Pages** says whether the border is on every page or just on the first page of the section, or on all of them but the first.
+6. Choose **This section** or **Whole document**, then click **OK**.
+
+A page border made of little pictures (an art border) in a file you open is shown as a plain line, and the program tells you so. It stays in the file when you save it as a .docx file.
 
 ## Watermark
 

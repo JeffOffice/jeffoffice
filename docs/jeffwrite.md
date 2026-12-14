@@ -305,7 +305,7 @@ Symbols, special characters, a blank page, hyperlinks, text from another file, t
 - **Drop cap** (`core/dropcapops.cpp`): the paragraph holds the text engine's drop cap (`tp::DropCapLines`, `DropCapChars`, `DropCapFont`), so the letters stay in the paragraph while it is edited. `toDocx` writes them as a paragraph of their own with a frame set as a drop cap (`w:framePr w:dropCap="drop"`, an exact line height, a large raised-down run) in front of the rest (`takeDropCap` in `writedoc_export.cpp`); the `.odt` path keeps the letters in the paragraph and says so in its notes. A file's own drop cap opens as the frame it is (the reader already sets one) and is not changed here.
 - **Character shading and border** (`setCharShading`, `setCharBorder` in `core/editops.cpp`): `w:shd` with a plain fill is read as `prop::CharShade` and drawn as the color behind the letters (the highlight's way, `tp::HighlightRefP`); `w:bdr` is drawn from `tp::RunBorder`. What a person sets (`prop::CharShade`, `prop::CharBorder`) is written by `runPropsOf` as `w:bdr` then `w:shd` (the schema's order) unless the run keeps one as the file wrote it; setting one drops the kept one.
 - **Paragraph Spacing** (`core/designops.cpp`): seven presets set the spacing of the default paragraph style through `modifyStyle`, one step with the restyling.
-- **What an `.odt` leaves out**: the notes of the save now name page borders, line numbers, unequal columns, the page color, mirrored margins, and automatic hyphenation.
+- **What an `.odt` leaves out**: the notes of the save now name page borders made of pictures or of other kinds of lines, line numbers, unequal columns, the page color, mirrored margins, and automatic hyphenation.
 
 ## Home and Review tools (round 9, November 4, 2026)
 

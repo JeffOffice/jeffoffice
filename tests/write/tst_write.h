@@ -1268,6 +1268,10 @@ private Q_SLOTS:
     void anEmptyBreakParagraphAtTheFootOfAFullPageStaysThere();
     void aKeptParagraphThatBeginsWithAPageBreakStaysOnTheFullPage();
     void aSectionsPageBordersAreRead();
+    void aShadowAndA3DPageBorderAreDrawnApartFromABox();
+    void aShadowAnd3DPageBorderComeBackFromDocxAndOdt();
+    void anArtPageBorderIsKeptDrawnPlainAndToldOnOpen();
+    void aPageBorderOfAnOdtOfAnotherProgramIsRead();
     void anAdvanceFieldSetsItsParagraphAtThePlaceFromThePagesTop();
     void anAdvanceFieldPastTheFootOfThePageLeavesNoTextOut();
     void aLongChainOfStylesCostsNothingForEachParagraph();

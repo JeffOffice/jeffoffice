@@ -1316,6 +1316,40 @@ private Q_SLOTS:
         QVERIFY(!documentXml(win.w.document()->toDocx()).contains("pgBorders"));
     }
 
+    void thePageBordersDialogMakesAShadowOrA3DBorderAndWritesItInTheFile()
+    {
+        Win win;
+        // Shadow: checking it writes w:shadow on every side, and the border is drawn with the bar (the items the page has).
+        withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            dlg->findChild<QPushButton *>(QStringLiteral("box"))->click();
+            dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->setChecked(true);
+        });
+        QVERIFY(win.w.document()->flow().section(0).pageBorders.right.shadow);
+        QCOMPARE(itemsStartingWith(win.w, 0, QStringLiteral("flow-page-border-")), 6);   // (four lines and the two bars)
+        QByteArray out = documentXml(win.w.document()->toDocx());
+        QVERIFY2(out.contains("w:val=\"single\"") && out.contains("w:shadow=\"1\"") && !out.contains("threeD"), out.constData());
+        // 3-D: it takes the shadow's place (one or the other), the style box is not used with it, and the file has the raised kind.
+        withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            QVERIFY(dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->isChecked());
+            dlg->findChild<QCheckBox *>(QStringLiteral("threeD"))->setChecked(true);
+            QVERIFY(!dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->isChecked());
+            QVERIFY(!dlg->findChild<QComboBox *>(QStringLiteral("style"))->isEnabled());
+        });
+        using Line = flow::PageBorders::Side::Line;
+        QVERIFY(win.w.document()->flow().section(0).pageBorders.left.line == Line::Raised && !win.w.document()->flow().section(0).pageBorders.left.shadow);
+        out = documentXml(win.w.document()->toDocx());
+        QVERIFY2(out.contains("w:val=\"threeDEmboss\"") && !out.contains("w:shadow"), out.constData());
+        QCOMPARE(itemsStartingWith(win.w, 0, QStringLiteral("flow-page-border-")), 8);   // (each line in two tones)
+        // The dialog shows what the file has, and a 3-D border the file names keeps its own kind when the dialog is closed with OK.
+        withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { QVERIFY(dlg->findChild<QCheckBox *>(QStringLiteral("threeD"))->isChecked()); });
+        QVERIFY(documentXml(win.w.document()->toDocx()).contains("w:val=\"threeDEmboss\""));
+        // Both off: a plain box.
+        withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { dlg->findChild<QCheckBox *>(QStringLiteral("threeD"))->setChecked(false); });
+        out = documentXml(win.w.document()->toDocx());
+        QVERIFY2(out.contains("w:val=\"single\"") && !out.contains("threeD") && !out.contains("w:shadow"), out.constData());
+        QCOMPARE(itemsStartingWith(win.w, 0, QStringLiteral("flow-page-border-")), 4);
+    }
+
     // ---------------------------------------------------------------- Watermark
     void aWatermarkGoesInTheHeaderKeepsTheHeadersTextAndComesOut()
     {
@@ -2598,6 +2632,33 @@ private Q_SLOTS:
         QVERIFY(xml.contains("{OTHER-PROGRAM}"));
         QCOMPARE(xml.count("{5B6C1E0A"), 1);
         QCOMPARE(pictureAt(*moved, moved->story(), at).barcode.value(QLatin1String("data")).toString(), QStringLiteral("second"));
+    }
+
+    // Pictures of the Page Borders dialog and of a page with each kind of border, when JP_SHOT_DIR names a folder.
+    void picturesOfThePageBordersForLooking()
+    {
+        if (qEnvironmentVariableIsEmpty("JP_SHOT_DIR")) QSKIP("no JP_SHOT_DIR");
+        jp::applyUiTheme(1);
+        const QString dir = qEnvironmentVariable("JP_SHOT_DIR");
+        Win win({"Words on a page with a border round it."});
+        win.w.resize(1000, 800);
+        struct Kind { const char *name; bool shadow, threeD; const char *style; };
+        for (const Kind &k : {Kind{"box", false, false, "single"}, Kind{"shadow", true, false, "single"}, Kind{"3d", false, true, "single"}, Kind{"double", false, false, "double"}}) {
+            withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+                dlg->findChild<QPushButton *>(QStringLiteral("box"))->click();
+                dlg->findChild<QDoubleSpinBox *>(QStringLiteral("width"))->setValue(4);
+                dlg->findChild<QSpinBox *>(QStringLiteral("space"))->setValue(20);
+                QComboBox *style = dlg->findChild<QComboBox *>(QStringLiteral("style"));
+                style->setCurrentIndex(style->findData(QString::fromLatin1(k.style)));
+                dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->setChecked(k.shadow);
+                dlg->findChild<QCheckBox *>(QStringLiteral("threeD"))->setChecked(k.threeD);
+                dlg->findChild<QComboBox *>(QStringLiteral("measureFrom"))->setCurrentIndex(1);
+                QCoreApplication::processEvents();
+                dlg->grab().save(dir + QStringLiteral("/page-borders-dialog-") + QLatin1String(k.name) + QStringLiteral(".png"));
+            });
+            QCoreApplication::processEvents();
+            QVERIFY(win.w.view()->pageImage(0, 600).save(dir + QStringLiteral("/page-borders-page-") + QLatin1String(k.name) + QStringLiteral(".png")));
+        }
     }
 
     // A picture of the window with a QR code in the text, for the docs, when JP_SHOT_DIR names a folder.

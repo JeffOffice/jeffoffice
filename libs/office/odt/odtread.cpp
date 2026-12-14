@@ -188,7 +188,7 @@ void Reader::collectProps(const Odf &o, int node, const QString &kind, Props *in
     const int jo = t.namespaceId("urn:jeffoffice:odf-extension");
     for (const auto &a : t.attributes(node)) {
         // (the page breaks that are ours are kept apart by their namespace: an attribute of another namespace with the same name is not one)
-        if (jo >= 0 && a.ns == jo && (a.local.startsWith("break-") || a.local.startsWith("gutter") || a.local.startsWith("paper-"))) into->insert(kind + QStringLiteral("jo:") + QString::fromLatin1(a.local), a.value);
+        if (jo >= 0 && a.ns == jo && (a.local.startsWith("break-") || a.local.startsWith("gutter") || a.local.startsWith("paper-") || a.local == "border-from")) into->insert(kind + QStringLiteral("jo:") + QString::fromLatin1(a.local), a.value);
         else into->insert(kind + o.canonical(a.ns, a.local), a.value);
     }
 }
@@ -701,6 +701,12 @@ QByteArray Reader::sectPrXml(const SectionState &s)
         return len(v, fallback);
     };
     qint64 top = margin("top", 1440), bottom = margin("bottom", 1440), left = margin("left", 1440), right = margin("right", 1440);
+    qint64 sideMargins[4] = {top, left, bottom, right};
+    const QByteArray pageBorders = pageBordersXml(layout.props, sideMargins);
+    top = sideMargins[0];
+    left = sideMargins[1];
+    bottom = sideMargins[2];
+    right = sideMargins[3];
     const bool hasHeader = use.header >= 0 || use.headerLeft >= 0 || use.headerFirst >= 0, hasFooter = use.footer >= 0 || use.footerLeft >= 0 || use.footerFirst >= 0;
     const qint64 headerDistance = top, footerDistance = bottom;
     // The gutter of ours (the binding's room, which the margins of the file hold, as the format has none): taken out of the margin it is at, and no more of it than that margin has.
@@ -738,6 +744,7 @@ QByteArray Reader::sectPrXml(const SectionState &s)
         const std::optional<qint64> trayFirst = tray("jo:paper-first", "jo:paper-first"), trayOther = tray("jo:paper-other", "style:paper-tray-name");
         if (trayFirst || trayOther) x += "<w:paperSrc" + (trayFirst ? " w:first=\"" + num(*trayFirst) + "\"" : QByteArray()) + (trayOther ? " w:other=\"" + num(*trayOther) + "\"" : QByteArray()) + "/>";
     }
+    x += pageBorders;
     {
         const QString first = lp("style:first-page-number");
         const bool hasStart = !first.isEmpty() && first != QLatin1String("continue") && first.toInt() > 0 && !s.continuous;

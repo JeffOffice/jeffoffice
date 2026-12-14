@@ -900,7 +900,31 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
                 if (ok && v >= std::numeric_limits<int>::min() && v <= std::numeric_limits<int>::max()) (which[0] == 'f' ? s.trayFirst : s.trayOther) = int(v);
             }
         } else if (name == "pgBorders") {
-            left(QCoreApplication::translate("odt", "page borders"));
+            s.pageBorderFromPage = t.attr(c, "offsetFrom") == QLatin1String("page");
+            static const QStringList kPlain = {QStringLiteral("single"), QStringLiteral("thick"), QStringLiteral("double"), QStringLiteral("dotted"), QStringLiteral("dashed"), QStringLiteral("threeDEmboss"),
+                                               QStringLiteral("threeDEngrave"), QStringLiteral("outset"), QStringLiteral("inset"), QStringLiteral("nil"), QStringLiteral("none")};
+            static const char *const kSides[] = {"top", "left", "bottom", "right"};
+            for (int side = 0; side < 4; ++side) {
+                const int b = t.child(c, kSides[side]);
+                if (b < 0) continue;
+                int space = 0;
+                QString lw;
+                QString v = borderValue(t, b, &space, &lw);
+                if (v.isEmpty() || v == QLatin1String("none")) continue;
+                const QString val = t.attr(b, "val");
+                if (!kPlain.contains(val)) left(QCoreApplication::translate("odt", "page borders made of pictures or of other kinds of lines (saved as plain lines)"));
+                // (The 3-D kinds are the format's own line styles: raised or sunken, the way the words go.)
+                if (val == QLatin1String("threeDEmboss")) v.replace(QLatin1String(" solid "), QLatin1String(" ridge "));
+                else if (val == QLatin1String("threeDEngrave")) v.replace(QLatin1String(" solid "), QLatin1String(" groove "));
+                else if (val == QLatin1String("outset") || val == QLatin1String("inset")) v.replace(QLatin1String(" solid "), QLatin1Char(' ') + val + QLatin1Char(' '));
+                const QString shadow = t.attr(b, "shadow");
+                if (shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on")) s.pageBorderShadow = true;
+                SectionInfo::PageSide &out = s.pageBorder[side];
+                out.value = v;
+                out.lineWidth = lw;
+                out.widthTwips = std::lround(std::max(0.25, std::min(12.0, t.attr(b, "sz").toDouble() / 8.0)) * 20);
+                out.spaceTwips = std::clamp(space, 0, 31) * 20;
+            }
         } else if (name == "lnNumType") {
             left(QCoreApplication::translate("odt", "line numbers"));
         } else if (name == "pgNumType") {
@@ -934,6 +958,8 @@ QString Writer::masterFor(const SectionInfo &s)
     key += s.titlePg ? QLatin1Char('T') : QLatin1Char('-');
     key += QStringLiteral("t%1,%2|").arg(s.trayFirst ? QString::number(*s.trayFirst) : QString(), s.trayOther ? QString::number(*s.trayOther) : QString());
     key += QString::number(s.pageStart) + s.pageFormat;
+    for (const SectionInfo::PageSide &b : s.pageBorder) key += b.value + QLatin1Char('/') + b.lineWidth + QLatin1Char('/') + QString::number(b.widthTwips) + QLatin1Char('/') + QString::number(b.spaceTwips) + QLatin1Char(';');
+    key += QStringLiteral("b%1%2").arg(s.pageBorderFromPage).arg(s.pageBorderShadow);
     const auto it = m_masterByKey.constFind(key);
     if (it != m_masterByKey.constEnd()) return it.value();
     const QString name = QStringLiteral("MP%1").arg(m_masters.size() + 1);
@@ -964,14 +990,35 @@ QByteArray Writer::masterPages()
         // The page's top margin is the header's distance from the edge, and the header sits in what the text's margin has beyond it.
         const qint64 top = hasHeader ? std::min(s.header, s.top) : s.top, bottom = hasFooter ? std::min(s.footer, s.bottom) : s.bottom;
         const qint64 headerHeight = hasHeader ? std::max<qint64>(0, s.top - top) : 0, footerHeight = hasFooter ? std::max<qint64>(0, s.bottom - bottom) : 0;
+        // The page's borders: in the format the margin is out to the border and the padding in from it, where the file measures the distance from the page's edge or from the text (the margin held
+        // by the file is the sum of the three, and a mark of ours says which of the two the distance was).
+        qint64 pm[4] = {top, s.left, bottom, s.right};
+        QByteArray borderAttrs;
+        {
+            static const char *const kSides[] = {"top", "left", "bottom", "right"};
+            bool any = false;
+            for (int side = 0; side < 4; ++side) {
+                const SectionInfo::PageSide &b = s.pageBorder[side];
+                if (b.value.isEmpty()) continue;
+                any = true;
+                const qint64 edge = pm[side], room = std::max<qint64>(0, edge - b.widthTwips);
+                const qint64 space = std::min(b.spaceTwips, room);
+                const qint64 margin = s.pageBorderFromPage ? space : room - space, padding = room - margin;
+                pm[side] = margin;
+                const QByteArray name = kSides[side];
+                borderAttrs += " fo:border-" + name + "=\"" + b.value.toUtf8() + "\"" + (b.lineWidth.isEmpty() ? QByteArray() : " style:border-line-width-" + name + "=\"" + b.lineWidth.toUtf8() + "\"") +
+                               " fo:padding-" + name + "=\"" + inchesFromTwips(double(padding)).toUtf8() + "\"";
+            }
+            if (any) borderAttrs += QByteArray(" jo:border-from=\"") + (s.pageBorderFromPage ? "page" : "text") + "\"" + (s.pageBorderShadow ? " style:shadow=\"#000000 0.0417in 0.0417in\"" : "");
+        }
         layouts += "<style:page-layout style:name=\"pm" + num(n) + "\"" + (s.mirrored ? " style:page-usage=\"mirrored\"" : "") + "><style:page-layout-properties fo:page-width=\"" + inchesFromTwips(double(s.pageW)).toUtf8() + "\" fo:page-height=\"" +
                    inchesFromTwips(double(s.pageH)).toUtf8() + "\" style:num-format=\"" + pageNumFormat(s.pageFormat) + "\" style:print-orientation=\"" + (s.landscape ? "landscape" : "portrait") + "\" fo:margin-top=\"" +
-                   inchesFromTwips(double(top)).toUtf8() + "\" fo:margin-bottom=\"" + inchesFromTwips(double(bottom)).toUtf8() + "\" fo:margin-left=\"" + inchesFromTwips(double(s.left)).toUtf8() +
-                   "\" fo:margin-right=\"" + inchesFromTwips(double(s.right)).toUtf8() + "\"" +
+                   inchesFromTwips(double(pm[0])).toUtf8() + "\" fo:margin-bottom=\"" + inchesFromTwips(double(pm[2])).toUtf8() + "\" fo:margin-left=\"" + inchesFromTwips(double(pm[1])).toUtf8() +
+                   "\" fo:margin-right=\"" + inchesFromTwips(double(pm[3])).toUtf8() + "\"" +
                    (s.gutter > 0 ? " jo:gutter=\"" + inchesFromTwips(double(s.gutter)).toUtf8() + "\" jo:gutter-side=\"" + (s.gutterSide == 2 ? "top" : s.gutterSide == 1 ? "right" : "left") + "\"" : "") + (s.pageStart > 0 ? " style:first-page-number=\"" + num(s.pageStart) + "\"" : QByteArray()) +
                    // (the standard's one tray name is the other pages' tray; the two numbers are ours, so that both come back)
                    (s.trayOther ? " style:paper-tray-name=\"" + num(*s.trayOther) + "\"" : QByteArray()) + (s.trayFirst ? " jo:paper-first=\"" + num(*s.trayFirst) + "\"" : QByteArray()) +
-                   (s.trayOther ? " jo:paper-other=\"" + num(*s.trayOther) + "\"" : QByteArray()) +
+                   (s.trayOther ? " jo:paper-other=\"" + num(*s.trayOther) + "\"" : QByteArray()) + borderAttrs +
                    " style:writing-mode=\"lr-tb\" style:footnote-max-height=\"0in\">";
         if (s.columns > 1) layouts += "<style:columns fo:column-count=\"" + num(s.columns) + "\" fo:column-gap=\"" + inchesFromTwips(double(s.columnGap)).toUtf8() + "\">" + (s.separator ? "<style:column-sep style:width=\"0.0069in\" style:color=\"#000000\" style:height=\"100%\" style:style=\"solid\"/>" : "") + "</style:columns>";
         layouts += "</style:page-layout-properties>";

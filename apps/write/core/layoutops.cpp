@@ -145,9 +145,12 @@ PageBorderSetup pageBordersOf(const SectionProps &p)
         if (val.isEmpty() || val == QLatin1String("nil") || val == QLatin1String("none")) continue;
         const QString name = m.captured(1);
         (name == QLatin1String("top") ? s.top : name == QLatin1String("left") ? s.left : name == QLatin1String("bottom") ? s.bottom : s.right) = true;
+        const QString shadow = at.value(QStringLiteral("shadow"));
+        s.shadow = s.shadow || shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on");
         if (first) {
             first = false;
             s.style = val;
+            s.threeD = val == QLatin1String("threeDEmboss") || val == QLatin1String("threeDEngrave") || val == QLatin1String("outset") || val == QLatin1String("inset");
             s.width = std::clamp(at.value(QStringLiteral("sz"), QStringLiteral("4")).toDouble() / 8.0, 0.25, 12.0);
             s.space = std::clamp(at.value(QStringLiteral("space")).toDouble(), 0.0, 31.0);
             const QString color = at.value(QStringLiteral("color"));
@@ -162,7 +165,7 @@ void setPageBorders(SectionProps *p, const PageBorderSetup &s)
     dropExtra(p, "pgBorders");
     if (!s.any()) return;
     const QByteArray line = " w:val=\"" + s.style.toUtf8() + "\" w:sz=\"" + QByteArray::number(std::clamp(int(std::lround(s.width * 8)), 2, 96)) + "\" w:space=\""
-                            + QByteArray::number(std::clamp(int(std::lround(s.space)), 0, 31)) + "\" w:color=\"" + s.color.name().mid(1).toUpper().toUtf8() + "\"";
+                            + QByteArray::number(std::clamp(int(std::lround(s.space)), 0, 31)) + "\" w:color=\"" + s.color.name().mid(1).toUpper().toUtf8() + "\"" + (s.shadow ? " w:shadow=\"1\"" : "");
     QByteArray e = "<w:pgBorders";
     if (s.fromPage) e += " w:offsetFrom=\"page\"";
     if (s.display != QLatin1String("all")) e += " w:display=\"" + s.display.toUtf8() + "\"";

@@ -42,6 +42,13 @@ struct SectionInfo {
     int pageStart = 0;
     QString pageFormat;   // pgNumType fmt (empty: decimal)
     std::optional<int> trayFirst, trayOther;   // paperSrc: the printer trays of the first page and of the others (a value that is not a whole number is left out)
+    // The page's borders (w:pgBorders), by side top, left, bottom, right: the border as the format writes it ("0.5pt solid #000000", empty: none), the line widths of a double one, the border's width
+    // and the distance (twips) that the file names.
+    struct PageSide {
+        QString value, lineWidth;
+        qint64 widthTwips = 0, spaceTwips = 0;
+    } pageBorder[4];
+    bool pageBorderFromPage = false, pageBorderShadow = false;
     QString master;
 };
 

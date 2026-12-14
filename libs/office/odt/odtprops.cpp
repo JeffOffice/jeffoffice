@@ -125,6 +125,61 @@ QByteArray Reader::bordersXml(const Props &p, const QString &kind, const char *t
     return x.isEmpty() ? x : QByteArray("<w:") + tag + ">" + x + "</w:" + tag + ">";
 }
 
+QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4]) const
+{
+    static const char *const sides[] = {"top", "left", "bottom", "right"};
+    // Where the distance is measured from: what a file of ours says; else (a file of another program) from the text, when the padding is a distance a page border can have, and from the page's edge when it is not.
+    const QString mark = p.value(QStringLiteral("page:jo:border-from"));
+    bool fromText = mark == QLatin1String("text");
+    if (mark.isEmpty()) {
+        fromText = true;
+        for (const char *side : sides) {
+            QString pad = p.value(QStringLiteral("page:fo:padding-") + QLatin1String(side));
+            if (pad.isEmpty()) pad = p.value(QStringLiteral("page:fo:padding"));
+            bool ok = false;
+            if (lengthToTwips(pad, &ok) > 31 * 20 + 10 && ok) fromText = false;
+        }
+    }
+    const QString shadowText = p.value(QStringLiteral("page:style:shadow")).trimmed();
+    const bool shadow = !shadowText.isEmpty() && shadowText != QLatin1String("none");
+    QByteArray x;
+    for (int i = 0; i < 4; ++i) {
+        const QString side = QLatin1String(sides[i]);
+        QString value = p.value(QStringLiteral("page:fo:border-") + side);
+        if (value.isEmpty()) value = p.value(QStringLiteral("page:fo:border"));
+        QString val, color;
+        int sz = 0;
+        if (!parseBorder(value, &val, &sz, &color) || val == QLatin1String("nil")) continue;
+        // The raised and sunken styles are the 3-D kinds.
+        for (const QString &word : value.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+            if (word == QLatin1String("ridge")) val = QStringLiteral("threeDEmboss");
+            else if (word == QLatin1String("groove")) val = QStringLiteral("threeDEngrave");
+            else if (word == QLatin1String("inset") || word == QLatin1String("outset")) val = word;
+        }
+        QString lw = p.value(QStringLiteral("page:style:border-line-width-") + side);
+        if (lw.isEmpty()) lw = p.value(QStringLiteral("page:style:border-line-width"));
+        if (!lw.isEmpty() && val == QLatin1String("double")) {
+            double total = 0;
+            for (const QString &w : lw.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+                double pt = 0;
+                if (lengthToPoints(w, &pt)) total += pt;
+            }
+            if (total > 0) sz = int(std::max(2.0, std::min(96.0, std::round(total * 8))));
+        }
+        QString pad = p.value(QStringLiteral("page:fo:padding-") + side);
+        if (pad.isEmpty()) pad = p.value(QStringLiteral("page:fo:padding"));
+        bool ok = false;
+        const qint64 padding = std::max<qint64>(0, lengthToTwips(pad, &ok));
+        const qint64 width = std::lround(sz * 2.5);
+        // The margin the document has is all of it, out to the text; the distance the border is at is the padding (measured from the text), or the margin (from the page's edge).
+        const qint64 distance = fromText ? padding : margins[i];
+        margins[i] += width + padding;
+        x += QByteArray("<w:") + sides[i] + " w:val=\"" + val.toLatin1() + "\" w:sz=\"" + num(sz) + "\" w:space=\"" + num(std::min<qint64>(31, (distance + 10) / 20)) + "\" w:color=\"" + color.toLatin1() + "\"" +
+             (shadow ? " w:shadow=\"1\"" : "") + "/>";
+    }
+    return x.isEmpty() ? x : QByteArray("<w:pgBorders") + (fromText ? "" : " w:offsetFrom=\"page\"") + ">" + x + "</w:pgBorders>";
+}
+
 namespace {
 
 // fo:font-feature-settings is a list as CSS writes it ("liga" 0, "tnum", "ss03" 1): the features a run asks for, as the elements of its properties that a word

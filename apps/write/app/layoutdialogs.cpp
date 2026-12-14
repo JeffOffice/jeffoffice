@@ -368,7 +368,27 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     show->addItem(QCoreApplication::translate("jp::write::LayoutDialogs", "This section, first page only"), QStringLiteral("firstPage"));
     show->addItem(QCoreApplication::translate("jp::write::LayoutDialogs", "This section, all except first page"), QStringLiteral("notFirstPage"));
     show->setCurrentIndex(std::max(0, show->findData(before.display)));
+    // Shadow and 3-D are one or the other (a 3-D border is its own kind of line, so the style box is not used with it).
+    auto *effects = new QWidget(&dlg);
+    auto *ev = new QHBoxLayout(effects);
+    ev->setContentsMargins(0, 0, 0, 0);
+    auto *shadow = new QCheckBox(QCoreApplication::translate("jp::write::LayoutDialogs", "Shadow"), effects);
+    shadow->setObjectName(QStringLiteral("shadow"));
+    shadow->setChecked(before.shadow);
+    auto *threeD = new QCheckBox(QCoreApplication::translate("jp::write::LayoutDialogs", "3-D"), effects);
+    threeD->setObjectName(QStringLiteral("threeD"));
+    threeD->setChecked(before.threeD);
+    ev->addWidget(shadow);
+    ev->addWidget(threeD);
+    ev->addStretch();
+    style->setEnabled(!before.threeD);
+    QObject::connect(shadow, &QCheckBox::toggled, &dlg, [=](bool on) { if (on) threeD->setChecked(false); });
+    QObject::connect(threeD, &QCheckBox::toggled, &dlg, [=](bool on) {
+        if (on) shadow->setChecked(false);
+        style->setEnabled(!on);
+    });
     form->addRow(QCoreApplication::translate("jp::write::LayoutDialogs", "Style"), style);
+    form->addRow(QCoreApplication::translate("jp::write::LayoutDialogs", "Effect"), effects);
     form->addRow(QCoreApplication::translate("jp::write::LayoutDialogs", "Width"), width);
     form->addRow(QCoreApplication::translate("jp::write::LayoutDialogs", "Color"), color);
     form->addRow(QCoreApplication::translate("jp::write::LayoutDialogs", "Distance"), space);
@@ -387,7 +407,10 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     after.left = left->isChecked();
     after.bottom = bottom->isChecked();
     after.right = right->isChecked();
-    after.style = style->currentData().toString();
+    after.threeD = threeD->isChecked();
+    after.shadow = shadow->isChecked();
+    // (A 3-D border the file already has keeps its own kind; a new one is raised.)
+    after.style = after.threeD ? (before.threeD ? before.style : QStringLiteral("threeDEmboss")) : style->currentData().toString();
     after.width = width->value();
     after.color = *picked;
     after.space = space->value();

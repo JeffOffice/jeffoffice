@@ -442,13 +442,12 @@ void Paginator::addPageBorders(Document *d, const Section &sec, bool firstOfSect
     };
     const double up = at(b.top, top, b.fromPage ? 1 : -1), down = at(b.bottom, bottom, b.fromPage ? -1 : 1);
     const double l = at(b.left, left, b.fromPage ? 1 : -1), r = at(b.right, right, b.fromPage ? -1 : 1);
-    auto line = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const char *name) {
-        if (!s.present || s.width <= 0) return;
+    auto stroked = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const QString &name, const QColor &color, double thickness) {
         auto item = std::make_shared<LineItem>();
-        item->id = QStringLiteral("flow-page-border-%1-%2").arg(d->pages[0]->id, QLatin1String(name));
+        item->id = QStringLiteral("flow-page-border-%1-%2").arg(d->pages[0]->id, name);
         item->p1 = p1;
         item->p2 = p2;
-        item->stroke = Stroke::line(ColorRef::fromString(s.color.name()), total(s));
+        item->stroke = Stroke::line(ColorRef::fromString(color.name()), thickness);
         if (s.line == PageBorders::Side::Line::Double) item->stroke.compound = Stroke::Double;
         else if (s.line == PageBorders::Side::Line::Dotted) item->stroke.dash = Stroke::RoundDot;
         else if (s.line == PageBorders::Side::Line::Dashed) item->stroke.dash = Stroke::DashLine;
@@ -458,10 +457,42 @@ void Paginator::addPageBorders(Document *d, const Section &sec, bool firstOfSect
     };
     // (The horizontal lines reach out to the vertical ones' outer edges, so the corners meet.)
     const double reachL = l - (b.left.present ? total(b.left) / 2 : 0), reachR = r + (b.right.present ? total(b.right) / 2 : 0);
-    line(b.top, QPointF(reachL, up), QPointF(reachR, up), "top");
-    line(b.bottom, QPointF(reachL, down), QPointF(reachR, down), "bottom");
-    line(b.left, QPointF(l, up), QPointF(l, down), "left");
-    line(b.right, QPointF(r, up), QPointF(r, down), "right");
+    // A shadow is a black bar along the outer edge of the bottom and the right side, under the lines (it reaches a bar's width past the corner).
+    constexpr double kShadowBar = 3;
+    const QColor shadowColor(0, 0, 0);
+    auto shadow = [&](const PageBorders::Side &s, bool horizontal) {
+        if (!s.present || !s.shadow || s.width <= 0) return;
+        const double bar = std::max(kShadowBar, total(s)), at = horizontal ? down : r;
+        const double c = at + total(s) / 2 + bar / 2;
+        PageBorders::Side plain = s;
+        plain.line = PageBorders::Side::Line::Single;
+        if (horizontal) stroked(plain, QPointF(reachL + bar, c), QPointF(reachR + bar, c), QStringLiteral("bottom-shadow"), shadowColor, bar);
+        else stroked(plain, QPointF(c, up + bar), QPointF(c, down + bar), QStringLiteral("right-shadow"), shadowColor, bar);
+    };
+    shadow(b.bottom, true);
+    shadow(b.right, false);
+    // A side's line: one stroke, or for the 3-D kinds two, each half as wide, the outer one light on the top and left sides and dark on the bottom and right ones, the inner one the other way
+    // (a sunken border has them the other way round).
+    auto line = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const char *name, int outwardX, int outwardY) {
+        if (!s.present || s.width <= 0) return;
+        const QString id = QLatin1String(name);
+        if (s.line != PageBorders::Side::Line::Raised && s.line != PageBorders::Side::Line::Sunken) {
+            stroked(s, p1, p2, id, s.color, total(s));
+            return;
+        }
+        const double half = total(s) / 2;
+        const QColor light = QColor::fromRgbF(s.color.redF() + (1 - s.color.redF()) * 0.6, s.color.greenF() + (1 - s.color.greenF()) * 0.6, s.color.blueF() + (1 - s.color.blueF()) * 0.6),
+                     dark = QColor::fromRgbF(s.color.redF() * 0.5, s.color.greenF() * 0.5, s.color.blueF() * 0.5);
+        const bool lit = outwardX < 0 || outwardY < 0;   // the top and left sides
+        const bool raised = s.line == PageBorders::Side::Line::Raised;
+        const QPointF out(outwardX * half / 2, outwardY * half / 2);
+        stroked(s, p1 + out, p2 + out, id + QStringLiteral("-outer"), lit == raised ? light : dark, half);
+        stroked(s, p1 - out, p2 - out, id + QStringLiteral("-inner"), lit == raised ? dark : light, half);
+    };
+    line(b.top, QPointF(reachL, up), QPointF(reachR, up), "top", 0, -1);
+    line(b.bottom, QPointF(reachL, down), QPointF(reachR, down), "bottom", 0, 1);
+    line(b.left, QPointF(l, up), QPointF(l, down), "left", -1, 0);
+    line(b.right, QPointF(r, up), QPointF(r, down), "right", 1, 0);
 }
 
 bool Paginator::substituteStyleRefs(QTextDocument *story, int from, int to) const

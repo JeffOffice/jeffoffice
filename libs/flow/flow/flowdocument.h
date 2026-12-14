@@ -122,13 +122,14 @@ constexpr int kMostColumns = 32;
 // The lines round a section's pages (a word processor's page borders).
 struct PageBorders {
     struct Side {
-        enum class Line { Single, Double, Dotted, Dashed };
+        enum class Line { Single, Double, Dotted, Dashed, Raised, Sunken };   // Raised and Sunken: the 3-D kinds (two tones, light and dark on opposite sides)
         bool present = false;
         double width = 0.5;                  // points (of one line, for a double border)
         double space = 0;                    // from the edge the border is measured from (the page's, or the text's) to the line's outer edge
         QColor color{Qt::black};
         Line line = Line::Single;
         bool art = false;                    // a pattern of little pictures: drawn as a plain line
+        bool shadow = false;                 // a bar of shadow along the side's outer edge (drawn on the right and the bottom only)
     };
     enum class Show { All, FirstPage, NotFirstPage };   // the pages of the section that have them
     Side top, left, bottom, right;

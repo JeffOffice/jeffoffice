@@ -39,7 +39,9 @@ void setLineNumbers(office::wml::SectionProps *props, const LineNumberSetup &set
 // The lines round the pages: one kind of line on any of the four sides.
 struct PageBorderSetup {
     bool top = false, left = false, bottom = false, right = false;
-    QString style = QStringLiteral("single");   // single, double, dotted, dashed, thick
+    QString style = QStringLiteral("single");   // single, double, dotted, dashed, thick (or a 3-D kind a file names: threeDEmboss, threeDEngrave, outset, inset)
+    bool shadow = false;                       // a bar of shadow along the bottom and right sides
+    bool threeD = false;                       // the style is one of the 3-D kinds
     double width = 0.5;                        // points
     QColor color{Qt::black};
     double space = 24;                         // from the edge, points
