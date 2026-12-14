@@ -3002,12 +3002,12 @@ private:
     }
 };
 
-QVector<QPair<quint32, QString>> XlsBook::embeddedObjects() const
+QVector<XlsBook::EmbeddedRef> XlsBook::embeddedObjects() const
 {
-    QVector<QPair<quint32, QString>> out;
-    for (const QVector<XlsSheetPicture> &sheet : m_pictures)
-        for (const XlsSheetPicture &p : sheet)
-            if (p.shape.ole) out.append({p.shape.oleKey, p.shape.oleClass});
+    QVector<EmbeddedRef> out;
+    for (int sheet = 0; sheet < m_pictures.size(); ++sheet)
+        for (const XlsSheetPicture &p : m_pictures[sheet])
+            if (p.shape.ole && sheet < m_media.size() && p.media >= 0 && p.media < m_media[sheet].size()) out.append({p.shape.oleKey, p.shape.oleClass, m_media[sheet][p.media]});
     return out;
 }
 

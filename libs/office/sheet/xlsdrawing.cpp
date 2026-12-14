@@ -308,9 +308,11 @@ void XlsFrames::frame(const DrawingAnchor &anchor, qint64 *x1, qint64 *y1, qint6
 
 namespace {
 
+} // namespace
+
 // The picture an embedded object shows, as the PNG the object core keeps: only a PNG within the object core's caps, as the file has it (nothing is decoded or written again here). Any other picture (a
 // metafile, a JPEG, a bitmap, a PNG past the caps) is empty: the object keeps the file's own picture, and the window draws it when it is first shown.
-QByteArray previewPngOf(const XlsPictureStore::Picture &picture)
+QByteArray xlsObjectPreviewPng(const XlsPictureStore::Picture &picture)
 {
     const ole::Limits &limit = ole::limits();
     if (picture.extension != QLatin1String("png") || picture.bytes.isEmpty() || picture.bytes.size() > limit.pictureBytes) return QByteArray();
@@ -322,8 +324,6 @@ QByteArray previewPngOf(const XlsPictureStore::Picture &picture)
     if (!size.isValid() || size.width() > limit.pictureSide || size.height() > limit.pictureSide || qint64(size.width()) * size.height() > qint64(limit.pictureSide) * 1024) return QByteArray();
     return picture.bytes;
 }
-
-} // namespace
 
 void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out, QVector<int> *seqs, const XlsOleStorages *storages)
 {
@@ -373,7 +373,7 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
             object.bytes = stored.bytes;
             const int objectIndex = int(out->objects.size());
             out->objects.append(object);
-            const QByteArray png = previewPngOf(media[sp.media]);
+            const QByteArray png = xlsObjectPreviewPng(media[sp.media]);
             ImportedFrame frame;
             frame.object = objectIndex;
             if (!png.isEmpty()) {

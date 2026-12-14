@@ -2720,6 +2720,43 @@ private Q_SLOTS:
         QCOMPARE(crunch::SheetEmbeds::previewReads() - afterOpen, qint64(1));
     }
 
+    // The objects of an old workbook are counted against one budget, the one the window holds them by (an object's bytes and the picture it keeps): one the budget does not hold is not carried, it stays as the
+    // picture it was, and it is named among what is left out; never dropped in silence, at the open or after a copy as .xlsx.
+    void anObjectOverTheBudgetStaysAPictureAndIsToldNotDroppedInSilence()
+    {
+        struct Reset {
+            ~Reset() { jp::office::ole::resetLimits(); }
+        } reset;
+        const QByteArray file = oldBookWithOles(pngOf(quartersOf()), 6, 3, 5000);
+        qint64 objectBytes = 0;
+        {
+            OldWindow measure;
+            QVERIFY(measure.open(file));
+            crunch::SheetEmbeds *embeds = measure.win.w.objects()->embeds();
+            QTRY_COMPARE(embeds->countOf(0), 3);
+            objectBytes = embeds->objectOf(0, embeds->idsOf(0).front())->partBytes.size();
+        }
+        QVERIFY(objectBytes > 5000);
+        // room for the bytes of the three, and not for the pictures they keep beside them
+        jp::office::ole::Limits limits = jp::office::ole::limits();
+        limits.totalBytes = 3 * objectBytes + 100;
+        jp::office::ole::setLimits(limits);
+        OldWindow o;
+        QVERIFY(o.open(file));
+        crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
+        QTRY_COMPARE(embeds->countOf(0), 2);
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);   // (the third stays the picture it was)
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        Window second;
+        QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+        QTRY_COMPARE(second.w.objects()->embeds()->countOf(0), 2);
+        QCOMPARE(int(second.w.objects()->describe(0).size()), 1);
+    }
+
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
     void aProjectWithoutItsStreamsIsToldAsNotKept()
     {

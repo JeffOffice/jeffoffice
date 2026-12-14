@@ -198,6 +198,9 @@ private:
 // resized to the number of kinds and holds that number for each kind (by XlsObjectKind), so that each can be told.
 int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, const QVector<int> &pictureSeqs, const XlsTextBoxContext &context, ImportedDrawing *out, QVector<qint64> *failedByKind = nullptr);
 
+// The PNG an embedded object keeps for the picture it shows: the picture itself if it is a PNG within the object core's caps, else empty (the object then keeps the picture as the file had it).
+QByteArray xlsObjectPreviewPng(const XlsPictureStore::Picture &picture);
+
 // The drawing of a sheet made of its pictures: each anchor (as the XML form writes one), the relationships to the pictures, and the picture files. `pictures` are in the order they are drawn;
 // `media` are the files they name by `media`. The columns and rows of `sheet` give the sizes the anchor's parts of a cell are parts of.
 // A picture that shows an embedded object whose storage is in `storages` is also made an object of the drawing (the object's bytes, the picture it shows as a PNG, and the frame it fills, marked as

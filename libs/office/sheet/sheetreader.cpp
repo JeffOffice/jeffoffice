@@ -2956,15 +2956,22 @@ void Workbook::keepOldObjects(const jp::cfb::File &container)
         }
     }
     auto carried = std::make_shared<XlsOleStorages>();
+    // (the one budget of the objects: what the window will hold of each (its bytes and the picture it keeps) is counted here, as the window counts it, so that every object carried is one the window holds,
+    // and every one over the budget is counted with the others that are only named)
     ole::ObjectBudget budget;
-    for (const QPair<quint32, QString> &want : m_xls->embeddedObjects()) {
-        const auto at = storageOf.constFind(want.first);
-        if (at == storageOf.constEnd() || carried->contains(want.first)) continue;
+    for (const XlsBook::EmbeddedRef &want : m_xls->embeddedObjects()) {
+        const auto at = storageOf.constFind(want.key);
+        if (at == storageOf.constEnd() || carried->contains(want.key)) continue;
         const OldObject object = oldObjectOf(container, *at);
         // (the program ID is the one the object's own CompObj stream gives: the class name the object record has is the kind's short name, "Document" for one)
-        const QString progId = !object.progId.isEmpty() ? object.progId : want.second;
-        if (object.bytes.isEmpty() || progId.isEmpty() || !budget.admit(object.bytes.size())) continue;
-        carried->insert(want.first, XlsOleStorage{object.bytes, progId});
+        const QString progId = !object.progId.isEmpty() ? object.progId : want.className;
+        if (object.bytes.isEmpty() || progId.isEmpty()) continue;
+        const QByteArray png = xlsObjectPreviewPng(want.picture);
+        const QByteArray &picture = png.isEmpty() ? want.picture.bytes : png;
+        const std::optional<ole::EmbeddedObject> kept = ole::keepObject(progId, object.bytes, picture, 0, 0, budget);
+        if (!kept) continue;
+        if (kept->previewPng.isEmpty() && !picture.isEmpty()) budget.admit(0, picture.size());   // (the file's own picture is kept beside it, as the window keeps it)
+        carried->insert(want.key, XlsOleStorage{object.bytes, progId});
     }
     m_oldObjects = int(std::min<qint64>(std::max<qint64>(0, stored - qint64(carried->size())) + others, 0x7fffffff));
     if (!carried->isEmpty()) m_oleStorages = carried;

@@ -64,7 +64,13 @@ public:
     qint64 textBoxCharsDecoded() const { return m_boxCharsDecoded; }
     // The embedded objects the pictures show (each storage's number and the class the object record gives), and the objects of the kinds this program only tells of (links, controls, data in the
     // controls stream).
-    QVector<QPair<quint32, QString>> embeddedObjects() const;
+    // Each with the picture its first picture shows (the bytes and extension as the file had them).
+    struct EmbeddedRef {
+        quint32 key = 0;
+        QString className;
+        XlsPictureStore::Picture picture;
+    };
+    QVector<EmbeddedRef> embeddedObjects() const;
     qint64 otherObjects() const { return m_oleOther; }
     int chartCount(int index) const { return index >= 0 && index < m_charts.size() ? int(m_charts[index].size()) : 0; }
     // The other workbooks the formulas read, in the order the formulas number them ("[1]", "[2]"): each one's address (empty if it is not a file's address) and the sheets it lists.
