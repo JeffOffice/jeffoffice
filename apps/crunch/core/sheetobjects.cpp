@@ -3185,7 +3185,8 @@ int SheetObjects::zTarget(int sheet, int id, int how)
         if (s.objects[k]->id == id) at = int(k);
     if (at < 0) return -1;
     const int last = int(s.objects.size()) - 1;
-    auto live = [&](int k) { return !s.objects[size_t(k)]->deleted; };
+    // (a click moves the object past one that shows: it steps over those that are hidden or taken away, which would not change the picture)
+    auto live = [&](int k) { return !s.objects[size_t(k)]->deleted && !s.objects[size_t(k)]->meta.hidden; };
     int to = at;
     if (how == 2) {
         to = last;

@@ -1141,6 +1141,37 @@ private Q_SLOTS:
         QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
         QVERIFY(!again.win.w.objects()->hiddenOf(0, 0));
     }
+
+    // Bring Forward and Send Backward pass one object that shows with each click, stepping over those that are hidden: the picture changes every time, and nothing happens when only hidden ones are ahead.
+    void bringForwardAndSendBackwardStepOverHiddenObjects()
+    {
+        const QString anchors = absolute(40 * 12700, 30 * 12700, 952500, 476250, shapeElement(2, QStringLiteral("Back"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000")))
+            + absolute(40 * 12700, 30 * 12700, 952500, 476250, hiddenElement(shapeElement(3, QStringLiteral("Middle hidden"), QStringLiteral("rect"), QString(), QStringLiteral("00FF00"))))
+            + absolute(40 * 12700, 30 * 12700, 952500, 476250, shapeElement(4, QStringLiteral("Front"), QStringLiteral("rect"), QString(), QStringLiteral("0000FF")))
+            + absolute(40 * 12700, 30 * 12700, 952500, 476250, hiddenElement(shapeElement(5, QStringLiteral("Top hidden"), QStringLiteral("rect"), QString(), QStringLiteral("00FF00"))));
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(anchors), {}), QStringLiteral("order.xlsx")) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 4);
+        crunch::SheetObjects *o = e.win.w.objects();
+        auto names = [&] {
+            QStringList out;
+            for (const int id : o->idsOf(0)) out << o->nameOf(0, id);
+            return out;
+        };
+        QCOMPARE(names(), (QStringList{QStringLiteral("Back"), QStringLiteral("Middle hidden"), QStringLiteral("Front"), QStringLiteral("Top hidden")}));
+        o->layer()->select(0);
+        const int steps = e.win.w.undoStack()->count();
+        e.win.w.act(QStringLiteral("object.forward"))->trigger();   // Back passes the hidden one and Front
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(names(), (QStringList{QStringLiteral("Middle hidden"), QStringLiteral("Front"), QStringLiteral("Back"), QStringLiteral("Top hidden")}));
+        e.win.w.act(QStringLiteral("object.forward"))->trigger();   // only a hidden one is ahead of it: no change to show
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(names().at(2), QStringLiteral("Back"));
+        e.win.w.act(QStringLiteral("object.backward"))->trigger();   // behind it: Front (the hidden one before that is stepped over)
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
+        QCOMPARE(names().indexOf(QStringLiteral("Back")), 1);
+    }
 };
 
 JP_TEST_CLASS(CrunchShapeEditTests)
