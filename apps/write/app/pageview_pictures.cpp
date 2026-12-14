@@ -623,7 +623,7 @@ int PageView::barcodeFieldAtPoint(const QPoint &viewportPos)
 bool PageView::pictureOnPage(int position, QRectF *onPage)
 {
     int page = 0;
-    return m_doc && floatingPictureRect(position, onPage, &page);
+    return m_doc && !m_hf.active && !m_note.active && floatingPictureRect(position, onPage, &page);
 }
 
 bool PageView::pictureRectUncached(int position, QRectF *rect)

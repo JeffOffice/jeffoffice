@@ -589,6 +589,66 @@ private Q_SLOTS:
         QVERIFY(xml.contains(QStringLiteral("layoutInCell=\"0\"")));
     }
 
+    // A picture set at a place in a header, a footer, or a note: the window opens for it, and the right-click menu and the Menu key give the object menu there as they do in the text.
+    void theWindowAndTheMenuWorkForAPictureInTheHeader()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("header.docx"));
+        QVERIFY(writeFile(path, anchoredDocx("<wp:positionH relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionH>", "<wp:positionV relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionV>",
+                                              "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where::Header)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        QVERIFY(w.openFile(path));
+        QTRY_VERIFY(w.document());
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        QVERIFY(story);
+        const int at = firstPictureIn(story);
+        QVERIFY(at >= 0);
+        w.view()->selectSidePicture(at);
+        QCOMPARE(w.view()->selectedPictureForCommands(), at);
+        w.refreshNow();
+        QVERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        // The window: opens, and what it sets is set on the picture of the header.
+        const QRect red0 = boxOf(w.view()->pageImage(0, 816), kRed);
+        QVERIFY(!red0.isEmpty());
+        bool opened = false;
+        answerPositionWindow([&opened](QDialog *d) {
+            opened = true;
+            d->findChild<QRadioButton *>(QStringLiteral("hByOffset"))->setChecked(true);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"))->setValue(50);
+        });
+        actionOf(w, "picture.sizePosition")->trigger();
+        QVERIFY2(opened, "the window came up");
+        PicturePosition got;
+        QVERIFY(picturePositionAt(*w.document(), story, at, &got));
+        QCOMPARE(got.hOffset, 50.0);
+        const QRect red1 = boxOf(w.view()->pageImage(0, 816), kRed);
+        // (The header draws it at its place: 30 points further along, at 816 pixels for 612 points.)
+        QVERIFY2(std::abs((red1.left() - red0.left()) - 30 * 816.0 / 612.0) <= 2, qPrintable(QString::number(red1.left() - red0.left())));
+        QCOMPARE(red1.top(), red0.top());
+        // The Menu key and a right click on the picture.
+        w.view()->selectSidePicture(at);
+        w.view()->setFocus();
+        const Seen byKey = menuSeenWhile([&] { QTest::keyClick(w.view(), Qt::Key_Menu); });
+        QVERIFY(byKey.opened);
+        QVERIFY(byKey.actions.contains(actionOf(w, "picture.sizePosition")));
+        // (The request a right click makes, with the picture picked.)
+        const Seen byMouse = menuSeenWhile([&] {
+            const QPoint at(100, 100);
+            QContextMenuEvent ask(QContextMenuEvent::Mouse, at, w.view()->viewport()->mapToGlobal(at));
+            QApplication::sendEvent(w.view()->viewport(), &ask);
+        });
+        QVERIFY(byMouse.opened);
+        QVERIFY(byMouse.actions.contains(actionOf(w, "picture.sizePosition")));
+        QVERIFY(byMouse.actions.contains(actionOf(w, "picture.order.front")));
+    }
+
     // Lock anchor: set in the window, kept through Save and Open, and a place measured from something the window does not name is kept as it was.
     void theOptionsAndAnUnknownPlaceSurviveSaveAndOpen()
     {

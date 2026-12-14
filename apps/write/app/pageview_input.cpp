@@ -1276,7 +1276,7 @@ void PageView::keyPressEvent(QKeyEvent *e)
     }
     // The menu of the picked picture, shape, or text box from the keyboard, where it is. (The platforms that send the Menu key on as a request of their own send it after this, and the window ignores
     // a request while its menu is open.)
-    if ((e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier)) && selectedPicture() >= 0 && !m_shapeEditor) {
+    if ((e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier)) && selectedPictureForCommands() >= 0 && !m_shapeEditor) {
         m_contextAt = -1;
         Q_EMIT contextMenuWanted(menuAnchor());
         e->accept();
@@ -2801,7 +2801,7 @@ void PageView::contextMenuEvent(QContextMenuEvent *e)
 QPoint PageView::menuAnchor()
 {
     QRectF box;
-    if (const int picture = selectedPicture(); picture >= 0 && pictureRect(picture, &box)) {
+    if (const int picture = selectedPictureForCommands(); picture >= 0 && (m_hf.active ? sidePictureRect(picture, &box) : pictureRect(picture, &box))) {
         const QRect in = viewport()->rect().adjusted(0, 0, -1, -1);
         return viewport()->mapToGlobal(QPoint(std::clamp(int(box.center().x()), in.left(), in.right()), std::clamp(int(box.center().y()), in.top(), in.bottom())));
     }

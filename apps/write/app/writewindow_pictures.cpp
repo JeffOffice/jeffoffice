@@ -416,7 +416,9 @@ void WriteWindow::refreshPictureUi()
     for (QAction *a : m_actions) {
         const QString id = a->objectName();
         if (!id.startsWith(QLatin1String("picture."))) continue;
-        const bool off = inSide && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect");
+        // (A picture of a header or footer that is set at a place has its Size and Position, as one in the text has.)
+        const bool off = inSide && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")
+                         && !(id == QLatin1String("picture.sizePosition") && info.valid && info.floating && info.editable);
         if (off) {
             a->setEnabled(false);
             if (!a->property("tipBeforeSidePicture").isValid()) a->setProperty("tipBeforeSidePicture", a->toolTip());

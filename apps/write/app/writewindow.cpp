@@ -722,7 +722,7 @@ void WriteWindow::fillContextMenu(QMenu &menu)
     menu.addAction(act("edit.selectAll"));
     addLinkFieldNoteContextMenu(menu);
     // On a picture: how the text goes round it, and its alt text.
-    if (m_view->selectedPicture() >= 0) addPictureContextMenu(menu);
+    if (m_view->selectedPictureForCommands() >= 0) addPictureContextMenu(menu);
     // In a table: its rows and columns, merging, lines, size, and properties.
     if (cursorInTable()) addTableContextMenu(menu);
     addReviewContextMenu(menu);

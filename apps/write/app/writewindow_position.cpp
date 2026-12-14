@@ -123,10 +123,10 @@ AxisBox buildAxis(QDialog *dlg, QGridLayout *grid, bool across, const QString &f
 // Size and Position: the Position tab for the picked picture, shape, or text box. OK is one step that undoes.
 void WriteWindow::sizePositionDialog()
 {
-    const int at = m_view->selectedPicture();
-    if (!m_doc || at < 0) return;
+    const int at = m_doc ? m_view->selectedPictureForCommands() : -1;
+    if (at < 0) return;
     write::PicturePosition now;
-    if (!write::picturePositionAt(*m_doc, m_doc->story(), at, &now)) return;
+    if (!write::picturePositionAt(*m_doc, m_doc->pictureStory(), at, &now)) return;
     QDialog dlg(this);
     dlg.setObjectName(QStringLiteral("sizePositionDialog"));
     dlg.setWindowTitle(tr("Size and Position"));
