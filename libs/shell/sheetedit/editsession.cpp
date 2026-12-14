@@ -2262,6 +2262,9 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
         sc.replaceValidations = true;
         sc.validations = calc->sheet(sheet).validations;
         sc.replaceValidationExtension = m_validationExtensionChanged.count(sheet) > 0;
+        // (a rule that reads another sheet and sits in the file's main list is left out of the main list when it is made again, so the extension entry takes it: no rule is lost by a change to another)
+        for (const jp::office::sheet::Validation &v : sc.validations)
+            if (!v.inExtension && jp::office::sheet::validationNeedsExtension(v)) sc.replaceValidationExtension = true;
     }
     // the runs of columns of the sheets whose columns were sized or inserted or deleted, as the sheet has them now; and the sizes of the rows a step changed
     {

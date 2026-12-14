@@ -85,11 +85,102 @@ bool reopen(EditWindow &again, const QString &path)
     return f.open(QIODevice::ReadOnly) && again.open(f.readAll(), QStringLiteral("again.xlsx")) && again.settle();
 }
 
+
+// Rules the way another program's writer puts them: all three in the standard element, two of them reading another sheet (the second sheet's cells), with its spelled-out attributes.
+QString standardOnlyRulesXml()
+{
+    return QStringLiteral(
+        "<dataValidations count=\"3\">"
+        "<dataValidation allowBlank=\"false\" errorStyle=\"stop\" operator=\"between\" showErrorMessage=\"true\" sqref=\"B2\" type=\"whole\"><formula1>1</formula1><formula2>9</formula2></dataValidation>"
+        "<dataValidation allowBlank=\"true\" error=\"Pick\" errorStyle=\"stop\" errorTitle=\"Name\" operator=\"between\" showErrorMessage=\"true\" sqref=\"D2\" type=\"list\"><formula1>Sheet2!$A$1:$A$3</formula1><formula2>0</formula2></dataValidation>"
+        "<dataValidation errorStyle=\"stop\" operator=\"between\" showErrorMessage=\"false\" sqref=\"F2:F3\" type=\"list\"><formula1>Sheet2!$A$1:$A$3</formula1><formula2>0</formula2></dataValidation>"
+        "</dataValidations>");
+}
+
+// Every rule of the sheet, as "formula1@first cell", in file order, for a window and for what is read again from the saved file.
+QStringList rulesOf(EditWindow &e)
+{
+    QStringList out;
+    for (const Validation &v : e.win.w.session()->validationsOf(0)) out << v.formula1 + QLatin1Char('@') + rangeName(v.ranges.first());
+    out.sort();
+    return out;
+}
+
 } // namespace
 
 class CrunchValidationExtTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
+    // A file that keeps rules reading another sheet in the standard list (as other programs write it) loses none of them when another rule is changed, taken out, or added, or when one of them is changed.
+    void ruleInTheStandardListThatReadsAnotherSheetSurvivesEditsToOthers()
+    {
+        for (int what = 0; what < 4; ++what) {
+            EditWindow e;
+            QVERIFY(e.open(book(standardOnlyRulesXml())));
+            QVERIFY(e.settle());
+            crunch::EditSession *s = e.win.w.session();
+            QVector<Validation> rules = s->validationsOf(0);
+            QCOMPARE(int(rules.size()), 3);
+            QVERIFY(!rules[1].inExtension);
+            QStringList want = rulesOf(e);
+            if (what == 0) {   // another rule changed
+                for (Validation &v : rules)
+                    if (v.type == Validation::Type::Whole) v.formula2 = QStringLiteral("8");
+            } else if (what == 1) {   // another rule taken out
+                rules.removeAt(0);
+                want.removeAll(QStringLiteral("1@B2"));
+            } else if (what == 2) {   // a rule added
+                Validation v;
+                v.type = Validation::Type::Whole;
+                v.showError = true;
+                v.formula1 = QStringLiteral("2");
+                v.formula2 = QStringLiteral("3");
+                v.ranges.push_back(rangeOf(QStringLiteral("H1")));
+                rules.push_back(v);
+                want << QStringLiteral("2@H1");
+                want.sort();
+            } else {   // a rule that reads another sheet changed itself
+                for (Validation &v : rules)
+                    if (v.ranges.first().col1 == 3) v.error = QStringLiteral("Pick again");
+            }
+            QVERIFY(s->setValidations(0, rules, QStringLiteral("rule")).ok);
+            QVERIFY(saveNow(e));
+            const QByteArray sheet = firstSheetOf(e.path);
+            QCOMPARE(sheet.count("Sheet2!$A$1:$A$3"), 2);
+            EditWindow again;
+            QVERIFY(reopen(again, e.path));
+            QCOMPARE(rulesOf(again), want);
+            QVERIFY(ruleAt(again, QStringLiteral("D2")));
+            QVERIFY(ruleAt(again, QStringLiteral("F3")));
+            if (what == 3) QCOMPARE(ruleAt(again, QStringLiteral("D2"))->error, QStringLiteral("Pick again"));
+        }
+    }
+
+    // The same, with extension rules in the file as well: the rule of the standard list that reads another sheet is not lost either.
+    void aStandardRuleThatReadsAnotherSheetSurvivesNextToExtensionRules()
+    {
+        QString xml = rulesXml();
+        xml.replace(QStringLiteral("<dataValidations count=\"1\">"), QStringLiteral("<dataValidations count=\"2\">"));
+        xml.replace(QStringLiteral("</dataValidation></dataValidations>"),
+                    QStringLiteral("</dataValidation><dataValidation type=\"list\" sqref=\"H1\"><formula1>Sheet2!$A$1:$A$3</formula1></dataValidation></dataValidations>"));
+        EditWindow e;
+        QVERIFY(e.open(book(xml)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QCOMPARE(int(s->validationsOf(0).size()), 4);
+        QVector<Validation> rules = s->validationsOf(0);
+        for (Validation &v : rules)
+            if (v.type == Validation::Type::Whole) v.formula2 = QStringLiteral("8");
+        QVERIFY(s->setValidations(0, rules, QStringLiteral("rule")).ok);
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(reopen(again, e.path));
+        QCOMPARE(int(again.win.w.session()->validationsOf(0).size()), 4);
+        QVERIFY(ruleAt(again, QStringLiteral("H1")));
+        QVERIFY(ruleAt(again, QStringLiteral("D2")));
+        QVERIFY(ruleAt(again, QStringLiteral("F2")));
+    }
+
     // The rule opens like any other: its list is offered, a typed value is checked against it, and it is held in the model with the cells it is for.
     void aRuleInTheExtensionListIsOffered()
     {
