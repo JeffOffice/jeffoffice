@@ -345,6 +345,8 @@ private Q_SLOTS:
     void everyGalleryFormIsWrittenAndPrints();
     void theInsertButtonsAskForAPartFirst();
     void theInsertButtonsOfThePageSetupEditorWorkThroughThePageSetupWindow();
+    void whatAnInsertPutsInAHeaderIsKeptInAnXlsxAndAnOdsAndPrints();
+    void aCopyAsAnOdsSaysTheLookOfHeaderWordsIsLeftOut();
     void goToFooterAndTheTwoSizeChoicesOfTheTabWorkFromTheTab();
     void noKeyTipOfTheHeaderAndFooterTabIsTheStartOfAnother();
     void formatPictureLeftAloneChangesNothingEvenWhenThePictureIsTallerThanTheMargin();

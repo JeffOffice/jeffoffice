@@ -1732,6 +1732,128 @@ void CrunchPrintTests::theInsertButtonsOfThePageSetupEditorWorkThroughThePageSet
 }
 
 
+// What the inserts put in a header and a footer (a picture, the date, the time, the page's number and count, the folder, the file's name, and the sheet's name), put in through the window,
+// is kept by a copy as an .xlsx and by a copy as an .ods, is there when the copy is opened, and prints; what a kind of file cannot hold, a picture in the header of an .ods, the person is
+// told when it is saved.
+void CrunchPrintTests::whatAnInsertPutsInAHeaderIsKeptInAnXlsxAndAnOdsAndPrints()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString png = dir.filePath(QStringLiteral("logo.png"));
+    QImage img(80, 40, QImage::Format_ARGB32);
+    img.fill(Qt::red);
+    QVERIFY(img.save(png));
+    const QString pixDir = qEnvironmentVariable("JO_HF_PIX_DIR");   // (set by hand to keep the printed pages for the picture compare)
+    auto keepPage = [&](const QImage &page, const QString &name) {
+        if (!pixDir.isEmpty()) QVERIFY(page.save(QDir(pixDir).filePath(name)));
+    };
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    w.setPictureAsker([&] { return png; });
+    QVERIFY(showPages(w));
+    auto typeIn = [&](bool header, int part, const QList<QString> &steps) {
+        clickZone(w, header, part);
+        QVERIFY(w.zoneEditor());
+        for (const QString &s : steps) {
+            if (s.startsWith(QLatin1String("hf."))) w.act(s)->trigger();
+            else QTest::keyClicks(w.zoneEditor(), s);
+        }
+        QTest::keyClick(w.zoneEditor(), Qt::Key_Return, Qt::ControlModifier);
+        QTRY_VERIFY(w.pageLayoutReady());
+        w.pageView()->drawPagesNow();
+    };
+    typeIn(true, 0, {QStringLiteral("hf.picture")});
+    typeIn(true, 1, {QStringLiteral("Report "), QStringLiteral("hf.date"), QStringLiteral(" "), QStringLiteral("hf.time")});
+    typeIn(true, 2, {QStringLiteral("hf.pageNumber"), QStringLiteral(" of "), QStringLiteral("hf.pageCount")});
+    typeIn(false, 0, {QStringLiteral("hf.fileName"), QStringLiteral(" in "), QStringLiteral("hf.filePath")});
+    typeIn(false, 1, {QStringLiteral("hf.sheetName")});
+    const QString header = QStringLiteral("&L&G&CReport &D &T&R&P of &N"), footer = QStringLiteral("&L&F in &Z&C&A");
+    QCOMPARE(w.session()->pages().sheet(0).headerFooter.oddHeader, header);
+    QCOMPARE(w.session()->pages().sheet(0).headerFooter.oddFooter, footer);
+    auto redAtPicture = [](const QImage &page) {
+        const QColor c = page.pixelColor(int(60 * 2), int(40 * 2));
+        return c.red() > 200 && c.green() < 60;
+    };
+    const QImage before = printedFirstPage(w);
+    QVERIFY(redAtPicture(before));
+    QVERIFY(inkInBand(before, true) > 0 && inkInBand(before, false) > 0);
+    keepPage(before, QStringLiteral("before.png"));
+    for (const QString &kind : {QStringLiteral("xlsx"), QStringLiteral("ods")}) {
+        const QString out = dir.filePath(QStringLiteral("copy.") + kind);
+        e.win.told.clear();
+        QSignalSpy copied(&w, &CrunchWindow::copyExported);
+        w.saveAs(out, true);
+        QTRY_VERIFY2(copied.count() > 0, qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(copied.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        const QString told = e.win.told.join(QLatin1Char('|'));
+        const bool ods = kind == QLatin1String("ods");
+        // the person is told of a picture the .ods leaves out, and of nothing with the .xlsx
+        QCOMPARE(told.contains(QLatin1String("picture")), ods);
+        QVERIFY(QFileInfo(out).size() > 0);
+        if (!pixDir.isEmpty()) QVERIFY(QFile::copy(out, QDir(pixDir).filePath(QStringLiteral("copy.") + kind)));
+        EditWindow again;
+        QVERIFY(again.win.open(out));
+        CrunchWindow &w2 = again.win.w;
+        const auto &hf = w2.session()->pages().sheet(0).headerFooter;
+        QCOMPARE(hf.oddFooter, footer);
+        QCOMPARE(hf.oddHeader, ods ? QStringLiteral("&CReport &D &T&R&P of &N") : header);
+        QCOMPARE(hf.pictures.size(), ods ? 0 : 1);
+        QVERIFY(showPages(w2));
+        const QImage after = printedFirstPage(w2);
+        QVERIFY(!after.isNull());
+        QCOMPARE(redAtPicture(after), !ods);
+        QVERIFY(inkInBand(after, true) > 0 && inkInBand(after, false) > 0);
+        keepPage(after, QStringLiteral("after-") + kind + QStringLiteral(".png"));
+    }
+}
+
+
+// The Bold, Italic, Underline, and size buttons of the header editor put a look on words that an .ods copy has no place for here: the copy keeps the words and the fields, and the person is
+// told the look is left out; a header with no look in it is left out of that notice, and an .xlsx copy keeps the look and says nothing.
+void CrunchPrintTests::aCopyAsAnOdsSaysTheLookOfHeaderWordsIsLeftOut()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    auto copyAs = [&](const QString &kind) {
+        const QString out = dir.filePath(QStringLiteral("copy.") + kind);
+        e.win.told.clear();
+        QSignalSpy copied(&w, &CrunchWindow::copyExported);
+        w.saveAs(out, true);
+        if (!QTest::qWaitFor([&] { return copied.count() > 0; }, 60000)) return QString();
+        return e.win.told.join(QLatin1Char('|'));
+    };
+    const QString notice = QStringLiteral("the look of words in headers and footers");
+    // a plain header: nothing to say
+    PageSetup plain = w.session()->pages().sheet(0);
+    plain.headerFooter.oddHeader = QStringLiteral("&CPage &P of &N");
+    QVERIFY(w.session()->setPageSetup(0, plain, QStringLiteral("Header")).ok);
+    QVERIFY2(!copyAs(QStringLiteral("ods")).contains(notice), "a header with no look");
+    // the look put in with the buttons of the editor
+    withDialog([&] { w.pageSetupDialog(2); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+        auto *edit = d->findChild<QPushButton *>(QStringLiteral("psEditHeader"));
+        QVERIFY(edit);
+        withDialog([&] { edit->click(); }, QStringLiteral("headerFooterEditor"), [&](QDialog *editor) {
+            editor->findChild<QPushButton *>(QStringLiteral("hfBold"))->click();
+            QTest::keyClicks(editor->findChild<QPlainTextEdit *>(QStringLiteral("hfCenter")), "Heavy type");
+        });
+    });
+    QVERIFY2(w.session()->pages().sheet(0).headerFooter.oddHeader.contains(QStringLiteral("&B")), qPrintable(w.session()->pages().sheet(0).headerFooter.oddHeader));
+    const QString ods = copyAs(QStringLiteral("ods"));
+    QVERIFY2(ods.contains(notice), qPrintable(ods));
+    QVERIFY2(!copyAs(QStringLiteral("xlsx")).contains(notice), "the .xlsx keeps the look");
+    EditWindow again;
+    QVERIFY(again.win.open(dir.filePath(QStringLiteral("copy.xlsx"))));
+    QVERIFY(again.win.w.session()->pages().sheet(0).headerFooter.oddHeader.contains(QStringLiteral("&B")));
+    EditWindow odsAgain;
+    QVERIFY(odsAgain.win.open(dir.filePath(QStringLiteral("copy.ods"))));
+    QVERIFY(odsAgain.win.w.session()->pages().sheet(0).headerFooter.oddHeader.contains(QStringLiteral("Heavy type")));
+}
+
+
 // The commands of the tab that are no insert: Go to Footer opens the middle of the footer to type in, and Grow with the Cells and Line Up with Margins each turn their choice of the sheet's
 // header and footer on and off (a step of Undo each), and the choice is what the file keeps.
 void CrunchPrintTests::goToFooterAndTheTwoSizeChoicesOfTheTabWorkFromTheTab()

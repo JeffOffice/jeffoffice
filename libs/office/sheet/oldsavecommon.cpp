@@ -12,6 +12,7 @@
 #include "sheet/entry.h"
 #include "sheet/odsformula.h"
 #include "sheet/oldsave.h"
+#include "sheet/headerfooter.h"
 #include "sheet/xlscompile.h"
 
 #include <QCoreApplication>
@@ -128,6 +129,17 @@ QString sheetNote(const QString &sheet, const QString &what)
     return QCoreApplication::translate("Sheet", "%1: %2").arg(sheet, what);
 }
 
+// Whether a header or footer text gives any of its words a look: bold, italic, underline, strikethrough, raised or lowered letters, a font, a size, or a color.
+static bool hasWordLook(const QString &code)
+{
+    const HfText t = parseHeaderFooter(code);
+    for (const HfPart *part : {&t.left, &t.center, &t.right})
+        for (const HfLine &line : part->lines)
+            for (const HfRun &r : line)
+                if (r.bold || r.italic || r.strike || r.superscript || r.subscript || r.underline != HfUnderline::None || r.hasColor || r.size > 0 || !r.font.isEmpty()) return true;
+    return false;
+}
+
 Features::Features(const Workbook &book, CopyKind kind) : m_book(book), m_kind(kind)
 {
     // (an OpenDocument spreadsheet has the rounds of going round a circular formula, but no way to say that the formulas are worked out by hand)
@@ -200,6 +212,13 @@ void Features::note(const Sheet &sheet, const QString &sheetName)
     if (sheet.tabColor.isSet() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "tab colors"));
     // (the old form writes the page setup; OpenDocument's page styles are written as far as margins, orientation, scale, and the texts of headers and footers)
     if (!sheet.page.headerFooter.pictures.isEmpty()) add(QT_TRANSLATE_NOOP("Sheet", "pictures in headers and footers"));
+    // (an OpenDocument copy writes the words of a header or footer and its fields, in the plain look of the page)
+    if (m_kind == CopyKind::Ods) {
+        const HeaderFooter &h = sheet.page.headerFooter;
+        const bool looks = hasWordLook(h.oddHeader) || hasWordLook(h.oddFooter) || (h.differentFirst && (hasWordLook(h.firstHeader) || hasWordLook(h.firstFooter)))
+                           || (h.differentOddEven && (hasWordLook(h.evenHeader) || hasWordLook(h.evenFooter)));
+        if (looks) add(QT_TRANSLATE_NOOP("Sheet", "the look of words in headers and footers (bold, italic, underline, font, size, and color)"));
+    }
     // (the old form writes no links; an OpenDocument copy writes them and the page setup, and this program reads them back)
     if (!sheet.links.isEmpty() && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "links in cells (the text stays, and the link is gone)"));
     if (m_kind == CopyKind::Ods && (sheet.page.blackAndWhite || sheet.page.draft || sheet.page.errors != PrintErrors::Displayed || sheet.page.comments == PrintComments::AtEnd))
