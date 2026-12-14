@@ -34,6 +34,7 @@
 #include "sheet/drawingadd.h"
 #include "sheet/sheetreader.h"
 #include <QDomDocument>
+#include <QRegularExpression>
 #include <QApplication>
 #include <QBuffer>
 #include <QImage>
@@ -2522,6 +2523,75 @@ private Q_SLOTS:
             const QByteArray workbook = package.part(package.mainPart());
             QVERIFY2(!workbook.contains("DoubleIt") && !workbook.contains("></definedName>") && !workbook.contains("<definedNames/>"), workbook.constData());
             QVERIFY(package.part(QStringLiteral("/xl/worksheets/sheet1.xml")).contains("DoubleIt(A3)"));
+        }
+    }
+
+    // The era and regional date formats (numbers 27 to 36 and 50 to 81) are not all shown, but the cell keeps its number through open and save: in an .xlsx saved after an edit, and in an old .xls saved as .xlsx.
+    void theNumbersOfEraAndRegionalFormatsAreKeptThroughOpenAndSave()
+    {
+        QList<int> ids;
+        for (int id = 27; id <= 36; ++id) ids << id;
+        for (int id = 50; id <= 81; ++id) ids << id;
+        // what a saved .xlsx says about each cell: the number its cell format has
+        auto numbersOf = [&](const QByteArray &xlsx) {
+            QMap<QString, QByteArray> parts;
+            QMap<int, int> out;
+            if (!jp::readZip(xlsx, parts)) return out;
+            const QString styles = QString::fromUtf8(parts.value(QStringLiteral("xl/styles.xml")));
+            const QString cellXfs = styles.mid(styles.indexOf(QLatin1String("<cellXfs")));
+            QList<int> formats;
+            const QRegularExpression xfRe(QStringLiteral("<xf [^>]*numFmtId=\"(\\d+)\""));
+            for (auto m = xfRe.globalMatch(cellXfs.left(cellXfs.indexOf(QLatin1String("</cellXfs>")))); m.hasNext();) formats << m.next().captured(1).toInt();
+            const QString sheet = QString::fromUtf8(parts.value(QStringLiteral("xl/worksheets/sheet1.xml")));
+            const QRegularExpression cellRe(QStringLiteral("<c r=\"A(\\d+)\"[^>]* s=\"(\\d+)\""));
+            for (auto m = cellRe.globalMatch(sheet); m.hasNext();) {
+                const auto x = m.next();
+                const int at = x.captured(2).toInt();
+                if (at >= 0 && at < formats.size()) out.insert(x.captured(1).toInt(), formats.at(at));
+            }
+            return out;
+        };
+        // an .xlsx: a cell for each number, one more cell edited, then saved
+        {
+            QString xfs = QStringLiteral("<xf numFmtId=\"0\"/>"), rows;
+            for (int i = 0; i < ids.size(); ++i) {
+                xfs += QStringLiteral("<xf numFmtId=\"%1\" applyNumberFormat=\"1\"/>").arg(ids.at(i));
+                rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\" s=\"%2\"><v>45000</v></c></row>").arg(i + 1).arg(i + 1);
+            }
+            OldWindow o;
+            QVERIFY(o.open(sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), QString(), sheettest::stylesXml(QString(), xfs)), QStringLiteral("eras.xlsx")));
+            QVERIFY(o.settle());
+            o.select(0, 3);
+            o.enter(QStringLiteral("7"));
+            QVERIFY(o.settle());
+            QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+            pressStandard(&o.win.w, QKeySequence::Save);
+            QVERIFY2(savedOk(saved), "the save failed");
+            const QMap<int, int> got = numbersOf(readAll(o.path));
+            QCOMPARE(int(got.size()), int(ids.size()));
+            for (int i = 0; i < ids.size(); ++i) QCOMPARE(got.value(i + 1, -1), ids.at(i));
+        }
+        // an old .xls (a cell format for each number after the sixteen a workbook has), saved as an .xlsx
+        {
+            xlstest::Book b;
+            QByteArray globals, records = xlstest::dimensions(ids.size(), 1);
+            for (int i = 0; i < ids.size(); ++i) {
+                xlstest::XfSpec spec;
+                spec.format = ids.at(i);
+                globals += xlstest::xf(spec);
+                records += xlstest::number(i, 0, 45000, 16 + i);
+            }
+            b.globals(globals);
+            b.sheet(QStringLiteral("S"), records);
+            OldWindow o;
+            QVERIFY(o.open(b.file(), QStringLiteral("eras.xls")));
+            QVERIFY(o.settle());
+            const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+            QVERIFY(o.win.w.saveAs(copy, true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+            const QMap<int, int> got = numbersOf(readAll(copy));
+            QCOMPARE(int(got.size()), int(ids.size()));
+            for (int i = 0; i < ids.size(); ++i) QCOMPARE(got.value(i + 1, -1), ids.at(i));
         }
     }
 };
