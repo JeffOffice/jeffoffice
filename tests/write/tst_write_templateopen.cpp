@@ -1,6 +1,9 @@
 // JeffWrite: a template file opens as a new document that has no file of its own, never as the template: Save asks for a name, and the template on disk is never written.
 // Every template is made here by the program's own writer.
+#include "../crashhelper.h"
 #include "../isolatesettings.h"
+#include "app/filetasks.h"
+#include "app/recovery.h"
 #include "app/settings.h"
 #include "../restorerecent.h"
 #include "app/writeinfo.h"
@@ -10,7 +13,10 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
+#include <QPointer>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -62,7 +68,6 @@ private Q_SLOTS:
             QVERIFY(maker.saveTo(templatePath, true));
         }
         QVERIFY(QFileInfo(templatePath).size() > 0);
-        Settings::get().removeRecentFile(templatePath);   // (the program that made it listed it: this test is about opening)
         {
             QFile stamped(templatePath);
             QVERIFY(stamped.open(QIODevice::ReadWrite) && stamped.setFileTime(QDateTime(QDate(2001, 2, 3), QTime(4, 5, 6), QTimeZone::UTC), QFileDevice::FileModificationTime));
@@ -98,6 +103,63 @@ private Q_SLOTS:
         QVERIFY(!Settings::get().recentFiles().contains(templatePath));
     }
 
+    // The helper run of the test below (it does nothing otherwise): opens the template, keeps the copy it makes of the unsaved document, and ends with no clean exit.
+    void crashHelper()
+    {
+        if (!jptest::isCrashHelper()) QSKIP("started by the test that needs it");
+        recovery::setRoot(jptest::crashEnv(jptest::kCrashRoot));
+        recovery::setCopySuffix(QStringLiteral(".docx"));
+        WriteWindow w;
+        Quiet quiet(w);
+        QVERIFY(w.openFile(jptest::crashEnv(jptest::kCrashFile)));
+        w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(!w.recoveryCopy().isEmpty() && QFileInfo::exists(w.recoveryCopy()), 60000);
+        jptest::endWithoutCleanExit();
+    }
+    // After a crash the copy kept of a document made from a template comes back as a new document, and Save never writes the template.
+    void aDocumentMadeFromATemplateIsRecoveredAfterACrashAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QTemporaryDir dir, root;
+        QVERIFY(dir.isValid() && root.isValid());
+        const QString templatePath = dir.filePath(QStringLiteral("letter.dotx"));
+        {
+            WriteWindow maker;
+            Quiet quiet(maker);
+            QVERIFY(maker.saveTo(templatePath, true));
+        }
+        const QByteArray before = fileBytes(templatePath);
+        QString why;
+        QVERIFY2(jptest::runCrashHelper({QStringLiteral("crashHelper")}, root.path(), templatePath, &why), qPrintable(why));
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".docx"));
+        const auto restore = qScopeGuard([] {
+            recovery::setRoot(QString());
+            recovery::setCopySuffix(QStringLiteral(".jpub"));
+        });
+        const QVector<recovery::Recovered> orphans = recovery::orphans();
+        QCOMPARE(orphans.size(), 1);
+        WriteWindow host;
+        Quiet quietHost(host);
+        WriteWindow *recovered = host.openRecovered(orphans.first());
+        QVERIFY(recovered);
+        const QPointer<WriteWindow> guard(recovered);
+        Quiet quietRecovered(*recovered);
+        QVERIFY2(recovered->filePath().isEmpty(), qPrintable(recovered->filePath()));
+        QString suggested;
+        const QString target = dir.filePath(QStringLiteral("saved.docx"));
+        recovered->setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return target;
+        });
+        QVERIFY(recovered->save());
+        QVERIFY(!suggested.isEmpty());
+        QVERIFY2(!isTemplateFileName(suggested) && QFileInfo(suggested).fileName() != QFileInfo(templatePath).fileName(), qPrintable(suggested));
+        QCOMPARE(recovered->filePath(), target);
+        QVERIFY(fileBytes(templatePath) == before);
+        recovery::discard(orphans.first());
+    }
+
     void aTemplateOpenedForReadingOnlyIsTheTemplateItself()
     {
         jptest::RecentGuard recentGuard;
@@ -112,7 +174,92 @@ private Q_SLOTS:
         WriteWindow w;
         Quiet quiet(w);
         QVERIFY(w.openFile(templatePath, OpenHow::ReadOnly));
+        QCOMPARE(w.filePath(), templatePath);   // (the template itself is what is shown: not a new document made from it)
         QVERIFY(w.isReadOnly());
+    }
+
+    // A link is a template when the name given or the file it comes to is: Save can never write the template through it.
+    void aLinkToATemplateOpensAsANewDocumentAndSaveNeverWritesTheTemplate_data()
+    {
+        QTest::addColumn<bool>("templateIsTheTarget");
+        QTest::newRow("a plain name linked to a template") << true;
+        QTest::newRow("a template name linked to a plain document") << false;
+    }
+    void aLinkToATemplateOpensAsANewDocumentAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(bool, templateIsTheTarget);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString targetPath = dir.filePath(templateIsTheTarget ? QStringLiteral("letter.dotx") : QStringLiteral("plain.docx"));
+        const QString linkPath = dir.filePath(templateIsTheTarget ? QStringLiteral("view.docx") : QStringLiteral("view.dotx"));
+        {
+            WriteWindow maker;
+            Quiet quiet(maker);
+            QVERIFY(maker.saveTo(targetPath, true));
+        }
+        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        const QByteArray before = fileBytes(targetPath);
+        {
+            WriteWindow w;
+            Quiet quiet(w);
+            QVERIFY(w.openFile(linkPath));
+            QVERIFY2(w.filePath().isEmpty(), qPrintable(w.filePath()));
+            QVERIFY(!Settings::get().recentFiles().contains(linkPath));
+            QString suggested;
+            const QString target = dir.filePath(QStringLiteral("mine.docx"));
+            w.setSavePathChooser([&](const QString &s, const QString &) {
+                suggested = s;
+                return target;
+            });
+            QVERIFY(w.save());
+            QVERIFY(!suggested.isEmpty());
+            QCOMPARE(w.filePath(), target);
+        }
+        QVERIFY(fileBytes(targetPath) == before);
+    }
+
+    // The place a file is kept does not make it a template here: a document in My Templates opens as itself.
+    void aDocumentInMyTemplatesOpensAsItself()
+    {
+        jptest::RecentGuard recentGuard;
+        jptest::TestModeGuard testMode;
+        const QString folder = myTemplatesFolder();
+        QDir(folder).removeRecursively();
+        QVERIFY(QDir().mkpath(folder));
+        const auto cleanFolder = qScopeGuard([&] { QDir(folder).removeRecursively(); });
+        const QString path = folder + QStringLiteral("/kept.docx");
+        {
+            WriteWindow maker;
+            Quiet quiet(maker);
+            QVERIFY(maker.saveTo(path, true));
+        }
+        WriteWindow w;
+        Quiet quiet(w);
+        QVERIFY(w.openFile(path));
+        QCOMPARE(w.filePath(), path);
+        QVERIFY(Settings::get().recentFiles().contains(path));
+    }
+
+    // Saving to a template name does not put the template in Recent, as opening it does not.
+    void savingToATemplateNameDoesNotKeepItInRecent_data()
+    {
+        QTest::addColumn<bool>("asCopy");
+        QTest::newRow("save as") << false;
+        QTest::newRow("save a copy") << true;
+    }
+    void savingToATemplateNameDoesNotKeepItInRecent()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(bool, asCopy);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("made.dotx"));
+        WriteWindow w;
+        Quiet quiet(w);
+        QVERIFY(w.saveTo(path, asCopy));
+        QVERIFY(QFileInfo::exists(path));
+        QVERIFY(!Settings::get().recentFiles().contains(path));
     }
 };
 

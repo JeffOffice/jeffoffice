@@ -556,7 +556,7 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
             notice(tr("Save"), what);
         }
     if (asCopy) {
-        Settings::get().addRecentFile(path);
+        if (keepInRecent(path)) Settings::get().addRecentFile(path);
         telemetry::count(QStringLiteral("file.save.") + fileKind(path));
         statusBar()->showMessage(tr("Saved a copy as %1").arg(QFileInfo(path).fileName()), 4000);
         return true;
@@ -572,7 +572,7 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
     m_recoveredFrom.clear();
     dropRecoveryCopy();
     noteSaved(path);   // (a file whose editing was enabled loses its download mark)
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(QStringLiteral("file.save.") + fileKind(path));
     updateTitle();
     statusBar()->showMessage(tr("Saved %1").arg(QFileInfo(path).fileName()), 4000);
