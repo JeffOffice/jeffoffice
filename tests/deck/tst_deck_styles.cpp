@@ -297,6 +297,56 @@ private Q_SLOTS:
 
     // A style gives the shapes it is clicked on the theme's fill, line, and shadow for its kind and accent, as one step; its text takes the style's
     // color where it had none of its own; a line keeps its arrowheads and takes no fill. Undo takes it all back.
+    // A shape whose shadow comes from its style: Shape Effects > No Shadow turns that shadow off in the window and in the file (read again, it is still off), and a Glow keeps the shadow. This is the
+    // behavior JeffWrite and JeffCrunch follow for such shapes.
+    void shapeEffectsTurnsOffAndKeepsAShadowThatTheStyleGives()
+    {
+        Rig r;
+        const QString a = r.addShape(QStringLiteral("A"), QString(), QRectF(40, 40, 140, 80))->id;
+        r.ed()->select(QStringList{a});
+        QVERIFY(r.w.applyShapeStyle(QStringLiteral("intense:accent2")));
+        QVERIFY(r.item(a)->styleRef.on && r.item(a)->styleRef.effect.idx == 3);
+        r.shape(a)->fx.shadow.on = true;   // (what the style gives)
+        auto reread = [&](bool *shadow, bool *glow) {
+            std::unique_ptr<Document> d = r.viaPptx();
+            Item *it = d ? Rig::named(*d, QStringLiteral("A")) : nullptr;
+            if (!it) return false;
+            *shadow = it->fx.shadow.on;
+            *glow = it->fx.glow.on;
+            return true;
+        };
+        bool shadow = false, glow = false;
+        QVERIFY(reread(&shadow, &glow) && shadow && !glow);
+        QAction *glowEntry = nullptr;
+        {
+            QMenu *menu = r.menuOf("ribbon.shapeEffects");
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            for (QAction *x : menu->actions())
+                if (x->menu() && x->text() == QLatin1String("Glow")) glowEntry = x->menu()->actions().at(2);
+            QVERIFY(glowEntry);
+        }
+        const int base = r.steps();
+        glowEntry->trigger();
+        QCOMPARE(r.steps(), base + 1);
+        QVERIFY(r.item(a)->fx.glow.on && r.item(a)->fx.shadow.on);
+        QVERIFY(reread(&shadow, &glow) && shadow && glow);
+        QAction *none = Rig::sub(r.menuOf("ribbon.shapeEffects"), QStringLiteral("Shadow"), QStringLiteral("No Shadow"));
+        QVERIFY(none);
+        none->trigger();
+        QCOMPARE(r.steps(), base + 2);
+        QVERIFY(!r.item(a)->fx.shadow.on && r.item(a)->fx.glow.on);
+        QVERIFY(reread(&shadow, &glow) && !shadow && glow);
+        r.ed()->undo();
+        QVERIFY(reread(&shadow, &glow) && shadow && glow);
+        r.ed()->undo();
+        QVERIFY(reread(&shadow, &glow) && shadow && !glow);
+        none = Rig::sub(r.menuOf("ribbon.shapeEffects"), QStringLiteral("Shadow"), QStringLiteral("No Shadow"));
+        none->trigger();
+        QVERIFY(!r.item(a)->fx.shadow.on);
+        QVERIFY(reread(&shadow, &glow) && !shadow && !glow);   // (the file says so with a list that has nothing in it; the style's shadow does not come back)
+    }
+
     void applyingAStyleGivesFillLineAndShadowFromTheTheme()
     {
         Rig r;

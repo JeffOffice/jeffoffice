@@ -652,7 +652,8 @@ int effectRank(const QString &local)
 }
 
 // The effect list of the shape properties with the kinds the menus set taken out and those of `made` (an a:effectLst as text, or empty) put in; the list's other effects stay, all in the schema's order.
-void mergeEffectList(QDomElement &spPr, const QByteArray &made)
+// `keepEmpty`: the effects were the shape's style's, so a list with nothing in it is kept (it is what takes them off; with no list the style gives them again).
+void mergeEffectList(QDomElement &spPr, const QByteArray &made, bool keepEmpty = false)
 {
     QList<QDomElement> kept;
     QDomElement old = childNamed(spPr, QStringLiteral("effectLst"));
@@ -667,7 +668,7 @@ void mergeEffectList(QDomElement &spPr, const QByteArray &made)
     }
     QList<QDomElement> all = kept + fresh;
     if (!old.isNull()) spPr.removeChild(old);
-    if (all.isEmpty()) return;
+    if (all.isEmpty() && !keepEmpty) return;
     std::stable_sort(all.begin(), all.end(), [](const QDomElement &a, const QDomElement &b) { return effectRank(a.localName()) < effectRank(b.localName()); });
     QDomElement list = newA(target, "effectLst");
     for (QDomElement &c : all) list.appendChild(c);
@@ -688,12 +689,12 @@ bool solidEffectsDiffer(const Effects &a, const Effects &b)
 }
 
 // Puts the effects that changed from `was` in the picture's shape properties: the effect list for the flat ones, the scene and the solid for a bevel or a turn.
-bool putEffects(QDomElement &spPr, const Effects &fx, const Effects &was, const ColorScheme &colors)
+bool putEffects(QDomElement &spPr, const Effects &fx, const Effects &was, const ColorScheme &colors, bool fromStyle = false)
 {
     const office::EffectElements made = office::writeEffectElements(fx, colors);
     bool changed = false;
     if (flatEffectsDiffer(fx, was)) {
-        mergeEffectList(spPr, made.list);
+        mergeEffectList(spPr, made.list, fromStyle);
         changed = true;
     }
     if (solidEffectsDiffer(fx, was)) {
@@ -755,14 +756,21 @@ bool CrunchWindow::setPictureEffects(const std::function<void(Effects &)> &chang
 bool CrunchWindow::setShapeEffects(const std::function<void(Effects &)> &change)
 {
     const ColorScheme colors = workbookColors();
+    const int id = pickedObject();
     return restyleObject(tr("Shape Effects"), [&](QDomElement &el, grid::ObjectBox *) {
         QDomElement spPr = spPrOf(el);
         if (spPr.isNull() || el.localName() != QLatin1String("sp")) return false;
-        const Effects was = effectsOfPicture(spPr);
+        // The effects the shape shows: its own list, or, with none, the ones its style takes from the theme. "No Shadow" turns off a shadow the style gives, and a change of one kind keeps the others.
+        const bool ownList = !childNamed(spPr, QStringLiteral("effectLst")).isNull();
+        Effects was = effectsOfPicture(spPr);
+        if (!ownList && m_objects) was = m_objects->shapeEffectsOf(m_sheet, id);
+        // (Where the style gives effects, a list with nothing in it is what keeps them off.)
+        const QDomElement ref = childNamed(childNamed(el, QStringLiteral("style")), QStringLiteral("effectRef"));
+        const bool styleGives = !ref.isNull() && ref.attribute(QStringLiteral("idx")).toInt() > 0;
         Effects fx = was;
         change(fx);
         if (fx.toJson() == was.toJson()) return false;
-        return putEffects(spPr, fx, was, colors);
+        return putEffects(spPr, fx, was, colors, styleGives);
     });
 }
 

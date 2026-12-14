@@ -3410,8 +3410,8 @@ int effectRank(const QByteArray &local)
 bool isMenuEffect(const QByteArray &local) { return local == "glow" || local == "innerShdw" || local == "outerShdw" || local == "reflection" || local == "softEdge"; }
 
 // The effect list with the kinds the menus set (a shadow, glow, reflection, and soft edges) taken from `old` and those of `made` put in; any other effect `old` had (a blur, a
-// fill overlay, a preset shadow) stays. Empty when none is left.
-QByteArray mergedEffectList(const QByteArray &old, const QByteArray &made)
+// fill overlay, a preset shadow) stays. Empty when none is left, unless `keepEmpty` (the effects were the shape's style's: a list with nothing in it is what takes them off).
+QByteArray mergedEffectList(const QByteArray &old, const QByteArray &made, bool keepEmpty = false)
 {
     struct Kid {
         int rank;
@@ -3428,21 +3428,41 @@ QByteArray mergedEffectList(const QByteArray &old, const QByteArray &made)
     };
     take(old, false);
     take(made, true);
-    if (kids.isEmpty()) return {};
+    if (kids.isEmpty()) return keepEmpty ? QByteArray("<a:effectLst/>") : QByteArray();
     std::stable_sort(kids.begin(), kids.end(), [](const Kid &a, const Kid &b) { return a.rank < b.rank; });
     QByteArray out = "<a:effectLst>";
     for (const Kid &k : kids) out += k.raw;
     return out + "</a:effectLst>";
 }
 
-// The effects the shape properties' effect list, scene, and solid hold, as the shared reader reads them.
-Effects effectsOf(const QByteArray &list, const QByteArray &scene, const QByteArray &solid, const office::Theme *theme)
+// The effects the shape properties' effect list, scene, and solid hold, as the shared reader reads them. With no list of its own, a shape has the effects its style (`style`, the shape's
+// style element) takes from the theme, the ones the drawing shows.
+Effects effectsOf(const QByteArray &list, const QByteArray &scene, const QByteArray &solid, const office::Theme *theme, const QByteArray &style = QByteArray())
 {
     QDomDocument dom;
-    if (!office::parseXml("<a:spPr " + declarations() + ">" + list + scene + solid + "</a:spPr>", &dom)) return Effects();
+    if (!office::parseXml("<x " + declarations() + "><a:spPr>" + list + scene + solid + "</a:spPr>" + style + "</x>", &dom)) return Effects();
     office::DrawingContext ctx;
-    if (theme) ctx.theme = *theme;
-    return office::readEffects(dom.documentElement(), QDomElement(), ctx);
+    QDomDocument themeDoc;
+    if (theme) {
+        ctx.theme = *theme;
+        if (!style.isEmpty() && !theme->xml.isEmpty() && office::parseXml(theme->xml, &themeDoc))
+            for (QDomElement e = themeDoc.documentElement().firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+                if (e.localName() == QLatin1String("themeElements"))
+                    for (QDomElement f = e.firstChildElement(); !f.isNull(); f = f.nextSiblingElement())
+                        if (f.localName() == QLatin1String("fmtScheme")) ctx.formats = f;
+    }
+    const QDomElement spPr = dom.documentElement().firstChildElement();
+    return office::readEffects(spPr, spPr.nextSiblingElement(), ctx);
+}
+
+// The shape's style element (wps:style) as written, or empty.
+QByteArray styleOf(const QByteArray &graphic, const SpPr &sp)
+{
+    const QByteArray open = "<" + sp.prefix + "style", close = "</" + sp.prefix + "style>";
+    const qsizetype from = graphic.indexOf(open);
+    if (from < 0) return {};
+    const qsizetype to = graphic.indexOf(close, from);
+    return to < 0 ? QByteArray() : graphic.mid(from, to + close.size() - from);
 }
 
 // Whether two sets of effects differ in the flat ones (a shadow, glow, reflection, and soft edges), and in the 3-D ones (a bevel and a turn in space).
@@ -3457,12 +3477,12 @@ bool turnDiffers(const Effects &a, const Effects &b) { return a.rot3d.x != b.rot
 
 // Puts the effects that changed from `was` in the shape properties: the effect list (with what else it held) for the flat ones, the scene for a turn, and the solid for a bevel. What did
 // not change stays as the file had it: a bevel put in or taken off leaves the file's camera and light as they are (a bevel needs a scene, so one is made only where there is none).
-bool putEffects(SpPr *sp, WriteDoc &doc, const Effects &fx, const Effects &was)
+bool putEffects(SpPr *sp, WriteDoc &doc, const Effects &fx, const Effects &was, bool fromStyle = false)
 {
     const office::EffectElements made = office::writeEffectElements(fx, doc.flow().env.colors);
     bool changed = false;
     if (flatEffectsDiffer(fx, was)) {
-        const QByteArray list = childRaw(*sp, SlotEffects), newList = mergedEffectList(list, made.list);
+        const QByteArray list = childRaw(*sp, SlotEffects), newList = mergedEffectList(list, made.list, fromStyle);
         if (newList != list) {
             setSlot(sp, SlotEffects, "effectLst", newList);
             changed = true;
@@ -3687,13 +3707,18 @@ bool setPictureEffects(WriteDoc &doc, int position, const std::function<void(Eff
 
 bool setShapeEffects(WriteDoc &doc, int position, const std::function<void(Effects &)> &change)
 {
-    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &) {
-        Effects fx = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
+    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &m) {
+        // (With no list of its own the shape has the effects its style gives: "No Shadow" turns off such a shadow, and a change of one kind keeps the others.)
+        const bool ownList = !childRaw(*sp, SlotEffects).isEmpty();
+        Effects fx = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme(), ownList ? QByteArray() : styleOf(m.graphic, *sp));
         const QJsonObject before = fx.toJson();
         const Effects was = fx;
+        // (Where the style gives effects, a list with nothing in it is what keeps them off.)
+        static const QRegularExpression gives(QStringLiteral("<a:effectRef[^>]*idx=\"([1-9][0-9]*)\""));
+        const bool styleGives = gives.match(QString::fromUtf8(styleOf(m.graphic, *sp))).hasMatch();
         change(fx);
         if (fx.toJson() == before) return false;
-        return putEffects(sp, doc, fx, was);
+        return putEffects(sp, doc, fx, was, styleGives);
     });
 }
 

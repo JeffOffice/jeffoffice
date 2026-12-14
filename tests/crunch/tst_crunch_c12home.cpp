@@ -22,6 +22,8 @@
 #include "core/sheetobjects.h"
 #include "sheet/drawing.h"
 #include "../chartlookhelpers.h"
+#include "../sheet/drawinghelpers.h"
+#include "office/themelib.h"
 
 #include <QAction>
 #include <QApplication>
@@ -44,6 +46,7 @@
 
 using namespace jp;
 using namespace crunchtest;
+using namespace drawtest;
 
 class CrunchHomeInsertTests : public QObject {
     Q_OBJECT
@@ -221,6 +224,94 @@ private Q_SLOTS:
             o->layer()->select(o->idsOf(0).front());   // (an undo lets go of the shape: it is picked again)
             QCOMPARE(shapeShot(e), plain);
         }
+    }
+
+    // A shape whose shadow comes only from its style (a reference into the theme's effects, as a shape from another program has): "No Shadow" turns that shadow off, and a Glow keeps it. Pixels.
+    static QByteArray themedShapeBook(bool withEffect)
+    {
+        QString shape = shapeElement(2, QStringLiteral("Box"));
+        shape.replace(QStringLiteral("</xdr:spPr>"), QStringLiteral("</xdr:spPr><xdr:style><a:lnRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:lnRef><a:fillRef idx=\"1\"><a:schemeClr val=\"accent1\"/></a:fillRef>"
+                                                                      "<a:effectRef idx=\"%1\"><a:schemeClr val=\"accent1\"/></a:effectRef><a:fontRef idx=\"minor\"/></xdr:style>").arg(withEffect ? 2 : 0));
+        QMap<QString, QByteArray> parts;
+        QByteArray zip = bookWithDrawing({dataSheet()}, drawingPart(twoCell(6, 2, 9, 6, shape)), {});
+        office::Theme t = office::withThemeEffects(office::defaultTheme(), office::builtinThemeEffects().at(2));
+        readZip(zip, parts);
+        parts[QStringLiteral("xl/theme/theme1.xml")] = office::writeTheme(t);
+        parts[QStringLiteral("[Content_Types].xml")].replace("</Types>", "<Override PartName=\"/xl/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/></Types>");
+        parts[QStringLiteral("xl/_rels/workbook.xml.rels")].replace("</Relationships>", "<Relationship Id=\"rIdTheme1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme\" Target=\"theme/theme1.xml\"/></Relationships>");
+        ZipWriter z;
+        for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+        return z.finish();
+    }
+    void theShapeEffectsMenuTurnsOffAndKeepsAShadowThatTheThemeStyleGives()
+    {
+        QImage withNoStyle;   // (the same shape, with a style that gives no effect)
+        {
+            EditWindow e;
+            QVERIFY(e.open(themedShapeBook(false)));
+            QVERIFY(e.settle());
+            e.win.w.resize(1100, 900);
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 1);
+            e.win.w.objects()->layer()->select(e.win.w.objects()->idsOf(0).front());
+            withNoStyle = shapeShot(e);
+        }
+        EditWindow e;
+        QVERIFY(e.open(themedShapeBook(true)));
+        QVERIFY(e.settle());
+        e.win.w.resize(1100, 900);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        auto pick = [&] {
+            const int id = o->idsOf(0).front();   // (a change makes the object again: it has a new number)
+            o->layer()->select(id);
+            return id;
+        };
+        pick();
+        QVERIFY(o->shapeEffectsOf(0, pick()).shadow.on);
+        const QImage before = shapeShot(e);
+        QVERIFY(before != withNoStyle);
+        QMenu *menu = effectsMenuOf(e, "shapeEffectsMenu");
+        QVERIFY(menu);
+        // A glow keeps the shadow; "No Glow" gives back what the shape had.
+        const int steps = e.win.w.undoStack()->count();
+        effectsEntry(menu, QStringLiteral("Glow"), 2)->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QVERIFY(o->shapeEffectsOf(0, pick()).glow.on);
+        QVERIFY(o->shapeEffectsOf(0, pick()).shadow.on);
+        const QImage glowing = shapeShot(e);
+        QVERIFY(glowing != before);
+        effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Glow"), 0)->trigger();
+        QVERIFY(o->shapeEffectsOf(0, pick()).shadow.on);
+        QVERIFY(!o->shapeEffectsOf(0, pick()).glow.on);
+        QVERIFY(shapeShot(e) == before);
+        // "No Shadow" is a step, and the shape is drawn as one with no shadow; the file keeps that, and the step undoes.
+        const int before2 = e.win.w.undoStack()->count();
+        effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Shadow"), 0)->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), before2 + 1);
+        QVERIFY(!o->shapeEffectsOf(0, pick()).shadow.on);
+        const QImage off = shapeShot(e);
+        QVERIFY(off != before);
+        QVERIFY(off == withNoStyle);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        {
+            EditWindow back;
+            back.win.w.resize(1100, 900);
+            QVERIFY(back.win.open(e.copyOfFile()));
+            QVERIFY(back.settle());
+            QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+            back.win.w.objects()->layer()->select(back.win.w.objects()->idsOf(0).front());
+            QVERIFY(!back.win.w.objects()->shapeEffectsOf(0, back.win.w.objects()->idsOf(0).front()).shadow.on);
+            QVERIFY(shapeShot(back) == off);
+        }
+        // A glow on a shape whose shadow was turned off has no shadow.
+        effectsEntry(effectsMenuOf(e, "shapeEffectsMenu"), QStringLiteral("Glow"), 2)->trigger();
+        QVERIFY(o->shapeEffectsOf(0, pick()).glow.on && !o->shapeEffectsOf(0, pick()).shadow.on);
+        e.win.w.undoStack()->undo();
+        e.win.w.undoStack()->undo();
+        pick();
+        QVERIFY(shapeShot(e) == before);
     }
 
     // A .ods file has nowhere to put the shadow, reflection, or glow of a shape's words: the copy box says so, as it does for the shape's own effects (it was silent before).

@@ -3998,6 +3998,88 @@ private Q_SLOTS:
         }
     }
 
+    // A shape whose shadow comes only from its style (a reference into the theme's effects): "No Shadow" turns that shadow off, a Glow keeps it, and the file keeps what was chosen. Pixels.
+    void theShapeEffectsMenuTurnsOffAndKeepsAShadowThatTheThemeStyleGives()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray style = "<wps:style><a:lnRef idx=\"1\"><a:srgbClr val=\"3366CC\"/></a:lnRef><a:fillRef idx=\"1\"><a:srgbClr val=\"3366CC\"/></a:fillRef>"
+                                 "<a:effectRef idx=\"2\"><a:srgbClr val=\"3366CC\"/></a:effectRef><a:fontRef idx=\"minor\"/></wps:style>";
+        const office::Theme theme = office::withThemeEffects(office::defaultTheme(), office::builtinThemeEffects().at(2));
+        const QString path = dir.filePath(QStringLiteral("shape.docx")), plainPath = dir.filePath(QStringLiteral("plain.docx"));
+        for (const auto &one : {QPair<QString, QByteArray>(path, style), QPair<QString, QByteArray>(plainPath, QByteArray(style).replace("effectRef idx=\"2\"", "effectRef idx=\"0\""))}) {
+            const QByteArray body = shapeDrawing("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", "<a:solidFill><a:srgbClr val=\"3366CC\"/></a:solidFill>", 1270000, 635000, one.second);
+            QFile f(one.first);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(themedDocx(body, QByteArray(), QByteArray(), QByteArray(), theme)) > 0);
+        }
+        auto fxOf = [](WriteDoc &doc) {
+            const ItemList items = objectsOfPage(doc);
+            return items.empty() ? Effects() : items.front()->fx;
+        };
+        double scale = 1;
+        QImage withNoStyle;
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1100, 800);
+            w.show();
+            QVERIFY(w.openFile(plainPath));
+            withNoStyle = renderFirstPage(*w.document(), &scale);
+        }
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QVERIFY(w.openFile(path));
+        WriteDoc *doc = w.document();
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        w.refreshNow();
+        QVERIFY(fxOf(*doc).shadow.on);
+        const QImage before = renderFirstPage(*doc, &scale);
+        QVERIFY(before != withNoStyle);
+        w.ribbon()->buildAllTabs();
+        auto sub = [&](const char *name, int i) {
+            auto *menu = w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+            for (QAction *a : menu->actions())
+                if (a->menu() && a->text() == QLatin1String(name)) return a->menu()->actions().at(i);
+            return static_cast<QAction *>(nullptr);
+        };
+        // A glow keeps the shadow; "No Glow" gives back what the shape had.
+        int steps = int(doc->undoNames(1000).size());
+        sub("Glow", 2)->trigger();
+        QCOMPARE(int(doc->undoNames(1000).size()), steps + 1);
+        QVERIFY(fxOf(*doc).glow.on && fxOf(*doc).shadow.on);
+        QVERIFY(renderFirstPage(*doc, &scale) != before);
+        sub("Glow", 0)->trigger();
+        QVERIFY(fxOf(*doc).shadow.on && !fxOf(*doc).glow.on);
+        QVERIFY(renderFirstPage(*doc, &scale) == before);
+        // "No Shadow" is a step; the shape is drawn as one with no shadow, the file keeps that, and the step undoes.
+        steps = int(doc->undoNames(1000).size());
+        sub("Shadow", 0)->trigger();
+        QCOMPARE(int(doc->undoNames(1000).size()), steps + 1);
+        QVERIFY(!fxOf(*doc).shadow.on);
+        const QImage off = renderFirstPage(*doc, &scale);
+        QVERIFY(off != before);
+        QVERIFY(off == withNoStyle);
+        const QString saved = dir.filePath(QStringLiteral("saved.docx"));
+        w.setSavePathChooser([&](const QString &, const QString &) { return saved; });
+        QVERIFY(w.saveAs());
+        {
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            QVERIFY(again.openFile(saved));
+            QVERIFY(!fxOf(*again.document()).shadow.on);
+            QVERIFY(renderFirstPage(*again.document(), &scale) == off);
+        }
+        // A glow on a shape whose shadow was turned off has no shadow; the steps undo.
+        sub("Glow", 2)->trigger();
+        QVERIFY(fxOf(*doc).glow.on && !fxOf(*doc).shadow.on);
+        QVERIFY(doc->undo());
+        QVERIFY(doc->undo());
+        QVERIFY(renderFirstPage(*doc, &scale) == before);
+    }
+
     // The Shape Effects menu, and the same shared menu as JeffDeck has it (no Bevel or 3-D Rotation), as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
     void theShapeEffectsMenusAreShotWhenAFolderIsGiven()
     {
