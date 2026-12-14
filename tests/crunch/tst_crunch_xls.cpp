@@ -2526,7 +2526,7 @@ private Q_SLOTS:
         }
     }
 
-    // The era and regional date formats (numbers 27 to 36 and 50 to 81) are not all shown, but the cell keeps its number through open and save: in an .xlsx saved after an edit, and in an old .xls saved as .xlsx.
+    // The era and regional date formats (numbers 27 to 36 and 50 to 81) are not all shown, but the cell keeps its number through open and save: in an .xlsx saved after a change of look, and in an old .xls saved as .xlsx.
     void theNumbersOfEraAndRegionalFormatsAreKeptThroughOpenAndSave()
     {
         QList<int> ids;
@@ -2551,23 +2551,40 @@ private Q_SLOTS:
             }
             return out;
         };
-        // an .xlsx: a cell for each number, one more cell edited, then saved
+        // an .xlsx: a cell for each number, all of them made bold (so the styles are written again), then saved
         {
             QString xfs = QStringLiteral("<xf numFmtId=\"0\"/>"), rows;
             for (int i = 0; i < ids.size(); ++i) {
                 xfs += QStringLiteral("<xf numFmtId=\"%1\" applyNumberFormat=\"1\"/>").arg(ids.at(i));
                 rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\" s=\"%2\"><v>45000</v></c></row>").arg(i + 1).arg(i + 1);
             }
+            // (a styles part with a font, a fill, and a border, as a bold look needs them)
+            const QByteArray styles = ("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                                       "<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Arial\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+                                       "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+                                       "<cellXfs count=\"" + QString::number(ids.size() + 1) + "\">" + xfs + "</cellXfs></styleSheet>").toUtf8();
             OldWindow o;
-            QVERIFY(o.open(sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), QString(), sheettest::stylesXml(QString(), xfs)), QStringLiteral("eras.xlsx")));
+            QVERIFY(o.open(sheettest::buildXlsx({sheettest::worksheet(rows)}, QByteArray(), QString(), QString(), styles), QStringLiteral("eras.xlsx")));
             QVERIFY(o.settle());
-            o.select(0, 3);
-            o.enter(QStringLiteral("7"));
+            // (a change of look, so that the styles part is written again, not kept as it came)
+            jp::office::sheet::CellRange all;
+            all.row1 = 0;
+            all.col1 = 0;
+            all.row2 = quint32(ids.size() - 1);
+            all.col2 = 0;
+            all.valid = true;
+            jp::office::sheet::FormatChange bold;
+            bold.bold = true;
+            QVERIFY(o.win.w.session()->formatCells(0, all, bold, QStringLiteral("Formatting")).ok);
             QVERIFY(o.settle());
             QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
             pressStandard(&o.win.w, QKeySequence::Save);
             QVERIFY2(savedOk(saved), "the save failed");
-            const QMap<int, int> got = numbersOf(readAll(o.path));
+            const QByteArray saved1 = readAll(o.path);
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(saved1, parts));
+            QVERIFY(parts.value(QStringLiteral("xl/styles.xml")).contains("<b/>") || parts.value(QStringLiteral("xl/styles.xml")).contains("<b "));   // (the styles part was written again)
+            const QMap<int, int> got = numbersOf(saved1);
             QCOMPARE(int(got.size()), int(ids.size()));
             for (int i = 0; i < ids.size(); ++i) QCOMPARE(got.value(i + 1, -1), ids.at(i));
         }
