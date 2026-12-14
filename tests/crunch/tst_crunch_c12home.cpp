@@ -42,6 +42,9 @@
 #include <QTemporaryDir>
 #include <QUndoStack>
 
+#include <memory>
+#include <vector>
+
 #include "../testrunner.h"
 
 using namespace jp;
@@ -223,6 +226,33 @@ private Q_SLOTS:
             e.win.w.undoStack()->undo();
             o->layer()->select(o->idsOf(0).front());   // (an undo lets go of the shape: it is picked again)
             QCOMPARE(shapeShot(e), plain);
+        }
+    }
+
+    // A shape's glow reaches past its box: inside a group it is drawn whole, as the same shape alone is (the group's picture was cut at the group's box). Pixels.
+    void aGlowOnAShapeInAGroupIsDrawnWholeAsItIsOnTheShapeAlone()
+    {
+        QString shape = shapeElement(3, QStringLiteral("Inner"));
+        shape.replace(QStringLiteral("</xdr:spPr>"), QStringLiteral("<a:effectLst><a:glow rad=\"254000\"><a:srgbClr val=\"FF0000\"><a:alpha val=\"60000\"/></a:srgbClr></a:glow></a:effectLst></xdr:spPr>"));
+        const QString plainShape = shapeElement(3, QStringLiteral("Inner"));
+        std::vector<std::unique_ptr<EditWindow>> windows;
+        for (const auto &one : {QPair<bool, QString>(false, shape), QPair<bool, QString>(true, shape), QPair<bool, QString>(true, plainShape), QPair<bool, QString>(false, plainShape)}) {
+            windows.push_back(std::make_unique<EditWindow>());
+            EditWindow &e = *windows.back();
+            const QString anchor = one.first ? twoCell(6, 4, 9, 8, groupElement(2, one.second, 952500, 476250)) : twoCell(6, 4, 9, 8, one.second);
+            QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(anchor), {})));
+            QVERIFY(e.settle());
+            e.win.w.resize(1100, 900);
+            QTRY_VERIFY(e.win.w.objects()->layer()->count() == 1);
+        }
+        const QImage alone = shapeShot(*windows[0]), grouped = shapeShot(*windows[1]), groupedPlain = shapeShot(*windows[2]), alonePlain = shapeShot(*windows[3]);
+        QVERIFY(alone != alonePlain);   // (the glow is drawn)
+        QVERIFY(grouped != groupedPlain);
+        QVERIFY(grouped == alone);
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        if (!keep.isEmpty()) {
+            alone.save(keep + QStringLiteral("/glow-alone-fixed.png"));
+            grouped.save(keep + QStringLiteral("/glow-grouped-fixed.png"));
         }
     }
 

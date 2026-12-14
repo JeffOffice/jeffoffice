@@ -110,15 +110,18 @@ double strokeReach(const Item &item, int depth)
 }
 
 // How far the shadow, glow, and reflection of a shape reach beyond its box, in the grid's units at 100% (points are 4/3 of them): the margin its picture is made with, so that they are not
-// cut off at the box. Past a few hundred units (a reflection of a tall shape, a glow of the widest the format has) the rest is left off.
-double effectsReach(const Item &item)
+// cut off at the box. Past a few hundred units (a reflection of a tall shape, a glow of the widest the format has) the rest is left off. A group reaches as far as the widest of its shapes do.
+double effectsReach(const Item &item, int depth)
 {
     const Effects &fx = item.fx;
     double points = 0;
     if (fx.shadow.on && !fx.shadow.inner) points = std::max(points, fx.shadow.distance + fx.shadow.blur * 2 + std::max(0.0, fx.shadow.size - 100) / 100 * std::max(item.rect.width(), item.rect.height()) / 2);
     if (fx.glow.on) points = std::max(points, fx.glow.size + 2);
     if (fx.reflection.on) points = std::max(points, fx.reflection.distance + fx.reflection.size * item.rect.height() + fx.reflection.blur * 2);
-    return std::min(points * 4.0 / 3.0, 400.0);
+    double reach = std::min(points * 4.0 / 3.0, 400.0);
+    if (item.type() == ItemType::Group && depth < 64)
+        for (const ItemPtr &c : static_cast<const GroupItem &>(item).children) reach = std::max(reach, effectsReach(*c, depth + 1));
+    return reach;
 }
 
 bool hasLine(const Item &item, int depth)
@@ -1308,7 +1311,7 @@ LayerObject SheetObjects::layerObject(int sheet, const std::shared_ptr<Object> &
         }
         if (chart) return;
         lo->thin = o->meta.kind == ObjectKind::Connector || hasLine(*o->item, 0);
-        lo->margin = std::max(strokeReach(*o->item, 0), effectsReach(*o->item)) + turnOverhang(*o->item);
+        lo->margin = std::max(strokeReach(*o->item, 0), effectsReach(*o->item, 0)) + turnOverhang(*o->item);
         lo->rotation = o->item->rotation;
         if (o->item->type() == jp::ItemType::Equation) {
             // printed and exported as outlines, not as a picture of them (the markup and the color are copied: it may be drawn on another thread)
