@@ -620,6 +620,12 @@ int PageView::barcodeFieldAtPoint(const QPoint &viewportPos)
     return -1;
 }
 
+bool PageView::pictureOnPage(int position, QRectF *onPage)
+{
+    int page = 0;
+    return m_doc && floatingPictureRect(position, onPage, &page);
+}
+
 bool PageView::pictureRectUncached(int position, QRectF *rect)
 {
     const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);

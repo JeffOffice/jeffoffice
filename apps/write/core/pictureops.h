@@ -185,6 +185,9 @@ bool setPictureAltText(WriteDoc &doc, int position, const QString &alt);
 struct PicturePosition {
     QString hFrom = QStringLiteral("column"), hAlign, vFrom = QStringLiteral("paragraph"), vAlign;
     double hOffset = 0, vOffset = 0;
+    // An axis the file words in a way this struct cannot hold (an offset as a share of the page, say) is read as "as in the file": its other fields are only what could be told, and
+    // setPicturePosition leaves it as the file has it while this stays true. Whoever picks a word or an offset for it sets it false.
+    bool hAsInFile = false, vAsInFile = false;
     bool lockAnchor = false, allowOverlap = true, layoutInCell = true;
     // The object goes where its paragraph or line goes when the text moves (it is measured from one of them); one measured from the page or the margins stays on the page.
     bool movesWithText() const { return vFrom == QLatin1String("paragraph") || vFrom == QLatin1String("line"); }

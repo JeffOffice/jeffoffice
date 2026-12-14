@@ -3715,6 +3715,7 @@ struct AxisPlace {
     QString from;
     QString align;
     double offset = 0;   // points
+    bool known = true;   // false where the element holds neither a word nor an offset this reads (a share of the page, say)
 };
 
 AxisPlace axisPlaceOf(const QByteArray &raw, const char *defaultFrom)
@@ -3727,6 +3728,7 @@ AxisPlace axisPlaceOf(const QByteArray &raw, const char *defaultFrom)
     if (const auto m = from.match(text); m.hasMatch()) out.from = m.captured(1);
     if (const auto m = align.match(text); m.hasMatch()) out.align = m.captured(1);
     else if (const auto m2 = offset.match(text); m2.hasMatch()) out.offset = std::clamp(m2.captured(1).toDouble() / kEmuPerPoint, -kMostPictureOffset, kMostPictureOffset);
+    else out.known = raw.trimmed().isEmpty();
     return out;
 }
 
@@ -3774,6 +3776,8 @@ bool picturePositionAt(const WriteDoc &doc, const QTextDocument *story, int posi
     out->hFrom = h.from;
     out->hAlign = h.align;
     out->hOffset = h.offset;
+    out->hAsInFile = !h.known;
+    out->vAsInFile = !v.known;
     out->vFrom = v.from;
     out->vAlign = v.align;
     out->vOffset = v.offset;
@@ -3792,11 +3796,11 @@ bool setPicturePosition(WriteDoc &doc, int position, const PicturePosition &plac
         const AxisPlace newH{place.hFrom, place.hAlign, place.hOffset}, newV{place.vFrom, place.vAlign, place.vOffset};
         bool changed = false;
         // (An axis the person left as it was is not written again: what the file has beyond it stays.)
-        if (!sameAxis(oldH, newH)) {
+        if (!place.hAsInFile && !sameAxis(oldH, newH)) {
             m.posH = axisPlaceXml("positionH", newH);
             changed = true;
         }
-        if (!sameAxis(oldV, newV)) {
+        if (!place.vAsInFile && !sameAxis(oldV, newV)) {
             m.posV = axisPlaceXml("positionV", newV);
             changed = true;
         }

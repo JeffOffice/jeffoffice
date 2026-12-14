@@ -480,6 +480,8 @@ public:
     bool flipSelectedObjects(bool horizontal);
     // The picture's rectangle in the window; false where it is not on a page that is drawn.
     bool pictureRect(int position, QRectF *rect);
+    // The same on its page, in points from the page's corner (false for a picture in line, or one not on a page that is drawn).
+    bool pictureOnPage(int position, QRectF *onPage);
     // Where the menu opens when the keyboard asks for it (the Menu key, Shift+F10), on the screen.
     QPoint menuAnchor();
     // A barcode field (a DISPLAYBARCODE field, which the page shows as its bars): its box in the window, by the position its field begins at (false where it is not on a page that is drawn), and the

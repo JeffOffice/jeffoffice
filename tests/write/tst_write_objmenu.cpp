@@ -16,6 +16,7 @@
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDialog>
+#include <QFile>
 #include <QFileInfo>
 #include <QMenu>
 #include <QMimeData>
@@ -72,6 +73,66 @@ std::unique_ptr<WriteDoc> pictureDoc(int *at, PictureWrap wrap = PictureWrap::Sq
     if (insertPicture(*doc, c, pngOf(80, 80, color), QStringLiteral("test.png"), wrap) != PictureResult::Ok) return nullptr;
     setPictureSize(*doc, *at, 60, 40);
     return doc;
+}
+
+// A document of one paragraph and a floating picture (60 by 40 points) after it, whose place is worded as the test says (the inner words of positionH and positionV) and whose anchor
+// carries the flags the test says; made by hand, as a file from elsewhere would be, so that the app's own open reads it.
+QByteArray anchorRun(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags)
+{
+    return "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
+           "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" "
+           "simplePos=\"0\" relativeHeight=\"251658240\" behindDoc=\"0\" " + flags + "><wp:simplePos x=\"0\" y=\"0\"/>" + posH + posV +
+           "<wp:extent cx=\"762000\" cy=\"508000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"1\" name=\"Picture 1\"/><wp:cNvGraphicFramePr/>"
+           "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"p.png\"/><pic:cNvPicPr/></pic:nvPicPr>"
+           "<pic:blipFill><a:blip r:embed=\"rId2\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"762000\" cy=\"508000\"/></a:xfrm>"
+           "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+}
+
+// `where`: the picture is in the body, in the page's header, or in its first footnote.
+enum class Where { Body, Header };
+
+QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags = "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where where = Where::Body)
+{
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    const QByteArray run = anchorRun(posH, posV, flags);
+    QByteArray body = "<w:p><w:r><w:t>Text before </w:t></w:r>";
+    if (where == Where::Body) body += run;
+    body += "</w:p>";
+    if (where == Where::Header) body += "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId3\"/></w:sectPr>";
+    w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body>" + body + "</w:body></w:document>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addPart(QStringLiteral("/word/media/image1.png"), pngOf(80, 80, QColor(220, 20, 20)), QStringLiteral("image/png"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    if (where == Where::Header) {
+        w.addPart(QStringLiteral("/word/header1.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:hdr ") + kNs + "><w:p>" + run + "</w:p></w:hdr>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId3"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/header1.xml"), QStringLiteral("rId2"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    } else {
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId2"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    }
+    return w.finish();
+}
+
+bool writeFile(const QString &path, const QByteArray &bytes)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+}
+
+int firstPictureIn(const QTextDocument *story)
+{
+    for (int i = 0; i < story->characterCount(); ++i)
+        if (isPictureAt(story, i)) return i;
+    return -1;
+}
+
+// The words of a part of a saved file.
+QString partOf(const QString &path, const QString &part)
+{
+    office::Package pkg;
+    return pkg.readFile(path) ? QString::fromUtf8(pkg.part(part)) : QString();
 }
 
 // The box of the pixels of one color on a page; empty when there are none.
@@ -365,6 +426,134 @@ private Q_SLOTS:
             const QRect after = boxOf(pageOf(w, &scale), kRed);
             if (moves) QVERIFY2(after.top() > before.top() + 10 * scale, "the picture went down with the text");
             else QCOMPARE(after.top(), before.top());
+        }
+    }
+
+    // OK with nothing edited changes nothing: the boxes show tenths of a point, the file holds more, and the document stays unmodified with the file's own number kept.
+    void anUntouchedOkChangesNothing()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("exact.docx"));
+        // 1 cm across and 2.5 cm down, both from the page (28.3464... and 70.8661... points).
+        QVERIFY(writeFile(path, anchoredDocx("<wp:positionH relativeFrom=\"page\"><wp:posOffset>360000</wp:posOffset></wp:positionH>", "<wp:positionV relativeFrom=\"page\"><wp:posOffset>900000</wp:posOffset></wp:positionV>")));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        QVERIFY(w.openFile(path));
+        QTRY_VERIFY(w.document());
+        const int at = firstPictureIn(w.document()->story());
+        QVERIFY(at >= 0);
+        QVERIFY(!w.isModified());
+        w.view()->selectPicture(at);
+        QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        answerPositionWindow([](QDialog *) {});
+        actionOf(w, "picture.sizePosition")->trigger();
+        QVERIFY(!w.isModified());
+        QVERIFY(!w.document()->canUndo());
+        PicturePosition got;
+        QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &got));
+        QCOMPARE(got.hOffset, 360000.0 / 12700.0);
+        QCOMPARE(got.vOffset, 900000.0 / 12700.0);
+        // Typing a number in the box does set it.
+        w.view()->selectPicture(at);
+        answerPositionWindow([](QDialog *d) { d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"))->setValue(40); });
+        actionOf(w, "picture.sizePosition")->trigger();
+        QVERIFY(w.isModified());
+        QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &got));
+        QCOMPARE(got.hOffset, 40.0);
+        QCOMPARE(got.vOffset, 900000.0 / 12700.0);
+    }
+
+    // An axis the window cannot show (an offset as a share of the page) says "as in the file", is not rewritten by a change elsewhere in the window, and is written once the person picks an offset.
+    void anAxisTheWindowCannotShowStaysAsInTheFile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("percent.docx"));
+        QVERIFY(writeFile(path, anchoredDocx("<wp:positionH relativeFrom=\"page\"><wp:pctPosHOffset>25000</wp:pctPosHOffset></wp:positionH>", "<wp:positionV relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionV>")));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        QVERIFY(w.openFile(path));
+        QTRY_VERIFY(w.document());
+        const int at = firstPictureIn(w.document()->story());
+        QVERIFY(at >= 0);
+        w.view()->selectPicture(at);
+        QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+        // Only "Relative to" of the other axis, and Lock anchor, are changed: the share of the page stays, with the way it is measured.
+        answerPositionWindow([](QDialog *d) {
+            QRadioButton *file = d->findChild<QRadioButton *>(QStringLiteral("hByFile"));
+            QVERIFY(file && file->isChecked());
+            QVERIFY(!d->findChild<QComboBox *>(QStringLiteral("hFrom"))->isEnabled());
+            QVERIFY(!d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"))->isEnabled());
+            QVERIFY(!d->findChild<QRadioButton *>(QStringLiteral("vByFile"))->isVisibleTo(d));
+            d->findChild<QCheckBox *>(QStringLiteral("lockAnchor"))->setChecked(true);
+            // (A choice made behind the disabled box, as a stray signal would, is not taken either.)
+            QComboBox *from = d->findChild<QComboBox *>(QStringLiteral("hFrom"));
+            from->setCurrentIndex(from->findData(QStringLiteral("margin")));
+        });
+        actionOf(w, "picture.sizePosition")->trigger();
+        const QString out = dir.filePath(QStringLiteral("percent-out.docx"));
+        QVERIFY(w.saveTo(out));
+        QString xml = partOf(out, QStringLiteral("/word/document.xml"));
+        QVERIFY2(xml.contains(QStringLiteral("pctPosHOffset>25000<")), qPrintable(xml.mid(xml.indexOf(QStringLiteral("positionH")), 300)));
+        QVERIFY(xml.contains(QStringLiteral("locked=\"1\"")));
+        // The change of what it is measured from, asked of the core on an axis read as "as in the file", leaves the axis as the file has it.
+        PicturePosition place;
+        QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &place));
+        QVERIFY(place.hAsInFile && !place.vAsInFile);
+        place.hFrom = QStringLiteral("margin");
+        QVERIFY(!setPicturePosition(*w.document(), at, place));
+        QVERIFY(w.saveTo(out));
+        QVERIFY(partOf(out, QStringLiteral("/word/document.xml")).contains(QStringLiteral("relativeFrom=\"page\"><wp:pctPosHOffset>25000<")));
+        // Picking an offset for it writes the offset.
+        w.view()->selectPicture(at);
+        answerPositionWindow([](QDialog *d) {
+            d->findChild<QRadioButton *>(QStringLiteral("hByOffset"))->setChecked(true);
+            QVERIFY(d->findChild<QComboBox *>(QStringLiteral("hFrom"))->isEnabled());
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"))->setValue(10);
+        });
+        actionOf(w, "picture.sizePosition")->trigger();
+        QVERIFY(w.saveTo(out));
+        xml = partOf(out, QStringLiteral("/word/document.xml"));
+        QVERIFY(!xml.contains(QStringLiteral("pctPosHOffset")));
+        QVERIFY(xml.contains(QStringLiteral("<wp:posOffset>127000<")));
+    }
+
+    // Move object with text ticked off (or on) keeps the picture where it is on the page: the offset is made again for the new base.
+    void moveObjectWithTextKeepsThePictureWhereItIs()
+    {
+        for (const bool start : {true, false}) {
+            int at = 0;
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1000, 700);
+            w.show();
+            w.setDocument(pictureDoc(&at), QString());
+            PicturePosition place;
+            QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &place));
+            place.vOffset = 30;
+            if (!start) place.vFrom = QStringLiteral("page");
+            QVERIFY(setPicturePosition(*w.document(), at, place));
+            w.view()->selectPicture(at);
+            QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
+            QRectF was;
+            QTRY_VERIFY(w.view()->pictureOnPage(at, &was));
+            answerPositionWindow([start](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("moveWithText"))->setChecked(!start); });
+            actionOf(w, "picture.sizePosition")->trigger();
+            QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &place));
+            QCOMPARE(place.movesWithText(), !start);
+            QRectF now;
+            QVERIFY(w.view()->pictureOnPage(at, &now));
+            QVERIFY2(std::abs(now.top() - was.top()) < 0.01 && std::abs(now.left() - was.left()) < 0.01, qPrintable(QStringLiteral("%1 vs %2").arg(now.top()).arg(was.top())));
+            // One undo takes all of it back.
+            w.document()->undo();
+            QVERIFY(picturePositionAt(*w.document(), w.document()->story(), at, &place));
+            QCOMPARE(place.movesWithText(), start);
+            QCOMPARE(place.vOffset, 30.0);
         }
     }
 
