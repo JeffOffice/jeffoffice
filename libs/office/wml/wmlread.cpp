@@ -1552,6 +1552,8 @@ CompatOptions readCompatOptions(const QByteArray &settings)
     o.autoHyphenation = isOn(tree.child(tree.root(), "autoHyphenation"));
     o.mirrorMargins = isOn(tree.child(tree.root(), "mirrorMargins"));
     o.bookFold = isOn(tree.child(tree.root(), "bookFoldPrinting"));
+    o.twoPagesPerSheet = isOn(tree.child(tree.root(), "printTwoOnOne"));
+    o.bookFoldReverse = isOn(tree.child(tree.root(), "bookFoldRevPrinting"));
     if (const int sheets = tree.child(tree.root(), "bookFoldPrintingSheets"); sheets >= 0) {
         bool ok = false;
         const int n = tree.val(sheets).toInt(&ok);

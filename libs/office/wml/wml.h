@@ -779,6 +779,9 @@ struct CompatOptions {
     // Book fold printing (w:bookFoldPrinting): the pages are printed two to a side in booklet order, in booklets of w:bookFoldPrintingSheets (0: all of the pages in one).
     bool bookFold = false;
     int bookFoldSheets = 0;
+    // The two choices of Page Setup > Multiple pages that are not built: two pages to a sheet (w:printTwoOnOne) and a booklet of the reverse fold (w:bookFoldRevPrinting). They are only read, so that the
+    // person can be told; the part keeps them as the file has them.
+    bool twoPagesPerSheet = false, bookFoldReverse = false;
 };
 CompatOptions readCompatOptions(const QByteArray &settings);
 

@@ -514,6 +514,16 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *err
         rn.leftOut = true;
     }
     if (const int dropped = limitKeptWorkbooks(d); dropped > 0) rn.notes << QCoreApplication::translate("jp::Editor", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, dropped);
+    // Page Setup > Multiple pages: two pages to a sheet and the reverse book fold are not built. The file keeps them (its settings part is written as it was), and the person is told.
+    if (!d.settingsName.isEmpty()) {
+        for (const office::wml::KeptPart &part : std::as_const(d.parts)) {
+            if (part.name != d.settingsName) continue;
+            const office::wml::CompatOptions pages = office::wml::readCompatOptions(part.data);
+            if (pages.twoPagesPerSheet) rn.notes << QCoreApplication::translate("jp::Editor", "This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.");
+            if (pages.bookFoldReverse) rn.notes << QCoreApplication::translate("jp::Editor", "This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.");
+            break;
+        }
+    }
     std::unique_ptr<WriteDoc> doc(new WriteDoc());
     // The fonts the file carries are the document's own while it is open (WriteDoc::~WriteDoc lets them go).
     QStringList fontNotes;

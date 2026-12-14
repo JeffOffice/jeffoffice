@@ -1202,6 +1202,64 @@ void WriteTests::aPageBorderOfAnOdtOfAnotherProgramIsRead()
 }
 
 
+namespace {
+
+// A file whose settings part holds `setting` and one more setting beside it.
+QByteArray fileWithSetting(const QByteArray &setting)
+{
+    return makeDocxWithParts("<w:p><w:r><w:t>text</w:t></w:r></w:p>", QByteArray(), {}, "<w:mirrorMargins/>" + setting + "<w:defaultTabStop w:val=\"720\"/>");
+}
+
+} // namespace
+
+// Page Setup > Multiple pages, "2 pages per sheet" (w:printTwoOnOne): not built, so the file keeps the setting through an open and a save (also when a setting beside it is changed) and the
+// person is told on open, as for the other things a file has that are kept but not used.
+void WriteTests::aFileSetToPrintTwoPagesPerSheetKeepsTheSettingAndTellsOnOpen()
+{
+    QStringList notes;
+    QString err;
+    auto doc = WriteDoc::fromDocx(fileWithSetting("<w:printTwoOnOne/>"), &err, &notes);
+    QVERIFY2(doc, qPrintable(err));
+    QVERIFY2(notes.size() == 1 && notes[0].contains(QLatin1String("2 pages per sheet")), qPrintable(notes.join(QLatin1Char('|'))));
+    QCOMPARE(doc->readNotes, notes);
+    QVERIFY(documentXmlOfPart(doc->toDocx(), QStringLiteral("/word/settings.xml")).contains("<w:printTwoOnOne/>"));
+    // A change to the settings beside it (Book fold) leaves it.
+    doc->setBookFold(true, 8);
+    const QByteArray changed = documentXmlOfPart(doc->toDocx(), QStringLiteral("/word/settings.xml"));
+    QVERIFY2(changed.contains("<w:printTwoOnOne/>") && changed.contains("<w:bookFoldPrinting/>"), changed.constData());
+    // Saved and opened again it is still there, and still told.
+    QStringList again;
+    auto back = WriteDoc::fromDocx(doc->toDocx(), &err, &again);
+    QVERIFY(back);
+    QCOMPARE(again.size(), 1);
+    // A file without it, or with it turned off, says nothing.
+    QStringList none, off;
+    QVERIFY(WriteDoc::fromDocx(fileWithSetting(QByteArray()), &err, &none));
+    QVERIFY(WriteDoc::fromDocx(fileWithSetting("<w:printTwoOnOne w:val=\"0\"/>"), &err, &off));
+    QVERIFY(none.isEmpty() && off.isEmpty());
+}
+
+// The same for "Reverse book fold" (w:bookFoldRevPrinting).
+void WriteTests::aFileSetToPrintTheReverseBookFoldKeepsTheSettingAndTellsOnOpen()
+{
+    QStringList notes;
+    QString err;
+    auto doc = WriteDoc::fromDocx(fileWithSetting("<w:bookFoldRevPrinting/>"), &err, &notes);
+    QVERIFY2(doc, qPrintable(err));
+    QVERIFY2(notes.size() == 1 && notes[0].contains(QLatin1String("reverse book fold")), qPrintable(notes.join(QLatin1Char('|'))));
+    QCOMPARE(doc->readNotes, notes);
+    QVERIFY(documentXmlOfPart(doc->toDocx(), QStringLiteral("/word/settings.xml")).contains("<w:bookFoldRevPrinting/>"));
+    doc->setBookFold(true, 8);
+    const QByteArray changed = documentXmlOfPart(doc->toDocx(), QStringLiteral("/word/settings.xml"));
+    QVERIFY2(changed.contains("<w:bookFoldRevPrinting/>") && changed.contains("<w:bookFoldPrinting/>"), changed.constData());
+    doc->setBookFold(false, 0);
+    QVERIFY(documentXmlOfPart(doc->toDocx(), QStringLiteral("/word/settings.xml")).contains("<w:bookFoldRevPrinting/>"));
+    QStringList none;
+    QVERIFY(WriteDoc::fromDocx(fileWithSetting(QByteArray()), &err, &none));
+    QVERIFY(none.isEmpty());
+}
+
+
 // A field that sets the text after it at a place (ADVANCE with \\y: so many points from the page's top) asks its paragraph to be no higher than that: the paragraph's first line
 // is there when it would be higher (the other directions of the field move nothing here), and the file comes back as it was.
 void WriteTests::anAdvanceFieldSetsItsParagraphAtThePlaceFromThePagesTop()
