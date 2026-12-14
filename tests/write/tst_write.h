@@ -1273,6 +1273,7 @@ private Q_SLOTS:
     void anArtPageBorderIsKeptDrawnPlainAndToldOnOpen();
     void aPageBorderOfAnOdtOfAnotherProgramIsRead();
     void thePaddingOfAnOdtPageCountsOnEverySideAndIsHeld();
+    void picturesOfShadowAnd3DBordersOnOtherPagesForLooking();
     void aPageBorderShadowKeepsItsColorAndReachInOdtAndDocx();
     void aPageBorderShadowIsDrawnInItsColorOnItsSides();
     void aPageBorderShadowStaysInSightAtThePapersEdge();

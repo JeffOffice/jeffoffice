@@ -1,4 +1,5 @@
 #include "tst_write.h"
+#include "app/theme.h"
 #include <QScopeGuard>
 
 
@@ -1300,6 +1301,35 @@ void WriteTests::aPageBorderShadowStaysInSightAtThePapersEdge()
         const QImage img = pictureOf(*doc);
         QVERIFY(grayAt(img, 300, 771) > 240 && grayAt(img, 591, 400) > 240);
     }
+}
+
+
+// Pictures of the borders on pages other than the plain portrait one, for looking at (only where JP_SHOT_DIR names a folder): a shadow and a 3-D border on a landscape page, a border on the
+// first page only (the first and the second page), a border measured from the text, and a shadow with the border at the paper's edge.
+void WriteTests::picturesOfShadowAnd3DBordersOnOtherPagesForLooking()
+{
+    if (qEnvironmentVariableIsEmpty("JP_SHOT_DIR")) QSKIP("no JP_SHOT_DIR");
+    jp::applyUiTheme(1);
+    const auto restoreTheme = qScopeGuard([] { jp::applyUiTheme(0); });
+    const QString dir = qEnvironmentVariable("JP_SHOT_DIR");
+    const QByteArray line = "w:val=\"single\" w:sz=\"32\" w:space=\"%1\" w:color=\"1F3A7A\"";
+    const QByteArray raised = "w:val=\"threeDEmboss\" w:sz=\"48\" w:space=\"20\" w:color=\"1F3A7A\"";
+    auto page = [&](const QByteArray &sect, int index, const QString &name) {
+        auto doc = open(makeDocx(plainP("Words on the first page.") + "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" + plainP("Words on the second page."), kStyles, QByteArray(), sect));
+        QVERIFY(doc);
+        PageView view;
+        view.resize(1000, 700);
+        view.setDocument(doc.get());
+        const QImage img = view.pageImage(index, 900);
+        QVERIFY2(!img.isNull() && img.save(dir + QStringLiteral("/page-borders-") + name + QStringLiteral(".png")), qPrintable(name));
+    };
+    page(pageWithBordersOf("w:offsetFrom=\"page\"", QByteArray(line).replace("%1", "20") + " w:shadow=\"1\"", "top left bottom right", 15840, 12240), 0, QStringLiteral("landscape-shadow"));
+    page(pageWithBordersOf("w:offsetFrom=\"page\"", raised, "top left bottom right", 15840, 12240), 0, QStringLiteral("landscape-3d"));
+    page(pageWithBordersOf("w:offsetFrom=\"page\" w:display=\"firstPage\"", QByteArray(line).replace("%1", "24") + " w:shadow=\"1\""), 0, QStringLiteral("first-page-only-page-1"));
+    page(pageWithBordersOf("w:offsetFrom=\"page\" w:display=\"firstPage\"", QByteArray(line).replace("%1", "24") + " w:shadow=\"1\""), 1, QStringLiteral("first-page-only-page-2"));
+    page(pageWithBordersOf("", QByteArray(line).replace("%1", "12") + " w:shadow=\"1\""), 0, QStringLiteral("from-text-shadow"));
+    page(pageWithBordersOf("", raised), 0, QStringLiteral("from-text-3d"));
+    page(pageWithBordersOf("w:offsetFrom=\"page\"", QByteArray(line).replace("%1", "0") + " w:shadow=\"1\""), 0, QStringLiteral("shadow-at-the-edge"));
 }
 
 
