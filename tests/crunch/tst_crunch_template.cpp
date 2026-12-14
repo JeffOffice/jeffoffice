@@ -163,7 +163,7 @@ private Q_SLOTS:
         const QString targetPath = templateIsTheTarget ? makeTemplate(e, QStringLiteral("xltx")) : e.folder.write(QStringLiteral("plain.xlsx"), editBook());
         QVERIFY(!targetPath.isEmpty());
         const QString linkPath = e.folder.dir.filePath(templateIsTheTarget ? QStringLiteral("view.xlsx") : QStringLiteral("view.xltx"));
-        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        if (!QFile::link(targetPath, linkPath) || !QFileInfo(linkPath).isSymLink()) QSKIP("this system makes no symbolic link here");   // (on Windows QFile::link makes a shortcut, which is not one)
         const QByteArray before = fileBytes(targetPath);
         QVERIFY(e.win.open(linkPath));
         QVERIFY2(e.win.w.filePath().isEmpty(), qPrintable(e.win.w.filePath()));

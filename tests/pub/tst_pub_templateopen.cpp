@@ -163,7 +163,7 @@ private Q_SLOTS:
         const QString templatePath = tdir + QStringLiteral("/flyer.jpub");
         QVERIFY(QFileInfo::exists(templatePath));
         const QString linkPath = dir.filePath(QStringLiteral("view.jpub"));
-        if (!QFile::link(templatePath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        if (!QFile::link(templatePath, linkPath) || !QFileInfo(linkPath).isSymLink()) QSKIP("this system makes no symbolic link here");   // (on Windows QFile::link makes a shortcut, which is not one)
         const QByteArray before = bytesOf(templatePath);
         {
             jp::MainWindow w;

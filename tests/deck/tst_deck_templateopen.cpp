@@ -166,7 +166,7 @@ private Q_SLOTS:
         QString err;
         auto d = deck::newPresentation();
         QVERIFY2(deck::savePresentationFile(*d, targetPath, &err), qPrintable(err));
-        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        if (!QFile::link(targetPath, linkPath) || !QFileInfo(linkPath).isSymLink()) QSKIP("this system makes no symbolic link here");   // (on Windows QFile::link makes a shortcut, which is not one)
         const QByteArray before = fileBytes(targetPath);
         {
             DeckWindow w;

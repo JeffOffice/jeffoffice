@@ -199,7 +199,7 @@ private Q_SLOTS:
             Quiet quiet(maker);
             QVERIFY(maker.saveTo(targetPath, true));
         }
-        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        if (!QFile::link(targetPath, linkPath) || !QFileInfo(linkPath).isSymLink()) QSKIP("this system makes no symbolic link here");   // (on Windows QFile::link makes a shortcut, which is not one)
         const QByteArray before = fileBytes(targetPath);
         {
             WriteWindow w;
