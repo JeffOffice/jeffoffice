@@ -652,7 +652,7 @@
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+1522"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6509"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6546"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -795,7 +795,7 @@
 <context>
     <name>jp::PictureTools</name>
     <message numerus="yes">
-        <location filename="../libs/page/app/picturetools.cpp" line="+770"/>
+        <location filename="../libs/page/app/picturetools.cpp" line="+806"/>
         <source>%n picture is a drawing or a linked picture, which cannot be changed here.</source>
         <translation>
             <numerusform>%n picture is a drawing or a linked picture, which cannot be changed here.</numerusform>
@@ -834,7 +834,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1303"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1301"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+968"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+975"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
@@ -1038,7 +1038,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-324"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-333"/>
         <source>%n picture was left at its full size, because it is in a place that cannot be changed here or would not be smaller.</source>
         <translation>
             <numerusform>%n picture was left at its full size, because it is in a place that cannot be changed here or would not be smaller.</numerusform>
@@ -1095,7 +1095,7 @@
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1475"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+1491"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation>
             <numerusform>The file stores this object together with %n other object, so they can&apos;t be deleted one at a time.</numerusform>
