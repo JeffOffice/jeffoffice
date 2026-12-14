@@ -17508,7 +17508,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+622"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+623"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">La cartella di lavoro contiene più nomi di qualsiasi file reale.</translation>
     </message>
@@ -17540,14 +17540,16 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Questo file è un foglio di calcolo scritto come testo semplice e salvato con un nome .%1. Questo programma non può ancora aprire questo tipo di file.</translation>
     </message>
     <message>
-        <location line="+435"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+311"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+481"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+50"/>
+        <location line="+0"/>
         <source>embedded objects</source>
         <translation type="unfinished">oggetti incorporati</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+121"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2356"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2402"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Il foglio richiederebbe più memoria di quella di qualsiasi file reale.</translation>
     </message>
@@ -17569,7 +17571,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2026"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2045"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Il foglio contiene più intervalli uniti di qualsiasi file reale.</translation>
     </message>
@@ -17717,24 +17719,24 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+50"/>
-        <location line="+174"/>
+        <location line="+212"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">Il file è danneggiato: %1</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+164"/>
+        <location line="-202"/>
+        <location line="+202"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">Il file è danneggiato: la cartella di lavoro contenuta non può essere letta.</translation>
     </message>
     <message>
-        <location line="-163"/>
-        <location line="+159"/>
+        <location line="-201"/>
+        <location line="+197"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Questo file è un file composito, ma non contiene alcuna cartella di lavoro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1753"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1772"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17742,8 +17744,8 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Il file non contiene alcuna cartella di lavoro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1547"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2489"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1555"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2517"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Il foglio non esiste.</translation>
     </message>
@@ -17754,7 +17756,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">La parte del foglio non è presente nel file.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2503"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2531"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Questa cartella di lavoro è in un formato di file più vecchio di quelli letti dal programma.</translation>
@@ -17766,12 +17768,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+2"/>
-        <location line="+679"/>
+        <location line="+681"/>
         <source>A sheet is nested more deeply than any real file&apos;s.</source>
         <translation type="unfinished">Un foglio presenta un livello di annidamento superiore a quello di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-672"/>
         <source>This file is protected with a password, and it was not opened with one.</source>
         <translation type="unfinished">Questo file è protetto da password e non è stato aperto con una password.</translation>
     </message>
@@ -17806,28 +17808,28 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">La cartella di lavoro non contiene fogli.</translation>
     </message>
     <message>
-        <location line="+537"/>
+        <location line="+539"/>
         <source>The workbook&apos;s sheets share data, which no real file&apos;s do.</source>
         <translation type="unfinished">I fogli della cartella di lavoro condividono dati, cosa che nessun file reale presenta.</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+238"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Due fogli della cartella di lavoro condividono dati, cosa che nessun file reale presenta.</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>parts of charts</source>
         <translation type="unfinished">parti dei grafici</translation>
     </message>
     <message>
         <location line="+61"/>
-        <location line="+621"/>
+        <location line="+625"/>
         <source>text boxes that could not be read</source>
         <translation type="unfinished">caselle di testo che non è stato possibile leggere</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-624"/>
         <source>text boxes inside groups of objects (not shown)</source>
         <translation type="unfinished">caselle di testo all&apos;interno di gruppi di oggetti (non mostrate)</translation>
     </message>
@@ -17868,18 +17870,18 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+1"/>
-        <location line="+612"/>
+        <location line="+616"/>
         <source>shapes</source>
         <translation type="unfinished">forme</translation>
     </message>
     <message>
-        <location line="-611"/>
-        <location line="+612"/>
+        <location line="-615"/>
+        <location line="+616"/>
         <source>lines</source>
         <translation type="unfinished">linee</translation>
     </message>
     <message>
-        <location line="-612"/>
+        <location line="-616"/>
         <source>groups of objects</source>
         <translation type="unfinished">gruppi di oggetti</translation>
     </message>
@@ -17889,7 +17891,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">altri oggetti disegnati</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-226"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 fogli oltre i primi %2 supportati dal formato</translation>
     </message>
@@ -17926,7 +17928,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location line="+1"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-12"/>
-        <location line="+625"/>
+        <location line="+629"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; %2 in totale</translation>
     </message>
@@ -17997,17 +17999,17 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+13"/>
-        <location line="+103"/>
+        <location line="+106"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">formattazione all&apos;interno di un testo</translation>
     </message>
     <message>
-        <location line="-35"/>
+        <location line="-37"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">immagini, forme, caselle di testo e altri oggetti di disegno</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>conversations of comments (each is kept as a plain note)</source>
         <translation type="unfinished">conversazioni dei commenti (ciascuna viene mantenuta come nota semplice)</translation>
     </message>
@@ -18027,16 +18029,21 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">i collegamenti dalle tabelle ai file da cui sono state caricate le loro righe (Aggiorna li richiede)</translation>
     </message>
     <message>
-        <location line="-124"/>
-        <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-686"/>
+        <location line="-127"/>
+        <location line="+78"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-690"/>
         <source>charts</source>
         <translation type="unfinished">grafici</translation>
     </message>
     <message>
-        <location line="-224"/>
+        <location line="-226"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">fogli grafico (%1): questo formato non ha fogli che siano un grafico, quindi il grafico su ciascuno viene omesso; spostalo su un foglio di lavoro per conservarlo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18049,7 +18056,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">formule che riempiono le celle accanto (ciascuna viene salvata con i valori che ha prodotto)</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+205"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">la funzione LET (la formula conserva il valore prodotto)</translation>
     </message>
@@ -18059,12 +18066,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">immagini e altri oggetti di disegno</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-219"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-222"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">impostazioni di stampa per cui un file .ods non ha spazio (bianco e nero, qualità bozza, come stampare gli errori e commenti alla fine)</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
@@ -18120,7 +18127,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-1427"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-3"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">macro</translation>
@@ -18131,7 +18138,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">fogli macro</translation>
     </message>
     <message>
-        <location line="+420"/>
+        <location line="+422"/>
         <source>The sheet&apos;s data is not where the workbook says it is.</source>
         <translation type="unfinished">I dati del foglio non si trovano dove indicato dalla cartella di lavoro.</translation>
     </message>
@@ -18149,7 +18156,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         </translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">Le formule del foglio sono più complesse da leggere di quelle di qualsiasi file reale.</translation>
     </message>
@@ -18205,7 +18212,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location line="+657"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
-        <location line="+839"/>
+        <location line="+872"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Il salvataggio è stato interrotto.</translation>
@@ -18291,8 +18298,8 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location filename="../libs/office/sheet/xlscompile.cpp" line="+268"/>
         <location line="+23"/>
         <location line="+54"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-503"/>
-        <location line="+653"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-536"/>
+        <location line="+686"/>
         <source>The formula is longer than the old format allows.</source>
         <translation type="unfinished">La formula è più lunga di quanto consentito dal formato precedente.</translation>
     </message>
@@ -18415,7 +18422,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">La cartella di lavoro richiama più di 255 funzioni diverse per nome, che il formato precedente non può contenere.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1132"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1165"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished">La cartella di lavoro è più grande di quanto supportato dal formato precedente.</translation>
     </message>
@@ -18525,7 +18532,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         </translation>
     </message>
     <message>
-        <location line="+350"/>
+        <location line="+383"/>
         <source>%1 merged ranges the format cannot hold</source>
         <translation type="unfinished">%1 intervalli uniti non supportati dal formato</translation>
     </message>
@@ -18812,7 +18819,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">gruppi annidati più in profondità di %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
+        <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
         <source>macros (they could not be kept)</source>
         <translation type="unfinished">macro (non è stato possibile conservarle)</translation>
     </message>
@@ -28281,7 +28288,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+266"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+267"/>
         <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
@@ -83219,7 +83226,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::crunch::SheetEmbeds</name>
     <message>
-        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+93"/>
+        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+113"/>
         <location line="+26"/>
         <location line="+274"/>
         <location line="+90"/>
@@ -84546,7 +84553,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-468"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-514"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85961,10 +85968,10 @@ Impossibile applicare la password al file.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1145"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1150"/>
         <location line="+33"/>
-        <location line="+96"/>
-        <location line="+28"/>
+        <location line="+102"/>
+        <location line="+33"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1800"/>
         <location line="+63"/>
@@ -86273,22 +86280,22 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile scrivere il file: %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-209"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-222"/>
         <source>The workbook is not one that was read from a file of another form.</source>
         <translation type="unfinished">La cartella di lavoro non è stata letta da un file di un altro formato.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+29"/>
         <source>embedded objects made in another kind of file (kept as pictures)</source>
         <translation type="unfinished">oggetti incorporati creati in un altro tipo di file (conservati come immagini)</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+165"/>
         <source>A sheet of the workbook could not be read to be saved.</source>
         <translation type="unfinished">Impossibile leggere un foglio della cartella di lavoro per salvarlo.</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+37"/>
         <source>A sheet&apos;s charts changed while the workbook was being saved.</source>
         <translation type="unfinished">I grafici di un foglio sono stati modificati durante il salvataggio della cartella di lavoro.</translation>
     </message>
@@ -86454,7 +86461,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+951"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+997"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Assegna un nome allo stile tabella.</translation>
     </message>
@@ -86483,7 +86490,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-830"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-834"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">Il file è troppo grande per essere riparato.</translation>
     </message>

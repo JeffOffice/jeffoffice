@@ -17508,7 +17508,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+622"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+623"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">De werkmap bevat meer namen dan een echt bestand.</translation>
     </message>
@@ -17540,14 +17540,16 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Dit bestand is een spreadsheet die als platte tekst is geschreven en is opgeslagen met de naam .%1. Dit programma kan dat soort bestanden nog niet openen.</translation>
     </message>
     <message>
-        <location line="+435"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+49"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+311"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+481"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+50"/>
+        <location line="+0"/>
         <source>embedded objects</source>
         <translation type="unfinished">ingesloten objecten</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+121"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2356"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2402"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Het blad zou meer geheugen vergen dan een blad van een echt bestand.</translation>
     </message>
@@ -17569,7 +17571,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2026"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2045"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Het blad bevat meer samengevoegde bereiken dan een echt bestand.</translation>
     </message>
@@ -17717,24 +17719,24 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+50"/>
-        <location line="+174"/>
+        <location line="+212"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">Het bestand is beschadigd: %1</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+164"/>
+        <location line="-202"/>
+        <location line="+202"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">Het bestand is beschadigd: de werkmap erin kan niet worden gelezen.</translation>
     </message>
     <message>
-        <location line="-163"/>
-        <location line="+159"/>
+        <location line="-201"/>
+        <location line="+197"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Dit bestand is een samengesteld bestand, maar er zit geen werkmap in.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1753"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1772"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17742,8 +17744,8 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het bestand bevat geen werkmap.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1547"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2489"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1555"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2517"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Dit blad bestaat niet.</translation>
     </message>
@@ -17754,7 +17756,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het onderdeel van het blad staat niet in het bestand.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2503"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2531"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Deze werkmap heeft een bestandsindeling die ouder is dan dit programma kan lezen.</translation>
@@ -17766,12 +17768,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+2"/>
-        <location line="+679"/>
+        <location line="+681"/>
         <source>A sheet is nested more deeply than any real file&apos;s.</source>
         <translation type="unfinished">Een blad is dieper genest dan in enig echt bestand.</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-672"/>
         <source>This file is protected with a password, and it was not opened with one.</source>
         <translation type="unfinished">Dit bestand is beveiligd met een wachtwoord en is zonder wachtwoord geopend.</translation>
     </message>
@@ -17806,28 +17808,28 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">De werkmap bevat geen bladen.</translation>
     </message>
     <message>
-        <location line="+537"/>
+        <location line="+539"/>
         <source>The workbook&apos;s sheets share data, which no real file&apos;s do.</source>
         <translation type="unfinished">De bladen van de werkmap delen gegevens, wat in geen enkel echt bestand voorkomt.</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+238"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Twee bladen van de werkmap delen gegevens, wat in geen enkel echt bestand voorkomt.</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>parts of charts</source>
         <translation type="unfinished">onderdelen van grafieken</translation>
     </message>
     <message>
         <location line="+61"/>
-        <location line="+621"/>
+        <location line="+625"/>
         <source>text boxes that could not be read</source>
         <translation type="unfinished">tekstvakken die niet konden worden gelezen</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-624"/>
         <source>text boxes inside groups of objects (not shown)</source>
         <translation type="unfinished">tekstvakken binnen groepen objecten (niet getoond)</translation>
     </message>
@@ -17868,18 +17870,18 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+1"/>
-        <location line="+612"/>
+        <location line="+616"/>
         <source>shapes</source>
         <translation type="unfinished">vormen</translation>
     </message>
     <message>
-        <location line="-611"/>
-        <location line="+612"/>
+        <location line="-615"/>
+        <location line="+616"/>
         <source>lines</source>
         <translation type="unfinished">lijnen</translation>
     </message>
     <message>
-        <location line="-612"/>
+        <location line="-616"/>
         <source>groups of objects</source>
         <translation type="unfinished">groepen objecten</translation>
     </message>
@@ -17889,7 +17891,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">andere getekende objecten</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-226"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 bladen na de eerste %2 die de indeling kan bevatten</translation>
     </message>
@@ -17926,7 +17928,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+1"/>
         <location filename="../libs/office/sheet/xls.cpp" line="-12"/>
-        <location line="+625"/>
+        <location line="+629"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; %2 in totaal</translation>
     </message>
@@ -17997,17 +17999,17 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     </message>
     <message>
         <location line="+13"/>
-        <location line="+103"/>
+        <location line="+106"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">opmaak binnen een tekst</translation>
     </message>
     <message>
-        <location line="-35"/>
+        <location line="-37"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">afbeeldingen, vormen, tekstvakken en andere tekenobjecten</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>conversations of comments (each is kept as a plain note)</source>
         <translation type="unfinished">gesprekken van opmerkingen (elk wordt bewaard als gewone notitie)</translation>
     </message>
@@ -18027,16 +18029,21 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">de koppelingen van tabellen naar de bestanden waaruit hun rijen zijn geladen (Vernieuwen heeft ze nodig)</translation>
     </message>
     <message>
-        <location line="-124"/>
-        <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-686"/>
+        <location line="-127"/>
+        <location line="+78"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-690"/>
         <source>charts</source>
         <translation type="unfinished">grafieken</translation>
     </message>
     <message>
-        <location line="-224"/>
+        <location line="-226"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">grafiekbladen (%1): deze indeling heeft geen blad dat een grafiek is, dus de grafiek op elk blad wordt weggelaten; verplaats de grafiek naar een werkblad om hem te behouden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18049,7 +18056,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">formules die de cellen ernaast vullen (elk wordt opgeslagen met de waarden die het heeft opgeleverd)</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+205"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">de functie LET (de formule behoudt de waarde die hij heeft opgeleverd)</translation>
     </message>
@@ -18059,12 +18066,12 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">afbeeldingen en andere tekenobjecten</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-219"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-222"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">afdrukinstellingen waarvoor een .ods-bestand geen plaats heeft (zwart-wit, conceptkwaliteit, hoe fouten worden afgedrukt, en opmerkingen aan het eind)</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
@@ -18120,7 +18127,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="-1427"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-2"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-3"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
         <source>macros</source>
         <translation type="unfinished">macro&apos;s</translation>
@@ -18131,7 +18138,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">macrobladen</translation>
     </message>
     <message>
-        <location line="+420"/>
+        <location line="+422"/>
         <source>The sheet&apos;s data is not where the workbook says it is.</source>
         <translation type="unfinished">De gegevens van het blad staan niet waar de werkmap aangeeft.</translation>
     </message>
@@ -18149,7 +18156,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         </translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">De formules van het blad kosten meer werk om te lezen dan in enig echt bestand.</translation>
     </message>
@@ -18205,7 +18212,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location line="+657"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
-        <location line="+839"/>
+        <location line="+872"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Het opslaan is gestopt.</translation>
@@ -18291,8 +18298,8 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <location filename="../libs/office/sheet/xlscompile.cpp" line="+268"/>
         <location line="+23"/>
         <location line="+54"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-503"/>
-        <location line="+653"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-536"/>
+        <location line="+686"/>
         <source>The formula is longer than the old format allows.</source>
         <translation type="unfinished">De formule is langer dan de oude indeling toestaat.</translation>
     </message>
@@ -18415,7 +18422,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">Het werkboek roept meer dan 255 verschillende functies op bij naam, wat het oude formaat niet kan opslaan.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1132"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1165"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished">De werkmap is groter dan de oude indeling kan bevatten.</translation>
     </message>
@@ -18525,7 +18532,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         </translation>
     </message>
     <message>
-        <location line="+350"/>
+        <location line="+383"/>
         <source>%1 merged ranges the format cannot hold</source>
         <translation type="unfinished">%1 samengevoegde bereiken die de indeling niet kan bevatten</translation>
     </message>
@@ -18812,7 +18819,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
         <translation type="unfinished">groepen die dieper dan %1 zijn genest</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
+        <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
         <source>macros (they could not be kept)</source>
         <translation type="unfinished">macro&apos;s (die konden niet worden bewaard)</translation>
     </message>
@@ -28281,7 +28288,7 @@ Bron: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
         <location line="+125"/>
         <location line="+5"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+266"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+267"/>
         <location line="+77"/>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
@@ -83219,7 +83226,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::SheetEmbeds</name>
     <message>
-        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+93"/>
+        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+113"/>
         <location line="+26"/>
         <location line="+274"/>
         <location line="+90"/>
@@ -84546,7 +84553,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-468"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-514"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -85961,10 +85968,10 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1145"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1150"/>
         <location line="+33"/>
-        <location line="+96"/>
-        <location line="+28"/>
+        <location line="+102"/>
+        <location line="+33"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1800"/>
         <location line="+63"/>
@@ -86273,22 +86280,22 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Het bestand kan niet worden geschreven: %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-209"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-222"/>
         <source>The workbook is not one that was read from a file of another form.</source>
         <translation type="unfinished">De werkmap is niet gelezen uit een bestand met een andere indeling.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+29"/>
         <source>embedded objects made in another kind of file (kept as pictures)</source>
         <translation type="unfinished">ingesloten objecten die in een ander soort bestand zijn gemaakt (als afbeeldingen bewaard)</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+165"/>
         <source>A sheet of the workbook could not be read to be saved.</source>
         <translation type="unfinished">Een werkblad van de werkmap kan niet worden gelezen om op te slaan.</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+37"/>
         <source>A sheet&apos;s charts changed while the workbook was being saved.</source>
         <translation type="unfinished">De grafieken van een werkblad zijn gewijzigd terwijl de werkmap werd opgeslagen.</translation>
     </message>
@@ -86454,7 +86461,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+951"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+997"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Geef de tabelstijl een naam.</translation>
     </message>
@@ -86483,7 +86490,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-830"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-834"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">Het bestand is te groot om te herstellen.</translation>
     </message>

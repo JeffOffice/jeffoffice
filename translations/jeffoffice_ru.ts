@@ -17426,7 +17426,7 @@ Open it in your email program, add recipients and send.</source>
         <location line="+657"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
-        <location line="+839"/>
+        <location line="+872"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Сохранение было прервано.</translation>
@@ -17509,7 +17509,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 текстов, сокращённых до 32 767 знаков</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+85"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 листов сверх первых %2, которые поддерживает формат</translation>
     </message>
@@ -17540,8 +17540,8 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+1581"/>
-        <location line="+625"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+1597"/>
+        <location line="+629"/>
         <source>%1; %2 in all</source>
         <translation type="unfinished">%1; всего %2</translation>
     </message>
@@ -17592,17 +17592,17 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+103"/>
+        <location line="+106"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">форматирование внутри текста</translation>
     </message>
     <message>
-        <location line="-35"/>
+        <location line="-37"/>
         <source>pictures, shapes, text boxes, and other drawing objects</source>
         <translation type="unfinished">рисунки, фигуры, текстовые поля и другие графические объекты</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>conversations of comments (each is kept as a plain note)</source>
         <translation type="unfinished">ветки комментариев (каждая сохраняется как обычное примечание)</translation>
     </message>
@@ -17612,16 +17612,21 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">форматирование внутри слов примечания</translation>
     </message>
     <message>
-        <location line="-82"/>
-        <location line="+77"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-686"/>
+        <location line="-85"/>
+        <location line="+78"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-690"/>
         <source>charts</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
     <message>
-        <location line="-224"/>
+        <location line="-226"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">листы диаграмм (%1): в этом формате нет листов-диаграмм, поэтому диаграмма на каждом из них не будет сохранена; переместите её на рабочий лист, чтобы сохранить</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17654,7 +17659,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">формулы, заполняющие соседние ячейки (каждая сохраняется со значениями, которые она выдала)</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+205"/>
         <source>the LET function (the formula keeps the value it gave)</source>
         <translation type="unfinished">функция LET (формула сохранит выданное ею значение)</translation>
     </message>
@@ -17664,7 +17669,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-237"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-240"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
         <translation type="unfinished">фильтрует по цвету, значку или виду даты и сортирует по цвету или значку (кнопки и другие условия сохраняются)</translation>
     </message>
@@ -17674,7 +17679,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">параметры печати, для которых в файле .ods нет места (чёрно-белая печать, черновое качество, вывод ошибок и примечания в конце)</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <location line="+27"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <source>pivot tables</source>
@@ -17682,7 +17687,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-23"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3239"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+3285"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+47"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -17771,7 +17776,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Файл повреждён или был изменён после установки защиты: её защищённое содержимое не может быть прочитано.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3163"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-3209"/>
         <source>Part of the file has more settings on one item than any real file has, so it can&apos;t be read.</source>
         <translation type="unfinished">Часть файла содержит больше параметров для одного элемента, чем допускает любой настоящий файл, поэтому её невозможно прочитать.</translation>
     </message>
@@ -17900,7 +17905,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="-54"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="-971"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-986"/>
         <source>The workbook has more names than any real file has.</source>
         <translation type="unfinished">В книге больше имён, чем в любом настоящем файле.</translation>
     </message>
@@ -17955,7 +17960,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2026"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2045"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">Лист содержит больше объединённых диапазонов, чем допускается в любом реальном файле.</translation>
     </message>
@@ -18103,31 +18108,33 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+50"/>
-        <location line="+174"/>
+        <location line="+212"/>
         <source>The file is damaged: %1</source>
         <translation type="unfinished">Файл повреждён: %1</translation>
     </message>
     <message>
-        <location line="-164"/>
-        <location line="+164"/>
+        <location line="-202"/>
+        <location line="+202"/>
         <source>The file is damaged: the workbook in it can&apos;t be read.</source>
         <translation type="unfinished">Файл повреждён: книга в нём не может быть прочитана.</translation>
     </message>
     <message>
-        <location line="-163"/>
-        <location line="+159"/>
+        <location line="-201"/>
+        <location line="+197"/>
         <source>This file is a compound file, but it has no workbook in it.</source>
         <translation type="unfinished">Этот файл является составным файлом, но книги в нём нет.</translation>
     </message>
     <message>
-        <location line="+153"/>
-        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+2"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-46"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+161"/>
+        <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="+3"/>
+        <location line="+0"/>
         <source>embedded objects</source>
         <translation type="unfinished">внедренные объекты</translation>
     </message>
     <message>
-        <location line="+1394"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+753"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1394"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+762"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Такого листа нет.</translation>
     </message>
@@ -18138,7 +18145,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Части листа нет в файле.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2506"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2534"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -18158,12 +18165,12 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+679"/>
+        <location line="+681"/>
         <source>A sheet is nested more deeply than any real file&apos;s.</source>
         <translation type="unfinished">Лист вложен глубже, чем допускается в любом реальном файле.</translation>
     </message>
     <message>
-        <location line="-670"/>
+        <location line="-672"/>
         <source>This file is protected with a password, and it was not opened with one.</source>
         <translation type="unfinished">Этот файл защищён паролем, и он был открыт без пароля.</translation>
     </message>
@@ -18198,28 +18205,28 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">В книге нет листов.</translation>
     </message>
     <message>
-        <location line="+537"/>
+        <location line="+539"/>
         <source>The workbook&apos;s sheets share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Листы книги используют общие данные, чего не бывает в реальных файлах.</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+238"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Два листа книги используют общие данные, чего не бывает в реальных файлах.</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+102"/>
         <source>parts of charts</source>
         <translation type="unfinished">части диаграмм</translation>
     </message>
     <message>
         <location line="+61"/>
-        <location line="+621"/>
+        <location line="+625"/>
         <source>text boxes that could not be read</source>
         <translation type="unfinished">текстовые поля, которые не удалось прочитать</translation>
     </message>
     <message>
-        <location line="-620"/>
+        <location line="-624"/>
         <source>text boxes inside groups of objects (not shown)</source>
         <translation type="unfinished">текстовые поля внутри групп объектов (не показаны)</translation>
     </message>
@@ -18260,18 +18267,18 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+612"/>
+        <location line="+616"/>
         <source>shapes</source>
         <translation type="unfinished">фигуры</translation>
     </message>
     <message>
-        <location line="-611"/>
-        <location line="+612"/>
+        <location line="-615"/>
+        <location line="+616"/>
         <source>lines</source>
         <translation type="unfinished">линии</translation>
     </message>
     <message>
-        <location line="-612"/>
+        <location line="-616"/>
         <source>groups of objects</source>
         <translation type="unfinished">группы объектов</translation>
     </message>
@@ -18291,7 +18298,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">листы макросов</translation>
     </message>
     <message>
-        <location line="+420"/>
+        <location line="+422"/>
         <source>The sheet&apos;s data is not where the workbook says it is.</source>
         <translation type="unfinished">Данные листа находятся не там, где указано в книге.</translation>
     </message>
@@ -18310,7 +18317,7 @@ Open it in your email program, add recipients and send.</source>
         </translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+33"/>
         <source>The formulas of the sheet are more work to read than any real file&apos;s.</source>
         <translation type="unfinished">Формулы листа требуют больше работы на чтение, чем в любом реальном файле.</translation>
     </message>
@@ -18341,8 +18348,8 @@ Open it in your email program, add recipients and send.</source>
         <location filename="../libs/office/sheet/xlscompile.cpp" line="+268"/>
         <location line="+23"/>
         <location line="+54"/>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-503"/>
-        <location line="+653"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-536"/>
+        <location line="+686"/>
         <source>The formula is longer than the old format allows.</source>
         <translation type="unfinished">Формула длиннее, чем допускает старый формат.</translation>
     </message>
@@ -18478,7 +18485,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Формула является общей для нескольких ячеек и считывается по месту их расположения.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1132"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1165"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished">Книга больше, чем может сохранить старый формат.</translation>
     </message>
@@ -18593,7 +18600,7 @@ Open it in your email program, add recipients and send.</source>
         </translation>
     </message>
     <message>
-        <location line="+350"/>
+        <location line="+383"/>
         <source>%1 merged ranges the format cannot hold</source>
         <translation type="unfinished">%1 объединённых диапазонов, которые формат не может сохранить</translation>
     </message>
@@ -18850,7 +18857,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">группы, вложенные глубже %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldkept.cpp" line="+65"/>
+        <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
         <source>macros (they could not be kept)</source>
         <translation type="unfinished">макросы (сохранить их не удалось)</translation>
     </message>
@@ -83339,7 +83346,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::crunch::SheetEmbeds</name>
     <message>
-        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+93"/>
+        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+113"/>
         <location line="+26"/>
         <location line="+274"/>
         <location line="+90"/>
@@ -84670,7 +84677,7 @@ The password couldn&apos;t be put on the file.</source>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1895"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1941"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -86130,10 +86137,10 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1145"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1150"/>
         <location line="+33"/>
-        <location line="+96"/>
-        <location line="+28"/>
+        <location line="+102"/>
+        <location line="+33"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
         <location line="+1800"/>
         <location line="+63"/>
@@ -86169,22 +86176,22 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Не удалось сохранить лист.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-209"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="-222"/>
         <source>The workbook is not one that was read from a file of another form.</source>
         <translation type="unfinished">Книга была открыта из файла другого формата.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+29"/>
         <source>embedded objects made in another kind of file (kept as pictures)</source>
         <translation type="unfinished">встроенные объекты созданы в другом типе файла (сохранены как рисунки)</translation>
     </message>
     <message>
-        <location line="+159"/>
+        <location line="+165"/>
         <source>A sheet of the workbook could not be read to be saved.</source>
         <translation type="unfinished">Не удалось прочитать лист книги для сохранения.</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+37"/>
         <source>A sheet&apos;s charts changed while the workbook was being saved.</source>
         <translation type="unfinished">Диаграммы листа изменились во время сохранения книги.</translation>
     </message>
@@ -86589,7 +86596,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+951"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+997"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Укажите имя стиля таблицы.</translation>
     </message>
@@ -86618,7 +86625,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::office::sheet::Xls</name>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-830"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-834"/>
         <source>The file is too large to repair.</source>
         <translation type="unfinished">Файл слишком большой для восстановления.</translation>
     </message>
