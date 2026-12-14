@@ -954,14 +954,17 @@ void WriteWindow::changeSelectedPictureFromClipboard()
     const int at = m_view->selectedPicture();
     if (!m_doc || at < 0) return;
     bool tooLarge = false;
-    const QByteArray png = jp::clipboardPicturePng(&tooLarge);
+    // (As a picture from a file is held to, with the message its route gives.)
+    const QByteArray png = jp::clipboardPicturePng(&tooLarge, write::kMostPictureBytes);
     if (png.isEmpty()) {
-        statusBar()->showMessage(tooLarge ? tr("The picture on the clipboard is too large to use.") : tr("There is no picture on the clipboard."), 6000);
+        statusBar()->showMessage(tooLarge ? tr("That picture is too large to put in a document.") : tr("There is no picture on the clipboard."), 8000);
         return;
     }
     m_doc->pictureNotice.clear();
-    const bool changed = m_view->changeSelectedPicture([png](write::WriteDoc &d, int position) { return write::changePictureFile(d, position, png) == write::PictureResult::Ok; });
-    if (!changed && m_doc->pictureNotice.isEmpty()) statusBar()->showMessage(tr("The picture on the clipboard can't be used here."), 8000);
+    write::PictureResult result = write::PictureResult::Refused;
+    const bool changed = m_view->changeSelectedPicture([png, &result](write::WriteDoc &d, int position) { return (result = write::changePictureFile(d, position, png)) == write::PictureResult::Ok; });
+    if (!changed && m_doc->pictureNotice.isEmpty())
+        statusBar()->showMessage(result == write::PictureResult::TooLarge ? tr("That picture is too large to put in a document.") : tr("The picture on the clipboard can't be used here."), 8000);
     m_view->setFocus(Qt::OtherFocusReason);
 }
 

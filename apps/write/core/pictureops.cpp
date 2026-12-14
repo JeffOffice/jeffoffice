@@ -5324,6 +5324,7 @@ PictureResult changePictureFile(WriteDoc &doc, int position, const QByteArray &b
         if (!findBlip(m.graphic, &b)) return false;
         Attributes attrs = attributesOf(b.startTag);
         setAttribute(&attrs, "r:embed", quote(rid.toUtf8()));
+        removeAttribute(&attrs, "r:link");   // (the new picture is in the document: the link the old one had names a file it is not)
         const qsizetype nameEnd = b.startTag.indexOf(' ') > 0 ? b.startTag.indexOf(' ') : b.startTag.size() - 1;
         QByteArray start = b.startTag.left(nameEnd);
         Attributes declared;

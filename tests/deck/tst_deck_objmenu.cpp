@@ -5,11 +5,13 @@
 #include "app/deckcanvas.h"
 #include "app/deckwindow.h"
 #include "app/editor.h"
+#include "app/picturetools.h"
 
 #include "app/theme.h"
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QRandomGenerator>
 #include <QContextMenuEvent>
 #include <QMenu>
 #include <QMimeData>
@@ -213,6 +215,42 @@ private Q_SLOTS:
         QApplication::processEvents();
         QCOMPARE(picture()->imageId, old);
         QVERIFY2(nearBox(boxOf(cv->viewport()->grab().toImage(), kRed), red), "the same box");
+    }
+
+    // A picture on the clipboard longer than the limit (as a PNG) is refused as a picture from a file is, with the reason, and nothing changes; the same picture put in twice is one picture of the
+    // publication.
+    void aClipboardPictureIsHeldToTheByteLimitAndAddedOnce()
+    {
+        ClipboardGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        w.resize(1440, 900);
+        w.show();
+        PictureItem *pic = pictureOn(w, dir, kRed);
+        QVERIFY(pic);
+        const QString id = pic->id;
+        Editor *ed = w.editor();
+        const QString old = static_cast<PictureItem *>(ed->doc()->item(id))->imageId;
+        QImage noise(120, 120, QImage::Format_RGB32);
+        QRandomGenerator rng(7);
+        for (int y = 0; y < noise.height(); ++y)
+            for (int x = 0; x < noise.width(); ++x) noise.setPixel(x, y, rng.generate() | 0xff000000u);
+        QApplication::clipboard()->setImage(noise);
+        QString why;
+        const int steps = ed->undoStack()->count();
+        QVERIFY(!changePictureFromClipboard(ed, id, &why, 1000));   // (a limit of a thousand bytes: the picture's PNG is tens of thousands)
+        QCOMPARE(why, QStringLiteral("The picture on the clipboard is too large to use."));
+        QCOMPARE(ed->undoStack()->count(), steps);
+        QCOMPARE(static_cast<PictureItem *>(ed->doc()->item(id))->imageId, old);
+        // Within the limit, twice: one image more in the publication, not two.
+        const int images = ed->doc()->images.size();
+        QVERIFY(changePictureFromClipboard(ed, id, &why));
+        const QString first = static_cast<PictureItem *>(ed->doc()->item(id))->imageId;
+        QCOMPARE(ed->doc()->images.size(), images + 1);
+        QVERIFY(changePictureFromClipboard(ed, id, &why));
+        QCOMPARE(static_cast<PictureItem *>(ed->doc()->item(id))->imageId, first);
+        QCOMPARE(ed->doc()->images.size(), images + 1);
     }
 
     // With JO_SHOT_DIR set: the menu of a picture, for looking at; skipped otherwise.

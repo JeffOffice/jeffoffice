@@ -798,9 +798,10 @@ bool CrunchWindow::changePictureFromClipboard()
 {
     if (pickedObject() < 0 || !m_objects || m_objects->kindOf(m_sheet, pickedObject()) != ObjectKind::Picture) return false;
     bool tooLarge = false;
-    const QByteArray png = jp::clipboardPicturePng(&tooLarge);
+    // (As a picture from a file is held to: no more than a workbook keeps of one, with the notice the other pictures' routes give.)
+    const QByteArray png = jp::clipboardPicturePng(&tooLarge, crunch::kMaxClipMediaBytes);
     if (png.isEmpty()) {
-        notice(tr("Change Picture"), tooLarge ? tr("The picture on the clipboard is too large to use.") : tr("There is no picture on the clipboard."));
+        notice(tr("Change Picture"), tooLarge ? tr("That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.").arg(crunch::kMaxClipMediaBytes >> 20) : tr("There is no picture on the clipboard."));
         return false;
     }
     return changePictureTo(png, QStringLiteral("clipboard.png"));

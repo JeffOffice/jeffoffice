@@ -23,7 +23,7 @@ QImage clipboardPicture(bool *tooLarge)
     return image;
 }
 
-QByteArray clipboardPicturePng(bool *tooLarge)
+QByteArray clipboardPicturePng(bool *tooLarge, qint64 mostBytes)
 {
     const QImage image = clipboardPicture(tooLarge);
     QByteArray png;
@@ -31,6 +31,10 @@ QByteArray clipboardPicturePng(bool *tooLarge)
     QBuffer buffer(&png);
     buffer.open(QIODevice::WriteOnly);
     if (!image.save(&buffer, "PNG")) png.clear();
+    if (mostBytes > 0 && png.size() > mostBytes) {
+        png.clear();
+        if (tooLarge) *tooLarge = true;
+    }
     return png;
 }
 

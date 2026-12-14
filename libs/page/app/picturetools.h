@@ -29,8 +29,9 @@ bool resetSelectedPictures(Editor *ed, bool andSize);
 // Change Picture: the picture `pictureId` shows the picture of `imageId` (already in the document), keeping its size, place, crop, and formatting; one step.
 bool changePictureTo(Editor *ed, const QString &pictureId, const QString &imageId);
 // Change Picture > From Clipboard: the same, with the picture on the clipboard (kept as a PNG picture of the document, no file behind it); one step. False, with the reason in `why`,
-// when the clipboard holds no picture or one that is too large to use, or `pictureId` is no picture of the document.
-bool changePictureFromClipboard(Editor *ed, const QString &pictureId, QString *why = nullptr);
+// when the clipboard holds no picture or one that is too large to use (longer than `mostBytes` as a PNG, or kMaxPictureFile when that is 0, as a picture from a file is held to), or
+// `pictureId` is no picture of the document.
+bool changePictureFromClipboard(Editor *ed, const QString &pictureId, QString *why = nullptr, qint64 mostBytes = 0);
 
 // Picture Border: colors, No Outline, more colors, Weight, and Dashes. `options` (if set) is called by More Border Options.
 void fillPictureBorderMenu(QMenu *menu, Editor *ed, QWidget *dialogParent, const std::function<void()> &options = {});

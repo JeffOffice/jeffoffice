@@ -10,6 +10,7 @@
 #include "core/workthread.h"
 #include "office/drawingml_write.h"
 #include "render/shapes.h"
+#include "render/pictureguard.h"
 #include "render/renderer.h"
 
 #include <QBuffer>
@@ -144,12 +145,17 @@ bool changePictureTo(Editor *ed, const QString &pictureIdIn, const QString &imag
     return true;
 }
 
-bool changePictureFromClipboard(Editor *ed, const QString &pictureIdIn, QString *why)
+bool changePictureFromClipboard(Editor *ed, const QString &pictureIdIn, QString *why, qint64 mostBytes)
 {
     const QString pictureId = pictureIdIn;   // (a copy, as changePictureTo takes: the caller may hold the id of the picture itself)
     if (!ed || !dynamic_cast<PictureItem *>(ed->doc()->item(pictureId))) return false;
     bool tooLarge = false;
-    const QByteArray png = clipboardPicturePng(&tooLarge);
+    // (As a picture from a file is held to: no more than kMaxPictureFile bytes, and a header within the picture limits.)
+    const QByteArray png = clipboardPicturePng(&tooLarge, mostBytes > 0 ? mostBytes : kMaxPictureFile);
+    if (!png.isEmpty() && checkPictureBytes(png) != PictureRefusal::None) {
+        if (why) *why = QCoreApplication::translate("jp::PictureTools", "The picture on the clipboard is too large to use.");
+        return false;
+    }
     if (png.isEmpty()) {
         if (why) *why = tooLarge ? QCoreApplication::translate("jp::PictureTools", "The picture on the clipboard is too large to use.") : QCoreApplication::translate("jp::PictureTools", "There is no picture on the clipboard.");
         return false;

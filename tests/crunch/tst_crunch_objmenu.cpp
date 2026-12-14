@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
+#include <QRandomGenerator>
 #include <QMenu>
 #include <QMimeData>
 #include <QScopeGuard>
@@ -206,6 +207,34 @@ private Q_SLOTS:
         QApplication::processEvents();
         QTRY_VERIFY(!boxOf(win.w.view()->viewport()->grab().toImage(), kRed).isEmpty());
         QVERIFY(boxOf(win.w.view()->viewport()->grab().toImage(), kBlue).isEmpty());
+    }
+
+    // A picture on the clipboard that would be longer than a workbook keeps (as a PNG) is refused with the notice the other routes of a picture give, and nothing changes.
+    void aLargeClipboardPictureIsRefused()
+    {
+        ClipboardGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Window win;
+        QVERIFY(win.openBlank());
+        QVERIFY(pictureOn(win, dir, kRed));
+        crunch::SheetObjects *o = win.w.objects();
+        const int id = o->layer()->selectedId();
+        QVERIFY(id >= 0);
+        QTRY_VERIFY(!o->layer()->deviceRect(id, grid::Pane::Body).isEmpty());
+        QImage noise(2400, 2400, QImage::Format_RGB32);   // (noise does not pack: its PNG is about 17 MB)
+        QRandomGenerator rng(7);
+        rng.fillRange(reinterpret_cast<quint32 *>(noise.bits()), noise.sizeInBytes() / 4);
+        QApplication::clipboard()->setImage(noise);
+        win.w.view()->selectCell(0, 0);
+        o->layer()->select(id);
+        QTRY_VERIFY(win.w.act(QStringLiteral("object.changePictureClipboard"))->isEnabled());
+        const int steps = win.w.undoStack()->count();
+        win.told.clear();
+        win.w.act(QStringLiteral("object.changePictureClipboard"))->trigger();
+        QCOMPARE(win.w.undoStack()->count(), steps);
+        QCOMPARE(win.told.size(), 1);
+        QVERIFY2(win.told.first().contains(QStringLiteral("larger than 16 MB")), qPrintable(win.told.first()));
     }
 
     // With JO_SHOT_DIR set: the menu of a picture, for looking at; skipped otherwise.

@@ -14,6 +14,8 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
+#include <QRandomGenerator>
+#include <QStatusBar>
 #include <QContextMenuEvent>
 #include <QDialog>
 #include <QFile>
@@ -77,25 +79,25 @@ std::unique_ptr<WriteDoc> pictureDoc(int *at, PictureWrap wrap = PictureWrap::Sq
 
 // A document of one paragraph and a floating picture (60 by 40 points) after it, whose place is worded as the test says (the inner words of positionH and positionV) and whose anchor
 // carries the flags the test says; made by hand, as a file from elsewhere would be, so that the app's own open reads it.
-QByteArray anchorRun(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags)
+QByteArray anchorRun(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags, bool linked = false)
 {
     return "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
            "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" "
            "simplePos=\"0\" relativeHeight=\"251658240\" behindDoc=\"0\" " + flags + "><wp:simplePos x=\"0\" y=\"0\"/>" + posH + posV +
            "<wp:extent cx=\"762000\" cy=\"508000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"1\" name=\"Picture 1\"/><wp:cNvGraphicFramePr/>"
            "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"p.png\"/><pic:cNvPicPr/></pic:nvPicPr>"
-           "<pic:blipFill><a:blip r:embed=\"rId2\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"762000\" cy=\"508000\"/></a:xfrm>"
+           "<pic:blipFill><a:blip r:embed=\"rId2\"" + QByteArray(linked ? " r:link=\"rId9\"" : "") + "/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"762000\" cy=\"508000\"/></a:xfrm>"
            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
 }
 
 // `where`: the picture is in the body, in the page's header, or in its first footnote.
 enum class Where { Body, Header };
 
-QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags = "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where where = Where::Body)
+QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QByteArray &flags = "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where where = Where::Body, bool linked = false)
 {
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
-    const QByteArray run = anchorRun(posH, posV, flags);
+    const QByteArray run = anchorRun(posH, posV, flags, linked);
     QByteArray body = "<w:p><w:r><w:t>Text before </w:t></w:r>";
     if (where == Where::Body) body += run;
     body += "</w:p>";
@@ -112,6 +114,7 @@ QByteArray anchoredDocx(const QByteArray &posH, const QByteArray &posV, const QB
     } else {
         w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId2"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
     }
+    if (linked) w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId9"), rel + QStringLiteral("image"), QStringLiteral("file:///old/picture.png"), true);
     return w.finish();
 }
 
@@ -730,6 +733,70 @@ private Q_SLOTS:
         w.document()->undo();
         QTRY_VERIFY(!boxOf(pageOf(w, &scale), kRed).isEmpty());
         QVERIFY(boxOf(pageOf(w, &scale), kBlue).isEmpty());
+    }
+
+    // A picture on the clipboard that would be longer than a document takes (as a PNG) is refused with the words the picture file's route gives, and nothing changes.
+    void aLargeClipboardPictureIsRefusedAsAFileIs()
+    {
+        ClipboardGuard guard;
+        int at = 0;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(pictureDoc(&at), QString());
+        w.view()->selectPicture(at);
+        QImage noise(4400, 4400, QImage::Format_RGB32);   // (noise does not pack: its PNG is about 58 MB, the limit 48)
+        QRandomGenerator rng(7);
+        rng.fillRange(reinterpret_cast<quint32 *>(noise.bits()), noise.sizeInBytes() / 4);
+        QApplication::clipboard()->setImage(noise);
+        QTRY_VERIFY(actionOf(w, "picture.changeClipboard")->isEnabled());
+        actionOf(w, "picture.changeClipboard")->trigger();
+        QCOMPARE(w.statusBar()->currentMessage(), QStringLiteral("That picture is too large to put in a document."));
+        double scale = 0;
+        QVERIFY(!boxOf(pageOf(w, &scale), kRed).isEmpty());   // (the picture is the one it was)
+    }
+
+    // A picture that was linked to a file and is changed (from the clipboard or from a file) is in the document and names no old link.
+    void aChangedPictureNamesNoOldLink()
+    {
+        ClipboardGuard guard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("linked.docx"));
+        QByteArray bytes = anchoredDocx("<wp:positionH relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionH>", "<wp:positionV relativeFrom=\"page\"><wp:posOffset>254000</wp:posOffset></wp:positionV>",
+                                        "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"", Where::Body, true);
+        QVERIFY(writeFile(path, bytes));
+        QImage blue(80, 80, QImage::Format_RGB32);
+        blue.fill(kBlue);
+        QVERIFY(blue.save(dir.filePath(QStringLiteral("blue.png"))));
+        for (const bool fromClipboard : {true, false}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.resize(1000, 700);
+            w.show();
+            QVERIFY(w.openFile(path));
+            QTRY_VERIFY(w.document());
+            QVERIFY(partOf(path, QStringLiteral("/word/document.xml")).contains(QStringLiteral("r:link=")));
+            const int at = firstPictureIn(w.document()->story());
+            QVERIFY(at >= 0);
+            w.view()->selectPicture(at);
+            if (fromClipboard) {
+                QApplication::clipboard()->setImage(blue);
+                QTRY_VERIFY(actionOf(w, "picture.changeClipboard")->isEnabled());
+                actionOf(w, "picture.changeClipboard")->trigger();
+            } else {
+                const QString bluePath = dir.filePath(QStringLiteral("blue.png"));
+                w.setPictureChooser([bluePath] { return bluePath; });
+                QTRY_VERIFY(actionOf(w, "picture.change")->isEnabled());
+                actionOf(w, "picture.change")->trigger();
+            }
+            QVERIFY(w.isModified());
+            const QString out = dir.filePath(QStringLiteral("changed.docx"));
+            QVERIFY(w.saveTo(out));
+            const QString xml = partOf(out, QStringLiteral("/word/document.xml"));
+            QVERIFY2(xml.contains(QStringLiteral("r:embed=")) && !xml.contains(QStringLiteral("r:link=")), qPrintable(xml.mid(xml.indexOf(QStringLiteral("<a:blip")), 200)));
+        }
     }
 
     // The shared builder adds the entries a menu lacks (each once, in the program's own commands), leaves out what has no action, and says which entries those were.
