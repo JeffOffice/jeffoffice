@@ -9,6 +9,7 @@
 #include "app/crunchwindow.h"
 #include "app/shapetextedit.h"
 #include "app/theme.h"
+#include "core/objectgroup.h"
 #include "core/sheetobjects.h"
 #include "office/package.h"
 #include "savedok.h"
@@ -1083,6 +1084,85 @@ private Q_SLOTS:
         o->layer()->select(1);
         QVERIFY(e.win.w.rotateObject(1, false, false));
         QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+    }
+
+    // On a protected sheet, Align that would move a locked object, Group with a locked object in it, and Ungroup of a locked group are refused as a whole: nothing moves, nothing is made, and Undo has
+    // nothing new.
+    void alignGroupAndUngroupRefuseAWholeWhenALockedObjectIsInIt()
+    {
+        const QString protection = QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>");
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"), protection)) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        const grid::ObjectBox red = o->layer()->boxNow(0), blue = o->layer()->boxNow(1);
+        const int steps = e.win.w.undoStack()->count();
+        e.win.w.pickObjects({0, 1});
+        // Align Right would move the locked red block to the blue one's right side
+        QVERIFY(!e.win.w.alignObjects(crunch::ObjectAlign::Right));
+        QCOMPARE(o->layer()->boxNow(0).x, red.x);
+        QCOMPARE(o->layer()->boxNow(1).x, blue.x);
+        // Group takes the locked one away to put it in the group
+        QVERIFY(!e.win.w.groupObjects());
+        QCOMPARE(int(o->idsOf(0).size()), 2);
+        QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!e.win.w.isModified());
+    }
+    void ungroupOfALockedGroupIsRefusedOnAProtectedSheet()
+    {
+        QString inner = shapeElement(41, QStringLiteral("Red kid"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000")) + shapeElement(42, QStringLiteral("Blue kid"), QStringLiteral("rect"), QString(), QStringLiteral("0000FF"));
+        inner.replace(inner.lastIndexOf(QStringLiteral("<a:off x=\"0\" y=\"0\"/>")), 22, QStringLiteral("<a:off x=\"952500\" y=\"0\"/>"));
+        const QString group = groupElement(40, inner);
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        const QByteArray book = bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>"))},
+                                                drawingPart(absolute(40 * 12700, 30 * 12700, 1905000, 476250, group)), {});
+        QVERIFY(e.open(book) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 1);
+        crunch::SheetObjects *o = e.win.w.objects();
+        const int id = o->idsOf(0).front();
+        const int steps = e.win.w.undoStack()->count();
+        e.win.w.pickObjects({id});
+        QVERIFY(!e.win.w.ungroupObjects());
+        QCOMPARE(int(o->idsOf(0).size()), 1);
+        QVERIFY(!o->isDeleted(0, id));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!e.win.w.isModified());
+    }
+
+    // Rows or columns taken out under a locked object on a protected sheet that lets rows and columns be deleted (the rows and columns that are free of locked cells): the object follows its cells as it does on
+    // any sheet and none is taken away; a row with a locked cell is refused as before.
+    void rowsAndColumnsDeletedUnderLockedObjectsOnAProtectedSheet()
+    {
+        // a locked shape that spans rows 2 to 4 and columns B to D (from 1,1 to 4,4), another in row 7 only (from 1,6 to 4,7), and a cell at Z1 (so that row 1 and column Z are not free)
+        const QString anchors = twoCell(1, 1, 4, 4, shapeElement(2, QStringLiteral("Tall"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000"))) + twoCell(1, 6, 4, 7, shapeElement(3, QStringLiteral("Flat"), QStringLiteral("rect"), QString(), QStringLiteral("0000FF")));
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\" deleteRows=\"0\" deleteColumns=\"0\"/>"))},
+                                       drawingPart(anchors), {}), QStringLiteral("rows.xlsx")) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        o->layer()->prepareAll();
+        auto rect = [&](int id) { return o->layer()->deviceRect(id, grid::Pane::Body); };
+        const QRect tall = rect(0), flat = rect(1);
+        const int steps = e.win.w.session()->undoStack()->count();
+        QVERIFY(e.win.w.session()->deleteRows(0, 2, 1).ok);   // (row 3, free of locked cells)
+        QVERIFY(rect(0).height() < tall.height());   // (the object follows its cells)
+        QVERIFY(rect(1).top() < flat.top());
+        QVERIFY(e.win.w.session()->deleteRows(0, 5, 1).ok);   // (row 6)
+        QCOMPARE(int(o->idsOf(0).size()), 2);
+        QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));   // (no object is taken away by it, locked or not)
+        // a row with a cell in it (the cell is locked) is refused, and nothing moves
+        const QRect now = rect(0);
+        QVERIFY(!e.win.w.session()->deleteRows(0, 0, 1).ok);
+        QCOMPARE(rect(0), now);
+        QCOMPARE(e.win.w.session()->undoStack()->count(), steps + 2);
+        // a column too: allowed or refused by the sheet's own rule, no object is taken away or locked-and-changed by it
+        e.win.w.session()->deleteColumns(0, 2, 1);
+        QCOMPARE(int(o->idsOf(0).size()), 2);
+        QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
     }
 
     // A copy pasted keeps the object's Locked mark: a copy of an unlocked block is unlocked, a copy of a locked one is locked (the saved file says the same).
