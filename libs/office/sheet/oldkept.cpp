@@ -48,6 +48,15 @@ int copySubtree(const File &from, int at, File *to)
     return index;
 }
 
+// Whether any storage under one entry (itself counted) has entries below it that the reader of compound files left out for being nested too deep.
+bool anyCut(const File &file, int at)
+{
+    if (file.entries[at].childrenCut) return true;
+    for (int c : file.entries[at].children)
+        if (anyCut(file, c)) return true;
+    return false;
+}
+
 } // namespace
 
 bool OldKept::hasProject() const
@@ -118,6 +127,7 @@ OldObject oldObjectOf(const File &container, int at)
     qint64 entries = 0, bytes = 0;
     measure(container, at, &entries, &bytes, ole::limits().packageEntries, ole::limits().objectBytes);
     if (entries > ole::limits().packageEntries || bytes > ole::limits().objectBytes) return out;
+    if (anyCut(container, at)) return out;   // (an object with part of it left out is not the object the file had)
     File file;
     const int root = copySubtree(container, at, &file);
     file.entries[root].type = Entry::Root;

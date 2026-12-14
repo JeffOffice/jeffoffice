@@ -276,6 +276,8 @@ bool read(const QByteArray &bytes, File *out, QString *error)
                 const int ci = add(k, depth + 1);
                 f.entries[idx].children << ci;
             }
+        } else if ((r.type == Entry::Storage || r.type == Entry::Root) && !rd.children(n, seen).isEmpty()) {
+            f.entries[idx].childrenCut = true;   // (what is below it is left out, and is told to be)
         }
         return idx;
     };

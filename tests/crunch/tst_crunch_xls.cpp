@@ -2815,6 +2815,21 @@ private Q_SLOTS:
         QCOMPARE(embeddings, 1);
     }
 
+    // A storage nested deeper than the reader of compound files follows is cut by it: an object that has one is not carried (a shorter object is not what the file had), and it is told. One nested a few deep is carried whole.
+    void anObjectWithStoragesNestedPastTheDepthTheReaderFollowsIsToldNotCutInSilence()
+    {
+        {
+            OldWindow shallow;
+            QVERIFY(shallow.open(oldBookWithOles(pngOf(quartersOf()), 6, 1, kOleDataBytes, false, QByteArray(), 3)));
+            QTRY_COMPARE(shallow.win.w.objects()->embeds()->countOf(0), 1);
+            crunch::SheetEmbeds *embeds = shallow.win.w.objects()->embeds();
+            QVERIFY(streamsOfObject(embeds->objectOf(0, embeds->idsOf(0).front())->partBytes).contains(QStringLiteral("N0/N1/N2/Deep")));
+        }
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithOles(pngOf(quartersOf()), 6, 1, kOleDataBytes, false, QByteArray(), 40)));
+        verifyStaysAPictureAndIsTold(o);
+    }
+
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
     void aProjectWithoutItsStreamsIsToldAsNotKept()
     {

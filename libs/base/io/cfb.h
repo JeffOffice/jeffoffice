@@ -19,6 +19,7 @@ struct Entry {
     quint64 created = 0, modified = 0;
     QByteArray data;             // streams only
     QVector<int> children;       // indexes into File::entries (storages and root)
+    bool childrenCut = false;    // the storage has entries below it that read() left out (it is nested past the depth read() follows)
 };
 
 struct File {
