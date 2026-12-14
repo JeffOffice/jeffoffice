@@ -793,7 +793,8 @@
           "keytip": "ZY",
           "items": [
             {"widget": "shapeStyles", "keytip": "SY"},
-            {"row": [{"widget": "shapeFill", "keytip": "SF"}, {"widget": "shapeOutline", "keytip": "SO"}, {"icon": {"id": "ribbon.shapeLine", "text": "Line Style", "icon": "minus"}, "keytip": "SL", "menu": "@outlineStyle"}]}
+            {"row": [{"widget": "shapeFill", "keytip": "SF"}, {"widget": "shapeOutline", "keytip": "SO"}, {"icon": {"id": "ribbon.shapeLine", "text": "Line Style", "icon": "minus"}, "keytip": "SL", "menu": "@outlineStyle"}]},
+            {"small": {"id": "ribbon.shapeEffects", "text": "Shape Effects", "icon": "sparkles"}, "keytip": "SE", "menu": "@shapeEffects"}
           ]
         },
         {

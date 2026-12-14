@@ -752,6 +752,20 @@ bool CrunchWindow::setPictureEffects(const std::function<void(Effects &)> &chang
     }, true);
 }
 
+bool CrunchWindow::setShapeEffects(const std::function<void(Effects &)> &change)
+{
+    const ColorScheme colors = workbookColors();
+    return restyleObject(tr("Shape Effects"), [&](QDomElement &el, grid::ObjectBox *) {
+        QDomElement spPr = spPrOf(el);
+        if (spPr.isNull() || el.localName() != QLatin1String("sp")) return false;
+        const Effects was = effectsOfPicture(spPr);
+        Effects fx = was;
+        change(fx);
+        if (fx.toJson() == was.toJson()) return false;
+        return putEffects(spPr, fx, was, colors);
+    });
+}
+
 bool CrunchWindow::resetPicture(bool andSize)
 {
     QSize pixels;
@@ -1708,6 +1722,12 @@ void CrunchWindow::objectFormatRibbonParts(RibbonParts &parts)
         auto *menu = new QMenu(owner);
         menu->setObjectName(QStringLiteral("pictureEffectsMenu"));
         fillPictureEffectsMenu(menu, [this](const QString &, const EffectChange &change) { setPictureEffects(change); });
+        return menu;
+    };
+    parts.menus[QStringLiteral("shapeEffects")] = [this](QWidget *owner) {
+        auto *menu = new QMenu(owner);
+        menu->setObjectName(QStringLiteral("shapeEffectsMenu"));
+        fillShapeEffectsMenu(menu, true, [this](const QString &, const EffectChange &change) { setShapeEffects(change); });
         return menu;
     };
     parts.menus[QStringLiteral("outlineStyle")] = [this](QWidget *owner) {

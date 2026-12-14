@@ -1864,6 +1864,7 @@ public:
     // the size its file has (a pixel is a unit). Change Picture keeps the size and the crop of a picture of the same proportions and the look of any.
     bool applyPictureStyle(int style);
     bool setPictureEffects(const std::function<void(jp::Effects &)> &change);
+    bool setShapeEffects(const std::function<void(jp::Effects &)> &change);   // Shape Format > Shape Effects (the shared menu): the picked shape's or text box's effects, one step
     bool resetPicture(bool andSize);
     bool changePictureFromFile(const QString &path);
     bool changePictureFromClipboard();

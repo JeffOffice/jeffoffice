@@ -31,8 +31,11 @@
 #include <QBuffer>
 #include <QFile>
 #include <QImage>
+#include <QJsonObject>
+#include <QMenu>
 #include <QSignalSpy>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QUndoStack>
@@ -55,6 +58,113 @@ private Q_SLOTS:
         Q_INIT_RESOURCE(crunch);
         setAppInfo(crunchAppInfo());
         initCore();
+    }
+
+    // Shape Effects is the menu every app with shapes has (the same entries as JeffDeck's): each choice on the picked shape is drawn on the sheet, is one step that undoes,
+    // is written in the drawing of the file the window saves, and is drawn again when the window opens the file. Pictures and files are kept in JO_SHOT_DIR (when set) for the other suite to open.
+    static QMenu *effectsMenuOf(EditWindow &e, const char *name)
+    {
+        e.win.w.ribbon()->buildAllTabs();
+        return e.win.w.findChild<QMenu *>(QString::fromLatin1(name));
+    }
+    static QAction *effectsEntry(QMenu *menu, const QString &submenu, int index)
+    {
+        for (QAction *a : menu->actions())
+            if (a->menu() && a->text() == submenu) return index < a->menu()->actions().size() ? a->menu()->actions().at(index) : nullptr;
+        return nullptr;
+    }
+    static QImage shapeShot(EditWindow &e)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        e.view()->viewport()->repaint();
+        return e.view()->viewport()->grab().toImage();
+    }
+    void theShapeEffectsMenuDrawsEachEffectAndTheFileKeepsThem()
+    {
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        struct Pick {
+            const char *submenu;
+            int entry;   // (0 is the "No" entry and 1 the separator: the presets start at 2; 3-D Rotation has no "No" entry)
+            const char *name;
+        };
+        for (const Pick &pick : {Pick{"Shadow", 2, "shadow"}, Pick{"Reflection", 2, "reflection"}, Pick{"Glow", 2, "glow"}, Pick{"Soft Edges", 2, "softedges"}, Pick{"Bevel", 2, "bevel"}, Pick{"3-D Rotation", 1, "rotation"}}) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            QVERIFY(e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+            QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+            crunch::SheetObjects *o = e.win.w.objects();
+            auto idNow = [o] { return o->idsOf(0).front(); };   // (a change makes the object again: it has a new number)
+            QMenu *menu = effectsMenuOf(e, "shapeEffectsMenu");
+            QVERIFY(menu);
+            QVERIFY(!o->shapeEffectsOf(0, idNow()).any());
+            const QImage plain = shapeShot(e);
+            QAction *entry = effectsEntry(menu, QString::fromLatin1(pick.submenu), pick.entry);
+            QVERIFY2(entry, pick.submenu);
+            const int steps = e.win.w.undoStack()->count();
+            entry->trigger();
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+            QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Shape Effects"));
+            QVERIFY2(o->shapeEffectsOf(0, idNow()).any(), pick.name);
+            const QImage drawn = shapeShot(e);
+            QVERIFY2(drawn != plain, pick.name);
+            if (QLatin1String(pick.name) == QLatin1String("reflection")) {
+                // (the reflection is drawn below the shape, not cut off at the shape's box: the lowest row that changed is well under the shape's bottom edge)
+                int lowest = -1, shapeBottom = -1;
+                for (int y = 0; y < drawn.height(); ++y)
+                    for (int x = 0; x < drawn.width(); ++x) {
+                        if (drawn.pixel(x, y) != plain.pixel(x, y)) lowest = y;
+                    }
+                const QRect box = e.view()->sheet().layout().rangeRect(7, 7, 10, 8);   // (the shape anchor)
+                shapeBottom = box.bottom();
+                QVERIFY2(lowest > shapeBottom + 8, qPrintable(QStringLiteral("%1 below %2").arg(lowest).arg(shapeBottom)));
+            }
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save());
+            QVERIFY(savedOk(saved));
+            const QJsonObject inFile = o->shapeEffectsOf(0, idNow()).toJson();
+            {
+                EditWindow back;
+                QVERIFY(back.win.open(e.copyOfFile()));
+                QVERIFY(back.settle());
+                QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+                const int again = back.win.w.objects()->idsOf(0).front();
+                QCOMPARE(back.win.w.objects()->shapeEffectsOf(0, again).toJson(), inFile);
+                back.win.w.objects()->layer()->select(again);
+                QVERIFY2(shapeShot(back) == drawn, pick.name);
+            }
+            if (!keep.isEmpty()) {
+                QFile::remove(keep + QStringLiteral("/shapefx-crunch-%1.xlsx").arg(QLatin1String(pick.name)));
+                QFile::copy(e.path, keep + QStringLiteral("/shapefx-crunch-%1.xlsx").arg(QLatin1String(pick.name)));
+                plain.save(keep + QStringLiteral("/shapefx-crunch-%1-plain.png").arg(QLatin1String(pick.name)));
+                drawn.save(keep + QStringLiteral("/shapefx-crunch-%1-drawn.png").arg(QLatin1String(pick.name)));
+            }
+            e.win.w.undoStack()->undo();
+            QVERIFY(!o->shapeEffectsOf(0, idNow()).any());
+            o->layer()->select(idNow());   // (an undo lets go of the shape: it is picked again)
+            QCOMPARE(shapeShot(e), plain);
+        }
+    }
+
+    // The Shape Effects menu as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
+    void theEffectsMenusAreShotWhenAFolderIsGiven()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        EditWindow e;
+        QVERIFY(e.open(sheetOf({"A1=1"})));
+        QVERIFY(e.settle());
+        auto shot = [&](QMenu *m, const QString &name) {
+            m->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            QVERIFY(m->grab().save(dir + QLatin1Char('/') + name));
+            m->hide();
+        };
+        QMenu *shape = effectsMenuOf(e, "shapeEffectsMenu");
+        QVERIFY(shape);
+        shot(shape, QStringLiteral("menu-crunch-shape-effects.png"));
     }
 
     // Insert > Icons: the icons the shared picker returns are put on the sheet as pictures, one step of Undo each; no choice puts nothing.
