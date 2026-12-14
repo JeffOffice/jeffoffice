@@ -10,7 +10,7 @@ Page setup controls how big each page is, where the margins sit, and how pages f
 
 The page keeps its portrait or landscape direction. Your objects keep their size, and each one moves by half the change in width and half the change in height, so it stays the same distance from the center of the page. Going from Letter to A4, for example, every object moves about 8 points left and 25 points down. Ruler guides keep their share of the page. On a smaller page, an object that no longer touches the page lands on the scratch area beside it, where you can drag it back. Click **Undo** to put everything back.
 
-If your computer has a printer, the **Size** menu and the **Page size** list in Page Setup also have the paper sizes that printer offers and the standard list does not, each with its size, below the standard ones. Choosing one sets the page to exactly that size. The size is saved in the file like any custom size, so the file opens the same on a computer with no printer.
+If your computer has a printer, the **Size** menu and the **Page size** list in Page Setup also have the paper sizes that printer offers and the standard list does not, each with its size, below the standard ones. Choosing one sets the page to that size, kept to a quarter of a point. The size is saved in the file like any custom size, so the file opens the same on a computer with no printer.
 
 ## Make your own size
 
