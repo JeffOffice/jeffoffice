@@ -17042,7 +17042,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="-115"/>
         <location filename="../apps/write/app/homedialogs.cpp" line="-316"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+1142"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+1143"/>
         <source>Synonyms</source>
         <translation type="unfinished">Sinonimi</translation>
     </message>
@@ -17381,12 +17381,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location line="+139"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1196"/>
+        <location line="+1199"/>
         <source>The file begins with instructions that this program does not allow, so it can&apos;t be read.</source>
         <translation type="unfinished">Il file inizia con istruzioni non consentite da questo programma, quindi non può essere letto.</translation>
     </message>
     <message>
-        <location line="-1846"/>
+        <location line="-1849"/>
         <source>The file is damaged: it is not written as a spreadsheet file should be.</source>
         <translation type="unfinished">Il file è danneggiato: non è scritto come dovrebbe esserlo un file di foglio di calcolo.</translation>
     </message>
@@ -17414,12 +17414,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <location line="+132"/>
         <location line="+226"/>
         <location line="+286"/>
-        <location line="+1217"/>
+        <location line="+1220"/>
         <source>The file has items inside items more deeply than any real file has.</source>
         <translation type="unfinished">Il file contiene elementi annidati più in profondità di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1727"/>
+        <location line="-1730"/>
         <location line="+84"/>
         <source>The part is not a list of shared strings.</source>
         <translation type="unfinished">La parte non è un elenco di stringhe condivise.</translation>
@@ -17436,14 +17436,14 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1569"/>
-        <location line="+578"/>
+        <location line="+1572"/>
+        <location line="+582"/>
         <location line="+3"/>
         <source>A string is longer than any real file has.</source>
         <translation type="unfinished">Una stringa è più lunga di quelle di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="-1999"/>
+        <location line="-2006"/>
         <location line="+247"/>
         <source>The part is not a list of styles.</source>
         <translation type="unfinished">La parte non è un elenco di stili.</translation>
@@ -17513,7 +17513,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Il nome di un foglio è più lungo di quelli di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="+1982"/>
+        <location line="+1989"/>
         <source>This file is a web page that was saved with an .%1 name. This program can&apos;t open that kind of file yet.</source>
         <translation type="unfinished">Questo file è una pagina web salvata con un nome .%1. Questo programma non può ancora aprire questo tipo di file.</translation>
     </message>
@@ -17530,12 +17530,12 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="+121"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2349"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-2356"/>
         <source>The sheet would take more memory to hold than any real file&apos;s does.</source>
         <translation type="unfinished">Il foglio richiederebbe più memoria di quella di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+112"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+114"/>
         <location line="+4"/>
         <source>A row is outside the sheet.</source>
         <translation type="unfinished">Una riga è al di fuori del foglio.</translation>
@@ -17546,7 +17546,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
         <translation type="unfinished">Il foglio contiene più righe con altezza o formato propri di qualsiasi file reale.</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+74"/>
         <source>The sheet has more runs of columns than any real file has.</source>
         <translation type="unfinished">Il foglio contiene più sequenze di colonne di qualsiasi file reale.</translation>
     </message>
@@ -17606,13 +17606,13 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetreader.cpp" line="+448"/>
-        <location line="+509"/>
+        <location line="+513"/>
         <source>The part is not a worksheet.</source>
         <translation type="unfinished">La parte non è un foglio di lavoro.</translation>
     </message>
     <message>
-        <location line="-604"/>
-        <location line="+584"/>
+        <location line="-608"/>
+        <location line="+588"/>
         <source>A formula is longer than any real file has.</source>
         <translation type="unfinished">Una formula è più lunga di quelle di qualsiasi file reale.</translation>
     </message>
@@ -28499,7 +28499,7 @@ Origine: %3</translation>
         <location line="+18"/>
         <location line="+20"/>
         <location line="+34"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+104"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+116"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="+37"/>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-296"/>
@@ -31042,7 +31042,8 @@ Origine: %3</translation>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1096"/>
         <location line="+901"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+185"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="-14"/>
+        <location line="+199"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+1"/>
         <location line="+7"/>
         <source>Delete</source>
@@ -32152,7 +32153,7 @@ Origine: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-113"/>
         <location filename="../apps/crunch/app/crunchwindow_pasteoffer.cpp" line="-26"/>
         <location line="+27"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1006"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1007"/>
         <source>Formulas</source>
         <translation type="unfinished">Formule</translation>
     </message>
@@ -35375,7 +35376,7 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_arrange.cpp" line="-91"/>
-        <location line="+212"/>
+        <location line="+225"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-52"/>
         <location line="+6"/>
         <location line="+3"/>
@@ -35937,13 +35938,13 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+951"/>
+        <location line="+952"/>
         <location line="+108"/>
         <source>Thesaurus</source>
         <translation type="unfinished">Thesaurus</translation>
     </message>
     <message>
-        <location line="-1058"/>
+        <location line="-1059"/>
         <source>Check Accessibility</source>
         <translation type="unfinished">Verifica accessibilità</translation>
     </message>
@@ -35986,12 +35987,12 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+746"/>
+        <location line="+747"/>
         <source>Consolidate</source>
         <translation type="unfinished">Consolida</translation>
     </message>
     <message>
-        <location line="-744"/>
+        <location line="-745"/>
         <location line="+188"/>
         <location line="+22"/>
         <location line="+16"/>
@@ -36177,7 +36178,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Seleziona una cella che contiene una formula.</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+83"/>
         <source>%1 is not a range of cells. Write it as A1:C10, or Sheet2!A1:C10 for another sheet.</source>
         <translation type="unfinished">%1 non è un intervallo di celle. Scrivilo come A1:C10, oppure come Foglio2!A1:C10 per un altro foglio.</translation>
     </message>
@@ -36716,7 +36717,7 @@ Impossibile leggere il file.</translation>
         <translation type="unfinished">Modifica dati del singolo sparkline…</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_arrange.cpp" line="-213"/>
+        <location filename="../apps/crunch/app/crunchwindow_arrange.cpp" line="-226"/>
         <location line="+136"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+1"/>
         <source>Group</source>
@@ -38962,7 +38963,7 @@ Impossibile leggere il file.</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1054"/>
+        <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="-1055"/>
         <source>Forecast Sheet</source>
         <translation type="unfinished">Foglio di previsione</translation>
     </message>
@@ -74912,7 +74913,7 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::crunch::EditSession</name>
     <message numerus="yes">
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1495"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+1496"/>
         <source>Clearing %n cell(s)</source>
         <translation type="unfinished">
             <numerusform>Cancellazione di %n cella</numerusform>
@@ -75782,7 +75783,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Spostamento celle</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-56"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-57"/>
         <source>&quot;%1&quot; could not be done again, so Undo and Redo are not available any more for what came before it.</source>
         <translation type="unfinished">Impossibile ripetere &quot;%1&quot;, quindi Annulla e Ripeti non sono più disponibili per le operazioni precedenti.</translation>
     </message>
@@ -75792,7 +75793,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Impossibile annullare &quot;%1&quot;, quindi Annulla e Ripeti non sono più disponibili per le operazioni precedenti.</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>Some of this workbook could not be read whole, so JeffCrunch does not change it. You can look at it, and save nothing.</source>
         <translation type="unfinished">Non è stato possibile leggere completamente parte della cartella di lavoro, quindi JeffCrunch non la modifica. È possibile visualizzarla, ma non salvarla.</translation>
     </message>
@@ -75827,7 +75828,7 @@ Impossibile applicare la password al file.</translation>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+177"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="+11"/>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+264"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+269"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">La cella è esterna al foglio.</translation>
     </message>
@@ -76160,7 +76161,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Questa cartella di lavoro non è stata aperta da un file che JeffCrunch può sovrascrivere.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-751"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-756"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">Il nome di un foglio non può essere vuoto.</translation>
     </message>
@@ -76308,12 +76309,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Un foglio può contenere fino a %1 Sparkline.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+55"/>
         <source>Some of this sheet&apos;s rules for what may be entered are stored in a part that JeffCrunch can&apos;t change (a list that reads cells of another sheet, for example), so it leaves the rules as they are.</source>
         <translation type="unfinished">Alcune regole di questo foglio su cosa può essere immesso sono memorizzate in una parte che JeffCrunch non può modificare (un elenco che legge celle di un altro foglio, per esempio), quindi le lascia invariate.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>A sheet can have up to %1 rules for what may be entered.</source>
         <translation type="unfinished">Un foglio può avere fino a %1 regole su cosa può essere immesso.</translation>
     </message>
@@ -76343,7 +76344,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il testo contiene più formattazione di quella che JeffCrunch conserva.</translation>
     </message>
     <message>
-        <location line="-446"/>
+        <location line="-451"/>
         <source>Copy Sheet</source>
         <translation type="unfinished">Copia foglio</translation>
     </message>
@@ -85975,18 +85976,18 @@ Impossibile applicare la password al file.</translation>
 <context>
     <name>jp::office::sheet::Save</name>
     <message>
-        <location filename="../libs/office/sheet/sheetpatch.cpp" line="+2524"/>
+        <location filename="../libs/office/sheet/sheetpatch.cpp" line="+2590"/>
         <location line="+77"/>
         <location line="+37"/>
         <location line="+267"/>
-        <location line="+40"/>
+        <location line="+41"/>
         <location filename="../libs/office/sheet/structsave.cpp" line="+813"/>
         <location line="+495"/>
         <source>The sheet&apos;s part is damaged.</source>
         <translation type="unfinished">La parte del foglio è danneggiata.</translation>
     </message>
     <message>
-        <location line="-421"/>
+        <location line="-422"/>
         <location filename="../libs/office/sheet/structsave.cpp" line="-486"/>
         <source>The sheet&apos;s file has no place for cells in it, so it can&apos;t be saved.</source>
         <translation type="unfinished">Il file del foglio non ha spazio per le celle, quindi non può essere salvato.</translation>
@@ -85994,12 +85995,12 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+73"/>
         <location line="+306"/>
-        <location line="+39"/>
+        <location line="+40"/>
         <location filename="../libs/office/sheet/structsave.cpp" line="+76"/>
         <location line="+47"/>
         <location line="+261"/>
         <location line="+97"/>
-        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1140"/>
+        <location filename="../libs/office/sheet/xlsxbase.cpp" line="+1145"/>
         <location line="+33"/>
         <location line="+96"/>
         <location line="+28"/>
@@ -86010,7 +86011,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Il salvataggio è stato interrotto.</translation>
     </message>
     <message>
-        <location line="-341"/>
+        <location line="-342"/>
         <location line="+37"/>
         <location line="+3"/>
         <location line="+37"/>
@@ -86032,7 +86033,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Le celle del foglio non sono nel formato modificabile da questo programma.</translation>
     </message>
     <message>
-        <location line="+397"/>
+        <location line="+399"/>
         <location filename="../libs/office/sheet/structsave.cpp" line="+458"/>
         <source>The sheet could not be saved.</source>
         <translation type="unfinished">Impossibile salvare il foglio.</translation>
