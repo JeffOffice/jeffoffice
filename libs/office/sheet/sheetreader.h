@@ -18,6 +18,7 @@
 #include "sheet/tables.h"
 #include "sheet/trackedchanges.h"
 #include "sheet/styles.h"
+#include "sheet/xlsole.h"
 
 #include <QHash>
 #include <QIODevice>
@@ -330,7 +331,8 @@ public:
     // that a copy in the older form goes through has it again, from the part the copy puts it in, when readOldStorages was called before it was opened: no other file is read for it.
     std::shared_ptr<const OldKept> oldKept() const { return m_oldKept; }
     void readOldStorages() { m_readOldStorages = true; }
-    // Whether the older binary form the workbook was read from has embedded objects: they are not kept, only named when the person is told.
+    // Whether the older binary form the workbook was read from has embedded objects that are not carried (a storage no picture of the sheets shows, one past a bound, a link, a control): they are only
+    // named, when the person is told. The ones that are carried are made objects of the sheets' drawings (sheet/xlsdrawing.h).
     bool hasOldObjects() const { return m_oldObjects > 0; }
     // Whether the workbook has a surface chart (flat, wireframe, or 3-D): of the older binary form or of the .xlsx form, it is read and shown as a column chart, and said so on its own, not as left out.
     bool hasSurfaceCharts() const;
@@ -620,7 +622,9 @@ private:
     std::shared_ptr<const OldKept> m_oldKept;
     std::shared_ptr<const KeptHistory> m_history;   // the .xls revision log, or the history given to a copy
     QStringList m_oldKeptNotes;   // what could not be kept of it, in words
-    int m_oldObjects = 0;         // the embedded objects of the older form (their storages are only counted)
+    int m_oldObjects = 0;         // the embedded objects of the older form that are not carried (only counted)
+    std::shared_ptr<const XlsOleStorages> m_oleStorages;   // the ones that are carried: each storage as a file of its own, by its number
+    void keepOldObjects(const jp::cfb::File &container);
     bool m_readOldStorages = false;
     void settleCodeNames();
     void holdRevisionLog(const QByteArray &stream);

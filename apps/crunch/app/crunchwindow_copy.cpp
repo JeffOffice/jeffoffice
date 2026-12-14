@@ -46,7 +46,8 @@ void addOldKeptLosses(const office::sheet::Workbook &book, office::sheet::CopyRe
     const bool project = kept && kept->hasProject();
     if (!xls && project) report->notKept << QCoreApplication::translate("Sheet", "macros");
     if (!project && book.skippedFeatures().contains(office::sheet::macrosNotKeptText())) report->notKept << office::sheet::macrosNotKeptText();
-    if (book.hasOldObjects()) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
+    // (the objects of an old workbook that are carried are in the sheets of the copy's workbook, and an .xls copy names them as it names any other: only those that are not carried are told here)
+    if (book.hasOldObjects() && !report->notKept.contains(QCoreApplication::translate("Sheet", "embedded objects"))) report->notKept << QCoreApplication::translate("Sheet", "embedded objects");
     // (the tables of an .ods file that were not held have no definition in a copy either: their cells are in it)
     if (const QString pivots = book.pivotsNotHeldNote(); !pivots.isEmpty()) report->notKept << pivots;
 }

@@ -39,7 +39,8 @@ public:
                                                QString *error);
 
     // Reads sheet `index` into `out` (cleared first). True if all of its records were read; else `out` has what came before the problem and out->error says what it was.
-    bool readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, Sheet *out) const;
+    // `storages`, if given, are the embedded objects of the file (sheet/xlsdrawing.h): a picture that shows one of them is made an object of the sheet's drawing too.
+    bool readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, Sheet *out, const XlsOleStorages *storages = nullptr) const;
 
     // Where a substream of the workbook (the globals, or sheet `index`) ends: with its own end of file record (Whole), or the stream stops first (CutShort), or its first record is not
     // where the workbook says (Missing). Unchecked if `*work` (records it may still walk, counted down) ran out first.
@@ -61,6 +62,10 @@ public:
     bool hasPictures(int index) const { return index >= 0 && ((index < m_pictures.size() && !m_pictures[index].isEmpty()) || (index < m_textBoxes.size() && !m_textBoxes[index].isEmpty())); }
     // The characters of text boxes that were made into text at the open (the work the reading of their words did).
     qint64 textBoxCharsDecoded() const { return m_boxCharsDecoded; }
+    // The embedded objects the pictures show (each storage's number and the class the object record gives), and the objects of the kinds this program only tells of (links, controls, data in the
+    // controls stream).
+    QVector<QPair<quint32, QString>> embeddedObjects() const;
+    qint64 otherObjects() const { return m_oleOther; }
     int chartCount(int index) const { return index >= 0 && index < m_charts.size() ? int(m_charts[index].size()) : 0; }
     // The other workbooks the formulas read, in the order the formulas number them ("[1]", "[2]"): each one's address (empty if it is not a file's address) and the sheets it lists.
     std::vector<ExternalLinkInfo> links() const;
@@ -88,6 +93,7 @@ private:
     QVector<QVector<XlsTextBox>> m_textBoxes;              // by the sheet's place: its text boxes that the drawing reader makes boxes of
     XlsTextBoxContext m_boxContext;
     qint64 m_boxCharsDecoded = 0;
+    qint64 m_oleOther = 0;
     XlsContext m_cx;
     QVector<FontSpec> m_fonts;   // the fonts as the model numbers them (and the file does), for the runs of formatting in the texts of cells
     qint64 m_sharedStringCount = 0;

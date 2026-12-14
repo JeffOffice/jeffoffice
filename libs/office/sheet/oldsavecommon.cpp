@@ -271,12 +271,13 @@ QStringList Features::result() const
     };
     const Package &p = m_book.package();
     if (!m_book.isConverted()) {
-        bool charts = false, drawings = false, pivots = false, threads = false, richNotes = false, macros = false, links = false, slicers = false, controls = false, media = false;
+        bool charts = false, drawings = false, pivots = false, threads = false, richNotes = false, macros = false, links = false, slicers = false, controls = false, media = false, embedded = false;
         qint64 slicerParts = 0, controlParts = 0, linkParts = 0;   // (the parts of each, for the .ods check to count)
         for (const QString &part : p.partNames()) {
             const QString l = part.toLower();
             if (l.contains(QLatin1String("/charts/chart")) || l.contains(QLatin1String("/chartsheets/"))) charts = true;
             else if (l.contains(QLatin1String("/drawings/drawing")) && !l.contains(QLatin1String("vmldrawing"))) drawings = true;
+            else if (l.contains(QLatin1String("/embeddings/"))) embedded = true;
             else if (l.contains(QLatin1String("/media/"))) media = true;
             else if (l.contains(QLatin1String("pivottable")) || l.contains(QLatin1String("pivotcache"))) pivots = true;
             else if (l.contains(QLatin1String("threadedcomment"))) threads = true;
@@ -306,6 +307,8 @@ QStringList Features::result() const
         if (equations > 0 && equations >= objects) drawings = media = false;
         if (charts && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "charts"));   // (an .ods copy writes them: odschart.h)
         if ((drawings || media) && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "pictures, shapes, text boxes, and other drawing objects"));   // (an .ods copy writes them: odsdraw.h)
+        // (an .xls copy has no place for another program's document in a sheet; an .ods copy holds them: odsdraw_write.cpp says what it cannot)
+        if (embedded && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "embedded objects"));
         if (pivots && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));   // (an .ods copy writes what it can, and says what it cannot: below)
         // (the notes themselves are written by both copies, with their authors, boxes, and shown states; what they cannot hold is said)
         if (threads) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));

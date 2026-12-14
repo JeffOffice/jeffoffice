@@ -918,7 +918,9 @@ std::optional<HeldObject> heldObjectOf(const ImportedDrawing &d, const ImportedF
     std::optional<ole::EmbeddedObject> kept = ole::keepObject(ours ? o.progId : QString(), o.bytes, picture, 0, 0, *budget);
     if (!kept) return std::nullopt;
     if (!ours) {
-        kept->progId.clear();
+        // (an object of an OpenDocument file has no program ID; one that another kind of file named has the one it named)
+        if (!o.odf.isEmpty() || o.progId.isEmpty()) kept->progId.clear();
+        else kept->progId = o.progId;
         kept->isOurs = false;
         kept->odfForm = ole::odfFormOfName(o.odf);
         kept->mediaType = o.mediaType;
@@ -1062,7 +1064,7 @@ bool dropForeignObjects(ImportedDrawing *d)
 } // namespace
 
 // An object of ours is written as an embedded package of its kind; any other (kept only for a file that goes on to be an OpenDocument one) as a binary part.
-static bool isOurObject(const ImportedObject &o) { return o.odf.isEmpty() && ole::kindOfProgId(o.progId) != ole::Kind::Other; }
+static bool isOurObject(const ImportedObject &o) { return o.odf.isEmpty() && ole::kindOfProgId(o.progId) != ole::Kind::Other && ole::looksLikePackage(o.bytes); }
 
 void Workbook::makeStyleTables()
 {
@@ -1178,11 +1180,17 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             if (cancel && cancel->load(std::memory_order_relaxed)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
             Sheet look;
             if (!book.readSheet(i, &look) || look.importedDrawing.isEmpty()) continue;
+            // (a workbook that a window holds the objects of has them written in the sheets as objects, not in the drawings)
+            if (book.heldObjects()) {
+                dropFramesOfObjects(&look.importedDrawing);
+                if (look.importedDrawing.isEmpty()) continue;
+            }
             importedOf[size_t(i)] = std::move(look.importedDrawing);
             readFirst[size_t(i)] = std::make_unique<Sheet>(std::move(look));
             if (drawingOf[size_t(i)] == 0) drawingOf[size_t(i)] = ++drawings;
             for (const ImportedMedia &m : std::as_const(importedOf[size_t(i)].media)) mediaExtensions.insert(m.name.mid(m.name.lastIndexOf(QLatin1Char('.')) + 1).toLower());
             firstImportedChart[size_t(i)] = charts + 1;
+            for (const ImportedObject &o : std::as_const(importedOf[size_t(i)].objects)) objectExtensions.insert(isOurObject(o) ? ole::extensionOf(ole::kindOfProgId(o.progId)) : QStringLiteral("bin"));
         }
     }
     // the links to other workbooks of a workbook read from another form (the list its reader handed over): a part for each (its sheets, no stored values) and the address in its relationships, numbered as

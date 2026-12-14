@@ -113,6 +113,10 @@ QByteArray pictureStore(const QList<QByteArray> &files, int kind = 6, int splitA
 QByteArray pictureStoreInChunks(const QList<QByteArray> &files, int chunk = 8000);
 QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int, quint32>> &properties = QList<QPair<int, quint32>>(), int anchorFlag = 0, int shapeFlags = 0x0A00, const QString &name = QString(), const QString &description = QString());
 QByteArray drawnObject(int type, int id = 1);
+// The object record of a picture that shows an embedded object: the picture's format and flags (`flags` are the picture flags: 1 is the usual, 2 a link, 0x10 a control, 0x20 data in the controls
+// stream, 0x80 a picture of cells), and the formula that says where the data is: a table token, then the class (none when `className` is empty), then `key`, the number of the object's storage.
+// `flagByte` false writes the class's characters with no flag byte before them, as real files do. `cut` takes the record short to that many bytes (a damaged record; the record's own length is the shorter one).
+QByteArray oleObject(int id, quint32 key, const QString &className = QString(), int flags = 1, int cut = -1, bool flagByte = true);
 // A text box: the shape (the drawing record before the object: a text box's shape of `shapeType` with the extra properties (id, value), at the cells `anchor` gives, which may be a drawing
 // that has no atom for its place when empty), the object (kind 6), the drawing record that holds the box's end, and the text record with the records that continue it: the characters
 // (pieces of at most `piece` characters, each in the width it needs), and the runs of formatting (each a character and the number of a font), cut into records of at most 8,224 bytes.

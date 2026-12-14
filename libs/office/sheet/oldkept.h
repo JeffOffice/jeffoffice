@@ -39,6 +39,21 @@ std::shared_ptr<const OldKept> keepOldStorages(const jp::cfb::File &container, Q
 bool isKeptStorageName(const QString &name);
 // Whether a name under the root of a compound file is an embedded object's ("MBD" and eight hexadecimal digits): these are only counted, to be told.
 bool isObjectStorageName(const QString &name);
+// The number a root entry's name gives an embedded object ("MBD" and eight hexadecimal digits), -1 for any other name; and whether a name is a linked object's ("LNK" and eight digits) or the controls
+// stream ("Ctls"): neither is carried, they are only counted, to be told.
+qint64 objectStorageKey(const QString &name);
+bool isLinkedObjectName(const QString &name);
+bool isControlsStreamName(const QString &name);
+
+// One embedded object's storage as the object part of a file of the newer form holds it: a compound file whose root is the storage (with its class), and the program ID its CompObj stream gives
+// (empty if none). Empty bytes if the storage is past the object core's bounds (its entries, the bytes of its streams, the size of the file made), or is not a storage. `at` is the storage's place among
+// the container's entries.
+struct OldObject {
+    QByteArray bytes;
+    QString progId;
+};
+OldObject oldObjectOf(const jp::cfb::File &container, int at);
+
 // The words for a macro project that is not kept.
 QString macrosNotKeptText();
 

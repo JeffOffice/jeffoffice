@@ -315,6 +315,18 @@ QByteArray pictureShape(int pib, const QList<int> &anchor, const QList<QPair<int
 
 QByteArray drawnObject(int type, int id) { return rec(0x005D, W().u16(0x15).u16(0x12).u16(type).u16(id).u16(0x6011).u32(0).u32(0).u32(0).u16(0).u16(0)); }
 
+QByteArray oleObject(int id, quint32 key, const QString &className, int flags, int cut, bool flagByte)
+{
+    const QByteArray cls = className.isEmpty() ? QByteArray() : flagByte ? QByteArray(W().u8(0).raw(className.toLatin1())) : className.toLatin1();
+    QByteArray fmla = W().u16(5).u32(0).u8(0x02).u32(0);   // (the count of bytes of tokens, four bytes that mean nothing, a table token and its four bytes)
+    fmla += W().u8(3).u8(int(cls.size())).u8(0).raw(cls);
+    if (fmla.size() % 2) fmla += QByteArray(1, '\0');
+    const QByteArray pictFmla = W().u16(0x09).u16(2 + int(fmla.size()) + 4).u16(int(fmla.size())).raw(fmla).u32(key);
+    QByteArray body = W().u16(0x15).u16(0x12).u16(8).u16(id).u16(0x6011).u32(0).u32(0).u32(0).u16(0x07).u16(2).u16(0xFFFF).u16(0x08).u16(2).u16(flags).raw(pictFmla).u16(0).u16(0);
+    if (cut >= 0 && cut < body.size()) body.truncate(cut);
+    return rec(0x005D, body);
+}
+
 QByteArray textBoxShape(const QList<int> &anchor, const QList<QPair<int, quint32>> &properties, int shapeType, int id, const QString &name, bool withEndMarker, quint32 shapeFlags)
 {
     QByteArray table, tail;

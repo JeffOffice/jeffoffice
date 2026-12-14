@@ -2934,10 +2934,40 @@ bool Workbook::openBinaryWith(const QByteArray &file, QString *error, const Limi
     m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
     // (the stream of the change history of a shared workbook is not read; it is held as bytes, to be written in a copy that is an .xls again)
     if (container.find(QString::fromLatin1(kXlsRevisionStream)) >= 0) holdRevisionLog(container.stream(QString::fromLatin1(kXlsRevisionStream)));
-    for (int c : container.entries[0].children)
-        if (isObjectStorageName(container.entries[c].name)) ++m_oldObjects;
+    keepOldObjects(container);
     settleCodeNames();
     return true;
+}
+
+// The embedded objects of the container: a storage that a picture of a sheet shows (its object record names it) is taken out as a file of its own, to be an object of the sheet; each one that cannot be (no
+// program ID, past a bound, or the object core's budget) is counted, and so is every storage that no picture names, every link, the controls stream, and each link or control the object records name.
+void Workbook::keepOldObjects(const jp::cfb::File &container)
+{
+    if (!m_xls || container.entries.isEmpty()) return;
+    QHash<quint32, int> storageOf;   // by number: the first storage of that name
+    qint64 stored = 0, others = m_xls->otherObjects();
+    for (int c : container.entries[0].children) {
+        const QString &name = container.entries[c].name;
+        if (const qint64 key = objectStorageKey(name); key >= 0 && container.entries[c].type == jp::cfb::Entry::Storage) {
+            ++stored;
+            if (!storageOf.contains(quint32(key))) storageOf.insert(quint32(key), c);
+        } else if (isLinkedObjectName(name) || (isControlsStreamName(name) && !container.entries[c].data.isEmpty())) {
+            ++others;
+        }
+    }
+    auto carried = std::make_shared<XlsOleStorages>();
+    ole::ObjectBudget budget;
+    for (const QPair<quint32, QString> &want : m_xls->embeddedObjects()) {
+        const auto at = storageOf.constFind(want.first);
+        if (at == storageOf.constEnd() || carried->contains(want.first)) continue;
+        const OldObject object = oldObjectOf(container, *at);
+        // (the program ID is the one the object's own CompObj stream gives: the class name the object record has is the kind's short name, "Document" for one)
+        const QString progId = !object.progId.isEmpty() ? object.progId : want.second;
+        if (object.bytes.isEmpty() || progId.isEmpty() || !budget.admit(object.bytes.size())) continue;
+        carried->insert(want.first, XlsOleStorage{object.bytes, progId});
+    }
+    m_oldObjects = int(std::min<qint64>(std::max<qint64>(0, stored - qint64(carried->size())) + others, 0x7fffffff));
+    if (!carried->isEmpty()) m_oleStorages = carried;
 }
 
 bool Workbook::openProtectedPackage(const QByteArray &info, const QByteArray &package, QString *error, const Limits &limits)
@@ -3099,17 +3129,23 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         if (!openStream(stream, macros, error, limits)) return false;
         // (the container is read whole only when its directory names the storage that is kept)
         const QStringList names = jp::cfb::rootNames(path);
-        m_oldObjects = int(std::count_if(names.begin(), names.end(), isObjectStorageName));
+        // (what the directory names: storages of embedded objects, links, and the controls stream; the ones no picture shows are only counted)
+        m_oldObjects = int(std::count_if(names.begin(), names.end(), [](const QString &n) { return isObjectStorageName(n) || isLinkedObjectName(n) || isControlsStreamName(n); }) + std::min<qint64>(m_xls->otherObjects(), 0x7fffff));
         for (const QString &name : names)
             if (name.compare(QString::fromLatin1(kXlsRevisionStream), Qt::CaseInsensitive) == 0) {
                 holdRevisionLog(jp::cfb::readStream(path, name));
                 break;
             }
-        if (std::any_of(names.begin(), names.end(), isKeptStorageName)) {
+        // (the container is read whole when the storage that is kept is there, or when a picture shows an embedded object that is)
+        const bool objects = !m_xls->embeddedObjects().isEmpty() && std::any_of(names.begin(), names.end(), isObjectStorageName);
+        if (objects || std::any_of(names.begin(), names.end(), isKeptStorageName)) {
             QFile whole(path);
             QByteArray bytes;
             jp::cfb::File container;
-            if (whole.open(QIODevice::ReadOnly) && (bytes = whole.readAll()).size() <= limits.fileBytes && jp::cfb::read(bytes, &container, nullptr)) m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+            if (whole.open(QIODevice::ReadOnly) && (bytes = whole.readAll()).size() <= limits.fileBytes && jp::cfb::read(bytes, &container, nullptr)) {
+                if (std::any_of(names.begin(), names.end(), isKeptStorageName)) m_oldKept = keepOldStorages(container, &m_oldKeptNotes);
+                if (objects) keepOldObjects(container);
+            }
         }
         settleCodeNames();
         return true;
@@ -4636,7 +4672,7 @@ bool Workbook::readSheet(int index, Sheet *out, const std::function<bool(qint64)
         return false;
     }
     if (m_xls || m_foreign) {
-        const bool ok = m_xls ? m_xls->readSheet(index, m_limits, progress, out) : m_foreign->readSheet(index, m_limits, progress, stopAfterRow, screenRows, out);
+        const bool ok = m_xls ? m_xls->readSheet(index, m_limits, progress, out, m_oleStorages.get()) : m_foreign->readSheet(index, m_limits, progress, stopAfterRow, screenRows, out);
         if (m_xls && !(m_oldKept && m_oldKept->hasProject())) out->codeName.clear();
         applyPrintNames(m_info, index, out);
         out->protection.enabled = out->isProtected;   // (the older kinds of file say only whether)

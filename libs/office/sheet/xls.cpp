@@ -13,6 +13,7 @@
 #include "sheet/xlsprint.h"
 #include "sheet/xlschart.h"
 #include "sheet/xlsdrawing.h"
+#include "ole/embedobj.h"
 #include "core/syslocale.h"
 #include "office/cfbsalvage.h"
 #include "office/chart_write.h"
@@ -703,6 +704,8 @@ private:
     QVector<QVector<XlsPictureShape>> m_pictureShapes;   // by the sheet's place
     qint64 m_objectCounts[8] = {0, 0, 0, 0, 0, 0, 0, 0};   // by XlsObjectKind
     qint64 m_picturesPastLimit = 0, m_picturesWithLinks = 0, m_picturesKept = 0;
+    QSet<quint32> m_oleKeys;   // the storages the pictures named so far (an object is made of a storage once)
+    qint64 m_oleOther = 0;     // the objects of the kinds that are only told (links, controls, data in the controls stream)
     // The text boxes (xlsdrawing.h): by the sheet's place; each is counted against the limits before its shape is kept or its words are made into text.
     QVector<QVector<XlsTextBox>> m_textBoxes;
     QVector<qint64> m_boxChars;           // by the sheet's place: the characters its boxes hold
@@ -1283,12 +1286,24 @@ private:
                             } else if (kind == XlsObjectKind::Picture) {
                                 XlsPictureShape pic;
                                 const int seq = m_objectSeq[i]++;
+                                // (what the object record says of where the picture's data is: a storage of the file that holds an embedded object, or a link or control, which are only counted to be told)
+                                quint32 oleKey = 0;
+                                QString oleClass;
+                                const XlsOleKind oleKind = xlsObjectOle(m_d, r.pos, r.len, &oleKey, &oleClass);
+                                if (oleKind == XlsOleKind::Other) ++m_oleOther;
                                 if (!pendingDrawing || !pictureOfShape(lastShape, &pic)) {
                                     ++m_objectCounts[int(XlsObjectKind::Picture)];
                                 } else if (m_pictureShapes[i].size() + m_textBoxes[i].size() >= kMaxXlsPicturesPerSheet || m_picturesKept + m_boxesKept >= kMaxXlsPicturesPerBook) {
                                     ++m_picturesPastLimit;
                                 } else {
                                     pic.seq = seq;
+                                    // (the first picture that names a storage is the object's; at most as many as the object core holds)
+                                    if (oleKind == XlsOleKind::Embedded && m_oleKeys.size() < jp::office::ole::limits().objects && !m_oleKeys.contains(oleKey)) {
+                                        pic.ole = true;
+                                        pic.oleKey = oleKey;
+                                        pic.oleClass = oleClass;
+                                        m_oleKeys.insert(oleKey);
+                                    }
                                     m_pictureShapes[i].append(pic);
                                     ++m_picturesKept;
                                 }
@@ -1485,6 +1500,7 @@ private:
         book->m_sharedStringCount = m_sst.strings.size();
         book->m_xfCount = m_xfs.size();
         book->m_charts.resize(m_sheets.size());
+        book->m_oleOther = m_oleOther;
         qint64 chartBytes = 0;
         for (const ChartSpan &span : std::as_const(m_chartSpans)) {
             if (span.sheet < 0 || span.sheet >= m_sheets.size()) continue;
@@ -2014,6 +2030,8 @@ public:
     {
     }
 
+    void setStorages(const XlsOleStorages *storages) { m_storages = storages; }
+
     bool run(const XlsBook::Place &place)
     {
         bool ok = true;
@@ -2190,12 +2208,14 @@ private:
         if (dropped > 0) m_s.notKept << QCoreApplication::translate("Sheet", "%n note(s) in the file could not be read, and were left out.", nullptr, dropped);
     }
 
+    const XlsOleStorages *m_storages = nullptr;
+
     // The sheet's pictures as the drawing the XML form keeps, in the sizes of the sheet's own columns and rows.
     void finishPictures()
     {
         if (m_index < 0 || m_index >= m_book.m_pictures.size()) return;
         QVector<int> seqs;
-        xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing, &seqs);
+        xlsPicturesToDrawing(m_s, m_book.m_pictures[m_index], m_book.m_media[m_index], &m_s.importedDrawing, &seqs, m_storages);
         if (m_index < m_book.m_textBoxes.size() && !m_book.m_textBoxes[m_index].isEmpty()) {
             // (what the open found readable is made again here, in its real place and with its words: if one is then not made, it is told with the sentences for those that cannot be read, never left out in silence)
             QVector<qint64> failed;
@@ -2982,7 +3002,16 @@ private:
     }
 };
 
-bool XlsBook::readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, Sheet *out) const
+QVector<QPair<quint32, QString>> XlsBook::embeddedObjects() const
+{
+    QVector<QPair<quint32, QString>> out;
+    for (const QVector<XlsSheetPicture> &sheet : m_pictures)
+        for (const XlsSheetPicture &p : sheet)
+            if (p.shape.ole) out.append({p.shape.oleKey, p.shape.oleClass});
+    return out;
+}
+
+bool XlsBook::readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, Sheet *out, const XlsOleStorages *storages) const
 {
     *out = Sheet();
     if (index < 0 || index >= m_places.size()) {
@@ -2990,6 +3019,7 @@ bool XlsBook::readSheet(int index, const Limits &limits, const std::function<boo
         return false;
     }
     XlsSheetReader reader(*this, index, limits, progress, out);
+    reader.setStorages(storages);
     return reader.run(m_places[index]);
 }
 

@@ -5,7 +5,10 @@
 #include "office/odraw.h"
 #include "sheet/drawing.h"
 #include "sheet/notes.h"
+#include "io/cfb.h"
 #include "io/zip.h"
+#include "ole/embedobj.h"
+#include "sheet/odsdraw.h"
 #include "sheet/xlsdrawing.h"
 #include "sheet/xlsxsave.h"
 
@@ -79,6 +82,44 @@ QByteArray withContainersReachingPastTheRecord(QByteArray body, quint32 more = 5
 }
 
 QString texts(const QStringList &list) { return list.join(QStringLiteral("|")); }
+
+// The data of an embedded object's storage as the tests make it (told apart by the number).
+QByteArray objectData(quint32 key)
+{
+    QByteArray out(900, '\0');
+    for (int i = 0; i < out.size(); ++i) out[i] = char((quint32(i) * 31u + key * 7u) & 0xFF);
+    return out;
+}
+
+// A workbook of one sheet that holds one picture for each of the numbers in `keys` (each with an object record that names that number and the class "Package", or the record given for it), and a storage of
+// the file for each of the numbers in `stored` (the object's data in a stream). The picture is the same one for all.
+QByteArray bookWithObjects(const QList<quint32> &keys, const QList<quint32> &stored, const QList<QByteArray> &records = QList<QByteArray>())
+{
+    QByteArray cells = dimensions(40, 8);
+    for (int i = 0; i < keys.size(); ++i)
+        cells += pictureShape(1, {1, 0, 2 + i, 0, 4, 0, 3 + i, 0}) + (i < records.size() ? records[i] : oleObject(1 + i, keys[i], QStringLiteral("Package")));
+    Book b;
+    b.after(pictureStore({pngOf(10)}));
+    b.sheet(QStringLiteral("S"), cells);
+    jp::cfb::File f;
+    if (!jp::cfb::read(b.file(), &f)) return QByteArray();
+    for (const quint32 key : stored) {
+        jp::cfb::Entry storage;
+        storage.type = jp::cfb::Entry::Storage;
+        storage.name = QStringLiteral("MBD%1").arg(key, 8, 16, QLatin1Char('0')).toUpper();
+        storage.clsid = QByteArray(16, char(key & 0x7F));
+        f.entries << storage;
+        const int at = int(f.entries.size()) - 1;
+        f.entries[0].children << at;
+        jp::cfb::Entry data;
+        data.type = jp::cfb::Entry::Stream;
+        data.name = QStringLiteral("Contents");
+        data.data = objectData(key);
+        f.entries << data;
+        f.entries[at].children << int(f.entries.size()) - 1;
+    }
+    return jp::cfb::write(f);
+}
 
 } // namespace
 
@@ -647,6 +688,157 @@ private Q_SLOTS:
         QCOMPARE(t.importedDrawing.anchors.size(), qsizetype(1));
     }
 
+
+    // ---- the embedded objects that pictures show
+
+    // An object record names where its picture's data is: a storage's number and a class for an embedded object, a kind that is only told for a link or a control, none for a plain picture. A record cut short
+    // at any place says an object only when it has all of what it needs, and no length is followed past the record.
+    void anObjectRecordNamesItsStorageAndEveryCutOfItIsHandled()
+    {
+        const QByteArray whole = oleObject(1, 0x1234ABCD, QStringLiteral("Package")).mid(4);
+        quint32 key = 0;
+        QString cls;
+        QCOMPARE(int(xlsObjectOle(whole, 0, whole.size(), &key, &cls)), int(XlsOleKind::Embedded));
+        QCOMPARE(key, 0x1234ABCDu);
+        QCOMPARE(cls, QStringLiteral("Package"));
+        // (the number is the last four bytes but for the end of the record's two zero words)
+        const int keyEnds = int(whole.size()) - 4;
+        for (int cut = 0; cut <= whole.size(); ++cut) {
+            const QByteArray part = whole.left(cut);
+            const XlsOleKind kind = xlsObjectOle(part, 0, part.size(), &key, &cls);
+            if (cut >= keyEnds) QCOMPARE(int(kind), int(XlsOleKind::Embedded));
+            else QVERIFY2(kind == XlsOleKind::None, qPrintable(QStringLiteral("cut at %1").arg(cut)));
+        }
+        // (a length that says more than there is, or a place that is not in the bytes)
+        QCOMPARE(int(xlsObjectOle(whole, 0, whole.size() + 1, &key, &cls)), int(XlsOleKind::None));
+        QCOMPARE(int(xlsObjectOle(whole, whole.size() + 5, 4, &key, &cls)), int(XlsOleKind::None));
+        QCOMPARE(int(xlsObjectOle(whole, -1, 4, &key, &cls)), int(XlsOleKind::None));
+        // (the kinds the flags give)
+        struct Case {
+            int flags;
+            XlsOleKind kind;
+        };
+        for (const Case &c : {Case{0x01, XlsOleKind::Embedded}, Case{0x02, XlsOleKind::Other}, Case{0x10, XlsOleKind::Other}, Case{0x20, XlsOleKind::Other}, Case{0x80, XlsOleKind::None}}) {
+            const QByteArray record = oleObject(1, 7, QStringLiteral("Package"), c.flags).mid(4);
+            QVERIFY2(xlsObjectOle(record, 0, record.size(), &key, &cls) == c.kind, qPrintable(QStringLiteral("flags %1").arg(c.flags)));
+        }
+        const QByteArray plain = drawnObject(8, 1).mid(4);
+        QCOMPARE(int(xlsObjectOle(plain, 0, plain.size(), &key, &cls)), int(XlsOleKind::None));
+        // (the class's characters with no flag byte before them, as real files write them)
+        const QByteArray plainClass = oleObject(1, 9, QStringLiteral("Document"), 1, -1, false).mid(4);
+        QCOMPARE(int(xlsObjectOle(plainClass, 0, plainClass.size(), &key, &cls)), int(XlsOleKind::Embedded));
+        QCOMPARE(cls, QStringLiteral("Document"));
+        // (a record with no class is still an embedded object)
+        const QByteArray noClass = oleObject(1, 9, QString()).mid(4);
+        QCOMPARE(int(xlsObjectOle(noClass, 0, noClass.size(), &key, &cls)), int(XlsOleKind::Embedded));
+        QVERIFY(cls.isEmpty());
+    }
+
+    // A picture that shows an embedded object whose storage is in the file is made an object of the drawing, once: its bytes (a file of its own that holds the storage), the picture it shows as a PNG, and the
+    // frame; the open does not say it is left out.
+    void aPictureThatShowsAnEmbeddedObjectIsMadeAnObject()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(wb.openBinary(bookWithObjects({0xA1}, {0xA1}), &why), qPrintable(why));
+        QVERIFY2(!wb.hasOldObjects(), "the object is told as left out");
+        QVERIFY2(!wb.skippedFeatures().contains(QStringLiteral("embedded objects")), qPrintable(texts(wb.skippedFeatures())));
+        Sheet s;
+        QVERIFY(wb.readSheet(0, &s));
+        const ImportedDrawing &d = s.importedDrawing;
+        QCOMPARE(d.objects.size(), qsizetype(1));
+        QCOMPARE(d.frames.size(), qsizetype(1));
+        QCOMPARE(d.objects[0].progId, QStringLiteral("Package"));
+        jp::cfb::File inside;
+        QVERIFY(jp::cfb::read(d.objects[0].bytes, &inside));
+        QCOMPARE(inside.stream(QStringLiteral("Contents")), objectData(0xA1));
+        QVERIFY(d.frames[0].media >= 0 && d.frames[0].media < d.media.size());
+        QVERIFY(d.media[d.frames[0].media].bytes.startsWith("\x89PNG"));
+        QCOMPARE(d.anchors.size(), qsizetype(1));
+        QVERIFY(d.anchors[0].contains(odsdraw::kObjectUri));
+        // (the frame is the picture's cells)
+        QCOMPARE(d.frames[0].fromCol, 1u);
+        QCOMPARE(d.frames[0].fromRow, 2u);
+        QCOMPARE(d.frames[0].toCol, 4u);
+        QCOMPARE(d.frames[0].toRow, 3u);
+    }
+
+    // What cannot be made an object is counted, and its picture is a picture as before: a record cut short at any place, a storage past the object core's size, a storage the record does not name, a number a
+    // storage does not have. Nothing is made of it and nothing is lost in silence.
+    void anObjectThatCannotBeMadeIsToldAndItsPictureStays()
+    {
+        struct Reset {
+            ~Reset() { jp::office::ole::resetLimits(); }
+        } reset;
+        const QByteArray whole = oleObject(1, 0xA1, QStringLiteral("Package"));
+        for (const int cut : {0, 3, 6, 12, 20, 30, 40, int(whole.size()) - 9, int(whole.size()) - 12}) {
+            Workbook wb;
+            QString why;
+            const QByteArray file = bookWithObjects({0xA1}, {0xA1}, {oleObject(1, 0xA1, QStringLiteral("Package"), 1, cut)});
+            QVERIFY(!file.isEmpty());
+            if (!wb.openBinary(file, &why)) continue;   // (a record cut so short that the workbook is not one: refused, not read wrong)
+            Sheet s;
+            QVERIFY(wb.readSheet(0, &s));
+            QVERIFY2(s.importedDrawing.objects.isEmpty(), qPrintable(QStringLiteral("cut at %1").arg(cut)));
+            QVERIFY2(wb.hasOldObjects(), qPrintable(QStringLiteral("cut at %1").arg(cut)));
+        }
+        {
+            // (a storage past the bound)
+            jp::office::ole::Limits small = jp::office::ole::limits();
+            small.objectBytes = 400;
+            jp::office::ole::setLimits(small);
+            Workbook wb;
+            QString why;
+            QVERIFY2(wb.openBinary(bookWithObjects({0xA1}, {0xA1}), &why), qPrintable(why));
+            Sheet s;
+            QVERIFY(wb.readSheet(0, &s));
+            QVERIFY(s.importedDrawing.objects.isEmpty());
+            QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(1));   // (the picture stays)
+            QVERIFY(wb.hasOldObjects());
+            jp::office::ole::resetLimits();
+        }
+        // (a storage the picture's record does not name, and a record that names a number no storage has with the storage beside it)
+        for (const QPair<QList<quint32>, QList<quint32>> &c : {QPair<QList<quint32>, QList<quint32>>{{0xA1}, {0xB2}}, QPair<QList<quint32>, QList<quint32>>{{0xA1}, {0xA1, 0xB2}}}) {
+            Workbook wb;
+            QString why;
+            QVERIFY2(wb.openBinary(bookWithObjects(c.first, c.second), &why), qPrintable(why));
+            Sheet s;
+            QVERIFY(wb.readSheet(0, &s));
+            QVERIFY(wb.hasOldObjects());   // (a storage no picture shows)
+        }
+    }
+
+    // The objects of a workbook are bounded: no more than the object core holds, one object for a storage however many pictures name it, and what is past the bound is counted as left out.
+    void theObjectsAreBoundedAndAStorageIsOneObject()
+    {
+        struct Reset {
+            ~Reset() { jp::office::ole::resetLimits(); }
+        } reset;
+        {
+            jp::office::ole::Limits two = jp::office::ole::limits();
+            two.objects = 2;
+            jp::office::ole::setLimits(two);
+            Workbook wb;
+            QString why;
+            QVERIFY2(wb.openBinary(bookWithObjects({1, 2, 3, 4, 5}, {1, 2, 3, 4, 5}), &why), qPrintable(why));
+            Sheet s;
+            QVERIFY(wb.readSheet(0, &s));
+            QCOMPARE(s.importedDrawing.objects.size(), qsizetype(2));
+            QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(5));   // (the other three are still pictures)
+            QVERIFY(wb.hasOldObjects());
+            jp::office::ole::resetLimits();
+        }
+        {
+            Workbook wb;
+            QString why;
+            QVERIFY2(wb.openBinary(bookWithObjects({7, 7, 7}, {7}), &why), qPrintable(why));
+            Sheet s;
+            QVERIFY(wb.readSheet(0, &s));
+            QCOMPARE(s.importedDrawing.objects.size(), qsizetype(1));
+            QCOMPARE(s.importedDrawing.anchors.size(), qsizetype(3));
+            QVERIFY2(!wb.hasOldObjects(), "the one storage is carried");
+        }
+    }
 };
 
 JP_TEST_CLASS(SheetXlsPictureTests)

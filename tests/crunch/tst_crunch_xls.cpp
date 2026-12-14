@@ -398,6 +398,59 @@ int addEntry(jp::cfb::File *f, int parent, const QString &name, bool storage, co
     return index;
 }
 
+// A picture of four colors, one for each quarter, so that where its colors are says whether it is drawn whole and the right way up.
+QImage quartersOf(int width = 40, int height = 30)
+{
+    QImage image(width, height, QImage::Format_RGB32);
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) image.setPixelColor(x, y, y < height / 2 ? (x < width / 2 ? QColor(220, 30, 30) : QColor(30, 200, 40)) : (x < width / 2 ? QColor(40, 50, 220) : QColor(230, 220, 30)));
+    return image;
+}
+
+QByteArray pngOf(const QImage &image)
+{
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return png;
+}
+
+// What an embedded object's storage holds (made-up bytes, told apart by their seed).
+constexpr int kOleDataBytes = 3000;
+
+// The CompObj stream of an object: the header, the user type, the clipboard format, and the program ID.
+QByteArray compObjOf(const QString &progId)
+{
+    xlstest::W w;
+    w.raw(QByteArray(28, '\0'));
+    const QByteArray type = QByteArray("Object\0", 7);
+    w.u32(quint32(type.size())).raw(type).u32(0);
+    const QByteArray id = progId.toLatin1() + QByteArray(1, '\0');
+    w.u32(quint32(id.size())).raw(id);
+    return w;
+}
+
+// An old workbook with one embedded object: a picture of `image` that shows it, the object record that names its storage by `key` (the class `className`, the picture flags `flags`), and the storage
+// itself (a storage of that number that holds the object's data, and a CompObj stream with the program ID `compObjId`). `record` replaces the object record; `storage` false leaves the storage out.
+QByteArray oldBookWithOle(const QImage &image, quint32 key = 0xA1, const QString &className = QStringLiteral("Package"), int flags = 1, const QByteArray &record = QByteArray(), bool storage = true,
+                          const QString &compObjId = QString())
+{
+    xlstest::Book b;
+    b.after(xlstest::pictureStore({pngOf(image)}));
+    b.sheet(QStringLiteral("S"), xlstest::dimensions(8, 8) + xlstest::number(0, 0, 1) + xlstest::pictureShape(1, {1, 0, 2, 0, 4, 0, 6, 0}) + (record.isEmpty() ? xlstest::oleObject(1, key, className, flags) : record));
+    jp::cfb::File f;
+    if (!jp::cfb::read(b.file(), &f)) return QByteArray();
+    if (storage) {
+        const int o = addEntry(&f, 0, QStringLiteral("MBD%1").arg(key, 8, 16, QLatin1Char('0')).toUpper(), true);
+        addEntry(&f, o, QStringLiteral("\x01Ole10Native"), false, bytesOf(int(key) + 5, kOleDataBytes));
+        if (!compObjId.isEmpty()) addEntry(&f, o, QStringLiteral("\x01" "CompObj"), false, compObjOf(compObjId));
+        const int inner = addEntry(&f, o, QStringLiteral("Inner"), true);
+        addEntry(&f, inner, QStringLiteral("Data"), false, bytesOf(int(key) + 6, 64));
+    }
+    return jp::cfb::write(f);
+}
+
 // The compound file of an old workbook that holds a macro project (a storage with modules, one stream of them long enough to lie in whole sectors and one short enough for the small-stream area)
 // and `objects` embedded objects (a storage each, with a nested storage), and one other storage that is not kept.
 QByteArray oldBookWithKept(int objects = 2, bool project = true, bool userFunction = false, bool streams = true)
@@ -2422,6 +2475,157 @@ private Q_SLOTS:
             QVERIFY(third.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
             QCOMPARE(tabs(third), QStringList({QStringLiteral("Data"), name}));
         }
+    }
+
+    // ---- the embedded objects of an old workbook
+
+    // The streams under a storage of a compound file, by path (the bytes of an object, compared as they are).
+    static QMap<QString, QByteArray> streamsOfObject(const QByteArray &file)
+    {
+        QMap<QString, QByteArray> out;
+        jp::cfb::File f;
+        if (!jp::cfb::read(file, &f)) return out;
+        for (const QString &path : f.streamPaths()) out.insert(path, f.stream(path));
+        return out;
+    }
+
+    // The storage the fixture gives an object of number `key`, as the streams it holds.
+    static QMap<QString, QByteArray> streamsOfFixtureObject(quint32 key)
+    {
+        return {{QStringLiteral("\x01Ole10Native"), bytesOf(int(key) + 5, kOleDataBytes)}, {QStringLiteral("\x01" "CompObj"), compObjOf(QStringLiteral("Package"))}, {QStringLiteral("Inner/Data"), bytesOf(int(key) + 6, 64)}};
+    }
+
+    // The picture of an object as the sheet draws it, `size` pixels (the picture's own size, so that it is drawn as it is).
+    static QImage objectDrawn(CrunchWindow &w, const QSize &size)
+    {
+        crunch::SheetEmbeds *embeds = w.objects() ? w.objects()->embeds() : nullptr;
+        if (!embeds || embeds->countOf(0) != 1) return QImage();
+        const auto lo = embeds->layerObjectOf(0, embeds->idsOf(0).front());
+        if (!lo || !lo->prepare) return QImage();
+        jp::grid::RenderRequest q;
+        q.pixels = size;
+        q.units = QSizeF(size);
+        q.inner = QRectF(QPointF(0, 0), QSizeF(size));
+        const std::function<QImage()> job = lo->prepare(q);
+        return job ? job() : QImage();
+    }
+
+    static bool hasQuarters(const QImage &image)
+    {
+        if (image.isNull()) return false;
+        const QImage want = quartersOf(image.width(), image.height());
+        for (const QPoint &at : {QPoint(image.width() / 4, image.height() / 4), QPoint(3 * image.width() / 4, image.height() / 4), QPoint(image.width() / 4, 3 * image.height() / 4), QPoint(3 * image.width() / 4, 3 * image.height() / 4)}) {
+            const QColor a = image.pixelColor(at), b = want.pixelColor(at);
+            if (a.alpha() != 255 || std::abs(a.red() - b.red()) > 2 || std::abs(a.green() - b.green()) > 2 || std::abs(a.blue() - b.blue()) > 2) return false;
+        }
+        return true;
+    }
+
+    // An embedded object of an old workbook is an object of the sheet: its bytes, its program ID, and its picture (drawn in the sheet) come through the open, a save as .xlsx, and a reopen; the open does not
+    // say it is left out, and the picture is not drawn a second time as a picture.
+    void anEmbeddedObjectOfAnOldWorkbookIsKeptThroughASaveAsXlsx()
+    {
+        const QImage image = quartersOf();
+        OldWindow o;
+        // (the class the record has is the kind's short name; the program ID is the one the object's own stream gives)
+        QVERIFY(o.open(oldBookWithOle(image, 0xA1, QStringLiteral("Item"), 1, QByteArray(), true, QStringLiteral("Package"))));
+        crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
+        QTRY_COMPARE(embeds->countOf(0), 1);
+        QCOMPARE(int(o.win.w.objects()->describe(0).size()), 0);   // (the object is the sheet's embedded object, and no picture is left beside it)
+        const auto object = embeds->objectOf(0, embeds->idsOf(0).front());
+        QVERIFY(object);
+        QCOMPARE(object->progId, QStringLiteral("Package"));
+        QVERIFY(!object->isOurs);
+        QCOMPARE(streamsOfObject(object->partBytes), streamsOfFixtureObject(0xA1));
+        QCOMPARE(object->previewPng, pngOf(image));
+        QVERIFY2(!o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        QVERIFY2(hasQuarters(objectDrawn(o.win.w, image.size())), "the picture of the object is not drawn in the sheet");
+        // the save
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        QStringList objectParts;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("xl/embeddings/"))) objectParts << it.key();
+        QCOMPARE(objectParts.size(), 1);
+        QCOMPARE(streamsOfObject(parts.value(objectParts.first())), streamsOfFixtureObject(0xA1));
+        const QByteArray sheetXml = parts.value(QStringLiteral("xl/worksheets/sheet1.xml"));
+        QVERIFY2(sheetXml.contains("<oleObject progId=\"Package\"") || sheetXml.contains("oleObject progId=\"Package\""), sheetXml.right(900).constData());
+        // reopened
+        {
+            Window second;
+            QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+            crunch::SheetEmbeds *again = second.w.objects()->embeds();
+            QTRY_COMPARE(again->countOf(0), 1);
+            const auto back = again->objectOf(0, again->idsOf(0).front());
+            QVERIFY(back);
+            QCOMPARE(back->progId, QStringLiteral("Package"));
+            QCOMPARE(streamsOfObject(back->partBytes), streamsOfFixtureObject(0xA1));
+            QCOMPARE(back->previewPng, pngOf(image));
+            QVERIFY2(hasQuarters(objectDrawn(second.w, image.size())), "the picture of the object is not drawn after the reopen");
+        }
+    }
+
+    // What cannot be carried is told, never dropped in silence: a link, a control, data in the controls stream, an object with no class, a storage past the object core's bound, and a storage no picture names.
+    void anEmbeddedObjectThatCannotBeCarriedIsToldAndItsPictureStays_data()
+    {
+        QTest::addColumn<int>("flags");
+        QTest::addColumn<QString>("className");
+        QTest::addColumn<bool>("small");
+        QTest::addColumn<bool>("storage");
+        QTest::newRow("a link") << 0x02 << QStringLiteral("Package") << false << true;
+        QTest::newRow("a control") << 0x10 << QStringLiteral("Package") << false << true;
+        QTest::newRow("data in the controls stream") << 0x20 << QStringLiteral("Package") << false << true;
+        QTest::newRow("no class") << 0x01 << QString() << false << true;
+        QTest::newRow("past the bound") << 0x01 << QStringLiteral("Package") << true << true;
+        QTest::newRow("a storage no picture names") << 0x01 << QStringLiteral("Package") << false << false;
+    }
+    void anEmbeddedObjectThatCannotBeCarriedIsToldAndItsPictureStays()
+    {
+        QFETCH(int, flags);
+        QFETCH(QString, className);
+        QFETCH(bool, small);
+        QFETCH(bool, storage);
+        struct Reset {
+            ~Reset() { jp::office::ole::resetLimits(); }
+        } reset;
+        if (small) {
+            jp::office::ole::Limits l = jp::office::ole::limits();
+            l.objectBytes = 1000;   // (the object holds 3,000 bytes and its storage's entries)
+            jp::office::ole::setLimits(l);
+        }
+        const QImage image = quartersOf();
+        QByteArray file = oldBookWithOle(image, 0xA1, className, flags, QByteArray(), true);
+        if (!storage) {
+            // (the same file, the object record naming another number than the storage has)
+            file = oldBookWithOle(image, 0xA1, className, flags, xlstest::oleObject(1, 0xB2, className, flags), true);
+        }
+        OldWindow o;
+        QVERIFY(o.open(file));
+        QCOMPARE(o.win.w.objects()->embeds()->countOf(0), 0);
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("a copy saved from here will not have them")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);   // (what it shows stays: as the picture it was)
+    }
+
+    // The objects an .xls copy cannot hold are named in what it left out, and the copy has no storage of them; an object that was carried is named too.
+    void anXlsCopyNamesTheEmbeddedObjectsItLeavesOut()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithOle(quartersOf(), 0xA1, QStringLiteral("Package"))));
+        QTRY_COMPARE(o.win.w.objects()->embeds()->countOf(0), 1);
+        o.lossQuestions.clear();
+        const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(copy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(copy), &written));
+        for (int c : written.entries[0].children) QVERIFY2(!jp::office::sheet::isObjectStorageName(written.entries[c].name), qPrintable(written.entries[c].name));
+        const QString asked = o.lossQuestions.join(QLatin1Char('\n'));
+        QVERIFY2(asked.contains(QLatin1String("embedded objects")), qPrintable(asked));
     }
 
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.

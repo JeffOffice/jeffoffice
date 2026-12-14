@@ -13,6 +13,7 @@
 #include "sheet/notes.h"
 #include "sheet/sheetmodel.h"
 #include "sheet/xlschart.h"
+#include "sheet/xlsole.h"
 
 #include <QByteArray>
 #include <QHash>
@@ -55,7 +56,21 @@ struct XlsPictureShape {
     bool hasLink = false;            // the picture is a link (a hyperlink of its own): not read
     QString name, description;
     int seq = 0;                     // its place among the sheet's drawn objects, pictures and text boxes together (the order they are drawn in)
+    // The picture is what an embedded object (another program's document in the sheet) shows: the number its object record gives the object's storage, and the class name the record has.
+    bool ole = false;
+    quint32 oleKey = 0;
+    QString oleClass;
 };
+
+// What an object record says of the picture's object. Embedded: the data is in a storage of the file (named from `key`), and `className` is the class the record gives (may be empty). Kept as a
+// picture only: a link, a control, or data in the controls stream, which this program cannot carry (`Other`). None: the object is a plain picture, or the record is too short or damaged to say.
+// Every length is checked against the record.
+enum class XlsOleKind { None, Embedded, Other };
+XlsOleKind xlsObjectOle(const QByteArray &data, qsizetype pos, qsizetype length, quint32 *key, QString *className);
+// Most characters of a class name that are read (real ones are at most a few dozen).
+constexpr int kMaxXlsOleClassChars = 255;
+
+
 // A picture's shape from the drawing record's shape; false if it has no anchor to put the picture at.
 bool pictureOfShape(const XlsShape &shape, XlsPictureShape *out);
 
@@ -185,6 +200,9 @@ int xlsTextBoxesToDrawing(const Sheet &sheet, const QVector<XlsTextBox> &boxes, 
 
 // The drawing of a sheet made of its pictures: each anchor (as the XML form writes one), the relationships to the pictures, and the picture files. `pictures` are in the order they are drawn;
 // `media` are the files they name by `media`. The columns and rows of `sheet` give the sizes the anchor's parts of a cell are parts of.
-void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out, QVector<int> *seqs = nullptr);
+// A picture that shows an embedded object whose storage is in `storages` is also made an object of the drawing (the object's bytes, the picture it shows as a PNG, and the frame it fills, marked as
+// sheet/odsdraw.h marks them), once for each storage; the others are pictures as before.
+void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pictures, const QVector<XlsPictureStore::Picture> &media, ImportedDrawing *out, QVector<int> *seqs = nullptr,
+                          const XlsOleStorages *storages = nullptr);
 
 } // namespace jp::office::sheet

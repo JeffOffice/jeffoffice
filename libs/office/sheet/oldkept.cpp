@@ -62,6 +62,74 @@ bool isKeptStorageName(const QString &name) { return isProjectName(name); }
 
 bool isObjectStorageName(const QString &name) { return isObjectName(name); }
 
+qint64 objectStorageKey(const QString &name)
+{
+    if (!isObjectName(name)) return -1;
+    bool ok = false;
+    const qint64 key = name.mid(3).toLongLong(&ok, 16);
+    return ok ? key : -1;
+}
+
+bool isLinkedObjectName(const QString &name)
+{
+    if (name.size() != 11 || !name.startsWith(QLatin1String("LNK"), Qt::CaseInsensitive)) return false;
+    for (int i = 3; i < 11; ++i)
+        if (!name[i].isDigit() && !(name[i].toLower() >= QLatin1Char('a') && name[i].toLower() <= QLatin1Char('f'))) return false;
+    return true;
+}
+
+bool isControlsStreamName(const QString &name) { return name.compare(QLatin1String("Ctls"), Qt::CaseInsensitive) == 0; }
+
+namespace {
+
+// The program ID in a CompObj stream (section 2.3.7 of the object linking specification): a header of 28 bytes, the user type, the clipboard format, then a string that is the program ID. Each length is
+// checked against the bytes there are; a text that is not a plausible ID (printable, at most 255 characters) is none.
+QString compObjProgId(const QByteArray &d)
+{
+    qsizetype at = 28;
+    const auto u32 = [&](qsizetype o) -> qint64 { return o >= 0 && o + 4 <= d.size() ? qint64(quint8(d[o])) | (qint64(quint8(d[o + 1])) << 8) | (qint64(quint8(d[o + 2])) << 16) | (qint64(quint8(d[o + 3])) << 24) : -1; };
+    const auto skipString = [&]() -> bool {
+        const qint64 n = u32(at);
+        if (n < 0 || n > 65535 || at + 4 + n > d.size()) return false;
+        at += qsizetype(4 + n);
+        return true;
+    };
+    if (d.size() < 32 || !skipString()) return QString();   // (the user type)
+    const qint64 clip = u32(at);
+    if (clip < 0) return QString();
+    if (clip == 0) at += 4;
+    else if (clip == 0xFFFFFFFFLL || clip == 0xFFFFFFFELL) at += 8;
+    else if (!skipString()) return QString();
+    const qint64 n = u32(at);
+    if (n < 2 || n > 256 || at + 4 + n > d.size()) return QString();
+    QString id = QString::fromLatin1(d.constData() + at + 4, int(n)).section(QChar(0), 0, 0).trimmed();
+    if (id.isEmpty() || id.size() > 255) return QString();
+    for (const QChar c : id)
+        if (c.unicode() < 0x20 || c.unicode() > 0x7E) return QString();
+    return id;
+}
+
+} // namespace
+
+OldObject oldObjectOf(const File &container, int at)
+{
+    OldObject out;
+    if (at <= 0 || at >= container.entries.size() || container.entries[at].type != Entry::Storage) return out;
+    qint64 entries = 0, bytes = 0;
+    measure(container, at, &entries, &bytes, ole::limits().packageEntries, ole::limits().objectBytes);
+    if (entries > ole::limits().packageEntries || bytes > ole::limits().objectBytes) return out;
+    File file;
+    const int root = copySubtree(container, at, &file);
+    file.entries[root].type = Entry::Root;
+    file.entries[root].name = QStringLiteral("Root Entry");
+    for (int c : file.entries[root].children)
+        if (file.entries[c].type == Entry::Stream && file.entries[c].name == QString(QChar(1)) + QStringLiteral("CompObj")) out.progId = compObjProgId(file.entries[c].data);
+    const QByteArray made = jp::cfb::write(file);
+    if (made.size() > ole::limits().objectBytes) return OldObject();
+    out.bytes = made;
+    return out;
+}
+
 QString macrosNotKeptText() { return QCoreApplication::translate("Sheet", "macros (they could not be kept)"); }
 
 bool isCodeName(const QString &name)
