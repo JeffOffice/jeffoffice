@@ -47,7 +47,12 @@ struct PageBorderSetup {
     double space = 24;                         // from the edge, points
     bool fromPage = false;                     // measured from the edge of the page, else from the text
     QString display = QStringLiteral("all");   // all, firstPage, or notFirstPage
+    // What the file has on each side, as it wrote it (top, left, bottom, right), for what a dialog leaves as it was: a kind it cannot show, a side's own width, distance, and color.
+    QString sideAttributes[4];
+    // What the person changed, where the dialog is made from a file's borders that differ or are of a kind it has no name for: only those are written to the sides; the rest is each side's own.
+    bool styleChanged = true, widthChanged = true, colorChanged = true, spaceChanged = true, shadowChanged = true;
     QString shadowMark;                        // the color and reach of a file's shadow (our mark on the borders' start, "RRGGBB across down"), kept while the shadow stays on
+    bool kindHidden = false;                   // the kind of line is one the dialog's Style box has no name for, or the sides differ in it
     bool any() const { return top || left || bottom || right; }
 };
 PageBorderSetup pageBordersOf(const office::wml::SectionProps &props);

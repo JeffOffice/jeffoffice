@@ -17,6 +17,7 @@
 #include "app/textdialogs.h"
 #include "io/blocklibrary.h"
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
 #include <QLineEdit>
 #include "app/writefindpane.h"
 #include "app/shapetextedit.h"
@@ -283,6 +284,26 @@ QVector<QLineF> columnLines(WriteWindow &w, int page)
 const char kSect1[] = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
 
 QByteArray para(const char *text) { return QByteArray("<w:p><w:r><w:t xml:space=\"preserve\">") + text + "</w:t></w:r></w:p>"; }
+
+// The sides of a page border, as a file has them: each side's own line (kind, width, distance, color, and the rest), by the side's name.
+QMap<QString, QStringList> pageBorderSidesOf(const QByteArray &documentXmlText)
+{
+    QMap<QString, QStringList> sides;
+    QXmlStreamReader r(documentXmlText);
+    bool inside = false;
+    while (!r.atEnd()) {
+        const QXmlStreamReader::TokenType t = r.readNext();
+        if (t == QXmlStreamReader::StartElement && r.name() == QLatin1String("pgBorders")) inside = true;
+        else if (t == QXmlStreamReader::EndElement && r.name() == QLatin1String("pgBorders")) inside = false;
+        else if (t == QXmlStreamReader::StartElement && inside) {
+            QStringList attributes;
+            for (const QXmlStreamAttribute &a : r.attributes()) attributes << a.name().toString() + QLatin1Char('=') + a.value().toString();
+            attributes.sort();
+            sides.insert(r.name().toString(), attributes);
+        }
+    }
+    return sides;
+}
 
 // A window on a document of the paragraphs given, the caret at the end of the text of the first.
 struct Win {
@@ -1348,6 +1369,91 @@ private Q_SLOTS:
         out = documentXml(win.w.document()->toDocx());
         QVERIFY2(out.contains("w:val=\"single\"") && !out.contains("threeD") && !out.contains("w:shadow"), out.constData());
         QCOMPARE(itemsStartingWith(win.w, 0, QStringLiteral("flow-page-border-")), 4);
+    }
+
+    // A border whose kind the Style box cannot show (waves, a triple line, and the like), or whose sides differ, is not made a plain one-kind box by OK: with nothing changed in the dialog, every
+    // side is as the file had it (the file opened, the dialog accepted, and the file saved by the program's own paths); the Style box says so; a change of one thing (the width) is only that.
+    void thePageBordersDialogKeepsKindsItCannotShowAndSidesThatDiffer()
+    {
+        const QByteArray sect = "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+                                "<w:pgBorders w:offsetFrom=\"page\"><w:top w:val=\"double\" w:sz=\"24\" w:space=\"20\" w:color=\"FF0000\"/><w:left w:val=\"wave\" w:sz=\"48\" w:space=\"24\" w:color=\"auto\"/>"
+                                "<w:bottom w:val=\"dotted\" w:sz=\"16\" w:space=\"10\" w:color=\"0000FF\"/><w:right w:val=\"triple\" w:sz=\"32\" w:space=\"12\" w:color=\"00AA00\"/></w:pgBorders></w:sectPr>";
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("borders.docx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(makeDocx(para("text") + sect));
+        }
+        auto savedBorders = [&](const QString &to) {
+            QFile f(to);
+            return f.open(QIODevice::ReadOnly) ? pageBorderSidesOf(documentXml(f.readAll())) : QMap<QString, QStringList>();
+        };
+        const QMap<QString, QStringList> original = pageBorderSidesOf(documentXml(makeDocx(para("text") + sect)));
+        QCOMPARE(original.size(), 4);
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        QVERIFY(w.openFile(path));
+        // OK with nothing changed: the Style box says the kinds are as in the file, and every side is as it was.
+        QString shown;
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { shown = dlg->findChild<QComboBox *>(QStringLiteral("style"))->currentText(); });
+        QCOMPARE(shown, QStringLiteral("As in the file"));
+        const QString once = dir.filePath(QStringLiteral("once.docx"));
+        QVERIFY(w.saveTo(once, true));
+        QCOMPARE(savedBorders(once), original);
+        // Only the width changed (to 2 points): every side has it, and keeps its own kind, distance, and color.
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { dlg->findChild<QDoubleSpinBox *>(QStringLiteral("width"))->setValue(2); });
+        const QString twice = dir.filePath(QStringLiteral("twice.docx"));
+        QVERIFY(w.saveTo(twice, true));
+        QMap<QString, QStringList> wide = original;
+        for (auto it = wide.begin(); it != wide.end(); ++it) it->replaceInStrings(QRegularExpression(QStringLiteral("^sz=.*")), QStringLiteral("sz=16"));
+        for (QStringList &attributes : wide) attributes.sort();
+        QCOMPARE(savedBorders(twice), wide);
+        // Choosing a kind is a change of the kind on every side.
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            QComboBox *style = dlg->findChild<QComboBox *>(QStringLiteral("style"));
+            style->setCurrentIndex(style->findText(QStringLiteral("Dashed")));
+        });
+        const QString third = dir.filePath(QStringLiteral("third.docx"));
+        QVERIFY(w.saveTo(third, true));
+        const QMap<QString, QStringList> dashed = savedBorders(third);
+        QCOMPARE(dashed.size(), 4);
+        for (const QStringList &attributes : dashed) QVERIFY2(attributes.contains(QStringLiteral("val=dashed")), qPrintable(attributes.join(QLatin1Char(' '))));
+    }
+
+    // The color and reach of a file's shadow (our mark on the borders) are kept when the dialog is closed with OK and the shadow stays on, and go when the shadow is taken off.
+    void thePageBordersDialogKeepsTheColorAndReachOfAShadow()
+    {
+        const QByteArray line = " w:val=\"single\" w:sz=\"16\" w:space=\"24\" w:color=\"auto\" w:shadow=\"1\"";
+        const QByteArray sect = "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+                                "<w:pgBorders w:offsetFrom=\"page\" xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\" jwr:shadow=\"FF0000 14.40 7.20\"><w:top" + line + "/><w:left" + line + "/><w:bottom" + line + "/><w:right" + line + "/></w:pgBorders></w:sectPr>";
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("shadow.docx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(makeDocx(para("text") + sect));
+        }
+        auto saved = [&](const QString &to) {
+            QFile f(to);
+            return f.open(QIODevice::ReadOnly) ? documentXml(f.readAll()) : QByteArray();
+        };
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        QVERIFY(w.openFile(path));
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { QVERIFY(dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->isChecked()); });
+        const QString once = dir.filePath(QStringLiteral("once.docx"));
+        QVERIFY(w.saveTo(once, true));
+        QVERIFY2(saved(once).contains("jwr:shadow=\"FF0000 14.40 7.20\""), saved(once).left(1500).constData());
+        QCOMPARE(w.document()->flow().section(0).pageBorders.shadowColor, QColor(255, 0, 0));
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) { dlg->findChild<QCheckBox *>(QStringLiteral("shadow"))->setChecked(false); });
+        const QString twice = dir.filePath(QStringLiteral("twice.docx"));
+        QVERIFY(w.saveTo(twice, true));
+        QVERIFY2(!saved(twice).contains("jwr:shadow") && !saved(twice).contains("w:shadow"), saved(twice).left(1500).constData());
     }
 
     // ---------------------------------------------------------------- Watermark

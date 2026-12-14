@@ -333,13 +333,17 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     const QList<QPair<QString, QString>> styles = {{QCoreApplication::translate("jp::write::LayoutDialogs", "Single line"), QStringLiteral("single")}, {QCoreApplication::translate("jp::write::LayoutDialogs", "Thick line"), QStringLiteral("thick")}, {QCoreApplication::translate("jp::write::LayoutDialogs", "Double line"), QStringLiteral("double")},
                                                    {QCoreApplication::translate("jp::write::LayoutDialogs", "Dotted"), QStringLiteral("dotted")}, {QCoreApplication::translate("jp::write::LayoutDialogs", "Dashed"), QStringLiteral("dashed")}};
     for (const auto &s : styles) style->addItem(s.first, s.second);
-    style->setCurrentIndex(std::max(0, style->findData(before.style)));
+    // A kind this box has no name for (little pictures, waves, a triple line), or sides that differ: the box says they are as in the file, and OK leaves them so.
+    if (before.kindHidden) style->insertItem(0, QCoreApplication::translate("jp::write::LayoutDialogs", "As in the file"), QStringLiteral("keep"));
+    style->setCurrentIndex(before.kindHidden ? 0 : std::max(0, style->findData(before.style)));
+    const QString shownStyle = style->currentData().toString();
     auto *width = new QDoubleSpinBox(&dlg);
     width->setObjectName(QStringLiteral("width"));
     width->setRange(0.25, 12);
     width->setSingleStep(0.25);
     width->setSuffix(QStringLiteral(" pt"));
     width->setValue(before.width);
+    const double shownWidth = width->value();
     QColor chosen = before.color;
     auto *color = new QPushButton(&dlg);
     color->setObjectName(QStringLiteral("color"));
@@ -357,6 +361,7 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     space->setRange(0, 31);
     space->setSuffix(QStringLiteral(" pt"));
     space->setValue(int(before.space));
+    const int shownSpace = space->value();
     auto *from = new QComboBox(&dlg);
     from->setObjectName(QStringLiteral("measureFrom"));
     from->addItem(QCoreApplication::translate("jp::write::LayoutDialogs", "Text"));
@@ -409,11 +414,24 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     after.right = right->isChecked();
     after.threeD = threeD->isChecked();
     after.shadow = shadow->isChecked();
-    // (A 3-D border the file already has keeps its own kind; a new one is raised.)
-    after.style = after.threeD ? (before.threeD ? before.style : QStringLiteral("threeDEmboss")) : style->currentData().toString();
+    // (A 3-D border the file already has keeps its own kind; a new one is raised.) What the person left as the dialog showed it stays as each side of the file has it.
+    const QString chosenKind = style->currentData().toString();
+    if (after.threeD) {
+        after.style = before.threeD ? before.style : QStringLiteral("threeDEmboss");
+        after.styleChanged = !before.threeD;
+    } else {
+        after.style = chosenKind == QLatin1String("keep") ? (before.threeD ? QStringLiteral("single") : before.style) : chosenKind;
+        after.styleChanged = before.threeD || chosenKind != shownStyle;
+    }
     after.width = width->value();
+    after.widthChanged = after.width != shownWidth;
     after.color = *picked;
+    after.colorChanged = after.color != before.color;
     after.space = space->value();
+    after.spaceChanged = space->value() != shownSpace;
+    after.shadowChanged = after.shadow != before.shadow;
+    for (int i = 0; i < 4; ++i) after.sideAttributes[i] = before.sideAttributes[i];
+    after.shadowMark = before.shadowMark;
     after.fromPage = from->currentIndex() == 1;
     after.display = show->currentData().toString();
     return applyToSections(*doc, section, scope->currentIndex() == 1, [after](office::wml::SectionProps *p) { setPageBorders(p, after); }) > 0;

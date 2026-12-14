@@ -3,6 +3,7 @@
 #include "wml/wml.h"
 
 #include <QRegularExpression>
+#include <QSet>
 #include <algorithm>
 #include <cmath>
 
@@ -133,6 +134,7 @@ PageBorderSetup pageBordersOf(const SectionProps &p)
     static const QRegularExpression side(QStringLiteral("<(?:[\\w.-]+:)?(top|left|bottom|right)\\b([^>]*?)/?>"));
     static const QRegularExpression attribute(QStringLiteral("\\s(?!xmlns)(?:[\\w.-]+:)?([\\w.-]+)\\s*=\\s*\"([^\"]*)\""));
     bool first = true;
+    QSet<QString> kinds;
     auto it = side.globalMatch(xml);
     while (it.hasNext()) {
         const QRegularExpressionMatch m = it.next();
@@ -146,8 +148,10 @@ PageBorderSetup pageBordersOf(const SectionProps &p)
         if (val.isEmpty() || val == QLatin1String("nil") || val == QLatin1String("none")) continue;
         const QString name = m.captured(1);
         (name == QLatin1String("top") ? s.top : name == QLatin1String("left") ? s.left : name == QLatin1String("bottom") ? s.bottom : s.right) = true;
+        s.sideAttributes[name == QLatin1String("top") ? 0 : name == QLatin1String("left") ? 1 : name == QLatin1String("bottom") ? 2 : 3] = m.captured(2);
         const QString shadow = at.value(QStringLiteral("shadow"));
         s.shadow = s.shadow || shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on");
+        kinds.insert(val);
         if (first) {
             first = false;
             s.style = val;
@@ -158,24 +162,54 @@ PageBorderSetup pageBordersOf(const SectionProps &p)
             if (color.size() == 6 && QColor(QLatin1Char('#') + color).isValid()) s.color = QColor(QLatin1Char('#') + color);
         }
     }
+    // (The Style box names the plain kinds; the 3-D kinds are the check box's own.)
+    static const QStringList named = {QStringLiteral("single"), QStringLiteral("thick"), QStringLiteral("double"), QStringLiteral("dotted"), QStringLiteral("dashed")};
+    s.kindHidden = kinds.size() > 1 || (kinds.size() == 1 && !s.threeD && !named.contains(*kinds.cbegin()));
     return s;
 }
+
+namespace {
+
+// A start tag's attributes (the text after the name) with the one called `name` (in any prefix) set to `value`, or taken out when the value is null.
+QString withAttribute(const QString &attributes, const QString &name, const QString &value)
+{
+    const QRegularExpression found(QStringLiteral("(\\s(?:[\\w.-]+:)?%1\\s*=\\s*)\"[^\"]*\"").arg(QRegularExpression::escape(name)));
+    const QRegularExpressionMatch m = found.match(attributes);
+    if (value.isNull()) return m.hasMatch() ? QString(attributes).remove(m.capturedStart(), m.capturedLength()) : attributes;
+    if (!m.hasMatch()) return attributes + QStringLiteral(" w:%1=\"%2\"").arg(name, value);
+    return attributes.left(m.capturedStart()) + m.captured(1) + QLatin1Char('"') + value + QLatin1Char('"') + attributes.mid(m.capturedEnd());
+}
+
+} // namespace
 
 void setPageBorders(SectionProps *p, const PageBorderSetup &s)
 {
     dropExtra(p, "pgBorders");
     if (!s.any()) return;
-    const QByteArray line = " w:val=\"" + s.style.toUtf8() + "\" w:sz=\"" + QByteArray::number(std::clamp(int(std::lround(s.width * 8)), 2, 96)) + "\" w:space=\""
-                            + QByteArray::number(std::clamp(int(std::lround(s.space)), 0, 31)) + "\" w:color=\"" + s.color.name().mid(1).toUpper().toUtf8() + "\"" + (s.shadow ? " w:shadow=\"1\"" : "");
+    const QString color = s.color.name().mid(1).toUpper(), width = QString::number(std::clamp(int(std::lround(s.width * 8)), 2, 96)), space = QString::number(std::clamp(int(std::lround(s.space)), 0, 31));
     QByteArray e = "<w:pgBorders";
     if (s.fromPage) e += " w:offsetFrom=\"page\"";
     if (s.display != QLatin1String("all")) e += " w:display=\"" + s.display.toUtf8() + "\"";
     if (s.shadow && !s.shadowMark.isEmpty()) e += " xmlns:jwr=\"" + QByteArray(office::wml::kTableDecorativeNamespace) + "\" jwr:shadow=\"" + s.shadowMark.toUtf8() + "\"";
     e += ">";
-    if (s.top) e += "<w:top" + line + "/>";
-    if (s.left) e += "<w:left" + line + "/>";
-    if (s.bottom) e += "<w:bottom" + line + "/>";
-    if (s.right) e += "<w:right" + line + "/>";
+    const bool on[4] = {s.top, s.left, s.bottom, s.right};
+    static const char *const names[] = {"top", "left", "bottom", "right"};
+    for (int i = 0; i < 4; ++i) {
+        if (!on[i]) continue;
+        // A side the file has keeps its own line but for what was changed; a new side is made from what the dialog shows.
+        QString attributes = s.sideAttributes[i];
+        if (attributes.isEmpty()) {
+            attributes = QStringLiteral(" w:val=\"%1\" w:sz=\"%2\" w:space=\"%3\" w:color=\"%4\"").arg(s.style, width, space, color);
+            if (s.shadow) attributes += QStringLiteral(" w:shadow=\"1\"");
+        } else {
+            if (s.styleChanged) attributes = withAttribute(attributes, QStringLiteral("val"), s.style);
+            if (s.widthChanged) attributes = withAttribute(attributes, QStringLiteral("sz"), width);
+            if (s.spaceChanged) attributes = withAttribute(attributes, QStringLiteral("space"), space);
+            if (s.colorChanged) attributes = withAttribute(attributes, QStringLiteral("color"), color);
+            if (s.shadowChanged) attributes = withAttribute(attributes, QStringLiteral("shadow"), s.shadow ? QStringLiteral("1") : QString());
+        }
+        e += "<w:" + QByteArray(names[i]) + attributes.toUtf8() + "/>";
+    }
     e += "</w:pgBorders>";
     p->extra.push_back({office::wml::sectionChildRank("pgBorders"), e});
     std::stable_sort(p->extra.begin(), p->extra.end(), [](const RawChild &a, const RawChild &b) { return a.rank < b.rank; });
