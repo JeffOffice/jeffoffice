@@ -93,6 +93,11 @@ QMenu *DeckWindow::slideContextMenu(QWidget *parent)
         entries.forward = act("arr.forward");
         entries.backward = act("arr.backward");
         entries.back = act("arr.back");
+        if (kind == QLatin1String("picture")) {
+            entries.changeFile = act("pic.change");
+            entries.changeClipboard = act("pic.changeClipboard");
+            entries.changeTitle = tr("Change Picture");
+        }
         entries.sizePosition = act("shape.sizePos");
         entries.format = act("shape.format");
         jp::completeObjectMenu(menu, entries);

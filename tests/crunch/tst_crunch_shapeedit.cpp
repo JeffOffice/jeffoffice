@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QImage>
 #include <QListWidget>
+#include <QMenu>
 #include <QMimeData>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -1251,6 +1252,47 @@ private Q_SLOTS:
         e.win.w.act(QStringLiteral("object.backward"))->trigger();   // behind it: Front (the hidden one before that is stepped over)
         QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
         QCOMPARE(names().indexOf(QStringLiteral("Back")), 1);
+    }
+
+    // The menu of a locked object on a protected sheet holds the window's own commands (so each is on exactly when the ribbon's is), and Cut is refused in words that say Cut: nothing
+    // is put on the clipboard, nothing is left in Undo, and the notice is not titled Delete.
+    void theMenuOfALockedObjectIsTheRibbonsOwnAndCutIsRefusedAsCut()
+    {
+        if (QGuiApplication::platformName() != QLatin1String("offscreen")) QSKIP("the clipboard is the person's own unless the platform is offscreen");
+        QGuiApplication::clipboard()->setText(QStringLiteral("kept"));
+        const auto restore = qScopeGuard([] { QGuiApplication::clipboard()->clear(); });
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        e.win.w.view()->setFocus();
+        o->layer()->select(0);   // (the locked one)
+        QTest::keyClick(e.win.w.view(), Qt::Key_Menu);
+        QMenu *menu = nullptr;
+        for (int tries = 0; tries < 250 && !(menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())); ++tries) QTest::qWait(20);
+        QVERIFY(menu);
+        QStringList seen;
+        std::function<void(const QMenu *)> walk = [&](const QMenu *m) {
+            for (QAction *a : m->actions()) {
+                if (a->isSeparator()) continue;
+                if (a->menu()) walk(a->menu());
+                else if (a->objectName().startsWith(QLatin1String("edit.")) || a->objectName().startsWith(QLatin1String("object."))) {
+                    seen << a->objectName();
+                    QVERIFY2(a == e.win.w.act(a->objectName()), qPrintable(a->objectName()));   // (the window's own action, not a copy of it)
+                }
+            }
+        };
+        walk(menu);
+        for (const char *want : {"edit.cut", "edit.copy", "edit.paste", "object.front", "object.back", "object.properties"}) QVERIFY2(seen.contains(QLatin1String(want)), want);
+        menu->close();
+        const int steps = e.win.w.undoStack()->count();
+        e.win.told.clear();
+        e.win.w.act(QStringLiteral("edit.cut"))->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("kept"));
+        QCOMPARE(e.win.told.size(), 1);
+        QVERIFY2(e.win.told.first().startsWith(QLatin1String("Cut: ")), qPrintable(e.win.told.first()));
     }
 };
 

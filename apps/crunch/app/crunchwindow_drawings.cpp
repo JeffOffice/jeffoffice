@@ -283,47 +283,48 @@ bool CrunchWindow::linkPickedShape(const QString &entry)
     return done;
 }
 
-// Delete with an object picked: it is taken away, as a step Undo gives back.
-void CrunchWindow::deleteObject(int id)
+// Delete with an object picked: it is taken away, as a step Undo gives back. True when it was; Cut gives its own name for a notice of refusal.
+bool CrunchWindow::deleteObject(int id, const QString &noticeTitle)
 {
-    if (!m_session || m_edit.active || m_saving) return;
+    const QString title = noticeTitle.isEmpty() ? tr("Delete") : noticeTitle;   // (Cut says its own name when it is refused)
+    if (!m_session || m_edit.active || m_saving) return false;
     if (crunch::isSlicerId(id)) {
         // (a slicer is taken away as one step; the saved file has neither its frame, nor its part, nor the cache nobody else reads. The filter it put on the table stays, as when the Slicers pane is closed)
-        if (!m_objects || !m_objects->slicers()->owns(m_sheet, id) || m_objects->slicers()->isGone(m_sheet, id) || !editingAllowed()) return;
+        if (!m_objects || !m_objects->slicers()->owns(m_sheet, id) || m_objects->slicers()->isGone(m_sheet, id) || !editingAllowed()) return false;
         const crunch::ObjectState before = m_objects->stateOf(m_sheet, id);
         crunch::ObjectState after = before;
         after.deleted = true;
         const crunch::EditSession::Outcome o = m_session->deleteObject(m_sheet, id, tr("Delete Slicer"), before, after);
-        if (!o.ok) notice(tr("Delete"), o.problem);
+        if (!o.ok) notice(title, o.problem);
         else m_objects->layer()->select(-1);
-        return;
+        return o.ok;
     }
     if (crunch::isControlId(id)) {
         // (a form control is taken away as one step; the saved file has neither its shape nor its entry)
-        if (!m_objects || !m_objects->controls()->owns(m_sheet, id) || m_objects->controls()->isGone(m_sheet, id)) return;
+        if (!m_objects || !m_objects->controls()->owns(m_sheet, id) || m_objects->controls()->isGone(m_sheet, id)) return false;
         const crunch::ObjectState before = m_objects->stateOf(m_sheet, id);
         crunch::ObjectState after = before;
         after.deleted = true;
         const crunch::EditSession::Outcome o = m_session->deleteObject(m_sheet, id, tr("Delete Form Control"), before, after);
-        if (!o.ok) notice(tr("Delete"), o.problem);
+        if (!o.ok) notice(title, o.problem);
         else m_objects->layer()->select(-1);
-        return;
+        return o.ok;
     }
     if (crunch::isEmbedId(id)) {
         // (an embedded object is taken away as one step; the saved file has neither its element nor its parts)
-        if (!m_objects || !m_objects->embeds()->owns(m_sheet, id) || m_objects->embeds()->isGone(m_sheet, id)) return;
+        if (!m_objects || !m_objects->embeds()->owns(m_sheet, id) || m_objects->embeds()->isGone(m_sheet, id)) return false;
         const crunch::ObjectState before = m_objects->stateOf(m_sheet, id);
         crunch::ObjectState after = before;
         after.deleted = true;
         const crunch::EditSession::Outcome o = m_session->deleteObject(m_sheet, id, tr("Delete Object"), before, after);
-        if (!o.ok) notice(tr("Delete"), o.problem);
+        if (!o.ok) notice(title, o.problem);
         else m_objects->layer()->select(-1);
-        return;
+        return o.ok;
     }
     QString why;
     if (m_objects && !m_objects->canDelete(m_sheet, id, &why)) {
-        notice(tr("Delete"), why);
-        return;
+        notice(title, why);
+        return false;
     }
     const crunch::ObjectState before = m_objects->stateOf(m_sheet, id);
     crunch::ObjectState after = before;
@@ -335,19 +336,20 @@ void CrunchWindow::deleteObject(int id)
     // (a chart sheet with no chart is of no use: it goes with its chart, as one step)
     const bool chartSheet = m_objects && m_objects->isChartSheet(m_sheet);
     if (chartSheet && (!m_session->canChangeSheetList(false, &why) || !m_session->allows(m_sheet, crunch::EditSession::Allow::Objects, &why))) {
-        notice(tr("Delete"), why);
-        return;
+        notice(title, why);
+        return false;
     }
     QUndoStack *stack = m_session->undoStack();
     if (chartSheet) stack->beginMacro(tr("Delete Chart Sheet"));
     const int sheet = m_sheet;
     const crunch::EditSession::Outcome o = m_session->deleteObject(m_sheet, id, tr("Delete Object"), keep, after);
-    if (!o.ok) notice(tr("Delete"), o.problem);
+    if (!o.ok) notice(title, o.problem);
     if (chartSheet) {
         const crunch::EditSession::Outcome gone = o.ok ? m_session->deleteSheet(sheet) : o;
         stack->endMacro();
-        if (!gone.ok) notice(tr("Delete"), gone.problem);
+        if (!gone.ok) notice(title, gone.problem);
     }
+    return o.ok;
 }
 
 // Inspect's Remove All, for the hidden objects the sheets list: every one that can be taken away goes in one step of Undo (one a protected sheet keeps, or that a chart sheet needs, stays and is

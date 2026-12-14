@@ -1734,7 +1734,7 @@ private:
     void openObjects();
     void prepareObjects(int sheet);
     void connectObjects();
-    void deleteObject(int id);
+    bool deleteObject(int id, const QString &noticeTitle = QString());
     int removeListedHiddenObjects();   // (Inspect's Remove All: the hidden objects the Selection Pane lists, taken away as one step; how many)
     std::unique_ptr<crunch::SheetObjects> m_objects;
     std::function<bool(jp::objects::Source, bool, jp::objects::SourceChoice *)> m_objectAsker;

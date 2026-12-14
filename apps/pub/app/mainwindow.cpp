@@ -2373,7 +2373,7 @@ void MainWindow::contextMenu(const QPoint &global)
         for (const char *id : {"wrap.none", "wrap.square", "wrap.tight", "wrap.through", "wrap.topBottom", "wrap.inline"}) wrap->addAction(act(id));
         if (kind == "picture") {
             menu.addSeparator();
-            menu.addAction(act("pic.change"));
+            jp::addChangePictureMenu(&menu, tr("Change Picture"), act("pic.change"), act("pic.changeClipboard"));
             menu.addAction(act("pic.crop"));
             menu.addAction(act("pic.saveAs"));
             menu.addAction(act("pic.caption"));

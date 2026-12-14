@@ -432,6 +432,13 @@ void WriteWindow::refreshPictureUi()
             a->setProperty("tipBeforeSidePicture", QVariant());
         }
     }
+    // (Size and Position off for a picture in line says why, and what to do.)
+    if (!inSide) {
+        QAction *place = act("picture.sizePosition");
+        if (!place->property("tipFloating").isValid()) place->setProperty("tipFloating", place->toolTip());
+        place->setToolTip(editable && !info.floating ? jp::plainToolTip(tr("Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line."))
+                                                     : place->property("tipFloating").toString());
+    }
     // (From Clipboard is Change Picture's, and needs a picture on the clipboard as well.)
     act("picture.changeClipboard")->setEnabled(act("picture.change")->isEnabled() && jp::clipboardHoldsPicture());
     refreshShapeUi();
@@ -450,7 +457,7 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
     QMenu *wrap = menu.addMenu(tr("Wrap Text"));
     for (const char *id : {"inline", "square", "tight", "topBottom", "behind", "front"}) wrap->addAction(act(QStringLiteral("picture.wrap.") + QLatin1String(id)));
     addWrapDetails(wrap);
-    QMenu *order = menu.addMenu(tr("Arrange"));
+    QMenu *order = menu.addMenu(tr("Order"));
     for (const char *id : {"front", "forward", "back", "backward"}) order->addAction(act(QStringLiteral("picture.order.") + QLatin1String(id)));
     menu.addAction(act("arrange.group"));
     menu.addAction(act("arrange.ungroup"));
@@ -484,6 +491,11 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
     entries.forward = act("picture.order.forward");
     entries.backward = act("picture.order.backward");
     entries.back = act("picture.order.back");
+    if (const int at = m_view->selectedPictureForCommands(); m_doc && at >= 0 && write::pictureAt(*m_doc, m_doc->pictureStory(), at).kind == write::DrawnKind::Picture) {
+        entries.changeFile = act("picture.change");
+        entries.changeClipboard = act("picture.changeClipboard");
+        entries.changeTitle = tr("Change Picture");
+    }
     entries.sizePosition = act("picture.sizePosition");
     jp::completeObjectMenu(&menu, entries);
 }

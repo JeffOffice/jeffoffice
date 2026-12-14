@@ -1047,7 +1047,7 @@ void CrunchWindow::objectContextMenu(int id, const QPoint &global)
         connect(embedMenu->addAction(tr("Open")), &QAction::triggered, this, [this, sheet, id] { editObject(sheet, id); });
         embedMenu->addSeparator();
         embedMenu->addAction(act(QStringLiteral("edit.cut")));
-        connect(embedMenu->addAction(icon(QStringLiteral("copy")), tr("Copy")), &QAction::triggered, this, [this] { copyObject(false); });
+        embedMenu->addAction(act(QStringLiteral("edit.copy")));
         embedMenu->addAction(act(QStringLiteral("edit.paste")));
         embedMenu->addAction(act(QStringLiteral("object.delete")));
         embedMenu->popup(global);
@@ -1076,9 +1076,8 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
     const bool chart = m_objects && m_objects->kindOf(m_sheet, id) == ObjectKind::Chart;
     const bool editable = chart && m_objects->canEditChart(m_sheet, id);
     menu->addAction(act(QStringLiteral("edit.cut")));
-    QAction *copy = menu->addAction(icon(QStringLiteral("copy")), tr("Copy"));
-    connect(copy, &QAction::triggered, this, [this] { copyObject(false); });
-    copy->setEnabled(true);
+    QAction *copy = act(QStringLiteral("edit.copy"));   // (the ribbon's own: its shortcut shows, and it is on when the ribbon's is)
+    menu->addAction(copy);
     menu->addAction(act(QStringLiteral("edit.paste")));
     menu->addAction(act(QStringLiteral("object.delete")));
     menu->addSeparator();
@@ -1131,6 +1130,11 @@ QMenu *CrunchWindow::buildObjectMenu(int id, QWidget *owner)
     entries.forward = act(QStringLiteral("object.forward"));
     entries.backward = act(QStringLiteral("object.backward"));
     entries.back = act(QStringLiteral("object.back"));
+    if (m_objects && m_objects->kindOf(m_sheet, id) == ObjectKind::Picture) {
+        entries.changeFile = act(QStringLiteral("object.changePicture"));
+        entries.changeClipboard = act(QStringLiteral("object.changePictureClipboard"));
+        entries.changeTitle = tr("Change Picture");
+    }
     entries.sizePosition = act(QStringLiteral("object.properties"));
     jp::completeObjectMenu(menu, entries);
     return menu;
@@ -1177,12 +1181,16 @@ bool CrunchWindow::copyObject(bool cut)
         const QByteArray part = clip.chartXml;
         md = static_cast<QMimeData *>(objects::withObject(md, [part]() -> std::optional<office::ole::EmbeddedObject> { return objects::chartObjectFromPart(part); }));
     }
+    // (A cut is made as a delete first: an object the sheet will not let go, a locked one on a protected sheet, leaves the clipboard as it was, and the notice says Cut.)
+    if (cut && !deleteObject(id, tr("Cut"))) {
+        delete md;
+        return false;
+    }
     m_settingClipboard = true;
     QApplication::clipboard()->setMimeData(md);
     m_settingClipboard = false;
     m_clip = crunch::ClipData();
     m_view->clearCopyBorder();
-    if (cut) deleteObject(id);
     const QString what = kind == ObjectKind::Chart ? tr("Chart") : kind == ObjectKind::Picture ? tr("Picture") : tr("Shape");
     setStatus(cut ? tr("%1 cut").arg(what) : tr("%1 copied").arg(what));
     return true;
