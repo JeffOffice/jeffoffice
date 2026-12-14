@@ -3708,6 +3708,113 @@ bool alignObject(WriteDoc &doc, int position, ObjectAlign align, bool toPage)
     });
 }
 
+namespace {
+
+// One axis of an object's place, as the file words it: what it is measured from, and either a word (left, center, right, inside, outside; top, center, bottom) or an offset in EMU.
+struct AxisPlace {
+    QString from;
+    QString align;
+    double offset = 0;   // points
+};
+
+AxisPlace axisPlaceOf(const QByteArray &raw, const char *defaultFrom)
+{
+    static const QRegularExpression from(QStringLiteral("relativeFrom=\"([^\"]*)\"")), align(QStringLiteral("<(?:[A-Za-z0-9_.-]+:)?align>\\s*([A-Za-z]+)\\s*<")),
+        offset(QStringLiteral("<(?:[A-Za-z0-9_.-]+:)?posOffset>\\s*(-?[0-9]{1,12})\\s*<"));
+    const QString text = QString::fromUtf8(raw);
+    AxisPlace out;
+    out.from = QLatin1String(defaultFrom);
+    if (const auto m = from.match(text); m.hasMatch()) out.from = m.captured(1);
+    if (const auto m = align.match(text); m.hasMatch()) out.align = m.captured(1);
+    else if (const auto m2 = offset.match(text); m2.hasMatch()) out.offset = std::clamp(m2.captured(1).toDouble() / kEmuPerPoint, -kMostPictureOffset, kMostPictureOffset);
+    return out;
+}
+
+QByteArray axisPlaceXml(const char *element, const AxisPlace &p)
+{
+    const QByteArray from = p.from.toUtf8();
+    QByteArray inner;
+    if (!p.align.isEmpty()) inner = "<wp:align>" + p.align.toUtf8() + "</wp:align>";
+    else inner = "<wp:posOffset>" + QByteArray::number(qint64(std::llround(std::clamp(p.offset, -kMostPictureOffset, kMostPictureOffset) * kEmuPerPoint))) + "</wp:posOffset>";
+    return "<wp:" + QByteArray(element) + " relativeFrom=\"" + from + "\">" + inner + "</wp:" + QByteArray(element) + ">";
+}
+
+bool flagOn(const Attributes &flags, const char *name, bool fallback)
+{
+    const QByteArray v = attributeValue(flags, name);
+    if (v.isEmpty()) return fallback;
+    return v == "1" || v == "true";
+}
+
+void setFlag(Attributes *flags, const char *name, bool on)
+{
+    const QByteArray value = quote(on ? "1" : "0");
+    for (auto &a : *flags)
+        if (a.first == name) {
+            a.second = value;
+            return;
+        }
+    flags->push_back({name, value});
+}
+
+// The places the standard names a place may be measured from, across and down; one outside them is kept as the file has it.
+bool sameAxis(const AxisPlace &a, const AxisPlace &b) { return a.from == b.from && a.align == b.align && std::abs(a.offset - b.offset) < 0.0005; }
+
+}
+
+bool picturePositionAt(const WriteDoc &doc, const QTextDocument *story, int position, PicturePosition *out)
+{
+    Q_UNUSED(doc);
+    if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
+    Inline atom;
+    if (!drawingAtomOf(formatAfter(story, position), &atom)) return false;
+    Model m;
+    if (!parseDrawing(atom.raw, &m) || !m.floating) return false;
+    const AxisPlace h = axisPlaceOf(m.posH, "column"), v = axisPlaceOf(m.posV, "paragraph");
+    out->hFrom = h.from;
+    out->hAlign = h.align;
+    out->hOffset = h.offset;
+    out->vFrom = v.from;
+    out->vAlign = v.align;
+    out->vOffset = v.offset;
+    out->lockAnchor = flagOn(m.anchorFlags, "locked", false);
+    out->allowOverlap = flagOn(m.anchorFlags, "allowOverlap", true);
+    out->layoutInCell = flagOn(m.anchorFlags, "layoutInCell", true);
+    return true;
+}
+
+bool setPicturePosition(WriteDoc &doc, int position, const PicturePosition &place)
+{
+    if (!std::isfinite(place.hOffset) || !std::isfinite(place.vOffset)) return false;
+    return changePicture(doc, position, [&](Model &m) {
+        if (!m.floating) return false;
+        const AxisPlace oldH = axisPlaceOf(m.posH, "column"), oldV = axisPlaceOf(m.posV, "paragraph");
+        const AxisPlace newH{place.hFrom, place.hAlign, place.hOffset}, newV{place.vFrom, place.vAlign, place.vOffset};
+        bool changed = false;
+        // (An axis the person left as it was is not written again: what the file has beyond it stays.)
+        if (!sameAxis(oldH, newH)) {
+            m.posH = axisPlaceXml("positionH", newH);
+            changed = true;
+        }
+        if (!sameAxis(oldV, newV)) {
+            m.posV = axisPlaceXml("positionV", newV);
+            changed = true;
+        }
+        const struct {
+            const char *name;
+            bool was, now;
+        } flags[] = {{"locked", flagOn(m.anchorFlags, "locked", false), place.lockAnchor},
+                     {"allowOverlap", flagOn(m.anchorFlags, "allowOverlap", true), place.allowOverlap},
+                     {"layoutInCell", flagOn(m.anchorFlags, "layoutInCell", true), place.layoutInCell}};
+        for (const auto &f : flags)
+            if (f.was != f.now) {
+                setFlag(&m.anchorFlags, f.name, f.now);
+                changed = true;
+            }
+        return changed;
+    }, true);
+}
+
 bool setShapePreset(WriteDoc &doc, int position, const QString &preset)
 {
     bool known = false;

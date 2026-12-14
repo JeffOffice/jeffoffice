@@ -177,6 +177,23 @@ QPolygonF startingWrapOutline(const WriteDoc &doc, int position, const PictureIn
 bool setPictureOrder(WriteDoc &doc, int position, PictureOrder order);
 bool canOrderPicture(WriteDoc &doc, int position, PictureOrder order);
 bool setPictureAltText(WriteDoc &doc, int position, const QString &alt);
+// ---- Position (the Position tab of Size and Position)
+
+// Where a floating object is set, as its file words it. Across and down alike: what the place is measured from, then either a word (empty for none) or an offset in points.
+// Across: `hFrom` is "margin", "page", "column", or "character" (another a file names, such as "leftMargin", is kept as it is); `hAlign` is "left", "center", "right", "inside", or "outside".
+// Down: `vFrom` is "margin", "page", "paragraph", or "line"; `vAlign` is "top", "center", "bottom", "inside", or "outside". The three switches are the file's anchor flags.
+struct PicturePosition {
+    QString hFrom = QStringLiteral("column"), hAlign, vFrom = QStringLiteral("paragraph"), vAlign;
+    double hOffset = 0, vOffset = 0;
+    bool lockAnchor = false, allowOverlap = true, layoutInCell = true;
+    // The object goes where its paragraph or line goes when the text moves (it is measured from one of them); one measured from the page or the margins stays on the page.
+    bool movesWithText() const { return vFrom == QLatin1String("paragraph") || vFrom == QLatin1String("line"); }
+};
+// The position of the floating object at `position` of `story`; false for an object in line, or what is no object that can be changed.
+bool picturePositionAt(const WriteDoc &doc, const QTextDocument *story, int position, PicturePosition *out);
+// Sets all of it as one step. An axis left as it was is not written again (its file form stays). False when nothing changes, the object is in line, or it can't be changed.
+bool setPicturePosition(WriteDoc &doc, int position, const PicturePosition &place);
+
 
 // ---- Insert > Barcode
 

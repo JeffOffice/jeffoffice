@@ -111,6 +111,16 @@ Drag the picture. A picture **in line with text** goes to the place in the words
 
 Dragging a picture that is in line with text does not change its wrap; to let it float, choose a wrap such as **Square**.
 
+## Set the exact place of a picture
+
+Right-click a picture, shape, or text box that floats (any wrap except **In Line with Text**) and choose **Size and Position…**. The **Position** tab says where it goes:
+
+- **Horizontal** and **Vertical**: choose **Alignment** to put it at the left, center, or right (at the top, center, or bottom), or **Absolute position** to put it a number of points from the edge. **Relative to** says what that is measured from: the margin, the page, the column, a character, a paragraph, a line, or one of the margin strips.
+- **Move object with text** keeps the object beside its paragraph (or line) when the words move. Turn it off and the object stays where it is on the page.
+- **Lock anchor** is kept in the file. **Allow overlap** and **Layout in table cell** are kept in the file for other programs; JeffWrite does not act on them yet.
+
+Click **OK** and the whole change is one step in **Undo**.
+
 ## Describe a picture
 
 A picture that only decorates the page, such as a line or a border, does not need a description. Select it and click **Picture Format > Mark as Decorative** (or right-click it). Screen readers then skip it. Click it again to take the mark off.

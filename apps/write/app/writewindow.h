@@ -627,6 +627,7 @@ private:
     void editWrapPoints();
     void addWrapDetails(QMenu *menu);
     void wrapDistanceDialog();
+    void sizePositionDialog();
     void changeSelectedPicture();
     void compressPicturesDialog();
     void shapeRibbonParts(RibbonParts &parts);

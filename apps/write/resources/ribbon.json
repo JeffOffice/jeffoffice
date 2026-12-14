@@ -2418,6 +2418,10 @@
             {
               "large": "picture.decorative",
               "keytip": "MD"
+            },
+            {
+              "large": "picture.sizePosition",
+              "keytip": "SQ"
             }
           ]
         },
@@ -2608,6 +2612,10 @@
             {
               "large": "picture.decorative",
               "keytip": "MD"
+            },
+            {
+              "large": "picture.sizePosition",
+              "keytip": "SQ"
             }
           ]
         },
@@ -2855,6 +2863,10 @@
             {
               "large": "picture.decorative",
               "keytip": "MD"
+            },
+            {
+              "large": "picture.sizePosition",
+              "keytip": "SQ"
             }
           ]
         },
@@ -3123,6 +3135,10 @@
             {
               "large": "picture.decorative",
               "keytip": "MD"
+            },
+            {
+              "large": "picture.sizePosition",
+              "keytip": "SQ"
             }
           ]
         },

@@ -125,6 +125,7 @@ void WriteWindow::createPictureActions()
         }, true);
     }
     mk("picture.wrap.distance", tr("Distance from Text…"), "wrap-text", QKeySequence(), [this] { wrapDistanceDialog(); });
+    mk("picture.sizePosition", tr("Size and Position…"), "move-diagonal", QKeySequence(), [this] { sizePositionDialog(); });
     // The wrap, side, and room of the selected picture become the layout of the pictures put in afterward (kept with the program's settings, not the file).
     mk("picture.wrap.setDefault", tr("Set as Default Layout"), "wrap-text", QKeySequence(), [this] {
         const int at = m_view->selectedPicture();
@@ -398,6 +399,7 @@ void WriteWindow::refreshPictureUi()
     act("picture.wrap.distance")->setEnabled(round);
     act("picture.wrap.setDefault")->setEnabled(editable && info.kind == write::DrawnKind::Picture);
     act("picture.wrap.setDefault")->setVisible(!info.valid || info.kind == write::DrawnKind::Picture);   // (the layout is a picture's: no entry in the menus of a shape or a text box)
+    act("picture.sizePosition")->setEnabled(editable && info.floating);   // (the Position tab is for an object that is set at a place)
     act("picture.wrap.editPoints")->setEnabled(editable && info.floating && write::hasWrapPoints(info.kind) && (info.wrap == write::PictureWrap::Square || info.wrap == write::PictureWrap::Tight));
     if (!editable || !info.floating || !write::hasWrapPoints(info.kind) || (info.wrap != write::PictureWrap::Tight && info.wrap != write::PictureWrap::Square)) m_view->setEditWrap(false);
     act("picture.wrap.editPoints")->setChecked(m_view->editingWrap());
