@@ -135,7 +135,7 @@ bool pageSetupDialog(QWidget *parent, WriteDoc *doc, int section, QTextCursor *c
     size->setObjectName(QStringLiteral("paperSize"));
     for (const Paper &p : kPapers) size->addItem(QCoreApplication::translate("jp::write::Dialogs", p.name));
     // (the printer's own sizes, after a separator, below the standard ones; Custom size stays last)
-    if (addPrinterPaperItems(size, standardPaperSizes(), kMostPaper) > 0) size->insertSeparator(size->count());
+    followPrinterPaperItems(size, [] { return standardPaperSizes(); }, kMostPaper, true);
     size->addItem(QCoreApplication::translate("jp::write::Dialogs", "Custom size"));
     const double shownW = before.landscape ? before.paperHeight : before.paperWidth, shownH = before.landscape ? before.paperWidth : before.paperHeight;
     auto *width = spin("paperWidth", shownW), *height = spin("paperHeight", shownH);

@@ -32,13 +32,14 @@ QList<QMenu *> allMenus()
 
 QMenu *sizeMenu(MainWindow &w)
 {
-    // (the Size menu is filled when it is about to show: each menu of the ribbon is asked to, and the one that has Create New Page Size is the one)
+    // (the Size menu is made again each time the printer answers, and when it is about to show: the one that has Create New Page Size is the one. No other menu is asked to show: the ribbon's
+    // collapsed groups open pop-ups when theirs is)
     QAction *newSize = w.act(QStringLiteral("pd.newPageSize"));
     w.ribbon()->buildAllTabs();   // (the other tabs of the ribbon are made when first shown)
-    for (QMenu *m : allMenus()) {
-        Q_EMIT m->aboutToShow();
+    jp::askPrinterPapers();
+    if (!QTest::qWaitFor([] { return jp::printerPapersSettled(); }, 30000)) return nullptr;
+    for (QMenu *m : allMenus())
         if (m->actions().contains(newSize)) return m;
-    }
     return nullptr;
 }
 
@@ -88,13 +89,13 @@ private Q_SLOTS:
         MainWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         const QStringList plain = texts(*m);
         QVERIFY(!printerAction(m, QString()));
         // a printer that reports nothing: the same
         jptest::FakePaperSource empty;
         jp::ScopedPrinterPaperSource scope2(&empty);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(texts(*m), plain);
     }
 
@@ -105,12 +106,12 @@ private Q_SLOTS:
         MainWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         const QStringList plain = texts(*m);
         jptest::FakePaperSource fake;
         fake.list = jptest::mixedSizes();
         jp::ScopedPrinterPaperSource scope(&fake);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         const QStringList shown = texts(*m);
         // (a 4 x 6 inch size is one of the presets: only the other two are the printer's own)
         QCOMPARE(shown.size(), plain.size() + 1 + 2);   // a separator and the three sizes: the separator before Create New Page Size is the one that was
@@ -127,10 +128,10 @@ private Q_SLOTS:
         QCOMPARE(m->actions()[first + 3], w.act(QStringLiteral("pd.newPageSize")));
         QVERIFY(!printerAction(m, QStringLiteral("Printer letter")));
         fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(texts(*m).size(), plain.size() + 1 + 1);
         fake.list.clear();
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(texts(*m), plain);
     }
 
@@ -153,6 +154,8 @@ private Q_SLOTS:
         QTRY_VERIFY(m->isVisible());
         const QImage plain = atTheEnd();
         fake.list = jptest::mixedSizes();
+        jp::askPrinterPapers();
+        SETTLE_PRINTERS();
         m->popup(QPoint(5, 5));
         QTRY_VERIFY(m->isVisible());
         const QImage with = atTheEnd();
@@ -168,13 +171,13 @@ private Q_SLOTS:
         MainWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         const QSizeF was = w.editor()->doc()->setup.size;
         needAction(m, QStringLiteral("Label 2 x 4 in ("))->trigger();
         const QSizeF now = w.editor()->doc()->setup.size;
         // (the page keeps the way it is turned: a portrait page gets the upright size)
         QCOMPARE(now, was.width() > was.height() ? QSizeF(288, 144) : QSizeF(144, 288));
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QVERIFY(needAction(m, QStringLiteral("Label 2 x 4 in ("))->isChecked());
         QVERIFY(!needAction(m, QStringLiteral("Wide"))->isChecked());
         w.editor()->undo();
@@ -189,6 +192,7 @@ private Q_SLOTS:
         MainWindow w;
         const QSizeF was = w.editor()->doc()->setup.size;
         withDialog([&] { pageSetupDialog(&w, w.editor()); }, QString(), [&](QDialog *d) {
+            SETTLE_PRINTERS();
             QComboBox *preset = nullptr;
             for (QComboBox *c : d->findChildren<QComboBox *>())
                 if (c->findText(QStringLiteral("Custom")) == 0 && c->count() > 3) preset = c;
@@ -208,6 +212,44 @@ private Q_SLOTS:
         QCOMPARE(w.editor()->doc()->setup.sizeName, QStringLiteral("Custom"));
     }
 
+    void thePageSizeMenuAndPageSetupAreMadeAndUsableWhileThePrinterHasNotAnswered()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        fake.hold();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        auto letGo = qScopeGuard([&] { fake.release(); });   // (before the scope waits for the question that is asked)
+        MainWindow w;
+        // Page Setup, built while the printer has not answered: usable, and the sizes come in when it does
+        withDialog([&] { pageSetupDialog(&w, w.editor()); }, QString(), [&](QDialog *d) {
+            QComboBox *preset = nullptr;
+            for (QComboBox *c : d->findChildren<QComboBox *>())
+                if (c->findText(QStringLiteral("Custom")) == 0 && c->count() > 3) preset = c;
+            QVERIFY(preset);
+            const int plain = preset->count();
+            preset->setCurrentIndex(1);   // (the box is in use meanwhile)
+            QTRY_VERIFY(fake.waiting() > 0);   // (the question is being asked, on a thread of its own)
+            fake.release();
+            SETTLE_PRINTERS();
+            QCOMPARE(preset->count(), plain + 3);   // (a separator and the two sizes Pub has no preset for: made when the answer came)
+            QCOMPARE(preset->currentIndex(), 1);
+        });
+        // the Size menu keeps the last answer while the next one is on its way, and is made again when it comes
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        const QStringList known = texts(*m);
+        QVERIFY(printerAction(m, QStringLiteral("Label")));
+        fake.hold();
+        fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
+        Q_EMIT m->aboutToShow();   // (comes back at once)
+        QCOMPARE(texts(*m), known);
+        QTRY_VERIFY(fake.waiting() > 0);
+        fake.release();
+        SETTLE_PRINTERS();
+        QVERIFY(printerAction(m, QStringLiteral("Postcard (")));
+        QVERIFY(!printerAction(m, QStringLiteral("Label")));
+    }
+
     void aPublicationSetToAPrintersSizeKeepsItInEveryKindOfFileAndOpensTheSameWithNoPrinter()
     {
         QTemporaryDir dir;
@@ -221,7 +263,7 @@ private Q_SLOTS:
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
         for (const char *name : {"Odd photo (", "Wide roll ("}) {
-            Q_EMIT m->aboutToShow();
+            SHOW_MENU(m);
             {
                 QAction *chosen = printerAction(m, QString::fromLatin1(name));
                 QVERIFY(chosen);

@@ -205,7 +205,7 @@ PageForm buildPageForm(QTabWidget *tabs, const PageSetup &s)
     const QJsonArray custom = Settings::get().customPageSizes();
     for (const QJsonValue &c : custom) f.preset->addItem(c.toObject()["name"].toString(), QStringLiteral("custom"));
     // (the selected printer's own sizes, after a separator, below the others)
-    addPrinterPaperItems(f.preset, standardPageSizes());
+    followPrinterPaperItems(f.preset, [] { return standardPageSizes(); });
     f.w = measure(s.size.width(), page, 9);
     f.h = measure(s.size.height(), page, 9);
     f.sheetW = measure(s.sheet.width(), page, 9);

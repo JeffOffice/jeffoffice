@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QAbstractItemView>
 #include <QMenu>
+#include <QScopeGuard>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -122,14 +123,14 @@ private Q_SLOTS:
         WriteWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 7 + 1 + 4 + 1 + 1);   // seven sizes, a separator, four envelopes, a separator, More Paper Sizes
         QVERIFY(!printerAction(m, QString()));
         QCOMPARE(m->actions().last(), w.act(QStringLiteral("layout.moreSizes")));
         // a printer that reports nothing is the same
         FakePaperSource none;
         ScopedPrinterPaperSource scope2(&none);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 14);
     }
 
@@ -141,7 +142,7 @@ private Q_SLOTS:
         WriteWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         const QStringList shown = texts(*m);
         QCOMPARE(shown.size(), 14 + 3 + 1);
         // (the standard sizes and envelopes as they were, one separator between the envelopes and the printer's, one after)
@@ -156,11 +157,11 @@ private Q_SLOTS:
         QVERIFY(!printerAction(m, QStringLiteral("Printer A4")));
         // another printer's list
         fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 14 + 1 + 1);
         QVERIFY(printerAction(m, QStringLiteral("Postcard (")));
         fake.list.clear();
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 14);
     }
 
@@ -171,11 +172,11 @@ private Q_SLOTS:
         WriteWindow w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         m->adjustSize();
         const QImage plain = m->grab().toImage();
         fake.list = mixedSizes();
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         m->adjustSize();
         const QImage with = m->grab().toImage();
         shotOf(m, QStringLiteral("write-size-menu"));
@@ -193,13 +194,13 @@ private Q_SLOTS:
         Quiet quiet(w);
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(paperOf(w), QSizeF(612, 792));
         QAction *photo = printerAction(m, QStringLiteral("Photo 4 x 6 in ("));
         QVERIFY(photo);
         photo->trigger();
         QCOMPARE(paperOf(w), QSizeF(288, 432));
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QVERIFY(needAction(m, QStringLiteral("Photo 4 x 6 in ("))->isChecked());   // (the menu shows the page is this size)
         QVERIFY(!needAction(m, QStringLiteral("Label"))->isChecked());
         w.document()->undo();
@@ -216,6 +217,7 @@ private Q_SLOTS:
         WriteDoc *doc = w.document();
         QStringList listed;
         withDialog([doc] { pageSetupDialog(nullptr, doc, 0); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+            SETTLE_PRINTERS();
             auto *size = d->findChild<QComboBox *>(QStringLiteral("paperSize"));
             QVERIFY(size);
             for (int i = 0; i < size->count(); ++i) listed << size->itemText(i);
@@ -241,6 +243,38 @@ private Q_SLOTS:
         QCOMPARE(listed.indexOf(QStringLiteral("Envelope C5")) + 2, firstOwn);   // (the last standard size, a separator, then the printer's)
     }
 
+    void theSizeMenuAndPageSetupAreMadeAndUsableWhileThePrinterHasNotAnswered()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        fake.hold();
+        ScopedPrinterPaperSource scope(&fake);
+        auto letGo = qScopeGuard([&] { fake.release(); });   // (before the scope waits for the question that is asked)
+        WriteWindow w;
+        Quiet quiet(w);
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();   // (comes back at once: nothing waits for the printer)
+        QVERIFY(!printerAction(m, QString()));
+        w.act(QStringLiteral("layout.size.a4"))->trigger();   // (and the menu is in use meanwhile)
+        QVERIFY(paperOf(w) != QSizeF(612, 792));
+        WriteDoc *doc = w.document();
+        withDialog([doc] { pageSetupDialog(nullptr, doc, 0); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+            auto *size = d->findChild<QComboBox *>(QStringLiteral("paperSize"));
+            QVERIFY(size);
+            const int plain = size->count();
+            QCOMPARE(size->itemText(plain - 1), QStringLiteral("Custom size"));
+            size->setCurrentIndex(1);
+            Q_EMIT size->activated(1);   // (the dialog is in use meanwhile)
+            QTRY_VERIFY(fake.waiting() > 0);   // (the question is being asked, on a thread of its own)
+            fake.release();
+            SETTLE_PRINTERS();
+            QCOMPARE(size->count(), plain + 5);   // (a separator, the three sizes, a separator: made when the answer came, with nobody opening anything)
+            QCOMPARE(size->itemText(size->count() - 1), QStringLiteral("Custom size"));
+            QCOMPARE(size->currentIndex(), 1);
+        });
+    }
+
     void pageSetupWithNoPrinterIsTheStandardListAndCustomSize()
     {
         FakePaperSource fake;
@@ -250,6 +284,7 @@ private Q_SLOTS:
         WriteWindow w;
         WriteDoc *doc = w.document();
         withDialog([doc] { pageSetupDialog(nullptr, doc, 0); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+            SETTLE_PRINTERS();
             auto *size = d->findChild<QComboBox *>(QStringLiteral("paperSize"));
             QCOMPARE(size->count(), 11 + 1);
             QCOMPARE(size->itemText(11), QStringLiteral("Custom size"));
@@ -268,11 +303,11 @@ private Q_SLOTS:
         w.setTextFormChooser([](write::TextForm *, const QByteArray *) { return true; });
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         // (a size with a quarter of a point in it, and a size that is wide: both must come back to the bit)
         fake.list = {{QStringLiteral("Odd photo"), QSizeF(288.25, 431.75)}, {QStringLiteral("Wide roll"), QSizeF(1440, 1584)}};
         for (const QSizeF &want : {QSizeF(288.25, 431.75), QSizeF(1440, 1584)}) {
-            Q_EMIT m->aboutToShow();
+            SHOW_MENU(m);
             QAction *a = printerAction(m, want.width() == 1440 ? QStringLiteral("Wide roll (") : QStringLiteral("Odd photo ("));
             QVERIFY(a);
             a->trigger();
@@ -291,6 +326,7 @@ private Q_SLOTS:
                 // and the page setup shows it as a size of its own, with its numbers
                 WriteDoc *doc = v.document();
                 withDialog([doc] { pageSetupDialog(nullptr, doc, 0); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+            SETTLE_PRINTERS();
                     QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("paperSize"))->currentText(), QStringLiteral("Custom size"));
                     QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("paperWidth"))->value(), want.width());
                     QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("paperHeight"))->value(), want.height());

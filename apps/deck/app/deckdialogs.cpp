@@ -358,7 +358,7 @@ SlideSizeDialog::SlideSizeDialog(const QSizeF &current, bool notesPortrait, int 
         m_preset->addItem(text, p.key);
     }
     // (the selected printer's own sizes, after a separator, before Custom)
-    if (addPrinterPaperItems(m_preset, deck::slideSizeStandardList()) > 0) m_preset->insertSeparator(m_preset->count());
+    followPrinterPaperItems(m_preset, [] { return deck::slideSizeStandardList(); }, kMostPaperSide, true);
     m_preset->addItem(tr("Custom"), QString());
     m_width = new QDoubleSpinBox(this);
     m_width->setObjectName(QStringLiteral("slideWidth"));

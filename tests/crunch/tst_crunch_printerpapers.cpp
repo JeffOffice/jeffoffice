@@ -12,6 +12,7 @@
 #include <QAbstractItemView>
 #include <QDir>
 #include <QMenu>
+#include <QScopeGuard>
 #include <QUndoStack>
 
 #include "io/zipindex.h"
@@ -108,13 +109,13 @@ private Q_SLOTS:
         QVERIFY(e.open(printBook()));
         QMenu *m = sizeMenu(e.win.w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 14 + 1 + 1);   // the fourteen common sizes, a separator, More Paper Sizes
         QVERIFY(!printerAction(m, QString()));
         QCOMPARE(m->actions().last(), e.win.w.act(QStringLiteral("size.more")));
         jptest::FakePaperSource none;
         jp::ScopedPrinterPaperSource scope2(&none);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 16);
     }
 
@@ -127,7 +128,7 @@ private Q_SLOTS:
         QVERIFY(e.open(printBook()));
         QMenu *m = sizeMenu(e.win.w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 16 + 3 + 1);
         QVERIFY(m->actions()[14]->isSeparator());
         QVERIFY(m->actions()[15]->text().startsWith(QStringLiteral("Label 2 x 4 in (")));
@@ -137,10 +138,10 @@ private Q_SLOTS:
         QCOMPARE(m->actions().last(), e.win.w.act(QStringLiteral("size.more")));
         QVERIFY(!printerAction(m, QStringLiteral("Printer letter")));
         fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 16 + 1 + 1);
         fake.list.clear();
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(m->actions().size(), 16);
         QVERIFY(m->actions()[14]->isSeparator());
     }
@@ -153,11 +154,11 @@ private Q_SLOTS:
         QVERIFY(e.open(printBook()));
         QMenu *m = sizeMenu(e.win.w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         m->adjustSize();
         const QImage plain = m->grab().toImage();
         fake.list = jptest::mixedSizes();
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         m->adjustSize();
         const QImage with = m->grab().toImage();
         shotOf(m, QStringLiteral("crunch-size-menu"));
@@ -174,14 +175,14 @@ private Q_SLOTS:
         CrunchWindow &w = e.win.w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QCOMPARE(paperOf(w), QSizeF(612, 792));
         const int steps = w.undoStack()->count();
         needAction(m, QStringLiteral("Photo 4 x 6 in ("))->trigger();
         QCOMPARE(paperOf(w), QSizeF(288, 432));
         QCOMPARE(w.undoStack()->count(), steps + 1);
         QVERIFY(!w.act(QStringLiteral("size.1"))->isChecked());
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         QVERIFY(needAction(m, QStringLiteral("Photo 4 x 6 in ("))->isChecked());
         QVERIFY(!needAction(m, QStringLiteral("Label"))->isChecked());
         w.act(QStringLiteral("edit.undo"))->trigger();
@@ -197,6 +198,7 @@ private Q_SLOTS:
         PageSetupRequest request;
         request.setup = PageSetup();
         PageSetupDialog d(request);
+        SETTLE_PRINTERS();
         auto *paper = d.findChild<QComboBox *>(QStringLiteral("psPaper"));
         QVERIFY(paper);
         QCOMPARE(paper->currentText(), QStringLiteral("Letter"));
@@ -233,7 +235,10 @@ private Q_SLOTS:
         request.setup.paperSize = 0;
         request.setup.paperWidth = 144;
         request.setup.paperHeight = 288;
+        jp::askPrinterPapers();   // (the program has asked the printer long before a person opens the dialog: the dialog finds its sizes in the last answer)
+        SETTLE_PRINTERS();
         PageSetupDialog d(request);
+        SETTLE_PRINTERS();
         QVERIFY(d.findChild<QComboBox *>(QStringLiteral("psPaper"))->currentText().startsWith(QStringLiteral("Label 2 x 4 in (")));
         const PageSetup got = d.setup();
         QCOMPARE(got.paperSize, 0);
@@ -243,6 +248,7 @@ private Q_SLOTS:
         none.printer.clear();
         jp::ScopedPrinterPaperSource scope2(&none);
         PageSetupDialog d2(request);
+        SETTLE_PRINTERS();
         QVERIFY(d2.findChild<QComboBox *>(QStringLiteral("psPaper"))->currentText().startsWith(QStringLiteral("Size set by the file")));
         QCOMPARE(d2.setup().paperWidth, 144.0);
     }
@@ -262,7 +268,7 @@ private Q_SLOTS:
         };
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         needAction(m, QStringLiteral("Odd photo ("))->trigger();
         saveNow();
         QString tag = pageSetupTagOf(e.copyOfFile());
@@ -318,6 +324,35 @@ private Q_SLOTS:
         QCOMPARE(pages.sheet(3).paperSize, 256);
     }
 
+    void theSizeMenuAndPageSetupAreMadeAndUsableWhileThePrinterHasNotAnswered()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        fake.hold();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        auto letGo = qScopeGuard([&] { fake.release(); });   // (before the scope waits for the question that is asked)
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        QMenu *m = sizeMenu(e.win.w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();   // (comes back at once: nothing waits for the printer)
+        QVERIFY(!printerAction(m, QString()));
+        e.win.w.act(QStringLiteral("size.9"))->trigger();   // (and the menu is in use meanwhile)
+        QVERIFY(qAbs(paperOf(e.win.w).width() - 595.2756) < 0.01);
+        PageSetupRequest request;
+        PageSetupDialog d(request);
+        auto *paper = d.findChild<QComboBox *>(QStringLiteral("psPaper"));
+        QVERIFY(paper);
+        const int plain = paper->count();
+        paper->setCurrentIndex(2);
+        QCOMPARE(d.setup().paperSize, paper->itemData(2).toInt());   // (the dialog is in use meanwhile)
+        QTRY_VERIFY(fake.waiting() > 0);   // (the question is being asked, on a thread of its own)
+        fake.release();
+        SETTLE_PRINTERS();
+        QCOMPARE(paper->count(), plain + 4);   // (a separator and the three sizes: made when the answer came)
+        QCOMPARE(paper->currentIndex(), 2);
+    }
+
     void aSheetSetToAPrintersSizeKeepsItInTheKindsThatCanHoldIt()
     {
         jptest::FakePaperSource fake;
@@ -328,7 +363,7 @@ private Q_SLOTS:
         CrunchWindow &w = e.win.w;
         QMenu *m = sizeMenu(w);
         QVERIFY(m);
-        Q_EMIT m->aboutToShow();
+        SHOW_MENU(m);
         needAction(m, QStringLiteral("Odd photo ("))->trigger();
         const QSizeF want(288.25, 431.75);
         QCOMPARE(paperOf(w), want);

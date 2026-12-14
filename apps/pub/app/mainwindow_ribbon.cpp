@@ -893,7 +893,7 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
     // (Custom), then creating and editing custom sizes and Page Setup.
     parts.menus[QStringLiteral("pageSizeMenu")] = [this](QWidget *owner) {
         auto *sizeMenu = new QMenu(owner);
-        connect(sizeMenu, &QMenu::aboutToShow, this, [this, sizeMenu] {
+        auto rebuild = [this, sizeMenu] {
             sizeMenu->clear();
             QString group;
             for (const auto &bs : blankSizes()) {
@@ -924,7 +924,14 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
             sizeMenu->addAction(act("pd.newPageSize"));
             if (!custom.isEmpty()) sizeMenu->addAction(act("pd.customSizes"));
             sizeMenu->addAction(act("pd.pageSetup"));
+        };
+        // (made again when the printer's answer comes; until then it shows the last answer)
+        connect(sizeMenu, &QMenu::aboutToShow, this, [rebuild] {
+            rebuild();
+            askPrinterPapers();
         });
+        onPrinterPapersChanged(sizeMenu, rebuild);
+        askPrinterPapers();
         return sizeMenu;
     };
 

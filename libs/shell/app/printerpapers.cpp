@@ -1,13 +1,18 @@
 #include "app/printerpapers.h"
 #include "app/settings.h"
 #include "core/papersnap.h"
+#include "core/workthread.h"
 
 #include <QAction>
 #include <QComboBox>
+#include <QHash>
+#include <QSignalBlocker>
 #include <QCoreApplication>
 #include <QMenu>
 #include <QPageSize>
+#include <QMutex>
 #include <QPointer>
+#include <QWaitCondition>
 #include <QPrinterInfo>
 #include <algorithm>
 #include <cmath>
@@ -42,11 +47,87 @@ public:
 PrinterPaperSource *g_source = nullptr;   // null: the system's
 QString g_selected;
 
+// What the printer last said, kept on the main thread; asked for on a thread of its own (a network printer that is off can take seconds, and the menus and dialogs are made on the
+// thread the person's clicks come on).
+struct Subscriber {
+    QPointer<QObject> context;
+    std::function<void()> call;
+};
+
+class Hub : public QObject {
+public:
+    QString defaultPrinter;
+    QHash<QString, QList<PrinterPaper>> papers;   // by printer
+    bool asking = false;                          // an answer is on its way (asked, and not yet taken in)
+    bool again = false;                           // asked once more while one was on its way
+    quint64 generation = 0;                       // changes when a test changes the source: an answer of an older one is dropped
+    QList<Subscriber> subscribers;
+
+    void ask();
+    void deliver(quint64 generation, const QString &defaultName, const QString &printer, const QList<PrinterPaper> &list);
+    void tell()
+    {
+        const QList<Subscriber> now = subscribers;   // (a call may add or take away subscribers)
+        for (const Subscriber &s : now)
+            if (s.context && s.call) s.call();
+        subscribers.erase(std::remove_if(subscribers.begin(), subscribers.end(), [](const Subscriber &s) { return s.context.isNull(); }), subscribers.end());
+    }
+};
+
+// The one thing the thread of an answer shares with the rest: whether it still runs (a test that gives its own source waits for it to end before the source goes).
+QMutex g_running;
+QWaitCondition g_ended;
+int g_threads = 0;
+
+Hub &hub()
+{
+    static Hub *h = new Hub;   // (kept to the end of the program: an answer that comes as the program ends finds it)
+    return *h;
+}
+
 const PrinterPaperSource &source()
 {
     static const SystemSource system;
     const PrinterPaperSource &own = system;
     return g_source ? static_cast<const PrinterPaperSource &>(*g_source) : own;
+}
+
+void Hub::ask()
+{
+    if (asking) {
+        again = true;
+        return;
+    }
+    asking = true;
+    const PrinterPaperSource *src = &source();
+    const QString chosen = g_selected;
+    const quint64 gen = generation;
+    {
+        const QMutexLocker lock(&g_running);
+        ++g_threads;
+    }
+    jp::runDetached([this, src, chosen, gen] {
+        const QString def = src->defaultPrinter();
+        const QString printer = chosen.isEmpty() ? def : chosen;
+        const QList<PrinterPaper> list = printer.isEmpty() ? QList<PrinterPaper>() : src->papers(printer);
+        QMetaObject::invokeMethod(this, [this, gen, def, printer, list] { deliver(gen, def, printer, list); }, Qt::QueuedConnection);
+        const QMutexLocker lock(&g_running);
+        --g_threads;
+        g_ended.wakeAll();
+    });
+}
+
+void Hub::deliver(quint64 gen, const QString &defaultName, const QString &printer, const QList<PrinterPaper> &list)
+{
+    if (gen != generation) return;   // (the source it came from is gone)
+    asking = false;
+    defaultPrinter = defaultName;
+    if (!printer.isEmpty()) papers.insert(printer, list);
+    tell();
+    if (again) {
+        again = false;
+        ask();
+    }
 }
 
 QString plainName(const QString &raw)
@@ -87,7 +168,7 @@ double quarter(double v) { return std::round(v / kPaperQuantum) * kPaperQuantum;
 // The actions of one menu that were put by followPrinterPapers.
 class Follower : public QObject {
 public:
-    Follower(QMenu *menu, QAction *before) : QObject(menu), m_menu(menu), m_before(before) {}
+    Follower(QMenu *menu, QAction *before, bool wideFirst) : QObject(menu), m_menu(menu), m_before(before), m_wideFirst(wideFirst) {}
     void clear()
     {
         for (const QPointer<QAction> &a : std::as_const(m_mine))
@@ -117,7 +198,7 @@ public:
         };
         if (previous && !previous->isSeparator()) separator();
         for (const PrinterPaper &p : extra) {
-            QString text = printerPaperLabel(p);
+            QString text = printerPaperLabel(p, m_wideFirst);
             text.replace(QLatin1Char('&'), QStringLiteral("&&"));
             auto *a = new QAction(text, m_menu);
             a->setObjectName(QStringLiteral("printerPaper"));
@@ -133,22 +214,53 @@ public:
 private:
     QMenu *m_menu;
     QPointer<QAction> m_before;
+    bool m_wideFirst;
     QList<QPointer<QAction>> m_mine;
 };
 
 } // namespace
 
-void setSelectedPrinter(const QString &name) { g_selected = name; }
-QString selectedPrinter() { return g_selected.isEmpty() ? source().defaultPrinter() : g_selected; }
+void askPrinterPapers() { hub().ask(); }
+bool printerPapersSettled() { return !hub().asking; }
+
+void onPrinterPapersChanged(QObject *context, const std::function<void()> &f) { hub().subscribers.push_back({context, f}); }
+
+void setSelectedPrinter(const QString &name)
+{
+    if (name == g_selected) return;
+    g_selected = name;
+    hub().tell();   // (what is known of this printer is shown at once)
+    hub().ask();
+}
+
+QString selectedPrinter() { return g_selected.isEmpty() ? hub().defaultPrinter : g_selected; }
+
+namespace {
+// Waits for the threads that ask the source to end, and forgets every answer: the source, or the one before, is the only one that is known.
+void forgetAnswers()
+{
+    {
+        QMutexLocker lock(&g_running);
+        while (g_threads > 0) g_ended.wait(&g_running);
+    }
+    Hub &h = hub();
+    ++h.generation;
+    h.asking = h.again = false;
+    h.defaultPrinter.clear();
+    h.papers.clear();
+}
+} // namespace
 
 ScopedPrinterPaperSource::ScopedPrinterPaperSource(PrinterPaperSource *s) : m_before(g_source), m_selectedBefore(g_selected)
 {
+    forgetAnswers();
     g_source = s;
     g_selected.clear();
 }
 
 ScopedPrinterPaperSource::~ScopedPrinterPaperSource()
 {
+    forgetAnswers();
     g_source = m_before;
     g_selected = m_selectedBefore;
 }
@@ -165,7 +277,7 @@ QList<PrinterPaper> extraPrinterPapers(const QList<QSizeF> &standard, double mos
     QList<PrinterPaper> out;
     const QString printer = selectedPrinter();
     if (printer.isEmpty()) return out;
-    const QList<PrinterPaper> raw = source().papers(printer);
+    const QList<PrinterPaper> raw = hub().papers.value(printer);
     int looked = 0;
     for (const PrinterPaper &r : raw) {
         if (++looked > kMaxPrinterPapersRead || out.size() >= kMaxPrinterPapers) break;
@@ -188,41 +300,103 @@ QList<PrinterPaper> extraPrinterPapers(const QList<QSizeF> &standard, double mos
     return out;
 }
 
-QString printerPaperLabel(const PrinterPaper &paper)
+QString printerPaperLabel(const PrinterPaper &paper, bool wideFirst)
 {
     const Settings &st = Settings::get();
-    const QString w = st.format(paper.points.width(), 2), h = st.format(paper.points.height(), 2);
+    const double a = wideFirst ? std::max(paper.points.width(), paper.points.height()) : paper.points.width();
+    const double b = wideFirst ? std::min(paper.points.width(), paper.points.height()) : paper.points.height();
+    const QString w = st.format(a, 2), h = st.format(b, 2);
     if (paper.name.isEmpty()) return QCoreApplication::translate("PrinterPaper", "%1 × %2").arg(w, h);
     return QCoreApplication::translate("PrinterPaper", "%1 (%2 × %3)").arg(paper.name, w, h);
 }
 
 void followPrinterPapers(QMenu *menu, QAction *before, const std::function<QList<QSizeF>()> &standard, const std::function<void(const PrinterPaper &)> &choose,
-                         const std::function<bool(const PrinterPaper &)> &isCurrent, double mostSide)
+                         const std::function<bool(const PrinterPaper &)> &isCurrent, double mostSide, bool wideFirst)
 {
-    auto *f = new Follower(menu, before);
-    QObject::connect(menu, &QMenu::aboutToShow, f, [f, standard, choose, isCurrent, mostSide] { f->fill(standard ? standard() : QList<QSizeF>(), choose, isCurrent, mostSide); });
+    auto *f = new Follower(menu, before, wideFirst);
+    auto fill = [f, standard, choose, isCurrent, mostSide] { f->fill(standard ? standard() : QList<QSizeF>(), choose, isCurrent, mostSide); };
+    QObject::connect(menu, &QMenu::aboutToShow, f, [fill] {
+        fill();
+        askPrinterPapers();
+    });
+    onPrinterPapersChanged(f, fill);
+    askPrinterPapers();
 }
 
 int addPrinterPaperActions(QMenu *menu, QAction *before, const QList<QSizeF> &standard, const std::function<void(const PrinterPaper &)> &choose,
                            const std::function<bool(const PrinterPaper &)> &isCurrent, double mostSide)
 {
-    Follower f(menu, before);
+    Follower f(menu, before, false);
     f.setParent(nullptr);
     const int n = f.fill(standard, choose, isCurrent, mostSide);
     // (the actions stay in the menu: the follower that put them is not kept)
     return n;
 }
 
-int addPrinterPaperItems(QComboBox *box, const QList<QSizeF> &standard, double mostSide)
-{
-    const QList<PrinterPaper> extra = extraPrinterPapers(standard, mostSide);
-    if (extra.isEmpty()) return 0;
-    box->insertSeparator(box->count());
-    for (const PrinterPaper &p : extra) {
-        box->addItem(printerPaperLabel(p));
-        box->setItemData(box->count() - 1, p.points, kPrinterPaperRole);
+namespace {
+
+// The items of one box that were put by followPrinterPaperItems: where they start and how many (the separators included).
+class ItemsFollower : public QObject {
+public:
+    ItemsFollower(QComboBox *box, std::function<QList<QSizeF>()> standard, double mostSide, bool separatorAfter, const QVariant &data, int at, bool wideFirst)
+        : QObject(box), m_box(box), m_standard(std::move(standard)), m_mostSide(mostSide), m_separatorAfter(separatorAfter), m_data(data), m_start(at < 0 ? box->count() : at), m_wideFirst(wideFirst)
+    {
     }
-    return int(extra.size());
+    void fill()
+    {
+        const QSignalBlocker block(m_box);
+        // what is chosen now: a printer's size (found again by its size), or an item outside the ones put here (kept as it is, its place shifted)
+        int current = m_box->currentIndex();
+        QSizeF chosen;
+        const bool inside = current >= m_start && current < m_start + m_length;
+        const bool chosenIsPrinter = inside && printerPaperOfItem(m_box, current, &chosen);
+        for (int i = 0; i < m_length; ++i) m_box->removeItem(m_start);
+        if (current >= m_start + m_length) current -= m_length;
+        const QList<PrinterPaper> extra = extraPrinterPapers(m_standard ? m_standard() : QList<QSizeF>(), m_mostSide);
+        m_length = 0;
+        if (!extra.isEmpty()) {
+            int at = m_start;
+            m_box->insertSeparator(at++);
+            for (const PrinterPaper &p : extra) {
+                m_box->insertItem(at, printerPaperLabel(p, m_wideFirst));
+                m_box->setItemData(at, p.points, kPrinterPaperRole);
+                if (m_data.isValid()) m_box->setItemData(at, m_data);
+                ++at;
+            }
+            if (m_separatorAfter) m_box->insertSeparator(at++);
+            m_length = at - m_start;
+        }
+        if (inside) {
+            current = std::max(0, m_start - 1);
+            if (chosenIsPrinter)
+                for (int i = m_start; i < m_start + m_length; ++i) {
+                    QSizeF own;
+                    if (printerPaperOfItem(m_box, i, &own) && own == chosen) current = i;
+                }
+        } else if (current >= m_start) {
+            current += m_length;
+        }
+        m_box->setCurrentIndex(current);
+    }
+private:
+    QComboBox *m_box;
+    std::function<QList<QSizeF>()> m_standard;
+    double m_mostSide;
+    bool m_separatorAfter;
+    QVariant m_data;
+    int m_start;
+    bool m_wideFirst;
+    int m_length = 0;
+};
+
+} // namespace
+
+void followPrinterPaperItems(QComboBox *box, const std::function<QList<QSizeF>()> &standard, double mostSide, bool separatorAfter, const QVariant &data, int at, bool wideFirst)
+{
+    auto *f = new ItemsFollower(box, standard, mostSide, separatorAfter, data, at, wideFirst);
+    f->fill();
+    onPrinterPapersChanged(f, [f] { f->fill(); });
+    askPrinterPapers();
 }
 
 bool printerPaperOfItem(const QComboBox *box, int index, QSizeF *points)

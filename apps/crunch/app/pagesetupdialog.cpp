@@ -562,9 +562,7 @@ void PageSetupDialog::buildPage(QWidget *tab)
             standardSizes.push_back(QSizeF(pw, ph));
         }
     // (the selected printer's own sizes come right after the common sizes, after a separator, before the other sizes the format knows: each is a paper of no number, with its size)
-    const int firstOwn = m_paper->count() + 1;
-    if (addPrinterPaperItems(m_paper, standardSizes) > 0)
-        for (int i = firstOwn; i < m_paper->count(); ++i) m_paper->setItemData(i, -1);
+    followPrinterPaperItems(m_paper, [standardSizes] { return standardSizes; }, kMostPaperSide, false, -1);
     m_paper->insertSeparator(m_paper->count());
     for (int id = 1; id < 128; ++id)
         if (isKnownPaperSize(id) && !ids.contains(id)) m_paper->addItem(paperSizeName(id), id);
