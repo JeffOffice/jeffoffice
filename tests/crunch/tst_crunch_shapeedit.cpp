@@ -1166,6 +1166,105 @@ private Q_SLOTS:
         QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
     }
 
+    // Group makes a group locked if an object in it was and free if none was; Ungroup gives the parts the group's mark. On a protected sheet that keeps its objects, a group of free objects is made and split.
+    void groupAndUngroupKeepTheLockedMarkOfWhatIsInThem()
+    {
+        const QString locked = QStringLiteral("<xdr:clientData/>"), free = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
+        const QString protection = QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>");
+        struct Case {
+            QString red, blue, protect;
+            bool groupLocked;
+            bool grouped;
+        };
+        // (a locked object on a protected sheet is not grouped: that is refused)
+        const QVector<Case> cases = {{free, free, QString(), false, true}, {locked, free, QString(), true, true}, {locked, locked, QString(), true, true}, {free, free, protection, false, true}, {locked, free, protection, true, false}};
+        for (const Case &c : cases) {
+            EditWindow e;
+            e.win.w.resize(1100, 700);
+            QVERIFY(e.open(twoBlocksBook(c.red, c.blue, c.protect)) && e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+            crunch::SheetObjects *o = e.win.w.objects();
+            e.win.w.pickObjects({0, 1});
+            const int steps = e.win.w.undoStack()->count();
+            QCOMPARE(e.win.w.groupObjects(), c.grouped);
+            if (!c.grouped) {
+                QCOMPARE(e.win.w.undoStack()->count(), steps);
+                continue;
+            }
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+            const std::vector<int> picked = e.win.w.pickedObjects();
+            QCOMPARE(int(picked.size()), 1);
+            QCOMPARE(o->lockedOf(0, picked.front()), c.groupLocked);
+            if (c.protect.isEmpty() || !c.groupLocked) {
+                QVERIFY(e.win.w.ungroupObjects());
+                const std::vector<int> parts = e.win.w.pickedObjects();
+                QCOMPARE(int(parts.size()), 2);
+                for (const int id : parts) QCOMPARE(o->lockedOf(0, id), c.groupLocked);
+                // and Undo and Redo of the group give the mark back as it was
+                e.win.w.undoStack()->undo();
+                e.win.w.undoStack()->undo();
+                QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
+                QCOMPARE(o->lockedOf(0, 0), c.red == locked);
+                QCOMPARE(o->lockedOf(0, 1), c.blue == locked);
+                e.win.w.undoStack()->redo();
+                QCOMPARE(o->lockedOf(0, picked.front()), c.groupLocked);
+            }
+        }
+    }
+
+    // Delete with several objects picked on a protected sheet that keeps its objects: when every one is locked all are refused and Undo has no step for it; when some are free, those go as one step.
+    void deletingSeveralObjectsThatAreAllRefusedLeavesNoStep()
+    {
+        const QString locked = QStringLiteral("<xdr:clientData/>"), free = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
+        const QString protection = QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>");
+        {
+            EditWindow e;
+            e.win.w.resize(1100, 700);
+            QVERIFY(e.open(twoBlocksBook(locked, locked, protection)) && e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+            crunch::SheetObjects *o = e.win.w.objects();
+            e.win.w.pickObjects({0, 1});
+            const int steps = e.win.w.undoStack()->count();
+            QTest::keyClick(e.view(), Qt::Key_Delete);
+            QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
+            QCOMPARE(e.win.w.undoStack()->count(), steps);
+            QVERIFY(!e.win.w.isModified());
+            QVERIFY(!e.win.told.isEmpty());
+        }
+        {
+            EditWindow e;
+            e.win.w.resize(1100, 700);
+            QVERIFY(e.open(twoBlocksBook(locked, free, protection)) && e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+            crunch::SheetObjects *o = e.win.w.objects();
+            e.win.w.pickObjects({0, 1});
+            const int steps = e.win.w.undoStack()->count();
+            QTest::keyClick(e.view(), Qt::Key_Delete);
+            QVERIFY(!o->isDeleted(0, 0));
+            QVERIFY(o->isDeleted(0, 1));
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        }
+    }
+
+    // Rows deleted under a shape that spans them shrink it; Undo of the delete gives the old height back.
+    void undoOfARowDeleteGivesAShrunkObjectItsHeightBack()
+    {
+        const QString anchors = twoCell(1, 1, 4, 4, shapeElement(2, QStringLiteral("Tall"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000")));
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(anchors), {}), QStringLiteral("rows.xlsx")) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 1);
+        crunch::SheetObjects *o = e.win.w.objects();
+        o->layer()->prepareAll();
+        auto rect = [&] { return o->layer()->deviceRect(0, grid::Pane::Body); };
+        const QRect tall = rect();
+        QVERIFY(e.win.w.session()->deleteRows(0, 2, 1).ok);
+        QVERIFY(rect().height() < tall.height());
+        e.win.w.undoStack()->undo();
+        o->layer()->prepareAll();
+        QCOMPARE(rect(), tall);
+    }
+
     // A copy pasted keeps the object's Locked mark: a copy of an unlocked block is unlocked, a copy of a locked one is locked (the saved file says the same).
     void aPastedCopyKeepsTheLockedMarkOfItsSource()
     {

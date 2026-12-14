@@ -203,11 +203,15 @@ bool CrunchWindow::groupObjects()
         notice(title, why);
         return false;
     }
+    // (the group is locked if any object in it was, and free if none was: a group is not locked by being new)
+    bool anyLocked = false;
+    for (const int id : ids) anyLocked = anyLocked || m_objects->lockedOf(m_sheet, id);
     std::vector<crunch::ObjectEdit> edits;
     crunch::ObjectEdit add;
     add.sheet = m_sheet;
     add.id = made;
     add.before = m_objects->stateOf(m_sheet, made);
+    add.before.locked = anyLocked ? 1 : 0;
     add.after = add.before;
     add.after.deleted = false;
     edits.push_back(add);
@@ -256,6 +260,7 @@ bool CrunchWindow::ungroupObjects()
         return false;
     }
     m_objects->layer()->attach(&m_view->sheet().layout());
+    const bool groupLocked = m_objects->lockedOf(m_sheet, id);
     std::vector<int> made;
     auto drop = [&] {
         for (const int m : made) m_objects->discardMade(m_sheet, m);
@@ -278,6 +283,7 @@ bool CrunchWindow::ungroupObjects()
         e.sheet = m_sheet;
         e.id = now;
         e.before = m_objects->stateOf(m_sheet, now);
+        e.before.locked = groupLocked ? 1 : 0;   // (what comes out of a group is locked as the group was)
         e.after = e.before;
         e.after.deleted = false;
         edits.push_back(e);
