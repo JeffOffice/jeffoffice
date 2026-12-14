@@ -295,6 +295,7 @@ private:
     void readAnimations(const QDomElement &pageElement, Page &page, const QHash<QString, ItemPtr> &byId);
     // The sound an effect plays, a file of the package, kept among the presentation's media (its id; empty, with `unread` set, for a file that can't be taken).
     QString keepEffectSound(const QString &href, bool *unread);
+    void dropUnusedEffectSounds();   // (after the last slide: the sounds of effects that were left out are not kept)
     void readShow(const QDomElement &presentation);
     void readTransition(const Bag &pageStyle, Page &page);
     void readFooters(const QDomElement &pageElement, const Bag &pageStyle, Page &page);

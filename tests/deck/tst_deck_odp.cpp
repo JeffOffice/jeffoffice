@@ -2386,6 +2386,47 @@ private Q_SLOTS:
         QVERIFY2(skipped.value(0).startsWith(QStringLiteral("2 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
     }
 
+    // The sound of an effect that was then left out (here: past what a slide's custom effects may come to) does not stay in the saved file: read back, the document holds no sound, and the
+    // saved package has no Media/ entry; the same sound on an effect that is kept stays. Fails when off: yes (with the sounds of left-out effects kept, the package holds the file).
+    void odpSoundOfAnEffectLeftOutIsNotSaved()
+    {
+        QByteArray wav("RIFF");
+        wav += QByteArray(4, '\x40') + "WAVEfmt " + QByteArray(1600, '\x10');
+        const QMap<QString, QByteArray> parts{{QStringLiteral("Media/tone.wav"), wav}};
+        const QString good = QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"x-width;x\" smil:keyTimes=\"0;1\"/>");
+        const QString sixty = showPart() + good.repeated(60) + QStringLiteral("<anim:animate smil:dur=\"1s\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"") + QString(190, QLatin1Char(' ')) + QStringLiteral("1;x\" smil:keyTimes=\"0;1\"/>");
+        const QString audio = QStringLiteral("<anim:audio smil:begin=\"0s\" xlink:href=\"Media/tone.wav\"/>");
+        const QString sounded = customEffect(showPart() + good + audio);
+        QString filler;
+        for (int i = 0; i < 300; ++i) filler += customEffect(sixty);
+        auto saved = [&](const Document &d, QMap<QString, QByteArray> *zip) {
+            QString err;
+            QStringList skipped;
+            const QByteArray bytes = deck::exportOdp(d, false, &err, &skipped);
+            return !bytes.isEmpty() && readZip(bytes, *zip, &err);
+        };
+        auto mediaEntries = [](const QMap<QString, QByteArray> &zip) {
+            int n = 0;
+            for (auto it = zip.cbegin(); it != zip.cend(); ++it) n += it.key().startsWith(QStringLiteral("Media/"));
+            return n;
+        };
+        QStringList skipped;
+        auto d = openWithEffects(sounded, &skipped, parts);
+        QVERIFY(d);
+        QCOMPARE(int(d->media.size()), 1);
+        QMap<QString, QByteArray> zip;
+        QVERIFY(saved(*d, &zip));
+        QCOMPARE(mediaEntries(zip), 1);
+        skipped.clear();
+        d = openWithEffects(filler + customEffect(sixty + audio), &skipped, parts);   // (the last one is too large for what is left of the slide's share)
+        QVERIFY(d);
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("fit in 4 MB")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        QVERIFY(d->media.isEmpty());
+        zip.clear();
+        QVERIFY(saved(*d, &zip));
+        QCOMPARE(mediaEntries(zip), 0);
+    }
+
     // A motion path that also turns (more than one part) is not a standard path row: it is kept as it is written, saved by the app, and read back by the app, with nothing left out.
     // Fails when off: yes (with the fallback to a custom effect off, the effect is left out and counted).
     void odpMotionPathWithMorePartsSurvivesSaveAndOpen()

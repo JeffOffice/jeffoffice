@@ -957,6 +957,27 @@ QString Reader::keepEffectSound(const QString &href, bool *unread)
     return id;
 }
 
+// A sound is read before its effect is known to fit: when the effect is then left out, its file goes too, unless a slide's timing or a movie names it still (equal bytes are one copy).
+void Reader::dropUnusedEffectSounds()
+{
+    QSet<QString> unused;
+    for (auto it = m_effectSoundIds.cbegin(); it != m_effectSoundIds.cend(); ++it) unused.insert(it.value());
+    if (unused.isEmpty()) return;
+    for (const auto &page : m_doc.pages)
+        for (const QString &id : deck::timingSoundIds(page->props.value(QStringLiteral("timingXml")).toString())) unused.remove(id);
+    auto scan = [&](const ItemList &items) {
+        walkItems(items, [&](const ItemPtr &it) {
+            if (it->type() != ItemType::Picture) return;
+            const auto &pic = static_cast<const PictureItem &>(*it);
+            unused.remove(pic.mediaId);
+            for (const PictureItem::Caption &c : pic.mediaCaptions) unused.remove(c.mediaId);
+        });
+    };
+    for (const auto &page : m_doc.pages) scan(page->items);
+    for (const auto &master : m_doc.masters) scan(master->items);
+    for (const QString &id : std::as_const(unused)) m_doc.media.remove(id);
+}
+
 void Reader::readAnimations(const QDomElement &pageElement, Page &page, const QHash<QString, ItemPtr> &byId)
 {
     const QDomElement root = kid(pageElement, "anim:par");

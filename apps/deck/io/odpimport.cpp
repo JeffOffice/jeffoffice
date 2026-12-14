@@ -920,6 +920,7 @@ bool Reader::run(QString *error)
     for (const auto &pf : std::as_const(m_pendingFooters)) applyFooters(m_doc, pf.second, pf.first);
     if (m_footers) m_doc.appData[QStringLiteral("footers")] = true;
 
+    dropUnusedEffectSounds();
     if (m_effectsLost) note(QCoreApplication::translate("OdpImport", "%n animation effect(s) were left out: JeffDeck has no match for them.", nullptr, m_effectsLost));
     if (m_effectSoundsLeftOut) note(QCoreApplication::translate("OdpImport", "Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.").arg(deck::kMaxEffectSoundBytes >> 20));
     comments::limitComments(m_doc);
