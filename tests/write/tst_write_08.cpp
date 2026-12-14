@@ -1524,6 +1524,91 @@ void WriteTests::aTableMarkedAsDecorativeKeepsTheMarkWhenTheFileIsSaved()
 }
 
 
+// The root of a part names the namespaces to pass by in mc:Ignorable: the list is read as XML reads attributes (either quote, spaces around the equals sign), so a list the file already
+// has is added to, never repeated (which would make the part unreadable), whichever way it is written; the part with no list gets one; and saved again, nothing changes.
+void WriteTests::aDecorativeTablesMarkInTheRootsIgnorableListLeavesThePartsWellFormed()
+{
+    const QByteArray ns = "http://jeffoffice.com/ns/write/2026";
+    const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblDescription w:val=\"\"/><jwr:decorative xmlns:jwr=\"" + ns +
+                             "\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+    const QByteArray w14 = " xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"";
+    // The tokens of mc:Ignorable of the root of a part, read by an XML reader (an error in the part is an empty answer, and says so).
+    auto ignorable = [](const QByteArray &part, bool *wellFormed) {
+        QXmlStreamReader r(part);
+        QStringList tokens;
+        int roots = 0;
+        while (!r.atEnd()) {
+            if (r.readNext() == QXmlStreamReader::StartElement && roots++ == 0)
+                for (const QXmlStreamAttribute &a : r.attributes())
+                    if (a.name() == QLatin1String("Ignorable")) tokens = a.value().toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        }
+        *wellFormed = !r.hasError();
+        return tokens;
+    };
+    struct Case { const char *name; QByteArray rootExtra; QStringList want; };
+    const QList<Case> cases{
+        {"no list", QByteArray(), {QStringLiteral("jwr")}},
+        {"no list, mc declared", w14, {QStringLiteral("jwr")}},
+        {"list in double quotes", w14 + " mc:Ignorable=\"w14\"", {QStringLiteral("w14"), QStringLiteral("jwr")}},
+        {"list in single quotes", w14 + " mc:Ignorable='w14'", {QStringLiteral("w14"), QStringLiteral("jwr")}},
+        {"single quotes, spaces around the equals sign", w14 + " mc:Ignorable = 'w14 w15'", {QStringLiteral("w14"), QStringLiteral("w15"), QStringLiteral("jwr")}},
+        {"jwr already listed", w14 + " mc:Ignorable='jwr w14'", {QStringLiteral("jwr"), QStringLiteral("w14")}},
+    };
+    auto build = [&](const QByteArray &rootExtra, bool inHeader) {
+        office::PackageWriter w;
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray rootTag = QByteArray(kNs) + rootExtra;
+        const QByteArray body = "<w:p><w:r><w:t>before</w:t></w:r></w:p>" + (inHeader ? QByteArray("<w:p><w:r><w:t>text</w:t></w:r></w:p>") : table) + "<w:p><w:r><w:t>after</w:t></w:r></w:p>";
+        const QByteArray sect = inHeader ? QByteArray("<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/></w:sectPr>") : QByteArray();
+        w.addPart(QStringLiteral("/word/document.xml"), xml("<w:document " + rootTag + "><w:body>" + body + sect + "</w:body></w:document>"),
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        if (inHeader) {
+            w.addPart(QStringLiteral("/word/header1.xml"), xml("<w:hdr " + rootTag + "><w:p><w:r><w:t>head</w:t></w:r></w:p>" + table + "<w:p><w:r><w:t>tail</w:t></w:r></w:p></w:hdr>"), QString::fromLatin1(kHeaderType));
+            w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdheader1"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+        }
+        return w.finish();
+    };
+    for (const Case &c : cases) {
+        for (const bool inHeader : {false, true}) {
+            const QByteArray label = QByteArray(c.name) + (inHeader ? " (in a header)" : " (in the body)");
+            auto doc = open(build(c.rootExtra, inHeader));
+            QVERIFY2(doc, label.constData());
+            QByteArray part;
+            QByteArray first;
+            auto save = [&]() {
+                if (inHeader) {
+                    QTextDocument *story = doc->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+                    if (!story) return QByteArray();
+                    typeAtEnd(*doc, story, QStringLiteral("!"));
+                    return partOf(doc->toDocx(), QStringLiteral("/word/header1.xml"));
+                }
+                return documentXml(doc->toDocx());
+            };
+            first = save();
+            bool ok = false;
+            QStringList tokens = ignorable(first, &ok);
+            QVERIFY2(ok, (label + ": the part is not well-formed: " + first.left(900)).constData());
+            QVERIFY2(first.contains("<jwr:decorative"), (label + first.left(900)).constData());
+            QCOMPARE_NE(tokens.indexOf(QStringLiteral("jwr")), -1);
+            QCOMPARE(QSet<QString>(tokens.cbegin(), tokens.cend()), QSet<QString>(c.want.cbegin(), c.want.cend()));
+            QCOMPARE(tokens.count(QStringLiteral("jwr")), 1);
+            QCOMPARE(int(first.count("Ignorable")), 1);
+            // Saved again, the same bytes (the header is not typed in twice: the body part is what is saved twice).
+            if (!inHeader) {
+                part = documentXml(doc->toDocx());
+                QCOMPARE(part, first);
+                // And the file the save made opens, and saves the same.
+                auto again = open(doc->toDocx());
+                QVERIFY2(again, label.constData());
+                QCOMPARE(ignorable(documentXml(again->toDocx()), &ok), tokens);
+                QVERIFY(ok);
+            }
+        }
+    }
+}
+
+
 // Mark as Decorative for a table: on, the table's alt text is taken off and the mark is among its properties (in our namespace, which the file's root names as one to pass by), in the
 // .docx and in the .odt (our attribute); the mark is read back from both; off, the mark goes; one step undoes each.
 void WriteTests::aTableCanBeMarkedAsDecorativeAndTheMarkIsWrittenAndRead()

@@ -124,17 +124,48 @@ QSet<QByteArray> declaredPrefixes(const QByteArray &tag)
     return out;
 }
 
+// Where the value of the attribute `name` in a start tag lies (the quotes left out), read as XML reads it: either kind of quote, white space around the equals sign, and
+// no match inside another attribute's value. False where the tag has no such attribute.
+bool attributeValueRange(const QByteArray &tag, const QByteArray &name, qsizetype *from, qsizetype *to)
+{
+    qsizetype i = 1;
+    auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (i < tag.size() && !space(tag[i]) && tag[i] != '>' && tag[i] != '/') ++i;
+    while (i < tag.size()) {
+        while (i < tag.size() && space(tag[i])) ++i;
+        if (i >= tag.size() || tag[i] == '>' || tag[i] == '/') break;
+        const qsizetype nameAt = i;
+        while (i < tag.size() && !space(tag[i]) && tag[i] != '=' && tag[i] != '>') ++i;
+        const QByteArray found = tag.mid(nameAt, i - nameAt);
+        while (i < tag.size() && space(tag[i])) ++i;
+        if (i >= tag.size() || tag[i] != '=') continue;
+        ++i;
+        while (i < tag.size() && space(tag[i])) ++i;
+        if (i >= tag.size() || (tag[i] != '"' && tag[i] != '\'')) continue;
+        const char quote = tag[i++];
+        const qsizetype start = i;
+        while (i < tag.size() && tag[i] != quote) ++i;
+        if (i >= tag.size()) return false;
+        if (found == name) {
+            *from = start;
+            *to = i;
+            return true;
+        }
+        ++i;
+    }
+    return false;
+}
+
 // Says in the root's mc:Ignorable that the elements of the namespace with this prefix may be passed by (declaring mc where the root has not).
 void ignorePrefix(QByteArray *tag, const char *prefix)
 {
     if (!declaredPrefixes(*tag).contains("mc")) tag->insert(int(qnameOf(*tag).size()) + 1, " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"");
-    const qsizetype at = tag->indexOf("mc:Ignorable=\"");
-    if (at < 0) {
+    qsizetype from = 0, to = 0;
+    if (!attributeValueRange(*tag, "mc:Ignorable", &from, &to)) {
         tag->insert(int(qnameOf(*tag).size()) + 1, QByteArray(" mc:Ignorable=\"") + prefix + "\"");
         return;
     }
-    const qsizetype from = at + 14, to = tag->indexOf('"', from);
-    if (to < 0 || tag->mid(from, to - from).split(' ').contains(prefix)) return;
+    if (tag->mid(from, to - from).simplified().split(' ').contains(prefix)) return;
     tag->insert(to, QByteArray(" ") + prefix);
 }
 
