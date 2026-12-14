@@ -649,9 +649,9 @@ EditSession::Outcome EditSession::setValidations(int sheet, QVector<jp::office::
             return out;
         }
     }
-    if (rules.size() > kMaxValidationRules) {
+    if (rules.size() > jp::office::sheet::kMaxValidations) {   // (the most a file's sheet is read with, so a sheet that opened whole can be changed)
         out.ok = false;
-        out.problem = tr("A sheet can have up to %1 rules for what may be entered.").arg(kMaxValidationRules);
+        out.problem = tr("A sheet can have up to %1 rules for what may be entered.").arg(jp::office::sheet::kMaxValidations);
         return out;
     }
     const QVector<jp::office::sheet::Validation> &now = m_book->calc->sheet(sheet).validations;

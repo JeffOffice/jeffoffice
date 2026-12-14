@@ -215,6 +215,35 @@ private Q_SLOTS:
         QVERIFY(!e.win.w.isModified());
     }
 
+    // A sheet that opened whole can have its rules changed: the limit of a change is what a file's sheet is read with (20,000 rules), not a smaller one; one more is refused with the sentence that says the number.
+    void aSheetWithMoreThanFiveThousandRulesCanBeChanged()
+    {
+        QString xml = QStringLiteral("<dataValidations count=\"6000\">");
+        for (int i = 0; i < 6000; ++i)
+            xml += QStringLiteral("<dataValidation type=\"whole\" sqref=\"K%1\"><formula1>1</formula1><formula2>9</formula2></dataValidation>").arg(i + 1);
+        xml += QStringLiteral("</dataValidations>");
+        EditWindow e;
+        QVERIFY(e.open(book(xml)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVector<Validation> rules = s->validationsOf(0);
+        QCOMPARE(int(rules.size()), 6000);
+        rules[0].formula2 = QStringLiteral("8");
+        const crunch::EditSession::Outcome o = s->setValidations(0, rules, QStringLiteral("rule"));
+        QVERIFY2(o.ok && o.problem.isEmpty(), qPrintable(o.problem));
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(reopen(again, e.path));
+        QCOMPARE(int(again.win.w.session()->validationsOf(0).size()), 6000);
+        QCOMPARE(again.win.w.session()->validationsOf(0).first().formula2, QStringLiteral("8"));
+        // one more than a sheet is read with
+        QVector<Validation> many;
+        for (qsizetype i = 0; i <= kMaxValidations; ++i) many.push_back(rules.first());
+        const crunch::EditSession::Outcome over = s->setValidations(0, many, QStringLiteral("rule"));
+        QVERIFY(!over.ok);
+        QVERIFY(over.problem.contains(QString::number(kMaxValidations)));
+    }
+
     // The rule opens like any other: its list is offered, a typed value is checked against it, and it is held in the model with the cells it is for.
     void aRuleInTheExtensionListIsOffered()
     {

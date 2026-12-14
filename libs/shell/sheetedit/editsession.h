@@ -1252,7 +1252,6 @@ public:
     // The sparklines of a sheet made into these groups (one step of Undo, called `text`): a group with none left is dropped. Saved as the sheet's extension.
     // The rules of validation (what may be entered) a sheet has, and the same changed: one step. The ranges of a rule are the cells it is for.
     const QVector<jp::office::sheet::Validation> &validationsOf(int sheet) const;
-    static constexpr int kMaxValidationRules = 5000;
     Outcome setValidations(int sheet, QVector<jp::office::sheet::Validation> rules, const QString &text);
     // Whether the rules of the cells in `where` may be changed: not ok, with the message the app gives for a protected cell, when the sheet is protected and one of the cells is locked.
     Outcome rulesMayChangeOn(int sheet, const QVector<jp::office::sheet::CellRange> &where) const;
