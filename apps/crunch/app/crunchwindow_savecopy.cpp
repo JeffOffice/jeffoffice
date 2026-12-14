@@ -153,7 +153,7 @@ void CrunchWindow::onWorkbookCopyMade(bool ok, const QString &message, const QSt
     if (m_session) m_session->setBusy(false);
     updateEditActions();
     if (ok) {
-        Settings::get().addRecentFile(path);
+        if (keepInRecent(path)) Settings::get().addRecentFile(path);
         telemetry::count(QStringLiteral("file.save.") + crunch::fileKind(path));
         setStatus(tr("Saved a copy as %1").arg(QFileInfo(path).fileName()));
     } else {

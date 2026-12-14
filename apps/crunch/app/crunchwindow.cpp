@@ -612,7 +612,8 @@ void CrunchWindow::createActions()
         // (a workbook made from a template, with no file yet, is first offered a name as a workbook)
         const QString kind = saveKind();
         const QString shown = m_path.isEmpty() && kind == QLatin1String("xltx") ? QStringLiteral("xlsx") : m_path.isEmpty() && kind == QLatin1String("xltm") ? QStringLiteral("xlsm") : kind;
-        const QString start = m_path.isEmpty() ? displayName() + QLatin1Char('.') + shown : m_path;
+        // (a workbook open for reading only is never offered its own name: Save there is a way to make a copy, not to write over it)
+        const QString start = isReadOnly() ? tr("%1 copy").arg(displayName()) + QLatin1Char('.') + shown : m_path.isEmpty() ? displayName() + QLatin1Char('.') + shown : m_path;
         const QString filter = crunch::workbookKindFilter(shown) + QStringLiteral(";;") + crunch::copyFilters() + QStringLiteral(";;") + crunch::csvFilter() + QStringLiteral(";;") + crunch::tabFilter();
         const QString p = askForSavePath(tr("Save Workbook As"), start, filter);
         if (!p.isEmpty()) saveAs(p);

@@ -64,7 +64,7 @@
         </dict>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>Workbook template (.xltx, .xltm)</string>
+            <string>Workbook template (.xltx, .xltm, .xlt, .ots)</string>
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>LSHandlerRank</key>
@@ -73,6 +73,8 @@
             <array>
                 <string>xltx</string>
                 <string>xltm</string>
+                <string>xlt</string>
+                <string>ots</string>
             </array>
         </dict>
         <dict>

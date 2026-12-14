@@ -1,10 +1,14 @@
 // A template file opens as a new workbook with no file of its own, never as the template: Save asks for a name, and the template on disk is never written. Every template is
 // made here (by the program's own writers, or by changing the type of a workbook made here), in a temporary folder.
+#include "../crashhelper.h"
 #include "app/crunchwindow.h"
 #include "app/filetasks.h"
 #include "app/otherformats.h"
+#include "app/recovery.h"
 #include "app/settings.h"
+#include "../isolatesettings.h"
 #include "../restorerecent.h"
+#include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "io/zip.h"
 #include "savedok.h"
@@ -12,7 +16,11 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
+#include <QRegularExpression>
+#include <QScopeGuard>
+#include <QTemporaryDir>
 #include <QSignalSpy>
 #include <QtTest>
 
@@ -64,7 +72,9 @@ private Q_SLOTS:
     void theOpenWindowListsEveryTemplateKindTheReadersTake()
     {
         jptest::RecentGuard recentGuard;
-        for (const char *kind : {"*.xlt", "*.xltx", "*.xltm", "*.ots"}) QVERIFY2(crunch::openFilter().contains(QLatin1String(kind)), kind);
+        // (whole entries: "*.xlt" is a part of "*.xltx" and "*.xltm", so a look for the text alone would find it in the others)
+        const QStringList entries = crunch::openFilter().split(QRegularExpression(QStringLiteral("[\\s();]+")), Qt::SkipEmptyParts);
+        for (const char *kind : {"*.xlt", "*.xltx", "*.xltm", "*.ots"}) QVERIFY2(entries.contains(QLatin1String(kind)), kind);
     }
 
     void aTemplateOpensAsANewWorkbookAndTheTemplateIsNeverWritten_data()
@@ -136,6 +146,181 @@ private Q_SLOTS:
         Window again;
         QVERIFY(again.open(path));
         QCOMPARE(again.w.filePath(), QString());
+    }
+
+    // A link is a template when the name given or the file it comes to is: Save can never write the template through it.
+    void aLinkToATemplateOpensAsANewWorkbookAndSaveNeverWritesTheTemplate_data()
+    {
+        QTest::addColumn<bool>("templateIsTheTarget");
+        QTest::newRow("a plain name linked to a template") << true;
+        QTest::newRow("a template name linked to a plain workbook") << false;
+    }
+    void aLinkToATemplateOpensAsANewWorkbookAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(bool, templateIsTheTarget);
+        EditWindow e;
+        const QString targetPath = templateIsTheTarget ? makeTemplate(e, QStringLiteral("xltx")) : e.folder.write(QStringLiteral("plain.xlsx"), editBook());
+        QVERIFY(!targetPath.isEmpty());
+        const QString linkPath = e.folder.dir.filePath(templateIsTheTarget ? QStringLiteral("view.xlsx") : QStringLiteral("view.xltx"));
+        if (!QFile::link(targetPath, linkPath)) QSKIP("this folder cannot hold a symbolic link");
+        const QByteArray before = fileBytes(targetPath);
+        QVERIFY(e.win.open(linkPath));
+        QVERIFY2(e.win.w.filePath().isEmpty(), qPrintable(e.win.w.filePath()));
+        QVERIFY(!Settings::get().recentFiles().contains(linkPath));
+        e.path = linkPath;
+        e.select(QStringLiteral("A1"));
+        e.enter(QStringLiteral("42"));
+        QVERIFY(e.settle());
+        QString offered;
+        const QString target = e.folder.dir.filePath(QStringLiteral("mine.xlsx"));
+        e.win.w.setSavePicker([&](const QString &start, const QString &) {
+            offered = start;
+            return target;
+        });
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        e.win.w.save();
+        QVERIFY2(!offered.isEmpty(), "Save did not ask for a name");
+        QVERIFY(savedOk(saved));
+        QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isSaving(), 60000);
+        e.win.w.setSavePicker({});
+        QVERIFY(QFileInfo::exists(target));
+        QVERIFY(fileBytes(targetPath) == before);
+    }
+
+    // The place a file is kept does not make it a template here: a workbook in My Templates opens as itself.
+    void aWorkbookInMyTemplatesOpensAsItself()
+    {
+        jptest::RecentGuard recentGuard;
+        jptest::TestModeGuard testMode;
+        const QString folder = myTemplatesFolder();
+        QDir(folder).removeRecursively();
+        QVERIFY(QDir().mkpath(folder));
+        const auto cleanFolder = qScopeGuard([&] { QDir(folder).removeRecursively(); });
+        const QString path = folder + QStringLiteral("/kept.xlsx");
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(editBook()) > 0);
+        }
+        Window w;
+        QVERIFY(w.open(path));
+        QCOMPARE(w.w.filePath(), path);
+        QVERIFY(Settings::get().recentFiles().contains(path));
+    }
+
+    // Saving to a template name does not put the template in Recent, as opening it does not.
+    void savingToATemplateNameDoesNotKeepItInRecent_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("asCopy");
+        QTest::newRow("save as a template") << QStringLiteral("made.xltx") << false;
+        QTest::newRow("save a copy as a template") << QStringLiteral("made.ots") << true;
+    }
+    void savingToATemplateNameDoesNotKeepItInRecent()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(QString, name);
+        QFETCH(bool, asCopy);
+        EditWindow e;
+        // (a workbook made from a template is a template, and keeps that kind when saved as one)
+        const QString made = makeTemplate(e, QStringLiteral("xltx"));
+        QVERIFY(!made.isEmpty());
+        QVERIFY(e.win.open(made));
+        const QString path = e.folder.dir.filePath(name);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.saveAs(path, asCopy));
+        if (!asCopy) QVERIFY(savedOk(saved));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(path) && !e.win.w.isSaving(), 60000);   // (a copy of another kind does not say "saved": the window is not the file)
+        QVERIFY(!Settings::get().recentFiles().contains(path));
+    }
+
+    // Save on a template that was opened for reading is not offered the template's own name: it starts on a new name.
+    void saveOnATemplateOpenedForReadingOffersANewName()
+    {
+        jptest::RecentGuard recentGuard;
+        EditWindow e;
+        const QString path = makeTemplate(e, QStringLiteral("xltx"));
+        QVERIFY(!path.isEmpty());
+        const QByteArray before = fileBytes(path);
+        QVERIFY(e.win.open(path, OpenHow::ReadOnly));
+        QVERIFY(e.win.w.isReadOnly());
+        QString offered;
+        e.win.w.setSavePicker([&](const QString &start, const QString &) {
+            offered = start;
+            return QString();
+        });
+        e.win.w.save();
+        e.win.w.setSavePicker({});
+        QVERIFY(!offered.isEmpty());
+        QVERIFY2(!sameFile(offered, path) && QFileInfo(offered).completeBaseName() != QFileInfo(path).completeBaseName(), qPrintable(offered));
+        QVERIFY(fileBytes(path) == before);
+    }
+
+    // The helper run of the test below (it does nothing otherwise): opens the template, changes it, keeps the copy it makes of the unsaved workbook, and ends with no clean exit.
+    void crashHelper()
+    {
+        if (!jptest::isCrashHelper()) QSKIP("started by the test that needs it");
+        recovery::setRoot(jptest::crashEnv(jptest::kCrashRoot));
+        recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        EditWindow e;
+        QVERIFY(e.win.open(jptest::crashEnv(jptest::kCrashFile)));
+        e.select(QStringLiteral("A1"));
+        e.enter(QStringLiteral("42"));
+        QVERIFY(e.settle());
+        QSignalSpy written(&e.win.w, &CrunchWindow::recoveryWritten);
+        e.win.w.autoRecover();
+        QTRY_VERIFY_WITH_TIMEOUT(written.count() > 0, 60000);
+        jptest::endWithoutCleanExit();
+    }
+    // After a crash the copy kept of a workbook made from a template comes back as a new workbook, and Save never writes the template.
+    void aWorkbookMadeFromATemplateIsRecoveredAfterACrashAndSaveNeverWritesTheTemplate_data()
+    {
+        QTest::addColumn<QString>("kind");
+        for (const char *k : {"xltx", "xlt"}) QTest::newRow(k) << QString::fromLatin1(k);
+    }
+    void aWorkbookMadeFromATemplateIsRecoveredAfterACrashAndSaveNeverWritesTheTemplate()
+    {
+        jptest::RecentGuard recentGuard;
+        QFETCH(QString, kind);
+        EditWindow e;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString templatePath = makeTemplate(e, kind);
+        QVERIFY(!templatePath.isEmpty());
+        const QByteArray before = fileBytes(templatePath);
+        QString why;
+        QVERIFY2(jptest::runCrashHelper({QStringLiteral("--class"), QStringLiteral("CrunchTemplateTests"), QStringLiteral("crashHelper")}, root.path(), templatePath, &why), qPrintable(why));
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        const auto restore = qScopeGuard([] {
+            recovery::setRoot(QString());
+            recovery::setCopySuffix(QStringLiteral(".jpub"));
+        });
+        const QVector<recovery::Recovered> orphans = recovery::orphans();
+        QCOMPARE(orphans.size(), 1);
+        Window host;
+        QVERIFY(host.w.newBlank());
+        QSignalSpy loaded(&host.w, &CrunchWindow::loadFinished);
+        QString err;
+        QVERIFY2(host.w.openRecovered(orphans.first(), &err), qPrintable(err));
+        QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0, 60000);
+        QTRY_VERIFY_WITH_TIMEOUT(!host.w.isCalculating(), 60000);
+        QVERIFY2(host.w.filePath().isEmpty(), qPrintable(host.w.filePath()));
+        QString offered;
+        const QString target = e.folder.dir.filePath(QStringLiteral("saved.xlsx"));
+        host.w.setSavePicker([&](const QString &start, const QString &) {
+            offered = start;
+            return target;
+        });
+        QSignalSpy saved(&host.w, &CrunchWindow::saved);
+        host.w.save();
+        QVERIFY2(!offered.isEmpty(), "Save did not ask for a name");
+        QVERIFY2(!isTemplateFileName(offered) && QFileInfo(offered).fileName() != QFileInfo(templatePath).fileName(), qPrintable(offered));
+        QVERIFY(savedOk(saved));
+        QTRY_VERIFY_WITH_TIMEOUT(!host.w.isSaving(), 60000);
+        host.w.setSavePicker({});
+        QVERIFY(fileBytes(templatePath) == before);
+        recovery::discard(orphans.first());
     }
 
     // The older binary template (the kind that is never written) cannot be saved over by name either.
