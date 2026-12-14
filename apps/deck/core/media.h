@@ -123,6 +123,8 @@ QString mediaExtensionFor(const QString &extension);
 // Whether the bytes could be a movie or sound's file. A text (a playlist, a manifest, a list of files to join, a session
 // description) is a list of places to fetch, which a decoder follows: none of that is media, and nothing here follows it.
 bool looksLikeMediaFile(const QByteArray &bytes);
+// True when the first bytes are those of a sound the player plays (wave, MP3 or AAC frames, MP4 audio, Windows media, Ogg, FLAC, AIFF, or a Matroska or WebM audio file); a picture, a font, or a text is not.
+bool looksLikeSoundFile(const QByteArray &bytes);
 // The file types Insert > Video and Insert > Audio offer, as a file dialog's filter.
 QStringList mediaExtensions(const QString &kind);
 

@@ -955,7 +955,7 @@ QString Reader::keepEffectSound(const QString &href, bool *unread)
     const qint64 size = m_pkg.partSize(part);
     if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > kMostSoundsBytes) return QString();
     const QByteArray bytes = m_pkg.part(part);
-    if (bytes.isEmpty() || !deck::looksLikeMediaFile(bytes)) return QString();
+    if (bytes.isEmpty() || !deck::looksLikeSoundFile(bytes)) return QString();
     const qsizetype dot = path.lastIndexOf(QLatin1Char('.'));
     const QString extension = dot > path.lastIndexOf(QLatin1Char('/')) ? deck::mediaExtensionFor(path.mid(dot + 1)) : QString();
     const QString id = m_doc.addMedia(bytes, m_pkg.contentType(part), extension);

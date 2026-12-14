@@ -956,6 +956,19 @@ bool looksLikeMediaFile(const QByteArray &bytes)
     return false;
 }
 
+bool looksLikeSoundFile(const QByteArray &bytes)
+{
+    if (bytes.size() < 12) return false;
+    const QByteArrayView b(bytes);
+    const auto at = [&](qsizetype from, const char *sign) { return b.sliced(from).startsWith(QByteArrayView(sign)); };
+    if (at(0, "RIFF") && at(8, "WAVE")) return true;
+    if (at(0, "ID3") || at(0, "OggS") || at(0, "fLaC") || at(4, "ftyp")) return true;
+    if (at(0, "FORM") && (at(8, "AIFF") || at(8, "AIFC"))) return true;
+    if (b.startsWith(QByteArrayView("\x30\x26\xB2\x75\x8E\x66\xCF\x11", 8)) || b.startsWith(QByteArrayView("\x1A\x45\xDF\xA3", 4))) return true;
+    // The sync bits of an MP3 or AAC frame: eleven set bits.
+    return uchar(b[0]) == 0xFF && (uchar(b[1]) & 0xE0) == 0xE0;
+}
+
 QStringList mediaExtensions(const QString &kind)
 {
     QStringList out;
