@@ -2258,7 +2258,7 @@
         },
         {
          "status": "partly",
-         "text": "96694e7e4d0f730d8a510480333f3fb16c87ea661d8048a652f43d8910578c32"
+         "text": "a7cf956a8839b54d0803059200ef982dab13eb4f02f56464b92b5777f8b96c3b"
         },
         {
          "hide_soon": true,
@@ -19714,18 +19714,6 @@
     "fr": ""
    }
   },
-  "96694e7e4d0f730d8a510480333f3fb16c87ea661d8048a652f43d8910578c32": {
-   "drop": false,
-   "en": "Open an `.xls` file that has macro projects or embedded objects: the app notices them and keeps the macro project with the workbook. Saving as `.xlsx` warns that the macros are not kept.",
-   "es": "Abra un archivo `.xls` que tenga proyectos de macros u objetos incrustados: la aplicación los detecta y conserva el proyecto de macros con el libro. Al guardar como `.xlsx`, se avisa de que las macros no se conservan.",
-   "fr": "Ouvrez un fichier `.xls` contenant des projets de macros ou des objets incorporés : l’application les détecte et conserve le projet de macros avec le classeur. L’enregistrement en `.xlsx` avertit que les macros ne sont pas conservées.",
-   "soon": {
-    "drop": false,
-    "en": "Embedded objects in `.xls` files: keep them",
-    "es": "Objetos incrustados en archivos `.xls`: conservarlos",
-    "fr": "Objets incorporés dans les fichiers `.xls` : les conserver"
-   }
-  },
   "966f2ea9cd846fb956300ea2629d48c67a72a1edd428ffbd0c70cac6b9905893": {
    "drop": false,
    "en": "Round stored numbers to the decimals shown, after a warning that lets you cancel. While it is on, typed, pasted, and calculated numbers are rounded the same way. The setting is kept in `.xlsx` and `.ods` files.",
@@ -20828,6 +20816,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "a7cf956a8839b54d0803059200ef982dab13eb4f02f56464b92b5777f8b96c3b": {
+   "drop": false,
+   "en": "Macro projects and embedded objects in an `.xls` file are detected and kept with the workbook. Save as `.xlsx` warns that the macros are not kept.",
+   "es": "Los proyectos de macros y los objetos incrustados de un archivo `.xls` se detectan y se conservan con el libro. Al guardar como `.xlsx`, la aplicación avisa de que las macros no se conservan.",
+   "fr": "Les projets de macros et les objets incorporés d’un fichier `.xls` sont détectés et conservés avec le classeur. L’enregistrement au format `.xlsx` avertit que les macros ne sont pas conservées.",
+   "soon": {
+    "drop": false,
+    "en": "Macro projects: keep them in an `.xlsm` file",
+    "es": "Proyectos de macros: conservarlos en un archivo `.xlsm`",
+    "fr": "Projets de macros : les conserver dans un fichier `.xlsm`"
    }
   },
   "a7fa0c9e5ec73ba19f2efa9c8bbfd34256f2ca0a5ce7fe6c5220cae266eacdba": {
