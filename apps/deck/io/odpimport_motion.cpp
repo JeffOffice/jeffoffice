@@ -424,6 +424,8 @@ struct EffectReader {
                         const QString target = at(c, "smil:targetElement");
                         if (target.isEmpty()) extras = true;
                         else behaviors(c, depth + 1, out, offset + (millisecondsOf(at(c, "smil:begin"), &begin) ? std::max(0.0, begin) : 0.0), target);
+                    } else {
+                        extras = true;   // (nested deeper than is read: the effect is left out and counted, not kept with fewer parts)
                     }
                 }
             } else if (tag == QLatin1String("anim:audio")) {
@@ -446,6 +448,8 @@ struct EffectReader {
                 out->append({c, inherited, offset});
             } else if (depth < kMaxNodeDepth) {
                 behaviors(c, depth + 1, out, offset + (millisecondsOf(at(c, "smil:begin"), &begin) ? std::max(0.0, begin) : 0.0), inherited);
+            } else {
+                extras = true;
             }
         }
     }

@@ -2349,6 +2349,30 @@ private Q_SLOTS:
         QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
     }
 
+    // Parts nested deeper than the reader walks are not dropped quietly: the effect is left out and the open says so; the same effect with its parts near the top is kept.
+    // Fails when off: yes (with the depth cut left silent, the deep effect is kept with fewer parts and nothing is said).
+    void odpPartsNestedTooDeepAreToldAtOpening()
+    {
+        const QString good = QStringLiteral("<anim:animate smil:dur=\"1s\" smil:fill=\"hold\" smil:targetElement=\"a\" smil:attributeName=\"x\" smil:values=\"x-width;x\" smil:keyTimes=\"0;1\"/>");
+        auto nested = [&](int levels) {
+            QString open, close;
+            for (int i = 0; i < levels; ++i) open += QStringLiteral("<anim:par>"), close += QStringLiteral("</anim:par>");
+            return showPart() + open + good + close;
+        };
+        QStringList skipped;
+        auto d = openWithEffects(customEffect(nested(5)), &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 1);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
+        skipped.clear();
+        d = openWithEffects(customEffect(nested(20)) + fadeEffect(QStringLiteral("<anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par><anim:par>") + good +
+                                                                  QStringLiteral("</anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par></anim:par>")),
+                            &skipped);
+        QVERIFY(d);
+        QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 0);
+        QVERIFY2(skipped.value(0).startsWith(QStringLiteral("2 animation effect")), qPrintable(skipped.join(QLatin1Char('\n'))));
+    }
+
     // A motion path that also turns (more than one part) is not a standard path row: it is kept as it is written, saved by the app, and read back by the app, with nothing left out.
     // Fails when off: yes (with the fallback to a custom effect off, the effect is left out and counted).
     void odpMotionPathWithMorePartsSurvivesSaveAndOpen()
