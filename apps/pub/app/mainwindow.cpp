@@ -951,7 +951,7 @@ bool MainWindow::saveTo(const QString &pathIn, bool asCopy)
             notice(tr("Version History"), tr("Some versions kept before couldn't be given the new password, and stay as they were."), true);
     }
     noteSaved(path);   // (a file whose editing was enabled loses its download mark)
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(path.endsWith(QLatin1String(".pub"), Qt::CaseInsensitive) ? QStringLiteral("file.save.pub") : QStringLiteral("file.save.jpub"));
     updateTitle();
     if (asCopy) {
@@ -1009,7 +1009,9 @@ bool MainWindow::saveAs(const QString &format)
         // (a template of a protected publication is protected too: it is a file somebody can read)
         NamesOutScope templateNamesOut(m_ed->doc()->props, privacy::removeOnSave());
         comments::NamesOutScope templateCommentNamesOut(*m_ed->doc(), privacy::removeOnSave());
-        if (!savePublication(*m_ed->doc(), tdir + "/" + QFileInfo(path).completeBaseName() + ".jpub", pageThumbnail(0, 256), &err, true, QString(), m_fileProtected ? m_filePassword : QString()))
+        const QString templatePath = tdir + "/" + QFileInfo(path).completeBaseName() + ".jpub";
+        if (!confirmReplaceMyTemplate(this, templatePath)) return false;   // (a template of that name is only replaced when the person says so)
+        if (!savePublication(*m_ed->doc(), templatePath, pageThumbnail(0, 256), &err, true, QString(), m_fileProtected ? m_filePassword : QString()))
             jp::plainWarning(this, tr("Save as Template"), err);
         else statusBar()->showMessage(tr("Saved to My Templates."), 4000);
         return true;

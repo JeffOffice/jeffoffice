@@ -20,7 +20,7 @@ Click **File > Save As**, or press F12. Type a name, pick **Save as type**, and 
 - **PDF (*.pdf)** makes a PDF and leaves your publication as it was.
 - **JeffPub Template (*.jpub)** adds the publication to **My Templates**.
 
-A template from **My Templates** opens as a new publication that has no file yet. **Save** asks for a name, so the template stays as it was.
+A template from **My Templates** opens as a new publication that has no file yet. **Save** asks for a name, so the template stays as it was. To change a template, open it, make your changes, click **File > Save As**, choose **JeffPub Template (*.jpub)**, and type the template's own name; JeffPub asks before it replaces the template.
 
 After a .jpub or .pub save, the title bar shows the new name, and you keep working in the new file.
 

@@ -6,6 +6,7 @@
 // keyboard shortcuts.
 
 #include "io/importers.h"
+#include "app/filetasks.h"
 #include "app/appfuncs.h"
 #include "app/clipboardpane.h"
 #include "app/clipboardpicture.h"
@@ -996,7 +997,8 @@ void MainWindow::createActions()
     mk("win.new", tr("New Window"), "app-window", QKeySequence(), [this] {
         auto *w = new MainWindow();
         w->setAttribute(Qt::WA_DeleteOnClose);
-        if (!m_ed->filePath().isEmpty()) w->openFile(m_ed->filePath());
+        // (a template is shown for reading in the other window too: opened as it has always been, it would make a new publication from the template)
+        if (!m_ed->filePath().isEmpty()) w->openFile(m_ed->filePath(), isInMyTemplates(m_ed->filePath()) ? OpenHow::ReadOnly : OpenHow::Normal);
         w->show();
     });
     mk("win.arrange", tr("Arrange All"), "layout-panel-left", QKeySequence(), [] {
