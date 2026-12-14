@@ -2,6 +2,7 @@
 // properties, bullets and numbering, runs with their formatting, line breaks,
 // and fields; the counterpart of drawingml_text.cpp.
 
+#include "office/drawingml_effects.h"
 #include "office/drawingml_props.h"
 #include "core/style.h"
 #include "office/drawingml_write.h"
@@ -11,6 +12,7 @@
 #include "text/textengine.h"
 #include "text/textprops.h"
 
+#include <QBuffer>
 #include <QDate>
 #include <QDateTime>
 #include <QJsonDocument>
@@ -20,6 +22,7 @@
 #include <QTextList>
 #include <QTextOption>
 #include <QUuid>
+#include <QXmlStreamWriter>
 #include <algorithm>
 #include <cmath>
 
@@ -619,6 +622,16 @@ bool takeWrittenText(const QTextDocument *doc, WrittenTextLeft &left, bool *hasT
         }
     }
     return true;
+}
+
+QByteArray runEffectListOf(const TextEffects &fx)
+{
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    QXmlStreamWriter w(&buffer);
+    writeTextEffects(w, fx);
+    return bytes;
 }
 
 } // namespace jp::office

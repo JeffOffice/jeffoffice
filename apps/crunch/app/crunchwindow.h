@@ -41,6 +41,7 @@
 #include "office/theme.h"
 #include "core/color.h"
 #include "core/textdirection.h"
+#include "core/texteffects.h"
 #include "sheetedit/autoheights.h"
 #include "sheetedit/auditing.h"
 #include "app/chartdesign.h"
@@ -1825,6 +1826,7 @@ public:
     bool editTextArtText();
     bool setTextArtStyle(const QString &styleId);
     bool setTextArtWarp(const QString &transform);
+    bool setShapeTextEffects(const std::function<void(jp::TextEffects &)> &change);   // Shape Format > Text Effects (the shared menu): every letter of the picked shape's words, one step
     void setTextArtAsker(const std::function<bool(jp::TextArtItem *)> &asker) { m_textArtAsker = asker; }
     // Insert > Equation: an equation typed in a line (the model and the editor the other programs have) goes on the sheet as an object, one step of Undo; the picked equation is changed to
     // another line (also one step).

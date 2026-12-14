@@ -47,6 +47,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Editing"),
     QT_TRANSLATE_NOOP("Ribbon", "Effects"),
     QT_TRANSLATE_NOOP("Ribbon", "Shape Effects"),
+    QT_TRANSLATE_NOOP("Ribbon", "Text Effects"),
     QT_TRANSLATE_NOOP("Ribbon", "Equation"),
     QT_TRANSLATE_NOOP("Ribbon", "Equation Tools"),
     QT_TRANSLATE_NOOP("Ribbon", "Financial"),

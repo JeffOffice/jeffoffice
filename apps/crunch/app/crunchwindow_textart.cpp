@@ -6,11 +6,13 @@
 
 #include "app/icons.h"
 #include "app/ribbonbuilder.h"
+#include "app/picturetools.h"
 #include "app/textartgallery.h"
 #include "app/textdialogs.h"
 #include "app/widgets.h"
 #include "core/objectclip.h"
 #include "core/sheetobjects.h"
+#include "office/drawingml_effects.h"
 #include "office/drawingml_write.h"
 #include "render/textart.h"
 
@@ -341,6 +343,45 @@ bool CrunchWindow::setTextArtWarp(const QString &transform)
     return done;
 }
 
+// Text Effects (the shared menu): `change` sets the effects of every letter of the picked shape's or text box's words, as it does for letters anywhere (a shadow, a reflection, a glow), one step. The words
+// and the rest of the letters' look stay. False for what has no words.
+bool CrunchWindow::setShapeTextEffects(const std::function<void(TextEffects &)> &change)
+{
+    return restyleObject(tr("Text Effects"), [&](QDomElement &el, grid::ObjectBox *) {
+        if (el.localName() != QLatin1String("sp")) return false;
+        QDomDocument d = el.ownerDocument();
+        bool changed = false;
+        auto restyle = [&](QDomElement &look) {
+            QDomElement list = childNamed(look, QStringLiteral("effectLst"));
+            TextEffects fx = office::runEffectsOfList(list);
+            const QString before = fx.toJson();
+            change(fx);
+            if (fx.toJson() == before && (!list.isNull() || !fx.any())) return;
+            fx.xml.clear();
+            QDomDocument tmp;
+            if (!tmp.setContent("<x xmlns:a=\"" + kA.toUtf8() + "\">" + office::runEffectListOf(fx) + "</x>", QDomDocument::ParseOption::UseNamespaceProcessing)) return;
+            if (!list.isNull()) look.removeChild(list);
+            QDomElement made = d.importNode(tmp.documentElement().firstChildElement(), true).toElement();
+            insertProperty(look, made);
+            changed = true;
+        };
+        for (const QDomElement &p : paragraphsOf(childNamed(el, QStringLiteral("txBody"))))
+            for (QDomElement c = p.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
+                if (c.localName() == QLatin1String("endParaRPr")) {
+                    restyle(c);
+                } else if (c.localName() == QLatin1String("r")) {
+                    QDomElement look = childNamed(c, QStringLiteral("rPr"));
+                    if (look.isNull()) {
+                        look = d.createElementNS(kA, QStringLiteral("a:rPr"));
+                        c.insertBefore(look, c.firstChild());
+                    }
+                    restyle(look);
+                }
+            }
+        return changed;
+    });
+}
+
 void CrunchWindow::createTextArtActions()
 {
     for (const TextArtTransform &t : textArtTransforms()) {
@@ -364,6 +405,12 @@ void CrunchWindow::textArtRibbonParts(RibbonParts &parts)
         b->setItemsProvider([this] { return textArtGalleryItems(workbookColors()); });
         connect(b, &GalleryButton::activated, this, [this](const QString &styleId) { setTextArtStyle(styleId); });
         return b;
+    };
+    parts.menus[QStringLiteral("textEffects")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setObjectName(QStringLiteral("textEffectsMenu"));
+        fillTextEffectsMenu(m, workbookColors(), [this](const TextEffectChange &letters, const EffectChange &) { setShapeTextEffects(letters); });
+        return m;
     };
     parts.menus[QStringLiteral("textArtWarp")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);

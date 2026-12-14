@@ -10,6 +10,7 @@
 
 #include "core/color.h"
 #include "core/texteffects.h"
+#include "office/drawingml_effects.h"
 #include "office/drawingml_props.h"
 #include "office/drawingml_style.h"
 #include "office/xml.h"
@@ -1021,6 +1022,12 @@ void readTextBody(const QDomElement &txBody, QTextDocument *doc, const DrawingCo
     if (reader.paragraphs() == 0) reader.paragraph(QDomElement());
     edit.endEditBlock();
     doc->setUndoRedoEnabled(undo);
+}
+
+TextEffects runEffectsOfList(const QDomElement &list)
+{
+    if (list.isNull()) return TextEffects();
+    return TextEffects::fromJson(textEffectsOf(list, DrawingContext()));
 }
 
 } // namespace jp::office

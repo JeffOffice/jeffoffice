@@ -803,7 +803,8 @@
           "items": [
             {"large": "object.editText", "keytip": "ET"},
             {"large": "object.textOptions", "keytip": "TO"},
-            {"large": {"id": "ribbon.textDirection", "text": "Text Direction", "icon": "rotate-cw"}, "keytip": "TD", "menu": ["object.dir.horz", "object.dir.r90", "object.dir.r270"]}
+            {"large": {"id": "ribbon.textDirection", "text": "Text Direction", "icon": "rotate-cw"}, "keytip": "TD", "menu": ["object.dir.horz", "object.dir.r90", "object.dir.r270"]},
+            {"large": {"id": "ribbon.textEffects", "text": "Text Effects", "icon": "sparkles"}, "keytip": "TE", "menu": "@textEffects"}
           ]
         },
         {

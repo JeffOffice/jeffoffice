@@ -60,7 +60,7 @@ private Q_SLOTS:
         initCore();
     }
 
-    // Shape Effects is the menu every app with shapes has (the same entries as JeffDeck's): each choice on the picked shape is drawn on the sheet, is one step that undoes,
+    // Shape Effects and Text Effects are the menus every app with shapes has (the same entries as JeffDeck's): each choice on the picked shape is drawn on the sheet, is one step that undoes,
     // is written in the drawing of the file the window saves, and is drawn again when the window opens the file. Pictures and files are kept in JO_SHOT_DIR (when set) for the other suite to open.
     static QMenu *effectsMenuOf(EditWindow &e, const char *name)
     {
@@ -146,7 +146,81 @@ private Q_SLOTS:
         }
     }
 
-    // The Shape Effects menu as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
+    void theTextEffectsMenuDrawsEachEffectOnTheWordsOfAShapeAndTheFileKeepsThem()
+    {
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        struct Pick {
+            const char *submenu;
+            const char *name;
+        };
+        for (const Pick &pick : {Pick{"Shadow", "shadow"}, Pick{"Reflection", "reflection"}, Pick{"Glow", "glow"}}) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            QVERIFY(e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+            QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+            crunch::SheetObjects *o = e.win.w.objects();
+            QVERIFY(e.win.w.setObjectFill(QColor(0xE0, 0xE0, 0xE0), false));
+            CrunchWindow::ShapeTextChoices words;
+            words.text = QStringLiteral("Hi there");
+            words.horizontal = 1;
+            words.vertical = 1;
+            words.sizePoints = 20;
+            words.colorHex = QStringLiteral("202080");
+            e.win.w.setShapeTextAsker([&](CrunchWindow::ShapeTextChoices *x) {
+                *x = words;
+                return true;
+            });
+            e.win.w.act(QStringLiteral("object.editText"))->trigger();
+            QMenu *menu = effectsMenuOf(e, "textEffectsMenu");
+            QVERIFY(menu);
+            const QImage plain = shapeShot(e);
+            QAction *entry = effectsEntry(menu, QString::fromLatin1(pick.submenu), 2);
+            QVERIFY2(entry, pick.submenu);
+            const int steps = e.win.w.undoStack()->count();
+            entry->trigger();
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+            QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Text Effects"));
+            const QImage drawn = shapeShot(e);
+            QVERIFY2(drawn != plain, pick.name);
+            QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+            QVERIFY(e.win.w.save());
+            QVERIFY(savedOk(saved));
+            const QByteArray drawing = [&] {
+                jp::office::Package p;
+                QString why;
+                return p.readLazyFile(e.path, &why) ? p.part(QStringLiteral("/xl/drawings/drawing1.xml")) : QByteArray();
+            }();
+            const int rPr = int(drawing.indexOf("<a:rPr"));
+            QVERIFY(rPr > 0 && drawing.indexOf("<a:effectLst", rPr) > rPr && drawing.indexOf("<a:effectLst", rPr) < drawing.indexOf("</a:rPr>", rPr));
+            QVERIFY(drawing.contains("Hi there"));
+            {
+                EditWindow back;
+                QVERIFY(back.win.open(e.copyOfFile()));
+                QVERIFY(back.settle());
+                QTRY_VERIFY(back.win.w.objects()->layer()->count() == 1);
+                back.win.w.objects()->layer()->select(back.win.w.objects()->idsOf(0).front());
+                QVERIFY2(shapeShot(back) == drawn, pick.name);
+            }
+            if (!keep.isEmpty()) {
+                QFile::remove(keep + QStringLiteral("/textfx-crunch-%1.xlsx").arg(QLatin1String(pick.name)));
+                QFile::copy(e.path, keep + QStringLiteral("/textfx-crunch-%1.xlsx").arg(QLatin1String(pick.name)));
+                plain.save(keep + QStringLiteral("/textfx-crunch-%1-plain.png").arg(QLatin1String(pick.name)));
+                drawn.save(keep + QStringLiteral("/textfx-crunch-%1-drawn.png").arg(QLatin1String(pick.name)));
+            }
+            // "No ..." takes it off again, and the step undoes.
+            QAction *none = effectsEntry(effectsMenuOf(e, "textEffectsMenu"), QString::fromLatin1(pick.submenu), 0);
+            QVERIFY(none);
+            none->trigger();
+            QCOMPARE(e.win.w.undoStack()->count(), steps + 2);
+            e.win.w.undoStack()->undo();
+            e.win.w.undoStack()->undo();
+            o->layer()->select(o->idsOf(0).front());   // (an undo lets go of the shape: it is picked again)
+            QCOMPARE(shapeShot(e), plain);
+        }
+    }
+
+    // The Shape Effects and Text Effects menus as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
     void theEffectsMenusAreShotWhenAFolderIsGiven()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
@@ -162,9 +236,12 @@ private Q_SLOTS:
             QVERIFY(m->grab().save(dir + QLatin1Char('/') + name));
             m->hide();
         };
-        QMenu *shape = effectsMenuOf(e, "shapeEffectsMenu");
-        QVERIFY(shape);
+        QMenu *shape = effectsMenuOf(e, "shapeEffectsMenu"), *text = effectsMenuOf(e, "textEffectsMenu");
+        QVERIFY(shape && text);
         shot(shape, QStringLiteral("menu-crunch-shape-effects.png"));
+        shot(text, QStringLiteral("menu-crunch-text-effects.png"));
+        for (QAction *a : text->actions())
+            if (a->menu() && a->text() == QLatin1String("Glow")) shot(a->menu(), QStringLiteral("menu-crunch-text-effects-glow.png"));
     }
 
     // Insert > Icons: the icons the shared picker returns are put on the sheet as pictures, one step of Undo each; no choice puts nothing.
