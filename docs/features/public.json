@@ -1627,7 +1627,7 @@
         },
         {
          "status": "partly",
-         "text": "ab5fb02e77bc5e658b65daa5d28473dac7eba6cec2b4383a10a5f042090db5b9"
+         "text": "d7a9291d24d0c9bc90e3a5cc08af7b950605c13dcc8db531cda002bc56704308"
         },
         {
          "hide_soon": true,
@@ -21057,18 +21057,6 @@
     "fr": ""
    }
   },
-  "ab5fb02e77bc5e658b65daa5d28473dac7eba6cec2b4383a10a5f042090db5b9": {
-   "drop": false,
-   "en": "Header and footer galleries of ready-made forms, insert buttons for page number, number of pages, date, time, file path, file name, sheet name, and picture, Format Picture to set a picture’s width and height, and Go to Header and Go to Footer.",
-   "es": "Galerías de encabezado y pie de página con formas predefinidas, botones para insertar número de página, número de páginas, fecha, hora, ruta del archivo, nombre del archivo, nombre de la hoja e imagen, Formato de imagen para fijar el ancho y el alto de una imagen, e Ir al encabezado e Ir al pie de página.",
-   "fr": "Galeries d’en-têtes et de pieds de page prêts à l’emploi, boutons d’insertion du numéro de page, du nombre de pages, de la date, de l’heure, du chemin du fichier, du nom du fichier, du nom de la feuille et d’une image, Format de l’image pour régler la largeur et la hauteur d’une image, et Atteindre l’en-tête et Atteindre le pied de page.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "ab67eee0cd587c7011b8d13213b3e8389c2038426557dbc3ba0d4ba0619188bc": {
    "drop": false,
    "en": "Bundled open fonts include stand-ins with the same letter widths as common fonts, so column widths and wrapped text fall in the same places.",
@@ -24271,6 +24259,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "d7a9291d24d0c9bc90e3a5cc08af7b950605c13dcc8db531cda002bc56704308": {
+   "drop": false,
+   "en": "Insert a page number, number of pages, date, time, folder, file name, sheet name, or picture into a header or footer, and resize the picture with `Format Picture`. Choose from header and footer galleries of ready-made forms, and jump with `Go to Header` and `Go to Footer`.",
+   "es": "Inserte en un encabezado o pie de página el número de página, el número de páginas, la fecha, la hora, la carpeta, el nombre del archivo, el nombre de la hoja o una imagen, y cambie el tamaño de la imagen con `Format Picture`. Elija entre galerías de encabezados y pies de página con formas predefinidas, y desplácese con `Go to Header` y `Go to Footer`.",
+   "fr": "Insérez dans un en-tête ou un pied de page le numéro de page, le nombre de pages, la date, l’heure, le dossier, le nom du fichier, le nom de la feuille ou une image, et redimensionnez l’image avec `Format Picture`. Choisissez parmi des galeries d’en-têtes et de pieds de page prêts à l’emploi, et accédez-y avec `Go to Header` et `Go to Footer`.",
+   "soon": {
+    "drop": false,
+    "en": "Text formatting in headers and footers saved to .ods copies: bold, italic, underline, font, size, and color",
+    "es": "Formato de texto en encabezados y pies de página guardado en copias .ods: negrita, cursiva, subrayado, fuente, tamaño y color",
+    "fr": "Mise en forme du texte des en-têtes et pieds de page enregistrée dans les copies .ods : gras, italique, souligné, police, taille et couleur"
    }
   },
   "d7cae9433ad234931b01e864330ee4408111aecfac33b90e13c191d7bea47210": {
