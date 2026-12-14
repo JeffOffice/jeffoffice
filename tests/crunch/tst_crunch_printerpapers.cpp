@@ -10,8 +10,11 @@
 
 #include <QApplication>
 #include <QAbstractItemView>
+#include <QDir>
 #include <QMenu>
 #include <QUndoStack>
+
+#include "io/zipindex.h"
 
 using namespace crunchtest;
 using namespace jp::office::sheet;
@@ -66,6 +69,28 @@ QSizeF paperOf(CrunchWindow &w)
     double pw = 0, ph = 0;
     pageSizePoints(w.session()->pages().sheet(0), &pw, &ph);
     return QSizeF(pw, ph);
+}
+
+// One part of a saved workbook, as text (empty when it is not there).
+QByteArray partOf(const QString &path, const QString &name)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return QByteArray();
+    const QByteArray zip = f.readAll();
+    QVector<jp::ZipEntry> dir;
+    QByteArray out;
+    if (jp::readZipDirectory(zip, &dir))
+        for (const jp::ZipEntry &entry : std::as_const(dir))
+            if (entry.name == name && !jp::inflateZipEntry(zip, entry, &out)) return QByteArray();
+    return out;
+}
+
+// The pageSetup tag of the first sheet of a saved workbook.
+QString pageSetupTagOf(const QString &path)
+{
+    const QString xml = QString::fromUtf8(partOf(path, QStringLiteral("xl/worksheets/sheet1.xml")));
+    const qsizetype at = xml.indexOf(QStringLiteral("<pageSetup"));
+    return at < 0 ? QString() : xml.mid(at, xml.indexOf(QLatin1Char('>'), at) - at + 1);
 }
 
 } // namespace
@@ -220,6 +245,49 @@ private Q_SLOTS:
         PageSetupDialog d2(request);
         QVERIFY(d2.findChild<QComboBox *>(QStringLiteral("psPaper"))->currentText().startsWith(QStringLiteral("Size set by the file")));
         QCOMPARE(d2.setup().paperWidth, 144.0);
+    }
+
+    void aSheetGoingFromAPrintersSizeToAStandardOneLeavesNoOldSizeInTheSavedFile()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = {{QStringLiteral("Odd photo"), QSizeF(288.25, 431.75)}};
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        CrunchWindow &w = e.win.w;
+        auto saveNow = [&]() {
+            QSignalSpy saved(&w, &CrunchWindow::saved);
+            QVERIFY(w.save());
+            QVERIFY2(savedOk(saved), "the save failed");
+        };
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        needAction(m, QStringLiteral("Odd photo ("))->trigger();
+        saveNow();
+        QString tag = pageSetupTagOf(e.copyOfFile());
+        QVERIFY2(tag.contains(QStringLiteral("paperWidth=")) && tag.contains(QStringLiteral("paperHeight=")), qPrintable(tag));
+        // the same workbook, opened again (the sizes now come from the file), then a standard size chosen and saved over it
+        EditWindow again;
+        QFile savedFile(e.path);
+        QVERIFY(savedFile.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(savedFile.readAll()));
+        QCOMPARE(paperOf(again.win.w), QSizeF(288.25, 431.75));
+        again.win.w.act(QStringLiteral("size.9"))->trigger();
+        QSignalSpy saved(&again.win.w, &CrunchWindow::saved);
+        QVERIFY(again.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        tag = pageSetupTagOf(again.copyOfFile());
+        QVERIFY2(tag.contains(QStringLiteral("paperSize=\"9\"")), qPrintable(tag));
+        QVERIFY2(!tag.contains(QStringLiteral("paperWidth")) && !tag.contains(QStringLiteral("paperHeight")), qPrintable(tag));
+        if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QFile::copy(again.path, QDir(qEnvironmentVariable("JO_SHOT_DIR")).filePath(QStringLiteral("crunch-printer-size-then-a4.xlsx")));   // (for looking at it in the other suite)
+        // and our own reader finds A4, not the old size
+        EditWindow third;
+        QFile savedAgain(again.path);
+        QVERIFY(savedAgain.open(QIODevice::ReadOnly));
+        QVERIFY(third.open(savedAgain.readAll()));
+        QVERIFY2(qAbs(paperOf(third.win.w).width() - 595.2756) < 0.01, qPrintable(QString::number(paperOf(third.win.w).width())));
+        QCOMPARE(third.win.w.session()->pages().sheet(0).paperWidth, 0.0);
     }
 
     void aSheetSetToAPrintersSizeKeepsItInTheKindsThatCanHoldIt()

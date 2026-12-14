@@ -182,14 +182,34 @@ const char *orientationText(PageOrientation o) { return o == PageOrientation::La
 const char *commentsText(PrintComments c) { return c == PrintComments::AtEnd ? "atEnd" : c == PrintComments::AsDisplayed ? "asDisplayed" : "none"; }
 const char *errorsText(PrintErrors e) { return e == PrintErrors::Blank ? "blank" : e == PrintErrors::Dash ? "dash" : e == PrintErrors::NA ? "NA" : "displayed"; }
 
+// Takes an attribute out of a start tag's bytes (nothing when it is not there).
+void removeAttr(QByteArray *tag, const QByteArray &name)
+{
+    qsizetype vs = 0, ve = 0;
+    if (!xmlscan::attributeValue(*tag, name, &vs, &ve)) return;
+    qsizetype from = vs - 1;   // the opening quote
+    while (from > 0 && isSpace((*tag)[from - 1])) --from;
+    if (from > 0 && (*tag)[from - 1] == '=') --from;
+    while (from > 0 && isSpace((*tag)[from - 1])) --from;
+    from -= name.size();
+    while (from > 0 && isSpace((*tag)[from - 1])) --from;
+    if (from < 0) return;
+    tag->remove(from, ve + 1 - from);   // through the closing quote
+}
+
 // The attributes of pageSetup in the order a file writes them, for the ones whose value differs from `from` (all those that are not the default when `from` is the default).
 void pageSetupAttributes(QByteArray *tag, const PageSetup &from, const PageSetup &now)
 {
     if (now.paperSize != from.paperSize) setAttr(tag, "paperSize", QByteArray::number(now.paperSize));
-    // a paper of no known number keeps its own size (in points, exactly as it is)
-    if ((now.paperWidth != from.paperWidth || now.paperHeight != from.paperHeight) && now.paperWidth > 0 && now.paperHeight > 0) {
-        setAttr(tag, "paperHeight", QByteArray::number(now.paperHeight, 'g', 9) + "pt");
-        setAttr(tag, "paperWidth", QByteArray::number(now.paperWidth, 'g', 9) + "pt");
+    // a paper of no known number keeps its own size (in points, exactly as it is); a paper that has a number again takes the old size away, or the other suite would print on that
+    if (now.paperWidth != from.paperWidth || now.paperHeight != from.paperHeight) {
+        if (now.paperWidth > 0 && now.paperHeight > 0) {
+            setAttr(tag, "paperHeight", QByteArray::number(now.paperHeight, 'g', 9) + "pt");
+            setAttr(tag, "paperWidth", QByteArray::number(now.paperWidth, 'g', 9) + "pt");
+        } else {
+            removeAttr(tag, "paperHeight");
+            removeAttr(tag, "paperWidth");
+        }
     }
     if (now.scale != from.scale) setAttr(tag, "scale", QByteArray::number(now.scale));
     if (now.firstPageNumber != from.firstPageNumber) setAttr(tag, "firstPageNumber", QByteArray::number(now.firstPageNumber));
