@@ -187,7 +187,7 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     const bool readAsText = readIt && textFile && write::looksLikePlainText(bytes);
     // A file from the internet or another computer opens for reading first (Options > Security); a template is not opened for reading, it makes a new document. Only a file that is read as plain text, from the very bytes
     // read here, is let open for changes: this is the one read and the one decision.
-    if (const QString suffix = QFileInfo(path).suffix().toLower(); suffix != QLatin1String("dotx") && suffix != QLatin1String("dotm") && suffix != QLatin1String("dot") && suffix != QLatin1String("ott"))
+    if (!isTemplateFileName(path))
         how = trust::openHowFor(path, how, &heldBack, readAsText ? &bytes : nullptr);
     if (readAsText) {
         // A plain text file is read in the encoding the person confirms (the one its first bytes point to is offered).
@@ -248,9 +248,8 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
         target->show();
     }
     // A template opens as a new document made from it; so does a file opened as a copy.
-    const QString ending = QFileInfo(path).suffix().toLower();
     // (opened read-only, the template is itself what is opened, for reading: nothing is made from it)
-    const bool tmpl = (ending == QLatin1String("dotx") || ending == QLatin1String("dotm") || ending == QLatin1String("dot") || ending == QLatin1String("ott")) && how != OpenHow::ReadOnly;
+    const bool tmpl = isTemplateFileName(path) && how != OpenHow::ReadOnly;
     const bool copy = how == OpenHow::Copy || repairing;   // (a repaired document is not the file it was repaired from: Save asks for a name)
     const bool leftOut = doc->leftSomethingOut();
     if (copy) target->m_untitled = (repairing ? tr("Repaired %1") : tr("Copy of %1")).arg(QFileInfo(path).completeBaseName());
@@ -288,7 +287,7 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     target->m_odtNoted.clear();
     target->m_protectedPath = leftOut && !tmpl && !copy && !isOldBinary(path) ? path : QString();
     if (tmpl || copy) target->m_doc->setModified(true);
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(QStringLiteral("file.open.") + fileKind(path));
     hideFileScreen();
     if (repairing) target->notice(tr("Open and Repair"), tr("\"%1\" was opened as a repaired copy. Save it under a name of its own.\n\n%2").arg(name, office::repairSummary(repair)), repair.damaged());
