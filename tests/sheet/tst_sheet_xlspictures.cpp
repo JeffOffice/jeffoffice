@@ -765,6 +765,7 @@ private Q_SLOTS:
 
     // What cannot be made an object is counted, and its picture is a picture as before: a record cut short at any place, a storage past the object core's size, a storage the record does not name, a number a
     // storage does not have. Nothing is made of it and nothing is lost in silence.
+    // GUARD: behavior that already worked; it passes with the code that carries objects off, and the tests of the review round are the ones that break with it.
     void anObjectThatCannotBeMadeIsToldAndItsPictureStays()
     {
         struct Reset {

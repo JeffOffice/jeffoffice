@@ -2458,6 +2458,7 @@ private Q_SLOTS:
     }
 
     // A chart sheet of an old workbook is a tab with its own name: shown, and kept in the .xlsx copy and in the .xls copy (a sheet of that name; the .xls copy has no chart, and the notes say so).
+    // GUARD: behavior that already worked (the names were kept before); the test of the chart sheet in the copies the window saves is the one that breaks with the code off.
     void aChartSheetOfAnOldWorkbookKeepsItsTabInEveryCopy()
     {
         const auto tabs = [](Window &w) {
@@ -2562,6 +2563,38 @@ private Q_SLOTS:
         }
     }
 
+    // A chart sheet of an .xlsx opened in the window (the file is the one the window wrote above, so the chart sheet is the file's own kind, not one read from an .xls) is a chart sheet in the .xls copy: the
+    // question before the copy says so with the sentence for chart sheets that are kept, and the copy's sheet record is the chart kind.
+    void anXlsxChartSheetIsAChartSheetInTheXlsCopyAndTheQuestionSaysSo()
+    {
+        const QString name = QStringLiteral("Sales chart");
+        QByteArray xlsx;
+        {
+            OldWindow first;
+            QVERIFY(first.open(oldBookWithChart(0x1017, false, name)));
+            first.answer = first.folder.dir.filePath(QStringLiteral("made.xlsx"));
+            QSignalSpy saved(&first.win.w, &CrunchWindow::saved);
+            pressStandard(&first.win.w, QKeySequence::Save);
+            QVERIFY2(savedOk(saved), "the save failed");
+            xlsx = readAll(first.folder.dir.filePath(QStringLiteral("made.xlsx")));
+        }
+        OldWindow o;
+        QVERIFY(o.open(xlsx, QStringLiteral("book.xlsx")));
+        const auto *book = static_cast<const jp::office::sheet::Workbook *>(o.win.w.liveBookForTest());
+        QCOMPARE(int(book->info().sheets[book->info().order.last()].kind), int(jp::office::sheet::SheetKind::Chartsheet));
+        const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(copy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        const QString asked = o.lossQuestions.join(QLatin1Char('\n'));
+        QVERIFY2(asked.contains(QLatin1String("each chart sheet is kept as a tab with its name, but with no chart on it")), qPrintable(asked));
+        jp::cfb::File written;
+        QVERIFY(jp::cfb::read(readAll(copy), &written));
+        QList<int> types;
+        for (const auto &r : recordsOf(written.stream(QStringLiteral("Workbook"))))
+            if (r.first == 0x0085) types << quint8(r.second[5]);
+        QCOMPARE(types, QList<int>({0, 2}));
+    }
+
     // ---- the embedded objects of an old workbook
 
     // The streams under a storage of a compound file, by path (the bytes of an object, compared as they are).
@@ -2655,6 +2688,7 @@ private Q_SLOTS:
     }
 
     // What cannot be carried is told, never dropped in silence: a link, a control, data in the controls stream, an object with no class, a storage past the object core's bound, and a storage no picture names.
+    // GUARD: behavior that already worked (nothing is carried in these cases, so the old code told them all); the tests of the review round are the ones that break with the code off.
     void anEmbeddedObjectThatCannotBeCarriedIsToldAndItsPictureStays_data()
     {
         QTest::addColumn<int>("flags");
