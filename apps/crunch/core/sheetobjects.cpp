@@ -1144,6 +1144,7 @@ std::vector<SheetObjects::ObjectInfo> SheetObjects::describe(int sheet)
         info.description = o->meta.description;
         info.row = o->anchor.from.row;
         info.col = o->anchor.from.col;
+        info.hidden = o->meta.hidden;
         out.push_back(info);
     }
     return out;

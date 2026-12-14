@@ -127,6 +127,7 @@ public:
         jp::office::sheet::ObjectKind kind = jp::office::sheet::ObjectKind::Other;
         QString name, description;
         quint32 row = 0, col = 0;
+        bool hidden = false;   // (not drawn, so a reader of the sheet does not meet it)
     };
     std::vector<ObjectInfo> describe(int sheet);
     // The objects of a sheet that print (not hidden, not taken away, and not set to stay off the paper), in the order they are drawn, each ready to be drawn when asked (see

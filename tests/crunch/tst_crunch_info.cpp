@@ -1108,6 +1108,19 @@ private Q_SLOTS:
         QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QLatin1String("hidden drawing objects")), qPrintable(e.win.told.join(QLatin1Char('|'))));
     }
 
+    // The accessibility check does not judge a hidden object: a screen reader never meets one, so a hidden chart or picture with no alt text is not an error, and a hidden picture is not in the reading order.
+    void theAccessibilityCheckLeavesHiddenObjectsOut()
+    {
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        QStringList said;
+        for (const auto &issue : e.win.w.accessibilityIssues()) said << issue.message;
+        const QString all = said.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("has the name it was given")), qPrintable(all));   // (the check ran)
+        QVERIFY2(!all.contains(QLatin1String("HiddenSecret")) && !all.contains(QLatin1String("HiddenShared")), qPrintable(all));
+    }
+
     // A hidden object that is opened and saved untouched comes back as it was: the drawing, the chart and what it reads, and the pictures, byte for byte; and Remove All takes the listed ones away as
     // one step that Undo brings back.
     void aHiddenObjectOpenedAndSavedUntouchedIsKeptWhole()

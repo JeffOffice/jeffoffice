@@ -72,7 +72,7 @@ std::vector<AccessIssue> checkAccessibility(const EditSession &session, SheetObj
         if (objects)
             for (const SheetObjects::ObjectInfo &o : objects->describe(s)) {
                 using K = jp::office::sheet::ObjectKind;
-                if (o.kind != K::Chart && o.kind != K::Picture) continue;
+                if (o.hidden || (o.kind != K::Chart && o.kind != K::Picture)) continue;   // (a hidden object is not drawn: a reader of the sheet never meets it)
                 if (!o.description.trimmed().isEmpty()) continue;
                 add(AccessIssue::MissingAltText, AccessIssue::Error, s, o.row, o.col,
                     (o.kind == K::Chart ? QCoreApplication::translate(ctx, "The chart \"%1\" on %2 has no alt text, so a screen reader can't say what it shows.")
@@ -144,7 +144,8 @@ std::vector<AccessIssue> checkAccessibility(const EditSession &session, SheetObj
         for (int s = 0; s < int(sheets.size()) && int(out.size()) < most; ++s) {
             if (sheets[size_t(s)].deleted) continue;
             std::vector<std::pair<quint32, quint32>> at;
-            const auto described = objects->describe(s);
+            std::vector<SheetObjects::ObjectInfo> described = objects->describe(s);
+            described.erase(std::remove_if(described.begin(), described.end(), [](const SheetObjects::ObjectInfo &o) { return o.hidden; }), described.end());
             for (const SheetObjects::ObjectInfo &o : described) at.emplace_back(o.row, o.col);
             const int bad = firstObjectOutOfReadingOrder(at);
             if (bad < 0) continue;
