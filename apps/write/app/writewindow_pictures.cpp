@@ -436,8 +436,12 @@ void WriteWindow::refreshPictureUi()
     if (!inSide) {
         QAction *place = act("picture.sizePosition");
         if (!place->property("tipFloating").isValid()) place->setProperty("tipFloating", place->toolTip());
-        place->setToolTip(editable && !info.floating ? jp::plainToolTip(tr("Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line."))
-                                                     : place->property("tipFloating").toString());
+        if (editable && !info.floating) {
+            place->setToolTip(jp::plainToolTip(tr("Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.")));
+        } else {
+            // plain: reviewed: the tip this action had before, set by the program
+            place->setToolTip(place->property("tipFloating").toString());
+        }
     }
     // (From Clipboard is Change Picture's, and needs a picture on the clipboard as well.)
     act("picture.changeClipboard")->setEnabled(act("picture.change")->isEnabled() && jp::clipboardHoldsPicture());
