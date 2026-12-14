@@ -1091,6 +1091,22 @@ private Q_SLOTS:
         for (const InspectItem &i : again.win.w.inspectItems())
             if (i.title == QLatin1String("Hidden objects")) QCOMPARE(i.count(), 0);
     }
+    // A copy saved as an .ods has no mark for a hidden object: a hidden chart is left out and the copy says so, never written as one that shows.
+    void aHiddenChartIsNotWrittenVisibleInAnOdsCopy()
+    {
+        EditWindow e;
+        QVERIFY(e.open(hiddenObjectsBook(), QStringLiteral("hidden.xlsx")));
+        QVERIFY(e.settle());
+        const QString target = e.folder.dir.filePath(QStringLiteral("copy.ods"));
+        e.win.told.clear();
+        QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveAs(target, true));
+        QTRY_VERIFY(copied.count() > 0);
+        QVERIFY(copied.first().at(1).toBool());
+        QVERIFY(fileHolds(target, QStringLiteral("ShownPicture")));
+        for (const char *name : {"HiddenSecretChart", "HiddenSecretPicture", "HiddenSecretShape", "HiddenSecretTextBox"}) QVERIFY2(!fileHolds(target, QString::fromLatin1(name)), name);
+        QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QLatin1String("hidden drawing objects")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+    }
 
     // A hidden object that is opened and saved untouched comes back as it was: the drawing, the chart and what it reads, and the pictures, byte for byte; and Remove All takes the listed ones away as
     // one step that Undo brings back.

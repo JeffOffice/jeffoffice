@@ -106,6 +106,11 @@ public:
         };
         int z = 0;
         for (const DrawingObject &o : std::as_const(drawing.objects)) {
+            // (OpenDocument has no mark for a hidden object, so a hidden one of any kind is left out and told, never written as one that shows)
+            if (o.hidden) {
+                note(QCoreApplication::translate("Sheet", "hidden drawing objects"));
+                continue;
+            }
             if (o.kind == ObjectKind::Chart) {
                 const QString xml = chartFrame(o, z);
                 if (xml.isEmpty()) continue;
@@ -122,10 +127,6 @@ public:
             }
             if (o.kind == ObjectKind::Diagram || o.kind == ObjectKind::Other) {
                 note(QCoreApplication::translate("Sheet", "drawing objects of a kind OpenDocument has no element for"));
-                continue;
-            }
-            if (o.hidden) {
-                note(QCoreApplication::translate("Sheet", "hidden drawing objects"));
                 continue;
             }
             if (*m_objects >= kMaxWorkbookObjects) {
