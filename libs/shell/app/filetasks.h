@@ -20,6 +20,17 @@ enum class OpenHow {
     Repair,      // a damaged file: what can be read is kept, and what was dropped is said
 };
 
+// Whether the file name's ending is a template's, in any of the four apps' kinds: .xlt, .xltx, .xltm, .ots, .dot, .dotx, .dotm, .ott, .pot, .potx, .potm, .otp.
+bool isTemplateFileName(const QString &path);
+// Whether the file sits directly in My Templates (JeffPub keeps its templates there as .jpub files, the same ending as a publication).
+bool isInMyTemplates(const QString &path);
+// How a file is to be opened when its kind is a template's (by ending, or the file is in My Templates): a template is only ever the start of a new, unsaved document, so
+// Open as it has always been (Normal) becomes Copy, and Save can never write over the template. The other ways stay as asked: Read-Only shows the template itself, and
+// a repair keeps its own way.
+OpenHow openHowForTemplate(const QString &path, OpenHow how);
+// Whether Recent should keep this file: a template is not (a name there would open the template again, and never a document with its path).
+bool keepInRecent(const QString &path);
+
 // Whether two paths are one file (links followed; the capitals of a name count only where the system counts them; a hard link is the same file). Either may not be there yet.
 bool sameFile(const QString &a, const QString &b);
 

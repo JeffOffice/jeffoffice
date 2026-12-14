@@ -155,6 +155,22 @@ bool backupBeforeSave(QWidget *parent, const QString &path, const QString &passw
 
 // ---- My Templates
 
+bool isTemplateFileName(const QString &path)
+{
+    static const QStringList endings = {QStringLiteral("xlt"), QStringLiteral("xltx"), QStringLiteral("xltm"), QStringLiteral("ots"), QStringLiteral("dot"), QStringLiteral("dotx"), QStringLiteral("dotm"),
+                                        QStringLiteral("ott"), QStringLiteral("pot"), QStringLiteral("potx"), QStringLiteral("potm"), QStringLiteral("otp")};
+    return endings.contains(QFileInfo(path).suffix().toLower());
+}
+
+bool isInMyTemplates(const QString &path) { return sameFile(QFileInfo(path).absolutePath(), myTemplatesFolder()); }
+
+OpenHow openHowForTemplate(const QString &path, OpenHow how)
+{
+    return how == OpenHow::Normal && (isTemplateFileName(path) || isInMyTemplates(path)) ? OpenHow::Copy : how;
+}
+
+bool keepInRecent(const QString &path) { return !isTemplateFileName(path) && !isInMyTemplates(path); }
+
 QString myTemplatesFolder() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/Templates"); }
 
 QStringList myTemplateFiles(const QStringList &nameFilters)
