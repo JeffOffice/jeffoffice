@@ -1282,7 +1282,7 @@ private:
             }
             if (paperCode == 0 && !m_toldOwnPaper) {
                 m_toldOwnPaper = true;
-                trim(QCoreApplication::translate("Sheet", "paper sizes of their own (the format keeps only the paper's number, so those sheets print on the printer's usual paper)"));
+                trim(QCoreApplication::translate("Sheet", "custom paper sizes (a .xls file keeps only a paper's standard number, so those sheets open on Letter paper)"));
             }
         }
         W setup;

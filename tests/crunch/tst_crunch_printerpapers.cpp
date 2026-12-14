@@ -420,7 +420,7 @@ private Q_SLOTS:
             QVERIFY(w.saveAs(copy, true));
             QVERIFY(exported.count() > 0 || exported.wait(20000));
             QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
-            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("paper sizes of their own")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("custom paper sizes (a .xls file keeps only a paper's standard number, so those sheets open on Letter paper)")), qPrintable(e.win.told.join(QLatin1Char('|'))));
             const auto again = reopened(copy);
             QVERIFY(again);
             QCOMPARE(paperOf(again->w), QSizeF(612, 792));
