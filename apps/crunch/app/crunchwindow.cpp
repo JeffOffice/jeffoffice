@@ -604,14 +604,14 @@ void CrunchWindow::createActions()
     mk("file.saveAs", tr("Save As…"), "save", QKeySequence::SaveAs, [this] {
         if (!m_loaded || !m_session || m_saving || !commitEdit()) return;
         // (a workbook read from the older binary form: the same question as Save, which tells the person it is saved as .xlsx)
-        if (savesAsANewFile()) {
+        if (!m_path.isEmpty() && savesAsANewFile()) {
             const QString path = pathToSave();
             if (!path.isEmpty()) saveAs(path);
             return;
         }
         // (a workbook made from a template, with no file yet, is first offered a name as a workbook)
         const QString kind = saveKind();
-        const QString shown = m_path.isEmpty() && kind == QLatin1String("xltx") ? QStringLiteral("xlsx") : kind;
+        const QString shown = m_path.isEmpty() && kind == QLatin1String("xltx") ? QStringLiteral("xlsx") : m_path.isEmpty() && kind == QLatin1String("xltm") ? QStringLiteral("xlsm") : kind;
         const QString start = m_path.isEmpty() ? displayName() + QLatin1Char('.') + shown : m_path;
         const QString filter = crunch::workbookKindFilter(shown) + QStringLiteral(";;") + crunch::copyFilters() + QStringLiteral(";;") + crunch::csvFilter() + QStringLiteral(";;") + crunch::tabFilter();
         const QString p = askForSavePath(tr("Save Workbook As"), start, filter);

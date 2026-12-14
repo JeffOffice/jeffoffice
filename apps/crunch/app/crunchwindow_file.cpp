@@ -178,6 +178,8 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
         notice(tr("Open"), tr("%1 can't open \"%2\".\nThe file isn't there.").arg(appInfo().name, name));
         return false;
     }
+    // A template is the start of a new workbook, never a file to change: it opens as a copy that has no file of its own, so Save asks for a name.
+    how = openHowForTemplate(path, how);
     // A file that is open in a window is not opened again: that window is brought to the front
     if (CrunchWindow *have = how == OpenHow::Copy || m_reopening || m_secondView ? nullptr : windowWith(path)) {
         have->setWindowState(have->windowState() & ~Qt::WindowMinimized);
@@ -281,7 +283,7 @@ bool CrunchWindow::openFile(const QString &path, OpenHow how)
     setStatus(tr("Opening %1…").arg(name));
     updateTitle();
     hideFileScreen();
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(QStringLiteral("file.open.") + crunch::fileKind(path));
     return true;
 }
@@ -398,7 +400,8 @@ void CrunchWindow::onFinished(bool ok, const QString &message)
     // (a workbook read from a file of another form: that file is the one never written, whatever the workbook is saved as)
     m_originalPath = m_loaded->book->isConverted() ? m_path : QString();
     // (opened as a copy: the workbook has no file of its own, so Save asks where; a workbook read from another form never writes its file, and has no need of this)
-    if (std::exchange(m_openAsCopy, false) && !m_loaded->book->isConverted()) {
+    // (a template read from the older binary form is the same: the file it came from stays the original, which a save is never let to write over)
+    if (std::exchange(m_openAsCopy, false) && (!m_loaded->book->isConverted() || isTemplateFileName(m_path))) {
         m_untitled = tr("Copy of %1").arg(QFileInfo(m_path).completeBaseName());
         m_path.clear();
         updateTitle();

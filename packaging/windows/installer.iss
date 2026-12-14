@@ -23,7 +23,7 @@
 #define PubExts ".pub,.jpub"
 #define DeckExts ".pptx,.pptm,.potx,.potm,.ppsx,.ppsm,.ppt,.pot,.pps,.odp,.otp"
 #define WriteExts ".docx,.docm,.dotx,.dotm,.doc,.dot,.odt,.ott,.rtf"
-#define CrunchExts ".xlsx,.xlsm,.xltx,.xltm,.xls,.ods,.ots,.csv"
+#define CrunchExts ".xlsx,.xlsm,.xltx,.xltm,.xlt,.xls,.ods,.ots,.csv"
 
 ; What the texts say, by what this build contains.
 #ifdef WITH_WRITE
