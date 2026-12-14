@@ -4363,8 +4363,9 @@
          "text": "30e832b8536d273b1f568071645bfaeed855cb48cf5edc1f8c73e0ddf860a42f"
         },
         {
-         "status": "partly",
-         "text": "457246cc447e4218eaa09cf832e820d9a9259de5b5b9cf63a82fe341f08ee5c1"
+         "hide_soon": true,
+         "status": "done",
+         "text": "01c05a6133cbf6d0a20ad4b4f2f1edcd2d9e2c03cded016cf15d33be370fc661"
         },
         {
          "status": "todo",
@@ -8138,6 +8139,18 @@
    "en": "Open an HTML page (`.html` or `.htm`) as a document, with headings, bold, italic, underline, strike-through, superscript, subscript, color, alignment, bulleted and numbered lists, links, tables, and pictures held in the page or in its folder. Save a document as a single-file web page or a filtered web page.",
    "es": "Abra una página HTML (`.html` o `.htm`) como documento, con encabezados, negrita, cursiva, subrayado, tachado, superíndice, subíndice, color, alineación, listas con viñetas y numeradas, vínculos, tablas e imágenes incluidas en la página o en su carpeta. Guarde un documento como página web de un solo archivo o como página web filtrada.",
    "fr": "Ouvrez une page HTML (`.html` ou `.htm`) comme document, avec titres, gras, italique, souligné, barré, exposant, indice, couleur, alignement, listes à puces et numérotées, liens, tableaux et images contenues dans la page ou dans son dossier. Enregistrez un document sous forme de page web en fichier unique ou de page web filtrée.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "01c05a6133cbf6d0a20ad4b4f2f1edcd2d9e2c03cded016cf15d33be370fc661": {
+   "drop": false,
+   "en": "Open `.odp` files with animation effects kept: effects on single paragraphs, custom effects, sounds on effects, and text built by word or letter. Sounds are kept with the presentation, up to 32 MB each and 128 MB together.",
+   "es": "Abra archivos `.odp` con los efectos de animación conservados: efectos en párrafos individuales, efectos personalizados, sonidos en los efectos y texto que aparece por palabra o por letra. Los sonidos se conservan con la presentación, hasta 32 MB cada uno y 128 MB en total.",
+   "fr": "Ouvrez des fichiers `.odp` en conservant les effets d’animation : effets sur des paragraphes individuels, effets personnalisés, sons sur les effets et texte construit par mot ou par lettre. Les sons sont conservés avec la présentation, jusqu’à 32 Mo chacun et 128 Mo au total.",
    "soon": {
     "drop": true,
     "en": "",
@@ -13711,18 +13724,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "457246cc447e4218eaa09cf832e820d9a9259de5b5b9cf63a82fe341f08ee5c1": {
-   "drop": true,
-   "en": "",
-   "es": "",
-   "fr": "",
-   "soon": {
-    "drop": false,
-    "en": "Custom effects, sounds on effects, and text animated by word or letter: read from `.odp`",
-    "es": "Efectos personalizados, sonidos en los efectos y texto animado por palabra o letra: lectura desde `.odp`",
-    "fr": "Effets personnalisés, sons sur les effets et texte animé par mot ou par lettre : lecture depuis `.odp`"
    }
   },
   "45cc8acd49a3382b1a7fe95c1e832c8c6789e585c63c5eb85caaaa2e5f97a1c2": {
