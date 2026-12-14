@@ -2014,17 +2014,17 @@ void GridView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
-    if (!m_cellsEnabled) {
-        e->ignore();
-        return;
-    }
-    // The menu of the picked object from the keyboard (the cells' own menu comes from the platform's request).
+    // The menu of the picked object from the keyboard (the cells' own menu comes from the platform's request); a view with its cells off (a chart sheet) has the objects' menu all the same.
     if (m_overlay && (e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier))) {
         QPoint at;
         if (m_overlay->menuPointOfPicked(&at) && m_overlay->contextMenu(mirror(at), viewport()->mapToGlobal(at), m_sheet.layout())) {
             e->accept();
             return;
         }
+    }
+    if (!m_cellsEnabled) {
+        e->ignore();
+        return;
     }
     if (m_noteKeys && noteKeyPress(e)) {
         e->accept();

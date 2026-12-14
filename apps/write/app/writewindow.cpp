@@ -694,6 +694,7 @@ void WriteWindow::showContextMenu(const QPoint &globalPos)
     if (m_menuOpen) return;   // the Menu key arrives twice on some systems
     refreshUi();   // what the commands may do is up to date, not as of the last timer tick
     QMenu menu(this);
+    menu.setToolTipsVisible(true);   // (an entry that is off says why)
     fillContextMenu(menu);
     m_menuOpen = true;
     menu.exec(globalPos);
