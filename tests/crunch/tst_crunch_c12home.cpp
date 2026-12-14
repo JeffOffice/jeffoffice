@@ -223,6 +223,50 @@ private Q_SLOTS:
         }
     }
 
+    // A .ods file has nowhere to put the shadow, reflection, or glow of a shape's words: the copy box says so, as it does for the shape's own effects (it was silent before).
+    void aCopyAsOdsTellsThatTheTextEffectsOfAShapeAreLeftOut()
+    {
+        for (const char *submenu : {"Shadow", "Reflection", "Glow"}) {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1"})));
+            QVERIFY(e.settle());
+            QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+            QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+            CrunchWindow::ShapeTextChoices words;
+            words.text = QStringLiteral("Hi there");
+            words.horizontal = 1;
+            words.vertical = 1;
+            words.sizePoints = 20;
+            words.colorHex = QStringLiteral("202080");
+            e.win.w.setShapeTextAsker([&](CrunchWindow::ShapeTextChoices *x) {
+                *x = words;
+                return true;
+            });
+            e.win.w.act(QStringLiteral("object.editText"))->trigger();
+            QStringList told;
+            e.win.w.setLossAsker([&told](const QString &, const QString &what) {
+                told << what;
+                return CrunchWindow::LossAnswer::Continue;
+            });
+            const QString ods = e.folder.dir.filePath(QStringLiteral("words.ods"));
+            // (words with no effect: nothing is said about effects)
+            {
+                QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+                e.win.w.saveAs(ods, true);
+                QTRY_VERIFY_WITH_TIMEOUT(made.count() > 0, 20000);
+                QVERIFY2(!told.join(QLatin1Char(' ')).contains(QStringLiteral("effects")), qPrintable(told.join(QLatin1Char(' '))));
+            }
+            told.clear();
+            QAction *entry = effectsEntry(effectsMenuOf(e, "textEffectsMenu"), QString::fromLatin1(submenu), 2);
+            QVERIFY2(entry, submenu);
+            entry->trigger();
+            QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+            e.win.w.saveAs(ods, true);
+            QTRY_VERIFY_WITH_TIMEOUT(made.count() > 0, 20000);
+            QVERIFY2(told.join(QLatin1Char(' ')).contains(QStringLiteral("shadows and other effects of drawing objects")), submenu);
+        }
+    }
+
     // The Shape Effects and Text Effects menus as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
     void theEffectsMenusAreShotWhenAFolderIsGiven()
     {

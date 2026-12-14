@@ -17,6 +17,8 @@
 #include "office/chart.h"
 #include "office/theme.h"
 #include "office/xml.h"
+#include "core/texteffects.h"
+#include "text/textprops.h"
 #include "wml/wmlmathpath.h"
 
 #include <QBuffer>
@@ -449,7 +451,11 @@ private:
                 if (chars + t.size() > kMaxTextChars) t.truncate(std::max(0, kMaxTextChars - chars));
                 chars += t.size();
                 if (t.isEmpty()) continue;
-                const QString style = textStyle(fr.charFormat());
+                const QTextCharFormat cf = fr.charFormat();
+                // (a .ods file has nowhere to put the shadow, reflection, or glow of letters: it is told, as it is for a shape's)
+                if (const QString fx = cf.stringProperty(tp::TextFx); !fx.isEmpty() && TextEffects::fromJson(fx).any())
+                    note(QCoreApplication::translate("Sheet", "shadows and other effects of drawing objects"));
+                const QString style = textStyle(cf);
                 inner += style.isEmpty() ? textXml(t) : QStringLiteral("<text:span text:style-name=\"%1\">%2</text:span>").arg(style, textXml(t));
             }
             out += QStringLiteral("<text:p text:style-name=\"%1\">%2</text:p>").arg(paragraphStyle(b.blockFormat().alignment()), inner);
