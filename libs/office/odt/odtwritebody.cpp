@@ -5,6 +5,7 @@
 #include "odt/odtwrite.h"
 #include "office/drawingml.h"
 #include "office/bodyoptions.h"
+#include "office/drawingml_effects.h"
 #include "office/drawingml_geometry.h"
 
 #include "core/fonts.h"
@@ -1437,6 +1438,18 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         const TextDirection direction = body >= 0 ? textDirectionFromVert(t.attr(body, "vert")).value_or(TextDirection::Horizontal) : TextDirection::Horizontal;
         if (sp >= 0) {
             for (int k = t.firstChild(sp); k >= 0; k = t.next(k)) {
+                // (This kind of file has no place for a shadow, glow, reflection, soft edges, bevel, or turn in space of a shape: it is told, not dropped quietly.)
+                bool hasEffect = false;
+                if (t.localName(k) == "effectLst") {
+                    for (const office::ShapeEffectKind kind : office::shapeEffectKinds())
+                        if (kind != office::ShapeEffectKind::Bevel && office::hasShapeEffect(t.raw(k), kind)) hasEffect = true;
+                } else if (t.localName(k) == "sp3d") {
+                    hasEffect = office::hasShapeEffect(t.raw(k), office::ShapeEffectKind::Bevel);
+                } else if (t.localName(k) == "scene3d") {
+                    hasEffect = t.raw(k).contains(":rot ");   // (a turn in space; the flat camera has none)
+                }
+                if (hasEffect)
+                    left(QCoreApplication::translate("odt", "shadows, glows, and other effects of shapes and text boxes"));
                 if (t.localName(k) == "solidFill" || t.localName(k) == "gradFill") {
                     // (a gradient is kept as its first color: the shape's fill has no place for a gradient here)
                     int source = k;

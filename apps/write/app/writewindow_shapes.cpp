@@ -261,19 +261,6 @@ void WriteWindow::createShapeActions()
         m_view->distributeSelectedObjects(false);
         m_view->setFocus(Qt::OtherFocusReason);
     });
-    struct Effect {
-        const char *id, *text;
-        write::ShapeEffect effect;
-    };
-    for (const Effect &e : {Effect{"none", QT_TRANSLATE_NOOP("jp::WriteWindow", "No Effect"), write::ShapeEffect::None}, Effect{"shadow", QT_TRANSLATE_NOOP("jp::WriteWindow", "Shadow"), write::ShapeEffect::Shadow},
-                            Effect{"glow", QT_TRANSLATE_NOOP("jp::WriteWindow", "Glow"), write::ShapeEffect::Glow}, Effect{"reflection", QT_TRANSLATE_NOOP("jp::WriteWindow", "Reflection"), write::ShapeEffect::Reflection},
-                            Effect{"softEdges", QT_TRANSLATE_NOOP("jp::WriteWindow", "Soft Edges"), write::ShapeEffect::SoftEdges}, Effect{"bevel", QT_TRANSLATE_NOOP("jp::WriteWindow", "Bevel"), write::ShapeEffect::Bevel}}) {
-        const write::ShapeEffect which = e.effect;
-        mk(QStringLiteral("shape.effect.") + QLatin1String(e.id), QCoreApplication::translate("jp::WriteWindow", e.text), "sparkles", QKeySequence(), [this, which] {
-            m_view->changeSelectedPicture([which](write::WriteDoc &d, int position) { return write::setShapeEffect(d, position, which); });
-            m_view->setFocus(Qt::OtherFocusReason);
-        }, true);
-    }
     for (const TextArtTransform &t : textArtTransforms()) {
         const QString id = t.id;
         mk(QStringLiteral("shape.textArt.warp.") + id, t.name, "waves", QKeySequence(), [this, id] {
@@ -1146,9 +1133,14 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
         for (const char *id : {"straight", "elbow", "curved"}) m->addAction(act(QStringLiteral("arrange.connect.") + QLatin1String(id)));
         return m;
     };
+    // Shape Effects: the menu every app with shapes has (libs/page/app/picturetools); each choice is one step on the selected shape or text box.
     parts.menus[QStringLiteral("shapeEffects")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
-        for (const char *id : {"none", "shadow", "glow", "reflection", "softEdges", "bevel"}) m->addAction(act(QStringLiteral("shape.effect.") + QLatin1String(id)));
+        m->setObjectName(QStringLiteral("shapeEffectsMenu"));
+        fillShapeEffectsMenu(m, true, [this](const QString &, const EffectChange &change) {
+            m_view->changeSelectedPicture([change](write::WriteDoc &d, int position) { return write::setShapeEffects(d, position, change); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        });
         return m;
     };
     parts.menus[QStringLiteral("shapeGradient")] = [this](QWidget *owner) {
@@ -1390,12 +1382,6 @@ void WriteWindow::refreshShapeUi()
         const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, at) : QString();
         act("shape.editPoints")->setEnabled(editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, at).isEmpty());
         act("shape.editPoints")->setToolTip(jp::plainToolTip(problem.isEmpty() ? tr("Edit Points") : problem));
-        for (const char *id : {"shadow", "glow", "reflection", "softEdges", "bevel"}) {
-            static const QHash<QString, write::ShapeEffect> kinds = {{QStringLiteral("shadow"), write::ShapeEffect::Shadow}, {QStringLiteral("glow"), write::ShapeEffect::Glow},
-                                                                    {QStringLiteral("reflection"), write::ShapeEffect::Reflection}, {QStringLiteral("softEdges"), write::ShapeEffect::SoftEdges},
-                                                                    {QStringLiteral("bevel"), write::ShapeEffect::Bevel}};
-            act(QStringLiteral("shape.effect.") + QLatin1String(id))->setChecked(editable && m_doc && write::shapeHasEffect(*m_doc, at, kinds.value(QLatin1String(id))));
-        }
     }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
     act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, at).has_value());

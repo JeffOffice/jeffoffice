@@ -3685,6 +3685,18 @@ bool setPictureEffects(WriteDoc &doc, int position, const std::function<void(Eff
     });
 }
 
+bool setShapeEffects(WriteDoc &doc, int position, const std::function<void(Effects &)> &change)
+{
+    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &) {
+        Effects fx = effectsOf(childRaw(*sp, SlotEffects), childRaw(*sp, SlotScene), childRaw(*sp, SlotSolid3d), doc.theme());
+        const QJsonObject before = fx.toJson();
+        const Effects was = fx;
+        change(fx);
+        if (fx.toJson() == before) return false;
+        return putEffects(sp, doc, fx, was);
+    });
+}
+
 bool alignObject(WriteDoc &doc, int position, ObjectAlign align, bool toPage)
 {
     return changePicture(doc, position, [&](Model &m) {

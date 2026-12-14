@@ -3934,6 +3934,95 @@ private Q_SLOTS:
         QVERIFY(xml.contains("extrusionH=\"12700\"") && xml.contains("perspectiveFront"));
     }
 
+    // Shape Effects is the menu every app with shapes has: each choice is drawn on the page (the pixels change), is one step that undoes, is saved in the .docx and drawn again when the file is
+    // opened, and a .odt, which has no place for the effect, says so. With JO_SHOT_DIR set, the pictures and files are kept there for the other suite to open.
+    void theShapeEffectsMenuDrawsEachEffectAndTheFileKeepsThem()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        struct Pick {
+            const char *submenu;
+            int entry;   // (0 is the "No" entry and 1 the separator: the presets start at 2; 3-D Rotation has no "No" entry)
+            const char *name;
+        };
+        for (const Pick &pick : {Pick{"Shadow", 2, "shadow"}, Pick{"Reflection", 2, "reflection"}, Pick{"Glow", 2, "glow"}, Pick{"Soft Edges", 2, "softedges"}, Pick{"Bevel", 2, "bevel"}, Pick{"3-D Rotation", 1, "rotation"}}) {
+            Win win;
+            write::WriteDoc *doc = win.w.document();
+            QTextCursor c(doc->story());
+            c.setPosition(0);
+            QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(120, 60)), PictureResult::Ok);
+            QVERIFY(setShapeFill(*doc, 0, QStringLiteral("3366FF")));
+            QVERIFY(setPicturePlace(*doc, 0, 150, 150));
+            win.w.view()->refresh();
+            win.w.view()->selectPicture(0);
+            win.w.refreshNow();
+            double scale = 1;
+            const QImage plain = renderFirstPage(*doc, &scale);
+            win.w.ribbon()->buildAllTabs();
+            auto *menu = win.w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+            QVERIFY(menu);
+            QAction *entry = nullptr;
+            for (QAction *a : menu->actions())
+                if (a->menu() && a->text() == QLatin1String(pick.submenu)) entry = a;
+            QVERIFY2(entry, pick.submenu);
+            QVERIFY(entry->menu()->actions().size() > pick.entry);
+            const int steps = int(doc->undoNames(1000).size());
+            entry->menu()->actions().at(pick.entry)->trigger();
+            QCOMPARE(int(doc->undoNames(1000).size()), steps + 1);
+            const QImage drawn = renderFirstPage(*doc, &scale);
+            QVERIFY2(drawn != plain, pick.name);
+            // Saved by the window and opened again by a window: the same picture.
+            const QString path = dir.filePath(QStringLiteral("%1.docx").arg(QLatin1String(pick.name)));
+            win.w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            QVERIFY(win.w.saveAs());
+            WriteWindow again;
+            QVERIFY(again.openFile(path));
+            QVERIFY2(renderFirstPage(*again.document(), &scale) == drawn, pick.name);
+            if (!keep.isEmpty()) {
+                QFile::remove(keep + QStringLiteral("/shapefx-write-%1.docx").arg(QLatin1String(pick.name)));
+                QFile::copy(path, keep + QStringLiteral("/shapefx-write-%1.docx").arg(QLatin1String(pick.name)));
+                plain.save(keep + QStringLiteral("/shapefx-write-%1-plain.png").arg(QLatin1String(pick.name)));
+                drawn.save(keep + QStringLiteral("/shapefx-write-%1-drawn.png").arg(QLatin1String(pick.name)));
+            }
+            // The step undoes, and a .odt, which has no place for the effect, says what it leaves out.
+            QStringList notKept;
+            QString err;
+            QVERIFY(!doc->toOdt(&err, &notKept).isEmpty());
+            QVERIFY2(notKept.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")), pick.name);
+            QVERIFY(doc->undo());
+            QCOMPARE(renderFirstPage(*doc, &scale), plain);
+            notKept.clear();
+            QVERIFY(!doc->toOdt(&err, &notKept).isEmpty());
+            QVERIFY(!notKept.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")));
+        }
+    }
+
+    // The Shape Effects menu, and the same shared menu as JeffDeck has it (no Bevel or 3-D Rotation), as pictures for a person to look at (only when JO_SHOT_DIR names a folder).
+    void theShapeEffectsMenusAreShotWhenAFolderIsGiven()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        Win win;
+        win.w.ribbon()->buildAllTabs();
+        auto *menu = win.w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+        QVERIFY(menu);
+        auto shot = [&](QMenu *m, const QString &name) {
+            m->popup(QPoint(40, 40));
+            QTest::qWait(0);
+            QVERIFY(m->grab().save(dir + QLatin1Char('/') + name));
+            m->hide();
+        };
+        shot(menu, QStringLiteral("menu-write-shape-effects.png"));
+        for (QAction *a : menu->actions())
+            if (a->menu() && a->text() == QLatin1String("Bevel")) shot(a->menu(), QStringLiteral("menu-write-shape-effects-bevel.png"));
+        QMenu deckStyle;
+        fillShapeEffectsMenu(&deckStyle, false, [](const QString &, const EffectChange &) {}, [] {});
+        shot(&deckStyle, QStringLiteral("menu-shared-shape-effects-deck-set.png"));
+    }
+
     void distributeSpreadsThreeObjectsToEqualGapsInOneStep()
     {
         auto doc = textDoc({"Before after"});
@@ -3978,9 +4067,17 @@ private Q_SLOTS:
         win.w.view()->refresh();
         win.w.view()->selectPicture(1);
         win.w.refreshNow();
-        QVERIFY(win.w.act("shape.effect.shadow")->isEnabled());
         QVERIFY(!win.w.act("arrange.distribute.h")->isEnabled());
-        win.w.act("shape.effect.shadow")->trigger();
+        // (Shape Effects is the shared menu: Shadow, then its first preset.)
+        win.w.ribbon()->buildAllTabs();
+        auto *effects = win.w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+        QVERIFY(effects);
+        QAction *shadowEntry = nullptr;
+        for (QAction *a : effects->actions())
+            if (a->menu() && a->text() == QLatin1String("Shadow")) shadowEntry = a;
+        QVERIFY(shadowEntry);
+        QVERIFY(shadowEntry->menu()->actions().size() > 2);
+        shadowEntry->menu()->actions().at(2)->trigger();
         QCOMPARE(shapeEffectAt(*doc, 1), ShapeEffect::Shadow);
         QVERIFY(doc->undo());
         QCOMPARE(shapeEffectAt(*doc, 1), ShapeEffect::None);

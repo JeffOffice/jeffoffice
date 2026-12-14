@@ -459,6 +459,9 @@ ShapeEffect shapeEffectAt(const WriteDoc &doc, int position);
 // Whether the shape has that effect (it may have several: setShapeEffect puts one in and leaves the others).
 bool shapeHasEffect(const WriteDoc &doc, int position, ShapeEffect effect);
 bool setShapeEffect(WriteDoc &doc, int position, ShapeEffect effect);
+// Shape Effects (the shared menu): `change` sets the shape's or text box's effects (a shadow, reflection, glow, soft edges, a bevel, and a turn in space, as the shared drawing engine has them)
+// from what they are, as setPictureEffects does for a picture; one step. The effects the file holds that the engine has no setting for stay. False when `change` makes no difference or the object is no shape.
+bool setShapeEffects(WriteDoc &doc, int position, const std::function<void(Effects &)> &change);
 // A look of the Shape Styles gallery (libs/draw's shapeStylePreset: row 0 to 5, color slot 0 to 5) for the shape: its fill, its line (a double one is a compound line), and the shadow the
 // look carries; in a document with a theme its colors are colors of the theme (they follow it when it changes), else the colors they come to. The shape's other effects stay. False for what is not a shape, or a look it already has.
 bool setShapeStyle(WriteDoc &doc, int position, int row, int slot);
