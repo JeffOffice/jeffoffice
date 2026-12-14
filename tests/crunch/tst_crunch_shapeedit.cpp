@@ -963,6 +963,31 @@ private Q_SLOTS:
         QCOMPARE(have.red, want.red);
         QVERIFY2(got == expected, "the group is drawn differently when a child of it is hidden");
     }
+
+    // An object the file hides is not made until it is shown: counting what a sheet holds (as Statistics does) makes none of them and spends none of the workbook's budget, and the one shown is made.
+    void hiddenObjectsAreNotMadeUntilTheyAreShown()
+    {
+        QString anchors;
+        for (int i = 0; i < 40; ++i)
+            anchors += twoCell(1 + (i % 10), 1 + i / 10, 3 + (i % 10), 2 + i / 10, hiddenElement(shapeElement(10 + i, QStringLiteral("Hidden %1").arg(i), QStringLiteral("rect"), QStringLiteral("word %1").arg(i))));
+        anchors += twoCell(0, 0, 3, 3, shapeElement(9, QStringLiteral("Visible block"), QStringLiteral("rect"), QStringLiteral("shown"), QStringLiteral("FF0000")));
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(anchors), {}), QStringLiteral("manyhidden.xlsx")) && e.settle());
+        jp::crunch::SheetObjects *objects = e.win.w.objects();
+        QTRY_VERIFY(objects->shownSheet() == 0 && objects->layer()->count() == 41);
+        const jp::crunch::DrawingCounts c = objects->counts(0);
+        QCOMPARE(c.hidden, 40);
+        QCOMPARE(objects->objectsMade(), 1);   // (the shown one only)
+        QCOMPARE(objects->liveObjects(), 1);
+        objects->layer()->prepareAll();
+        QCOMPARE(objects->objectsMade(), 1);
+        // showing one makes it
+        const auto hidden = objects->hiddenObjects();
+        QCOMPARE(int(hidden.size()), 40);
+        QCOMPARE(objects->itemTextOf(0, hidden.front().second), QStringLiteral("word 0"));
+        QCOMPARE(objects->objectsMade(), 2);
+    }
 };
 
 JP_TEST_CLASS(CrunchShapeEditTests)

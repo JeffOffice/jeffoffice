@@ -1034,7 +1034,9 @@ void SheetObjects::saveTextLink(int sheet, Sheet &s, Object &o, SaveChanges *cha
 DrawingCounts SheetObjects::counts(int sheet)
 {
     Sheet &s = sheetState(sheet);
-    for (const std::shared_ptr<Object> &o : s.objects) ensureBuilt(sheet, *o);
+    // (an object the file or the Selection Pane hides is not made here: it is made when it is shown, and spends none of the workbook's budget before)
+    for (const std::shared_ptr<Object> &o : s.objects)
+        if (!o->meta.hidden) ensureBuilt(sheet, *o);
     s.counts.why.removeDuplicates();
     return s.counts;
 }
