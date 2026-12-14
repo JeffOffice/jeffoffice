@@ -292,6 +292,7 @@ struct EffectReader {
     {
         if (!into) {
             seq.add(a);
+            iterationsChanged += iterateChanged;
             return;
         }
         if (into->effects.size() >= kMaxTriggerEffects || triggerEffects >= kMaxSlideTriggerEffects) {
@@ -300,6 +301,7 @@ struct EffectReader {
         }
         into->effects.push_back(a);
         ++triggerEffects;
+        iterationsChanged += iterateChanged;
     }
 
     // How an effect starts and goes on, from its own node.
@@ -390,7 +392,8 @@ struct EffectReader {
     int iterating = 0;
     double iterateMs = -1, iteratePercent = -1;
     QString soundHref, soundName;
-    bool stopSound = false, soundBad = false;
+    bool stopSound = false, soundBad = false, iterateChanged = false;
+    int iterationsChanged = 0;   // effects kept with a time between words or letters that is not the file's
     int soundsLeftOut = 0;   // effects kept with no sound, for the sound could not be read
     void resetExtras()
     {
@@ -398,7 +401,7 @@ struct EffectReader {
         iterateMs = iteratePercent = -1;
         soundHref.clear();
         soundName.clear();
-        stopSound = soundBad = false;
+        stopSound = soundBad = iterateChanged = false;
     }
     bool sounded() const { return stopSound || !soundHref.isEmpty() || soundBad; }
     // (the sound of an effect being read, saved as the file it names, in the package: its id among the media, or empty with `unread` said when it can't be)
@@ -418,8 +421,11 @@ struct EffectReader {
                     extras = true;   // (one inside another, or by paragraph: no match here)
                 } else {
                     iterating = type == QLatin1String("by-word") ? 1 : 2;
-                    if (millisecondsOf(at(c, "anim:iterate-interval"), &ms)) iterateMs = std::clamp(ms, 0.0, kMaxIterateMs);
+                    const bool timed = millisecondsOf(at(c, "anim:iterate-interval"), &ms);
+                    if (timed) iterateMs = std::clamp(ms, 0.0, kMaxIterateMs);
                     if (parseNumber(at(c, "jo:iterate-percent"), &pct) && pct >= 0 && pct <= 100) iteratePercent = pct;
+                    // (a time the file gives that is past the limit or is no time is changed here: said when the effect is kept)
+                    if (iteratePercent < 0 && ((timed && iterateMs != ms) || (!timed && !at(c, "anim:iterate-interval").trimmed().isEmpty()))) iterateChanged = true;
                     if (depth < kMaxNodeDepth) {
                         const QString target = at(c, "smil:targetElement");
                         if (target.isEmpty()) extras = true;
@@ -962,6 +968,10 @@ void Reader::readAnimations(const QDomElement &pageElement, Page &page, const QH
     if (reader.bigger && !m_said.contains(QStringLiteral("effects-big"))) {
         m_said.insert(QStringLiteral("effects-big"));
         note(QCoreApplication::translate("OdpImport", "A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.").arg(kMaxCustomBytes >> 20));
+    }
+    if (reader.iterationsChanged && !m_said.contains(QStringLiteral("effects-iterate"))) {
+        m_said.insert(QStringLiteral("effects-iterate"));
+        note(QCoreApplication::translate("OdpImport", "The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed."));
     }
     if (!reader.seq.effects.isEmpty() || !reader.seq.triggers.isEmpty()) setAnimations(m_doc, page, reader.seq);
     m_effectsLost += reader.lost + reader.triggers;

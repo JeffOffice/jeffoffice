@@ -2340,6 +2340,19 @@ private Q_SLOTS:
         QCOMPARE(tl.steps[1].effects[0].iterate, 1);
         QCOMPARE(tl.steps[1].effects[0].iterateMs, deck::kMaxIterateMs);
         QCOMPARE(seq.effects[2].textDelay, 20);   // (the share the file gives is not a share: its time is a fifth of the half second)
+        // A time the file gives that is changed (no time, or past the limit) is said at opening; one that is kept as it is, is not.
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("time between the words or letters of some animation effects")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        for (const char *time : {"soon", "99999s", "1e308s", ""}) {
+            skipped.clear();
+            d = openWithEffects(effect(iterate(QStringLiteral("by-word"), QString::fromLatin1(time))), &skipped);
+            QVERIFY(d);
+            QCOMPARE(int(deck::readAnimations(*d->pages[0], d.get()).effects.size()), 1);
+            QCOMPARE(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("time between the words or letters")), QLatin1String(time) != QLatin1String(""));
+        }
+        skipped.clear();
+        d = openWithEffects(effect(iterate(QStringLiteral("by-word"), QStringLiteral("0.1s"), QStringLiteral(" xmlns:jo=\"urn:jeffoffice:names:extension:1.0\" jo:iterate-percent=\"1e99\""))), &skipped);
+        QVERIFY(d);
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('\n'))));
         // A run of them in one effect is read in bounded work, and left out.
         QString run;
         for (int i = 0; i < 60000; ++i) run += QStringLiteral("<anim:iterate smil:targetElement=\"a\" anim:iterate-type=\"by-word\" anim:iterate-interval=\"0.1s\"/>");
