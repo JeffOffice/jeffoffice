@@ -5,6 +5,7 @@
 #include "../testrunner.h"
 #include "../withdialog.h"
 #include "app/printerpapers.h"
+#include "app/settings.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -228,6 +229,36 @@ private Q_SLOTS:
             QCOMPARE(preset->count(), plain + 5);   // (a separator, the three sizes, a separator: made when the answer came)
             QCOMPARE(preset->itemText(preset->count() - 1), QStringLiteral("Custom"));
             QCOMPARE(preset->currentIndex(), 1);
+        }, false);
+    }
+
+    void aPrintersSizeIsLabeledWithTheNumbersItIsAppliedAsInTheMenuAndInTheBox()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};   // (upright: a slide is wider than high, so it is applied as 420 x 288)
+        jp::ScopedPrinterPaperSource scope(&fake);
+        DeckWindow w;
+        AnswerAsk answer;
+        const Settings &st = Settings::get();
+        auto label = [&](const QSizeF &applied) { return QStringLiteral("Postcard (%1 × %2)").arg(st.format(applied.width(), 2), st.format(applied.height(), 2)); };
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        SHOW_MENU(m);
+        QAction *entry = needAction(m, QStringLiteral("Postcard ("));
+        entry->trigger();
+        const QSizeF applied = w.editor()->doc()->pageSize();
+        QTRY_COMPARE(applied, QSizeF(420, 288));
+        QCOMPARE(entry->text(), label(applied));   // (the label and what was applied, together)
+        withDialog([&] { w.act("design.sizeCustom")->trigger(); }, QStringLiteral("slideSizeDialog"), [&](QDialog *dlg) {
+            SETTLE_PRINTERS();
+            auto *preset = dlg->findChild<QComboBox *>(QStringLiteral("slideSizePreset"));
+            QVERIFY(preset);
+            const int at = preset->findText(QStringLiteral("Postcard ("), Qt::MatchStartsWith);
+            QVERIFY(at > 0);
+            preset->setCurrentIndex(at);
+            const QSizeF shown(dlg->findChild<QDoubleSpinBox *>(QStringLiteral("slideWidth"))->value() * 72, dlg->findChild<QDoubleSpinBox *>(QStringLiteral("slideHeight"))->value() * 72);
+            QVERIFY(std::abs(shown.width() - applied.width()) < 0.05 && std::abs(shown.height() - applied.height()) < 0.05);
+            QCOMPARE(preset->itemText(at), label(applied));
         }, false);
     }
 

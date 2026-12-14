@@ -303,7 +303,7 @@ void DeckWindow::ribbonMenuParts(RibbonParts &parts)
         // The selected printer's own paper sizes, put in each time the menu opens, as landscape slides (a slide is wider than it is high until it is turned).
         followPrinterPapers(m, custom, [] { return deck::slideSizeStandardList(); },
                             [this](const PrinterPaper &p) { askSlideSize(QSizeF(std::max(p.points.width(), p.points.height()), std::min(p.points.width(), p.points.height()))); },
-                            [this](const PrinterPaper &p) { return samePaper(m_ed->doc()->pageSize(), p.points) && !m_ed->doc()->pageSize().isEmpty(); });
+                            [this](const PrinterPaper &p) { return samePaper(m_ed->doc()->pageSize(), p.points) && !m_ed->doc()->pageSize().isEmpty(); }, kMostPaperSide, true);
         return m;
     };
 }
