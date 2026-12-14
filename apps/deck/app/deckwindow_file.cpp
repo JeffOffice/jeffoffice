@@ -69,6 +69,7 @@ bool DeckWindow::openFile(const QString &path, OpenHow how)
 {
     // A file from the internet or another computer opens for reading first (Options > Security); a template is not opened for reading, it makes a new presentation.
     bool heldBack = false;
+    how = openHowForTemplate(path, how);   // (a template is the start of a new presentation that has no file yet: Save asks for a name, and the template is never written over)
     if (deck::presentationKindOf(path) != deck::PresentationKind::Template) how = trust::openHowFor(path, how, &heldBack);
     QString notes;
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -188,6 +189,8 @@ bool DeckWindow::openFile(const QString &path, OpenHow how)
         target->m_ed->setDocument(std::move(doc));
         target->m_ed->setUntitledName((repairing ? tr("Repaired %1") : tr("Copy of %1")).arg(QFileInfo(path).completeBaseName()));
         target->m_ed->markUnsaved();
+        // (a template is named as the source: Save As suggests a presentation beside it, of the kind its family writes, and never the template's own kind)
+        if (isTemplateFileName(path)) target->m_recoveredFrom = path;
         // (a copy of a protected presentation is protected too)
         target->m_fileProtected = wasProtected;
         if (wasProtected) target->m_filePassword = openedWith;
@@ -220,7 +223,7 @@ bool DeckWindow::openFile(const QString &path, OpenHow how)
     crypto::wipe(openedWith);
     // The panes follow the new presentation (documentReplaced); its slides may be another size.
     target->m_canvas->zoomToFit(Canvas::Fit::WholePage);
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(QStringLiteral("file.open.") + fileKind(path));
     hideFileScreen();
     if (repairing) {
