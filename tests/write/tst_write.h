@@ -1275,6 +1275,7 @@ private Q_SLOTS:
     void thePaddingOfAnOdtPageCountsOnEverySideAndIsHeld();
     void aPageBorderShadowKeepsItsColorAndReachInOdtAndDocx();
     void aPageBorderShadowIsDrawnInItsColorOnItsSides();
+    void aPageBorderShadowStaysInSightAtThePapersEdge();
     void aFileSetToPrintTwoPagesPerSheetKeepsTheSettingAndTellsOnOpen();
     void aFileSetToPrintTheReverseBookFoldKeepsTheSettingAndTellsOnOpen();
     void anAdvanceFieldSetsItsParagraphAtThePlaceFromThePagesTop();

@@ -1271,6 +1271,38 @@ void WriteTests::aPageBorderShadowIsDrawnInItsColorOnItsSides()
 }
 
 
+// A shadow stays in sight near the paper's edge: a border measured from the page's edge at a distance of nothing (or next to it) has a shadow that shows, the line being moved in by what is
+// missing, and a shadow that has no side it reaches to (the top and left sides only, with a reach down and across) draws nothing.
+void WriteTests::aPageBorderShadowStaysInSightAtThePapersEdge()
+{
+    const QString line = QStringLiteral("w:val=\"single\" w:sz=\"48\" w:space=\"%1\" w:color=\"auto\" w:shadow=\"1\"");
+    // At a distance of nothing (or one point) from the page's edge the bar still shows: the line is moved in so that 1.5 points of bar are on the paper (the bottom line's outer edge was at
+    // the paper's edge, and then 6 points of line were under 785 to 792; now they are 784.5 to 790.5, and the right one 604.5 to 610.5 with the bar after it).
+    for (const int space : {0, 1}) {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBordersOf("w:offsetFrom=\"page\"", line.arg(space).toUtf8())));
+        QVERIFY(doc);
+        const QImage img = pictureOf(*doc);
+        const QString where = QStringLiteral("distance %1").arg(space);
+        QVERIFY2(grayAt(img, 300, 791.2) < 40 && grayAt(img, 610.8, 400) < 40, qPrintable(where + QStringLiteral(": a dark strip at the paper's edge")));
+        QVERIFY2(grayAt(img, 300, 784.8) < 40 && grayAt(img, 604.8, 400) < 40, qPrintable(where + QStringLiteral(": the line is moved in")));
+    }
+    // A distance of two points leaves room for a bar of two: it is there, and nothing is moved.
+    {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBordersOf("w:offsetFrom=\"page\"", line.arg(2).toUtf8())));
+        QVERIFY(doc);
+        const QImage img = pictureOf(*doc);
+        QVERIFY(grayAt(img, 300, 791.2) < 40 && grayAt(img, 300, 783.5) > 240);
+    }
+    // A shadow on the top and left sides only draws nothing the reach (down and across) points to: no bar.
+    {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBordersOf("w:offsetFrom=\"page\"", line.arg(24).toUtf8(), "top left")));
+        QVERIFY(doc);
+        const QImage img = pictureOf(*doc);
+        QVERIFY(grayAt(img, 300, 771) > 240 && grayAt(img, 591, 400) > 240);
+    }
+}
+
+
 // The padding of a page layout in an .odt counts in the margin on every side, with a border on that side or without one (the text area is inside both), as the file lays the page out; a
 // padding that is far too big is held so that a text area remains (the width and height of the text are at least an inch).
 void WriteTests::thePaddingOfAnOdtPageCountsOnEverySideAndIsHeld()

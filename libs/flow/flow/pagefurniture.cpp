@@ -456,6 +456,10 @@ void Paginator::addPageBorders(Document *d, const Section &sec, bool firstOfSect
         const double need = std::min(barOf(s, reach), kLeastShadowShown);
         if (room < need) *pos += direction * (need - room);
     };
+    inward(shadowDown, b.bottom, b.shadowY, &down, height - down, -1);
+    inward(shadowUp, b.top, b.shadowY, &up, up, 1);
+    inward(shadowRight, b.right, b.shadowX, &r, width - r, -1);
+    inward(shadowLeft, b.left, b.shadowX, &l, l, 1);
     auto stroked = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const QString &name, const QColor &color, double thickness) {
         auto item = std::make_shared<LineItem>();
         item->id = QStringLiteral("flow-page-border-%1-%2").arg(d->pages[0]->id, name);
