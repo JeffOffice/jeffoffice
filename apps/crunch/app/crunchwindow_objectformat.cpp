@@ -523,6 +523,11 @@ bool CrunchWindow::restyleObject(const QString &stepText, const std::function<bo
         notice(stepText, why);
         return false;
     }
+    // (a locked object on a protected sheet is refused here, before a step is begun: a refused change leaves nothing in Undo and does not mark the workbook changed)
+    if (m_objects->lockedOf(m_sheet, id) && !m_session->allows(m_sheet, crunch::EditSession::Allow::Objects, &why)) {
+        notice(stepText, why);
+        return false;
+    }
     crunch::ObjectClip clip;
     if (!m_objects->copyElement(m_sheet, id, &clip, &why)) {
         notice(stepText, why);
@@ -1385,7 +1390,15 @@ void CrunchWindow::editObjectText()
         return;
     }
     if (editTextArtText()) return;
+    // (a locked shape on a protected sheet keeps its words: nothing is asked, so nothing typed is thrown away)
+    QString refusal;
+    if (m_objects->lockedOf(m_sheet, id) && !m_session->allows(m_sheet, crunch::EditSession::Allow::Objects, &refusal)) {
+        notice(tr("Edit Text"), refusal);
+        return;
+    }
+    m_shapeTextRefused = false;
     if (!m_shapeTextAsker && beginShapeTextEdit(id)) return;   // (the words are typed in place, over the shape; a window with its own way of asking, as a test's, is asked)
+    if (!m_shapeTextAsker && m_shapeTextRefused) return;   // (refused with a notice: the box is not opened on words that would be thrown away)
     ShapeTextChoices c;
     crunch::ObjectClip clip;
     if (m_objects->copyElement(m_sheet, id, &clip, nullptr)) {

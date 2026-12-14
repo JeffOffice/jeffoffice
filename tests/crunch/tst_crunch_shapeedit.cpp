@@ -1051,6 +1051,38 @@ private Q_SLOTS:
         const QStringList changed = marginsAfterEditing(QStringLiteral("one\n2\nthree"));
         QCOMPARE(changed, (QStringList{QStringLiteral("one=111111"), QStringLiteral("2=222222"), QStringLiteral("three=333333")}));
     }
+
+    // On a protected sheet a change to a locked object that is refused (turn, flip, fill, the words in the Edit Text box) is told, and leaves nothing in Undo and the workbook not changed; the box does not ask
+    // for words that would be thrown away.
+    void aRefusedChangeToALockedObjectLeavesNothingInUndo()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"), QStringLiteral("<sheetProtection sheet=\"1\" objects=\"1\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        o->layer()->select(0);
+        const int steps = e.win.w.undoStack()->count();
+        bool asked = false;
+        e.win.w.setShapeTextAsker([&asked](CrunchWindow::ShapeTextChoices *) {
+            asked = true;
+            return false;
+        });
+        e.win.told.clear();
+        QVERIFY(!e.win.w.rotateObject(1, false, false));
+        QVERIFY(!e.win.w.rotateObject(0, true, false));
+        QVERIFY(!e.win.w.setObjectFill(Qt::green, false));
+        e.win.w.act(QStringLiteral("object.editText"))->trigger();
+        QVERIFY(!asked);
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!e.win.w.isModified());
+        QVERIFY(!e.win.told.isEmpty());
+        for (const QString &said : e.win.told) QVERIFY2(!said.startsWith(QLatin1String("Delete")), qPrintable(said));
+        // the unlocked one is changed, in one step
+        o->layer()->select(1);
+        QVERIFY(e.win.w.rotateObject(1, false, false));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+    }
 };
 
 JP_TEST_CLASS(CrunchShapeEditTests)
