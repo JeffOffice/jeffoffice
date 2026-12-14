@@ -3138,7 +3138,9 @@ bool Workbook::openFileWith(const QString &path, QString *error, const Limits &l
         // (the container is read whole only when its directory names the storage that is kept)
         const QStringList names = jp::cfb::rootNames(path);
         // (what the directory names: storages of embedded objects, links, and the controls stream; the ones no picture shows are only counted)
-        m_oldObjects = int(std::count_if(names.begin(), names.end(), [](const QString &n) { return isObjectStorageName(n) || isLinkedObjectName(n) || isControlsStreamName(n); }) + std::min<qint64>(m_xls->otherObjects(), 0x7fffff));
+        // (a controls stream with nothing in it holds no control: it is read, as the stream is when the file is read whole)
+        const auto isCounted = [&path](const QString &n) { return isObjectStorageName(n) || isLinkedObjectName(n) || (isControlsStreamName(n) && !jp::cfb::readStream(path, n).isEmpty()); };
+        m_oldObjects = int(std::count_if(names.begin(), names.end(), isCounted) + std::min<qint64>(m_xls->otherObjects(), 0x7fffff));
         for (const QString &name : names)
             if (name.compare(QString::fromLatin1(kXlsRevisionStream), Qt::CaseInsensitive) == 0) {
                 holdRevisionLog(jp::cfb::readStream(path, name));

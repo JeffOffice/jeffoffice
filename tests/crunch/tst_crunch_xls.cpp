@@ -2830,6 +2830,24 @@ private Q_SLOTS:
         verifyStaysAPictureAndIsTold(o);
     }
 
+    // A controls stream with nothing in it is not an object: a workbook that has one and no object is not told it has embedded objects.
+    void anEmptyControlsStreamIsNotAnEmbeddedObject()
+    {
+        jp::cfb::File f;
+        QVERIFY(jp::cfb::read(oldBook(), &f));
+        addEntry(&f, 0, QStringLiteral("Ctls"), false, QByteArray());
+        OldWindow o;
+        QVERIFY(o.open(jp::cfb::write(f)));
+        QVERIFY2(!o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        // (with data in it, it is one that is named)
+        jp::cfb::File g;
+        QVERIFY(jp::cfb::read(oldBook(), &g));
+        addEntry(&g, 0, QStringLiteral("Ctls"), false, bytesOf(1, 300));
+        OldWindow named;
+        QVERIFY(named.open(jp::cfb::write(g)));
+        QVERIFY2(named.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(named.told.join(QLatin1Char('\n'))));
+    }
+
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
     void aProjectWithoutItsStreamsIsToldAsNotKept()
     {
