@@ -1456,6 +1456,32 @@ private Q_SLOTS:
         QVERIFY2(!saved(twice).contains("jwr:shadow") && !saved(twice).contains("w:shadow"), saved(twice).left(1500).constData());
     }
 
+    // A shadow is drawn beside the bottom and the right lines: with neither of them in the border the Shadow box is off (and ticked no longer), so that no mark is written that draws nothing; it is
+    // on again with either of them.
+    void thePageBordersDialogTurnsTheShadowBoxOffWhereNoShadowCouldBeSeen()
+    {
+        Win win;
+        withDialog([&] { win.w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            auto box = [&](const char *name) { return dlg->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+            dlg->findChild<QPushButton *>(QStringLiteral("box"))->click();
+            QVERIFY(box("shadow")->isEnabled());
+            box("shadow")->setChecked(true);
+            box("bottom")->setChecked(false);
+            QVERIFY2(box("shadow")->isEnabled() && box("shadow")->isChecked(), "the right side is still there");
+            box("right")->setChecked(false);
+            QVERIFY2(!box("shadow")->isEnabled() && !box("shadow")->isChecked(), "no bottom or right side: nothing to draw a shadow beside");
+            box("bottom")->setChecked(true);
+            QVERIFY(box("shadow")->isEnabled());
+            box("shadow")->setChecked(true);
+            box("bottom")->setChecked(false);
+            QVERIFY(!box("shadow")->isEnabled() && !box("shadow")->isChecked());
+        });
+        // The top and left lines were made, with no shadow: nothing in the file says shadow.
+        const flow::PageBorders &b = win.w.document()->flow().section(0).pageBorders;
+        QVERIFY(b.top.present && b.left.present && !b.bottom.present && !b.right.present && !b.top.shadow && !b.left.shadow);
+        QVERIFY(!documentXml(win.w.document()->toDocx()).contains("w:shadow"));
+    }
+
     // ---------------------------------------------------------------- Watermark
     void aWatermarkGoesInTheHeaderKeepsTheHeadersTextAndComesOut()
     {

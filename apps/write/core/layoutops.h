@@ -54,6 +54,8 @@ struct PageBorderSetup {
     QString shadowMark;                        // the color and reach of a file's shadow (our mark on the borders' start, "RRGGBB across down"), kept while the shadow stays on
     bool kindHidden = false;                   // the kind of line is one the dialog's Style box has no name for, or the sides differ in it
     bool any() const { return top || left || bottom || right; }
+    // Whether a shadow with the sides given is seen: its reach (down and across unless the file's mark says otherwise) has a side with a line to fall beside.
+    bool shadowShows(bool onTop, bool onLeft, bool onBottom, bool onRight) const;
 };
 PageBorderSetup pageBordersOf(const office::wml::SectionProps &props);
 void setPageBorders(office::wml::SectionProps *props, const PageBorderSetup &setup);

@@ -182,6 +182,18 @@ QString withAttribute(const QString &attributes, const QString &name, const QStr
 
 } // namespace
 
+bool PageBorderSetup::shadowShows(bool onTop, bool onLeft, bool onBottom, bool onRight) const
+{
+    double x = 3, y = 3;
+    const QStringList mark = shadowMark.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (mark.size() == 3) {
+        bool okX = false, okY = false;
+        const double mx = mark[1].toDouble(&okX), my = mark[2].toDouble(&okY);
+        if (okX && okY) x = mx, y = my;
+    }
+    return (x > 0 && onRight) || (x < 0 && onLeft) || (y > 0 && onBottom) || (y < 0 && onTop);
+}
+
 void setPageBorders(SectionProps *p, const PageBorderSetup &s)
 {
     dropExtra(p, "pgBorders");

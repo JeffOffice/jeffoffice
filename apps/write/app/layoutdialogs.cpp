@@ -387,6 +387,14 @@ bool pageBordersDialog(QWidget *parent, WriteDoc *doc, int section)
     ev->addWidget(threeD);
     ev->addStretch();
     style->setEnabled(!before.threeD);
+    // A shadow that no side shows (none of the sides it reaches to has a line) is not made: the box is off for such a choice of sides.
+    auto syncShadow = [=](bool byPerson) {
+        const bool shows = before.shadowShows(top->isChecked(), left->isChecked(), bottom->isChecked(), right->isChecked());
+        shadow->setEnabled(shows);
+        if (!shows && byPerson) shadow->setChecked(false);
+    };
+    for (QCheckBox *c : {top, left, bottom, right}) QObject::connect(c, &QCheckBox::toggled, &dlg, [=] { syncShadow(true); });
+    syncShadow(false);
     QObject::connect(shadow, &QCheckBox::toggled, &dlg, [=](bool on) { if (on) threeD->setChecked(false); });
     QObject::connect(threeD, &QCheckBox::toggled, &dlg, [=](bool on) {
         if (on) shadow->setChecked(false);
