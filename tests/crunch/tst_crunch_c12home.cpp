@@ -20,6 +20,7 @@
 #include "office/theme.h"
 #include "app/theme.h"
 #include "core/sheetobjects.h"
+#include "core/printjob.h"
 #include "sheet/drawing.h"
 #include "../chartlookhelpers.h"
 #include "../sheet/drawinghelpers.h"
@@ -253,6 +254,57 @@ private Q_SLOTS:
         if (!keep.isEmpty()) {
             alone.save(keep + QStringLiteral("/glow-alone-fixed.png"));
             grouped.save(keep + QStringLiteral("/glow-grouped-fixed.png"));
+        }
+    }
+
+    // The page a sheet is printed on is as large as the shadow, glow, or reflection of its last object needs: a reflection under the lowest shape is on the page (it was cut off at the shape's
+    // box unless something else lay below). The page of the shape alone is the page of the shape with a plain shape far below it, as far as the reflection goes. Pixels of the print.
+    void theReflectionOfTheLowestShapeIsOnThePrintedPage()
+    {
+        const QString reflection = QStringLiteral("<a:effectLst><a:reflection blurRad=\"6350\" stA=\"50000\" endA=\"300\" endPos=\"90000\" dir=\"5400000\" sy=\"-100000\" algn=\"bl\" rotWithShape=\"0\"/></a:effectLst>");
+        auto shape = [&](bool effect) {
+            QString s = shapeElement(2, QStringLiteral("S"));
+            if (effect) s.replace(QStringLiteral("</xdr:spPr>"), reflection + QStringLiteral("</xdr:spPr>"));
+            return s;
+        };
+        auto page = [&](bool effect, bool filler) {
+            QString anchors = twoCell(1, 6, 3, 9, shape(effect));
+            if (filler) anchors += twoCell(1, 24, 3, 26, shapeElement(3, QStringLiteral("F")));
+            EditWindow e;
+            if (!e.open(bookWithDrawing({dataSheet()}, drawingPart(anchors), {}))) return QImage();
+            if (!e.settle()) return QImage();
+            QString why;
+            const std::unique_ptr<crunch::PrintJob> job = e.win.w.makePrintJob(crunch::PrintJobOptions(), &why);
+            return job ? job->preview(0, 800) : QImage();
+        };
+        const QImage alone = page(true, false), withFiller = page(true, true), plainWithFiller = page(false, true), plainAlone = page(false, false);
+        QVERIFY(!alone.isNull() && !withFiller.isNull() && !plainWithFiller.isNull() && !plainAlone.isNull());
+        QCOMPARE(alone.size(), withFiller.size());
+        // where the reflection is: the rows in which the page with the reflection differs from the one without
+        int first = -1, last = -1;
+        for (int y = 0; y < withFiller.height(); ++y)
+            for (int x = 0; x < withFiller.width(); ++x)
+                if (withFiller.pixel(x, y) != plainWithFiller.pixel(x, y)) {
+                    if (first < 0) first = y;
+                    last = y;
+                    break;
+                }
+        QVERIFY(first >= 0);
+        // (a shape alone, with no reflection: the rows of the reflection are empty)
+        int plainLast = 0;
+        for (int y = 0; y < plainAlone.height(); ++y)
+            for (int x = 0; x < plainAlone.width(); ++x)
+                if (plainAlone.pixel(x, y) != QColor(Qt::white).rgb()) {
+                    plainLast = y;
+                    break;
+                }
+        QVERIFY2(last > plainLast + 4, qPrintable(QStringLiteral("%1 %2").arg(last).arg(plainLast)));
+        // (the page of the shape alone has the reflection whole, as the page with a shape below has it)
+        QVERIFY(alone.copy(0, 0, alone.width(), last + 1) == withFiller.copy(0, 0, withFiller.width(), last + 1));
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        if (!keep.isEmpty()) {
+            alone.save(keep + QStringLiteral("/print-reflection-fixed.png"));
+            withFiller.save(keep + QStringLiteral("/print-reflection-filler-fixed.png"));
         }
     }
 

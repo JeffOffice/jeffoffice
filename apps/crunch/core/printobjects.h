@@ -25,8 +25,8 @@ public:
     // The objects, and the sheet's row and column sizes (copied; nothing skipped), which place them.
     PageObjectPainter(std::vector<jp::grid::LayerObject> objects, const jp::grid::Axis &rows, const jp::grid::Axis &cols);
 
-    // Where each object lies in the grid's pixels from the sheet's first row and column (the ones that are empty are not in it): what extends the printed block.
-    std::vector<jp::grid::ObjectBox> boxes() const;
+    // Where each object lies in the grid's pixels from the sheet's first row and column (the ones that are empty are not in it): what extends the printed block (each is as much larger to the right and below as its shadow, glow, or reflection reach, so that they are not cut off at the last page's edge).
+    std::vector<jp::grid::ObjectBox> boxes();
     int count() const { return int(m_items.size()); }
     // For a chart sheet: only the first object is kept, and it is as large as the room it is given (in the grid's pixels, from the corner).
     void fitFirstTo(double width, double height);

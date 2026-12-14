@@ -62,6 +62,8 @@ struct LayerObject {
     // A line has no width or no height: it is still drawn (an object that is empty both ways is not). `margin` (the grid's units at 100%) is drawn around the object's box.
     bool thin = false;
     double margin = 0;
+    // How far its shadow, glow, and reflection reach beyond the box (the grid's units at 100%; known when it is settled): a printed sheet's last page is as large as they need.
+    double effectsReach = 0;
     // A click picks the object only where it has ink (a filled or stroked place; a shape with no fill passes the click to the cells under it), not anywhere in its box.
     bool hitInk = false;
     // Draws the object on the window's thread. An empty image is a failure (the object is drawn as an outline).

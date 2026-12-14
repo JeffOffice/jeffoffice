@@ -31,11 +31,21 @@ void PageObjectPainter::fitFirstTo(double width, double height)
     m_items[0].box = ObjectBox{0, 0, std::max(1.0, width), std::max(1.0, height)};
 }
 
-std::vector<ObjectBox> PageObjectPainter::boxes() const
+std::vector<ObjectBox> PageObjectPainter::boxes()
 {
     std::vector<ObjectBox> out;
-    for (const Item &i : m_items)
-        if (i.object.thin ? !i.box.isNothing() : !i.box.isEmpty()) out.push_back(i.box);
+    for (Item &i : m_items) {
+        if (i.object.thin ? i.box.isNothing() : i.box.isEmpty()) continue;
+        // (what an object makes known of itself when it is first drawn, its effects' reach among it, is wanted now: the block ends where its shadow, glow, or reflection does)
+        if (!i.settled) {
+            i.settled = true;
+            if (i.object.settle) i.object.settle(&i.object);
+        }
+        ObjectBox box = i.box;
+        box.w += std::max(0.0, i.object.effectsReach);
+        box.h += std::max(0.0, i.object.effectsReach);
+        out.push_back(box);
+    }
     return out;
 }
 
