@@ -10423,7 +10423,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Не вдалося встановити пароль для файлу.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+621"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+660"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Ефекти, які запускаються клацанням об&apos;єкта, не було збережено там, де об&apos;єкт не знаходиться на слайді.</translation>
     </message>
@@ -10434,13 +10434,8 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>%1: the sounds that effects play are not saved in this kind of file, so the effects play without them.</source>
-        <translation type="unfinished">%1: звуки, що відтворюються з ефектами, у цьому типі файлів не зберігаються, тому ефекти відтворюються без них.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1: text that is animated by word or by letter is saved as one animation of the whole text.</source>
-        <translation type="unfinished">%1: текст, анімований за словами або за літерами, зберігається як одна анімація всього тексту.</translation>
+        <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10533,7 +10528,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+102"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+103"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Частина відсутня у файлі.</translation>
     </message>
@@ -10662,13 +10657,18 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Презентація не містить слайдів.</translation>
     </message>
     <message numerus="yes">
-        <location line="+64"/>
+        <location line="+65"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
             <numerusform>%n анімаційний ефект пропущено: JeffDeck не має для них відповідників.</numerusform>
             <numerusform>%n анімаційні ефекти пропущено: JeffDeck не має для них відповідників.</numerusform>
             <numerusform>%n анімаційних ефектів пропущено: JeffDeck не має для них відповідників.</numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10771,7 +10771,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Рядки таблиці з великою кількістю тексту зберігають висоту, зазначену у файлі.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+538"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+900"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Читаються лише перші %1 коментарів і відповідей на слайді.</translation>
     </message>
@@ -10781,7 +10781,22 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Читаються лише перші %1 коментарів і відповідей у файлі.</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+99"/>
+        <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
         <translation type="unfinished">На слайді більше анімації, ніж зберігає %1, тож усе, що понад це, пропущено.</translation>
     </message>

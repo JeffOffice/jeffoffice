@@ -10414,7 +10414,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Los objetos situados en medio del texto se omiten.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+621"/>
+        <location filename="../apps/deck/io/odpexport_motion.cpp" line="+660"/>
         <source>Effects that start when an object is clicked were left out where the object is not on the slide.</source>
         <translation type="unfinished">Los efectos que se inician al hacer clic en un objeto se omitieron cuando el objeto no está en la diapositiva.</translation>
     </message>
@@ -10425,13 +10425,8 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>%1: the sounds that effects play are not saved in this kind of file, so the effects play without them.</source>
-        <translation type="unfinished">%1: los sonidos que reproducen los efectos no se guardan en este tipo de archivo, así que los efectos se reproducen sin ellos.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1: text that is animated by word or by letter is saved as one animation of the whole text.</source>
-        <translation type="unfinished">%1: el texto animado por palabra o por letra se guarda como una sola animación de todo el texto.</translation>
+        <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10514,7 +10509,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+102"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+103"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Falta la parte en el archivo.</translation>
     </message>
@@ -10643,12 +10638,17 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La presentación no tiene diapositivas.</translation>
     </message>
     <message numerus="yes">
-        <location line="+64"/>
+        <location line="+65"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
             <numerusform>Se omitió %n efecto de animación: JeffDeck no tiene equivalente para él.</numerusform>
             <numerusform>Se omitieron %n efectos de animación: JeffDeck no tiene equivalente para ellos.</numerusform>
         </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10751,7 +10751,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Un gráfico tiene más puntos de los que puede mostrar una imagen, por lo que su imagen se dibuja a partir de algunos de ellos.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+538"/>
+        <location filename="../apps/deck/io/odpimport_motion.cpp" line="+900"/>
         <source>Only the first %1 comments and replies of a slide are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas de una diapositiva.</translation>
     </message>
@@ -10761,7 +10761,22 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas del archivo.</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+99"/>
+        <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>A slide has more animation than %1 keeps, so what is past that was left out.</source>
         <translation type="unfinished">Una diapositiva tiene más animación de la que admite %1, así que lo que supera ese límite se omitió.</translation>
     </message>

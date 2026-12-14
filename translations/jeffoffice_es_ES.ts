@@ -466,10 +466,6 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">%1: el color al que se atenúa un objeto después de su efecto no tiene equivalente en este tipo de fichero, así que el objeto conserva su propio color.</translation>
     </message>
     <message>
-        <source>%1: the sounds that effects play are not saved in this kind of file, so the effects play without them.</source>
-        <translation type="unfinished">%1: los sonidos que reproducen los efectos no se guardan en este tipo de fichero, así que los efectos se reproducen sin ellos.</translation>
-    </message>
-    <message>
         <source>%1: animation effects that have no match in this kind of file were left out.</source>
         <translation type="unfinished">%1: se omitieron efectos de animación sin equivalente en este tipo de fichero.</translation>
     </message>

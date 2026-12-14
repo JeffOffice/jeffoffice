@@ -173,7 +173,7 @@
 <context>
     <name>OdpImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/odpimport.cpp" line="+922"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+924"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation>
             <numerusform>%n animation effect was left out: JeffDeck has no match for it.</numerusform>
