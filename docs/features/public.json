@@ -1115,7 +1115,7 @@
         },
         {
          "status": "partly",
-         "text": "321c781b329512dfd7aae1b28da219687f6933ad2ccf60b69d5d0a2384ae1695"
+         "text": "25e5bda92b20aaa7d9edc7093fe0f19c89ceb548e6c383eb039a0be23296cb37"
         },
         {
          "hide_soon": true,
@@ -11097,6 +11097,18 @@
     "fr": ""
    }
   },
+  "25e5bda92b20aaa7d9edc7093fe0f19c89ceb548e6c383eb039a0be23296cb37": {
+   "drop": false,
+   "en": "Set data validation rules for the selected cells: any value, whole number, decimal, list (typed or from a range, with an in-cell drop-down), date, time, text length, or a custom formula. Use comparisons such as between and equal, ignore blank cells, show an input message, and show an error alert of Stop, Warning, or Information. Circle invalid data and clear the circles. Rules that read another sheet can be opened, changed, removed, copied, and moved with rows and columns.",
+   "es": "Defina reglas de validación de datos para las celdas seleccionadas: cualquier valor, número entero, decimal, lista (escrita o tomada de un rango, con lista desplegable en la celda), fecha, hora, longitud del texto o una fórmula personalizada. Use comparaciones como entre e igual a, ignore las celdas en blanco, muestre un mensaje de entrada y una alerta de error de tipo Detener, Advertencia o Información. Marque con círculos los datos no válidos y quite los círculos. Las reglas que leen otra hoja se pueden abrir, modificar, quitar, copiar y mover junto con las filas y columnas.",
+   "fr": "Définissez des règles de validation des données pour les cellules sélectionnées : toute valeur, nombre entier, décimal, liste (saisie ou issue d’une plage, avec liste déroulante dans la cellule), date, heure, longueur du texte ou formule personnalisée. Utilisez des comparaisons comme entre et égal à, ignorez les cellules vides, affichez un message de saisie et une alerte d’erreur de type Arrêt, Avertissement ou Information. Entourez les données non valides et effacez les cercles. Les règles qui lisent une autre feuille peuvent être ouvertes, modifiées, supprimées, copiées et déplacées avec les lignes et les colonnes.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "260aa091e1eaa2b0b7ede93346626b5372ec996033e077fbc05196befe3bb0aa": {
    "drop": false,
    "en": "Draw tab",
@@ -12139,18 +12151,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "321c781b329512dfd7aae1b28da219687f6933ad2ccf60b69d5d0a2384ae1695": {
-   "drop": false,
-   "en": "Set data validation for the selected cells: Any value, Whole number, Decimal, List (typed or from a range), Date, Time, Text length, and Custom, with comparisons, Ignore blank, in-cell drop-down, an input message, and an error alert of Stop, Warning, or Information. Circle Invalid Data and Clear Validation Circles mark and unmark cells with disallowed data.",
-   "es": "Establezca la validación de datos de las celdas seleccionadas: cualquier valor, número entero, decimal, lista (escrita o de un rango), fecha, hora, longitud del texto y personalizada, con comparaciones, omitir blancos, lista desplegable en la celda, mensaje de entrada y alerta de error de detener, advertencia o información. Rodear con un círculo datos no válidos y Borrar círculos de validación marcan y desmarcan las celdas con datos no permitidos.",
-   "fr": "Définissez la validation des données pour les cellules sélectionnées : toute valeur, nombre entier, décimal, liste (saisie ou issue d’une plage), date, heure, longueur du texte et personnalisée, avec comparaisons, ignorer les cellules vides, liste déroulante dans la cellule, message de saisie et alerte d’erreur d’arrêt, d’avertissement ou d’information. Entourer les données non valides et Effacer les cercles de validation marquent et démarquent les cellules aux données non autorisées.",
-   "soon": {
-    "drop": false,
-    "en": "Data validation lists that read other sheets, stored in the file’s extension form",
-    "es": "Listas de validación de datos que leen otras hojas, guardadas en la forma de extensión del documento",
-    "fr": "Listes de validation des données qui lisent d’autres feuilles, stockées dans la forme d’extension du fichier"
    }
   },
   "322eea60ab8798ac4bbbb663b7c6a5d3d7e3929f293e4305052f86a7629b7a16": {
