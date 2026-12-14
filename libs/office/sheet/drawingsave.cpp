@@ -380,6 +380,40 @@ bool printsEdit(const QByteArray &element, qsizetype from, qsizetype to, bool pr
 
 } // namespace
 
+namespace {
+
+// Where the attribute `name` of a start tag (as text) is: from the white space before it to the end of its value; false if it has none. The tag is read attribute by attribute, so a value (a
+// description, say) that holds text that looks like an attribute is not taken for one.
+bool attributeSpan(const QString &tag, const char *name, qsizetype *from, qsizetype *to)
+{
+    qsizetype i = tag.indexOf(QLatin1Char('<')) + 1;
+    while (i < tag.size() && !tag[i].isSpace() && tag[i] != QLatin1Char('>') && tag[i] != QLatin1Char('/')) ++i;   // (the tag's own name)
+    for (;;) {
+        const qsizetype blank = i;
+        while (i < tag.size() && tag[i].isSpace()) ++i;
+        if (i >= tag.size() || tag[i] == QLatin1Char('>') || tag[i] == QLatin1Char('/')) return false;
+        const qsizetype nameStart = i;
+        while (i < tag.size() && !tag[i].isSpace() && tag[i] != QLatin1Char('=') && tag[i] != QLatin1Char('>') && tag[i] != QLatin1Char('/')) ++i;
+        const QStringView attribute = QStringView(tag).mid(nameStart, i - nameStart);
+        while (i < tag.size() && tag[i].isSpace()) ++i;
+        if (i >= tag.size() || tag[i] != QLatin1Char('=')) return false;
+        ++i;
+        while (i < tag.size() && tag[i].isSpace()) ++i;
+        if (i >= tag.size() || (tag[i] != QLatin1Char('"') && tag[i] != QLatin1Char('\''))) return false;
+        const QChar quote = tag[i];
+        const qsizetype close = tag.indexOf(quote, i + 1);
+        if (close < 0) return false;
+        i = close + 1;
+        if (attribute == QLatin1String(name)) {
+            *from = blank;
+            *to = i;
+            return true;
+        }
+    }
+}
+
+} // namespace
+
 QByteArray withFirstObjectId(const QByteArray &element, qint64 id)
 {
     qsizetype pos = 0;
@@ -388,10 +422,9 @@ QByteArray withFirstObjectId(const QByteArray &element, qint64 id)
         pos = t.end;
         if (t.closing || t.local != "cNvPr") continue;
         QString text = QString::fromUtf8(element.mid(t.start, t.end - t.start));
-        static const QRegularExpression attr(QStringLiteral("\\sid\\s*=\\s*(\"[^\"]*\"|'[^']*')"));
-        const QRegularExpressionMatch m = attr.match(text);
         const QString value = QStringLiteral(" id=\"%1\"").arg(id);
-        if (m.hasMatch()) text.replace(m.capturedStart(), m.capturedLength(), value);
+        qsizetype a = 0, b = 0;
+        if (attributeSpan(text, "id", &a, &b)) text.replace(a, b - a, value);
         else text.insert(text.indexOf(QLatin1String("cNvPr")) + 5, value);
         return element.left(t.start) + text.toUtf8() + element.mid(t.end);
     }
@@ -415,9 +448,8 @@ bool marksEdit(const QByteArray &element, qsizetype from, qsizetype to, const Ob
     Tag t;
     bool sawData = false, sawName = false;
     auto without = [](QString *text, const char *name) {
-        const QRegularExpression attr(QStringLiteral("\\s%1\\s*=\\s*(\"[^\"]*\"|'[^']*')").arg(QLatin1String(name)));
-        const QRegularExpressionMatch m = attr.match(*text);
-        if (m.hasMatch()) text->remove(m.capturedStart(), m.capturedLength());
+        qsizetype a = 0, b = 0;
+        if (attributeSpan(*text, name, &a, &b)) text->remove(a, b - a);
     };
     auto withAttribute = [](QString *text, const QString &attribute) {
         const qsizetype at = text->endsWith(QLatin1String("/>")) ? text->size() - 2 : text->size() - 1;

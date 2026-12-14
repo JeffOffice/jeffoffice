@@ -15,6 +15,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QFile>
 #include <QImage>
 #include <QListWidget>
 #include <QMimeData>
@@ -1106,6 +1107,39 @@ private Q_SLOTS:
         // saved: two locked blocks (the original red and its copy) and two that are not
         const QByteArray saved = savedDrawing(e);
         QCOMPARE(saved.count("fLocksWithSheet=\"0\""), 2);
+    }
+
+    // The hidden mark is edited by reading the tag's attributes, not by looking for text that looks like one: an object whose description holds ` hidden="1"` (in single quotes) is shown by its box, and the
+    // saved file no longer says it is hidden, with the description as it was.
+    void aDescriptionThatLooksLikeTheHiddenMarkDoesNotConfuseShowing()
+    {
+        QString shape = shapeElement(5, QStringLiteral("Trick"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000"));
+        shape.replace(QStringLiteral("name=\"Trick\"/>"), QStringLiteral("name=\"Trick\" descr='note hidden=\"1\" here' hidden=\"1\"/>"));
+        QVERIFY(shape.contains(QLatin1String("hidden=\"1\"/>")));
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 952500, 476250, shape)), {}), QStringLiteral("trick.xlsx")) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 1);
+        QVERIFY(e.win.w.objects()->hiddenOf(0, 0));
+        QListWidget *list = paneList(e);
+        QVERIFY(list);
+        QCOMPARE(list->count(), 1);
+        list->item(0)->setCheckState(Qt::Checked);
+        QVERIFY(!e.win.w.objects()->hiddenOf(0, 0));
+        QVERIFY(pixelsOf(e).red > 500);
+        const QByteArray saved = savedDrawing(e);
+        QVERIFY2(saved.contains("descr='note hidden=\"1\" here'"), saved.constData());
+        QCOMPARE(saved.count("hidden=\"1\""), 1);   // (the one in the description)
+        // opened again, it shows
+        EditWindow again;
+        again.win.w.resize(1100, 700);
+        QFile f(e.path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        QVERIFY(again.open(bytes, QStringLiteral("trick2.xlsx")) && again.settle());
+        QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 1);
+        QVERIFY(!again.win.w.objects()->hiddenOf(0, 0));
     }
 };
 
