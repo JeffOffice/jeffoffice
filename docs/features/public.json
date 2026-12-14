@@ -6808,7 +6808,7 @@
       },
       {
        "status": "partly",
-       "text": "2b7836952e6d98cbc6951596ca1e0a7620ec6fbe8a9f78b2b82e2184de86c9c6"
+       "text": "11ba2c6aa1cfee5f6fcc0ae19e265908ade81aad8638a11cc7646d49d54c1e67"
       }
      ]
     },
@@ -6819,7 +6819,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "7d8285354e2b8189e86b5718ccace420103a7d26c2c5d15fc538ba34906841b5"
+         "text": "62dea593198057c243a5c0322a4e205048f5c1fb60ae67919abca37f24fba6a1"
         },
         {
          "hide_soon": true,
@@ -7358,7 +7358,7 @@
         },
         {
          "status": "partly",
-         "text": "92db3dc494ac7468a45cf2bfc89975b3bffec984544da3e76f656f2b3d614190"
+         "text": "1821ade09dceee0d8d38fd132a0e1c677c58ab00a495a7daddee1c3865d50031"
         },
         {
          "status": "partly",
@@ -9405,6 +9405,18 @@
     "fr": ""
    }
   },
+  "11ba2c6aa1cfee5f6fcc0ae19e265908ade81aad8638a11cc7646d49d54c1e67": {
+   "drop": false,
+   "en": "Set page borders as a box or on any sides, with a single, thick, double, dotted, or dashed line, and choose its width, color, and distance from the text or the page edge. Apply them to all pages, the first page, or all but the first, for the section or the whole document. Page borders in `.docx` and `.odt` files are drawn and kept.",
+   "es": "Establezca bordes de página como un recuadro o en cualquier lado, con línea sencilla, gruesa, doble, punteada o discontinua, y elija su ancho, color y distancia desde el texto o desde el borde de la página. Aplíquelos a todas las páginas, a la primera página o a todas menos la primera, para la sección o para todo el documento. Los bordes de página de los archivos `.docx` y `.odt` se dibujan y se conservan.",
+   "fr": "Définissez des bordures de page sous forme de cadre ou sur certains côtés, avec un trait simple, épais, double, pointillé ou en tirets, et choisissez son épaisseur, sa couleur et sa distance par rapport au texte ou au bord de la page. Appliquez-les à toutes les pages, à la première page ou à toutes sauf la première, pour la section ou pour tout le document. Les bordures de page des fichiers `.docx` et `.odt` sont dessinées et conservées.",
+   "soon": {
+    "drop": false,
+    "en": "Page border shadow and 3-D settings, and art borders",
+    "es": "Configuración de sombra y 3D para bordes de página, y bordes artísticos",
+    "fr": "Réglages d’ombre et de 3D pour les bordures de page, et bordures décoratives"
+   }
+  },
   "11c37f0657022925677a61d7c156ebd98890dd8c678f666e4c796f7512961737": {
    "drop": false,
    "en": "Apply character shading from a color list, or remove it, and turn a thin character border on or off. Each is one step of Undo.",
@@ -9895,6 +9907,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "1821ade09dceee0d8d38fd132a0e1c677c58ab00a495a7daddee1c3865d50031": {
+   "drop": false,
+   "en": "Add alt text and mark pictures, shapes, text boxes, charts, and tables as decorative. The setting is kept in the file, and the Accessibility Checker honors it for tables and pictures.",
+   "es": "Agregue texto alternativo y marque imágenes, formas, cuadros de texto, gráficos y tablas como decorativos. El ajuste se conserva en el archivo, y el Comprobador de accesibilidad lo respeta en tablas e imágenes.",
+   "fr": "Ajoutez un texte de remplacement et marquez les images, formes, zones de texte, graphiques et tableaux comme décoratifs. Le réglage est conservé dans le fichier, et le vérificateur d’accessibilité le respecte pour les tableaux et les images.",
+   "soon": {
+    "drop": false,
+    "en": "Alt text pane",
+    "es": "Panel de texto alternativo",
+    "fr": "Volet du texte de remplacement"
    }
   },
   "185a611b012b0ac345d8a62ffcc2021363027bcaf628dd186e5c38a38472c51a": {
@@ -11611,18 +11635,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "2b7836952e6d98cbc6951596ca1e0a7620ec6fbe8a9f78b2b82e2184de86c9c6": {
-   "drop": false,
-   "en": "Set page borders on a box or any sides, with a single, thick, double, dotted, or dashed line, and choose its width, color, and distance, measured from the text or the page edge. Apply them to all pages, the first page, or the rest, for the section or the whole document.",
-   "es": "Establezca bordes de página en un cuadro o en cualquier lado, con línea simple, gruesa, doble, punteada o discontinua, y elija su ancho, color y distancia, medida desde el texto o el borde de la página. Aplíquelos a todas las páginas, a la primera o al resto, en la sección o en todo el documento.",
-   "fr": "Définissez des bordures de page en encadré ou sur n’importe quels côtés, avec un trait simple, épais, double, pointillé ou en tirets, et choisissez son épaisseur, sa couleur et sa distance, mesurée depuis le texte ou le bord de la page. Appliquez-les à toutes les pages, à la première ou aux autres, pour la section ou tout le document.",
-   "soon": {
-    "drop": false,
-    "en": "Page borders: art borders, shadow, and 3-D",
-    "es": "Bordes de página: bordes artísticos, sombra y 3D",
-    "fr": "Bordures de page : bordures décoratives, ombre et 3D"
    }
   },
   "2b895b13a4b13c66b3fedafe088b525838efb6b35640f26f218a50c620f6a838": {
@@ -16077,6 +16089,18 @@
     "fr": ""
    }
   },
+  "62dea593198057c243a5c0322a4e205048f5c1fb60ae67919abca37f24fba6a1": {
+   "drop": false,
+   "en": "Margins can be set in the Page Setup dialog, including a left gutter.",
+   "es": "Los márgenes se pueden establecer en el cuadro de diálogo Configurar página, incluido un medianil a la izquierda.",
+   "fr": "Les marges peuvent être définies dans la boîte de dialogue Mise en page, y compris une reliure à gauche.",
+   "soon": {
+    "drop": false,
+    "en": "Mirror margins and a top gutter",
+    "es": "Márgenes simétricos y medianil superior",
+    "fr": "Marges en miroir et reliure en haut"
+   }
+  },
   "62e4dda00787f67839b3a8b954b1877dcee5dd5d4f14f9349bf71e08d4d35a8f": {
    "drop": false,
    "en": "Align text to baseline guides: a paragraph option that sets lines on the page’s baseline guides.",
@@ -18069,18 +18093,6 @@
     "fr": "Remplissages, bordures, ombre, lueur, bords adoucis et format 3D de la zone du graphique et de la zone de traçage"
    }
   },
-  "7d8285354e2b8189e86b5718ccace420103a7d26c2c5d15fc538ba34906841b5": {
-   "drop": false,
-   "en": "Margins can be set in the Page Setup dialog, including a left gutter.",
-   "es": "Los márgenes se pueden definir en el cuadro de diálogo Configurar página, incluido un medianil a la izquierda.",
-   "fr": "Les marges peuvent être définies dans la boîte de dialogue Mise en page, y compris une reliure à gauche.",
-   "soon": {
-    "drop": false,
-    "en": "Mirror margins and a top gutter",
-    "es": "Márgenes simétricos y medianil superior",
-    "fr": "Marges en miroir et reliure en haut"
-   }
-  },
   "7da8428b6edc7339c6d8ef2e3e9af58a00486c63f2e97bd317cf9d167cb18c66": {
    "drop": false,
    "en": "Text Box Tools Format tab",
@@ -19423,18 +19435,6 @@
     "en": "A second window that shows edits as they are made",
     "es": "Una segunda ventana que muestra las ediciones a medida que se hacen",
     "fr": "Seconde fenêtre montrant les modifications au fur et à mesure"
-   }
-  },
-  "92db3dc494ac7468a45cf2bfc89975b3bffec984544da3e76f656f2b3d614190": {
-   "drop": false,
-   "en": "Alt Text and Mark as Decorative are available for pictures, shapes, text boxes, and charts, on the Picture Format, Shape Format, and Chart Format tabs and in the right-click menu, and are kept in the file.",
-   "es": "Texto alternativo y Marcar como decorativo están disponibles para imágenes, formas, cuadros de texto y gráficos, en las pestañas Formato de imagen, Formato de forma y Formato de gráfico y en el menú contextual, y se conservan en el documento.",
-   "fr": "Le texte de remplacement et Marquer comme décoratif sont disponibles pour les images, formes, zones de texte et graphiques, dans les onglets Format de l’image, Format de forme et Format du graphique et dans le menu contextuel, et sont conservés dans le fichier.",
-   "soon": {
-    "drop": false,
-    "en": "Alt text pane and alt text for tables",
-    "es": "Panel de texto alternativo y texto alternativo para tablas",
-    "fr": "Volet de texte de remplacement et texte de remplacement pour les tableaux"
    }
   },
   "935d9041c421786ecc251f9e96cffb6d6c0442f353ee740937acf47b2e7dbec3": {
