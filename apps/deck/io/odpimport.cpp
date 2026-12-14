@@ -1,4 +1,5 @@
 #include "io/odpimport.h"
+#include "core/papersnap.h"
 #include "office/connectionsites.h"
 #include "io/pptxreview.h"
 #include "core/animation.h"
@@ -179,7 +180,7 @@ bool Reader::readSize()
         const QDomElement props = kid(layout, "style:page-layout-properties");
         double w = 0, h = 0;
         if (!props.isNull() && parseLength(at(props, "fo:page-width"), &w) && parseLength(at(props, "fo:page-height"), &h) && w >= kMinSlide && h >= kMinSlide && w <= kMaxSlide && h <= kMaxSlide) {
-            size = QSizeF(w, h);
+            size = QSizeF(snapToQuarterPoint(w), snapToQuarterPoint(h));   // (a size a printer gave, kept to the quarter point it was written from)
             known = true;
         }
     }

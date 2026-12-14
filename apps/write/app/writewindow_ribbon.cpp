@@ -2,11 +2,14 @@
 // status bar.
 
 #include "app/shapetextedit.h"
+#include "app/writedialogs.h"
+#include "core/pagesetup.h"
 #include "app/writewindow.h"
 
 #include "app/highlightmenu.h"
 #include "app/icons.h"
 #include "app/pageview.h"
+#include "app/printerpapers.h"
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/widgets.h"
@@ -217,6 +220,10 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         for (const char *id : {"envelope10", "envelopeMonarch", "envelopeDL", "envelopeC5"}) m->addAction(act(QStringLiteral("layout.size.") + QLatin1String(id)));
         m->addSeparator();
         m->addAction(act("layout.moreSizes"));
+        // The selected printer's own sizes, put in each time the menu opens (the menu is as it was when the printer has none).
+        followPrinterPapers(m, act("layout.moreSizes"), [] { return jp::write::standardPaperSizes(); },
+                            [this](const PrinterPaper &p) { changeSection([size = p.points](flow::Section &s) { s.paper = size; }); },
+                            [this](const PrinterPaper &p) { return m_doc && samePaper(m_doc->flow().section(m_view->cursorSection()).paper, p.points); }, jp::write::kMostPaper);
         return m;
     };
     parts.widgets[QStringLiteral("styleGallery")] = [this]() -> QWidget * {

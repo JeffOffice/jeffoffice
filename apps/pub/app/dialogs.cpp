@@ -18,6 +18,7 @@
 #include "app/settings.h"
 #include "app/widgets.h"
 #include "core/presets.h"
+#include "app/printerpapers.h"
 #include "io/importers.h"
 #include "templates/templates.h"
 #include "text/textprops.h"
@@ -203,6 +204,8 @@ PageForm buildPageForm(QTabWidget *tabs, const PageSetup &s)
     for (const auto &bs : blankSizes()) f.preset->addItem(bs.name);
     const QJsonArray custom = Settings::get().customPageSizes();
     for (const QJsonValue &c : custom) f.preset->addItem(c.toObject()["name"].toString(), QStringLiteral("custom"));
+    // (the selected printer's own sizes, after a separator, below the others)
+    addPrinterPaperItems(f.preset, standardPageSizes());
     f.w = measure(s.size.width(), page, 9);
     f.h = measure(s.size.height(), page, 9);
     f.sheetW = measure(s.sheet.width(), page, 9);
@@ -271,6 +274,15 @@ PageForm buildPageForm(QTabWidget *tabs, const PageSetup &s)
     QObject::connect(page, &QObject::destroyed, [pf] { delete pf; });
     QObject::connect(f.preset, &QComboBox::currentIndexChanged, page, [pf](int i) {
         if (i <= 0) return;
+        QSizeF own;
+        if (printerPaperOfItem(pf->preset, i, &own)) {
+            // (a printer's size comes upright: the page keeps the way it is turned now)
+            const bool wide = pf->w->value() > pf->h->value();
+            pf->w->setValue(wide ? own.height() : own.width());
+            pf->h->setValue(wide ? own.width() : own.height());
+            pf->update();
+            return;
+        }
         const int presets = int(blankSizes().size());
         if (i <= presets) {
             const auto &bs = blankSizes()[i - 1];
@@ -316,6 +328,14 @@ void applyPageSetup(Editor *ed, const PageSetup &ns, const QString &sizeName, co
     });
 }
 
+QList<QSizeF> standardPageSizes()
+{
+    QList<QSizeF> out;
+    for (const auto &bs : blankSizes()) out.push_back(bs.size);
+    for (const auto &c : customPageSizes()) out.push_back(c.second.size);
+    return out;
+}
+
 void applyPageSize(Editor *ed, const QSizeF &size, const QString &sizeName)
 {
     PageSetup ns = ed->doc()->setup;
@@ -342,7 +362,9 @@ void pageSetupDialog(QWidget *p, Editor *ed)
     if (!dlg.exec()) return;
     PageSetup ns = doc->setup;
     f.read(ns);
-    applyPageSetup(ed, ns, f.preset->currentIndex() > 0 ? f.preset->currentText() : QStringLiteral("Custom"), QCoreApplication::translate("Dialogs", "Page Setup"));
+    QSizeF own;
+    const bool printers = printerPaperOfItem(f.preset, f.preset->currentIndex(), &own);   // (a printer's size is a custom size in the file)
+    applyPageSetup(ed, ns, f.preset->currentIndex() > 0 && !printers ? f.preset->currentText() : QStringLiteral("Custom"), QCoreApplication::translate("Dialogs", "Page Setup"));
 }
 
 QVector<QPair<QString, PageSetup>> customPageSizes()

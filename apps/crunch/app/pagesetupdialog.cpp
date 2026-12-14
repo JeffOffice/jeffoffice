@@ -3,6 +3,7 @@
 #include "core/pagenumbers.h"
 #include "app/icons.h"
 #include "app/pagenumbergallery.h"
+#include "app/printerpapers.h"
 #include "app/widgets.h"
 #include "sheet/headerfooter.h"
 
@@ -553,13 +554,30 @@ void PageSetupDialog::buildPage(QWidget *tab)
     m_paper->setAccessibleName(tr("Paper size"));
     QVector<int> ids = commonPaperSizes();
     for (const int id : ids) m_paper->addItem(paperSizeName(id), id);
+    QList<QSizeF> standardSizes;
+    for (int id = 1; id < 128; ++id)
+        if (isKnownPaperSize(id)) {
+            double pw = 0, ph = 0;
+            paperSizePoints(id, &pw, &ph);
+            standardSizes.push_back(QSizeF(pw, ph));
+        }
+    // (the selected printer's own sizes come right after the common sizes, after a separator, before the other sizes the format knows: each is a paper of no number, with its size)
+    const int firstOwn = m_paper->count() + 1;
+    if (addPrinterPaperItems(m_paper, standardSizes) > 0)
+        for (int i = firstOwn; i < m_paper->count(); ++i) m_paper->setItemData(i, -1);
     m_paper->insertSeparator(m_paper->count());
     for (int id = 1; id < 128; ++id)
         if (isKnownPaperSize(id) && !ids.contains(id)) m_paper->addItem(paperSizeName(id), id);
     if (!isKnownPaperSize(m_setup.paperSize)) {
         m_paper->addItem(m_setup.paperWidth > 0 ? tr("Size set by the file (%1 by %2 points)").arg(qRound(m_setup.paperWidth)).arg(qRound(m_setup.paperHeight)) : tr("Size set by the file"), m_setup.paperSize);
     }
-    m_paper->setCurrentIndex(std::max(0, m_paper->findData(m_setup.paperSize)));
+    int paperAt = m_paper->findData(m_setup.paperSize);
+    if (!isKnownPaperSize(m_setup.paperSize) && m_setup.paperWidth > 0 && m_setup.paperHeight > 0)
+        for (int i = 0; i < m_paper->count(); ++i) {
+            QSizeF own;
+            if (printerPaperOfItem(m_paper, i, &own) && samePaper(own, QSizeF(m_setup.paperWidth, m_setup.paperHeight))) paperAt = i;
+        }
+    m_paper->setCurrentIndex(std::max(0, paperAt));
     form->addRow(tr("Paper"), m_paper);
     // the print quality: the dots per inch the printer is asked for (a value the file has that is not in the list is kept and listed)
     m_quality = new QComboBox(tab);
@@ -893,6 +911,15 @@ PageSetupDialog::View PageSetupDialog::view() const
     w.across = m_fitAcross->value();
     w.down = m_fitDown->value();
     w.paper = m_paper->currentData().toInt();
+    QSizeF own;
+    if (printerPaperOfItem(m_paper, m_paper->currentIndex(), &own)) {
+        w.paper = 0;
+        w.paperWidth = std::min(own.width(), own.height());
+        w.paperHeight = std::max(own.width(), own.height());
+    } else if (!isKnownPaperSize(w.paper)) {
+        w.paperWidth = m_setup.paperWidth;
+        w.paperHeight = m_setup.paperHeight;
+    }
     w.quality = m_quality->currentData().toInt();
     w.useFirst = m_useFirst->isChecked();
     w.first = m_firstNumber->value();
@@ -979,9 +1006,10 @@ PageSetup PageSetupDialog::setup() const
             s.scale = now.scale;
         }
     }
-    if (now.paper != was.paper) {
+    if (now.paper != was.paper || now.paperWidth != was.paperWidth || now.paperHeight != was.paperHeight) {
         s.paperSize = now.paper;
-        s.paperWidth = s.paperHeight = 0;
+        s.paperWidth = now.paperWidth;
+        s.paperHeight = now.paperHeight;
     }
     if (now.quality != was.quality) s.horizontalDpi = s.verticalDpi = now.quality;
     if (now.useFirst != was.useFirst || now.first != was.first) {

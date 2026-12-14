@@ -1,0 +1,273 @@
+// The paper sizes a printer offers, which the Size menus and Page Setup lists of the four apps show below their own list (libs/shell/app/printerpapers.h). The printer is a fake one here.
+#include "../printerpapersfake.h"
+#include "../testrunner.h"
+#include "../isolatesettings.h"
+#include "app/printerpapers.h"
+#include "app/settings.h"
+
+#include <QAction>
+#include <QComboBox>
+#include <QMenu>
+#include <QtTest>
+#include <cmath>
+#include <limits>
+
+using namespace jp;
+using namespace jptest;
+
+namespace {
+
+QList<QSizeF> standardSizes() { return {QSizeF(612, 792), QSizeF(595.3, 841.9), QSizeF(612, 1008)}; }
+
+QStringList texts(const QMenu &m)
+{
+    QStringList out;
+    for (const QAction *a : m.actions()) out << (a->isSeparator() ? QStringLiteral("-") : a->text());
+    return out;
+}
+
+class ShellPrinterPaperTests : public QObject {
+    Q_OBJECT
+private Q_SLOTS:
+    void noPrinterGivesNothing()
+    {
+        FakePaperSource fake;
+        fake.printer.clear();
+        fake.list = mixedSizes();
+        ScopedPrinterPaperSource scope(&fake);
+        QVERIFY(extraPrinterPapers(standardSizes()).isEmpty());
+    }
+
+    void aPrinterThatReportsNothingGivesNothing()
+    {
+        FakePaperSource fake;
+        ScopedPrinterPaperSource scope(&fake);
+        QVERIFY(extraPrinterPapers(standardSizes()).isEmpty());
+    }
+
+    void sizesTheStandardListHasAreLeftOutWhateverTheirNameOrTurn()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers(standardSizes());
+        QStringList names;
+        for (const PrinterPaper &p : got) names << p.name;
+        // (letter a little off and A4 turned are the standard sizes; the absurd ones are refused)
+        QCOMPARE(names, (QStringList{QStringLiteral("Label 2 x 4 in"), QStringLiteral("Photo 4 x 6 in"), QStringLiteral("Wide 20 x 22 in")}));
+        // (a name that is the standard one's but a size that is not is kept: sizes are told apart by size)
+        fake.list = {{QStringLiteral("Letter"), QSizeF(612, 700)}};
+        QCOMPARE(extraPrinterPapers(standardSizes()).size(), 1);
+    }
+
+    void sizesAreUprightAndKeptToAQuarterPoint()
+    {
+        FakePaperSource fake;
+        fake.list = {{QStringLiteral("Photo"), QSizeF(432.1, 288.14)}};
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers({});
+        QCOMPARE(got.size(), 1);
+        QCOMPARE(got[0].points, QSizeF(288.25, 432.0));
+    }
+
+    void theLongestSideTheAppHoldsIsHonored()
+    {
+        FakePaperSource fake;
+        fake.list = {{QStringLiteral("Long"), QSizeF(2000, 3600)}, {QStringLiteral("Short"), QSizeF(2000, 3000)}};
+        ScopedPrinterPaperSource scope(&fake);
+        QCOMPARE(extraPrinterPapers({}).size(), 2);
+        const QList<PrinterPaper> got = extraPrinterPapers({}, 3168);
+        QCOMPARE(got.size(), 1);
+        QCOMPARE(got[0].name, QStringLiteral("Short"));
+    }
+
+    void twoSizesOfTheSamePaperShowOnce()
+    {
+        FakePaperSource fake;
+        fake.list = {{QStringLiteral("A"), QSizeF(300, 500)}, {QStringLiteral("B"), QSizeF(500.5, 300)}, {QStringLiteral("C"), QSizeF(300, 520)}};
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers({});
+        QCOMPARE(got.size(), 2);
+        QCOMPARE(got[0].name, QStringLiteral("A"));
+        QCOMPARE(got[1].name, QStringLiteral("C"));
+    }
+
+    void absurdSizesAreRefused()
+    {
+        FakePaperSource fake;
+        const double nan = std::numeric_limits<double>::quiet_NaN(), inf = std::numeric_limits<double>::infinity();
+        fake.list = {{QStringLiteral("a"), QSizeF(0, 0)},          {QStringLiteral("b"), QSizeF(-300, 500)},   {QStringLiteral("c"), QSizeF(nan, 500)},     {QStringLiteral("d"), QSizeF(300, inf)},
+                     {QStringLiteral("e"), QSizeF(10, 10)},        {QStringLiteral("f"), QSizeF(300, 1e7)},    {QStringLiteral("g"), QSizeF(71, 400)},      {QStringLiteral("h"), QSizeF(300, 4033)},
+                     {QStringLiteral("ok low"), QSizeF(72, 72)},   {QStringLiteral("ok high"), QSizeF(300, 4032)}};
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers({});
+        QStringList names;
+        for (const PrinterPaper &p : got) names << p.name;
+        QCOMPARE(names, (QStringList{QStringLiteral("ok low"), QStringLiteral("ok high")}));
+    }
+
+    void hundredsOfSizesAreCappedAndTheFirstOnesKept()
+    {
+        FakePaperSource fake;
+        fake.list = hundreds(600);
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers({});
+        QCOMPARE(got.size(), kMaxPrinterPapers);
+        QCOMPARE(got.first().name, QStringLiteral("Roll 0"));
+        QCOMPARE(got.last().name, QStringLiteral("Roll %1").arg(kMaxPrinterPapers - 1));
+    }
+
+    void hostileNamesAreShownAsPlainShortText()
+    {
+        FakePaperSource fake;
+        const QString rtl(QChar(0x202E)), zero(QChar(0x200B));
+        fake.list = {{QStringLiteral("<b>Bold</b> & <img src=\"x\">\n\tsecond line"), QSizeF(300, 500)},
+                     {rtl + QStringLiteral("evil") + zero + QStringLiteral("name"), QSizeF(310, 500)},
+                     {QString(5000, QLatin1Char('x')), QSizeF(320, 500)},
+                     {QString(), QSizeF(330, 500)},
+                     {QStringLiteral("   \t\n "), QSizeF(340, 500)}};
+        ScopedPrinterPaperSource scope(&fake);
+        const QList<PrinterPaper> got = extraPrinterPapers({});
+        QCOMPARE(got.size(), 5);
+        // markup stays text (it is the person's printer's name), but lines, tabs, and invisible controls are gone
+        QCOMPARE(got[0].name, QStringLiteral("<b>Bold</b> & <img src=\"x\"> second line"));
+        QCOMPARE(got[1].name, QStringLiteral("evilname"));
+        QCOMPARE(got[2].name.size(), kMaxPaperNameChars);
+        QVERIFY(got[2].name.endsWith(QChar(0x2026)));
+        QVERIFY(got[3].name.isEmpty());
+        QVERIFY(got[4].name.isEmpty());
+        // a name that is empty is shown by its size alone
+        QVERIFY(!printerPaperLabel(got[3]).contains(QLatin1Char('(')));
+        QVERIFY(printerPaperLabel(got[0]).startsWith(got[0].name));
+    }
+
+    void theLabelHasTheNameAndTheSizeInThePersonsUnits()
+    {
+        const Unit before = Settings::get().unit();
+        const auto restore = qScopeGuard([before] { Settings::get().setUnit(before); });
+        const PrinterPaper p{QStringLiteral("Photo"), QSizeF(288, 432)};
+        Settings::get().setUnit(Unit::Inch);
+        QVERIFY2(printerPaperLabel(p).startsWith(QStringLiteral("Photo (4")), qPrintable(printerPaperLabel(p)));
+        QVERIFY(printerPaperLabel(p).contains(QStringLiteral("6")));
+        Settings::get().setUnit(Unit::Centimeter);
+        const QString cm = printerPaperLabel(p);
+        QVERIFY2(cm.contains(QStringLiteral("10.16")) || cm.contains(QStringLiteral("10,16")), qPrintable(cm));
+        QVERIFY2(cm.contains(QStringLiteral("15.24")) || cm.contains(QStringLiteral("15,24")), qPrintable(cm));
+        QVERIFY(cm.contains(QStringLiteral("cm")));
+    }
+
+    void aMenuWithoutPrinterSizesIsAsItWas()
+    {
+        FakePaperSource fake;
+        ScopedPrinterPaperSource scope(&fake);
+        QMenu menu;
+        menu.addAction(QStringLiteral("Letter"));
+        menu.addSeparator();
+        QAction *more = menu.addAction(QStringLiteral("More"));
+        const QStringList before = texts(menu);
+        followPrinterPapers(&menu, more, [] { return standardSizes(); }, [](const PrinterPaper &) {});
+        Q_EMIT menu.aboutToShow();
+        QCOMPARE(texts(menu), before);
+        QCOMPARE(addPrinterPaperActions(&menu, more, standardSizes(), [](const PrinterPaper &) {}), 0);
+        QCOMPARE(texts(menu), before);
+    }
+
+    void aMenuListsThePrintersSizesAfterASeparatorAndFollowsTheSelectedPrinter()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        ScopedPrinterPaperSource scope(&fake);
+        QMenu menu;
+        menu.addAction(QStringLiteral("Letter"));
+        menu.addSeparator();
+        QAction *more = menu.addAction(QStringLiteral("More"));
+        QList<QSizeF> chosen;
+        followPrinterPapers(&menu, more, [] { return standardSizes(); }, [&chosen](const PrinterPaper &p) { chosen << p.points; });
+        Q_EMIT menu.aboutToShow();
+        QStringList shown = texts(menu);
+        QCOMPARE(shown.size(), 7);   // Letter, separator, three sizes, separator, More
+        QCOMPARE(shown[0], QStringLiteral("Letter"));
+        QCOMPARE(shown[1], QStringLiteral("-"));
+        QVERIFY(shown[2].startsWith(QStringLiteral("Label 2 x 4 in (")));
+        QVERIFY(shown[3].startsWith(QStringLiteral("Photo 4 x 6 in (")));
+        QVERIFY(shown[4].startsWith(QStringLiteral("Wide 20 x 22 in (")));
+        QCOMPARE(shown[5], QStringLiteral("-"));
+        QCOMPARE(shown[6], QStringLiteral("More"));
+        // opening it again does not pile them up
+        Q_EMIT menu.aboutToShow();
+        QCOMPARE(texts(menu), shown);
+        // choosing one gives its exact size, upright
+        menu.actions()[3]->trigger();
+        QCOMPARE(chosen, (QList<QSizeF>{QSizeF(288, 432)}));
+        // a different printer, a different list
+        fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
+        Q_EMIT menu.aboutToShow();
+        shown = texts(menu);
+        QCOMPARE(shown.size(), 5);
+        QVERIFY(shown[2].startsWith(QStringLiteral("Postcard (")));
+        // the printer is taken away: the menu is as it was, with no separator left over
+        fake.list.clear();
+        Q_EMIT menu.aboutToShow();
+        QCOMPARE(texts(menu), (QStringList{QStringLiteral("Letter"), QStringLiteral("-"), QStringLiteral("More")}));
+    }
+
+    void thePrintPagesChoiceOfPrinterIsTheOneAsked()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        ScopedPrinterPaperSource scope(&fake);
+        fake.byPrinter.insert(QStringLiteral("Another printer"), {});
+        QCOMPARE(selectedPrinter(), fake.printer);
+        setSelectedPrinter(QStringLiteral("Another printer"));
+        QCOMPARE(selectedPrinter(), QStringLiteral("Another printer"));
+        QVERIFY(extraPrinterPapers({}).isEmpty());   // (that printer reports nothing)
+        setSelectedPrinter(fake.printer);
+        QCOMPARE(extraPrinterPapers({}).size(), 5);   // (with no standard list: those the fake has that are sane)
+    }
+
+    void aSizeListGetsASeparatorAndTheSizesOrNothing()
+    {
+        FakePaperSource fake;
+        ScopedPrinterPaperSource scope(&fake);
+        QComboBox box;
+        box.addItems({QStringLiteral("Letter"), QStringLiteral("A4")});
+        QCOMPARE(addPrinterPaperItems(&box, standardSizes()), 0);
+        QCOMPARE(box.count(), 2);
+        fake.list = mixedSizes();
+        QCOMPARE(addPrinterPaperItems(&box, standardSizes()), 3);
+        QCOMPARE(box.count(), 6);   // two, a separator, three
+        QSizeF size;
+        QVERIFY(!printerPaperOfItem(&box, 0, &size));
+        QVERIFY(!printerPaperOfItem(&box, 2, &size));   // (the separator)
+        QVERIFY(printerPaperOfItem(&box, 3, &size));
+        QCOMPARE(size, QSizeF(144, 288));
+        QVERIFY(printerPaperOfItem(&box, 5, &size));
+        QCOMPARE(size, QSizeF(1440, 1584));
+        QVERIFY(!printerPaperOfItem(&box, 6, &size));
+        QVERIFY(!printerPaperOfItem(&box, -1, &size));
+    }
+
+    void aTestsSourceLeavesNothingBehind()
+    {
+        const QString before = selectedPrinter();
+        {
+            FakePaperSource fake;
+            ScopedPrinterPaperSource scope(&fake);
+            setSelectedPrinter(QStringLiteral("Somewhere"));
+            QCOMPARE(selectedPrinter(), QStringLiteral("Somewhere"));
+        }
+        QCOMPARE(selectedPrinter(), before);
+    }
+
+    void samePaperIsToleranceNotEquality()
+    {
+        QVERIFY(samePaper(QSizeF(612, 792), QSizeF(792, 612)));
+        QVERIFY(samePaper(QSizeF(612, 792), QSizeF(613, 791)));
+        QVERIFY(!samePaper(QSizeF(612, 792), QSizeF(612, 795)));
+    }
+};
+
+} // namespace
+
+JP_TEST_CLASS(ShellPrinterPaperTests)
+#include "tst_shell_printerpapers.moc"

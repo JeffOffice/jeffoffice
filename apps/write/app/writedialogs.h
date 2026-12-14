@@ -1,6 +1,8 @@
 #pragma once
 // The dialog boxes that are JeffWrite's own: Font, Paragraph, and Zoom.
 
+#include <QList>
+#include <QSizeF>
 #include <QString>
 #include <QVector>
 
@@ -26,6 +28,8 @@ bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
 // pages, and the header and footer distances), applied to the section or to the whole document when it is accepted, as one step that undoes. Only what the person changed is applied.
 // With a cursor the choice "This point forward" is offered too (a continuous section break goes in at the cursor). Returns whether anything was applied.
 bool pageSetupDialog(QWidget *parent, WriteDoc *doc, int section, QTextCursor *cursor = nullptr);
+// The sizes of the standard paper list (the Size menu's and the Page Setup list's), upright in points: the printer's own sizes are those that are none of these.
+QList<QSizeF> standardPaperSizes();
 // More Columns: the number of columns (up to 32), equal widths or each column's own width and space, a line between, and presets (One, Two, Three, Left, Right); applied to the
 // section or the whole document as one step that undoes. Returns whether anything was changed.
 bool columnsDialog(QWidget *parent, WriteDoc *doc, int section);

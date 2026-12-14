@@ -288,6 +288,7 @@ private:
     XlsCompileContext m_cx;
     QStringList m_trimmed;
     qint64 m_trimmedMore = 0;
+    bool m_toldOwnPaper = false;
     // the notes: the drawing each sheet that has some is given, as the globals must list them
     struct Cluster {
         int drawing = 0;
@@ -1269,8 +1270,22 @@ private:
         if (p.comments != PrintComments::None) grbit |= 0x0020 | (p.comments == PrintComments::AtEnd ? 0x0200 : 0);
         if (p.useFirstPageNumber) grbit |= 0x0080;
         grbit |= (p.errors == PrintErrors::Blank ? 1 : p.errors == PrintErrors::Dash ? 2 : p.errors == PrintErrors::NA ? 3 : 0) << 10;
+        // (the older form keeps only the paper's number: a paper of a size of its own is told to the person, once, and written as the number it is closest to, if any)
+        int paperCode = p.paperSize;
+        if (!isKnownPaperSize(paperCode) && p.paperWidth > 0 && p.paperHeight > 0) {
+            paperCode = 0;
+            for (const int id : commonPaperSizes()) {
+                double pw = 0, ph = 0;
+                paperSizePoints(id, &pw, &ph);
+                if (std::abs(pw - p.paperWidth) < 2 && std::abs(ph - p.paperHeight) < 2) paperCode = id;
+            }
+            if (paperCode == 0 && !m_toldOwnPaper) {
+                m_toldOwnPaper = true;
+                trim(QCoreApplication::translate("Sheet", "paper sizes of their own (the format keeps only the paper's number, so those sheets print on the printer's usual paper)"));
+            }
+        }
         W setup;
-        setup.u16(std::clamp(p.paperSize, 0, 32767)).u16(std::clamp(p.scale, kMinPageScale, kMaxPageScale)).u16(std::clamp(p.firstPageNumber, 0, 32767)).u16(std::clamp(p.fitToWidth, 0, 32767))
+        setup.u16(std::clamp(paperCode, 0, 32767)).u16(std::clamp(p.scale, kMinPageScale, kMaxPageScale)).u16(std::clamp(p.firstPageNumber, 0, 32767)).u16(std::clamp(p.fitToWidth, 0, 32767))
             .u16(std::clamp(p.fitToHeight, 0, 32767)).u16(grbit).u16(std::clamp(p.horizontalDpi, 1, 32767)).u16(std::clamp(p.verticalDpi, 1, 32767)).f64(std::clamp(p.margins.header, 0.0, 100.0)).f64(std::clamp(p.margins.footer, 0.0, 100.0)).u16(1);
         put(out, 0x00A1, setup);
         const HeaderFooter &h = p.headerFooter;

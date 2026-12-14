@@ -657,6 +657,8 @@ private:
     // ---- page styles
 
     static QString cm(double inches) { return QString::number(std::max(0.0, inches) * 2.54, 'f', 3) + QLatin1String("cm"); }
+    // (a paper of a size of its own is written to four decimals, so that the size read back is the one that was written to the quarter of a point)
+    static QString cmOwn(double inches) { return QString::number(std::max(0.0, inches) * 2.54, 'f', 4) + QLatin1String("cm"); }
 
     // The paper in inches (width, height) for the format's paper numbers that are in common use; letter for any other.
     static void paperInches(int paper, double w, double h, double *width, double *height)
@@ -731,6 +733,7 @@ private:
     {
         double pw = 8.5, ph = 11;
         paperInches(p.paperSize, p.paperWidth, p.paperHeight, &pw, &ph);
+        const bool own = !isKnownPaperSize(p.paperSize) && p.paperWidth > 0 && p.paperHeight > 0;
         const bool landscape = p.orientation == PageOrientation::Landscape;
         if (landscape) std::swap(pw, ph);
         const HeaderFooter &h = p.headerFooter;
@@ -738,7 +741,7 @@ private:
         const QString headerFirst = h.differentFirst ? headerOrFooter(h.firstHeader, QStringLiteral("header-first")) : QString(), footerFirst = h.differentFirst ? headerOrFooter(h.firstFooter, QStringLiteral("footer-first")) : QString();
         const QString headerEven = h.differentOddEven ? headerOrFooter(h.evenHeader, QStringLiteral("header-left")) : QString(), footerEven = h.differentOddEven ? headerOrFooter(h.evenFooter, QStringLiteral("footer-left")) : QString();
         const PageMargins &m = p.margins;
-        QString layout = QStringLiteral("<style:page-layout-properties fo:page-width=\"%1\" fo:page-height=\"%2\" style:print-orientation=\"%3\"").arg(cm(pw), cm(ph), landscape ? QStringLiteral("landscape") : QStringLiteral("portrait"));
+        QString layout = QStringLiteral("<style:page-layout-properties fo:page-width=\"%1\" fo:page-height=\"%2\" style:print-orientation=\"%3\"").arg(own ? cmOwn(pw) : cm(pw), own ? cmOwn(ph) : cm(ph), landscape ? QStringLiteral("landscape") : QStringLiteral("portrait"));
         const bool hasHeader = !header.isEmpty() || !headerFirst.isEmpty() || !headerEven.isEmpty(), hasFooter = !footer.isEmpty() || !footerFirst.isEmpty() || !footerEven.isEmpty();
         layout += QStringLiteral(" fo:margin-top=\"%1\" fo:margin-bottom=\"%2\" fo:margin-left=\"%3\" fo:margin-right=\"%4\"").arg(cm(hasHeader ? m.header : m.top), cm(hasFooter ? m.footer : m.bottom), cm(m.left), cm(m.right));
         if (p.fitToPage) layout += QStringLiteral(" style:scale-to-X=\"%1\" style:scale-to-Y=\"%2\"").arg(p.fitToWidth).arg(p.fitToHeight);

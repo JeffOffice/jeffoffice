@@ -74,6 +74,8 @@ struct PrinterChoice {
     bool toFile = false;  // "Save as PDF"
 };
 PrinterChoice printerChoice(const QComboBox *box);
+// Tells the paper size lists (printerpapers.h) which printer the box has chosen, now and whenever it changes.
+void followPrinterChoice(QComboBox *box);
 // The printer box filled with the computer's printers, starting on its default one.
 QComboBox *makePrinterBox(QWidget *parent);
 

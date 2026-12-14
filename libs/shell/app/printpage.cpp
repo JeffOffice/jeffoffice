@@ -15,6 +15,7 @@
 #include "app/filedialogs.h"
 #include "app/help.h"
 #include "app/plaintext.h"
+#include "app/printerpapers.h"
 #include "app/settings.h"
 #include "app/uistyle.h"
 #include "app/icons.h"
@@ -96,6 +97,13 @@ PrinterChoice printerChoice(const QComboBox *box)
     return choice;
 }
 
+void followPrinterChoice(QComboBox *box)
+{
+    // (the printer the person chose is the one whose paper sizes the Size menus and Page Setup lists show; a PDF file is no printer: the computer's default one is asked then)
+    // (nothing is told when the box is made: it starts on the default printer, which is what is asked when no choice was made)
+    QObject::connect(box, &QComboBox::currentIndexChanged, box, [box] { setSelectedPrinter(printerChoice(box).printer); });
+}
+
 QComboBox *makePrinterBox(QWidget *parent)
 {
     auto *printer = new QComboBox(parent);
@@ -103,6 +111,7 @@ QComboBox *makePrinterBox(QWidget *parent)
     printer->setAccessibleName(QCoreApplication::translate("Print", "Printer"));
     const QStringList names = printerNames();
     fillPrinterBox(printer, names, QPrinterInfo::defaultPrinter().isNull() ? QString() : QPrinterInfo::defaultPrinter().printerName());
+    followPrinterChoice(printer);
     return printer;
 }
 

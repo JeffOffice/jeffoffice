@@ -33,6 +33,8 @@ void customPageSizesDialog(QWidget *p, Editor *ed);
 void applyPageSetup(Editor *ed, const PageSetup &setup, const QString &sizeName, const QString &undoName);
 // The Size gallery's standard sizes: the page keeps its orientation.
 void applyPageSize(Editor *ed, const QSizeF &size, const QString &sizeName);
+// The sizes the page size lists show as their own (the preset sizes and the person's custom ones): the selected printer's sizes are those that are none of these.
+QList<QSizeF> standardPageSizes();
 void dropCapDialog(QWidget *p, Editor *ed);
 void textGradientDialog(QWidget *p, Editor *ed);   // Text Fill > Gradient
 void formatObjectDialog(QWidget *p, Editor *ed, int tab = 0);

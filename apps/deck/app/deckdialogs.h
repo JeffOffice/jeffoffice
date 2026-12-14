@@ -141,6 +141,7 @@ private:
     QSpinBox *m_first;
     bool m_loading = false;
     QSizeF m_was;
+    QSizeF m_exact;   // the size of a printer's paper chosen from the list, exactly (the boxes show it rounded); empty when none is
 };
 
 // Rows and columns for Insert > Table > Insert Table.

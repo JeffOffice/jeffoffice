@@ -1,0 +1,286 @@
+// JeffCrunch: the paper sizes of the selected printer in the Size menu and in Page Setup, and a sheet set to one keeping its size through the files the program saves.
+// The printer is a fake one (tests/printerpapersfake.h): the computer's own printers never take part.
+#include "tst_crunch_print.h"
+
+#include "../printerpapersfake.h"
+#include "../testrunner.h"
+#include "../withdialog.h"
+#include "app/printerpapers.h"
+#include "sheet/pagesetup.h"
+
+#include <QApplication>
+#include <QAbstractItemView>
+#include <QMenu>
+#include <QUndoStack>
+
+using namespace crunchtest;
+using namespace jp::office::sheet;
+
+namespace {
+
+// Every menu the program has made (the ribbon makes its menus with their buttons: a window is told apart by the actions it holds).
+QList<QMenu *> allMenus()
+{
+    QList<QMenu *> out;
+    for (QWidget *w : QApplication::allWidgets())
+        if (auto *m = qobject_cast<QMenu *>(w)) out << m;
+    return out;
+}
+
+QMenu *sizeMenu(CrunchWindow &w)
+{
+    QAction *letter = w.act(QStringLiteral("size.1"));
+    w.ribbon()->buildAllTabs();   // (the other tabs of the ribbon are made when first shown)
+    for (QMenu *m : allMenus())
+        if (m->actions().contains(letter)) return m;
+    return nullptr;
+}
+
+// With JO_SHOT_DIR set, a picture of the list the box drops down (the way it shows to a person), and the box closed again.
+void shotOfList(QComboBox *box, const QString &name)
+{
+    if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) return;
+    box->showPopup();
+    QCoreApplication::processEvents();
+    shotOf(box->view()->window(), name);
+    box->hidePopup();
+}
+
+QAction *printerAction(QMenu *m, const QString &start)
+{
+    for (QAction *a : m->actions())
+        if (a->objectName() == QLatin1String("printerPaper") && a->text().startsWith(start)) return a;
+    return nullptr;
+}
+
+// The printer's action that starts with `start`; an action that does nothing and is not checked when there is none, so that a test that finds none fails on what it expected and does not crash.
+QAction *needAction(QMenu *m, const QString &start)
+{
+    static QAction missing;
+    QAction *a = printerAction(m, start);
+    return a ? a : &missing;
+}
+
+QSizeF paperOf(CrunchWindow &w)
+{
+    double pw = 0, ph = 0;
+    pageSizePoints(w.session()->pages().sheet(0), &pw, &ph);
+    return QSizeF(pw, ph);
+}
+
+} // namespace
+
+class CrunchPrinterPaperTests : public QObject {
+    Q_OBJECT
+private Q_SLOTS:
+    void withNoPrinterTheSizeMenuIsExactlyTheCommonSizes()
+    {
+        jptest::FakePaperSource fake;
+        fake.printer.clear();
+        fake.list = jptest::mixedSizes();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        QMenu *m = sizeMenu(e.win.w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(m->actions().size(), 14 + 1 + 1);   // the fourteen common sizes, a separator, More Paper Sizes
+        QVERIFY(!printerAction(m, QString()));
+        QCOMPARE(m->actions().last(), e.win.w.act(QStringLiteral("size.more")));
+        jptest::FakePaperSource none;
+        jp::ScopedPrinterPaperSource scope2(&none);
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(m->actions().size(), 16);
+    }
+
+    void thePrintersOwnSizesComeBelowTheCommonOnesAfterASeparatorAndFollowThePrinter()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        QMenu *m = sizeMenu(e.win.w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(m->actions().size(), 16 + 3 + 1);
+        QVERIFY(m->actions()[14]->isSeparator());
+        QVERIFY(m->actions()[15]->text().startsWith(QStringLiteral("Label 2 x 4 in (")));
+        QVERIFY(m->actions()[16]->text().startsWith(QStringLiteral("Photo 4 x 6 in (")));
+        QVERIFY(m->actions()[17]->text().startsWith(QStringLiteral("Wide 20 x 22 in (")));
+        QVERIFY(m->actions()[18]->isSeparator());
+        QCOMPARE(m->actions().last(), e.win.w.act(QStringLiteral("size.more")));
+        QVERIFY(!printerAction(m, QStringLiteral("Printer letter")));
+        fake.list = {{QStringLiteral("Postcard"), QSizeF(288, 420)}};
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(m->actions().size(), 16 + 1 + 1);
+        fake.list.clear();
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(m->actions().size(), 16);
+        QVERIFY(m->actions()[14]->isSeparator());
+    }
+
+    void aPrintersSizeIsDrawnInTheMenu()
+    {
+        jptest::FakePaperSource fake;
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        QMenu *m = sizeMenu(e.win.w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        m->adjustSize();
+        const QImage plain = m->grab().toImage();
+        fake.list = jptest::mixedSizes();
+        Q_EMIT m->aboutToShow();
+        m->adjustSize();
+        const QImage with = m->grab().toImage();
+        shotOf(m, QStringLiteral("crunch-size-menu"));
+        QVERIFY2(with.height() > plain.height() + 2 * 20, qPrintable(QStringLiteral("%1 and %2").arg(plain.height()).arg(with.height())));
+    }
+
+    void choosingOneSetsTheSheetToThatSizeExactlyAsOneStepThatUndoes()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        CrunchWindow &w = e.win.w;
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        QCOMPARE(paperOf(w), QSizeF(612, 792));
+        const int steps = w.undoStack()->count();
+        needAction(m, QStringLiteral("Photo 4 x 6 in ("))->trigger();
+        QCOMPARE(paperOf(w), QSizeF(288, 432));
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QVERIFY(!w.act(QStringLiteral("size.1"))->isChecked());
+        Q_EMIT m->aboutToShow();
+        QVERIFY(needAction(m, QStringLiteral("Photo 4 x 6 in ("))->isChecked());
+        QVERIFY(!needAction(m, QStringLiteral("Label"))->isChecked());
+        w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(paperOf(w), QSizeF(612, 792));
+        QVERIFY(w.act(QStringLiteral("size.1"))->isChecked());
+    }
+
+    void pageSetupListsThemBelowTheKnownSizesAndChoosingOneIsASizeOfItsOwn()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        PageSetupRequest request;
+        request.setup = PageSetup();
+        PageSetupDialog d(request);
+        auto *paper = d.findChild<QComboBox *>(QStringLiteral("psPaper"));
+        QVERIFY(paper);
+        QCOMPARE(paper->currentText(), QStringLiteral("Letter"));
+        int label = -1;
+        for (int i = 0; i < paper->count(); ++i)
+            if (paper->itemText(i).startsWith(QStringLiteral("Label 2 x 4 in ("))) label = i;
+        QVERIFY(label > 0);
+        QCOMPARE(paper->itemText(label - 1), QString());   // (the separator after the common sizes)
+        QVERIFY(paper->itemText(label + 1).startsWith(QStringLiteral("Photo 4 x 6 in (")));
+        QVERIFY(paper->itemText(label + 2).startsWith(QStringLiteral("Wide 20 x 22 in (")));
+        QCOMPARE(paper->itemText(label + 3), QString());   // (and one before the other sizes the format knows)
+        QCOMPARE(paper->itemText(label + 4), QStringLiteral("Letter Small"));
+        d.show();
+        shotOf(&d, QStringLiteral("crunch-page-setup-printer-sizes"));
+        shotOfList(paper, QStringLiteral("crunch-paper-list"));
+        paper->setCurrentIndex(label);
+        const PageSetup got = d.setup();
+        QVERIFY(!isKnownPaperSize(got.paperSize));
+        QCOMPARE(got.paperWidth, 144.0);
+        QCOMPARE(got.paperHeight, 288.0);
+        // choosing a known size after it puts the number back and takes the size away
+        paper->setCurrentIndex(paper->findData(9));
+        const PageSetup back = d.setup();
+        QCOMPARE(back.paperSize, 9);
+        QCOMPARE(back.paperWidth, 0.0);
+    }
+
+    void aSheetWithAPrintersSizeOpensOnThatSizeInPageSetupAndUnchangedWhenAccepted()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = jptest::mixedSizes();
+        jp::ScopedPrinterPaperSource scope(&fake);
+        PageSetupRequest request;
+        request.setup.paperSize = 0;
+        request.setup.paperWidth = 144;
+        request.setup.paperHeight = 288;
+        PageSetupDialog d(request);
+        QVERIFY(d.findChild<QComboBox *>(QStringLiteral("psPaper"))->currentText().startsWith(QStringLiteral("Label 2 x 4 in (")));
+        const PageSetup got = d.setup();
+        QCOMPARE(got.paperSize, 0);
+        QCOMPARE(got.paperWidth, 144.0);
+        // with no printer the size is still the file's
+        jptest::FakePaperSource none;
+        none.printer.clear();
+        jp::ScopedPrinterPaperSource scope2(&none);
+        PageSetupDialog d2(request);
+        QVERIFY(d2.findChild<QComboBox *>(QStringLiteral("psPaper"))->currentText().startsWith(QStringLiteral("Size set by the file")));
+        QCOMPARE(d2.setup().paperWidth, 144.0);
+    }
+
+    void aSheetSetToAPrintersSizeKeepsItInTheKindsThatCanHoldIt()
+    {
+        jptest::FakePaperSource fake;
+        fake.list = {{QStringLiteral("Odd photo"), QSizeF(288.25, 431.75)}};
+        jp::ScopedPrinterPaperSource scope(&fake);
+        EditWindow e;
+        QVERIFY(e.open(printBook()));
+        CrunchWindow &w = e.win.w;
+        QMenu *m = sizeMenu(w);
+        QVERIFY(m);
+        Q_EMIT m->aboutToShow();
+        needAction(m, QStringLiteral("Odd photo ("))->trigger();
+        const QSizeF want(288.25, 431.75);
+        QCOMPARE(paperOf(w), want);
+        // the machine that opens it has no printer
+        jptest::FakePaperSource nothing;
+        nothing.printer.clear();
+        jp::ScopedPrinterPaperSource none(&nothing);
+        auto reopened = [&](const QString &path) {
+            auto again = std::make_unique<Window>();
+            if (!again->open(path)) again.reset();
+            return again;
+        };
+        // the workbook's own kind, saved in its own file
+        {
+            QSignalSpy saved(&w, &CrunchWindow::saved);
+            QVERIFY(w.save());
+            QVERIFY2(savedOk(saved), "the save failed");
+            const auto again = reopened(e.copyOfFile());
+            QVERIFY(again);
+            QCOMPARE(paperOf(again->w), want);
+            QCOMPARE(again->w.session()->pages().sheet(0).paperSize, 0);
+        }
+        // an OpenDocument copy
+        {
+            const QString copy = e.folder.dir.filePath(QStringLiteral("copy.ods"));
+            QSignalSpy exported(&w, &CrunchWindow::copyExported);
+            QVERIFY(w.saveAs(copy, true));
+            QVERIFY(exported.count() > 0 || exported.wait(20000));
+            QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            const auto again = reopened(copy);
+            QVERIFY(again);
+            QVERIFY2(paperOf(again->w) == want, qPrintable(QStringLiteral("%1 x %2").arg(paperOf(again->w).width()).arg(paperOf(again->w).height())));
+        }
+        // the older kind keeps only the paper's number: the person is told, and the copy opens on the usual paper
+        {
+            e.win.told.clear();
+            const QString copy = e.folder.dir.filePath(QStringLiteral("copy.xls"));
+            QSignalSpy exported(&w, &CrunchWindow::copyExported);
+            QVERIFY(w.saveAs(copy, true));
+            QVERIFY(exported.count() > 0 || exported.wait(20000));
+            QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("paper sizes of their own")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            const auto again = reopened(copy);
+            QVERIFY(again);
+            QCOMPARE(paperOf(again->w), QSizeF(612, 792));
+        }
+    }
+};
+
+JP_TEST_CLASS(CrunchPrinterPaperTests)
+#include "tst_crunch_printerpapers.moc"

@@ -144,6 +144,8 @@ struct SlideSizePreset {
     QSizeF size;
 };
 const QVector<SlideSizePreset> &slideSizePresets();
+// The sizes of the presets in points (the sizes a printer's own paper is told apart from).
+QList<QSizeF> slideSizeStandardList();
 // The name a slide size goes by in setup.sizeName: that of the preset it is (as wide and as tall to a quarter of a point), or "Custom".
 QString slideSizeName(const QSizeF &size);
 // Gives every slide, layout, and the slide master another size, as Ensure

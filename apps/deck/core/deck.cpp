@@ -1149,6 +1149,13 @@ const QVector<SlideSizePreset> &slideSizePresets()
     return presets;
 }
 
+QList<QSizeF> slideSizeStandardList()
+{
+    QList<QSizeF> out;
+    for (const SlideSizePreset &p : slideSizePresets()) out.push_back(p.size);
+    return out;
+}
+
 QString slideSizeName(const QSizeF &size)
 {
     for (const SlideSizePreset &p : slideSizePresets())

@@ -126,6 +126,7 @@ private:
     struct View {
         bool landscape = false, fit = false;
         int scale = 100, across = 0, down = 0, paper = 1, quality = 600;
+        double paperWidth = 0, paperHeight = 0;   // points: a paper of no known number (a printer's own size, or the file's)
         bool useFirst = false;
         int first = 1;
         double margin[6] = {0, 0, 0, 0, 0, 0};

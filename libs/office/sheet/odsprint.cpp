@@ -1,4 +1,5 @@
 #include "sheet/odsprint.h"
+#include "core/papersnap.h"
 
 #include "sheet/headerfooter.h"
 #include "sheet/odsformula.h"
@@ -341,8 +342,8 @@ PageSetup odsPageSetupOf(const OdsPageLayout &l, const OdsMasterPage &m)
             }
         }
         if (p.paperSize == 0) {
-            p.paperWidth = wp;
-            p.paperHeight = hp;
+            p.paperWidth = jp::snapToQuarterPoint(wp);
+            p.paperHeight = jp::snapToQuarterPoint(hp);
         }
     }
     if (landscape) p.orientation = PageOrientation::Landscape;

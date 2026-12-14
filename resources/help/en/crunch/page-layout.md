@@ -20,6 +20,7 @@ A new workbook starts with JeffOffice's own theme. A shape or chart you make her
 - **Margins** sets the blank space around the cells. **Standard**, **Wide**, and **Narrow** are ready-made sets. **Custom Margins** opens the Page Setup dialog, where you can type each one, and say how far the header and footer sit from the edge of the paper.
 - **Orientation** is **Portrait** (the paper is taller than wide) or **Landscape** (wider than tall).
 - **Size** is the paper: Letter, Legal, A4, and others. **More Paper Sizes** lists them all.
+  If your computer has a printer, the **Size** menu and the **Paper** list in Page Setup also have the paper sizes that printer offers and the standard list does not, each with its size, below the standard ones. Choosing one sets the page to exactly that size. The size is saved in the file like any custom size, so the file opens the same on a computer with no printer.
 
 ## Print area
 

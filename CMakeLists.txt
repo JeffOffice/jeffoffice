@@ -376,7 +376,9 @@ qt_add_executable(jptests
   tests/shell/tst_shell_proofing.cpp
   tests/shell/tst_shell_pasteoffer.cpp
   tests/shell/tst_shell_clipboardpane.cpp
-  tests/shell/tst_shell_pastedefaults.cpp)
+  tests/shell/tst_shell_pastedefaults.cpp
+  tests/shell/tst_shell_printerpapers.cpp
+  tests/pub/tst_pub_printerpapers.cpp)
 target_link_libraries(jptests PRIVATE jpcore jp_libmspub Qt6::Test)
 # QAbstractFileEngineHandler (a private Qt header, from CorePrivate) counts the files a test makes Qt open.
 target_link_libraries(jptests PRIVATE Qt6::CorePrivate)
@@ -689,7 +691,8 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_texteffects.cpp
   tests/deck/tst_deck_themes.cpp
   tests/deck/tst_deck_transitions.cpp
-  tests/deck/tst_deck_window.cpp)
+  tests/deck/tst_deck_window.cpp
+  tests/deck/tst_deck_printerpapers.cpp)
 target_link_libraries(jdtests PRIVATE jdcore Qt6::Test)
 target_compile_definitions(jdtests PRIVATE JO_ODF_SCHEMA_DIR="${CMAKE_SOURCE_DIR}/third_party/odf_schema")
 # (tests/plainpdfwatch.h uses a private Qt header; tests/deck/tst_deck_media.cpp asks Qt Multimedia which backend plays)
@@ -826,6 +829,11 @@ target_link_libraries(writelangdetecttests PRIVATE jwcore Qt6::Test)
 set_target_properties(writelangdetecttests PROPERTIES WIN32_EXECUTABLE OFF)
 add_test(NAME writelangdetecttests COMMAND writelangdetecttests)
 set_tests_properties(writelangdetecttests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+qt_add_executable(writepapertests tests/write/tst_write_printerpapers.cpp)
+target_link_libraries(writepapertests PRIVATE jwcore Qt6::Test)
+set_target_properties(writepapertests PROPERTIES WIN32_EXECUTABLE OFF)
+add_test(NAME writepapertests COMMAND writepapertests)
+set_tests_properties(writepapertests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 qt_add_executable(writeinserttests tests/write/tst_write_insert.cpp)
 target_link_libraries(writeinserttests PRIVATE jwcore Qt6::Test)
 set_target_properties(writeinserttests PROPERTIES WIN32_EXECUTABLE OFF)
@@ -967,6 +975,7 @@ target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_c13file.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_speech.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_proof.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_pagenum.cpp)
+target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_printerpapers.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_language.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_barcode.cpp)
 target_sources(crunchtests PRIVATE tests/crunch/tst_crunch_pastetable.cpp)

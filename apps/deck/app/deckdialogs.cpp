@@ -1,5 +1,6 @@
 #include "app/deckdialogs.h"
 #include "app/linktargetpicker.h"
+#include "app/printerpapers.h"
 #include "app/uistyle.h"
 
 #include "app/widgets.h"
@@ -356,6 +357,8 @@ SlideSizeDialog::SlideSizeDialog(const QSizeF &current, bool notesPortrait, int 
                            : p.name == QLatin1String("A4 Paper") ? tr("A4 Paper") : p.name == QLatin1String("B4 (ISO) Paper") ? tr("B4 (ISO) Paper") : tr("B5 (ISO) Paper");
         m_preset->addItem(text, p.key);
     }
+    // (the selected printer's own sizes, after a separator, before Custom)
+    if (addPrinterPaperItems(m_preset, deck::slideSizeStandardList()) > 0) m_preset->insertSeparator(m_preset->count());
     m_preset->addItem(tr("Custom"), QString());
     m_width = new QDoubleSpinBox(this);
     m_width->setObjectName(QStringLiteral("slideWidth"));
@@ -410,12 +413,19 @@ SlideSizeDialog::SlideSizeDialog(const QSizeF &current, bool notesPortrait, int 
         const QSizeF p = deck::slideSizePresets()[i].size;
         if ((std::abs(p.width() - current.width()) < 0.5 && std::abs(p.height() - current.height()) < 0.5) || (std::abs(p.height() - current.width()) < 0.5 && std::abs(p.width() - current.height()) < 0.5)) at = i;
     }
+    if (at == m_preset->count() - 1)
+        for (int i = int(deck::slideSizePresets().size()); i < m_preset->count() - 1; ++i) {
+            QSizeF own;
+            if (printerPaperOfItem(m_preset, i, &own) && samePaper(own, current)) at = i;
+        }
     m_preset->setCurrentIndex(at);
     m_loading = false;
     connect(m_preset, &QComboBox::currentIndexChanged, this, [this](int i) { showPreset(i); });
     connect(m_portrait, &QRadioButton::toggled, this, [this](bool on) { orientationChosen(on); });
     auto custom = [this] {
-        if (!m_loading) m_preset->setCurrentIndex(m_preset->count() - 1);
+        if (m_loading) return;
+        m_exact = QSizeF();
+        m_preset->setCurrentIndex(m_preset->count() - 1);
     };
     connect(m_width, &QDoubleSpinBox::editingFinished, this, custom);
     connect(m_height, &QDoubleSpinBox::editingFinished, this, custom);
@@ -427,9 +437,14 @@ SlideSizeDialog::SlideSizeDialog(const QSizeF &current, bool notesPortrait, int 
 
 void SlideSizeDialog::showPreset(int index)
 {
-    if (m_loading || index < 0 || index >= deck::slideSizePresets().size()) return;
-    QSizeF s = deck::slideSizePresets()[index].size;
+    if (m_loading) return;
+    QSizeF own;
+    const bool printers = printerPaperOfItem(m_preset, index, &own);
+    if (!printers && (index < 0 || index >= deck::slideSizePresets().size())) return;
+    // (a slide is wider than it is high unless the person turns it; a printer's size comes upright)
+    QSizeF s = printers ? QSizeF(std::max(own.width(), own.height()), std::min(own.width(), own.height())) : deck::slideSizePresets()[index].size;
     if (m_portrait->isChecked()) s = s.transposed();
+    m_exact = printers ? s : QSizeF();
     m_loading = true;
     m_width->setValue(s.width() / 72);
     m_height->setValue(s.height() / 72);
@@ -446,6 +461,7 @@ void SlideSizeDialog::orientationChosen(bool portrait)
         m_width->setValue(h);
         m_height->setValue(w);
         m_loading = false;
+        if (!m_exact.isEmpty()) m_exact = m_exact.transposed();
     }
 }
 
@@ -453,6 +469,8 @@ void SlideSizeDialog::orientationChosen(bool portrait)
 QSizeF SlideSizeDialog::size() const
 {
     auto side = [](const QDoubleSpinBox *box, double was) { return std::abs(box->value() * 72 - was) < 0.05 ? was : box->value() * 72; };
+    // (a printer's paper chosen from the list is its exact size, not the one the boxes round to)
+    if (!m_exact.isEmpty() && std::abs(m_width->value() * 72 - m_exact.width()) < 0.05 && std::abs(m_height->value() * 72 - m_exact.height()) < 0.05) return m_exact;
     return QSizeF(side(m_width, m_was.width()), side(m_height, m_was.height()));
 }
 bool SlideSizeDialog::isPortrait() const { return m_portrait->isChecked(); }

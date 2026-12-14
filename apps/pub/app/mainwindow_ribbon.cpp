@@ -20,6 +20,7 @@
 #include "app/pagenumbers.h"
 
 #include "app/dialogs.h"
+#include "app/printerpapers.h"
 #include "app/icons.h"
 #include "app/pagespane.h"
 #include "app/ribbon.h"
@@ -916,6 +917,9 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
                     connect(a, &QAction::triggered, this, [this, setup, name] { applyPageSetup(m_ed, setup, name, tr("Page Size")); });
                 }
             }
+            // The selected printer's own sizes, after a separator (nothing is added when it has none).
+            addPrinterPaperActions(sizeMenu, nullptr, standardPageSizes(), [this](const PrinterPaper &p) { applyPageSize(m_ed, p.points, QStringLiteral("Custom")); },
+                                   [this](const PrinterPaper &p) { return samePaper(m_ed->doc()->setup.size, p.points); });
             sizeMenu->addSeparator();
             sizeMenu->addAction(act("pd.newPageSize"));
             if (!custom.isEmpty()) sizeMenu->addAction(act("pd.customSizes"));

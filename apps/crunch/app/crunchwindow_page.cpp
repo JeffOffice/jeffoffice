@@ -8,6 +8,7 @@
 #include "grid/pagelayoutview.h"
 
 #include "app/pagesetupdialog.h"
+#include "app/printerpapers.h"
 #include "app/settings.h"
 #include "app/icons.h"
 #include "app/pagenumbergallery.h"
@@ -22,6 +23,7 @@
 #include <QImage>
 #include <QFileInfo>
 #include <QLocale>
+#include <QMenu>
 #include <QSpinBox>
 
 #include <algorithm>
@@ -176,6 +178,34 @@ void CrunchWindow::createPageActions()
 
 void CrunchWindow::pageRibbonParts(RibbonParts &parts)
 {
+    // Size: the common sizes, then (each time the menu opens) the selected printer's own sizes, then More Paper Sizes.
+    parts.menus[QStringLiteral("paperSizes")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        for (const int id : jp::office::sheet::commonPaperSizes()) m->addAction(act(QStringLiteral("size.%1").arg(id)));
+        m->addSeparator();
+        QAction *more = act(QStringLiteral("size.more"));
+        m->addAction(more);
+        followPrinterPapers(m, more, [] {
+            QList<QSizeF> sizes;
+            for (const int id : jp::office::sheet::commonPaperSizes()) {
+                double w = 0, h = 0;
+                jp::office::sheet::paperSizePoints(id, &w, &h);
+                sizes.push_back(QSizeF(w, h));
+            }
+            return sizes;
+        }, [this](const PrinterPaper &p) {
+            changePage(tr("Paper size"), [size = p.points](PageSetup *s) {
+                s->paperSize = 0;
+                s->paperWidth = size.width();
+                s->paperHeight = size.height();
+            });
+        }, [this](const PrinterPaper &p) {
+            if (!m_session || m_sheet < 0 || m_sheet >= m_session->pages().sheetCount()) return false;
+            const PageSetup s = m_session->pages().sheet(m_sheet);
+            return !jp::office::sheet::isKnownPaperSize(s.paperSize) && s.paperWidth > 0 && samePaper(QSizeF(s.paperWidth, s.paperHeight), p.points);
+        });
+        return m;
+    };
     parts.launchers[QStringLiteral("pageSetup")] = [this] { pageSetupDialog(0); };
     parts.colors[QStringLiteral("headerFooter")] = QColor(0x8A, 0x4B, 0x0F);
     // Page Number: the designs a printed header or footer can show, with Format Page Numbers (the first page's number, in Page Setup) and Remove Page Numbers under them.

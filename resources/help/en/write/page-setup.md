@@ -30,3 +30,5 @@ Choose **This section** (the section the caret is in), **Whole document**, or **
 Everything in the window is one step to undo, whatever the number of sections.
 
 The quick commands on the ribbon (**Margins**, **Orientation**, **Size**, and **Columns**) change the section the caret is in. **Margins > Custom Margins** and **Size > More Paper Sizes** open this window. For breaks, columns, hyphenation, and line numbers, see [Breaks, columns, hyphenation, and line numbers](breaks-columns).
+
+If your computer has a printer, the **Size** menu and the **Paper size** list also have the paper sizes that printer offers and the standard list does not, each with its size, below the standard ones. Choosing one sets the page to exactly that size. The size is saved in the file like any custom size, so the file opens the same on a computer with no printer.

@@ -169,7 +169,7 @@ bool sameGroup(Group g, const PageSetup &a, const PageSetup &b)
     case PrintOptions: return a.gridLines == b.gridLines && a.headings == b.headings && a.centerHorizontally == b.centerHorizontally && a.centerVertically == b.centerVertically;
     case PageMargins: return a.margins == b.margins;
     case PageSetupG:
-        return a.paperSize == b.paperSize && a.scale == b.scale && a.firstPageNumber == b.firstPageNumber && a.fitToWidth == b.fitToWidth && a.fitToHeight == b.fitToHeight && a.pageOrder == b.pageOrder
+        return a.paperSize == b.paperSize && a.paperWidth == b.paperWidth && a.paperHeight == b.paperHeight && a.scale == b.scale && a.firstPageNumber == b.firstPageNumber && a.fitToWidth == b.fitToWidth && a.fitToHeight == b.fitToHeight && a.pageOrder == b.pageOrder
                && a.orientation == b.orientation && a.blackAndWhite == b.blackAndWhite && a.draft == b.draft && a.comments == b.comments && a.errors == b.errors && a.useFirstPageNumber == b.useFirstPageNumber && a.horizontalDpi == b.horizontalDpi && a.verticalDpi == b.verticalDpi;
     case HeaderFooterG: return a.headerFooter == b.headerFooter;
     case RowBreaks: return a.rowBreaks == b.rowBreaks;
@@ -186,6 +186,11 @@ const char *errorsText(PrintErrors e) { return e == PrintErrors::Blank ? "blank"
 void pageSetupAttributes(QByteArray *tag, const PageSetup &from, const PageSetup &now)
 {
     if (now.paperSize != from.paperSize) setAttr(tag, "paperSize", QByteArray::number(now.paperSize));
+    // a paper of no known number keeps its own size (in points, exactly as it is)
+    if ((now.paperWidth != from.paperWidth || now.paperHeight != from.paperHeight) && now.paperWidth > 0 && now.paperHeight > 0) {
+        setAttr(tag, "paperHeight", QByteArray::number(now.paperHeight, 'g', 9) + "pt");
+        setAttr(tag, "paperWidth", QByteArray::number(now.paperWidth, 'g', 9) + "pt");
+    }
     if (now.scale != from.scale) setAttr(tag, "scale", QByteArray::number(now.scale));
     if (now.firstPageNumber != from.firstPageNumber) setAttr(tag, "firstPageNumber", QByteArray::number(now.firstPageNumber));
     if (now.fitToWidth != from.fitToWidth) setAttr(tag, "fitToWidth", QByteArray::number(now.fitToWidth));

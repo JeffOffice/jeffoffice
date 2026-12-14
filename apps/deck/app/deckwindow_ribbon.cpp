@@ -10,6 +10,7 @@
 #include "app/highlightmenu.h"
 #include "app/listmenus.h"
 #include "app/icons.h"
+#include "app/printerpapers.h"
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/widgets.h"
@@ -296,8 +297,13 @@ void DeckWindow::ribbonMenuParts(RibbonParts &parts)
         for (const deck::SlideSizePreset &p : deck::slideSizePresets())
             if (p.key != QLatin1String("standard") && p.key != QLatin1String("widescreen")) m->addAction(act(("design.size." + p.key).toLatin1().constData()));
         m->addSeparator();
-        m->addAction(act("design.sizeCustom"));
+        QAction *custom = act("design.sizeCustom");
+        m->addAction(custom);
         m->addAction(act("design.setDefaultSlideSize"));
+        // The selected printer's own paper sizes, put in each time the menu opens, as landscape slides (a slide is wider than it is high until it is turned).
+        followPrinterPapers(m, custom, [] { return deck::slideSizeStandardList(); },
+                            [this](const PrinterPaper &p) { askSlideSize(QSizeF(std::max(p.points.width(), p.points.height()), std::min(p.points.width(), p.points.height()))); },
+                            [this](const PrinterPaper &p) { return samePaper(m_ed->doc()->pageSize(), p.points) && !m_ed->doc()->pageSize().isEmpty(); });
         return m;
     };
 }

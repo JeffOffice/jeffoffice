@@ -7,6 +7,7 @@
 #include "app/userdefaults.h"
 #include "app/normaltemplateui.h"
 #include "app/papertray.h"
+#include "app/printerpapers.h"
 #include "core/normaltemplate.h"
 #include "core/pagesetup.h"
 #include "core/pictureops.h"
@@ -54,6 +55,13 @@ const Paper kPapers[] = {
 };
 
 } // namespace
+
+QList<QSizeF> standardPaperSizes()
+{
+    QList<QSizeF> out;
+    for (const Paper &p : kPapers) out.push_back(QSizeF(p.w, p.h));
+    return out;
+}
 
 bool pageSetupDialog(QWidget *parent, WriteDoc *doc, int section, QTextCursor *cursor)
 {
@@ -126,6 +134,8 @@ bool pageSetupDialog(QWidget *parent, WriteDoc *doc, int section, QTextCursor *c
     auto *size = new QComboBox(paperPage);
     size->setObjectName(QStringLiteral("paperSize"));
     for (const Paper &p : kPapers) size->addItem(QCoreApplication::translate("jp::write::Dialogs", p.name));
+    // (the printer's own sizes, after a separator, below the standard ones; Custom size stays last)
+    if (addPrinterPaperItems(size, standardPaperSizes(), kMostPaper) > 0) size->insertSeparator(size->count());
     size->addItem(QCoreApplication::translate("jp::write::Dialogs", "Custom size"));
     const double shownW = before.landscape ? before.paperHeight : before.paperWidth, shownH = before.landscape ? before.paperWidth : before.paperHeight;
     auto *width = spin("paperWidth", shownW), *height = spin("paperHeight", shownH);
@@ -155,18 +165,29 @@ bool pageSetupDialog(QWidget *parent, WriteDoc *doc, int section, QTextCursor *c
     tabs->addTab(paperPage, QCoreApplication::translate("jp::write::Dialogs", "Paper"));
     // The paper size box names the paper the width and height make (either way turned), else Custom.
     auto nameThePaper = [=] {
-        int found = int(std::size(kPapers));
+        int found = size->count() - 1;
         for (int i = 0; i < int(std::size(kPapers)); ++i) {
             const double lo = std::min(kPapers[i].w, kPapers[i].h), hi = std::max(kPapers[i].w, kPapers[i].h);
             if (std::abs(std::min(width->value(), height->value()) - lo) < 2 && std::abs(std::max(width->value(), height->value()) - hi) < 2) found = i;
         }
+        if (found == size->count() - 1)
+            for (int i = int(std::size(kPapers)); i < size->count() - 1; ++i) {
+                QSizeF own;
+                if (printerPaperOfItem(size, i, &own) && samePaper(own, QSizeF(width->value(), height->value()))) found = i;
+            }
         const QSignalBlocker block(size);
         size->setCurrentIndex(found);
     };
     nameThePaper();
     QObject::connect(size, &QComboBox::activated, &dlg, [=](int i) {
-        if (i < 0 || i >= int(std::size(kPapers))) return;
         const bool wide = landscape->isChecked();
+        QSizeF own;
+        if (printerPaperOfItem(size, i, &own)) {
+            width->setValue(wide ? own.height() : own.width());
+            height->setValue(wide ? own.width() : own.height());
+            return;
+        }
+        if (i < 0 || i >= int(std::size(kPapers))) return;
         width->setValue(wide ? kPapers[i].h : kPapers[i].w);
         height->setValue(wide ? kPapers[i].w : kPapers[i].h);
     });
