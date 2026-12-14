@@ -7182,7 +7182,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "96262416043fce4851657903e322a2b4b91a38fc048391fc456b9f0efcdef0a7"
+         "text": "c8e6f7ca3802fa3a6c5e4f1a7cd6a8c56bb81f3da0d95e1f93ad0c0f1f63bb99"
         },
         {
          "hide_soon": true,
@@ -7322,7 +7322,7 @@
         },
         {
          "status": "partly",
-         "text": "46c40a94412c5b251c573c8ecfca55513cd1811dcd75a20b3768bfed478ebf1c"
+         "text": "4b6d792ef19cb88ea5475a02474291bb088c1f66f34076c99d4528617f695b36"
         },
         {
          "hide_soon": true,
@@ -7515,7 +7515,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "8f0fc6ed3acde3252c28e68f7ea3fae807e693ee1656d6eb45f4a6c56d0b05e6"
+         "text": "16c65e13775da23655c5423cff6964fe614ab99cd4b44aa2ba1914d61c74cf19"
         },
         {
          "hide_soon": true,
@@ -9763,6 +9763,18 @@
     "en": "Grammar checking in languages other than English",
     "es": "Revisión gramatical en idiomas distintos del inglés",
     "fr": "Vérification grammaticale dans d’autres langues que l’anglais"
+   }
+  },
+  "16c65e13775da23655c5423cff6964fe614ab99cd4b44aa2ba1914d61c74cf19": {
+   "drop": false,
+   "en": "Move by character, word, sentence, line, paragraph, and page. Extend the selection with `Shift`, `F8`, or the mouse. Select several places at once with `Ctrl`, and select with double-click and triple-click.",
+   "es": "Muévase por carácter, palabra, oración, línea, párrafo y página. Amplíe la selección con `Shift`, `F8` o el mouse. Seleccione varios lugares a la vez con `Ctrl` y seleccione con doble clic y triple clic.",
+   "fr": "Déplacez-vous par caractère, mot, phrase, ligne, paragraphe et page. Étendez la sélection avec `Shift`, `F8` ou la souris. Sélectionnez plusieurs endroits à la fois avec `Ctrl`, et sélectionnez par double-clic et triple-clic.",
+   "soon": {
+    "drop": false,
+    "en": "Column selection with `Alt`+drag and Click and Type",
+    "es": "Selección de columnas con `Alt`+arrastrar y Clic y escriba",
+    "fr": "Sélection de colonnes avec `Alt`+glisser et Cliquer et taper"
    }
   },
   "170abbe3fda5186dc803a541603034e8e85e1daeff0c7ba0e064e9b210f263fb": {
@@ -13809,18 +13821,6 @@
     "fr": ""
    }
   },
-  "46c40a94412c5b251c573c8ecfca55513cd1811dcd75a20b3768bfed478ebf1c": {
-   "drop": false,
-   "en": "The Table Properties dialog sets alignment, indent, text wrapping around the table, preferred width, default cell margins, space between cells, row breaking across pages, repeating header rows, vertical alignment, no wrap, and alt text.",
-   "es": "El cuadro de diálogo Propiedades de tabla permite definir la alineación, la sangría, el ajuste del texto alrededor de la tabla, el ancho preferido, los márgenes predeterminados de las celdas, el espacio entre celdas, la división de filas entre páginas, las filas de encabezado repetidas, la alineación vertical, no ajustar texto y el texto alternativo.",
-   "fr": "La boîte de dialogue Propriétés du tableau permet de définir l’alignement, le retrait, l’habillage du texte autour du tableau, la largeur préférée, les marges par défaut des cellules, l’espacement entre les cellules, la coupure des lignes entre les pages, les lignes d’en-tête répétées, l’alignement vertical, l’absence de retour à la ligne et le texte de remplacement.",
-   "soon": {
-    "drop": false,
-    "en": "Fit text in table cells",
-    "es": "Ajustar texto en las celdas de la tabla",
-    "fr": "Ajustement du texte dans les cellules du tableau"
-   }
-  },
   "46c5962b3da777aec0f8b07657fb4d61c191ae66df3e26ac0468ce8a9c11386d": {
    "drop": false,
    "en": "Nothing in a publication runs or reaches out until you allow it: macros, linked pictures, and other links or remote content. A link is followed only when you click it.",
@@ -14234,6 +14234,18 @@
    "en": "Repeat product layouts from a data source with a catalog merge.",
    "es": "Repita diseños de productos a partir de un origen de datos con una combinación de catálogo.",
    "fr": "Répétez des mises en page de produits à partir d’une source de données avec une fusion de catalogue.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "4b6d792ef19cb88ea5475a02474291bb088c1f66f34076c99d4528617f695b36": {
+   "drop": false,
+   "en": "Set table properties: alignment, indent, text wrapping around the table, preferred width, default cell margins, space between cells, allowing a row to break across pages, repeating a header row at the top of each page, vertical alignment, no wrap, fit text, and alt text.",
+   "es": "Defina las propiedades de la tabla: alineación, sangría, ajuste del texto alrededor de la tabla, ancho preferido, márgenes predeterminados de las celdas, espacio entre celdas, permitir que una fila se divida entre páginas, repetir una fila de encabezado en la parte superior de cada página, alineación vertical, sin ajuste de texto, ajustar texto y texto alternativo.",
+   "fr": "Définissez les propriétés du tableau : alignement, retrait, habillage du texte autour du tableau, largeur préférée, marges par défaut des cellules, espacement entre les cellules, autorisation d’une ligne à se couper entre deux pages, répétition d’une ligne d’en-tête en haut de chaque page, alignement vertical, sans retour à la ligne, ajustement du texte et texte de remplacement.",
    "soon": {
     "drop": true,
     "en": "",
@@ -19161,18 +19173,6 @@
     "fr": ""
    }
   },
-  "8f0fc6ed3acde3252c28e68f7ea3fae807e693ee1656d6eb45f4a6c56d0b05e6": {
-   "drop": false,
-   "en": "Move by character, word, sentence, line, paragraph, and page, and extend the selection with `Shift`, `F8`, or the mouse. In extend mode, the arrow keys, `Home`, `End`, `Page Up`, `Page Down`, and a click extend the selection without `Shift`. Pressing `F8` again selects the word, sentence, paragraph, and document, and `Esc` leaves the mode.",
-   "es": "Desplácese por carácter, palabra, oración, línea, párrafo y página, y amplíe la selección con `Shift`, `F8` o el mouse. En el modo de ampliación, las teclas de flecha, `Home`, `End`, `Page Up`, `Page Down` y un clic amplían la selección sin `Shift`. Al pulsar `F8` de nuevo se selecciona la palabra, la oración, el párrafo y el documento, y `Esc` sale del modo.",
-   "fr": "Déplacez-vous par caractère, mot, phrase, ligne, paragraphe et page, et étendez la sélection avec `Shift`, `F8` ou la souris. En mode extension, les touches fléchées, `Home`, `End`, `Page Up`, `Page Down` et un clic étendent la sélection sans `Shift`. Appuyer de nouveau sur `F8` sélectionne le mot, la phrase, le paragraphe et le document, et `Esc` quitte le mode.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "8f2318433bbb1bbafe6f033206a62482bf66e10e32d2d2c8d415edff69331e3d": {
    "drop": false,
    "en": "The Measurement toolbar shows and sets x, y, width, height, rotation, tracking (percent), text scaling, kerning (points), and line spacing.",
@@ -19687,18 +19687,6 @@
     "en": "Formulas in a chart’s workbook",
     "es": "Fórmulas en el libro de un gráfico",
     "fr": "Formules dans le classeur d’un graphique"
-   }
-  },
-  "96262416043fce4851657903e322a2b4b91a38fc048391fc456b9f0efcdef0a7": {
-   "drop": false,
-   "en": "A horizontal ruler shows the four indent markers, tab stops (left, center, right, and decimal), and both margins, each of which you can drag as one step that undoes. A vertical ruler beside the pages marks each page’s top and bottom margins and text area in the chosen unit. Gridlines show the faint edges of table cells.",
-   "es": "Una regla horizontal muestra los cuatro marcadores de sangría, las tabulaciones (izquierda, centrada, derecha y decimal) y ambos márgenes, que puede arrastrar en un solo paso que se puede deshacer. Una regla vertical junto a las páginas marca los márgenes superior e inferior de cada página y el área de texto en la unidad elegida. Las líneas de cuadrícula muestran los bordes tenues de las celdas de las tablas.",
-   "fr": "Une règle horizontale affiche les quatre marqueurs de retrait, les taquets de tabulation (gauche, centré, droit et décimal) et les deux marges, que vous pouvez faire glisser en une seule étape annulable. Une règle verticale à côté des pages indique les marges haute et basse de chaque page et la zone de texte dans l’unité choisie. Le quadrillage affiche les bords discrets des cellules de tableau.",
-   "soon": {
-    "drop": false,
-    "en": "Vertical ruler: drag the vertical margins",
-    "es": "Regla vertical: arrastre de los márgenes verticales",
-    "fr": "Règle verticale : déplacement des marges verticales par glisser"
    }
   },
   "9633dd4d7ddc1ccd6877d259329127ee73e034fcf665cc9c5a71d2a0609a8f60": {
@@ -23054,6 +23042,18 @@
    "en": "Select recipients by typing a new list, using an existing one (CSV, tab-delimited, `.xlsx`, `.ods`, or vCard contacts), or choosing contacts from an address book saved as `.vcf`.",
    "es": "Seleccione destinatarios escribiendo una lista nueva, usando una existente (CSV, delimitada por tabulaciones, `.xlsx`, `.ods` o contactos vCard) o eligiendo contactos de una libreta de direcciones guardada como `.vcf`.",
    "fr": "Sélectionnez des destinataires en saisissant une nouvelle liste, en utilisant une liste existante (CSV, délimitée par tabulations, `.xlsx`, `.ods` ou contacts vCard) ou en choisissant des contacts d’un carnet d’adresses enregistré en `.vcf`.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "c8e6f7ca3802fa3a6c5e4f1a7cd6a8c56bb81f3da0d95e1f93ad0c0f1f63bb99": {
+   "drop": false,
+   "en": "Show a horizontal ruler with draggable indent markers, tab stops (left, center, right, and decimal), and both margins, and show a vertical ruler that marks each page's top and bottom margins and text area. Drag the top and bottom margins and the header and footer distances on the vertical ruler. Show the faint edges of table cells with Gridlines.",
+   "es": "Muestre una regla horizontal con marcadores de sangría, tabulaciones (izquierda, centrada, derecha y decimal) y ambos márgenes que se pueden arrastrar, y una regla vertical que marca los márgenes superior e inferior de cada página y su área de texto. Arrastre los márgenes superior e inferior y las distancias del encabezado y del pie de página en la regla vertical. Muestre los bordes tenues de las celdas de tabla con las líneas de cuadrícula.",
+   "fr": "Affichez une règle horizontale avec des repères de retrait, des taquets de tabulation (gauche, centré, droite et décimal) et les deux marges, tous déplaçables, ainsi qu’une règle verticale qui marque les marges haute et basse de chaque page et sa zone de texte. Déplacez les marges haute et basse et les distances de l’en-tête et du pied de page sur la règle verticale. Affichez les bords discrets des cellules de tableau avec le quadrillage.",
    "soon": {
     "drop": true,
     "en": "",
