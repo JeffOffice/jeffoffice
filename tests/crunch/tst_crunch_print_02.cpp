@@ -1,3 +1,4 @@
+#include <QFontDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1526,4 +1527,241 @@ void CrunchPrintTests::theCloseBoxAsksToSaveChanges()
     QVERIFY2(problems.isEmpty(), qPrintable(problems));
     QTRY_VERIFY(!e.win.w.isModified() || !e.win.w.isVisible());
     QTRY_VERIFY([&] { QFile f(e.path); return f.open(QIODevice::ReadOnly) && f.readAll() != before; }());
+}
+
+
+// ---- what the buttons of the header and footer editing put in, and where it goes
+
+namespace {
+// How much of the page, at two pixels to the point, is not white in the band of its header (or its footer): a header that prints nothing is a blank band.
+int inkInBand(const QImage &page, bool header)
+{
+    const int band = 54 * 2;   // (the top and bottom margins of the usual letter page are 72 points: the cells begin below them)
+    int ink = 0;
+    for (int y = header ? 0 : page.height() - band; y < (header ? band : page.height()); ++y)
+        for (int x = 0; x < page.width(); ++x) ink += qGray(page.pixel(x, y)) < 200;
+    return ink;
+}
+
+// The window in the Page Layout view with the pages drawn.
+bool showPages(CrunchWindow &w)
+{
+    w.setViewKind(2);
+    for (int tries = 0; tries < 600 && !w.pageLayoutReady(); ++tries) QTest::qWait(10);
+    if (!w.pageLayoutReady()) return false;
+    w.pageView()->drawPagesNow();
+    return true;
+}
+
+void clickZone(CrunchWindow &w, bool header, int part)
+{
+    QTest::mouseClick(w.pageView()->viewport(), Qt::LeftButton, Qt::NoModifier, w.pageView()->zoneRect(0, header, part).center());
+}
+
+QImage printedFirstPage(CrunchWindow &w)
+{
+    QString why;
+    std::unique_ptr<crunch::PrintJob> job = w.makePrintJob(crunch::PrintJobOptions(), &why);
+    return job ? job->preview(0, 1224) : QImage();
+}
+} // namespace
+
+// Each button of the Header and Footer tab that puts something in (the page's number, how many pages, the date, the time, the folder, the file's name, and the sheet's name) puts its
+// code in the part being typed in, in the header and in the footer, the code is what the sheet keeps, and it prints on the page.
+void CrunchPrintTests::everyInsertButtonOfTheTabPutsItsCodeInTheHeaderAndFooter()
+{
+    struct Button {
+        const char *id, *code;
+    };
+    static const Button buttons[] = {{"hf.pageNumber", "&P"}, {"hf.pageCount", "&N"}, {"hf.date", "&D"}, {"hf.time", "&T"}, {"hf.filePath", "&Z"}, {"hf.fileName", "&F"}, {"hf.sheetName", "&A"}};
+    for (const bool header : {true, false})
+        for (const Button &b : buttons) {
+            EditWindow e;
+            QVERIFY(e.open(rowsWithFormulas(100, {})));
+            CrunchWindow &w = e.win.w;
+            QVERIFY(showPages(w));
+            QVERIFY2(inkInBand(printedFirstPage(w), header) == 0, "a sheet with no header or footer prints a blank band");
+            clickZone(w, header, 1);
+            QVERIFY2(w.zoneEditor(), b.id);
+            QTest::keyClicks(w.zoneEditor(), "x ");
+            QVERIFY2(w.act(QString::fromLatin1(b.id))->isEnabled(), b.id);
+            w.act(QString::fromLatin1(b.id))->trigger();
+            QTest::keyClick(w.zoneEditor(), Qt::Key_Return, Qt::ControlModifier);
+            const auto &hf = w.session()->pages().sheet(0).headerFooter;
+            QCOMPARE(header ? hf.oddHeader : hf.oddFooter, QStringLiteral("&Cx ") + QString::fromLatin1(b.code));
+            QCOMPARE(header ? hf.oddFooter : hf.oddHeader, QString());
+            QTRY_VERIFY(w.pageLayoutReady());
+            QVERIFY2(inkInBand(printedFirstPage(w), header) > 0, b.id);
+            QCOMPARE(inkInBand(printedFirstPage(w), !header), 0);
+        }
+}
+
+
+// Every ready form of the Header and the Footer galleries (the eight each has) is written as the whole header or footer, prints something (the "none" form prints nothing), and goes to the
+// form being typed in: the first page's when it is that one.
+void CrunchPrintTests::everyGalleryFormIsWrittenAndPrints()
+{
+    struct Form {
+        const char *key, *code;
+    };
+    static const Form forms[] = {{"none", ""},
+                                 {"page", "&CPage &P"},
+                                 {"pageOf", "&CPage &P of &N"},
+                                 {"sheet", "&C&A"},
+                                 {"file", "&C&F"},
+                                 {"sheetPage", "&L&A&RPage &P"},
+                                 {"filePageOf", "&L&F&RPage &P of &N"},
+                                 {"dateSheetPage", "&L&D&C&A&RPage &P"}};
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    QVERIFY(showPages(w));
+    for (const bool header : {true, false})
+        for (const Form &f : forms) {
+            const QString id = QStringLiteral("hf.") + (header ? QStringLiteral("header.") : QStringLiteral("footer.")) + QString::fromLatin1(f.key);
+            QVERIFY2(w.act(id) && w.act(id)->isEnabled(), qPrintable(id));
+            // (the form before it is not the one that is seen: start from another that prints)
+            if (QString::fromLatin1(f.key) == QLatin1String("none")) w.act(QStringLiteral("hf.") + (header ? QStringLiteral("header.page") : QStringLiteral("footer.page")))->trigger();
+            QTRY_VERIFY(w.pageLayoutReady());
+            if (QString::fromLatin1(f.key) == QLatin1String("none")) QVERIFY2(inkInBand(printedFirstPage(w), header) > 0, qPrintable(id));
+            w.act(id)->trigger();
+            const auto &hf = w.session()->pages().sheet(0).headerFooter;
+            QCOMPARE(header ? hf.oddHeader : hf.oddFooter, QString::fromLatin1(f.code));
+            QTRY_VERIFY(w.pageLayoutReady());
+            QCOMPARE(inkInBand(printedFirstPage(w), header) > 0, !QByteArray(f.code).isEmpty());
+        }
+    // the first page's own form, with the first page's header being typed in
+    w.act(QStringLiteral("hf.differentFirst"))->trigger();
+    QTRY_VERIFY(w.pageLayoutReady());
+    w.pageView()->drawPagesNow();
+    clickZone(w, true, 1);
+    QVERIFY(w.zoneEditor());
+    w.act(QStringLiteral("hf.header.sheet"))->trigger();
+    const auto &hf = w.session()->pages().sheet(0).headerFooter;
+    QCOMPARE(hf.firstHeader, QStringLiteral("&C&A"));
+    QCOMPARE(hf.oddHeader, QStringLiteral("&L&D&C&A&RPage &P"));   // (the pages in general keep the last form of the loop)
+    QVERIFY(!w.zoneEditor());
+}
+
+
+// The buttons of the tab that put something in a header need a part being typed in: with none, they put nothing in the sheet and say what to do.
+void CrunchPrintTests::theInsertButtonsAskForAPartFirst()
+{
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    QVERIFY(showPages(w));
+    QVERIFY(!w.zoneEditor());
+    const int steps = w.session()->undoStack()->count();
+    for (const char *id : {"hf.pageNumber", "hf.pageCount", "hf.date", "hf.time", "hf.filePath", "hf.fileName", "hf.sheetName"}) {
+        w.act(QString::fromLatin1(id))->trigger();
+        QVERIFY2(!w.zoneEditor(), id);
+        QVERIFY2(w.statusText().contains(QLatin1String("Click the top or bottom margin of a page")), id);
+    }
+    QCOMPARE(w.session()->undoStack()->count(), steps);
+    QVERIFY(w.session()->pages().sheet(0).headerFooter.oddHeader.isEmpty());
+}
+
+
+// The editor of the Page Setup window (its Edit header and Edit footer buttons): every button that puts something in puts its code in the part the caret is in, the text and the size
+// buttons too; Ok keeps it in the sheet, and it prints. The eight ready forms of each of the two lists of the window are written as they say.
+void CrunchPrintTests::theInsertButtonsOfThePageSetupEditorWorkThroughThePageSetupWindow()
+{
+    struct Button {
+        const char *name, *code;
+    };
+    static const Button buttons[] = {{"hfPageNumber", "&P"}, {"hfPageCount", "&N"}, {"hfDate", "&D"}, {"hfTime", "&T"}, {"hfFile", "&F"}, {"hfFolder", "&Z"}, {"hfSheet", "&A"},
+                                     {"hfBold", "&B"}, {"hfItalic", "&I"}, {"hfUnderline", "&U"}, {"hfSetSize", "&11"}};
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    for (const bool header : {true, false}) {
+        withDialog([&] { w.pageSetupDialog(2); }, QStringLiteral("pageSetupDialog"), [&](QDialog *d) {
+            auto *edit = d->findChild<QPushButton *>(header ? QStringLiteral("psEditHeader") : QStringLiteral("psEditFooter"));
+            QVERIFY(edit);
+            withDialog([&] { edit->click(); }, QStringLiteral("headerFooterEditor"), [&](QDialog *editor) {
+                for (int i = 0; i < int(std::size(buttons)); ++i) {
+                    auto *button = editor->findChild<QPushButton *>(QString::fromLatin1(buttons[i].name));
+                    QVERIFY2(button && button->isEnabled(), buttons[i].name);
+                    button->click();
+                }
+                QCOMPARE(editor->findChild<QPlainTextEdit *>(QStringLiteral("hfCenter"))->toPlainText(), QStringLiteral("&P&N&D&T&F&Z&A&B&I&U&11"));
+                // the Font button asks with the font box and puts what it says (the family and its style) in
+                QString family;
+                auto *font = editor->findChild<QPushButton *>(QStringLiteral("hfFont"));
+                QVERIFY(font);
+                withDialog([&] { font->click(); }, QString(), [&](QDialog *box) {
+                    auto *fonts = qobject_cast<QFontDialog *>(box);
+                    QVERIFY(fonts);
+                    family = fonts->currentFont().family();
+                });
+                QVERIFY(!family.isEmpty());
+                // (the offscreen screen gives the focus to another box when the font box closes, so it is the three boxes together that are looked in)
+                const QString all = editor->findChild<QPlainTextEdit *>(QStringLiteral("hfLeft"))->toPlainText() + editor->findChild<QPlainTextEdit *>(QStringLiteral("hfCenter"))->toPlainText()
+                                    + editor->findChild<QPlainTextEdit *>(QStringLiteral("hfRight"))->toPlainText();
+                QVERIFY2(all.contains(QStringLiteral("&\"%1,").arg(family)), qPrintable(all));
+                // (the font code is not what the sheet is asked for below)
+                editor->findChild<QPlainTextEdit *>(QStringLiteral("hfLeft"))->clear();
+                editor->findChild<QPlainTextEdit *>(QStringLiteral("hfRight"))->clear();
+                editor->findChild<QPlainTextEdit *>(QStringLiteral("hfCenter"))->setPlainText(QStringLiteral("&P&N&D&T&F&Z&A&B&I&U&11"));
+            });
+        });
+        const auto &hf = w.session()->pages().sheet(0).headerFooter;
+        QCOMPARE(header ? hf.oddHeader : hf.oddFooter, QStringLiteral("&C&P&N&D&T&F&Z&A&B&I&U&11"));
+    }
+    QVERIFY(inkInBand(printedFirstPage(w), true) > 0);
+    QVERIFY(inkInBand(printedFirstPage(w), false) > 0);
+    // the lists of ready forms in the window
+    const auto presets = PageSetupDialog::headerFooterPresets(QStringLiteral("S"), QStringLiteral("f.xlsx"));
+    QCOMPARE(presets.size(), 8);
+    PageSetupRequest request;
+    request.sheetName = QStringLiteral("S");
+    request.fileName = QStringLiteral("f.xlsx");
+    PageSetupDialog d(request);
+    for (const bool header : {true, false}) {
+        auto *box = d.findChild<QComboBox *>(header ? QStringLiteral("psHeaderPreset") : QStringLiteral("psFooterPreset"));
+        QVERIFY(box);
+        for (int i = 0; i < presets.size(); ++i) {
+            const int at = box->findData(presets[i].second);
+            QVERIFY(at >= 0);
+            box->setCurrentIndex(at);
+            Q_EMIT box->activated(at);
+            QCOMPARE(header ? d.setup().headerFooter.oddHeader : d.setup().headerFooter.oddFooter, presets[i].second);
+        }
+    }
+}
+
+
+// The commands of the tab that are no insert: Go to Footer opens the middle of the footer to type in, and Grow with the Cells and Line Up with Margins each turn their choice of the sheet's
+// header and footer on and off (a step of Undo each), and the choice is what the file keeps.
+void CrunchPrintTests::goToFooterAndTheTwoSizeChoicesOfTheTabWorkFromTheTab()
+{
+    EditWindow e;
+    QVERIFY(e.open(rowsWithFormulas(100, {})));
+    CrunchWindow &w = e.win.w;
+    QVERIFY(showPages(w));
+    w.act(QStringLiteral("hf.goFooter"))->trigger();
+    QVERIFY(w.zoneEditor());
+    QTest::keyClicks(w.zoneEditor(), "Foot");
+    QTest::keyClick(w.zoneEditor(), Qt::Key_Return, Qt::ControlModifier);
+    QCOMPARE(w.session()->pages().sheet(0).headerFooter.oddFooter, QStringLiteral("&CFoot"));
+    using Member = bool jp::office::sheet::HeaderFooter::*;
+    struct Choice {
+        const char *id;
+        Member member;
+    };
+    for (const Choice &c : {Choice{"hf.scaleWithDoc", &jp::office::sheet::HeaderFooter::scaleWithDoc}, Choice{"hf.alignWithMargins", &jp::office::sheet::HeaderFooter::alignWithMargins}}) {
+        const bool was = w.session()->pages().sheet(0).headerFooter.*c.member;
+        QCOMPARE(w.act(QString::fromLatin1(c.id))->isChecked(), was);
+        const int steps = w.session()->undoStack()->count();
+        w.act(QString::fromLatin1(c.id))->trigger();
+        QCOMPARE(w.session()->pages().sheet(0).headerFooter.*c.member, !was);
+        QCOMPARE(w.session()->undoStack()->count(), steps + 1);
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        EditWindow again;
+        QVERIFY(again.win.open(e.copyOfFile()));
+        QCOMPARE(again.win.w.session()->pages().sheet(0).headerFooter.*c.member, !was);
+    }
 }

@@ -341,6 +341,11 @@ private Q_SLOTS:
     void theFirstPageHeaderIsTypedInPlace();
     void theTabPutsAPictureInTheHeader();
     void formatPictureSizesThePictureOfThePartBeingTypedIn();
+    void everyInsertButtonOfTheTabPutsItsCodeInTheHeaderAndFooter();
+    void everyGalleryFormIsWrittenAndPrints();
+    void theInsertButtonsAskForAPartFirst();
+    void theInsertButtonsOfThePageSetupEditorWorkThroughThePageSetupWindow();
+    void goToFooterAndTheTwoSizeChoicesOfTheTabWorkFromTheTab();
     void noKeyTipOfTheHeaderAndFooterTabIsTheStartOfAnother();
     void formatPictureLeftAloneChangesNothingEvenWhenThePictureIsTallerThanTheMargin();
     void thePageLayoutViewIsSavedAndComesBack();
