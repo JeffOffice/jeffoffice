@@ -117,6 +117,13 @@ QByteArray bookWithObjects(const QList<quint32> &keys, const QList<quint32> &sto
         data.data = objectData(key);
         f.entries << data;
         f.entries[at].children << int(f.entries.size()) - 1;
+        // (the program ID is the one the object's own CompObj stream gives: a header, the user type, the clipboard format, and the ID)
+        jp::cfb::Entry compObj;
+        compObj.type = jp::cfb::Entry::Stream;
+        compObj.name = QString(QChar(1)) + QStringLiteral("CompObj");
+        compObj.data = QByteArray(28, '\0') + W().u32(7).raw(QByteArray("Object\0", 7)).u32(0).u32(8).raw(QByteArray("Package\0", 8)).bytes();
+        f.entries << compObj;
+        f.entries[at].children << int(f.entries.size()) - 1;
     }
     return jp::cfb::write(f);
 }

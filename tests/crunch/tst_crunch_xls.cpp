@@ -2734,7 +2734,7 @@ private Q_SLOTS:
     void anXlsCopyNamesTheEmbeddedObjectsItLeavesOut()
     {
         OldWindow o;
-        QVERIFY(o.open(oldBookWithOle(quartersOf(), 0xA1, QStringLiteral("Package"))));
+        QVERIFY(o.open(oldBookWithOle(quartersOf(), 0xA1, QStringLiteral("Package"), 1, QByteArray(), true, QStringLiteral("Package"))));
         QTRY_COMPARE(o.win.w.objects()->embeds()->countOf(0), 1);
         o.lossQuestions.clear();
         const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
