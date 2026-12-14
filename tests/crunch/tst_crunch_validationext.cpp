@@ -181,6 +181,40 @@ private Q_SLOTS:
         QVERIFY(ruleAt(again, QStringLiteral("F2")));
     }
 
+    // A sheet whose elements have a prefix cannot have its rules rewritten: a change to rules in the extension list (or to ones that need it) is refused with a sentence, and the rules are left as the file has them.
+    void aSheetWithPrefixedElementsRefusesAChangeToItsExtensionRulesAndSaysSo()
+    {
+        const QByteArray sheet =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><x:worksheet xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><x:sheetData>"
+            "<x:row r=\"1\"><x:c r=\"A1\" t=\"inlineStr\"><x:is><x:t>x</x:t></x:is></x:c></x:row><x:row r=\"2\"><x:c r=\"D2\" t=\"inlineStr\"><x:is><x:t>ann</x:t></x:is></x:c></x:row></x:sheetData>"
+            "<x:extLst><x:ext uri=\"{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
+            "<x14:dataValidations xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\" count=\"1\"><x14:dataValidation type=\"list\" showErrorMessage=\"1\" error=\"Old\">"
+            "<x14:formula1><xm:f>Sheet2!$A$1:$A$3</xm:f></x14:formula1><xm:sqref>D2</xm:sqref></x14:dataValidation></x14:dataValidations></x:ext></x:extLst></x:worksheet>";
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({sheet, worksheet(rowsOfSpecs({"A1=ann", "A2=bob", "A3=cy"}))}, QByteArray(), QString(), QString(), findStyles())));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVector<Validation> rules = s->validationsOf(0);
+        QCOMPARE(int(rules.size()), 1);
+        // a change to the rule in the extension
+        rules[0].error = QStringLiteral("Edited");
+        const crunch::EditSession::Outcome changed = s->setValidations(0, rules, QStringLiteral("rule"));
+        QVERIFY(!changed.ok);
+        QCOMPARE(changed.problem, QStringLiteral("Some of this sheet's rules for what may be entered are stored in a part that JeffCrunch can't change (a list that reads cells of another sheet, for example), so it leaves the rules as they are."));
+        QCOMPARE(s->validationsOf(0).first().error, QStringLiteral("Old"));
+        // a new rule that reads another sheet
+        rules = s->validationsOf(0);
+        Validation n;
+        n.type = Validation::Type::List;
+        n.showError = true;
+        n.formula1 = QStringLiteral("Sheet2!$A$1:$A$2");
+        n.ranges.push_back(rangeOf(QStringLiteral("H1")));
+        rules.push_back(n);
+        QVERIFY(!s->setValidations(0, rules, QStringLiteral("rule")).ok);
+        QCOMPARE(int(s->validationsOf(0).size()), 1);
+        QVERIFY(!e.win.w.isModified());
+    }
+
     // The rule opens like any other: its list is offered, a typed value is checked against it, and it is held in the model with the cells it is for.
     void aRuleInTheExtensionListIsOffered()
     {

@@ -1950,6 +1950,7 @@ bool SheetReader::read(QIODevice *in)
             } else if (depth == 1) {
                 if (!(isElement(r, "worksheet") || isElement(r, "macrosheet") || isElement(r, "dialogsheet") || isElement(r, "chartsheet")))
                     ok = fail(QCoreApplication::translate("Sheet", "The part is not a worksheet."));
+                m_sheet.prefixedNamespace = !r.prefix().isEmpty();
                 rootSeen = true;
             } else if (depth == 2) {
                 if (isElement(r, "sheetData")) {

@@ -639,6 +639,16 @@ EditSession::Outcome EditSession::setValidations(int sheet, QVector<jp::office::
         out.problem = why;
         return out;
     }
+    if (m_book->calc->sheet(sheet).prefixedNamespace) {
+        // (a sheet whose elements have a prefix keeps its rules as the file has them, so a change to rules that are in or need the 2010 extension would not be saved)
+        bool extension = m_book->calc->sheet(sheet).validationsInExtension;
+        for (const jp::office::sheet::Validation &v : rules) extension = extension || jp::office::sheet::validationNeedsExtension(v);
+        if (extension) {
+            out.ok = false;
+            out.problem = tr("Some of this sheet's rules for what may be entered are stored in a part that JeffCrunch can't change (a list that reads cells of another sheet, for example), so it leaves the rules as they are.");
+            return out;
+        }
+    }
     if (rules.size() > kMaxValidationRules) {
         out.ok = false;
         out.problem = tr("A sheet can have up to %1 rules for what may be entered.").arg(kMaxValidationRules);

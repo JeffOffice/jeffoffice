@@ -1804,6 +1804,7 @@ struct Sheet {
     QVector<Validation> validations;  // the rules for what may be put in cells
     QVector<IgnoredError> ignoredErrors;   // the checks of Error Checking that are left out for cells
     ScenarioList scenarios;           // the scenarios of the Scenario Manager
+    bool prefixedNamespace = false;   // the part's main namespace has a prefix (<x:worksheet>), which the writer of the rules does not use: the file's rules are left as they are
     bool validationsInExtension = false;   // some of them are in the file's 2010 extension (the rules that read other sheets are written there)
     QVector<CondRule> conditionalFormats;   // the rules of conditional formatting, by priority
     QVector<SparklineGroup> sparklineGroups;   // the sparklines (see sheet/sparkline.h)
