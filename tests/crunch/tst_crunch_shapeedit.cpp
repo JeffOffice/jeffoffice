@@ -1083,6 +1083,30 @@ private Q_SLOTS:
         QVERIFY(e.win.w.rotateObject(1, false, false));
         QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
     }
+
+    // A copy pasted keeps the object's Locked mark: a copy of an unlocked block is unlocked, a copy of a locked one is locked (the saved file says the same).
+    void aPastedCopyKeepsTheLockedMarkOfItsSource()
+    {
+        const auto guard = qScopeGuard([] { QApplication::clipboard()->clear(); });
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(o->lockedOf(0, 0));
+        QVERIFY(!o->lockedOf(0, 1));
+        for (const int source : {1, 0}) {
+            o->layer()->select(source);
+            e.win.w.act(QStringLiteral("edit.copy"))->trigger();
+            e.win.w.act(QStringLiteral("edit.paste"))->trigger();
+            const int made = o->layer()->selectedId();
+            QVERIFY2(made > 1, "nothing was pasted");
+            QCOMPARE(o->lockedOf(0, made), source == 0);
+        }
+        // saved: two locked blocks (the original red and its copy) and two that are not
+        const QByteArray saved = savedDrawing(e);
+        QCOMPARE(saved.count("fLocksWithSheet=\"0\""), 2);
+    }
 };
 
 JP_TEST_CLASS(CrunchShapeEditTests)

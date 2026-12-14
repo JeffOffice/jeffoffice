@@ -2371,6 +2371,30 @@ private Q_SLOTS:
         QCOMPARE(savedCharts(e.path, 1).size(), 1);
     }
 
+    // Move Chart keeps the chart's Locked mark: a chart that a protected sheet leaves free is free on the sheet it is moved to.
+    void aMovedChartKeepsItsLockedMark()
+    {
+        QString anchors = twoCell(4, 1, 11, 13, chartFrame(2, QStringLiteral("rIdC"), QStringLiteral("Sales")));
+        anchors.replace(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"));
+        EditWindow e;
+        QVERIFY(e.open(bookWithDrawing({dataSheet(), dataSheet()}, drawingPart(anchors),
+                                       {chartTarget(QStringLiteral("rIdC"), 1, chartPart(QStringLiteral("barChart"), {SeriesSpec{QStringLiteral("Sheet1!$B$1"), QStringLiteral("Sheet1!$A$2:$A$4"), QStringLiteral("Sheet1!$B$2:$B$4"), QStringLiteral("East"), {"Q1", "Q2", "Q3"}, {10, 20, 30}, QString()}}))})));
+        QTRY_VERIFY(objectsShown(e, 1));
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(!o->lockedOf(0, 0));
+        o->layer()->select(0);
+        e.win.w.setMoveChartAsker([](const QStringList &, int *chosen) {
+            *chosen = 0;
+            return true;
+        });
+        e.win.w.act(QStringLiteral("chartdesign.moveChart"))->trigger();
+        QCOMPARE(e.win.w.activeSheet(), 1);
+        QTRY_VERIFY(objectsShown(e, 1));
+        const std::vector<int> ids = o->idsOf(1);
+        QCOMPARE(int(ids.size()), 1);
+        QVERIFY2(!o->lockedOf(1, ids.front()), "the moved chart is locked now");
+    }
+
     // A hidden sheet is not offered by Move Chart. The chart keeps its size in points on a sheet whose rows and columns are taller and wider, and still moves with its cells there: a row inserted
     // above it moves it down, and the saved file has it as a two-cell anchor with the editAs it had.
     void aMovedChartKeepsItsSizeAndStillFollowsCells()

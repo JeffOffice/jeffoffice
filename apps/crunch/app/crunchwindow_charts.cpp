@@ -774,6 +774,9 @@ void CrunchWindow::moveChartDialog()
     here.before = m_objects->stateOf(target, newId);
     here.after = here.before;
     here.after.deleted = false;
+    here.before.locked = here.after.locked = away.before.locked;   // (the chart is locked, hidden, and printed on the new sheet as it was on this one)
+    here.after.hidden = away.before.hidden;
+    here.after.prints = away.before.prints;
     const int from = m_sheet;
     const crunch::EditSession::Outcome o = m_session->changeObjects({away, here}, tr("Move Chart"));
     if (!o.ok) {
@@ -1147,6 +1150,8 @@ bool CrunchWindow::copyObject(bool cut)
             return false;
         }
     }
+    clip.locked = m_objects->lockedOf(m_sheet, id) ? 1 : 0;   // (a copy is locked, and hidden, as the object is)
+    clip.hidden = m_objects->hiddenOf(m_sheet, id) ? 1 : 0;
     clip.origin = m_workbookId + QLatin1Char('|') + m_path;
     clip.sheetName = m_loaded && m_loaded->book ? m_loaded->book->info().sheets[m_sheet].name : QString();
     auto *md = new QMimeData;
@@ -1219,6 +1224,8 @@ bool CrunchWindow::pasteObject()
     e.before = m_objects->stateOf(m_sheet, id);
     e.after = e.before;
     e.after.deleted = false;
+    if (clip.locked >= 0) e.before.locked = e.after.locked = clip.locked;
+    if (clip.hidden >= 0) e.after.hidden = clip.hidden;
     const crunch::EditSession::Outcome o = m_session->changeObjects({e}, isChart ? tr("Paste Chart") : tr("Paste Object"));
     if (!o.ok) {
         m_objects->discardMade(m_sheet, id);

@@ -1,5 +1,7 @@
 #include "core/objectclip.h"
 
+#include <algorithm>
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +16,8 @@ QByteArray ObjectClip::toBytes() const
     o.insert(QStringLiteral("sheet"), sheetName);
     o.insert(QStringLiteral("width"), width);
     o.insert(QStringLiteral("height"), height);
+    o.insert(QStringLiteral("locked"), locked);
+    o.insert(QStringLiteral("hidden"), hidden);
     o.insert(QStringLiteral("chart"), QString::fromLatin1(chartXml.toBase64()));
     if (!elementXml.isEmpty()) {
         o.insert(QStringLiteral("element"), QString::fromLatin1(elementXml.toBase64()));
@@ -37,6 +41,8 @@ bool ObjectClip::fromBytes(const QByteArray &bytes, ObjectClip *out)
     c.sheetName = o.value(QStringLiteral("sheet")).toString().left(256);
     c.width = o.value(QStringLiteral("width")).toDouble();
     c.height = o.value(QStringLiteral("height")).toDouble();
+    c.locked = std::clamp(o.value(QStringLiteral("locked")).toInt(-1), -1, 1);
+    c.hidden = std::clamp(o.value(QStringLiteral("hidden")).toInt(-1), -1, 1);
     c.chartXml = QByteArray::fromBase64(o.value(QStringLiteral("chart")).toString().toLatin1());
     c.elementXml = QByteArray::fromBase64(o.value(QStringLiteral("element")).toString().toLatin1());
     c.namespaces = QByteArray::fromBase64(o.value(QStringLiteral("namespaces")).toString().toLatin1());
