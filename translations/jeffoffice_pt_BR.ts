@@ -18669,18 +18669,18 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">objetos de desenho que o arquivo não permite ler</translation>
     </message>
     <message>
-        <location line="+43"/>
-        <location line="+696"/>
+        <location line="+48"/>
+        <location line="+692"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished">objetos de desenho de um tipo para o qual o OpenDocument não tem elemento</translation>
     </message>
     <message>
-        <location line="-692"/>
+        <location line="-710"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished">objetos de desenho ocultos</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+22"/>
         <location line="+34"/>
         <location line="+440"/>
         <source>drawing objects past the %1 a workbook may have</source>
@@ -28308,7 +28308,7 @@ Fonte: %3</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1032"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1044"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-485"/>
         <location line="+123"/>
         <location line="+77"/>
@@ -28464,7 +28464,7 @@ Fonte: %3</translation>
     <message>
         <location line="-840"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1531"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1623"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -28537,7 +28537,7 @@ Fonte: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-881"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-893"/>
         <source>Save as Template…</source>
         <translation type="unfinished">Salvar como Modelo…</translation>
     </message>
@@ -28801,30 +28801,30 @@ Fonte: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1090"/>
+        <location line="+1106"/>
         <source>Bring to Front</source>
         <translation type="unfinished">Trazer para a Frente</translation>
     </message>
     <message>
-        <location line="-1089"/>
-        <location line="+1089"/>
+        <location line="-1105"/>
+        <location line="+1105"/>
         <source>Bring Forward</source>
         <translation type="unfinished">Avançar</translation>
     </message>
     <message>
-        <location line="-1088"/>
-        <location line="+1088"/>
+        <location line="-1104"/>
+        <location line="+1104"/>
         <source>Send Backward</source>
         <translation type="unfinished">Recuar</translation>
     </message>
     <message>
-        <location line="-1087"/>
-        <location line="+1087"/>
+        <location line="-1103"/>
+        <location line="+1103"/>
         <source>Send to Back</source>
         <translation type="unfinished">Enviar para Trás</translation>
     </message>
     <message>
-        <location line="-997"/>
+        <location line="-1013"/>
         <location line="+5"/>
         <location line="+4"/>
         <location line="+7"/>
@@ -28877,11 +28877,12 @@ Fonte: %3</translation>
         <location line="-19"/>
         <location line="+10"/>
         <location line="+10"/>
+        <location line="+9"/>
         <source>Properties</source>
         <translation type="unfinished">Propriedades</translation>
     </message>
     <message>
-        <location line="-438"/>
+        <location line="-447"/>
         <location line="+23"/>
         <source>Radar</source>
         <translation type="unfinished">Radar</translation>
@@ -28974,7 +28975,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Gráficos Recomendados</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+91"/>
         <location line="+4"/>
         <location line="+6"/>
         <source>Save as Picture</source>
@@ -29042,7 +29043,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Não foi possível ler o modelo &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <source>Another object on this sheet is called &quot;%1&quot;. Pick a different name.</source>
         <translation type="unfinished">Outro objeto nesta planilha se chama &quot;%1&quot;. Escolha um nome diferente.</translation>
     </message>
@@ -29052,7 +29053,17 @@ Fonte: %3</translation>
         <translation type="unfinished">Texto Alternativo</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+19"/>
+        <source>Lock Object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Unlock Object</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
         <source>&quot;%1&quot; isn&apos;t cells JeffCrunch can find. Write them like Sheet1!$B$2:$B$9.</source>
         <translation type="unfinished">&quot;%1&quot; não são células que o JeffCrunch consiga encontrar. Escreva-as assim: Planilha1!$B$2:$B$9.</translation>
     </message>
@@ -29078,13 +29089,13 @@ Fonte: %3</translation>
         <location line="+4"/>
         <location line="+7"/>
         <location line="+15"/>
-        <location line="+19"/>
+        <location line="+22"/>
         <location line="+5"/>
         <source>Move Chart</source>
         <translation type="unfinished">Mover Gráfico</translation>
     </message>
     <message>
-        <location line="-138"/>
+        <location line="-141"/>
         <source>There is no other worksheet to move the chart to.</source>
         <translation type="unfinished">Não há outra planilha para a qual mover o gráfico.</translation>
     </message>
@@ -29101,7 +29112,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Objeto em:</translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+140"/>
         <location line="+15"/>
         <location line="+3"/>
         <source>Format Axis</source>
@@ -29139,12 +29150,12 @@ Fonte: %3</translation>
         <translation type="unfinished">&quot;%1&quot; não é um intervalo que o JeffCrunch consegue encontrar. Escreva-o como =Planilha1!$D$2:$D$4.</translation>
     </message>
     <message>
-        <location line="-257"/>
+        <location line="-260"/>
         <source>Choose where to put the chart</source>
         <translation>Escolha onde colocar o gráfico</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-138"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-170"/>
         <source>Top</source>
         <translation>Superior</translation>
     </message>
@@ -29154,7 +29165,7 @@ Fonte: %3</translation>
         <translation>Inferior</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+394"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+397"/>
         <source>Format Control…</source>
         <translation type="unfinished">Controle de Formato…</translation>
     </message>
@@ -29178,12 +29189,12 @@ Fonte: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+6"/>
-        <location line="+165"/>
+        <location line="+169"/>
         <source>Order</source>
         <translation>Ordem</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-153"/>
         <source>Chart Parts</source>
         <translation type="unfinished">Partes do Gráfico</translation>
     </message>
@@ -29193,7 +29204,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Uma segmentação de dados não pode ser recortada nem copiada ainda.</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+39"/>
         <source>Shape</source>
         <translation type="unfinished">Forma</translation>
     </message>
@@ -29213,7 +29224,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Não é possível ler o gráfico da área de transferência.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>Paste Chart</source>
         <translation type="unfinished">Colar Gráfico</translation>
     </message>
@@ -29349,9 +29360,9 @@ Fonte: %3</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+395"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-34"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-36"/>
         <location line="+17"/>
-        <location line="+12"/>
+        <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+4"/>
         <location line="+331"/>
         <location line="+140"/>
@@ -29451,8 +29462,8 @@ Fonte: %3</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-52"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-524"/>
-        <location line="+693"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-540"/>
+        <location line="+741"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -29641,7 +29652,7 @@ Fonte: %3</translation>
     <message>
         <location line="-320"/>
         <location line="+392"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-153"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-185"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+269"/>
         <source>Bold</source>
         <translation type="unfinished">Negrito</translation>
@@ -30001,9 +30012,9 @@ Fonte: %3</translation>
     <message>
         <location line="-536"/>
         <location line="+536"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-865"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-881"/>
         <location line="+26"/>
-        <location line="+1011"/>
+        <location line="+1059"/>
         <source>No Fill</source>
         <translation type="unfinished">Sem Preenchimento</translation>
     </message>
@@ -30779,7 +30790,7 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cond.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-228"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-260"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+11"/>
         <location line="+9"/>
         <source>Text</source>
@@ -31030,8 +31041,8 @@ Fonte: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-160"/>
         <location line="+149"/>
         <location line="+11"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1058"/>
-        <location line="+888"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1074"/>
+        <location line="+900"/>
         <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+193"/>
         <location line="+11"/>
         <location line="+11"/>
@@ -31327,7 +31338,7 @@ Fonte: %3</translation>
     </message>
     <message>
         <location line="-2"/>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-982"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-994"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-120"/>
         <source>Columns</source>
         <translation>Colunas</translation>
@@ -31858,7 +31869,7 @@ Fonte: %3</translation>
         <translation type="unfinished">Nome da Tabela</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1092"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1106"/>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="+89"/>
         <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+538"/>
         <location line="+9"/>
@@ -32700,7 +32711,7 @@ O arquivo não existe.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+834"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+842"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Uma caixa de texto não pode ir em uma folha de gráfico, que contém apenas o seu gráfico.</translation>
     </message>
@@ -32812,7 +32823,7 @@ O arquivo não existe.</translation>
     <message>
         <location line="+11"/>
         <location line="+48"/>
-        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+132"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+159"/>
         <source>workbook</source>
         <translation type="unfinished">pasta de trabalho</translation>
     </message>
@@ -33153,7 +33164,19 @@ O arquivo existente permanece como estava.</translation>
         <translation type="unfinished">Excluir Planilha de Gráfico</translation>
     </message>
     <message>
-        <location line="-24"/>
+        <location line="+34"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
+        <location line="+379"/>
+        <source>Remove Hidden Objects</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Inspect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-60"/>
         <location line="+26"/>
         <source>Delete Object</source>
         <translation type="unfinished">Excluir Objeto</translation>
@@ -34836,7 +34859,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Esta planilha tem uma estrutura de tópicos. Substituí-la por uma criada a partir das fórmulas?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-843"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-859"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-149"/>
@@ -36204,7 +36227,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Pesquisar</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-63"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-310"/>
         <source>Objects</source>
         <translation type="unfinished">Objetos</translation>
     </message>
@@ -36290,8 +36313,13 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Remover Anotações</translation>
     </message>
     <message>
+        <location line="+139"/>
+        <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
-        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="+5"/>
+        <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-134"/>
         <source>Notes</source>
         <translation>Anotações</translation>
     </message>
@@ -36383,13 +36411,8 @@ Não é possível ler o arquivo.</translation>
         <source>Hidden objects</source>
         <translation type="unfinished">Objetos ocultos</translation>
     </message>
-    <message>
-        <location line="+0"/>
-        <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Removing them can&apos;t be undone.</source>
-        <translation type="unfinished">Gráficos, imagens, formas e caixas de texto definidos como ocultos: eles não aparecem nem são impressos, mas estão no arquivo. Remover não pode ser desfeito.</translation>
-    </message>
     <message numerus="yes">
-        <location line="+15"/>
+        <location line="+24"/>
         <source>%n drawing(s) are too big to check all the way through, so hidden objects past the part checked are not counted.</source>
         <translation type="unfinished">
             <numerusform>%n desenho é grande demais para ser verificado por completo, por isso os objetos ocultos além da parte verificada não são contabilizados.</numerusform>
@@ -36622,9 +36645,9 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Limpar Minigráficos</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1086"/>
+        <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1100"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-767"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-775"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -36804,32 +36827,32 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Cor do Minigráfico</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-99"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-105"/>
         <source>This can be done to a picture, a shape, or a text box. Pick one first.</source>
         <translation type="unfinished">Isso pode ser feito em uma imagem, uma forma ou uma caixa de texto. Escolha uma primeiro.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+26"/>
         <source>This object can&apos;t be changed here.</source>
         <translation type="unfinished">Este objeto não pode ser alterado aqui.</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <location line="+26"/>
-        <location line="+1011"/>
+        <location line="+1059"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Preenchimento da Forma</translation>
     </message>
     <message>
-        <location line="-1031"/>
+        <location line="-1079"/>
         <location line="+26"/>
-        <location line="+1007"/>
+        <location line="+1055"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Sem Contorno</translation>
     </message>
     <message>
-        <location line="-808"/>
+        <location line="-856"/>
         <source>Flip</source>
         <translation type="unfinished">Inverter</translation>
     </message>
@@ -36876,14 +36899,16 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+170"/>
         <location line="+13"/>
+        <location line="+8"/>
         <location line="+91"/>
         <location line="+48"/>
-        <location line="+42"/>
+        <location line="+7"/>
+        <location line="+43"/>
         <source>Edit Text</source>
         <translation type="unfinished">Editar Texto</translation>
     </message>
     <message>
-        <location line="-177"/>
+        <location line="-185"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">O texto desta forma não pode ser editado aqui.</translation>
     </message>
@@ -36893,13 +36918,13 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">O texto desta forma não pode ser editado aqui: ele contém mais do que o editor consegue manter (um link, uma equação ou muitos parágrafos).</translation>
     </message>
     <message>
-        <location line="-36"/>
-        <location line="+164"/>
+        <location line="-44"/>
+        <location line="+172"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">O texto vai em uma forma ou em uma caixa de texto. Escolha uma primeiro.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+61"/>
         <location line="+1"/>
         <source>Across</source>
         <translation>Horizontal</translation>
@@ -36934,13 +36959,13 @@ Não é possível ler o arquivo.</translation>
     <message>
         <location line="+2"/>
         <location line="+1"/>
-        <location line="+195"/>
+        <location line="+227"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+11"/>
         <source>Weight</source>
         <translation>Espessura</translation>
     </message>
     <message>
-        <location line="-193"/>
+        <location line="-225"/>
         <source>Wrap to the shape</source>
         <translation type="unfinished">Quebrar texto na forma</translation>
     </message>
@@ -36956,7 +36981,8 @@ Não é possível ler o arquivo.</translation>
         <translation>Linhas</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+37"/>
+        <location line="+108"/>
         <source>Selection Pane</source>
         <translation type="unfinished">Painel de Seleção</translation>
     </message>
@@ -36966,7 +36992,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Azul Claro</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-850"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-898"/>
         <source>Picture Style</source>
         <translation type="unfinished">Estilo de Imagem</translation>
     </message>
@@ -36977,24 +37003,24 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location line="+14"/>
-        <location line="+824"/>
+        <location line="+872"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Redefinir Imagem e Tamanho</translation>
     </message>
     <message>
-        <location line="-824"/>
-        <location line="+823"/>
+        <location line="-872"/>
+        <location line="+871"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Redefinir Imagem</translation>
     </message>
     <message>
-        <location line="-794"/>
-        <location line="+789"/>
+        <location line="-842"/>
+        <location line="+837"/>
         <source>Change Picture</source>
         <translation type="unfinished">Alterar Imagem</translation>
     </message>
     <message>
-        <location line="-721"/>
+        <location line="-769"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Esta imagem não pode ser alterada aqui.</translation>
@@ -37006,12 +37032,12 @@ Não é possível ler o arquivo.</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+694"/>
+        <location line="+742"/>
         <source>Fit</source>
         <translation type="unfinished">Ajustar</translation>
     </message>
     <message>
-        <location line="-672"/>
+        <location line="-720"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Cortar para Forma</translation>
     </message>
@@ -37027,7 +37053,27 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Opções de Texto</translation>
     </message>
     <message>
-        <location line="+296"/>
+        <location line="+290"/>
+        <source>Hide All Objects</source>
+        <translation type="unfinished">Ocultar Todos os Objetos</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show All Objects</source>
+        <translation type="unfinished">Mostrar Todos os Objetos</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hide Object</source>
+        <translation type="unfinished">Ocultar Objeto</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show Object</source>
+        <translation type="unfinished">Mostrar Objeto</translation>
+    </message>
+    <message>
+        <location line="+54"/>
         <source>Shape Style</source>
         <translation type="unfinished">Estilo de Forma</translation>
     </message>
@@ -38177,7 +38223,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Essa tecla é reservada ao sistema e à digitação.</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+83"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;All files (*)</source>
         <translation type="unfinished">Imagens (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;Todos os arquivos (*)</translation>
     </message>
@@ -38208,12 +38254,12 @@ Não é possível ler o arquivo.</translation>
         <location line="+18"/>
         <location line="+5"/>
         <location line="+25"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-866"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-914"/>
         <source>&quot;%1&quot; is not a picture JeffCrunch can read, or it is too large.</source>
         <translation type="unfinished">&quot;%1&quot; não é uma imagem que o JeffCrunch consegue ler, ou ela é grande demais.</translation>
     </message>
     <message>
-        <location line="+314"/>
+        <location line="+316"/>
         <source>A barcode could not be made from the text of its cell, so it keeps what it had.</source>
         <translation type="unfinished">Não foi possível criar um código de barras a partir do texto de sua célula, então ele mantém o que tinha.</translation>
     </message>
@@ -38307,7 +38353,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Editar Equação</translation>
     </message>
     <message>
-        <location line="-685"/>
+        <location line="-687"/>
         <location line="+191"/>
         <source>Picture inserted</source>
         <translation type="unfinished">Imagem inserida</translation>
@@ -38356,7 +38402,7 @@ Não é possível ler o arquivo.</translation>
         <translation type="unfinished">Código de barras alterado</translation>
     </message>
     <message>
-        <location line="+253"/>
+        <location line="+255"/>
         <source>Insert Shape</source>
         <translation type="unfinished">Inserir Forma</translation>
     </message>
@@ -48675,7 +48721,7 @@ O arquivo não pode ser aberto.</translation>
 <context>
     <name>jp::FormatAxisDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="+934"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="+940"/>
         <location line="+50"/>
         <source>Automatic</source>
         <translation type="unfinished">Automático</translation>
@@ -49524,7 +49570,7 @@ O arquivo não pode ser aberto.</translation>
 <context>
     <name>jp::FormatChartPartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-483"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-489"/>
         <source>Format Chart Part</source>
         <translation type="unfinished">Formatar Parte do Gráfico</translation>
     </message>
@@ -49670,7 +49716,7 @@ O arquivo não pode ser aberto.</translation>
 <context>
     <name>jp::FormatChartTextDialog</name>
     <message>
-        <location line="+494"/>
+        <location line="+500"/>
         <source>Chart title</source>
         <translation type="unfinished">Título do gráfico</translation>
     </message>
@@ -51992,7 +52038,7 @@ Não há nenhum tópico da Ajuda chamado &quot;%1&quot;.</translation>
 <context>
     <name>jp::InsertChartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-1224"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-1230"/>
         <source>New Chart</source>
         <translation type="unfinished">Novo gráfico</translation>
     </message>
@@ -58540,6 +58586,16 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <source>Print this object</source>
         <translation type="unfinished">Imprimir este objeto</translation>
     </message>
+    <message>
+        <location line="+4"/>
+        <source>Locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>jp::Objects</name>
@@ -62542,7 +62598,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::SelectChartDataDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-476"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-482"/>
         <source>Chart Data</source>
         <translation type="unfinished">Dados do Gráfico</translation>
     </message>
@@ -83038,7 +83094,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::crunch::SheetObjects</name>
     <message>
-        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+497"/>
+        <location filename="../apps/crunch/core/sheetobjects.cpp" line="+511"/>
         <source>a drawing that could not be read (%1)</source>
         <translation type="unfinished">um desenho que não pôde ser lido (%1)</translation>
     </message>
@@ -83048,7 +83104,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">mais de %1 objetos em um desenho; os demais foram omitidos</translation>
     </message>
     <message>
-        <location line="+231"/>
+        <location line="+243"/>
         <source>more objects than the %1 a workbook may show</source>
         <translation type="unfinished">mais objetos do que os %1 que uma pasta de trabalho pode mostrar</translation>
     </message>
@@ -83073,7 +83129,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">uma forma ou imagem que não pôde ser lida</translation>
     </message>
     <message numerus="yes">
-        <location line="+610"/>
+        <location line="+660"/>
         <source>The file stores this object together with %n other(s), so they can&apos;t be deleted one at a time.</source>
         <translation type="unfinished">
             <numerusform>O arquivo armazena este objeto junto com %n outro, portanto eles não podem ser excluídos um de cada vez.</numerusform>
@@ -83081,7 +83137,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         </translation>
     </message>
     <message>
-        <location line="+822"/>
+        <location line="+831"/>
         <source>The charts made or changed here since the last save already hold as many numbers as JeffCrunch keeps (%1). Save the workbook first.</source>
         <translation type="unfinished">Os gráficos criados ou alterados aqui desde o último salvamento já contêm tantos números quanto o JeffCrunch mantém (%1). Salve a pasta de trabalho primeiro.</translation>
     </message>
@@ -83101,7 +83157,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Forma</translation>
     </message>
     <message>
-        <location line="+562"/>
+        <location line="+592"/>
         <source>JeffCrunch keeps no more of the objects taken away for Undo after a save.</source>
         <translation type="unfinished">O JeffCrunch não mantém mais os objetos retirados para Desfazer após um salvamento.</translation>
     </message>
@@ -83135,22 +83191,27 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="-16"/>
         <location line="+19"/>
-        <location line="+221"/>
+        <location line="+222"/>
         <source>%1 new objects are as many as JeffCrunch saves in one go. Save the workbook, and then add more.</source>
         <translation type="unfinished">%1 objetos novos é o máximo que o JeffCrunch salva de uma vez. Salve a pasta de trabalho e depois adicione mais.</translation>
     </message>
     <message>
-        <location line="-2448"/>
+        <location line="-2804"/>
+        <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+266"/>
         <source>a diagram that could not be shown</source>
         <translation type="unfinished">um diagrama que não pôde ser exibido</translation>
     </message>
     <message>
-        <location line="+1136"/>
+        <location line="+1188"/>
         <source>The pictures that stand for equations come to more than %1, so the equations past that are saved as math alone.</source>
         <translation type="unfinished">As imagens que representam equações passam de %1, então as equações além disso são salvas apenas como matemática.</translation>
     </message>
     <message>
-        <location line="+589"/>
+        <location line="+626"/>
         <source>a shape whose link to a cell can&apos;t be used (it must be one cell)</source>
         <translation type="unfinished">uma forma cujo vínculo com uma célula não pode ser usado (deve ser uma única célula)</translation>
     </message>
@@ -83182,7 +83243,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+223"/>
         <location line="+19"/>
-        <location line="+221"/>
+        <location line="+222"/>
         <source>The workbook has as many objects as JeffCrunch holds (%1).</source>
         <translation type="unfinished">A pasta de trabalho tem tantos objetos quanto o JeffCrunch comporta (%1).</translation>
     </message>
@@ -85744,7 +85805,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <location line="+96"/>
         <location line="+28"/>
         <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
-        <location line="+1794"/>
+        <location line="+1800"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">O salvamento foi interrompido.</translation>
@@ -85778,7 +85839,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Não foi possível salvar a planilha.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4485"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4491"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">A parte de cadeias compartilhadas não está no formato que este programa altera.</translation>
@@ -85791,7 +85852,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     <message>
         <location line="+432"/>
         <location line="+145"/>
-        <location line="+3219"/>
+        <location line="+3225"/>
         <location line="+5"/>
         <location line="+5"/>
         <location line="+5"/>
@@ -85801,18 +85862,18 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">A parte da pasta de trabalho não está no formato que este programa altera.</translation>
     </message>
     <message>
-        <location line="-2543"/>
+        <location line="-2549"/>
         <source>The workbook was not opened from a file this program can save over.</source>
         <translation type="unfinished">A pasta de trabalho não foi aberta de um arquivo que este programa possa substituir ao salvar.</translation>
     </message>
     <message>
         <location line="+799"/>
-        <location line="+1902"/>
+        <location line="+1908"/>
         <source>The file this workbook was opened from is damaged.</source>
         <translation type="unfinished">O arquivo do qual esta pasta de trabalho foi aberta está danificado.</translation>
     </message>
     <message>
-        <location line="-2691"/>
+        <location line="-2697"/>
         <location line="+461"/>
         <location line="+277"/>
         <location line="+71"/>
@@ -85825,7 +85886,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Uma planilha alterada não tem parte no arquivo.</translation>
     </message>
     <message>
-        <location line="+1294"/>
+        <location line="+1300"/>
         <source>The shared strings part is not in the file.</source>
         <translation type="unfinished">A parte de cadeias compartilhadas não está no arquivo.</translation>
     </message>
@@ -85842,15 +85903,15 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Uma tabela alterada não tem parte no arquivo.</translation>
     </message>
     <message>
-        <location line="-1311"/>
+        <location line="-1317"/>
         <location line="+6"/>
         <location line="+7"/>
-        <location line="+1820"/>
+        <location line="+1826"/>
         <source>A sheet of the file could not be read to be saved.</source>
         <translation type="unfinished">Não foi possível ler uma planilha do arquivo para salvá-la.</translation>
     </message>
     <message>
-        <location line="-2679"/>
+        <location line="-2685"/>
         <source>Objects were put on a sheet this program can&apos;t put them on.</source>
         <translation type="unfinished">Foram colocados objetos em uma planilha na qual este programa não pode colocá-los.</translation>
     </message>
@@ -85905,7 +85966,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">As linhas e colunas de uma planilha foram alteradas vezes demais para serem salvas.</translation>
     </message>
     <message>
-        <location line="+325"/>
+        <location line="+331"/>
         <location line="+146"/>
         <location line="+79"/>
         <location line="+56"/>

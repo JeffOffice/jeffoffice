@@ -1915,10 +1915,6 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">Nombres configurados como ocultos: no se ofrecen en las listas de nombres, pero sí están en el fichero. Muéstrelos para ver a qué se refieren.</translation>
     </message>
     <message>
-        <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Removing them can't be undone.</source>
-        <translation type="unfinished">Gráficos, imágenes, formas y cuadros de texto configurados como ocultos: no se muestran ni se imprimen, pero están en el fichero. Eliminarlos no se puede deshacer.</translation>
-    </message>
-    <message>
         <source>Text printed at the top and the bottom of every page, which can hold names and file paths.</source>
         <translation type="unfinished">Texto que se imprime en la parte superior e inferior de cada página, y que puede contener nombres y rutas de fichero.</translation>
     </message>
