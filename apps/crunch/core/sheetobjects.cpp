@@ -1079,7 +1079,7 @@ std::vector<std::pair<int, int>> SheetObjects::hiddenObjects()
     return out;
 }
 
-int SheetObjects::dropHidden()
+int SheetObjects::dropHidden(std::vector<int> *sheets)
 {
     if (!m_book) return 0;
     int n = 0;   // (only those the list does not hold: the listed ones are taken away as objects)
@@ -1087,10 +1087,25 @@ int SheetObjects::dropHidden()
         if (m_book->info().sheets[int(i)].deleted) continue;
         Sheet &s = sheetState(int(i));
         const int live = hiddenLive(s);
-        if (live > 0) s.hiddenDropped = true;
+        if (live > 0) {
+            s.hiddenDropped = true;
+            if (sheets) sheets->push_back(int(i));
+        }
         n += live;
     }
     return n;
+}
+
+void SheetObjects::restoreHidden(const std::vector<int> &sheets)
+{
+    for (const int i : sheets)
+        if (i >= 0 && size_t(i) < m_sheets.size()) m_sheets[size_t(i)].hiddenDropped = false;   // (one the save has already written without them is not here to bring back: its flag is already off)
+}
+
+void SheetObjects::dropHiddenAgain(const std::vector<int> &sheets)
+{
+    for (const int i : sheets)
+        if (i >= 0 && size_t(i) < m_sheets.size() && hiddenLive(m_sheets[size_t(i)]) > 0) m_sheets[size_t(i)].hiddenDropped = true;
 }
 
 void SheetObjects::setHiddenListedLimit(int limit) { g_hiddenListedLimit = limit > 0 ? limit : kMaxHiddenListed; }

@@ -13,8 +13,35 @@
 #include "app/otherformats.h"
 #include <QRegularExpression>
 #include <QStatusBar>
+#include <QUndoCommand>
+#include <QUndoStack>
 
 namespace jp {
+
+namespace {
+
+// Remove All's part that works on the file's own bytes (the hidden objects the list does not hold): Undo puts them back in the next save, Redo leaves them out again. It sits inside the macro with the
+// step that takes away the listed ones, and has already been done when it is made.
+class DropHiddenInBytes : public QUndoCommand {
+public:
+    DropHiddenInBytes(CrunchWindow *window, std::vector<int> sheets) : QUndoCommand(QCoreApplication::translate("jp::CrunchWindow", "Remove Hidden Objects")), m_window(window), m_sheets(std::move(sheets)) {}
+    void undo() override
+    {
+        if (m_window->objects()) m_window->objects()->restoreHidden(m_sheets);
+    }
+    void redo() override
+    {
+        if (m_first) m_first = false;
+        else if (m_window->objects()) m_window->objects()->dropHiddenAgain(m_sheets);
+    }
+
+private:
+    CrunchWindow *m_window;
+    std::vector<int> m_sheets;
+    bool m_first = true;
+};
+
+} // namespace
 
 office::PackageProps CrunchWindow::properties() const
 {
@@ -368,11 +395,19 @@ QVector<InspectItem> CrunchWindow::inspectItems()
                      },
                      true, tr("Show All")});
     // Hidden objects: the charts, pictures, shapes, and text boxes the file hides (none is on the sheet, so none can be picked and deleted); Remove All leaves them out of the next save.
-    items.push_back({tr("Hidden objects"), tr("Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking out those the Selection Pane lists is one step Undo can bring back; the others can't be undone."),
+    items.push_back({tr("Hidden objects"), tr("Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved."),
                      [this] { return m_objects ? m_objects->hiddenCount() : 0; },
                      [this] {
-                         int n = m_objects ? m_objects->dropHidden() : 0;
+                         // (one step of Undo for all of them: the ones kept in the file's own bytes come back too, until a save has written the file without them)
+                         QUndoStack *stack = m_session ? m_session->undoStack() : nullptr;
+                         std::vector<int> bytes;
+                         int n = m_objects ? m_objects->dropHidden(&bytes) : 0;
+                         if (stack && !bytes.empty()) {
+                             stack->beginMacro(tr("Remove Hidden Objects"));
+                             stack->push(new DropHiddenInBytes(this, bytes));
+                         }
                          n += removeListedHiddenObjects();
+                         if (stack && !bytes.empty()) endEditStep(stack);
                          if (n == 0) return 0;
                          m_protectionChanged = true; invalidateRecovery();
                          setWindowModified(true);

@@ -202,7 +202,11 @@ public:
     std::vector<std::pair<int, int>> hiddenObjects();
     // How many hidden objects of a workbook are listed (the rest stay in the file unlisted, and Inspect counts them from the bytes); 0 sets the usual limit. For tests.
     static void setHiddenListedLimit(int limit);
-    int dropHidden();
+    // `sheets`, when given, gets the sheets that now have objects to leave out, for Undo (see restoreHidden).
+    int dropHidden(std::vector<int> *sheets = nullptr);
+    // Undo and Redo of dropHidden for these sheets: the objects are put back in the next save (while the file has not been saved without them), or left out again.
+    void restoreHidden(const std::vector<int> &sheets);
+    void dropHiddenAgain(const std::vector<int> &sheets);
     // What the count could not look at: the drawings that were too long to look through to the end (the rest of each is not counted), and the shapes of old-style drawings (this program does not
     // read them, so it cannot say whether one is hidden).
     struct HiddenUnread {

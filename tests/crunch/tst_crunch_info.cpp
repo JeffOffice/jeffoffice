@@ -1154,6 +1154,34 @@ private Q_SLOTS:
         QVERIFY(partsOf(e.path).contains(QStringLiteral("xl/charts/chart1.xml")));
     }
 
+    // Remove All is one step of Undo for all it takes out: the hidden object the pane lists, and the hidden shape inside a group that shows (kept in the file's own bytes). Undo puts both back, the
+    // saved file holds both again, and Redo takes both out again.
+    void removeAllAndUndoBringBackTheHiddenShapeInsideAGroupToo()
+    {
+        const QString anchors = drawtest::twoCell(1, 1, 4, 3, drawtest::groupElement(10, hideElement(drawtest::shapeElement(11, QStringLiteral("NestedHiddenShape"))) + drawtest::shapeElement(12, QStringLiteral("NestedShownShape"))))
+            + drawtest::twoCell(5, 1, 8, 3, hideElement(drawtest::shapeElement(13, QStringLiteral("TopHiddenShape"))))
+            + drawtest::twoCell(9, 5, 12, 7, drawtest::shapeElement(17, QStringLiteral("ShownShape")));
+        EditWindow e;
+        QVERIFY(e.open(drawingBookOf(anchors), QStringLiteral("nested.xlsx")));
+        QVERIFY(e.settle());
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 2);
+        const int steps = e.win.w.undoStack()->count();
+        QCOMPARE(inspectItemOf(e, "Hidden objects").remove(), 2);
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 0);
+        e.win.w.undoStack()->undo();
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 2);
+        QVERIFY(saveAndWaitHere(e.win.w));
+        QVERIFY(fileHolds(e.path, QStringLiteral("NestedHiddenShape")));
+        QVERIFY(fileHolds(e.path, QStringLiteral("TopHiddenShape")));
+        e.win.w.undoStack()->redo();
+        QCOMPARE(inspectItemOf(e, "Hidden objects").count(), 0);
+        QVERIFY(saveAndWaitHere(e.win.w));
+        QVERIFY(!fileHolds(e.path, QStringLiteral("NestedHiddenShape")));
+        QVERIFY(!fileHolds(e.path, QStringLiteral("TopHiddenShape")));
+        QVERIFY(fileHolds(e.path, QStringLiteral("NestedShownShape")));
+    }
+
     // Hidden objects are listed up to a limit; past it they stay in the file, unlisted, and Inspect still counts them (from the bytes) and takes them out.
     void hiddenObjectsPastTheListLimitAreStillCountedAndRemoved()
     {
