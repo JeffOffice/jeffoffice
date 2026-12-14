@@ -9,6 +9,8 @@
 #include <QAction>
 #include <QComboBox>
 #include <QMenu>
+#include <QPrinterInfo>
+#include <QProcess>
 #include <QScopeGuard>
 #include <QtTest>
 #include <cmath>
@@ -378,6 +380,114 @@ private Q_SLOTS:
             QCOMPARE(selectedPrinter(), QStringLiteral("Somewhere"));
         }
         QCOMPARE(selectedPrinter(), before);
+    }
+
+    void aListOrMenuClosedWhileTheAnswerIsOnItsWayIsNeverTold()
+    {
+        FakePaperSource fake;
+        fake.list = mixedSizes();
+        fake.hold();
+        ScopedPrinterPaperSource scope(&fake);
+        auto letGo = qScopeGuard([&] { fake.release(); });
+        int told = 0;
+        auto *dialog = new QWidget;
+        auto *box = new QComboBox(dialog);
+        box->addItems({QStringLiteral("Letter"), QStringLiteral("A4")});
+        auto *menu = new QMenu(dialog);
+        QAction *more = menu->addAction(QStringLiteral("More"));
+        followPrinterPaperItems(box, [] { return standardSizes(); });
+        followPrinterPapers(menu, more, [] { return standardSizes(); }, [](const PrinterPaper &) {});
+        onPrinterPapersChanged(dialog, [&told] { ++told; });
+        QTRY_VERIFY(fake.waiting() > 0);
+        delete dialog;   // (the dialog is closed while the printer is still being asked)
+        QVERIFY(!printerPapersSettled());
+        fake.release();
+        SETTLE_PRINTERS();
+        QCOMPARE(told, 0);
+        // a list made afterwards still follows
+        QComboBox again;
+        again.addItems({QStringLiteral("Letter")});
+        followPrinterPaperItems(&again, [] { return standardSizes(); });
+        SETTLE_PRINTERS();
+        QCOMPARE(again.count(), 5);
+    }
+
+    void anAnswerForAnOlderQuestionNeverReplacesTheNewestOne()
+    {
+        FakePaperSource fake;
+        fake.list = {{QStringLiteral("Old"), QSizeF(300, 500)}};
+        fake.byPrinter.insert(QStringLiteral("B"), {{QStringLiteral("Newest"), QSizeF(288, 420)}});
+        fake.byPrinter.insert(QStringLiteral("A"), {{QStringLiteral("Older"), QSizeF(300, 500)}});
+        ScopedPrinterPaperSource scope(&fake);
+        auto letGo = qScopeGuard([&] { fake.release(); });
+        QComboBox box;
+        box.addItems({QStringLiteral("Letter")});
+        followPrinterPaperItems(&box, [] { return standardSizes(); });
+        SETTLE_PRINTERS();
+        // (a bounded count: each round asks twice at once and changes the printer while the first is on its way)
+        for (int round = 0; round < 60; ++round) {
+            fake.hold();
+            setSelectedPrinter(QStringLiteral("A"));
+            askPrinterPapers();
+            askPrinterPapers();
+            QTRY_VERIFY(fake.waiting() > 0);
+            setSelectedPrinter(QStringLiteral("B"));
+            fake.release();
+            SETTLE_PRINTERS();
+            QCOMPARE(selectedPrinter(), QStringLiteral("B"));
+            QCOMPARE(box.count(), 3);
+            QVERIFY(box.itemText(2).startsWith(QStringLiteral("Newest (")));
+            setSelectedPrinter(QString(), false);
+            setSelectedPrinter(QStringLiteral("A"));
+            SETTLE_PRINTERS();
+            QVERIFY(box.itemText(2).startsWith(QStringLiteral("Older (")));
+            setSelectedPrinter(QString(), false);
+        }
+    }
+
+    // The program ends while a printer's answer is still being waited for: the process must end (the parent runs the child below as a program of its own).
+    void theProgramEndsWhileThePrinterIsStillBeingAsked()
+    {
+        QProcess child;
+        child.setProcessChannelMode(QProcess::MergedChannels);
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("JP_PRINTER_QUIT_CHILD"), QStringLiteral("1"));
+        child.setProcessEnvironment(env);
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--class"), QStringLiteral("ShellPrinterPaperTests"), QStringLiteral("quitChildAsksAndEndsHeld")});
+        QVERIFY(child.waitForStarted(30000));
+        QTRY_VERIFY_WITH_TIMEOUT(child.state() == QProcess::NotRunning, 60000);
+        const QString out = QString::fromLocal8Bit(child.readAll());
+        QVERIFY2(child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, qPrintable(out));
+        QVERIFY2(out.contains(QStringLiteral("quitChildAsksAndEndsHeld")) && out.contains(QStringLiteral("PASS")), qPrintable(out));   // (it ran)
+        QVERIFY2(!out.contains(QStringLiteral("QThread")), qPrintable(out));   // (no "destroyed while the thread is still running")
+    }
+
+    void quitChildAsksAndEndsHeld()   // (only the child run above does anything)
+    {
+        if (!qEnvironmentVariableIsSet("JP_PRINTER_QUIT_CHILD")) return;
+        auto *fake = new FakePaperSource;   // (never given back: the program ends with the question still held)
+        fake->hold();
+        new ScopedPrinterPaperSource(fake);
+        askPrinterPapers();
+        QTRY_VERIFY(fake->waiting() > 0);
+    }
+
+    // The computer's own printers, through the same path the program uses (no fake source). Only asks: nothing is printed and nothing is changed. Skips on a computer with no printer.
+    void theComputersOwnPrintersAnswerOnTheirThreadAndNeverChangeAnything()
+    {
+        ScopedPrinterPaperSource scope(nullptr);   // (the system's source, with nothing kept of earlier answers; what this test chose is forgotten when it ends)
+        const QStringList names = QPrinterInfo::availablePrinterNames();
+        if (names.isEmpty()) QSKIP("this computer has no printer to ask");
+        int sizes = 0;
+        for (const QString &name : names) {
+            for (int i = 0; i < 50; ++i) {
+                setSelectedPrinter(name);
+                SETTLE_PRINTERS();
+                QCOMPARE(selectedPrinter(), name);
+                if (i == 0) sizes += int(extraPrinterPapers({}, kMostPaperSide).size());
+            }
+        }
+        qInfo("asked %d printers 50 times each: %d sizes in all", int(names.size()), sizes);
     }
 
     void samePaperIsToleranceNotEquality()
