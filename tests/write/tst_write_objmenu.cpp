@@ -379,7 +379,7 @@ private Q_SLOTS:
         answerPositionWindow([](QDialog *d) {
             d->findChild<QComboBox *>(QStringLiteral("hFrom"))->setCurrentIndex(d->findChild<QComboBox *>(QStringLiteral("hFrom"))->findData(QStringLiteral("page")));
             d->findChild<QRadioButton *>(QStringLiteral("hByWord"))->setChecked(true);
-            QComboBox *word = d->findChild<QComboBox *>(QStringLiteral("hWord"));
+            QComboBox *word = d->findChild<QComboBox *>(QStringLiteral("hAlignList"));
             word->setCurrentIndex(word->findData(QStringLiteral("right")));
             d->findChild<QComboBox *>(QStringLiteral("vFrom"))->setCurrentIndex(d->findChild<QComboBox *>(QStringLiteral("vFrom"))->findData(QStringLiteral("page")));
             d->findChild<QRadioButton *>(QStringLiteral("vByOffset"))->setChecked(true);
@@ -397,7 +397,7 @@ private Q_SLOTS:
         QTRY_VERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
         answerPositionWindow([](QDialog *d) {
             d->findChild<QComboBox *>(QStringLiteral("hFrom"))->setCurrentIndex(d->findChild<QComboBox *>(QStringLiteral("hFrom"))->findData(QStringLiteral("margin")));
-            QComboBox *word = d->findChild<QComboBox *>(QStringLiteral("hWord"));
+            QComboBox *word = d->findChild<QComboBox *>(QStringLiteral("hAlignList"));
             word->setCurrentIndex(word->findData(QStringLiteral("center")));
             d->findChild<QDoubleSpinBox *>(QStringLiteral("vOffset"))->setValue(150);
         });

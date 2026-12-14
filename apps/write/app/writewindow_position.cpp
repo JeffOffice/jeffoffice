@@ -71,7 +71,7 @@ AxisBox buildAxis(QDialog *dlg, QGridLayout *grid, bool across, const QString &f
     a.byWord = new QRadioButton(WriteWindow::tr("Alignment"), dlg);
     a.byWord->setObjectName(p + QStringLiteral("ByWord"));
     a.word = new QComboBox(dlg);
-    a.word->setObjectName(p + QStringLiteral("Word"));
+    a.word->setObjectName(p + QStringLiteral("AlignList"));
     for (const auto &c : alignChoices(across)) a.word->addItem(c.second, c.first);
     a.byOffset = new QRadioButton(WriteWindow::tr("Absolute position"), dlg);
     a.byOffset->setObjectName(p + QStringLiteral("ByOffset"));
