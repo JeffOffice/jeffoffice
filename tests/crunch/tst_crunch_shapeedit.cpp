@@ -18,6 +18,7 @@
 #include <QImage>
 #include <QListWidget>
 #include <QMimeData>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTest>
@@ -130,6 +131,19 @@ QByteArray groupWithHiddenKidBook(bool hiddenKid)
     const QString red = shapeElement(42, QStringLiteral("Red kid"), QStringLiteral("rect"), QString(), QStringLiteral("FF0000"));
     const QString group = groupElement(40, hiddenKid ? red + kid : red);
     return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 1905000, 476250, group)), {});
+}
+
+// A shape with three paragraphs, "one", "two", and "three", whose left margins are 111111, 222222, and 333333.
+QByteArray marginsShapeBook()
+{
+    const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"1600\"/><a:t>%1</a:t></a:r>");
+    QString paragraphs;
+    const char *words[] = {"one", "two", "three"};
+    for (int i = 0; i < 3; ++i) paragraphs += QStringLiteral("<a:p><a:pPr marL=\"%1\"/>%2</a:p>").arg((i + 1) * 111111).arg(run.arg(QLatin1String(words[i])));
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%1</xdr:txBody></xdr:sp>")
+                          .arg(paragraphs);
+    return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
 }
 
 QString square() { return QStringLiteral("<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val 0\"/></a:avLst></a:prstGeom>"); }
@@ -987,6 +1001,55 @@ private Q_SLOTS:
         QCOMPARE(int(hidden.size()), 40);
         QCOMPARE(objects->itemTextOf(0, hidden.front().second), QStringLiteral("word 0"));
         QCOMPARE(objects->objectsMade(), 2);
+    }
+
+    // The paragraphs of the saved shape as "words=margin" (the words of a paragraph and its left margin).
+    static QStringList marginsOf(EditWindow &w)
+    {
+        QStringList out;
+        const QByteArray drawing = drawingOf(w);
+        const QRegularExpression paragraph(QStringLiteral("<a:p>(.*?)</a:p>"));
+        auto each = paragraph.globalMatch(QString::fromUtf8(drawing));
+        while (each.hasNext()) {
+            const QString p = each.next().captured(1);
+            const QRegularExpressionMatch margin = QRegularExpression(QStringLiteral("marL=\"(\\d+)\"")).match(p);
+            const QRegularExpressionMatch words = QRegularExpression(QStringLiteral("<a:t>([^<]*)</a:t>")).match(p);
+            out << words.captured(1) + QLatin1Char('=') + margin.captured(1);
+        }
+        return out;
+    }
+    // The words of the shape are changed to `text` in the Edit Text box, and the shape saved.
+    static QStringList marginsAfterEditing(const QString &text)
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        if (!w.open(marginsShapeBook()) || !w.settle()) return {QStringLiteral("not opened")};
+        w.win.w.objects()->layer()->select(liveId(w));
+        w.settle();
+        w.win.w.setShapeTextAsker([text](CrunchWindow::ShapeTextChoices *x) {
+            x->text = text;
+            return true;
+        });
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        w.settle();
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        if (!w.win.w.save() || !savedOk(saved)) return {QStringLiteral("not saved")};
+        return marginsOf(w);
+    }
+
+    // The settings of a paragraph go with its words, not with its line number: a line added at the top, a middle line taken out, a line added at the end, and a word changed keep each paragraph's own.
+    void theSettingsOfAParagraphFollowItsWordsWhenLinesAreAddedOrTakenOut()
+    {
+        const QStringList atTop = marginsAfterEditing(QStringLiteral("new\none\ntwo\nthree"));
+        QCOMPARE(atTop, (QStringList{QStringLiteral("new=111111"), QStringLiteral("one=111111"), QStringLiteral("two=222222"), QStringLiteral("three=333333")}));
+        const QStringList withoutMiddle = marginsAfterEditing(QStringLiteral("one\nthree"));
+        QCOMPARE(withoutMiddle, (QStringList{QStringLiteral("one=111111"), QStringLiteral("three=333333")}));
+        const QStringList atEnd = marginsAfterEditing(QStringLiteral("one\ntwo\nthree\nfour"));
+        QCOMPARE(atEnd, (QStringList{QStringLiteral("one=111111"), QStringLiteral("two=222222"), QStringLiteral("three=333333"), QStringLiteral("four=333333")}));
+        const QStringList inMiddle = marginsAfterEditing(QStringLiteral("one\ntwo\nbetween\nthree"));
+        QCOMPARE(inMiddle, (QStringList{QStringLiteral("one=111111"), QStringLiteral("two=222222"), QStringLiteral("between=222222"), QStringLiteral("three=333333")}));
+        const QStringList changed = marginsAfterEditing(QStringLiteral("one\n2\nthree"));
+        QCOMPARE(changed, (QStringList{QStringLiteral("one=111111"), QStringLiteral("2=222222"), QStringLiteral("three=333333")}));
     }
 };
 

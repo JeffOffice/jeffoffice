@@ -265,19 +265,23 @@ Crop cropOfShares(const CropShares &c)
     return out;
 }
 
+// The words of a paragraph (a line break inside it is a new line).
+QString paragraphText(const QDomElement &p)
+{
+    QString line;
+    for (QDomElement r = p.firstChildElement(); !r.isNull(); r = r.nextSiblingElement()) {
+        if (r.localName() == QLatin1String("br")) line += QLatin1Char('\n');
+        else if (r.localName() == QLatin1String("r") || r.localName() == QLatin1String("fld")) line += childNamed(r, QStringLiteral("t")).text();
+    }
+    return line;
+}
+
 QString textOf(const QDomElement &sp)
 {
     const QDomElement body = childNamed(sp, QStringLiteral("txBody"));
     QStringList paragraphs;
-    for (QDomElement p = body.firstChildElement(); !p.isNull(); p = p.nextSiblingElement()) {
-        if (p.localName() != QLatin1String("p")) continue;
-        QString line;
-        for (QDomElement r = p.firstChildElement(); !r.isNull(); r = r.nextSiblingElement()) {
-            if (r.localName() == QLatin1String("br")) line += QLatin1Char('\n');
-            else if (r.localName() == QLatin1String("r") || r.localName() == QLatin1String("fld")) line += childNamed(r, QStringLiteral("t")).text();
-        }
-        paragraphs << line;
-    }
+    for (QDomElement p = body.firstChildElement(); !p.isNull(); p = p.nextSiblingElement())
+        if (p.localName() == QLatin1String("p")) paragraphs << paragraphText(p);
     return paragraphs.join(QLatin1Char('\n'));
 }
 
@@ -301,23 +305,44 @@ bool setText(QDomElement &sp, const CrunchWindow::ShapeTextChoices &c)
     QList<QDomElement> go;
     for (QDomElement e = body.firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
         if (e.localName() == QLatin1String("p")) go << e;
-    // The settings each paragraph has (line spacing, room before and after, indents, tabs, bullets) stay with it: the words are what the person changed. A paragraph added at the end takes
-    // the last one's. The alignment is set only when the person chose another than the first paragraph has (the box shows it as left, center, or right).
-    QList<QDomElement> settings;
+    // The settings each paragraph has (line spacing, room before and after, indents, tabs, bullets) stay with it: the words are what the person changed. The old and the new lines are matched by
+    // what they say, not by their number: the lines the two share at the top and at the bottom keep their own settings, lines between them take each other's in order, and a line that is new
+    // takes those of the line above it (the line below, when it is the first). The alignment is set only when the person chose another than the first paragraph has (the box shows it as left,
+    // center, or right).
+    QList<QDomElement> settings;   // (a settings element for each line the old words had; a line break inside a paragraph is a line with its paragraph's)
+    QStringList oldLines;
     for (const QDomElement &e : std::as_const(go)) {
         const QDomElement old = childNamed(e, QStringLiteral("pPr"));
-        settings << (old.isNull() ? QDomElement() : old.cloneNode(true).toElement());
+        for (const QString &line : paragraphText(e).split(QLatin1Char('\n'))) {
+            oldLines << line;
+            settings << (old.isNull() ? QDomElement() : old.cloneNode(true).toElement());
+        }
     }
+    const QStringList newLines = c.text.split(QLatin1Char('\n'));
+    const qsizetype oldN = oldLines.size(), newN = newLines.size();
+    qsizetype top = 0, bottom = 0;
+    while (top < std::min(oldN, newN) && oldLines[top] == newLines[top]) ++top;
+    while (bottom < std::min(oldN, newN) - top && oldLines[oldN - 1 - bottom] == newLines[newN - 1 - bottom]) ++bottom;
+    QList<qsizetype> from(newN, -1);   // (the old line each new line takes its settings from)
+    for (qsizetype i = 0; i < top; ++i) from[i] = i;
+    for (qsizetype i = 0; i < bottom; ++i) from[newN - 1 - i] = oldN - 1 - i;
+    for (qsizetype i = 0; i < std::min(oldN - top - bottom, newN - top - bottom); ++i) from[top + i] = top + i;
+    for (qsizetype i = 0; i < newN; ++i)
+        if (from[i] < 0) {
+            qsizetype j = i + 1;
+            while (i == 0 && j < newN && from[j] < 0) ++j;
+            from[i] = i > 0 ? from[i - 1] : j < newN ? from[j] : oldN > 0 ? 0 : -1;
+        }
     const QString algn = c.horizontal == 0 ? QStringLiteral("l") : c.horizontal == 1 ? QStringLiteral("ctr") : QStringLiteral("r");
     const QString firstAlgn = settings.isEmpty() || settings.first().isNull() ? QString() : settings.first().attribute(QStringLiteral("algn"));
     const int firstShown = firstAlgn == QLatin1String("ctr") ? 1 : firstAlgn == QLatin1String("r") ? 2 : 0;
     const bool alignChosen = go.isEmpty() || c.horizontal != firstShown;
     for (QDomElement &e : go) body.removeChild(e);
     if (childNamed(body, QStringLiteral("lstStyle")).isNull()) body.insertAfter(newA(doc, "lstStyle"), props);
-    int lineNumber = 0;
-    for (const QString &line : c.text.split(QLatin1Char('\n'))) {
+    qsizetype lineNumber = 0;
+    for (const QString &line : newLines) {
         QDomElement p = newA(doc, "p");
-        const QDomElement kept = settings.isEmpty() ? QDomElement() : settings[std::min<qsizetype>(lineNumber, settings.size() - 1)];
+        const QDomElement kept = from[lineNumber] < 0 ? QDomElement() : settings[from[lineNumber]];
         ++lineNumber;
         QDomElement pPr = kept.isNull() ? newA(doc, "pPr") : kept.cloneNode(true).toElement();
         if (alignChosen || kept.isNull()) pPr.setAttribute(QStringLiteral("algn"), algn);
