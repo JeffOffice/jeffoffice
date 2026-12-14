@@ -21,10 +21,11 @@ enum class OpenHow {
 };
 
 // Whether the file name's ending is a template's, in any of the four apps' kinds: .xlt, .xltx, .xltm, .ots, .dot, .dotx, .dotm, .ott, .pot, .potx, .potm, .otp.
+// A link counts by both names: the name given and the file it comes to (a link called "a.docx" to "b.dotx" is a template).
 bool isTemplateFileName(const QString &path);
-// Whether the file sits directly in My Templates (JeffPub keeps its templates there as .jpub files, the same ending as a publication).
+// Whether the file sits directly in My Templates (JeffPub keeps its templates there as .jpub files, the same ending as a publication), itself or the file a link comes to.
 bool isInMyTemplates(const QString &path);
-// How a file is to be opened when its kind is a template's (by ending, or the file is in My Templates): a template is only ever the start of a new, unsaved document, so
+// How a file is to be opened when its kind is a template's (by ending, or, in JeffPub only, the file is in My Templates): a template is only ever the start of a new, unsaved document, so
 // Open as it has always been (Normal) becomes Copy, and Save can never write over the template. The other ways stay as asked: Read-Only shows the template itself, and
 // a repair keeps its own way.
 OpenHow openHowForTemplate(const QString &path, OpenHow how);
@@ -62,6 +63,8 @@ QString myTemplatePath(const QString &name, const QString &ending);
 // Asks for the template's name (suggesting `suggested`) and gives the path in My Templates, "" when cancelled. A test stands in for the question (set to an empty function: asked
 // as usual).
 QString askMyTemplatePath(QWidget *parent, const QString &suggested, const QString &ending);
+// Whether the template at `path` in My Templates may be written: true when nothing is there, else the answer to "Replace it?" (never silently).
+bool confirmReplaceMyTemplate(QWidget *parent, const QString &path);
 void setTemplateNameStandIn(const std::function<QString(const QString &suggested)> &standIn);
 // A picture of the template, kept beside it as <name>.png, for the New page; none is "" or null.
 bool saveTemplateThumbnail(const QString &templatePath, const QImage &picture);

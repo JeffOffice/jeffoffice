@@ -5,6 +5,7 @@
 #include "app/icons.h"
 #include "app/plaintext.h"
 #include "app/settings.h"
+#include "core/appinfo.h"
 #include "office/officecrypt.h"
 #include "office/package.h"
 
@@ -155,21 +156,47 @@ bool backupBeforeSave(QWidget *parent, const QString &path, const QString &passw
 
 // ---- My Templates
 
-bool isTemplateFileName(const QString &path)
+namespace {
+bool hasTemplateEnding(const QString &path)
 {
     static const QStringList endings = {QStringLiteral("xlt"), QStringLiteral("xltx"), QStringLiteral("xltm"), QStringLiteral("ots"), QStringLiteral("dot"), QStringLiteral("dotx"), QStringLiteral("dotm"),
                                         QStringLiteral("ott"), QStringLiteral("pot"), QStringLiteral("potx"), QStringLiteral("potm"), QStringLiteral("otp")};
     return endings.contains(QFileInfo(path).suffix().toLower());
 }
 
-bool isInMyTemplates(const QString &path) { return sameFile(QFileInfo(path).absolutePath(), myTemplatesFolder()); }
+// The file a link comes to (every link followed), or empty when the path is not a link or leads nowhere.
+QString linkTarget(const QString &path)
+{
+    const QFileInfo fi(path);
+    return fi.isSymLink() ? fi.canonicalFilePath() : QString();
+}
+
+bool sitsInMyTemplates(const QString &path) { return sameFile(QFileInfo(path).absolutePath(), myTemplatesFolder()); }
+
+// Only JeffPub keeps its templates as files of the ordinary ending, so only there does the place make a file a template.
+bool placeMakesATemplate() { return appInfo().fileName == QLatin1String("jeffpub"); }
+} // namespace
+
+bool isTemplateFileName(const QString &path)
+{
+    if (hasTemplateEnding(path)) return true;
+    const QString target = linkTarget(path);   // (a link to a template is the template, whatever the link is called)
+    return !target.isEmpty() && hasTemplateEnding(target);
+}
+
+bool isInMyTemplates(const QString &path)
+{
+    if (sitsInMyTemplates(path)) return true;
+    const QString target = linkTarget(path);
+    return !target.isEmpty() && sitsInMyTemplates(target);
+}
 
 OpenHow openHowForTemplate(const QString &path, OpenHow how)
 {
-    return how == OpenHow::Normal && (isTemplateFileName(path) || isInMyTemplates(path)) ? OpenHow::Copy : how;
+    return how == OpenHow::Normal && (isTemplateFileName(path) || (placeMakesATemplate() && isInMyTemplates(path))) ? OpenHow::Copy : how;
 }
 
-bool keepInRecent(const QString &path) { return !isTemplateFileName(path) && !isInMyTemplates(path); }
+bool keepInRecent(const QString &path) { return !isTemplateFileName(path) && !(placeMakesATemplate() && isInMyTemplates(path)); }
 
 QString myTemplatesFolder() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/Templates"); }
 
@@ -193,6 +220,13 @@ QString myTemplatePath(const QString &name, const QString &ending)
 
 void setTemplateNameStandIn(const std::function<QString(const QString &)> &standIn) { nameStandIn() = standIn; }
 
+bool confirmReplaceMyTemplate(QWidget *parent, const QString &path)
+{
+    return !QFileInfo::exists(path)
+        || plainQuestion(parent, QCoreApplication::translate("FileTasks", "Save as Template"), QCoreApplication::translate("FileTasks", "A template called \"%1\" is already in My Templates. Replace it?").arg(QFileInfo(path).completeBaseName()))
+            == QMessageBox::Yes;
+}
+
 QString askMyTemplatePath(QWidget *parent, const QString &suggested, const QString &ending)
 {
     QString name;
@@ -204,10 +238,7 @@ QString askMyTemplatePath(QWidget *parent, const QString &suggested, const QStri
     }
     const QString path = myTemplatePath(name, ending);
     if (path.isEmpty()) return QString();
-    if (QFileInfo::exists(path) && !nameStandIn()
-        && plainQuestion(parent, QCoreApplication::translate("FileTasks", "Save as Template"), QCoreApplication::translate("FileTasks", "A template called \"%1\" is already in My Templates. Replace it?").arg(QFileInfo(path).completeBaseName()))
-            != QMessageBox::Yes)
-        return QString();
+    if (!nameStandIn() && !confirmReplaceMyTemplate(parent, path)) return QString();
     QDir().mkpath(myTemplatesFolder());
     return path;
 }
