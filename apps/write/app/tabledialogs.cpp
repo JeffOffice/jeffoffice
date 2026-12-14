@@ -319,6 +319,17 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     text->setObjectName(QStringLiteral("altText"));
     af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Title:")), title);
     af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Description:")), text);
+    // Mark as Decorative: a table that adds nothing has no alt text, so its boxes are not used while it is marked.
+    auto *decorative = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Mark as Decorative")), altPage);
+    decorative->setObjectName(QStringLiteral("altDecorative"));
+    decorative->setChecked(was.decorative);
+    title->setEnabled(!was.decorative);
+    text->setEnabled(!was.decorative);
+    QObject::connect(decorative, &QCheckBox::toggled, altPage, [title, text](bool on) {
+        title->setEnabled(!on);
+        text->setEnabled(!on);
+    });
+    af->addRow(QString(), decorative);
     tabs->addTab(altPage, tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Alt Text")));
 
     okCancel(&dlg, v);
@@ -343,8 +354,9 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     now.noWrap = noWrap->isChecked();
     now.fitText = fitText->isChecked();
     now.direction = flow::CellDirection(direction->currentData().toInt());
-    now.altTitle = title->text();
-    now.altText = text->text();
+    now.decorative = decorative->isChecked();
+    now.altTitle = now.decorative ? QString() : title->text();
+    now.altText = now.decorative ? QString() : text->text();
     if (now == was) return true;
     setTableProps(*doc, *cursor, was, now);
     return true;

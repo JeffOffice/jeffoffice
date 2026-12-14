@@ -2631,7 +2631,11 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
         m_pendingBreak = false;
     }
     const QString tableStyle = m_sink->make("Table", "table", tattrs, "<style:table-properties" + tprops + " table:border-model=\"collapsing\"/>");
-    QByteArray x = "<table:table table:name=\"Table" + num(++m_tableCount) + "\" table:style-name=\"" + esc(tableStyle) + "\"" + (m_tableJoined ? " jo:adjacent=\"true\"" : "") + ">";
+    // (Our mark of a table that adds nothing a screen reader should read: an element of our own among the table's properties.)
+    bool tableDecorative = false;
+    if (tblPr >= 0)
+        for (int c = t.firstChild(tblPr); c >= 0 && !tableDecorative; c = t.next(c)) tableDecorative = t.localName(c) == "decorative";
+    QByteArray x = "<table:table table:name=\"Table" + num(++m_tableCount) + "\" table:style-name=\"" + esc(tableStyle) + "\"" + (m_tableJoined ? " jo:adjacent=\"true\"" : "") + (tableDecorative ? " jo:decorative=\"true\"" : "") + ">";
     m_tableJoined = false;
     for (int i = 0; i < ncols; ++i) {
         const QString cs = m_sink->make("Col", "table-column", "", "<style:table-column-properties style:column-width=\"" + inchesFromTwips(double(cols[i])).toUtf8() + "\"/>");

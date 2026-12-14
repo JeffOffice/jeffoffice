@@ -1506,6 +1506,116 @@ void WriteTests::tablePropertiesAreReadSetAndWritten()
 }
 
 
+// A table marked as decorative (our mark, in the table's properties, after its alt text: the formats have no mark for a table) is kept when the file is saved: the element comes back
+// in its place, and the file's root names its namespace as one a program that does not know it passes by.
+void WriteTests::aTableMarkedAsDecorativeKeepsTheMarkWhenTheFileIsSaved()
+{
+    const QByteArray ns = "http://jeffoffice.com/ns/write/2026";
+    const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblDescription w:val=\"\"/><jwr:decorative xmlns:jwr=\"" + ns +
+                             "\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+    auto doc = open(makeDocx("<w:p><w:r><w:t>before</w:t></w:r></w:p>" + table + "<w:p><w:r><w:t>after</w:t></w:r></w:p>", kStyles));
+    QVERIFY(doc);
+    const QByteArray saved = documentXml(doc->toDocx());
+    QVERIFY2(saved.contains("<jwr:decorative"), saved.constData());
+    QVERIFY2(saved.indexOf("<w:tblDescription") < saved.indexOf("<jwr:decorative") && saved.indexOf("<jwr:decorative") < saved.indexOf("</w:tblPr>"), saved.constData());
+    QVERIFY2(saved.contains(ns), saved.constData());
+    // (The file's root names the namespace as one to pass by, as the files of the programs that write such marks do.)
+    QVERIFY2(saved.contains("xmlns:jwr=\"" + ns + "\"") && QRegularExpression(QStringLiteral("mc:Ignorable=\"[^\"]*\\bjwr\\b")).match(QString::fromUtf8(saved.left(3000))).hasMatch(), saved.left(1500).constData());
+}
+
+
+// Mark as Decorative for a table: on, the table's alt text is taken off and the mark is among its properties (in our namespace, which the file's root names as one to pass by), in the
+// .docx and in the .odt (our attribute); the mark is read back from both; off, the mark goes; one step undoes each.
+void WriteTests::aTableCanBeMarkedAsDecorativeAndTheMarkIsWrittenAndRead()
+{
+    auto doc = open(tableDocx(3, 2));
+    QTextCursor c = cursorAt(*doc, QStringLiteral("r1c1"));
+    TableProps was = tablePropsAt(*doc, c);
+    QVERIFY(!was.decorative);
+    TableProps named = was;
+    named.altTitle = QStringLiteral("Totals");
+    named.altText = QStringLiteral("The totals");
+    setTableProps(*doc, c, was, named);
+    TableProps marked = named;
+    marked.decorative = true;
+    setTableProps(*doc, c, named, marked);
+    const TableProps now = tablePropsAt(*doc, c);
+    QVERIFY(now.decorative && now.altTitle.isEmpty() && now.altText.isEmpty());
+    const QByteArray saved = doc->toDocx();
+    const QByteArray x = documentXml(saved);
+    QVERIFY2(x.contains("<jwr:decorative") && !x.contains("w:tblCaption") && !x.contains("w:tblDescription"), x.constData());
+    QVERIFY2(x.indexOf("<jwr:decorative") < x.indexOf("</w:tblPr>"), x.constData());
+    QVERIFY2(x.contains("xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\"") && QRegularExpression(QStringLiteral("mc:Ignorable=\"[^\"]*\\bjwr\\b")).match(QString::fromUtf8(x.left(3000))).hasMatch(), x.left(1500).constData());
+    checkTablesReopenTheSame(*doc);
+    auto back = open(saved);
+    QVERIFY(back);
+    QTextCursor in = cursorAt(*back, QStringLiteral("r1c1"));
+    QVERIFY(tablePropsAt(*back, in).decorative);
+    // .odt: our attribute on the table, and read back as the mark again.
+    QString err;
+    const QByteArray odt = doc->toOdt(&err);
+    QVERIFY2(!odt.isEmpty(), qPrintable(err));
+    QMap<QString, QByteArray> parts;
+    QVERIFY(jp::readZip(odt, parts));
+    QVERIFY2(parts.value(QStringLiteral("content.xml")).contains("jo:decorative=\"true\""), parts.value(QStringLiteral("content.xml")).left(2500).constData());
+    auto fromOdt = WriteDoc::fromFile(odt, &err);
+    QVERIFY2(fromOdt, qPrintable(err));
+    QTextCursor inOdt = cursorAt(*fromOdt, QStringLiteral("r1c1"));
+    QVERIFY(tablePropsAt(*fromOdt, inOdt).decorative);
+    QVERIFY(documentXml(fromOdt->toDocx()).contains("<jwr:decorative"));
+    // A table that is not marked has none of it.
+    auto plain = open(tableDocx(2, 2));
+    QVERIFY(!documentXml(plain->toDocx()).contains("jwr"));
+    QVERIFY(!documentXml(plain->toDocx()).contains("jwr:"));
+    // Off: the mark goes (and nothing is left of it); one step brings it back, and another takes it off again.
+    TableProps off = now;
+    off.decorative = false;
+    setTableProps(*doc, c, now, off);
+    QVERIFY(!tablePropsAt(*doc, c).decorative);
+    QVERIFY(!documentXml(doc->toDocx()).contains("jwr:decorative"));
+    QVERIFY(doc->story()->isUndoAvailable());
+    doc->story()->undo();
+    QVERIFY(tablePropsAt(*doc, c).decorative);
+    checkTablesReopenTheSame(*doc);
+}
+
+
+// The Alt Text tab of Table Properties has Mark as Decorative: checked, the title and description boxes are not used (and the table has no alt text); a table the file marks shows it
+// checked, with the boxes not used; unchecked, the boxes are used again.
+void WriteTests::theTablePropertiesDialogMarksATableAsDecorative()
+{
+    auto doc = open(tableDocx(2, 2));
+    QTextCursor c = cursorAt(*doc, QStringLiteral("r0c0"));
+    TableProps was = tablePropsAt(*doc, c), named = was;
+    named.altTitle = QStringLiteral("Totals");
+    named.altText = QStringLiteral("The totals");
+    setTableProps(*doc, c, was, named);
+    answerDialog([](QDialog *d) {
+        auto *box = d->findChild<QCheckBox *>(QStringLiteral("altDecorative"));
+        QVERIFY(box && !box->isChecked() && box->text() == QLatin1String("Mark as Decorative"));
+        auto *title = d->findChild<QLineEdit *>(QStringLiteral("altTitle")), *text = d->findChild<QLineEdit *>(QStringLiteral("altText"));
+        QVERIFY(title->isEnabled() && text->isEnabled() && title->text() == QLatin1String("Totals"));
+        box->setChecked(true);
+        QVERIFY(!title->isEnabled() && !text->isEnabled());
+    });
+    QVERIFY(tablePropertiesDialog(nullptr, doc.get(), &c));
+    TableProps marked = tablePropsAt(*doc, c);
+    QVERIFY(marked.decorative && marked.altTitle.isEmpty() && marked.altText.isEmpty());
+    const QByteArray x = documentXml(doc->toDocx());
+    QVERIFY2(x.contains("<jwr:decorative") && !x.contains("w:tblCaption") && !x.contains("w:tblDescription"), x.constData());
+    answerDialog([](QDialog *d) {
+        auto *box = d->findChild<QCheckBox *>(QStringLiteral("altDecorative"));
+        QVERIFY(box->isChecked());
+        QVERIFY(!d->findChild<QLineEdit *>(QStringLiteral("altTitle"))->isEnabled());
+        box->setChecked(false);
+        QVERIFY(d->findChild<QLineEdit *>(QStringLiteral("altTitle"))->isEnabled());
+    });
+    QVERIFY(tablePropertiesDialog(nullptr, doc.get(), &c));
+    QVERIFY(!tablePropsAt(*doc, c).decorative);
+    QVERIFY(!documentXml(doc->toDocx()).contains("jwr:"));
+}
+
+
 // The table style (a built-in one is added to the document), its options, and Clear: the cells take the look the style gives them, and the file says the style and the options.
 void WriteTests::aTableStyleAndItsOptionsGiveTheCellsTheirLook()
 {

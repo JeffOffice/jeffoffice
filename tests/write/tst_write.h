@@ -1466,6 +1466,10 @@ private Q_SLOTS:
     void undoOfATableStyleTakesTheAddedStyleBackToo();
     void builtInTableStylesHaveTheConventionalIds();
     void tablePropertiesKeepWhatThePersonDidNotChange();
+    void aTableMarkedAsDecorativeKeepsTheMarkWhenTheFileIsSaved();
+    void aTableCanBeMarkedAsDecorativeAndTheMarkIsWrittenAndRead();
+    void theTablePropertiesDialogMarksATableAsDecorative();
+    void theAccessibilityCheckTreatsADecorativeTableAndAPictureAsDecorative();
     void aColumnsWidthCanBeGivenAsAPercent();
     static void answerDialog(const std::function<void(QDialog *)> &fill);
     void mergingKeepsATableInACellIntact();

@@ -3,6 +3,7 @@
 #include "odt/odtread.h"
 #include "office/barcodemarker.h"
 #include "office/bodyoptions.h"
+#include "wml/wml.h"
 #include "wml/wmlwrap.h"
 #include "core/wrapoutline.h"
 #include "office/chart.h"
@@ -2204,6 +2205,9 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
     else if (mOk && ml != 0) tblPr += "<w:tblInd w:w=\"" + num(ml) + "\" w:type=\"dxa\"/>";
     tblPr += "<w:tblLayout w:type=\"fixed\"/>";
     tblPr += "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar>";
+    // (The mark of ours for a table that adds nothing a screen reader should read: the format has none.)
+    if (const int jo = t.namespaceId("urn:jeffoffice:odf-extension"); jo >= 0 && t.attr(n, "decorative", jo) == QLatin1String("true"))
+        tblPr += QByteArray("<jwr:decorative xmlns:jwr=\"") + wml::kTableDecorativeNamespace + "\"/>";
     Block b;
     b.xml = "<w:tbl><w:tblPr>" + tblPr + "</w:tblPr>" + grid;
     for (const QByteArray &r : std::as_const(rowXmls)) b.xml += r;

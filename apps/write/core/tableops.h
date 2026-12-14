@@ -263,6 +263,7 @@ struct TableProps {
     QMarginsF margins;                  // default cell margins
     double spacing = 0;
     QString altTitle, altText;
+    bool decorative = false;            // Mark as Decorative: the table adds nothing a screen reader should read (its alt text is taken off)
     QString style;
     int look = 0;                       // 0x20 header row, 0x40 total row, 0x80 first column, 0x100 last column, 0x200 no banded rows, 0x400 no banded columns
     // the row the selection starts in

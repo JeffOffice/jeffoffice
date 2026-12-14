@@ -1,4 +1,6 @@
 #include "tst_write.h"
+#include "core/accessops.h"
+#include "core/tableops.h"
 #include "core/wrapoutline.h"
 #include "wml/wml.h"
 
@@ -1054,6 +1056,37 @@ void WriteTests::aPictureIsCutToAnAspectRatioFilledAndFittedInOneStepEach()
     QVERIFY(shapeAt >= 0);
     QVERIFY(!setPictureCropAspect(*doc, shapeAt, 1, 1));
     QVERIFY(!setPictureCropFill(*doc, shapeAt, true));
+}
+
+
+// The accessibility check asks nothing of a decorative picture or a decorative table: a picture with no alt text is an error only when it is not marked, and a table marked as decorative
+// has no header row, merged cell, or blank cell to be told of.
+void WriteTests::theAccessibilityCheckTreatsADecorativeTableAndAPictureAsDecorative()
+{
+    auto kinds = [](WriteDoc &d) {
+        QMap<int, int> n;
+        for (const AccessIssue &i : checkAccessibility(d)) ++n[int(i.kind)];
+        return n;
+    };
+    // A table with no header row, a blank cell, and merged cells: told of once marked or not.
+    const QByteArray merged = "<w:gridSpan w:val=\"2\"/>";
+    auto doc = open(makeDocx(cellP("before") + tableX(rowX(cellX(cellP("a"), merged, 4800)) + rowX(cellX(cellP("b")) + cellX("<w:p/>")), 2) + cellP("after"), kStyles));
+    QVERIFY(doc);
+    QMap<int, int> told = kinds(*doc);
+    QVERIFY2(told[int(AccessIssue::TableWithoutHeader)] == 1 && told[int(AccessIssue::BlankTableCell)] == 1 && told[int(AccessIssue::MergedCells)] == 1, qPrintable(QString::number(told.size())));
+    QTextCursor c = cursorAt(*doc, QStringLiteral("b"));
+    TableProps was = tablePropsAt(*doc, c), now = was;
+    now.decorative = true;
+    setTableProps(*doc, c, was, now);
+    told = kinds(*doc);
+    QVERIFY2(!told.contains(int(AccessIssue::TableWithoutHeader)) && !told.contains(int(AccessIssue::BlankTableCell)) && !told.contains(int(AccessIssue::MergedCells)), qPrintable(QString::number(told.size())));
+    // A picture with no alt text is an error; marked, it is not.
+    auto withPicture = textDoc({longText()});
+    QTextCursor p(withPicture->story());
+    QCOMPARE(insertPicture(*withPicture, p, pngOf(160, 160)), PictureResult::Ok);
+    QCOMPARE(kinds(*withPicture)[int(AccessIssue::MissingAltText)], 1);
+    QVERIFY(setPictureDecorative(*withPicture, 0, true));
+    QVERIFY(!kinds(*withPicture).contains(int(AccessIssue::MissingAltText)));
 }
 
 

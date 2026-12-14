@@ -67,6 +67,7 @@ QByteArray withW(QByteArray tag)
 // another file (copied across), whose root declared a prefix that this file's does not; the prefixes the pieces use are declared on the root.
 const char *const kKnownPrefixes[][2] = {
     {"r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"},
+    {"jwr", kTableDecorativeNamespace},
     {"wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"},
     {"a", "http://schemas.openxmlformats.org/drawingml/2006/main"},
     {"pic", "http://schemas.openxmlformats.org/drawingml/2006/picture"},
@@ -166,6 +167,7 @@ QByteArray withKnownPrefixes(QByteArray rootTag, const QVector<Block> &body, con
         // (A program that does not know the w14 elements a run holds is told to pass them by.)
         if (prefix == "w14") ignorePrefix(&rootTag, "w14");
         if (prefix == "w15") ignorePrefix(&rootTag, "w15");   // (the repeating section a content control makes)
+        if (prefix == "jwr") ignorePrefix(&rootTag, "jwr");     // (the mark of a decorative table)
     }
     return rootTag;
 }

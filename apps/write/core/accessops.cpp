@@ -10,6 +10,7 @@
 #include "text/textprops.h"
 
 #include <QCoreApplication>
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 #include <QTextBlock>
@@ -52,6 +53,7 @@ QVector<AccessIssue> checkAccessibility(WriteDoc &doc, int most)
     int lastHeading = 0;
     QSet<int> cellsSeen;
     QSet<const void *> mergedTold;
+    QHash<const void *, bool> decorativeTables;   // (whether each table is marked as decorative, asked once)
     auto add = [&](AccessIssue::Kind kind, AccessIssue::Level level, int position, const QString &message) {
         if (out.size() < most) out.push_back({kind, level, position, message});
     };
@@ -63,7 +65,16 @@ QVector<AccessIssue> checkAccessibility(WriteDoc &doc, int most)
             QTextCursor at(story);
             at.setPosition(b.position());
             const CellPlace place = cellPlace(doc, at);
+            // (A table marked as decorative is no table of data: a screen reader skips it, so none of what a reader needs of a table is asked of it.)
+            bool decorativeTable = false;
             if (place.inTable) {
+                const flow::CellRecord *own = doc.flow().tables.get(key);
+                const void *table = own ? static_cast<const void *>(own->table.get()) : nullptr;
+                auto known = decorativeTables.find(table);
+                if (known == decorativeTables.end()) known = decorativeTables.insert(table, tablePropsAt(doc, at).decorative);
+                decorativeTable = known.value();
+            }
+            if (place.inTable && !decorativeTable) {
                 if (place.row == 0 && place.column == 0 && !tablePropsAt(doc, at).header)
                     add(AccessIssue::TableWithoutHeader, AccessIssue::Error, b.position(), QCoreApplication::translate("jp::write::Access", "The table has no header row. Screen readers read the header row as the names of the columns."));
                 // Merged cells (a cell that spans columns, or rows) throw a screen reader off its place in the table: said once for each table.
@@ -105,7 +116,7 @@ QVector<AccessIssue> checkAccessibility(WriteDoc &doc, int most)
                     if (!isPictureAt(story, pos)) continue;
                     const PictureInfo pic = pictureAt(doc, story, pos);
                     if (!pic.valid) continue;
-                    if (pic.alt.trimmed().isEmpty()) add(AccessIssue::MissingAltText, AccessIssue::Error, pos, QCoreApplication::translate("jp::write::Access", "A picture has no alt text. Alt text tells a person who cannot see it what the picture shows."));
+                    if (pic.alt.trimmed().isEmpty() && !pic.decorative) add(AccessIssue::MissingAltText, AccessIssue::Error, pos, QCoreApplication::translate("jp::write::Access", "A picture has no alt text. Alt text tells a person who cannot see it what the picture shows."));
                     if (pic.floating) add(AccessIssue::FloatingPicture, AccessIssue::Tip, pos, QCoreApplication::translate("jp::write::Access", "A picture floats on the page. A screen reader may skip it. Put it in line with the text."));
                 }
                 continue;

@@ -106,6 +106,9 @@ struct TabStop {
 
 struct SectionProps;
 
+// The namespace of the elements that JeffWrite puts among a table's properties of its own (jwr:decorative: the table adds nothing a screen reader should read; the formats have no mark for it).
+inline constexpr char kTableDecorativeNamespace[] = "http://jeffoffice.com/ns/write/2026";
+
 // One side of a paragraph's borders (w:pBdr), as the paragraph or its style states it.
 struct Border {
     QString val;                      // single, double, dashed, dotted, thick, nil or none (no border)...

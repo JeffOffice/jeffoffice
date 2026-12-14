@@ -1477,7 +1477,7 @@ int sideRank(const QByteArray &name)
 int tblPrRank(const QByteArray &name)
 {
     static const QList<QByteArray> order = {"tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing",
-                                            "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription", "tblPrChange"};
+                                            "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription", "decorative", "tblPrChange"};
     const int i = int(order.indexOf(name));
     return i < 0 ? 100 : i;
 }
@@ -2386,6 +2386,13 @@ void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit)
 
 namespace {
 
+// Whether the start of a table (as the file wrote it) has the mark of a decorative table among its properties.
+bool tableMarkedDecorative(const QByteArray &open)
+{
+    static const QRegularExpression mark(QStringLiteral("<jwr:decorative(?=[\\s/>])"));
+    return mark.match(QString::fromUtf8(open)).hasMatch();
+}
+
 QString textOfElement(const QByteArray &open, const char *name)
 {
     XmlTree t;
@@ -2410,7 +2417,7 @@ QByteArray lookXml(int look)
 bool TableProps::operator==(const TableProps &o) const
 {
     return align == o.align && indent == o.indent && widthKind == o.widthKind && width == o.width && fixedLayout == o.fixedLayout && margins == o.margins && spacing == o.spacing &&
-           altTitle == o.altTitle && altText == o.altText && style == o.style && look == o.look && rowHeight == o.rowHeight && rowExact == o.rowExact && cantSplit == o.cantSplit &&
+           altTitle == o.altTitle && altText == o.altText && decorative == o.decorative && style == o.style && look == o.look && rowHeight == o.rowHeight && rowExact == o.rowExact && cantSplit == o.cantSplit &&
            header == o.header && columnWidth == o.columnWidth && valign == o.valign && noWrap == o.noWrap && fitText == o.fitText && direction == o.direction && wrapAround == o.wrapAround;
 }
 
@@ -2438,6 +2445,7 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     p.spacing = data.spacing;
     p.altTitle = textOfElement(x.open, "tblCaption");
     p.altText = textOfElement(x.open, "tblDescription");
+    p.decorative = tableMarkedDecorative(x.open);
     p.style = m.style;
     p.look = m.look;
     if (a.r0 < x.rows.size()) {
@@ -2484,8 +2492,11 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
                                                "\" w:type=\"dxa\"/><w:bottom w:w=\"" + twipsText(now.margins.bottom()) + "\" w:type=\"dxa\"/><w:right w:w=\"" + twipsText(now.margins.right()) +
                                                "\" w:type=\"dxa\"/></w:tblCellMar>"});
         if (now.spacing != was.spacing) table.push_back({"tblCellSpacing", now.spacing > 0 ? "<w:tblCellSpacing w:w=\"" + twipsText(now.spacing) + "\" w:type=\"dxa\"/>" : QByteArray()});
-        if (now.altTitle != was.altTitle) table.push_back({"tblCaption", now.altTitle.isEmpty() ? QByteArray() : "<w:tblCaption w:val=\"" + escapeXml(now.altTitle, true) + "\"/>"});
-        if (now.altText != was.altText) table.push_back({"tblDescription", now.altText.isEmpty() ? QByteArray() : "<w:tblDescription w:val=\"" + escapeXml(now.altText, true) + "\"/>"});
+        // (A table that adds nothing has no description: a screen reader skips it. Off, what it had is not brought back.)
+        const QString title = now.decorative ? QString() : now.altTitle, description = now.decorative ? QString() : now.altText;
+        if (title != was.altTitle) table.push_back({"tblCaption", title.isEmpty() ? QByteArray() : "<w:tblCaption w:val=\"" + escapeXml(title, true) + "\"/>"});
+        if (description != was.altText) table.push_back({"tblDescription", description.isEmpty() ? QByteArray() : "<w:tblDescription w:val=\"" + escapeXml(description, true) + "\"/>"});
+        if (now.decorative != was.decorative) table.push_back({"decorative", now.decorative ? "<jwr:decorative xmlns:jwr=\"" + QByteArray(office::wml::kTableDecorativeNamespace) + "\"/>" : QByteArray()});
         if (now.style != was.style) table.push_back({"tblStyle", now.style.isEmpty() ? QByteArray() : "<w:tblStyle w:val=\"" + escapeXml(now.style, true) + "\"/>"});
         if (now.look != was.look) table.push_back({"tblLook", lookXml(now.look)});
         if (!table.isEmpty()) x.open = patchPr(x.open, kTbl, table);
