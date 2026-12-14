@@ -624,6 +624,8 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
         hideBackstage();
         return true;
     }
+    // A file kept in My Templates is the start of a new publication that has no file yet (Save asks for a name), never one to change.
+    how = openHowForTemplate(path, how);
     // A file from the internet or another computer opens for reading first (Options > Security).
     bool heldBack = false;
     how = trust::openHowFor(path, how, &heldBack);
@@ -728,7 +730,7 @@ bool MainWindow::openFile(const QString &path, OpenHow how)
             statusBar()->showMessage(tr("This publication is open for reading only, as you chose. Open File > Info and choose Always Opens Read-Only to edit it."), 12000);
         }
     }
-    Settings::get().addRecentFile(path);
+    if (keepInRecent(path)) Settings::get().addRecentFile(path);
     telemetry::count(fromPub ? QStringLiteral("file.open.pub") : QStringLiteral("file.open.jpub"));
     hideBackstage();
     if (repairing) {
