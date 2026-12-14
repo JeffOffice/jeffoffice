@@ -6870,7 +6870,7 @@
         },
         {
          "status": "partly",
-         "text": "216c52721693e443f90aaa4fdbf5da02e65616357ca25c9c69d6822e245ecc98"
+         "text": "4543cb82361d9089d93d8da6c2c02eb434bc696602fd21a41142fb48c9e2d10b"
         },
         {
          "hide_soon": true,
@@ -7370,7 +7370,7 @@
         },
         {
          "status": "partly",
-         "text": "1b93dc245163c4b7427260c23c72fc129dd4a73ba3135579a8c47012df3df61f"
+         "text": "550069b9e0d6b8cf4292f7168d00def7772fa09912c452178fd30556bb80e031"
         }
        ]
       },
@@ -7495,7 +7495,7 @@
       },
       {
        "status": "partly",
-       "text": "a966f17e43e787982650e8eddd1b2f14a16dda87a31cd0584466f5ac8a5a5437"
+       "text": "be0aec8b87ad15921bc735c54853b55b9e40326940c8ae3e37e842a09578e343"
       },
       {
        "status": "partly",
@@ -10149,18 +10149,6 @@
     "fr": "Choix des options de chaque niveau dans le programme et affichage des puces image"
    }
   },
-  "1b93dc245163c4b7427260c23c72fc129dd4a73ba3135579a8c47012df3df61f": {
-   "drop": false,
-   "en": "Change a picture from a file, keeping its place, frame width, wrap, alt text, colors, border, shape, and effects. Reset a picture to remove its shape and effects, or reset it with its size.",
-   "es": "Cambie una imagen desde un archivo conservando su posición, ancho de marco, ajuste de texto, texto alternativo, colores, borde, forma y efectos. Restablezca una imagen para quitarle la forma y los efectos, o restablézcala junto con su tamaño.",
-   "fr": "Changez une image à partir d’un fichier en conservant son emplacement, la largeur de son cadre, son habillage, son texte alternatif, ses couleurs, sa bordure, sa forme et ses effets. Réinitialisez une image pour retirer sa forme et ses effets, ou réinitialisez-la avec sa taille.",
-   "soon": {
-    "drop": false,
-    "en": "Change Picture from the clipboard or online, and the Format Picture pane",
-    "es": "Cambiar imagen desde el portapapeles o en línea, y el panel Formato de imagen",
-    "fr": "Changer l’image depuis le presse-papiers ou en ligne, et le volet Format de l’image"
-   }
-  },
   "1bb01f6e5dac9741e12e5ee49b688e65f4f3c0896c730bd40eb4f5073ed98456": {
    "drop": false,
    "en": "Apply a picture style from a gallery of 26 (frames, shadow, reflection, and rounded corners), set a picture border with color, weight, and dashes, and add shadow, reflection, glow, soft edges, bevel, and 3-D rotation effects. Styles are saved in `.pptx` and `.odp` files.",
@@ -10634,18 +10622,6 @@
    "en": "Check accessibility lists charts and pictures with no alt text, tables with no header row, merged cells, sheets with default names, hard-to-read text, blank rows or columns between data, and objects stacked out of order, and goes to each.",
    "es": "La revisión de accesibilidad enumera gráficos e imágenes sin texto alternativo, tablas sin fila de encabezado, celdas combinadas, hojas con nombres predeterminados, texto difícil de leer, filas o columnas en blanco entre datos y objetos apilados en otro orden, y permite ir a cada uno.",
    "fr": "La vérification de l’accessibilité liste les graphiques et images sans texte de remplacement, les tableaux sans ligne d’en-tête, les cellules fusionnées, les feuilles aux noms par défaut, le texte difficile à lire, les lignes ou colonnes vides entre les données et les objets empilés dans un autre ordre, et permet d’aller à chacun.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "216c52721693e443f90aaa4fdbf5da02e65616357ca25c9c69d6822e245ecc98": {
-   "drop": false,
-   "en": "Drag a picture to a place on the page. Positions in files relative to the page, margin, column, paragraph, and line are laid out.",
-   "es": "Arrastre una imagen a un lugar de la página. Las posiciones de los ficheros respecto a la página, el margen, la columna, el párrafo y la línea se disponen correctamente.",
-   "fr": "Faites glisser une image à un endroit de la page. Les positions des fichiers par rapport à la page, à la marge, à la colonne, au paragraphe et à la ligne sont mises en page.",
    "soon": {
     "drop": true,
     "en": "",
@@ -13713,6 +13689,18 @@
     "fr": ""
    }
   },
+  "4543cb82361d9089d93d8da6c2c02eb434bc696602fd21a41142fb48c9e2d10b": {
+   "drop": false,
+   "en": "Drag a picture to a place on the page. Open Size and Position from the right-click menu of a picture, shape, or text box to set its position across and down, aligned or at an offset from the margin, page, column, character, paragraph, line, or a margin strip. Move the object with text and lock the anchor. This also works for a floating picture in a header or footer.",
+   "es": "Arrastre una imagen a un lugar de la página. Abra Tamaño y posición desde el menú contextual de una imagen, forma o cuadro de texto para fijar su posición horizontal y vertical, alineada o a una distancia del margen, la página, la columna, el carácter, el párrafo, la línea o una franja de margen. Mueva el objeto con el texto y bloquee el ancla. También funciona con una imagen flotante en un encabezado o pie de página.",
+   "fr": "Faites glisser une image à un endroit de la page. Ouvrez Taille et position depuis le menu contextuel d’une image, d’une forme ou d’une zone de texte pour définir sa position horizontale et verticale, alignée ou à une distance de la marge, de la page, de la colonne, du caractère, du paragraphe, de la ligne ou d’une bande de marge. Déplacez l’objet avec le texte et verrouillez l’ancre. Cela fonctionne aussi pour une image flottante dans un en-tête ou un pied de page.",
+   "soon": {
+    "drop": false,
+    "en": "Allow overlap and layout in table cell: set in the Position window",
+    "es": "Permitir superposición y diseño en celda de tabla: ajuste en la ventana Posición",
+    "fr": "Autoriser le chevauchement et la disposition dans une cellule de tableau : réglage dans la fenêtre Position"
+   }
+  },
   "456bb3e3454e3db5d8984c143e25ec5867403d2748a54b15572ce3e0333fde4b": {
    "drop": false,
    "en": "Recover unsaved workbooks from the Open screen, and get an offer to recover them at the next start after a crash.",
@@ -14983,6 +14971,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "550069b9e0d6b8cf4292f7168d00def7772fa09912c452178fd30556bb80e031": {
+   "drop": false,
+   "en": "Change Picture replaces a picture from a file or the clipboard, keeping the frame, position, crop, effects, colors, border, shape, and alt text. Reset Picture also removes the shape and effects, and Reset Picture & Size restores the picture’s own size.",
+   "es": "Cambiar imagen reemplaza una imagen desde un archivo o el portapapeles y conserva el marco, la posición, el recorte, los efectos, los colores, el borde, la forma y el texto alternativo. Restablecer imagen también quita la forma y los efectos, y Restablecer imagen y tamaño devuelve a la imagen su tamaño propio.",
+   "fr": "Changer l’image remplace une image à partir d’un fichier ou du presse-papiers, en conservant le cadre, la position, le recadrage, les effets, les couleurs, la bordure, la forme et le texte alternatif. Réinitialiser l’image supprime aussi la forme et les effets, et Réinitialiser l’image et la taille rend à l’image sa taille d’origine.",
+   "soon": {
+    "drop": false,
+    "en": "Format Picture pane",
+    "es": "Panel Formato de imagen",
+    "fr": "Volet Format de l’image"
    }
   },
   "553acb1ef0f072c9ad28fa881d9938f292def3e339a1656c4387bed6d732f606": {
@@ -20937,18 +20937,6 @@
     "fr": ""
    }
   },
-  "a966f17e43e787982650e8eddd1b2f14a16dda87a31cd0584466f5ac8a5a5437": {
-   "drop": false,
-   "en": "On a picture, shape, or text box, the right-click menu has Wrap Text, Alt Text, Group, and Ungroup. On a chart, it also has chart data, swap rows and columns, chart kind, chart part formatting, and the two axes.",
-   "es": "En una imagen, forma o cuadro de texto, el menú contextual incluye ajuste del texto, texto alternativo, agrupar y desagrupar. En un gráfico, también incluye los datos del gráfico, el intercambio de filas y columnas, el tipo de gráfico, el formato de las partes del gráfico y los dos ejes.",
-   "fr": "Sur une image, une forme ou une zone de texte, le menu contextuel propose l’habillage du texte, le texte alternatif, le regroupement et la dissociation. Sur un graphique, il propose aussi les données du graphique, l’inversion des lignes et colonnes, le type de graphique, la mise en forme des éléments du graphique et les deux axes.",
-   "soon": {
-    "drop": false,
-    "en": "Cut, Copy, Paste, Bring to Front, Send to Back, Size and Position, and Format on objects",
-    "es": "Cortar, copiar, pegar, traer al frente, enviar al fondo, tamaño y posición, y formato en objetos",
-    "fr": "Couper, copier, coller, premier plan, arrière-plan, taille et position, et mise en forme sur les objets"
-   }
-  },
   "a96884d5e4cd243b4f143d9dfe088f0d37d3913647d8ad507b53bd7b7bca6b73": {
    "drop": false,
    "en": "Insert and delete rows and columns in a table to make it larger or smaller. New rows get the calculated columns’ formulas, and new columns are named in the row of names. Above, below, left, and right of the selection are in the right-click menu, and they insert whole rows and columns of the sheet.",
@@ -22291,6 +22279,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "be0aec8b87ad15921bc735c54853b55b9e40326940c8ae3e37e842a09578e343": {
+   "drop": false,
+   "en": "The right-click menu of a picture, shape, or text box has Cut, Copy, Paste, Wrap Text, Bring to Front, Send to Back, Bring Forward, Send Backward, Group, Ungroup, Edit Alt Text, and Size and Position. The menu key opens it at the object. On a chart, the menu also has Chart Data, Swap Rows and Columns, Chart Kind, Format Chart Part, and the two axes.",
+   "es": "El menú contextual de una imagen, forma o cuadro de texto incluye Cortar, Copiar, Pegar, Ajustar texto, Traer al frente, Enviar al fondo, Traer adelante, Enviar atrás, Agrupar, Desagrupar, Editar texto alternativo y Tamaño y posición. La tecla de menú lo abre junto al objeto. En un gráfico, el menú también incluye Datos del gráfico, Intercambiar filas y columnas, Tipo de gráfico, Dar formato a parte del gráfico y los dos ejes.",
+   "fr": "Le menu contextuel d’une image, d’une forme ou d’une zone de texte propose Couper, Copier, Coller, Habillage du texte, Premier plan, Arrière-plan, Avancer, Reculer, Grouper, Dissocier, Modifier le texte alternatif et Taille et position. La touche menu l’ouvre à l’endroit de l’objet. Sur un graphique, le menu propose aussi Données du graphique, Permuter les lignes et les colonnes, Type de graphique, Mettre en forme un élément du graphique et les deux axes.",
+   "soon": {
+    "drop": false,
+    "en": "Format: window for the look of an object",
+    "es": "Formato: ventana para el aspecto de un objeto",
+    "fr": "Format : fenêtre pour l’apparence d’un objet"
    }
   },
   "be121da03303adc8a052cda13953abb822b4dad709806354f90ea8edc0a4f708": {
