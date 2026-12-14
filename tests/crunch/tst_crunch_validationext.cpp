@@ -116,7 +116,7 @@ private Q_SLOTS:
         crunch::EditSession *s = e.win.w.session();
         QVector<Validation> rules = s->validationsOf(0);
         for (Validation &v : rules)
-            if (v.formula1 == kList && v.ranges.first().row1 == 1) {
+            if (v.formula1 == kList && v.ranges.first().col1 == 3) {   // (the rule on D2)
                 v.showError = true;
                 v.error = QStringLiteral("Pick a name");
                 v.ranges = {rangeOf(QStringLiteral("D2:D4"))};
