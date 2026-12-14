@@ -116,6 +116,16 @@ qint64 statusKb(const char *name)
     return 0;
 }
 
+// What the system says it has in all (kB), from /proc/meminfo; 0 where it does not say.
+qint64 totalMemoryKb()
+{
+    QFile f(QStringLiteral("/proc/meminfo"));
+    if (!f.open(QIODevice::ReadOnly)) return 0;
+    for (const QByteArray &line : f.readAll().split('\n'))
+        if (line.startsWith("MemTotal:")) return line.mid(9).trimmed().split(' ').value(0).toLongLong();
+    return 0;
+}
+
 // Empties what the picture caches hold from other tests when it is made and again when it goes (a test that counts decodes starts with none of its bytes held, and leaves none).
 struct PictureCachesEmpty {
     PictureCachesEmpty() { clear(); }
@@ -148,9 +158,6 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write(docxOfPhotos(count));
     }
-    const bool peakMeasured = startPeakMemoryAgain();
-    // (what the process already holds when this test begins, from the tests that ran before it in the same process, is not this test's: the peak is measured as the rise over it)
-    const qint64 residentAtStartKb = statusKb("VmRSS:");
     const qint64 d0 = jp::pictureDecodesForTest();
     WriteWindow win;
     QVERIFY(win.openFile(path));
@@ -189,14 +196,83 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
     // Back at the first: its pictures were let go and are decoded again, and the page is the same, pixel for pixel.
     QCOMPARE(view.pageImage(0, 816), first);
     QCOMPARE(jp::pictureDecodesForTest() - before, qint64(2));
-    // (Where the system tells it, the peak of the whole process since this test began stays far under what the decodes come to: 200 of 48 MB are 9 GB. The counted checks above are the proof on every system.)
-    if (peakMeasured) {
-        const qint64 riseKb = statusKb("VmHWM:") - residentAtStartKb;
-        qInfo("Peak memory rose %lld MB over the %lld MB held at the start", riseKb >> 10, residentAtStartKb >> 10);
-        QVERIFY2(riseKb < (3LL << 20), qPrintable(QStringLiteral("the peak rose %1 KB over the %2 KB held at the start").arg(riseKb).arg(residentAtStartKb)));
+    // (The peak of the process is read by thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround, which does nothing else.)
+}
+
+// The peak the process reaches while the document's photos are drawn page after page, as the rise over the least the process held from the moment the document was open: what an earlier test
+// still holds counts in the starting size and not in the rise, and what the test lets go of while it runs lowers the starting size, so that a peak over the budget is never hidden by memory
+// that was there before (Linux: the peak is read from VmHWM and started again with clear_refs). `held` is a block of the size given that the test keeps while it runs, `freeWhen` says when
+// the test lets it go: 0 never, 1 when the document has been opened, 2 after the first page has been drawn.
+namespace {
+
+struct PeakRead {
+    qint64 riseKb = 0, hwmKb = 0, startKb = 0, pages = 0;
+};
+
+PeakRead peakWhileDrawingPhotos(const QString &path, QByteArray *held, int freeWhen)
+{
+    PeakRead out;
+    WriteWindow win;
+    if (!win.openFile(path)) return out;
+    if (freeWhen == 1) *held = QByteArray();
+    WriteDoc *doc = win.document();
+    if (!doc) return out;
+    PageView view;
+    view.resize(1000, 700);
+    view.setDocument(doc);
+    view.show();
+    if (!startPeakMemoryAgain()) return out;
+    out.startKb = statusKb("VmRSS:");
+    qint64 least = out.startKb;
+    for (int i = 0; i < 1000; ++i) {
+        if (view.pageImage(i, 816).isNull()) break;
+        out.pages = i + 1;
+        if (i == 0 && freeWhen == 2) *held = QByteArray();
+        least = std::min(least, statusKb("VmRSS:"));
     }
-    else
-        qInfo("Peak memory not measured here: this system gives no way to read or restart it.");
+    out.hwmKb = statusKb("VmHWM:");
+    out.riseKb = out.hwmKb - least;
+    return out;
+}
+
+} // namespace
+
+void WriteTests::thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround_data()
+{
+    QTest::addColumn<int>("heldMb");
+    QTest::addColumn<int>("freeWhen");
+    QTest::newRow("nothing held around") << 0 << 0;
+    QTest::newRow("memory of earlier tests stays held") << 2048 << 0;
+    QTest::newRow("memory of earlier tests is let go when the document opens") << 2048 << 1;
+    QTest::newRow("memory of earlier tests is let go after the first page") << 2048 << 2;
+}
+
+void WriteTests::thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround()
+{
+    QFETCH(int, heldMb);
+    QFETCH(int, freeWhen);
+    if (!startPeakMemoryAgain()) QSKIP("This system gives no way to read or restart the peak of the process's memory.");
+    if (heldMb > 0 && totalMemoryKb() < (qint64(16) << 20)) QSKIP("Holding 2 GB around the test needs a computer with at least 16 GB.");
+    PictureCachesEmpty emptyCaches;
+    const int count = qEnvironmentVariableIntValue("JW_PHOTOS") > 0 ? qEnvironmentVariableIntValue("JW_PHOTOS") : 100;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photos.docx"));
+    {
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(docxOfPhotos(count));
+    }
+    QByteArray held;
+    if (heldMb > 0) {
+        held.resize(qsizetype(heldMb) << 20);
+        held.fill('h');   // (touched: resident, as what an earlier test holds is)
+    }
+    const qint64 beginKb = statusKb("VmRSS:");
+    const PeakRead read = peakWhileDrawingPhotos(path, &held, freeWhen);
+    QVERIFY2(read.pages >= count / 2, qPrintable(QStringLiteral("%1 pages drawn").arg(read.pages)));
+    qInfo("Peak memory: rose %lld MB over the least held (%lld MB when the test began; counted from the size the test began at it would read %lld MB)", read.riseKb >> 10, beginKb >> 10, (read.hwmKb - beginKb) >> 10);
+    QVERIFY2(read.riseKb < (3LL << 20), qPrintable(QStringLiteral("the peak rose %1 KB over the least the process held (it held %2 KB when the test began)").arg(read.riseKb).arg(beginKb)));
 }
 
 // A picture that cannot be decoded lets go of nothing that is held and is not tried again: a cut-short PNG whose header claims 100 megapixels (400 MB at four bytes a pixel) must not push

@@ -1977,6 +1977,8 @@ private Q_SLOTS:
     void aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne();
     void bigPicturesThatFitTheLimitsAreShownWhole();
     void manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget();
+    void thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround_data();
+    void thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround();
     void aFailedBigDecodeLetsGoOfNothingAndIsNotTriedAgain();
     void twoPicturesTooBigToHoldTogetherAreNotLetGoOfByEachOther();
     void aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo();
