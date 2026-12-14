@@ -49,6 +49,7 @@ struct SectionInfo {
         qint64 widthTwips = 0, spaceTwips = 0;
     } pageBorder[4];
     bool pageBorderFromPage = false, pageBorderShadow = false;
+    QString pageShadow;   // the shadow as the format writes it ("#808080 0.1in 0.1in"), empty: the usual one
     QString master;
 };
 

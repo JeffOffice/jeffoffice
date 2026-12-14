@@ -155,6 +155,17 @@ flow::PageBorders pageBordersOf(const QVector<RawChild> &extra)
         const QHash<QString, QString> rootAt = attributes(root.captured(1));
         out.fromPage = rootAt.value(QStringLiteral("offsetFrom")) == QLatin1String("page");
         const QString display = rootAt.value(QStringLiteral("display"));
+        // (A shadow that is not the usual one: color and offsets, in points, by a mark of ours on the borders' start.)
+        const QStringList shadowMark = rootAt.value(QStringLiteral("shadow")).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (shadowMark.size() == 3 && shadowMark[0].size() == 6 && QColor(QLatin1Char('#') + shadowMark[0]).isValid()) {
+            bool okX = false, okY = false;
+            const double dx = shadowMark[1].toDouble(&okX), dy = shadowMark[2].toDouble(&okY);
+            if (okX && okY) {
+                out.shadowColor = QColor(QLatin1Char('#') + shadowMark[0]);
+                out.shadowX = std::clamp(dx, -24.0, 24.0);
+                out.shadowY = std::clamp(dy, -24.0, 24.0);
+            }
+        }
         out.show = display == QLatin1String("firstPage") ? flow::PageBorders::Show::FirstPage : display == QLatin1String("notFirstPage") ? flow::PageBorders::Show::NotFirstPage : flow::PageBorders::Show::All;
         static const QStringList lines = {QStringLiteral("single"), QStringLiteral("thick"), QStringLiteral("double"), QStringLiteral("dotted"), QStringLiteral("dashed"), QStringLiteral("dotDash"),
                                           QStringLiteral("dotDotDash"), QStringLiteral("triple"), QStringLiteral("thinThickSmallGap"), QStringLiteral("thickThinSmallGap"),

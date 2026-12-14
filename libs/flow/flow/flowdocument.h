@@ -135,6 +135,9 @@ struct PageBorders {
     Side top, left, bottom, right;
     bool fromPage = false;                   // measured from the page's edge; else from the text area's (with the header and the footer inside)
     Show show = Show::All;
+    // The shadow of the sides that have one: its color, and how far it reaches across and down, in points (negative: to the left and up). The usual is a black bar, 3 points, down and across.
+    QColor shadowColor{Qt::black};
+    double shadowX = 3, shadowY = 3;
     bool any() const { return top.present || left.present || bottom.present || right.present; }
 };
 

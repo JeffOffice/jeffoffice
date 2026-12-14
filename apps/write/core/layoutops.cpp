@@ -129,6 +129,7 @@ PageBorderSetup pageBordersOf(const SectionProps &p)
     if (xml.isEmpty()) return s;
     s.fromPage = root.value(QStringLiteral("offsetFrom")) == QLatin1String("page");
     s.display = root.value(QStringLiteral("display"), QStringLiteral("all"));
+    s.shadowMark = root.value(QStringLiteral("shadow"));
     static const QRegularExpression side(QStringLiteral("<(?:[\\w.-]+:)?(top|left|bottom|right)\\b([^>]*?)/?>"));
     static const QRegularExpression attribute(QStringLiteral("\\s(?!xmlns)(?:[\\w.-]+:)?([\\w.-]+)\\s*=\\s*\"([^\"]*)\""));
     bool first = true;
@@ -169,6 +170,7 @@ void setPageBorders(SectionProps *p, const PageBorderSetup &s)
     QByteArray e = "<w:pgBorders";
     if (s.fromPage) e += " w:offsetFrom=\"page\"";
     if (s.display != QLatin1String("all")) e += " w:display=\"" + s.display.toUtf8() + "\"";
+    if (s.shadow && !s.shadowMark.isEmpty()) e += " xmlns:jwr=\"" + QByteArray(office::wml::kTableDecorativeNamespace) + "\" jwr:shadow=\"" + s.shadowMark.toUtf8() + "\"";
     e += ">";
     if (s.top) e += "<w:top" + line + "/>";
     if (s.left) e += "<w:left" + line + "/>";

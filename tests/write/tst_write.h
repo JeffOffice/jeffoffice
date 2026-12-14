@@ -1273,6 +1273,8 @@ private Q_SLOTS:
     void anArtPageBorderIsKeptDrawnPlainAndToldOnOpen();
     void aPageBorderOfAnOdtOfAnotherProgramIsRead();
     void thePaddingOfAnOdtPageCountsOnEverySideAndIsHeld();
+    void aPageBorderShadowKeepsItsColorAndReachInOdtAndDocx();
+    void aPageBorderShadowIsDrawnInItsColorOnItsSides();
     void aFileSetToPrintTwoPagesPerSheetKeepsTheSettingAndTellsOnOpen();
     void aFileSetToPrintTheReverseBookFoldKeepsTheSettingAndTellsOnOpen();
     void anAdvanceFieldSetsItsParagraphAtThePlaceFromThePagesTop();

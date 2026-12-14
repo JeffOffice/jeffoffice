@@ -904,6 +904,7 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
             static const QStringList kPlain = {QStringLiteral("single"), QStringLiteral("thick"), QStringLiteral("double"), QStringLiteral("dotted"), QStringLiteral("dashed"), QStringLiteral("threeDEmboss"),
                                                QStringLiteral("threeDEngrave"), QStringLiteral("outset"), QStringLiteral("inset"), QStringLiteral("nil"), QStringLiteral("none")};
             static const char *const kSides[] = {"top", "left", "bottom", "right"};
+            bool unshadowed = false;
             for (int side = 0; side < 4; ++side) {
                 const int b = t.child(c, kSides[side]);
                 if (b < 0) continue;
@@ -918,12 +919,25 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
                 else if (val == QLatin1String("threeDEngrave")) v.replace(QLatin1String(" solid "), QLatin1String(" groove "));
                 else if (val == QLatin1String("outset") || val == QLatin1String("inset")) v.replace(QLatin1String(" solid "), QLatin1Char(' ') + val + QLatin1Char(' '));
                 const QString shadow = t.attr(b, "shadow");
-                if (shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on")) s.pageBorderShadow = true;
+                const bool shadowed = shadow == QLatin1String("1") || shadow == QLatin1String("true") || shadow == QLatin1String("on");
+                if (shadowed) s.pageBorderShadow = true;
+                else unshadowed = true;
                 SectionInfo::PageSide &out = s.pageBorder[side];
                 out.value = v;
                 out.lineWidth = lw;
                 out.widthTwips = std::lround(std::max(0.25, std::min(12.0, t.attr(b, "sz").toDouble() / 8.0)) * 20);
                 out.spaceTwips = std::clamp(space, 0, 31) * 20;
+            }
+            // (The format has one shadow for the whole page's borders: where the file has it on some sides only, it comes back on all of them.)
+            if (s.pageBorderShadow && unshadowed) left(QCoreApplication::translate("odt", "a shadow on some sides of the page borders only (saved on all of them)"));
+            // The color and offsets of a shadow that is not the usual one, kept by a mark of ours (color, then across and down, in points).
+            const QStringList mark = t.attrAny(c, "shadow").split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            if (s.pageBorderShadow && mark.size() == 3) {
+                static const QRegularExpression color(QStringLiteral("^[0-9A-Fa-f]{6}$"));
+                bool okX = false, okY = false;
+                const double dx = mark[1].toDouble(&okX), dy = mark[2].toDouble(&okY);
+                if (color.match(mark[0]).hasMatch() && okX && okY && std::abs(dx) <= 24 && std::abs(dy) <= 24)
+                    s.pageShadow = QStringLiteral("#") + mark[0].toLower() + QLatin1Char(' ') + inchesFromTwips(dx * 20) + QLatin1Char(' ') + inchesFromTwips(dy * 20);
             }
         } else if (name == "lnNumType") {
             left(QCoreApplication::translate("odt", "line numbers"));
@@ -959,7 +973,7 @@ QString Writer::masterFor(const SectionInfo &s)
     key += QStringLiteral("t%1,%2|").arg(s.trayFirst ? QString::number(*s.trayFirst) : QString(), s.trayOther ? QString::number(*s.trayOther) : QString());
     key += QString::number(s.pageStart) + s.pageFormat;
     for (const SectionInfo::PageSide &b : s.pageBorder) key += b.value + QLatin1Char('/') + b.lineWidth + QLatin1Char('/') + QString::number(b.widthTwips) + QLatin1Char('/') + QString::number(b.spaceTwips) + QLatin1Char(';');
-    key += QStringLiteral("b%1%2").arg(s.pageBorderFromPage).arg(s.pageBorderShadow);
+    key += QStringLiteral("b%1%2").arg(s.pageBorderFromPage).arg(s.pageBorderShadow) + s.pageShadow;
     const auto it = m_masterByKey.constFind(key);
     if (it != m_masterByKey.constEnd()) return it.value();
     const QString name = QStringLiteral("MP%1").arg(m_masters.size() + 1);
@@ -1009,7 +1023,7 @@ QByteArray Writer::masterPages()
                 borderAttrs += " fo:border-" + name + "=\"" + b.value.toUtf8() + "\"" + (b.lineWidth.isEmpty() ? QByteArray() : " style:border-line-width-" + name + "=\"" + b.lineWidth.toUtf8() + "\"") +
                                " fo:padding-" + name + "=\"" + inchesFromTwips(double(padding)).toUtf8() + "\"";
             }
-            if (any) borderAttrs += QByteArray(" jo:border-from=\"") + (s.pageBorderFromPage ? "page" : "text") + "\"" + (s.pageBorderShadow ? " style:shadow=\"#000000 0.0417in 0.0417in\"" : "");
+            if (any) borderAttrs += QByteArray(" jo:border-from=\"") + (s.pageBorderFromPage ? "page" : "text") + "\"" + (s.pageBorderShadow ? " style:shadow=\"" + (s.pageShadow.isEmpty() ? QByteArray("#000000 0.0417in 0.0417in") : s.pageShadow.toUtf8()) + "\"" : QByteArray());
         }
         layouts += "<style:page-layout style:name=\"pm" + num(n) + "\"" + (s.mirrored ? " style:page-usage=\"mirrored\"" : "") + "><style:page-layout-properties fo:page-width=\"" + inchesFromTwips(double(s.pageW)).toUtf8() + "\" fo:page-height=\"" +
                    inchesFromTwips(double(s.pageH)).toUtf8() + "\" style:num-format=\"" + pageNumFormat(s.pageFormat) + "\" style:print-orientation=\"" + (s.landscape ? "landscape" : "portrait") + "\" fo:margin-top=\"" +

@@ -4,6 +4,7 @@
 
 #include "text/numbersystems.h"
 #include "text/opentype.h"
+#include "wml/wml.h"
 
 #include <QRegularExpression>
 #include <algorithm>
@@ -129,6 +130,8 @@ QByteArray Reader::bordersXml(const Props &p, const QString &kind, const char *t
 constexpr qint64 kMostPagePadding = 2 * 1440;
 // The least the text area of a page has, in the width or in the height, after the padding is added to the margins (twips).
 constexpr qint64 kLeastPageText = 1440;
+// The most a page border's shadow reaches, in points (real ones are 2 to 6).
+constexpr double kMostShadowOffset = 24;
 
 QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4], qint64 pageW, qint64 pageH) const
 {
@@ -200,7 +203,22 @@ QByteArray Reader::pageBordersXml(const Props &p, qint64 margins[4], qint64 page
         x += QByteArray("<w:") + sides[i] + " w:val=\"" + val.toLatin1() + "\" w:sz=\"" + num(sz) + "\" w:space=\"" + num(std::min<qint64>(31, (distance + 10) / 20)) + "\" w:color=\"" + color.toLatin1() + "\"" +
              (shadow ? " w:shadow=\"1\"" : "") + "/>";
     }
-    return x.isEmpty() ? x : QByteArray("<w:pgBorders") + (fromText ? "" : " w:offsetFrom=\"page\"") + ">" + x + "</w:pgBorders>";
+    // A shadow that is not the usual one (black, a little down and to the right) has its color and offsets kept, in points, as a mark of ours on the borders' start (the formats have no place for it).
+    QByteArray shadowMark;
+    if (shadow && !x.isEmpty()) {
+        const QStringList words = shadowText.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        double dx = 3, dy = 3;
+        QString color = QStringLiteral("000000");
+        bool ok = words.size() >= 3 && words[0].size() == 7 && words[0][0] == QLatin1Char('#') && std::all_of(words[0].cbegin() + 1, words[0].cend(), [](QChar c) { return c.isDigit() || (c.toLower() >= QLatin1Char('a') && c.toLower() <= QLatin1Char('f')); }) && lengthToPoints(words[1], &dx) && lengthToPoints(words[2], &dy);
+        if (ok) {
+            color = words[0].mid(1).toUpper();
+            dx = std::clamp(dx, -kMostShadowOffset, kMostShadowOffset);
+            dy = std::clamp(dy, -kMostShadowOffset, kMostShadowOffset);
+            if (color != QLatin1String("000000") || std::abs(dx - 3) > 0.2 || std::abs(dy - 3) > 0.2)
+                shadowMark = QByteArray(" xmlns:jwr=\"") + wml::kTableDecorativeNamespace + "\" jwr:shadow=\"" + color.toLatin1() + " " + QByteArray::number(dx, 'f', 2) + " " + QByteArray::number(dy, 'f', 2) + "\"";
+        }
+    }
+    return x.isEmpty() ? x : QByteArray("<w:pgBorders") + shadowMark + (fromText ? "" : " w:offsetFrom=\"page\"") + ">" + x + "</w:pgBorders>";
 }
 
 namespace {

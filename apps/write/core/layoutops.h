@@ -47,6 +47,7 @@ struct PageBorderSetup {
     double space = 24;                         // from the edge, points
     bool fromPage = false;                     // measured from the edge of the page, else from the text
     QString display = QStringLiteral("all");   // all, firstPage, or notFirstPage
+    QString shadowMark;                        // the color and reach of a file's shadow (our mark on the borders' start, "RRGGBB across down"), kept while the shadow stays on
     bool any() const { return top || left || bottom || right; }
 };
 PageBorderSetup pageBordersOf(const office::wml::SectionProps &props);

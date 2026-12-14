@@ -440,8 +440,22 @@ void Paginator::addPageBorders(Document *d, const Section &sec, bool firstOfSect
         const double c = edge + outward * (s.space + total(s) / 2);
         return c;
     };
-    const double up = at(b.top, top, b.fromPage ? 1 : -1), down = at(b.bottom, bottom, b.fromPage ? -1 : 1);
-    const double l = at(b.left, left, b.fromPage ? 1 : -1), r = at(b.right, right, b.fromPage ? -1 : 1);
+    double up = at(b.top, top, b.fromPage ? 1 : -1), down = at(b.bottom, bottom, b.fromPage ? -1 : 1);
+    double l = at(b.left, left, b.fromPage ? 1 : -1), r = at(b.right, right, b.fromPage ? -1 : 1);
+    // A shadow is a bar along the outer edge of the sides it is on: at the bottom and the right when it reaches down and across (the usual), at the top and the left when it reaches up and back.
+    // The bar is as wide as the reach, or the line if that is wider. The paper's edge may cut a bar, but a bar that shows is kept: a line that is nearer the edge than the least a bar shows
+    // (a border measured from the page's edge, at a distance of nothing or next to it) is moved in by what is missing, so that the shadow is not lost off the page.
+    constexpr double kLeastShadowShown = 1.5;
+    auto barOf = [&](const PageBorders::Side &s, double reach) { return std::max(std::abs(reach), total(s)); };
+    auto holdsShadow = [&](const PageBorders::Side &s, double reach) { return s.present && s.shadow && s.width > 0 && reach != 0; };
+    const bool shadowDown = holdsShadow(b.bottom, b.shadowY) && b.shadowY > 0, shadowUp = holdsShadow(b.top, b.shadowY) && b.shadowY < 0;
+    const bool shadowRight = holdsShadow(b.right, b.shadowX) && b.shadowX > 0, shadowLeft = holdsShadow(b.left, b.shadowX) && b.shadowX < 0;
+    auto inward = [&](bool on, const PageBorders::Side &s, double reach, double *pos, double edgeDistance, int direction) {
+        if (!on) return;
+        const double room = edgeDistance - total(s) / 2;   // from the line's center to the paper's edge, less half the line: what is left outside the line
+        const double need = std::min(barOf(s, reach), kLeastShadowShown);
+        if (room < need) *pos += direction * (need - room);
+    };
     auto stroked = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const QString &name, const QColor &color, double thickness) {
         auto item = std::make_shared<LineItem>();
         item->id = QStringLiteral("flow-page-border-%1-%2").arg(d->pages[0]->id, name);
@@ -457,20 +471,27 @@ void Paginator::addPageBorders(Document *d, const Section &sec, bool firstOfSect
     };
     // (The horizontal lines reach out to the vertical ones' outer edges, so the corners meet.)
     const double reachL = l - (b.left.present ? total(b.left) / 2 : 0), reachR = r + (b.right.present ? total(b.right) / 2 : 0);
-    // A shadow is a black bar along the outer edge of the bottom and the right side, under the lines (it reaches a bar's width past the corner).
-    constexpr double kShadowBar = 3;
-    const QColor shadowColor(0, 0, 0);
-    auto shadow = [&](const PageBorders::Side &s, bool horizontal) {
-        if (!s.present || !s.shadow || s.width <= 0) return;
-        const double bar = std::max(kShadowBar, total(s)), at = horizontal ? down : r;
-        const double c = at + total(s) / 2 + bar / 2;
+    // (The shadow is under the lines. It reaches a bar's width past the corner, and is cut where the paper ends.)
+    auto shadow = [&](const PageBorders::Side &s, double reach, const char *name, int outwardX, int outwardY) {
+        const double bar = barOf(s, reach), half = total(s) / 2;
+        const double room = outwardY > 0 ? height - (down + half) : outwardY < 0 ? up - half : outwardX > 0 ? width - (r + half) : l - half;
+        const double thickness = std::min(bar, std::max(room, 0.0));
+        if (thickness <= 0) return;
         PageBorders::Side plain = s;
         plain.line = PageBorders::Side::Line::Single;
-        if (horizontal) stroked(plain, QPointF(reachL + bar, c), QPointF(reachR + bar, c), QStringLiteral("bottom-shadow"), shadowColor, bar);
-        else stroked(plain, QPointF(c, up + bar), QPointF(c, down + bar), QStringLiteral("right-shadow"), shadowColor, bar);
+        const double shift = reach > 0 ? bar : -bar;   // (the bar starts a bar's width along from the corner)
+        if (outwardY != 0) {
+            const double c = (outwardY > 0 ? down + half : up - half) + outwardY * thickness / 2;
+            stroked(plain, QPointF(reachL + shift, c), QPointF(reachR + shift, c), QLatin1String(name), b.shadowColor, thickness);
+        } else {
+            const double c = (outwardX > 0 ? r + half : l - half) + outwardX * thickness / 2;
+            stroked(plain, QPointF(c, up + shift), QPointF(c, down + shift), QLatin1String(name), b.shadowColor, thickness);
+        }
     };
-    shadow(b.bottom, true);
-    shadow(b.right, false);
+    if (shadowDown) shadow(b.bottom, b.shadowY, "bottom-shadow", 0, 1);
+    if (shadowUp) shadow(b.top, b.shadowY, "top-shadow", 0, -1);
+    if (shadowRight) shadow(b.right, b.shadowX, "right-shadow", 1, 0);
+    if (shadowLeft) shadow(b.left, b.shadowX, "left-shadow", -1, 0);
     // A side's line: one stroke, or for the 3-D kinds two, each half as wide, the outer one light on the top and left sides and dark on the bottom and right ones, the inner one the other way
     // (a sunken border has them the other way round).
     auto line = [&](const PageBorders::Side &s, QPointF p1, QPointF p2, const char *name, int outwardX, int outwardY) {

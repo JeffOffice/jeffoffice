@@ -1040,6 +1040,32 @@ QByteArray pageWithBorders(const QByteArray &sideAttributes)
            "<w:pgBorders w:offsetFrom=\"page\">" + sides + "</w:pgBorders></w:sectPr>";
 }
 
+// A page of one section whose borders start is `rootAttributes` and whose four sides are `sideAttributes`, with the margins and the page size given (twips).
+QByteArray pageWithBordersOf(const QByteArray &rootAttributes, const QByteArray &sideAttributes, const QByteArray &sides4 = "top left bottom right", int w = 12240, int h = 15840)
+{
+    QByteArray sides;
+    for (const QByteArray &name : sides4.split(' ')) sides += "<w:" + name + " " + sideAttributes + "/>";
+    return "<w:sectPr><w:pgSz w:w=\"" + QByteArray::number(w) + "\" w:h=\"" + QByteArray::number(h) + "\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+           "<w:pgBorders " + rootAttributes + ">" + sides + "</w:pgBorders></w:sectPr>";
+}
+
+// An .odt whose one page layout has the properties `layoutAttributes` (a page of 8.5 by 11 inches with half-inch margins).
+std::unique_ptr<WriteDoc> odtWithLayout(const QByteArray &layoutAttributes)
+{
+    const char ns[] = " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+                      " xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\"";
+    jp::ZipWriter z;
+    z.add(QStringLiteral("mimetype"), QByteArray("application/vnd.oasis.opendocument.text"), false);
+    z.add(QStringLiteral("content.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content") + ns + " office:version=\"1.2\"><office:body><office:text><text:p>Words</text:p></office:text></office:body></office:document-content>", true);
+    z.add(QStringLiteral("styles.xml"),
+          QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-styles") + ns + " office:version=\"1.2\"><office:automatic-styles><style:page-layout style:name=\"pm1\"><style:page-layout-properties"
+                     " fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin-top=\"0.5in\" fo:margin-bottom=\"0.5in\" fo:margin-left=\"0.5in\" fo:margin-right=\"0.5in\" " + layoutAttributes +
+                     "/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/></office:master-styles></office:document-styles>",
+          true);
+    QString err;
+    return WriteDoc::fromFile(z.finish(), &err);
+}
+
 // The gray of the page picture at a place given in points from the page's corner (the picture is 816 pixels across a 612-point page).
 int grayAt(const QImage &img, double xPoints, double yPoints)
 {
@@ -1159,6 +1185,89 @@ void WriteTests::anArtPageBorderIsKeptDrawnPlainAndToldOnOpen()
     QStringList saved;
     QVERIFY(!doc->toOdt(&err, &saved).isEmpty());
     QVERIFY2(saved.join(QLatin1Char('|')).contains(QLatin1String("page borders")), qPrintable(saved.join(QLatin1Char('|'))));
+}
+
+
+// The color and the reach of a shadow that a page's borders have in an .odt are kept: read, drawn that way (a red shadow is red, one that reaches up and back is above and left), saved in
+// the .odt and in the .docx, and read from each again. The usual shadow (black, a little down and across) leaves no mark of ours in the .docx.
+void WriteTests::aPageBorderShadowKeepsItsColorAndReachInOdtAndDocx()
+{
+    auto near = [](double a, double b) { return std::abs(a - b) < 0.2; };
+    const QByteArray kind = "fo:border=\"3pt solid #000080\" fo:padding=\"0.1in\" ";
+    auto doc = odtWithLayout(kind + "style:shadow=\"#ff0000 0.2in 0.1in\"");
+    QVERIFY(doc);
+    auto check = [&](const WriteDoc &d, const char *what) {
+        const flow::PageBorders &b = d.flow().section(0).pageBorders;
+        QVERIFY2(b.right.shadow && b.bottom.shadow, what);
+        QVERIFY2(b.shadowColor == QColor(255, 0, 0) && near(b.shadowX, 14.4) && near(b.shadowY, 7.2), what);
+    };
+    check(*doc, "as opened");
+    QString err;
+    QMap<QString, QByteArray> parts;
+    const QByteArray odt = doc->toOdt(&err);
+    QVERIFY2(!odt.isEmpty() && jp::readZip(odt, parts), qPrintable(err));
+    const QByteArray styles = parts.value(QStringLiteral("styles.xml")) + parts.value(QStringLiteral("content.xml"));
+    QVERIFY2(styles.contains("style:shadow=\"#ff0000 0.2000in 0.1000in\""), styles.left(1500).constData());
+    auto fromOdt = WriteDoc::fromFile(odt, &err);
+    QVERIFY2(fromOdt, qPrintable(err));
+    check(*fromOdt, "after the .odt");
+    const QByteArray docx = documentXml(doc->toDocx());
+    QVERIFY2(docx.contains("jwr:shadow=\"FF0000 14.40 7.20\"") && QRegularExpression(QStringLiteral("mc:Ignorable=\"[^\"]*\\bjwr\\b")).match(QString::fromUtf8(docx.left(3000))).hasMatch(), docx.left(1200).constData());
+    auto fromDocx = open(doc->toDocx());
+    QVERIFY(fromDocx);
+    check(*fromDocx, "after the .docx");
+    // Up and back: the offsets are negative, kept so, and the file says so again.
+    auto back = odtWithLayout(kind + "style:shadow=\"#808080 -0.1in -0.05in\"");
+    QVERIFY(back);
+    const flow::PageBorders &bb = back->flow().section(0).pageBorders;
+    QVERIFY(bb.shadowColor == QColor(0x80, 0x80, 0x80) && near(bb.shadowX, -7.2) && near(bb.shadowY, -3.6));
+    QMap<QString, QByteArray> backParts;
+    QVERIFY(jp::readZip(back->toOdt(&err), backParts));
+    QVERIFY2((backParts.value(QStringLiteral("styles.xml")) + backParts.value(QStringLiteral("content.xml"))).contains("style:shadow=\"#808080 -0.1000in -0.0500in\""), "negative offsets");
+    // A shadow on some of the sides in a .docx is on all of them in an .odt (the format has one for the page): the person is told when saving it.
+    {
+        const QByteArray sides = "w:val=\"single\" w:sz=\"16\" w:space=\"24\" w:color=\"auto\"";
+        auto some = open(makeDocx(plainP("text"), kStyles, QByteArray(), "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"
+                                                                  "<w:pgBorders w:offsetFrom=\"page\"><w:top " + sides + "/><w:bottom " + sides + " w:shadow=\"1\"/></w:pgBorders></w:sectPr>"));
+        QVERIFY(some);
+        QStringList notes;
+        QVERIFY(!some->toOdt(&err, &notes).isEmpty());
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(QLatin1String("a shadow on some sides")), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        QVERIFY(!doc->toOdt(&err, &notes).isEmpty());   // (all the sides have it: nothing to tell)
+        QVERIFY2(!notes.join(QLatin1Char('|')).contains(QLatin1String("a shadow on some sides")), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+    // The usual shadow has no mark in the .docx and still comes back as the usual.
+    auto usual = odtWithLayout(kind + "style:shadow=\"#000000 0.0417in 0.0417in\"");
+    QVERIFY(usual);
+    QVERIFY(usual->flow().section(0).pageBorders.right.shadow);
+    QVERIFY(!documentXml(usual->toDocx()).contains("jwr:shadow"));
+    QVERIFY(near(usual->flow().section(0).pageBorders.shadowX, 3) && usual->flow().section(0).pageBorders.shadowColor == QColor(Qt::black));
+}
+
+
+// The shadow of a page border is drawn as the file says: in its color, and on the sides its reach points to.
+void WriteTests::aPageBorderShadowIsDrawnInItsColorOnItsSides()
+{
+    const QString line = QStringLiteral("w:val=\"single\" w:sz=\"48\" w:space=\"%1\" w:color=\"auto\" w:shadow=\"1\"");
+    auto red = [](const QImage &img, double x, double y) { const QColor c(img.pixelColor(int(x * img.width() / 612.0), int(y * img.width() / 612.0))); return c.red() > 200 && c.green() < 60 && c.blue() < 60; };
+    const QByteArray mark = "xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\" jwr:shadow=\"FF0000 6 6\"";
+    // Red, down and across: the bar is red below the bottom line and beside the right one.
+    {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBordersOf("w:offsetFrom=\"page\" " + mark, line.arg(24).toUtf8())));
+        QVERIFY(doc);
+        const QImage img = pictureOf(*doc);
+        QVERIFY2(red(img, 300, 771) && red(img, 591, 400), "a red shadow below and beside");
+        QVERIFY2(!red(img, 300, 18) && grayAt(img, 300, 18) > 240 && grayAt(img, 18, 400) > 240, "none at the top and the left");
+    }
+    // Up and back: the bar is above the top line and left of the left one, and not below.
+    {
+        auto doc = open(makeDocx(plainP("text"), kStyles, QByteArray(), pageWithBordersOf("w:offsetFrom=\"page\" xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\" jwr:shadow=\"FF0000 -6 -6\"", line.arg(24).toUtf8())));
+        QVERIFY(doc);
+        const QImage img = pictureOf(*doc);
+        QVERIFY2(red(img, 300, 21) && red(img, 21, 400), "a red shadow above and to the left");
+        QVERIFY2(grayAt(img, 300, 771) > 240 && grayAt(img, 591, 400) > 240, "none below or to the right");
+    }
 }
 
 
