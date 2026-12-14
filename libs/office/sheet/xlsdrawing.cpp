@@ -365,7 +365,7 @@ void xlsPicturesToDrawing(const Sheet &sheet, const QVector<XlsSheetPicture> &pi
         // an embedded object this picture shows: its bytes, the picture as a PNG, and the frame (the drawing marks the picture as sheet/odsdraw.h does, so that a window that holds the objects takes it out)
         QByteArray mark;
         const DrawingAnchor frameAnchor = anchor;
-        if (storages && s.ole && !objectsMade.contains(s.oleKey) && storages->contains(s.oleKey) && !s.hidden && out->objects.size() < ole::limits().objects) {
+        if (storages && s.ole && !objectsMade.contains(s.oleKey) && storages->contains(s.oleKey) && out->objects.size() < ole::limits().objects) {
             const XlsOleStorage &stored = (*storages)[s.oleKey];
             objectsMade.insert(s.oleKey);
             ImportedObject object;

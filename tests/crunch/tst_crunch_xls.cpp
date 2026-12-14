@@ -2792,6 +2792,29 @@ private Q_SLOTS:
         for (auto it = parts.cbegin(); it != parts.cend(); ++it) QVERIFY2(!it.key().startsWith(QLatin1String("xl/embeddings/")) && !it.value().contains("progId=\"Item\""), qPrintable(it.key()));
     }
 
+    // The bytes of an object are kept whether or not the picture that shows it is hidden.
+    void aHiddenPictureOfAnObjectKeepsTheObjectsBytes()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithOles(pngOf(quartersOf()), 6, 1, kOleDataBytes, true)));
+        crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
+        QTRY_COMPARE(embeds->countOf(0), 1);
+        const auto object = embeds->objectOf(0, embeds->idsOf(0).front());
+        QVERIFY(object);
+        QCOMPARE(object->progId, QStringLiteral("Package"));
+        QCOMPARE(streamsOfObject(object->partBytes).value(QStringLiteral("\x01Ole10Native")), bytesOf(0x100 - 0x100 + 5, kOleDataBytes));
+        QVERIFY2(!o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        int embeddings = 0;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) embeddings += it.key().startsWith(QLatin1String("xl/embeddings/"));
+        QCOMPARE(embeddings, 1);
+    }
+
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
     void aProjectWithoutItsStreamsIsToldAsNotKept()
     {
