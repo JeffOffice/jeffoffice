@@ -1606,6 +1606,10 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>Pen Colour</translation>
     </message>
     <message>
+        <source>Centered</source>
+        <translation>Centred</translation>
+    </message>
+    <message>
         <source>Align Center</source>
         <translation>Align Centre</translation>
     </message>

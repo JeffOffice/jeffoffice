@@ -650,9 +650,9 @@
     <name>jp::Editor</name>
     <message numerus="yes">
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1516"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1522"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6397"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6509"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -727,7 +727,7 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+744"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+745"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -751,7 +751,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1031"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1032"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
@@ -795,7 +795,7 @@
 <context>
     <name>jp::PictureTools</name>
     <message numerus="yes">
-        <location filename="../libs/page/app/picturetools.cpp" line="+748"/>
+        <location filename="../libs/page/app/picturetools.cpp" line="+770"/>
         <source>%n picture is a drawing or a linked picture, which cannot be changed here.</source>
         <translation>
             <numerusform>%n picture is a drawing or a linked picture, which cannot be changed here.</numerusform>
@@ -834,7 +834,7 @@
     <name>jp::ShapeTools</name>
     <message numerus="yes">
         <location filename="../libs/page/app/shapetools.cpp" line="+142"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1280"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1303"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+963"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+968"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>

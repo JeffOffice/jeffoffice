@@ -90,7 +90,7 @@ Each is one step to undo.
 
 - **Picture Format > Picture Styles > Caption** adds a text box under the picture.
 - Alt text is a short description for people who cannot see the picture, such as screen reader users. Right-click the picture, choose **Format Object…**, open the **Alt Text** tab, and type in **Alternative text**.
-- **Picture Format > Insert > Change Picture** puts another file in the same frame. The frame keeps its size, its place, and its look: the border, the shape, the effects, and the colour changes. If the new picture is the same shape as the old one, the crop stays too. If it is a different shape, it fills the frame.
+- **Picture Format > Insert > Change Picture** puts another file in the same frame. The frame keeps its size, its place, and its look: the border, the shape, the effects, and the colour changes. If the new picture is the same shape as the old one, the crop stays too. If it is a different shape, it fills the frame. Click the arrow beside **Change Picture** and choose **From Clipboard** to use the picture you copied instead of a file; it does the same, and is off when the clipboard holds no picture.
 - To trade two pictures, drag one onto the other. When the tip says **Release to swap the pictures**, let go: the pictures change frames, and the frame you dragged goes back where it was. Or hold Shift, click both, and click **Swap**. Hold Ctrl while you drag to copy a picture instead. A copy you let go over another picture stays where you put it, and nothing swaps.
 
 ## Insert a worksheet

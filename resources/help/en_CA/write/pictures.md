@@ -72,7 +72,7 @@ These commands are on the **Picture Format** tab. Each one is a single step to u
 - **Picture Styles** is a gallery of about two dozen ready-made looks: frames, shadows, reflections, soft edges, rounded and oval shapes, a turn in space, a glow, and bevels (a bevel is a slanted edge that makes the picture look raised). Click one to give the picture that look. It sets the shape, the border, and the effects together and replaces the ones the picture had. The crop, the size, and the colours stay.
 - **Picture Border** sets the colour of the frame. **Weight** (how thick the line is) and **Dashes** (a solid, dotted, or dashed line) set the rest. A dashed border is drawn dashed on the page.
 - **Picture Effects** opens **Shadow**, **Reflection**, **Glow**, **Soft Edges**, **Bevel**, and **3-D Rotation**, each with ready-made choices and a first entry, such as **No Shadow**, that takes it off. The other effects stay when you add one.
-- **Change Picture** puts a different picture in the same place. The new picture keeps the old one's place on the page, how the text goes round it, its alt text, its border, its shape, its effects, and its colour changes. If it is the same shape as the old picture, it keeps the size and the crop too. If not, it keeps the width, drops the crop, and its height follows its own shape.
+- **Change Picture** puts a different picture in the same place. The new picture keeps the old one's place on the page, how the text goes round it, its alt text, its border, its shape, its effects, and its colour changes. If it is the same shape as the old picture, it keeps the size and the crop too. If not, it keeps the width, drops the crop, and its height follows its own shape. Click the arrow beside **Change Picture** and choose **From Clipboard** to use the picture you copied instead of a file. It does the same, and is off when the clipboard holds no picture.
 - **Reset Picture** takes off the crop, the corrections, the colour change, the border, the shape, and the effects. The picture comes back to the scale it has now. Click the arrow beside it for **Reset Picture & Size**, which also puts the picture back to the size it has in its file.
 
 ## Make pictures smaller
@@ -83,7 +83,7 @@ Only pictures in the body of the document are made smaller. Pictures in a header
 
 ## Wrap text round a picture
 
-**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**.
+**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**. The right-click menu of a picture, shape, or text box also has **Cut**, **Copy**, **Paste**, **Order** (**Bring to Front**, **Bring Forward**, **Send to Back**, and **Send Backward**), and **Size and Position…**. A picture's menu also has **Change Picture**, with a picture from a file or the one on the clipboard. The Menu key on the keyboard opens the same menu where the object is.
 
 - **In Line with Text**: the picture is a character of its line, and moves with the words around it.
 - **Square**: the words go round a rectangle that holds the picture.
@@ -101,7 +101,7 @@ At the bottom of the **Wrap Text** menu:
 
 ## Put one picture over another
 
-Pictures that float (any wrap except **In Line with Text**) lie in layers, like sheets of paper. **Bring Forward** moves the selected picture up one layer. **Send Backward** moves it down one layer. Each button has a small menu with **Bring to Front** and **Send to Back**, which move it over or under all the others. The same four commands are in the right-click menu, under **Arrange**.
+Pictures that float (any wrap except **In Line with Text**) lie in layers, like sheets of paper. **Bring Forward** moves the selected picture up one layer. **Send Backward** moves it down one layer. Each button has a small menu with **Bring to Front** and **Send to Back**, which move it over or under all the others. The same four commands are in the right-click menu, under **Order**.
 
 A picture at the very bottom of the layers in front of the text goes behind the text on one more **Send Backward**. A picture behind the text comes out in front of it on one more **Bring Forward**. A command is dimmed when the picture cannot move that way. Each one is a step that **Undo** takes back.
 
@@ -110,6 +110,19 @@ A picture at the very bottom of the layers in front of the text goes behind the 
 Drag the picture. A picture **in line with text** goes to the place in the words where you let go. A picture with any other wrap moves to where you let go on the page, and stays there while the words around it change (it stays with the paragraph it belongs to, on that paragraph's page).
 
 Dragging a picture that is in line with text does not change its wrap; to let it float, choose a wrap such as **Square**.
+
+## Set the exact place of a picture
+
+Right-click a picture, shape, or text box that floats (any wrap except **In Line with Text**) and choose **Size and Position…**. The **Position** tab says where it goes:
+
+- **Horizontal** and **Vertical**: choose **Alignment** to put it at the left, centre, or right (at the top, centre, or bottom), or **Absolute position** to put it a number of points from the edge. **Relative to** says what that is measured from: the margin, the page, the column, a character, a paragraph, a line, or one of the margin strips.
+- **Move object with text** keeps the object beside its paragraph (or line) when the words move. Turn it off and the object stays where it is on the page now; the position changes to say so.
+- **Lock anchor** is kept in the file.
+- A place that the window cannot show (a share of the page, say) is shown as **As in the file**, and stays as the file has it until you choose **Alignment** or **Absolute position** for it. **OK** with nothing changed changes nothing.
+
+The window works for a picture that floats in a header or footer too. **Allow overlap** and **Layout in table cell**, which a file may hold for other programs, are kept in the file as they are; JeffWrite does not act on them yet.
+
+Click **OK** and the whole change is one step in **Undo**.
 
 ## Describe a picture
 
