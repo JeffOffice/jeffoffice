@@ -11,6 +11,7 @@
 #include "app/formatpresets.h"
 #include "app/icons.h"
 #include "app/paneframe.h"
+#include "app/picturetools.h"
 #include "app/propertyeditors.h"
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
@@ -485,33 +486,10 @@ void DeckWindow::fillShapeOutlineMenu(QMenu *menu)
 
 void DeckWindow::fillShapeEffectsMenu(QMenu *menu)
 {
-    menu->clear();
     FormatSession *s = m_formatPane->session();
-    auto effects = [s](const QString &label, std::function<void(Effects &)> change) {
-        s->apply(label, [change](Item &it) { change(it.fx); }, FormatSession::Scope::Leaves);
-    };
-    QMenu *shadow = menu->addMenu(icon("layers"), tr("Shadow"));
-    shadow->addAction(tr("No Shadow"), shadow, [effects] { effects(tr("Shape Effects"), [](Effects &fx) { fx.shadow.on = false; }); });
-    shadow->addSeparator();
-    for (int i = 0; i < formatpresets::shadowCount(); ++i)
-        shadow->addAction(formatpresets::shadowName(i), shadow, [effects, i] { effects(tr("Shape Effects"), [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
-    QMenu *reflection = menu->addMenu(icon("flip-vertical-2"), tr("Reflection"));
-    reflection->addAction(tr("No Reflection"), reflection, [effects] { effects(tr("Shape Effects"), [](Effects &fx) { fx.reflection.on = false; }); });
-    reflection->addSeparator();
-    for (int i = 0; i < formatpresets::reflectionCount(); ++i)
-        reflection->addAction(formatpresets::reflectionName(i), reflection, [effects, i] { effects(tr("Shape Effects"), [i](Effects &fx) { formatpresets::applyReflection(fx, i); }); });
-    QMenu *glow = menu->addMenu(icon("sparkles"), tr("Glow"));
-    glow->addAction(tr("No Glow"), glow, [effects] { effects(tr("Shape Effects"), [](Effects &fx) { fx.glow.on = false; }); });
-    glow->addSeparator();
-    for (int i = 0; i < formatpresets::glowCount(); ++i)
-        glow->addAction(formatpresets::glowName(i), glow, [effects, i] { effects(tr("Shape Effects"), [i](Effects &fx) { formatpresets::applyGlow(fx, i, ColorRef::scheme(Accent1)); }); });
-    QMenu *soft = menu->addMenu(icon("circle-dashed"), tr("Soft Edges"));
-    soft->addAction(tr("No Soft Edges"), soft, [effects] { effects(tr("Shape Effects"), [](Effects &fx) { fx.softEdge = 0; }); });
-    soft->addSeparator();
-    for (int i = 0; i < formatpresets::softEdgeCount(); ++i)
-        soft->addAction(formatpresets::softEdgeName(i), soft, [effects, i] { effects(tr("Shape Effects"), [i](Effects &fx) { formatpresets::applySoftEdge(fx, i); }); });
-    menu->addSeparator();
-    menu->addAction(icon("sliders-horizontal"), tr("More Effects Options…"), menu, [this] { formatSelection(FormatPane::Tab::Effects); });
+    // (The menu is the shared one; the steps keep the name this window gives them. Bevel and 3-D Rotation are the Format pane's.)
+    jp::fillShapeEffectsMenu(menu, false, [s](const QString &, const EffectChange &change) { s->apply(tr("Shape Effects"), [change](Item &it) { change(it.fx); }, FormatSession::Scope::Leaves); },
+                         [this] { formatSelection(FormatPane::Tab::Effects); });
 }
 
 void DeckWindow::addShapeFormatParts(RibbonParts &parts)

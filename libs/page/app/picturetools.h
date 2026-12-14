@@ -41,6 +41,9 @@ void fillPictureEffectsMenu(QMenu *menu, Editor *ed, const std::function<void()>
 // The same menu for an app that keeps its pictures its own way: each entry calls `apply` with the command's name and what it does to the picture's effects.
 using EffectChange = std::function<void(Effects &)>;
 void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString &label, const EffectChange &change)> &apply, const std::function<void()> &options = {});
+// Shape Effects, the menu of every app that has shapes: Shadow, Reflection, Glow, and Soft Edges, and with `solid` Bevel and 3-D Rotation too (an app offers those only where it draws and saves
+// them), each with its presets and a "No" entry first. Each entry calls `apply` with the step's name and what it does to the shape's effects; `options` (if set) is the Options entry at the bottom.
+void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &apply, const std::function<void()> &options = {});
 
 // Sharpen and soften, color temperature, and the artistic effects (core/picturefx.h): the same commands, names, and steps in every app that edits pictures as objects.
 // Each command changes the selected pictures through `apply`, as one step called `step`.

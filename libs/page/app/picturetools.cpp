@@ -235,10 +235,11 @@ void fillPictureEffectsMenu(QMenu *menu, Editor *ed, const std::function<void()>
     }, options);
 }
 
-void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
+namespace {
+// The menu both Picture Effects and Shape Effects are: Shadow, Reflection, Glow, and Soft Edges, and (with `solid`) Bevel and 3-D Rotation, each with its presets and a "No" entry first.
+void fillEffectsMenu(QMenu *menu, const QString &label, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
 {
     menu->clear();
-    const QString label = QCoreApplication::translate("jp::PictureTools", "Picture Effects");
     QMenu *shadow = menu->addMenu(icon("layers"), QCoreApplication::translate("jp::PictureTools", "Shadow"));
     shadow->addAction(QCoreApplication::translate("jp::PictureTools", "No Shadow"), shadow, [effects, label] { effects(label, [](Effects &fx) { fx.shadow.on = false; }); });
     shadow->addSeparator();
@@ -259,18 +260,31 @@ void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString 
     soft->addSeparator();
     for (int i = 0; i < formatpresets::softEdgeCount(); ++i)
         soft->addAction(formatpresets::softEdgeName(i), soft, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applySoftEdge(fx, i); }); });
-    QMenu *bevel = menu->addMenu(icon("square"), QCoreApplication::translate("jp::PictureTools", "Bevel"));
-    bevel->addAction(QCoreApplication::translate("jp::PictureTools", "No Bevel"), bevel, [effects, label] { effects(label, [](Effects &fx) { fx.bevel.type = 0; }); });
-    bevel->addSeparator();
-    for (int i = 0; i < formatpresets::bevelCount(); ++i)
-        bevel->addAction(formatpresets::bevelName(i), bevel, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyBevel(fx, i); }); });
-    QMenu *rotation = menu->addMenu(icon("box"), QCoreApplication::translate("jp::PictureTools", "3-D Rotation"));
-    for (int i = 0; i < formatpresets::rotationCount(); ++i)
-        rotation->addAction(formatpresets::rotationName(i), rotation, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyRotation(fx, i); }); });
+    if (solid) {
+        QMenu *bevel = menu->addMenu(icon("square"), QCoreApplication::translate("jp::PictureTools", "Bevel"));
+        bevel->addAction(QCoreApplication::translate("jp::PictureTools", "No Bevel"), bevel, [effects, label] { effects(label, [](Effects &fx) { fx.bevel.type = 0; }); });
+        bevel->addSeparator();
+        for (int i = 0; i < formatpresets::bevelCount(); ++i)
+            bevel->addAction(formatpresets::bevelName(i), bevel, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyBevel(fx, i); }); });
+        QMenu *rotation = menu->addMenu(icon("box"), QCoreApplication::translate("jp::PictureTools", "3-D Rotation"));
+        for (int i = 0; i < formatpresets::rotationCount(); ++i)
+            rotation->addAction(formatpresets::rotationName(i), rotation, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyRotation(fx, i); }); });
+    }
     if (options) {
         menu->addSeparator();
         menu->addAction(icon("sliders-horizontal"), QCoreApplication::translate("jp::PictureTools", "More Effects Options…"), menu, options);
     }
+}
+} // namespace
+
+void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
+{
+    fillEffectsMenu(menu, QCoreApplication::translate("jp::PictureTools", "Picture Effects"), true, effects, options);
+}
+
+void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
+{
+    fillEffectsMenu(menu, QCoreApplication::translate("jp::PictureTools", "Shape Effects"), solid, effects, options);
 }
 
 QVector<GalleryItem> cropShapeItems()
