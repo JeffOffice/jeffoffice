@@ -583,8 +583,9 @@ RibbonGroup *addUserGroup(RibbonTab *page, const RibbonCustom::Group &g, AppWind
     QSet<QAction *> held;   // (two ids of a retired command that are one command now give one button)
     for (const RibbonCustom::Item &it : g.items) {
         QAction *a = win->act(it.cmd);
-        if (!a || held.contains(a)) continue;
-        held.insert(a);
+        const bool retired = a && it.cmd != a->objectName();
+        if (!a || (retired && held.contains(a))) continue;
+        if (retired) held.insert(a);
         QMenu *menu = nullptr;
         bool split = false;
         if (const QToolButton *src = menus.value(a)) {
@@ -699,7 +700,7 @@ void RibbonCustom::applyQuick(Ribbon *r, AppWindow *win) const
             continue;
         }
         QAction *a = win->act(id);
-        if (!a || !quickHeld.insert(a).second) continue;   // (two ids of a retired command that are one command now give one button)
+        if (!a || (id != a->objectName() && !quickHeld.insert(a).second)) continue;   // (two ids of a retired command that are one command now give one button)
         Ribbon::QuickEntry e;
         e.action = a;
         if (const QToolButton *src = menus.value(a)) {
