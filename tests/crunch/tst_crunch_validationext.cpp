@@ -275,6 +275,31 @@ private Q_SLOTS:
         QCOMPARE(ruleAt(again, QStringLiteral("D2"))->imeMode, QStringLiteral("off"));
     }
 
+    // A file with more rules than a sheet keeps: the sheet says some were left out, a change to the rules is refused (the sentence names the most), and a change that is not to the rules saves the file's own entry whole.
+    void rulesPastWhatASheetKeepsAreNotLostByAChangeToTheRules()
+    {
+        QString xml = QStringLiteral("<extLst><ext uri=\"{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
+                                     "<x14:dataValidations xmlns:xm=\"http://schemas.microsoft.com/office/excel/2006/main\">");
+        const int total = int(kMaxValidations) + 30;
+        for (int i = 0; i < total; ++i)
+            xml += QStringLiteral("<x14:dataValidation type=\"list\"><x14:formula1><xm:f>Sheet2!$A$1:$A$3</xm:f></x14:formula1><xm:sqref>C%1</xm:sqref></x14:dataValidation>").arg(i + 1);
+        xml += QStringLiteral("</x14:dataValidations></ext></extLst>");
+        EditWindow e;
+        QVERIFY(e.open(book(xml)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVector<Validation> rules = s->validationsOf(0);
+        QCOMPARE(qsizetype(rules.size()), kMaxValidations);
+        QVERIFY(e.win.w.session()->calculation()->sheet(0).notKept.contains(QStringLiteral("validationRulesPastLimit")));
+        rules[0].error = QStringLiteral("Pick");
+        const crunch::EditSession::Outcome o = s->setValidations(0, rules, QStringLiteral("rule"));
+        QVERIFY(!o.ok);
+        QVERIFY(o.problem.contains(QString::number(kMaxValidations)));
+        QVERIFY(s->insertRows(0, 0, 1).ok);
+        QVERIFY(saveNow(e));
+        QCOMPARE(firstSheetOf(e.path).count("<x14:dataValidation "), total);
+    }
+
     // The rule opens like any other: its list is offered, a typed value is checked against it, and it is held in the model with the cells it is for.
     void aRuleInTheExtensionListIsOffered()
     {

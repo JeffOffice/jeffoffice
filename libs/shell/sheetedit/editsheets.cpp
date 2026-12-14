@@ -649,7 +649,7 @@ EditSession::Outcome EditSession::setValidations(int sheet, QVector<jp::office::
             return out;
         }
     }
-    if (rules.size() > jp::office::sheet::kMaxValidations) {   // (the most a file's sheet is read with, so a sheet that opened whole can be changed)
+    if (rules.size() > jp::office::sheet::kMaxValidations || m_book->calc->sheet(sheet).notKept.contains(QLatin1String("validationRulesPastLimit"))) {   // (a sheet whose file had more rules than it keeps cannot be written from the rules it has)   // (the most a file's sheet is read with, so a sheet that opened whole can be changed)
         out.ok = false;
         out.problem = tr("A sheet can have up to %1 rules for what may be entered.").arg(jp::office::sheet::kMaxValidations);
         return out;

@@ -902,6 +902,8 @@ private:
     void endView();
     bool startMerge(const QXmlStreamReader &r);
     Validation readRule(const QXmlStreamReader &r) const;
+    // (rules past what a sheet keeps are left out: the sheet says so, so that a change to its rules is refused rather than written without them)
+    void notePastLimit() { if (!m_sheet.notKept.contains(QLatin1String("validationRulesPastLimit"))) m_sheet.notKept.append(QLatin1String("validationRulesPastLimit")); }
     CondRule readCondRule(const QXmlStreamReader &r) const;
     bool startCell(const QXmlStreamReader &r);
     bool startCell(QStringView at, bool present, QStringView style, QStringView type);
@@ -2368,6 +2370,7 @@ bool SheetReader::read(QIODevice *in)
                 inX14Rule = false;
                 m_sheet.validationsInExtension = true;
                 if (!x14Rule.ranges.isEmpty() && m_sheet.validations.size() < kMaxValidations) m_sheet.validations.append(x14Rule);
+                else if (!x14Rule.ranges.isEmpty()) notePastLimit();
             } else if (inX14Rules && depth == 4) {
                 inX14Rules = false;
             } else if (inFilterColumn && depth == 3 && isElement(r, "filterColumn")) {
@@ -2411,6 +2414,7 @@ bool SheetReader::read(QIODevice *in)
             } else if (depth == 3 && inRule) {
                 inRule = false;
                 if (!rule.ranges.isEmpty() && m_sheet.validations.size() < kMaxValidations) m_sheet.validations.append(rule);
+                else if (!rule.ranges.isEmpty()) notePastLimit();
             } else if (depth == 3 && inRow) {
                 inRow = false;
             } else if (depth == 3 && inScenarios) {
