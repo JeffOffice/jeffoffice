@@ -129,6 +129,8 @@ Click a table to select it, or click a cell to type in it. The **Table Design** 
 - **Insert Above**, **Insert Below**, **Insert Left**, and **Insert Right** add a row or a column next to the one you are in. A table can have at most 256 rows and 256 columns.
 - **Merge Cells** joins the cells you picked into one cell that holds all their words. **Split Cells** makes a merged cell into separate cells again.
 - **Height** and **Width** set how tall the picked rows are and how wide the picked columns are. **Distribute Rows** and **Distribute Columns** make all the rows, or all the columns, the same size.
+- **Table Size** has a **Height** and a **Width** for the whole table. Type a number and every row or column grows or shrinks by the same part, so the table keeps its look. Turn on **Lock Aspect Ratio** and a height you type changes the width by the same part, and the other way around. The box stays on when you save the file. Each change is one step, so **Ctrl+Z** takes it back.
+- **Bring Forward** and **Send Backward** move the table one place up or down among the objects on the slide. **Selection Pane** lists the objects so you can pick one, hide it, or change the order. **Align** lines the table up with the slide or with other objects you picked.
 - The buttons under **Alignment** put the words at the left, the centre, or the right of a cell, and at its top, middle, or bottom. **Text Direction** turns the words a quarter turn. **Cell Margins** says how much room is left between the words and the edges of the cell.
 
 **Table Design** is for how the table looks:

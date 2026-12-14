@@ -89,7 +89,7 @@ A file can carry a font that JeffDeck doesn't have. When you save, JeffDeck puts
 ## Kinds of files JeffDeck reads
 
 - **.pptx, .potx, and .ppsx** are one format in three forms: a presentation, a template, and a show. JeffDeck reads and writes all three.
-- **.ppt, .pps, and .pot** are the older kind. JeffDeck reads them but can't write them, so **Save** asks for a new name and saves a .pptx (a .ppsx for a .pps). It never writes over the original.
+- **.ppt, .pps, and .pot** are the older kind. JeffDeck reads them but can't write them, so **Save** asks for a new name and saves a .pptx (a .ppsx for a .pps). It never writes over the original. An older file can hold animations, sounds, movies, charts, and other embedded objects that JeffDeck does not read yet. When you open one that has any, JeffDeck says which kinds it found, so you know what the slides will show without them.
 - **.odp and .otp** are open document presentations and their templates. JeffDeck reads and writes both. An .odp opened here is saved as an .odp. An .otp is a template, so **Save** asks for a new name, and suggests an .odp.
 
 If part of a file can't be read, JeffDeck opens the rest and lists what it left out. If the whole file can't be read, it says why.

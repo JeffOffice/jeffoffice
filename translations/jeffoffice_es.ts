@@ -2393,7 +2393,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Ecuación</translation>
     </message>
     <message>
-        <location line="+1082"/>
+        <location line="+1086"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Escriba aquí el texto</translation>
     </message>
@@ -10514,7 +10514,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+102"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Falta la parte en el archivo.</translation>
     </message>
@@ -10573,7 +10573,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Diseño personalizado %1</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+170"/>
         <source>Only the first 10,000 slides are read.</source>
         <translation type="unfinished">Solo se leen las primeras 10.000 diapositivas.</translation>
     </message>
@@ -10643,7 +10643,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La presentación no tiene diapositivas.</translation>
     </message>
     <message numerus="yes">
-        <location line="+60"/>
+        <location line="+64"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
             <numerusform>Se omitió %n efecto de animación: JeffDeck no tiene equivalente para él.</numerusform>
@@ -10736,7 +10736,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Una tabla contiene más texto del que se puede leer; el resto se omite.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>The rows of a table with a great deal of text keep the heights the file gives them.</source>
         <translation type="unfinished">Las filas de una tabla con mucho texto conservan el alto que les asigna el archivo.</translation>
     </message>
@@ -11969,7 +11969,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>PptImport</name>
     <message>
-        <location filename="../apps/deck/io/pptimport.cpp" line="+798"/>
+        <location filename="../apps/deck/io/pptimport.cpp" line="+815"/>
         <source>Title Slide</source>
         <translation type="unfinished">Diapositiva de título</translation>
     </message>
@@ -12034,12 +12034,42 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Diseño personalizado</translation>
     </message>
     <message>
-        <location line="+268"/>
+        <location line="+274"/>
         <source>And %1 more.</source>
         <translation type="unfinished">Y %1 más.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+10"/>
+        <source>The animations of the slides are not read: the slides show without them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The sounds are not read: they do not play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The movies are not read: they do not play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The charts are not read: they can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The embedded objects are not read: they can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>The presentation holds more shapes than can be read; the rest are left out.</source>
         <translation type="unfinished">La presentación contiene más formas de las que se pueden leer; el resto se omite.</translation>
     </message>
@@ -12090,7 +12120,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se puede usar el tamaño de diapositiva del archivo, por lo que las diapositivas miden 13,333 por 7,5 pulgadas.</translation>
     </message>
     <message>
-        <location line="+602"/>
+        <location line="+677"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 patrones de diapositivas.</translation>
     </message>
@@ -12105,7 +12135,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Se omitió un patrón de diapositivas: tiene el mismo contenido que uno anterior.</translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+138"/>
         <source>Slide Master</source>
         <translation type="unfinished">Patrón de diapositivas</translation>
     </message>
@@ -12132,7 +12162,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Se omitió la diapositiva %1: tiene el mismo contenido que una diapositiva anterior.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Slide %1 was left out: the presentation has no slide master.</source>
         <translation type="unfinished">Se omitió la diapositiva %1: la presentación no tiene patrón de diapositivas.</translation>
     </message>
@@ -12152,7 +12182,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La presentación está incompleta o dañada: no se encuentra su documento.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+30"/>
         <source>The presentation has no slide master that can be read, so a plain one stands in.</source>
         <translation type="unfinished">La presentación no tiene ningún patrón de diapositivas legible, por lo que se usa uno sencillo en su lugar.</translation>
     </message>
@@ -12482,12 +12512,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+22"/>
-        <location line="+452"/>
+        <location line="+459"/>
         <source>the part is missing from the file</source>
         <translation type="unfinished">falta la parte en el archivo</translation>
     </message>
     <message>
-        <location line="-447"/>
+        <location line="-454"/>
         <location line="+25"/>
         <source>The comments of slide %1 can&apos;t be read: %2</source>
         <translation type="unfinished">No se pueden leer los comentarios de la diapositiva %1: %2</translation>
@@ -12504,12 +12534,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+428"/>
+        <location line="+435"/>
         <source>the part is not what the file says it is</source>
         <translation type="unfinished">la parte no es lo que el archivo indica</translation>
     </message>
     <message>
-        <location line="-418"/>
+        <location line="-425"/>
         <location line="+91"/>
         <source>Only the first %1 comments of slide %2 are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios de la diapositiva %2.</translation>
@@ -12521,7 +12551,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Solo se leen las primeras %1 respuestas a un comentario de la diapositiva %2.</translation>
     </message>
     <message>
-        <location line="+252"/>
+        <location line="+258"/>
         <source>The file holds more than %1 objects in all; the rest are left out.</source>
         <translation type="unfinished">El archivo contiene más de %1 objetos en total; el resto se ha omitido.</translation>
     </message>
@@ -12549,6 +12579,11 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <source>The file holds more than %1 letters of text in all; the rest are left out.</source>
         <translation type="unfinished">El archivo contiene más de %1 caracteres de texto en total; el resto se ha omitido.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12696,7 +12731,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pueden leer las notas de %1: %2</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+49"/>
         <source>The file has no presentation in it: %1</source>
         <translation type="unfinished">El archivo no contiene ninguna presentación: %1</translation>
     </message>
@@ -12820,7 +12855,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">%1 partes del archivo tienen nombres o vínculos que no se pueden usar y se han omitido.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+6"/>
+        <source>Some notes hold pictures, which are not read: the notes are words only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>The file can&apos;t be opened: %1</source>
         <translation type="unfinished">No se puede abrir el archivo: %1</translation>
     </message>
@@ -15380,7 +15420,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
         <source>Table Tools</source>
         <translation type="unfinished">Herramientas de tabla</translation>
@@ -15542,7 +15582,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+5"/>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-98"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-97"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-98"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-106"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-88"/>
         <source>Help</source>
@@ -15912,8 +15952,13 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Reordenar animación</translation>
     </message>
     <message>
+        <location line="+32"/>
+        <source>Table Size</source>
+        <translation type="unfinished">Tamaño de tabla</translation>
+    </message>
+    <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+79"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-29"/>
         <source>Section</source>
         <translation type="unfinished">Sección</translation>
     </message>
@@ -15992,7 +16037,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Símbolos</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+5"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <source>Table Style Options</source>
         <translation type="unfinished">Opciones de estilo de tabla</translation>
@@ -16110,7 +16155,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Bordes y sombreado</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-167"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-168"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-12"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-144"/>
         <source>About</source>
@@ -16920,7 +16965,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Reglas superiores e inferiores</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+93"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+94"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+100"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Type</source>
@@ -41135,7 +41180,7 @@ No se puede abrir el archivo.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+114"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+118"/>
         <location filename="../apps/deck/app/deckwindow_views.cpp" line="-286"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
@@ -42790,7 +42835,7 @@ No se puede abrir el archivo.</translation>
         <location line="-386"/>
         <location line="+197"/>
         <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="-3"/>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+161"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+172"/>
         <source>No Fill</source>
         <translation type="unfinished">Sin relleno</translation>
     </message>
@@ -44979,7 +45024,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Cuadrícula y guías</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="-172"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="-183"/>
         <source>Insert Above</source>
         <translation type="unfinished">Insertar arriba</translation>
     </message>
@@ -45181,7 +45226,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Ver líneas de cuadrícula</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="+109"/>
         <source>Table Styles</source>
         <translation type="unfinished">Estilos de tabla</translation>
     </message>
@@ -45280,7 +45325,33 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Estilo de la pluma: líneas sólidas o discontinuas para Bordes.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
+        <source>Table Height</source>
+        <translation type="unfinished">Alto de tabla</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Table Width</source>
+        <translation type="unfinished">Ancho de tabla</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Table Size</source>
+        <translation type="unfinished">Tamaño de tabla</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <location line="+5"/>
+        <source>Lock Aspect Ratio</source>
+        <translation type="unfinished">Bloquear relación de aspecto</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Row Height</source>
         <translation type="unfinished">Alto de fila</translation>
     </message>
@@ -45572,7 +45643,12 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">La versión no se puede comparar.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
+        <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>OpenDocument presentation (.odp)</source>
         <translation type="unfinished">Presentación OpenDocument (.odp)</translation>
     </message>
@@ -45587,7 +45663,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Esquema de Markdown (.md)</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-9"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="-86"/>
         <location line="+30"/>
         <source>presentation</source>

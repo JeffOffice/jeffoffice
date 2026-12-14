@@ -173,7 +173,7 @@
 <context>
     <name>OdpImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/odpimport.cpp" line="+909"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+922"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation>
             <numerusform>%n animation effect was left out: JeffDeck has no match for it.</numerusform>
@@ -246,7 +246,7 @@
 <context>
     <name>PptxImport</name>
     <message numerus="yes">
-        <location filename="../apps/deck/io/pptximport.cpp" line="+2205"/>
+        <location filename="../apps/deck/io/pptximport.cpp" line="+2214"/>
         <source>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>This file has more chart workbooks than %1 keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>

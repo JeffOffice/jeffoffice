@@ -2349,7 +2349,7 @@ Back page story	4</source>
         <translation type="unfinished">Рівняння</translation>
     </message>
     <message>
-        <location line="+1082"/>
+        <location line="+1086"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Введіть текст тут</translation>
     </message>
@@ -10533,7 +10533,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>OdpImport</name>
     <message>
-        <location filename="../apps/deck/io/odpimport.cpp" line="+101"/>
+        <location filename="../apps/deck/io/odpimport.cpp" line="+102"/>
         <source>The part is missing from the file.</source>
         <translation type="unfinished">Частина відсутня у файлі.</translation>
     </message>
@@ -10592,7 +10592,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Користувацький макет %1</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+170"/>
         <source>Only the first 10,000 slides are read.</source>
         <translation type="unfinished">Читаються лише перші 10 000 слайдів.</translation>
     </message>
@@ -10662,7 +10662,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Презентація не містить слайдів.</translation>
     </message>
     <message numerus="yes">
-        <location line="+60"/>
+        <location line="+64"/>
         <source>%n animation effect(s) were left out: JeffDeck has no match for them.</source>
         <translation type="unfinished">
             <numerusform>%n анімаційний ефект пропущено: JeffDeck не має для них відповідників.</numerusform>
@@ -10766,7 +10766,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Таблиця містить більше тексту, ніж можна прочитати; решту пропущено.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>The rows of a table with a great deal of text keep the heights the file gives them.</source>
         <translation type="unfinished">Рядки таблиці з великою кількістю тексту зберігають висоту, зазначену у файлі.</translation>
     </message>
@@ -11995,7 +11995,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>PptImport</name>
     <message>
-        <location filename="../apps/deck/io/pptimport.cpp" line="+798"/>
+        <location filename="../apps/deck/io/pptimport.cpp" line="+815"/>
         <source>Title Slide</source>
         <translation type="unfinished">Титульний слайд</translation>
     </message>
@@ -12060,12 +12060,42 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Настроюваний макет</translation>
     </message>
     <message>
-        <location line="+268"/>
+        <location line="+274"/>
         <source>And %1 more.</source>
         <translation type="unfinished">І ще %1.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+10"/>
+        <source>The animations of the slides are not read: the slides show without them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The sounds are not read: they do not play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The movies are not read: they do not play.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The charts are not read: they can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The embedded objects are not read: they can&apos;t be changed here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>The presentation holds more shapes than can be read; the rest are left out.</source>
         <translation type="unfinished">Презентація містить більше фігур, ніж можна прочитати; решту пропущено.</translation>
     </message>
@@ -12116,7 +12146,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Розмір слайдів у файлі не можна використати, тому слайди мають розмір 13,333 × 7,5 дюйма.</translation>
     </message>
     <message>
-        <location line="+602"/>
+        <location line="+677"/>
         <source>Only the first %1 slide masters are read.</source>
         <translation type="unfinished">Прочитано лише перші %1 зразків слайдів.</translation>
     </message>
@@ -12131,7 +12161,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Зразок слайда пропущено: його вміст такий самий, як у попереднього.</translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+138"/>
         <source>Slide Master</source>
         <translation type="unfinished">Зразок слайда</translation>
     </message>
@@ -12158,7 +12188,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Слайд %1 пропущено: його вміст такий самий, як у попереднього слайда.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Slide %1 was left out: the presentation has no slide master.</source>
         <translation type="unfinished">Слайд %1 пропущено: у презентації немає зразка слайдів.</translation>
     </message>
@@ -12178,7 +12208,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Презентацію обрізано або пошкоджено: її документ не знайдено.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+30"/>
         <source>The presentation has no slide master that can be read, so a plain one stands in.</source>
         <translation type="unfinished">У презентації немає читабельного зразка слайдів, тому його замінено простим.</translation>
     </message>
@@ -12509,12 +12539,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+22"/>
-        <location line="+452"/>
+        <location line="+459"/>
         <source>the part is missing from the file</source>
         <translation type="unfinished">у файлі бракує цієї частини</translation>
     </message>
     <message>
-        <location line="-447"/>
+        <location line="-454"/>
         <location line="+25"/>
         <source>The comments of slide %1 can&apos;t be read: %2</source>
         <translation type="unfinished">Коментарі слайда %1 не можна прочитати: %2</translation>
@@ -12531,12 +12561,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+428"/>
+        <location line="+435"/>
         <source>the part is not what the file says it is</source>
         <translation type="unfinished">частина не відповідає тому, що вказано у файлі</translation>
     </message>
     <message>
-        <location line="-418"/>
+        <location line="-425"/>
         <location line="+91"/>
         <source>Only the first %1 comments of slide %2 are read.</source>
         <translation type="unfinished">Читаються лише перші %1 коментарі слайда %2.</translation>
@@ -12548,7 +12578,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Читаються лише перші %1 відповідей на коментар слайда %2.</translation>
     </message>
     <message>
-        <location line="+252"/>
+        <location line="+258"/>
         <source>The file holds more than %1 objects in all; the rest are left out.</source>
         <translation type="unfinished">Файл містить понад %1 об&apos;єктів; решту пропущено.</translation>
     </message>
@@ -12576,6 +12606,11 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <source>The file holds more than %1 letters of text in all; the rest are left out.</source>
         <translation type="unfinished">Файл містить понад %1 літер тексту; решту пропущено.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12723,7 +12758,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Нотатки до %1 не вдалося прочитати: %2</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+49"/>
         <source>The file has no presentation in it: %1</source>
         <translation type="unfinished">У файлі немає презентації: %1</translation>
     </message>
@@ -12848,7 +12883,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Пропущено частин файлу з іменами або посиланнями, які не можна використати: %1.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+6"/>
+        <source>Some notes hold pictures, which are not read: the notes are words only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
         <source>The file can&apos;t be opened: %1</source>
         <translation type="unfinished">Файл не вдалося відкрити: %1</translation>
     </message>
@@ -15619,7 +15659,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
         <source>Table Tools</source>
         <translation type="unfinished">Засоби таблиць</translation>
@@ -15763,7 +15803,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation>Масштаб</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-170"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-171"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-185"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-153"/>
         <source>About</source>
@@ -16021,8 +16061,13 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Змінити порядок анімації</translation>
     </message>
     <message>
+        <location line="+32"/>
+        <source>Table Size</source>
+        <translation type="unfinished">Розмір таблиці</translation>
+    </message>
+    <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+81"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-29"/>
         <source>Section</source>
         <translation type="unfinished">Розділ</translation>
     </message>
@@ -16101,7 +16146,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Символи</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+4"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+5"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <source>Table Style Options</source>
         <translation type="unfinished">Параметри стилю таблиці</translation>
@@ -16215,7 +16260,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Перемістити вперед</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-147"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-148"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+1"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Built-In Equations</source>
@@ -16950,7 +16995,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Правила для верхніх і нижніх значень</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+65"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+66"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+72"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Type</source>
@@ -41188,7 +41233,7 @@ The file can&apos;t be opened.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+114"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+118"/>
         <location filename="../apps/deck/app/deckwindow_views.cpp" line="-286"/>
         <source>Normal</source>
         <translation type="unfinished">Звичайний</translation>
@@ -42653,7 +42698,7 @@ The file can&apos;t be opened.</source>
         <location line="-13"/>
         <location line="+197"/>
         <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="+58"/>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+161"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="+172"/>
         <source>No Fill</source>
         <translation type="unfinished">Без заливки</translation>
     </message>
@@ -43173,7 +43218,12 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Версію не можна порівняти.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
+        <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>OpenDocument presentation (.odp)</source>
         <translation type="unfinished">Презентація OpenDocument (.odp)</translation>
     </message>
@@ -43188,7 +43238,7 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Структура Markdown (.md)</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-9"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="-86"/>
         <location line="+30"/>
         <source>presentation</source>
@@ -45172,7 +45222,7 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Спеціальні покази</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_table.cpp" line="-172"/>
+        <location filename="../apps/deck/app/deckwindow_table.cpp" line="-183"/>
         <source>Insert Above</source>
         <translation type="unfinished">Вставити вище</translation>
     </message>
@@ -45374,7 +45424,7 @@ The file can&apos;t be opened.</source>
         <translation>Показати лінії сітки</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="+109"/>
         <source>Table Styles</source>
         <translation type="unfinished">Стилі таблиць</translation>
     </message>
@@ -45466,7 +45516,33 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Стиль пера: суцільні або штрихові лінії для рамок.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
+        <source>Table Height</source>
+        <translation type="unfinished">Висота таблиці</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Table Width</source>
+        <translation type="unfinished">Ширина таблиці</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Table Size</source>
+        <translation type="unfinished">Розмір таблиці</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <location line="+5"/>
+        <source>Lock Aspect Ratio</source>
+        <translation>Заблокувати співвідношення сторін</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Row Height</source>
         <translation type="unfinished">Висота рядка</translation>
     </message>
