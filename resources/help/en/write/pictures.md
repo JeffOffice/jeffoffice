@@ -83,7 +83,7 @@ Only pictures in the body of the document are made smaller. Pictures in a header
 
 ## Wrap text round a picture
 
-**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**. The right-click menu of a picture, shape, or text box also has **Cut**, **Copy**, **Paste**, **Arrange** (**Bring to Front**, **Bring Forward**, **Send to Back**, and **Send Backward**), and **Size and Position…**. The Menu key on the keyboard opens the same menu where the object is.
+**Picture Format > Wrap Text** says how the words go round the picture. You can also right-click the picture and choose **Wrap Text**. The right-click menu of a picture, shape, or text box also has **Cut**, **Copy**, **Paste**, **Order** (**Bring to Front**, **Bring Forward**, **Send to Back**, and **Send Backward**), and **Size and Position…**. A picture's menu also has **Change Picture**, with a picture from a file or the one on the clipboard. The Menu key on the keyboard opens the same menu where the object is.
 
 - **In Line with Text**: the picture is a character of its line, and moves with the words around it.
 - **Square**: the words go round a rectangle that holds the picture.
@@ -101,7 +101,7 @@ At the bottom of the **Wrap Text** menu:
 
 ## Put one picture over another
 
-Pictures that float (any wrap except **In Line with Text**) lie in layers, like sheets of paper. **Bring Forward** moves the selected picture up one layer. **Send Backward** moves it down one layer. Each button has a small menu with **Bring to Front** and **Send to Back**, which move it over or under all the others. The same four commands are in the right-click menu, under **Arrange**.
+Pictures that float (any wrap except **In Line with Text**) lie in layers, like sheets of paper. **Bring Forward** moves the selected picture up one layer. **Send Backward** moves it down one layer. Each button has a small menu with **Bring to Front** and **Send to Back**, which move it over or under all the others. The same four commands are in the right-click menu, under **Order**.
 
 A picture at the very bottom of the layers in front of the text goes behind the text on one more **Send Backward**. A picture behind the text comes out in front of it on one more **Bring Forward**. A command is dimmed when the picture cannot move that way. Each one is a step that **Undo** takes back.
 
@@ -116,8 +116,11 @@ Dragging a picture that is in line with text does not change its wrap; to let it
 Right-click a picture, shape, or text box that floats (any wrap except **In Line with Text**) and choose **Size and Position…**. The **Position** tab says where it goes:
 
 - **Horizontal** and **Vertical**: choose **Alignment** to put it at the left, center, or right (at the top, center, or bottom), or **Absolute position** to put it a number of points from the edge. **Relative to** says what that is measured from: the margin, the page, the column, a character, a paragraph, a line, or one of the margin strips.
-- **Move object with text** keeps the object beside its paragraph (or line) when the words move. Turn it off and the object stays where it is on the page.
-- **Lock anchor** is kept in the file. **Allow overlap** and **Layout in table cell** are kept in the file for other programs; JeffWrite does not act on them yet.
+- **Move object with text** keeps the object beside its paragraph (or line) when the words move. Turn it off and the object stays where it is on the page now; the position changes to say so.
+- **Lock anchor** is kept in the file.
+- A place that the window cannot show (a share of the page, say) is shown as **As in the file**, and stays as the file has it until you choose **Alignment** or **Absolute position** for it. **OK** with nothing changed changes nothing.
+
+The window works for a picture that floats in a header or footer too. **Allow overlap** and **Layout in table cell**, which a file may hold for other programs, are kept in the file as they are; JeffWrite does not act on them yet.
 
 Click **OK** and the whole change is one step in **Undo**.
 
