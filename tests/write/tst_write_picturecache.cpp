@@ -127,7 +127,7 @@ struct PictureCachesEmpty {
     }
 };
 
-// Starts the process's peak resident memory (VmHWM) again from what it holds now, so that an earlier test's peak is not this one's. False where this cannot be done (not Linux).
+// Starts the process's peak resident memory (VmHWM) again from what it holds now, so that an earlier test's peak is not this one's (what an earlier test still holds counts in the peak, so the test reads the rise over the size it started at). False where this cannot be done (not Linux).
 bool startPeakMemoryAgain()
 {
     QFile f(QStringLiteral("/proc/self/clear_refs"));
@@ -149,6 +149,8 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
         f.write(docxOfPhotos(count));
     }
     const bool peakMeasured = startPeakMemoryAgain();
+    // (what the process already holds when this test begins, from the tests that ran before it in the same process, is not this test's: the peak is measured as the rise over it)
+    const qint64 residentAtStartKb = statusKb("VmRSS:");
     const qint64 d0 = jp::pictureDecodesForTest();
     WriteWindow win;
     QVERIFY(win.openFile(path));
@@ -189,8 +191,9 @@ void WriteTests::manyBigPicturesAreDecodedAsNeededAndHeldWithinTheBudget()
     QCOMPARE(jp::pictureDecodesForTest() - before, qint64(2));
     // (Where the system tells it, the peak of the whole process since this test began stays far under what the decodes come to: 200 of 48 MB are 9 GB. The counted checks above are the proof on every system.)
     if (peakMeasured) {
-        qInfo("Peak memory %lld MB", statusKb("VmHWM:") >> 10);
-        QVERIFY2(statusKb("VmHWM:") < (3LL << 20), qPrintable(QString::number(statusKb("VmHWM:"))));
+        const qint64 riseKb = statusKb("VmHWM:") - residentAtStartKb;
+        qInfo("Peak memory rose %lld MB over the %lld MB held at the start", riseKb >> 10, residentAtStartKb >> 10);
+        QVERIFY2(riseKb < (3LL << 20), qPrintable(QStringLiteral("the peak rose %1 KB over the %2 KB held at the start").arg(riseKb).arg(residentAtStartKb)));
     }
     else
         qInfo("Peak memory not measured here: this system gives no way to read or restart it.");
