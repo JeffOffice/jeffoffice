@@ -17874,7 +17874,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">outros objetos desenhados</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 planilhas além das primeiras %2 que o formato comporta</translation>
     </message>
@@ -17889,7 +17889,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">%1: %2</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+17"/>
         <source>calculation set by hand or without data tables</source>
         <translation type="unfinished">cálculo definido manualmente ou sem tabelas de dados</translation>
     </message>
@@ -17971,7 +17971,12 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">imagens em cabeçalhos e rodapés</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+6"/>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">links nas células (o texto permanece, e o link é removido)</translation>
     </message>
@@ -18014,7 +18019,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">gráficos</translation>
     </message>
     <message>
-        <location line="-206"/>
+        <location line="-224"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">planilhas de gráfico (%1): este formato não tem planilha que seja um gráfico, então o gráfico de cada uma será omitido; mova-o para uma planilha de cálculo para mantê-lo</translation>
     </message>
@@ -18024,7 +18029,7 @@ Abra-o no seu programa de email, adicione os destinatários e envie.</translatio
         <translation type="unfinished">planilhas que são caixas de diálogo ou macros (%1)</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+162"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">fórmulas que preenchem as células ao lado delas (cada uma é salva com os valores que produziu)</translation>
     </message>

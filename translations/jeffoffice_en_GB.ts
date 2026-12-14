@@ -517,6 +517,10 @@ Download it from %2 now? (%3, once.)</translation>
         <translation>tab colours</translation>
     </message>
     <message>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation>the look of words in headers and footers (bold, italic, underline, font, size, and colour)</translation>
+    </message>
+    <message>
         <source>data bars, color scales, and icon sets</source>
         <translation>data bars, colour scales, and icon sets</translation>
     </message>

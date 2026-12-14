@@ -17874,7 +17874,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">andere gezeichnete Objekte</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 Blätter über die ersten %2 hinaus, die das Format aufnehmen kann</translation>
     </message>
@@ -17889,7 +17889,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1: %2</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+17"/>
         <source>calculation set by hand or without data tables</source>
         <translation type="unfinished">Berechnung manuell festgelegt oder ohne Datentabellen</translation>
     </message>
@@ -17971,7 +17971,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Bilder in Kopf- und Fußzeilen</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+6"/>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">Links in Zellen (der Text bleibt, der Link geht verloren)</translation>
     </message>
@@ -18014,7 +18019,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Diagramme</translation>
     </message>
     <message>
-        <location line="-206"/>
+        <location line="-224"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">Diagrammblätter (%1): Dieses Format kennt kein Blatt, das ein Diagramm ist, daher wird das Diagramm auf jedem dieser Blätter weggelassen. Verschieben Sie es auf ein Arbeitsblatt, um es zu behalten.</translation>
     </message>
@@ -18024,7 +18029,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Blätter, die Dialoge oder Makros sind (%1)</translation>
     </message>
     <message>
-        <location line="+144"/>
+        <location line="+162"/>
         <source>formulas that fill the cells beside them (each is saved with the values it gave)</source>
         <translation type="unfinished">Formeln, die die daneben liegenden Zellen füllen (jede wird mit dem Wert gespeichert, den sie ergeben hat)</translation>
     </message>

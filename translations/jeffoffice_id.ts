@@ -17430,7 +17430,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">%1 teks dipotong menjadi 32.767 karakter</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 lembar setelah %2 pertama yang dapat ditampung format ini</translation>
     </message>
@@ -17445,7 +17445,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">%1: %2</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+22"/>
         <source>the dates of notes</source>
         <translation type="unfinished">tanggal catatan</translation>
     </message>
@@ -17507,7 +17507,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">gambar dalam header dan footer</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+6"/>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">pemformatan di dalam teks</translation>
@@ -17535,7 +17540,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">bagan</translation>
     </message>
     <message>
-        <location line="-206"/>
+        <location line="-224"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">lembar bagan (%1): format ini tidak memiliki lembar yang berupa bagan, jadi bagan pada setiap lembar tidak disertakan; pindahkan ke lembar kerja untuk menyimpannya</translation>
     </message>
@@ -17545,7 +17550,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">lembar yang berupa dialog atau makro (%1)</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+66"/>
         <source>calculation set by hand or without data tables</source>
         <translation type="unfinished">perhitungan diatur secara manual atau tanpa tabel data</translation>
     </message>
@@ -17560,7 +17565,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">posisi baris ringkasan garis besar (diletakkan di bawah baris dan di kanan kolom)</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+12"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">tautan dalam sel (teksnya tetap, dan tautannya hilang)</translation>
     </message>
@@ -17580,12 +17585,12 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">gambar dan objek gambar lainnya</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-230"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-237"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
         <translation type="unfinished">memfilter berdasarkan warna, ikon, atau jenis tanggal, dan mengurutkan berdasarkan warna atau ikon (tombol dan kondisi lainnya tetap dipertahankan)</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+18"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">pengaturan cetak yang tidak memiliki tempat dalam berkas .ods (hitam putih, kualitas draf, cara mencetak kesalahan, dan komentar di akhir)</translation>
     </message>

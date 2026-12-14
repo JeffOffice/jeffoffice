@@ -17731,7 +17731,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 текстів скорочено до 32 767 символів</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+78"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+79"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">аркуші діаграм (%1): цей формат не має аркушів-діаграм, тому діаграму на кожному з них буде пропущено; перемістіть її на робочий аркуш, щоб зберегти</translation>
     </message>
@@ -17756,7 +17756,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1: %2</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+17"/>
         <source>calculation set by hand or without data tables</source>
         <translation type="unfinished">обчислення, задане вручну або без таблиць даних</translation>
     </message>
@@ -17838,7 +17838,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">малюнки в колонтитулах</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+6"/>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">посилання в комірках (текст залишиться, а посилання буде втрачено)</translation>
     </message>

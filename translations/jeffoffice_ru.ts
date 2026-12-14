@@ -17494,7 +17494,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1 текстов, сокращённых до 32 767 знаков</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+80"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="+81"/>
         <source>%1 sheets past the first %2 that the format holds</source>
         <translation type="unfinished">%1 листов сверх первых %2, которые поддерживает формат</translation>
     </message>
@@ -17509,7 +17509,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">%1: %2</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+22"/>
         <source>the dates of notes</source>
         <translation type="unfinished">даты примечаний</translation>
     </message>
@@ -17571,7 +17571,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки в верхних и нижних колонтитулах</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+6"/>
+        <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <location line="+103"/>
         <source>formatting inside a text</source>
         <translation type="unfinished">форматирование внутри текста</translation>
@@ -17599,7 +17604,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">диаграммы</translation>
     </message>
     <message>
-        <location line="-206"/>
+        <location line="-224"/>
         <source>chart sheets (%1): this format has no sheet that is a chart, so the chart on each is left out; move it onto a worksheet to keep it</source>
         <translation type="unfinished">листы диаграмм (%1): в этом формате нет листов-диаграмм, поэтому диаграмма на каждом из них не будет сохранена; переместите её на рабочий лист, чтобы сохранить</translation>
     </message>
@@ -17609,7 +17614,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">листы диалогов или макросов (%1)</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+66"/>
         <source>calculation set by hand or without data tables</source>
         <translation type="unfinished">вычисление задано вручную или без таблиц данных</translation>
     </message>
@@ -17624,7 +17629,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">положения строк итогов структуры (они размещаются под строками и справа от столбцов)</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+12"/>
         <source>links in cells (the text stays, and the link is gone)</source>
         <translation type="unfinished">связи в ячейках (текст останется, а связь будет удалена)</translation>
     </message>
@@ -17644,12 +17649,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">рисунки и другие объекты рисования</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-230"/>
+        <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-237"/>
         <source>filters by color, icon, or kind of date, and sorts by color or icon (the buttons and the other conditions are kept)</source>
         <translation type="unfinished">фильтрует по цвету, значку или виду даты и сортирует по цвету или значку (кнопки и другие условия сохраняются)</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+18"/>
         <source>print settings an .ods file has no place for (black and white, draft quality, how errors print, and comments at the end)</source>
         <translation type="unfinished">параметры печати, для которых в файле .ods нет места (чёрно-белая печать, черновое качество, вывод ошибок и примечания в конце)</translation>
     </message>
