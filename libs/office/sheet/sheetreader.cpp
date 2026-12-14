@@ -2963,8 +2963,9 @@ void Workbook::keepOldObjects(const jp::cfb::File &container)
         const auto at = storageOf.constFind(want.key);
         if (at == storageOf.constEnd() || carried->contains(want.key)) continue;
         const OldObject object = oldObjectOf(container, *at);
-        // (the program ID is the one the object's own CompObj stream gives: the class name the object record has is the kind's short name, "Document" for one)
-        const QString progId = !object.progId.isEmpty() ? object.progId : want.className;
+        // (the program ID is the one the object's own CompObj stream gives; the class name the object record has is the kind's short name, "Document" for one, and is never written as an ID: an object whose
+        // stream gives none is not carried, and is counted with the others that are only named)
+        const QString &progId = object.progId;
         if (object.bytes.isEmpty() || progId.isEmpty()) continue;
         const QByteArray png = xlsObjectPreviewPng(want.picture);
         const QByteArray &picture = png.isEmpty() ? want.picture.bytes : png;

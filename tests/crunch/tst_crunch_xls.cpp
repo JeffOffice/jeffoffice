@@ -2757,6 +2757,41 @@ private Q_SLOTS:
         QCOMPARE(int(second.w.objects()->describe(0).size()), 1);
     }
 
+    // What the person is told when an object is not carried: it stays the picture it was, and the open names "embedded objects" among what is left out.
+    static void verifyStaysAPictureAndIsTold(OldWindow &o)
+    {
+        QCOMPARE(o.win.w.objects()->embeds()->countOf(0), 0);
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("embedded objects")), qPrintable(o.told.join(QLatin1Char('\n'))));
+    }
+
+    // A CompObj stream that cannot be read gives no program ID, and the short class name of the object record is not one: the object is not carried (it is told, and its picture stays), and no copy has the name.
+    void anObjectWhoseCompObjCannotBeReadHasNoProgramIdAndIsNotCarried_data()
+    {
+        QTest::addColumn<QByteArray>("compObj");
+        xlstest::W lie;
+        lie.raw(QByteArray(28, '\0')).u32(0xFFFFFFFF).raw(QByteArray(8, 'A'));
+        xlstest::W lieTwice;
+        lieTwice.raw(QByteArray(28, '\0')).u32(7).raw(QByteArray("Object\0", 7)).u32(0xFFFFFFFF).u32(0xFFFFFFFF).u32(0x7FFFFFFF).raw(QByteArray(20, 'B'));
+        QTest::newRow("a length past the stream") << QByteArray(lie);
+        QTest::newRow("lengths past the stream, twice") << QByteArray(lieTwice);
+        QTest::newRow("a stream too short to be one") << QByteArray(10, 'C');
+    }
+    void anObjectWhoseCompObjCannotBeReadHasNoProgramIdAndIsNotCarried()
+    {
+        QFETCH(QByteArray, compObj);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithOles(pngOf(quartersOf()), 6, 1, kOleDataBytes, false, compObj)));
+        verifyStaysAPictureAndIsTold(o);
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) QVERIFY2(!it.key().startsWith(QLatin1String("xl/embeddings/")) && !it.value().contains("progId=\"Item\""), qPrintable(it.key()));
+    }
+
     // A project that has not the streams of a project (no VBA directory) is not kept and not offered as .xlsm, and it is told; never silent.
     void aProjectWithoutItsStreamsIsToldAsNotKept()
     {
