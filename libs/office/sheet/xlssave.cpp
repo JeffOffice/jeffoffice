@@ -1270,14 +1270,15 @@ private:
         if (p.comments != PrintComments::None) grbit |= 0x0020 | (p.comments == PrintComments::AtEnd ? 0x0200 : 0);
         if (p.useFirstPageNumber) grbit |= 0x0080;
         grbit |= (p.errors == PrintErrors::Blank ? 1 : p.errors == PrintErrors::Dash ? 2 : p.errors == PrintErrors::NA ? 3 : 0) << 10;
-        // (the older form keeps only the paper's number: a paper of a size of its own is told to the person, once, and written as the number it is closest to, if any)
+        // (the older form keeps only the paper's number: a paper that has one is written as it is, and one of a size of its own, which has none (number 0 and a size), is written as the standard paper
+        // of that size when there is one, and otherwise told to the person, once)
         int paperCode = p.paperSize;
-        if (!isKnownPaperSize(paperCode) && p.paperWidth > 0 && p.paperHeight > 0) {
-            paperCode = 0;
+        if (p.paperSize == 0 && p.paperWidth > 0 && p.paperHeight > 0) {
+            const double shortSide = std::min(p.paperWidth, p.paperHeight), longSide = std::max(p.paperWidth, p.paperHeight);   // (the turn is the orientation's: the paper's number is the same either way)
             for (const int id : commonPaperSizes()) {
                 double pw = 0, ph = 0;
                 paperSizePoints(id, &pw, &ph);
-                if (std::abs(pw - p.paperWidth) < 2 && std::abs(ph - p.paperHeight) < 2) paperCode = id;
+                if (std::abs(std::min(pw, ph) - shortSide) < 2 && std::abs(std::max(pw, ph) - longSide) < 2) paperCode = id;
             }
             if (paperCode == 0 && !m_toldOwnPaper) {
                 m_toldOwnPaper = true;

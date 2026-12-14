@@ -290,6 +290,34 @@ private Q_SLOTS:
         QCOMPARE(third.win.w.session()->pages().sheet(0).paperWidth, 0.0);
     }
 
+    void aPaperThatHasANumberKeepsItInAnXlsCopyAndOnlyASizeWithNoNumberIsToldAndRoundedToAStandardPaper()
+    {
+        jptest::FakePaperSource none;
+        none.printer.clear();
+        jp::ScopedPrinterPaperSource scope(&none);
+        auto sheet = [](const char *setup) { return worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"), QString::fromLatin1(setup)); };
+        // a number the program has no name for, with a size beside it; a size of A5 and no number; the same turned on its side; a size of A3 with no number and wider than high
+        const QByteArray book = buildXlsx({sheet("<pageSetup paperSize=\"119\" paperHeight=\"500pt\" paperWidth=\"300pt\"/>"), sheet("<pageSetup paperSize=\"0\" paperHeight=\"210mm\" paperWidth=\"148mm\"/>"),
+                                           sheet("<pageSetup paperSize=\"0\" paperHeight=\"148mm\" paperWidth=\"210mm\"/>"), sheet("<pageSetup paperSize=\"256\" paperHeight=\"297mm\" paperWidth=\"215.9mm\"/>")},
+                                          QByteArray(), QString(), QString(), QByteArray(), QStringList({"A", "B", "C", "D"}));
+        EditWindow e;
+        QVERIFY(e.open(book));
+        CrunchWindow &w = e.win.w;
+        const QString copy = e.folder.dir.filePath(QStringLiteral("numbers.xls"));
+        QSignalSpy exported(&w, &CrunchWindow::copyExported);
+        QVERIFY(w.saveAs(copy, true));
+        QVERIFY(exported.count() > 0 || exported.wait(20000));
+        QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(!e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("paper size")), qPrintable(e.win.told.join(QLatin1Char('|'))));   // (every one has a number or a standard size: nothing to tell)
+        Window again;
+        QVERIFY(again.open(copy));
+        const auto &pages = again.w.session()->pages();
+        QCOMPARE(pages.sheet(0).paperSize, 119);
+        QCOMPARE(pages.sheet(1).paperSize, 11);   // A5
+        QCOMPARE(pages.sheet(2).paperSize, 11);   // (the number is the same turned either way)
+        QCOMPARE(pages.sheet(3).paperSize, 256);
+    }
+
     void aSheetSetToAPrintersSizeKeepsItInTheKindsThatCanHoldIt()
     {
         jptest::FakePaperSource fake;
