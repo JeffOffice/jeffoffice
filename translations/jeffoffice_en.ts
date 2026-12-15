@@ -727,7 +727,7 @@
 <context>
     <name>jp::MainWindow</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+745"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+747"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation>
             <numerusform>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart past that keeps only the numbers it shows.</numerusform>
@@ -735,7 +735,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+1089"/>
+        <location line="+1091"/>
         <source>Saved %n drawing(s).</source>
         <translation>
             <numerusform>Saved %n drawing.</numerusform>
@@ -751,7 +751,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1032"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1034"/>
         <source>Made %n shapes.</source>
         <translation>
             <numerusform>Made %n shape.</numerusform>

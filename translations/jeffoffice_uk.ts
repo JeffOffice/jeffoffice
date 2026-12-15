@@ -7610,7 +7610,7 @@ Windows, імовірно, блокує збереження %1 у цю папк
 <context>
     <name>FileTasks</name>
     <message>
-        <location filename="../libs/shell/app/filetasks.cpp" line="+152"/>
+        <location filename="../libs/shell/app/filetasks.cpp" line="+153"/>
         <source>Save</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
@@ -7624,23 +7624,23 @@ Save without a backup?</source>
 Зберегти без резервної копії?</translation>
     </message>
     <message>
-        <location line="+33"/>
-        <location line="+6"/>
+        <location line="+72"/>
+        <location line="+10"/>
         <source>Save as Template</source>
         <translation type="unfinished">Зберегти як шаблон</translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="+0"/>
         <source>Template name:</source>
         <translation type="unfinished">Назва шаблону:</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-10"/>
         <source>A template called &quot;%1&quot; is already in My Templates. Replace it?</source>
         <translation type="unfinished">Шаблон «%1» уже є в розділі «Мої шаблони». Замінити його?</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+44"/>
         <source>My Templates</source>
         <translation type="unfinished">Мої шаблони</translation>
     </message>
@@ -9825,7 +9825,7 @@ Open them with your email program to send.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="+731"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="+735"/>
         <source>A picture on page %1 has low resolution (%2 ppi; printers ask for 300).</source>
         <translation type="unfinished">Малюнок на сторінці %1 має низьку роздільну здатність (%2 ppi; друкарні вимагають 300).</translation>
     </message>
@@ -26557,7 +26557,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+24"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+161"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+162"/>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+354"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
@@ -28368,8 +28368,8 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
         <location line="+19"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
-        <location line="+235"/>
-        <location line="+82"/>
+        <location line="+237"/>
+        <location line="+83"/>
         <location line="+150"/>
         <location line="+15"/>
         <location line="+40"/>
@@ -28406,10 +28406,10 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1047"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-485"/>
-        <location line="+123"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-488"/>
+        <location line="+125"/>
         <location line="+77"/>
-        <location line="+81"/>
+        <location line="+82"/>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+241"/>
         <location filename="../apps/crunch/app/crunchwindow_text.cpp" line="+23"/>
@@ -28439,7 +28439,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-308"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-311"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1665"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
@@ -28448,7 +28448,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+639"/>
+        <location line="+640"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
@@ -28480,12 +28480,12 @@ Source: %3</source>
         <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
-        <location line="-638"/>
+        <location line="-639"/>
         <source>Save As…</source>
         <translation type="unfinished">Зберегти як…</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="-7"/>
         <source>Save Workbook As</source>
         <translation type="unfinished">Зберегти книгу як</translation>
@@ -28599,12 +28599,12 @@ Source: %3</source>
         <translation type="unfinished">Пропонувати завершити текст із комірок вище й нижче (автозавершення)</translation>
     </message>
     <message>
-        <location line="-556"/>
+        <location line="-557"/>
         <source>End</source>
         <translation type="unfinished">Кінець</translation>
     </message>
     <message>
-        <location line="+414"/>
+        <location line="+415"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Повторити</translation>
@@ -28903,7 +28903,7 @@ Source: %3</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-85"/>
         <location line="+95"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+303"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+306"/>
         <source>Calculating…</source>
         <translation type="unfinished">Обчислення…</translation>
     </message>
@@ -31710,7 +31710,7 @@ The file that was there is as it was.</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+3"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-353"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-354"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+76"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-131"/>
@@ -32254,20 +32254,20 @@ The file that was there is as it was.</source>
         <translation type="unfinished">Книга у вигляді PDF</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-124"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-126"/>
         <source>%1 can&apos;t open &quot;%2&quot;.
 The file isn&apos;t there.</source>
         <translation type="unfinished">%1 не може відкрити «%2».
 Файл не знайдено.</translation>
     </message>
     <message>
-        <location line="+74"/>
-        <location line="+212"/>
+        <location line="+76"/>
+        <location line="+213"/>
         <source>Open and Repair</source>
         <translation type="unfinished">Відкрити й відновити</translation>
     </message>
     <message>
-        <location line="-212"/>
+        <location line="-213"/>
         <source>%1 can&apos;t repair &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 не може відновити «%2».
@@ -32325,7 +32325,7 @@ This file is protected with a password. Password:</source>
 %3</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Copy of %1</source>
         <translation type="unfinished">Копія %1</translation>
     </message>
@@ -36959,12 +36959,13 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Деяким раніше збереженим версіям не вдалося присвоїти новий пароль, тому вони залишилися без змін.</translation>
     </message>
     <message>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-276"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-97"/>
         <source>%1 copy</source>
         <translation type="unfinished">Копія %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="+3"/>
         <source>Save a Copy</source>
         <translation type="unfinished">Зберегти копію</translation>
     </message>
@@ -40990,9 +40991,9 @@ The file can&apos;t be opened.</source>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/deck/app/deckwindow_file.cpp" line="+170"/>
+        <location filename="../apps/deck/app/deckwindow_file.cpp" line="+171"/>
         <location line="+1"/>
-        <location line="+62"/>
+        <location line="+64"/>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+152"/>
         <location line="+1"/>
@@ -41815,7 +41816,7 @@ The file can&apos;t be opened.</source>
         <location line="+181"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+41"/>
         <location filename="../apps/deck/app/deckwindow_design.cpp" line="+164"/>
-        <location filename="../apps/deck/app/deckwindow_file.cpp" line="-186"/>
+        <location filename="../apps/deck/app/deckwindow_file.cpp" line="-189"/>
         <location filename="../apps/deck/app/deckwindow_media.cpp" line="+104"/>
         <location line="+71"/>
         <location line="+79"/>
@@ -42644,7 +42645,7 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Структури (*.txt *.text *.md *.markdown *.rtf *.docx)</translation>
     </message>
     <message>
-        <location line="+121"/>
+        <location line="+122"/>
         <location filename="../apps/deck/app/deckwindow_media.cpp" line="-339"/>
         <location line="+52"/>
         <location line="+93"/>
@@ -42665,7 +42666,7 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">Копія %1</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>Marked as final: this presentation is open for reading only. Open File &gt; Info and choose Marked as Final to edit it.</source>
         <translation type="unfinished">Позначено як остаточну: презентація відкрита лише для читання. Щоб її редагувати, відкрийте Файл &gt; Відомості й виберіть Позначити як остаточну.</translation>
     </message>
@@ -53265,7 +53266,7 @@ Source: %3</source>
 <context>
     <name>jp::MainWindow</name>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-904"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-908"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+518"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
@@ -53308,20 +53309,20 @@ Source: %3</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+386"/>
+        <location line="+388"/>
         <location line="+18"/>
         <source>.pub Publication Files (*.pub)</source>
         <translation type="unfinished">Файли публікацій .pub (*.pub)</translation>
     </message>
     <message>
-        <location line="-404"/>
-        <location line="+704"/>
+        <location line="-406"/>
+        <location line="+708"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+432"/>
         <source>All Files (*)</source>
         <translation type="unfinished">Усі файли (*)</translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-658"/>
         <location line="+18"/>
         <location line="+34"/>
         <location line="+55"/>
@@ -53330,13 +53331,13 @@ Source: %3</source>
         <location line="+1"/>
         <location line="+4"/>
         <location line="+1"/>
-        <location line="+346"/>
+        <location line="+348"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-635"/>
         <source>Open</source>
         <translation type="unfinished">Відкрити</translation>
     </message>
     <message>
-        <location line="-465"/>
+        <location line="-467"/>
         <location line="+18"/>
         <location line="+34"/>
         <source>JeffPub can&apos;t open &quot;%1&quot;.
@@ -53459,12 +53460,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+1103"/>
+        <location line="+1105"/>
         <source>Saved %1</source>
         <translation type="unfinished">Збережено %1</translation>
     </message>
     <message>
-        <location line="-1093"/>
+        <location line="-1095"/>
         <location line="+14"/>
         <source>%1 copy</source>
         <translation type="unfinished">%1 копія</translation>
@@ -53482,13 +53483,13 @@ Source: %3</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+193"/>
+        <location line="+195"/>
         <location line="+194"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
-        <location line="-387"/>
+        <location line="-389"/>
         <source>JeffPub Template (*.jpub)</source>
         <translation type="unfinished">Шаблон JeffPub (*.jpub)</translation>
     </message>
@@ -53499,7 +53500,7 @@ Source: %3</source>
         <translation type="unfinished">Зберегти як</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>Save as Template</source>
         <translation type="unfinished">Зберегти як шаблон</translation>
     </message>
@@ -53509,7 +53510,7 @@ Source: %3</source>
         <translation type="unfinished">Збережено в «Мої шаблони».</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-125"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="-38"/>
         <source>publication</source>
         <translation type="unfinished">публікацію</translation>
@@ -53525,7 +53526,7 @@ Source: %3</source>
         <translation type="unfinished">Збережено %1. Пропущено, оскільки цей тип файлу не може її містити: %2</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+93"/>
         <source>This publication is protected with a password, so no recovery copy is kept of it. Save it to keep your work.</source>
         <translation type="unfinished">Цю публікацію захищено паролем, тому її резервна копія не зберігається. Збережіть її, щоб не втратити вашу роботу.</translation>
     </message>
@@ -53732,12 +53733,12 @@ Source: %3</source>
         <translation>Оптимізувати для</translation>
     </message>
     <message>
-        <location line="-513"/>
+        <location line="-515"/>
         <source>This publication is open for reading only, as you chose. Open File &gt; Info and choose Always Opens Read-Only to edit it.</source>
         <translation type="unfinished">Цю публікацію відкрито лише для читання, як ви і вибрали. Щоб її редагувати, відкрийте Файл &gt; Відомості та виберіть Завжди відкривати лише для читання.</translation>
     </message>
     <message>
-        <location line="+601"/>
+        <location line="+603"/>
         <source>Printing condition</source>
         <translation>Умови друку</translation>
     </message>
@@ -53783,7 +53784,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+37"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1456"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1457"/>
         <source>Page %1</source>
         <translation type="unfinished">Сторінка %1</translation>
     </message>
@@ -53817,7 +53818,7 @@ Source: %3</source>
 %2%3</translation>
     </message>
     <message numerus="yes">
-        <location line="-1055"/>
+        <location line="-1057"/>
         <source>&quot;%1&quot; has more chart workbooks than JeffPub keeps (%2 in all, or %3 MB of them), so %n chart(s) past that keep only the numbers they show.</source>
         <translation type="unfinished">
             <numerusform>&quot;%1&quot; містить більше книг діаграм, ніж зберігає JeffPub (%2 усього, або %3 МБ з них), тож %n діаграму понад це зберігає лише числа, які вона показує.</numerusform>
@@ -53856,7 +53857,7 @@ Source: %3</source>
         <translation type="unfinished">У буфері обміну немає таблиці.</translation>
     </message>
     <message>
-        <location line="+852"/>
+        <location line="+854"/>
         <source>page %1</source>
         <translation type="unfinished">сторінка %1</translation>
     </message>
@@ -53884,8 +53885,8 @@ Source: %3</source>
         <location line="+20"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1455"/>
-        <location line="+1328"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1456"/>
+        <location line="+1329"/>
         <source>Save as Picture</source>
         <translation type="unfinished">Зберегти як зображення</translation>
     </message>
@@ -54003,7 +54004,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+78"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1327"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1328"/>
         <source>Save as Web Page</source>
         <translation type="unfinished">Зберегти як веб-сторінку</translation>
     </message>
@@ -54026,7 +54027,7 @@ Source: %3</source>
     <message>
         <location line="-47"/>
         <location line="+204"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1174"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1175"/>
         <source>Change Picture</source>
         <translation type="unfinished">Змінити малюнок</translation>
     </message>
@@ -54047,7 +54048,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-910"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-911"/>
         <source>An equation can&apos;t be put here.</source>
         <translation type="unfinished">Формулу тут не можна розмістити.</translation>
     </message>
@@ -54062,7 +54063,7 @@ Source: %3</source>
         <translation type="unfinished">Цю формулу не можна змінити.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+782"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+783"/>
         <source>Text Fit</source>
         <translation type="unfinished">Підігнати текст</translation>
     </message>
@@ -54073,7 +54074,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-608"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-609"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Обтікання текстом</translation>
     </message>
@@ -54313,12 +54314,12 @@ Source: %3</source>
     <message>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+1048"/>
+        <location line="+1049"/>
         <source>Small Caps</source>
         <translation type="unfinished">Малі великі літери</translation>
     </message>
     <message>
-        <location line="-1046"/>
+        <location line="-1047"/>
         <location line="+3"/>
         <source>All Caps</source>
         <translation type="unfinished">Усі великі літери</translation>
@@ -54355,39 +54356,39 @@ Source: %3</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1272"/>
+        <location line="+1273"/>
         <source>Very Tight</source>
         <translation type="unfinished">Дуже щільний</translation>
     </message>
     <message>
-        <location line="-1272"/>
+        <location line="-1273"/>
         <location line="+304"/>
-        <location line="+968"/>
+        <location line="+969"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Щільний</translation>
     </message>
     <message>
-        <location line="-1272"/>
+        <location line="-1273"/>
         <location line="+452"/>
-        <location line="+820"/>
+        <location line="+821"/>
         <source>Normal</source>
         <translation type="unfinished">Звичайний</translation>
     </message>
     <message>
-        <location line="-1272"/>
-        <location line="+1272"/>
+        <location line="-1273"/>
+        <location line="+1273"/>
         <source>Loose</source>
         <translation type="unfinished">Розріджений</translation>
     </message>
     <message>
-        <location line="-1272"/>
-        <location line="+1272"/>
+        <location line="-1273"/>
+        <location line="+1273"/>
         <source>Very Loose</source>
         <translation type="unfinished">Дуже розріджений</translation>
     </message>
     <message>
-        <location line="-1266"/>
+        <location line="-1267"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Інтервал між символами</translation>
     </message>
@@ -54415,14 +54416,14 @@ Source: %3</source>
         <location line="+283"/>
         <location line="+94"/>
         <location line="+80"/>
-        <location line="+473"/>
+        <location line="+474"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+101"/>
         <source>None</source>
         <translation type="unfinished">Немає</translation>
     </message>
     <message>
-        <location line="-927"/>
+        <location line="-928"/>
         <source>Bullets and Numbering…</source>
         <translation type="unfinished">Маркери й нумерація…</translation>
     </message>
@@ -54526,12 +54527,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="-244"/>
-        <location line="+1254"/>
+        <location line="+1255"/>
         <source>Center</source>
         <translation type="unfinished">По центру</translation>
     </message>
     <message>
-        <location line="-1253"/>
+        <location line="-1254"/>
         <location line="+245"/>
         <source>Align Right</source>
         <translation type="unfinished">Вирівняти за правим краєм</translation>
@@ -54766,12 +54767,12 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+893"/>
+        <location line="+894"/>
         <source>From Clipboard</source>
         <translation type="unfinished">З буфера обміну</translation>
     </message>
     <message>
-        <location line="-889"/>
+        <location line="-890"/>
         <source>Object</source>
         <translation type="unfinished">Об&apos;єкт</translation>
     </message>
@@ -55000,24 +55001,24 @@ Source: %3</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+649"/>
+        <location line="+650"/>
         <source>Align Top</source>
         <translation type="unfinished">Вирівняти по верхньому краю</translation>
     </message>
     <message>
-        <location line="-648"/>
-        <location line="+648"/>
+        <location line="-649"/>
+        <location line="+649"/>
         <source>Align Middle</source>
         <translation type="unfinished">Вирівняти по середині</translation>
     </message>
     <message>
-        <location line="-647"/>
-        <location line="+647"/>
+        <location line="-648"/>
+        <location line="+648"/>
         <source>Align Bottom</source>
         <translation type="unfinished">Вирівняти по нижньому краю</translation>
     </message>
     <message>
-        <location line="-646"/>
+        <location line="-647"/>
         <source>Distribute Horizontally</source>
         <translation type="unfinished">Розподілити по горизонталі</translation>
     </message>
@@ -55250,41 +55251,41 @@ Source: %3</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+553"/>
+        <location line="+554"/>
         <source>Narrow</source>
         <translation type="unfinished">Вузькі</translation>
     </message>
     <message>
-        <location line="-553"/>
-        <location line="+553"/>
+        <location line="-554"/>
+        <location line="+554"/>
         <source>Moderate</source>
         <translation type="unfinished">Помірні</translation>
     </message>
     <message>
-        <location line="-553"/>
-        <location line="+553"/>
+        <location line="-554"/>
+        <location line="+554"/>
         <source>Wide</source>
         <translation type="unfinished">Широкі</translation>
     </message>
     <message>
-        <location line="-553"/>
+        <location line="-554"/>
         <source>Extra Wide</source>
         <translation type="unfinished">Дуже широкі</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+555"/>
+        <location line="+556"/>
         <source>Margins</source>
         <translation>Поля</translation>
     </message>
     <message>
-        <location line="-552"/>
-        <location line="+544"/>
+        <location line="-553"/>
+        <location line="+545"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Користувацькі поля…</translation>
     </message>
     <message>
-        <location line="-543"/>
+        <location line="-544"/>
         <source>Create New Page Size…</source>
         <translation type="unfinished">Створити новий розмір сторінки…</translation>
     </message>
@@ -55535,12 +55536,12 @@ Source: %3</source>
         <location line="+1"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location line="+227"/>
+        <location line="+228"/>
         <source>Merge</source>
         <translation type="unfinished">Об&apos;єднати</translation>
     </message>
     <message>
-        <location line="-232"/>
+        <location line="-233"/>
         <source>Merge to Printer…</source>
         <translation type="unfinished">Злиття з принтером…</translation>
     </message>
@@ -55860,7 +55861,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Нове вікно</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Arrange All</source>
         <translation type="unfinished">Упорядкувати всі</translation>
     </message>
@@ -57292,7 +57293,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Автоматично</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow.cpp" line="-1058"/>
+        <location filename="../apps/pub/app/mainwindow.cpp" line="-1062"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+2"/>
         <source>Tints…</source>
         <translation type="unfinished">Відтінок…</translation>
@@ -68841,20 +68842,20 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+5"/>
         <location line="+139"/>
-        <location line="+55"/>
+        <location line="+54"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Відкрити</translation>
     </message>
     <message>
-        <location line="-642"/>
+        <location line="-641"/>
         <source>Close</source>
         <translation type="unfinished">Закрити</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+201"/>
+        <location line="+200"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -68877,13 +68878,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Зберегти</translation>
     </message>
     <message>
-        <location line="-453"/>
-        <location line="+241"/>
+        <location line="-452"/>
+        <location line="+240"/>
         <source>Save As</source>
         <translation type="unfinished">Зберегти як</translation>
     </message>
     <message>
-        <location line="-240"/>
+        <location line="-239"/>
         <source>Print…</source>
         <translation type="unfinished">Друк…</translation>
     </message>
@@ -68916,13 +68917,13 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+0"/>
-        <location line="+204"/>
+        <location line="+203"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-227"/>
+        <location line="-226"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument Text (*.odt *.fodt *.ott)</translation>
     </message>
@@ -68955,7 +68956,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 %3</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+15"/>
         <source>Repaired %1</source>
         <translation type="unfinished">Відремонтовано %1</translation>
     </message>
@@ -82898,12 +82899,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Відкрита тут книга зберігає все це. Ви також можете зберегти її як .xlsx.</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished">Книги (*.xlsx *.xlsm *.xltx *.xltm *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+18"/>
         <source>Macro-enabled templates (*.xltm)</source>
         <translation type="unfinished">Шаблони з підтримкою макросів (*.xltm)</translation>
     </message>
@@ -82916,7 +82912,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Книги з підтримкою макросів (*.xlsm)</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/otherformats.cpp" line="-6"/>
+        <location filename="../apps/crunch/app/otherformats.cpp" line="-21"/>
+        <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <location line="+4"/>
         <location line="+2"/>
         <location line="+1"/>

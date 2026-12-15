@@ -5,7 +5,9 @@ When JeffCrunch starts with no file to open, the window holds a new, empty workb
 
 To open a workbook, press **{key:Open}**, or click **File** and then **Open**, and choose **Browse**. You can also drag a workbook from your file manager onto the window. A workbook that is already open in a window is not opened a second time: that window comes to the front.
 
-JeffCrunch opens **.xlsx** workbooks and **.xlsm** workbooks (those that hold macros), and the templates **.xltx** and **.xltm** (a template that holds macros). It does not run macros, and it keeps them untouched: the macro project, its signature, and the parts that name them are written back exactly as they were. A template is saved as a template, and a workbook with macros as a workbook with macros, because the kind is part of the file.
+JeffCrunch opens **.xlsx** workbooks and **.xlsm** workbooks (those that hold macros), and the templates **.xltx** and **.xltm** (a template that holds macros). It does not run macros, and it keeps them untouched: the macro project, its signature, and the parts that name them are written back exactly as they were. A workbook with macros is saved as a workbook with macros, because the kind is part of the file.
+
+A template (**.xltx**, **.xltm**, the older **.xlt**, or an OpenDocument **.ots**) opens as a new workbook that has no file yet, named like "Copy of Budget". **Save** asks for a name, so the template stays as it was. To change an **.xltx** or **.xltm** template, make your changes, click **File > Save As**, choose the template type, and type the template's own name; the Save box asks before it replaces the template. The older **.xlt** and **.ots** templates are never changed: save the workbook as a new **.xltx** template instead, and use that one from now on.
 
 ## Recover unsaved work
 
