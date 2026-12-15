@@ -34,7 +34,7 @@
 },
 "crunch/charts": {
 "en": "a2bc4c4605db90ea",
-"out": "10a372baf82b67cd"
+"out": "5e528c1f8e903e0d"
 },
 "crunch/clipboard": {
 "en": "ca8f916dc59b4926",
@@ -169,8 +169,8 @@
 "out": "078d9ec2521344fb"
 },
 "crunch/page-layout": {
-"en": "418c70f96a9569ca",
-"out": "87ec8f17757357f1"
+"en": "1816c5514a2fa360",
+"out": "2c9c65ccb61c2cde"
 },
 "crunch/page-setup": {
 "en": "87e6bfb82d33cb2c",
@@ -766,7 +766,7 @@
 },
 "write/tables": {
 "en": "e994a72e193907ff",
-"out": "a900518044f2f361"
+"out": "423bb293a24132eb"
 },
 "write/track-changes": {
 "en": "d7d48f0de523b9af",
