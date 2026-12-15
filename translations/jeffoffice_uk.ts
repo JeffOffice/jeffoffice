@@ -32127,7 +32127,7 @@ The file that was there is as it was.</source>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+29"/>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+339"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+340"/>
         <location line="+1"/>
         <location line="+6"/>
         <source>Put In a Link</source>
@@ -32393,7 +32393,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Ця книга містить більше обчислень, ніж може виконати одне обчислення. Формули, що залишилися, зберігають свої значення і будуть обчислені наступного разу, коли ви щось зміните.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Calculating… %1%</source>
         <translation type="unfinished">Обчислення… %1%</translation>
     </message>
@@ -34215,32 +34215,32 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Редагувати рівняння</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-438"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-439"/>
         <location line="+150"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>New Note</source>
         <translation type="unfinished">Нова примітка</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+255"/>
+        <location line="-241"/>
+        <location line="+256"/>
         <source>Delete Note</source>
         <translation type="unfinished">Видалити примітку</translation>
     </message>
     <message>
-        <location line="-254"/>
+        <location line="-255"/>
         <source>Show or Hide Note</source>
         <translation type="unfinished">Показати або приховати примітку</translation>
     </message>
     <message>
         <location line="+3"/>
         <location line="+177"/>
-        <location line="+104"/>
+        <location line="+105"/>
         <source>Show Every Note</source>
         <translation type="unfinished">Показати всі примітки</translation>
     </message>
     <message>
-        <location line="-280"/>
+        <location line="-281"/>
         <source>Previous Note</source>
         <translation type="unfinished">Попередня примітка</translation>
     </message>
@@ -34252,11 +34252,11 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+1"/>
         <location line="+181"/>
-        <location line="+204"/>
+        <location line="+205"/>
         <location line="+33"/>
         <location line="+14"/>
         <location line="+8"/>
-        <location line="+58"/>
+        <location line="+73"/>
         <location line="+6"/>
         <location line="+3"/>
         <location line="+17"/>
@@ -34267,18 +34267,18 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Посилання</translation>
     </message>
     <message>
-        <location line="-558"/>
+        <location line="-574"/>
         <source>Open Link</source>
         <translation type="unfinished">Відкрити посилання</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+437"/>
+        <location line="+438"/>
         <source>Remove Link</source>
         <translation type="unfinished">Видалити посилання</translation>
     </message>
     <message>
-        <location line="-435"/>
+        <location line="-436"/>
         <source>Clear Comments and Notes</source>
         <translation type="unfinished">Очистити коментарі й примітки</translation>
     </message>
@@ -34295,32 +34295,32 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+82"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Edit Note</source>
         <translation type="unfinished">Редагувати примітку</translation>
     </message>
     <message>
-        <location line="-59"/>
-        <location line="+104"/>
+        <location line="-60"/>
+        <location line="+105"/>
         <source>Hide Every Note</source>
         <translation type="unfinished">Приховати всі примітки</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-98"/>
         <source>Edit Link</source>
         <translation type="unfinished">Редагувати посилання</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Comments on %1</source>
         <translation type="unfinished">Коментарі до %1</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-150"/>
         <location line="+52"/>
         <location line="+6"/>
         <location line="+10"/>
-        <location line="+86"/>
+        <location line="+87"/>
         <location line="+18"/>
         <location line="+15"/>
         <location line="+17"/>
@@ -34329,19 +34329,19 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Примітка</translation>
     </message>
     <message>
-        <location line="-283"/>
+        <location line="-284"/>
         <location line="+133"/>
         <source>Reset Note Size</source>
         <translation type="unfinished">Скинути розмір примітки</translation>
     </message>
     <message>
         <location line="-126"/>
-        <location line="+436"/>
+        <location line="+437"/>
         <source>Remove Hyperlinks</source>
         <translation type="unfinished">Видалити гіперпосилання</translation>
     </message>
     <message>
-        <location line="-354"/>
+        <location line="-355"/>
         <source>The note&apos;s box is kept.</source>
         <translation type="unfinished">Рамку примітки збережено.</translation>
     </message>
@@ -34396,7 +34396,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Рамка примітки недоступна звідси. Прокрутіть до її комірки і спробуйте ще раз.</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Delete Notes</source>
         <translation type="unfinished">Видалити примітки</translation>
     </message>
@@ -34422,7 +34422,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Змінити посилання</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+89"/>
         <source>This link goes to a program or a script, or carries a page inside itself, so JeffCrunch does not open it.</source>
         <translation type="unfinished">Це посилання веде до програми або сценарію чи містить сторінку всередині себе, тому JeffCrunch його не відкриває.</translation>
     </message>
@@ -36813,7 +36813,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Копію вашої незбереженої роботи не вдалося зберегти для відновлення. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-266"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-267"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>

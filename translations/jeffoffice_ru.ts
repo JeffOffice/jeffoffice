@@ -31940,7 +31940,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">В этой книге требуется выполнить больше вычислений, чем за один проход. Оставшиеся формулы сохраняют прежние значения и будут вычислены при следующем изменении данных.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Calculating… %1%</source>
         <translation type="unfinished">Вычисление… %1%</translation>
     </message>
@@ -34159,18 +34159,18 @@ This file is protected with a password. Password:</source>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-92"/>
         <location line="+150"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>New Note</source>
         <translation type="unfinished">Создать примечание</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+255"/>
+        <location line="-241"/>
+        <location line="+256"/>
         <source>Delete Note</source>
         <translation type="unfinished">Удалить примечание</translation>
     </message>
     <message>
-        <location line="-254"/>
+        <location line="-255"/>
         <source>Show or Hide Note</source>
         <translation type="unfinished">Показать или скрыть примечание</translation>
     </message>
@@ -34183,12 +34183,12 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-132"/>
         <location line="+177"/>
-        <location line="+104"/>
+        <location line="+105"/>
         <source>Show Every Note</source>
         <translation type="unfinished">Показать все примечания</translation>
     </message>
     <message>
-        <location line="-280"/>
+        <location line="-281"/>
         <source>Previous Note</source>
         <translation type="unfinished">Предыдущее примечание</translation>
     </message>
@@ -34200,11 +34200,11 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+1"/>
         <location line="+181"/>
-        <location line="+204"/>
+        <location line="+205"/>
         <location line="+33"/>
         <location line="+14"/>
         <location line="+8"/>
-        <location line="+58"/>
+        <location line="+73"/>
         <location line="+6"/>
         <location line="+3"/>
         <location line="+17"/>
@@ -34215,18 +34215,18 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Ссылка</translation>
     </message>
     <message>
-        <location line="-558"/>
+        <location line="-574"/>
         <source>Open Link</source>
         <translation type="unfinished">Открыть ссылку</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+437"/>
+        <location line="+438"/>
         <source>Remove Link</source>
         <translation type="unfinished">Удалить ссылку</translation>
     </message>
     <message>
-        <location line="-435"/>
+        <location line="-436"/>
         <source>Clear Comments and Notes</source>
         <translation type="unfinished">Очистить примечания</translation>
     </message>
@@ -34243,32 +34243,32 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+82"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Edit Note</source>
         <translation type="unfinished">Изменить примечание</translation>
     </message>
     <message>
-        <location line="-59"/>
-        <location line="+104"/>
+        <location line="-60"/>
+        <location line="+105"/>
         <source>Hide Every Note</source>
         <translation type="unfinished">Скрыть все примечания</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-98"/>
         <source>Edit Link</source>
         <translation type="unfinished">Изменить ссылку</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Comments on %1</source>
         <translation type="unfinished">Примечания к %1</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-150"/>
         <location line="+52"/>
         <location line="+6"/>
         <location line="+10"/>
-        <location line="+86"/>
+        <location line="+87"/>
         <location line="+18"/>
         <location line="+15"/>
         <location line="+17"/>
@@ -34277,13 +34277,13 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Примечание</translation>
     </message>
     <message>
-        <location line="-276"/>
-        <location line="+436"/>
+        <location line="-277"/>
+        <location line="+437"/>
         <source>Remove Hyperlinks</source>
         <translation type="unfinished">Удалить гиперссылки</translation>
     </message>
     <message>
-        <location line="-354"/>
+        <location line="-355"/>
         <source>The note&apos;s box is kept.</source>
         <translation type="unfinished">Рамка примечания сохранена.</translation>
     </message>
@@ -34338,7 +34338,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Рамка примечания недоступна отсюда. Прокрутите к его ячейке и повторите попытку.</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Delete Notes</source>
         <translation type="unfinished">Удалить примечания</translation>
     </message>
@@ -34372,7 +34372,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Вставить ссылку</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+83"/>
         <source>This link goes to a program or a script, or carries a page inside itself, so JeffCrunch does not open it.</source>
         <translation type="unfinished">Эта ссылка ведёт к программе или сценарию либо содержит страницу внутри себя, поэтому JeffCrunch её не открывает.</translation>
     </message>
@@ -38935,7 +38935,7 @@ The file can&apos;t be read.</source>
         <translation type="unfinished">Не удалось сохранить копию несохранённой работы для восстановления. %1</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-266"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-267"/>
         <location filename="../apps/crunch/app/crunchwindow_recover.cpp" line="+41"/>
         <location line="+4"/>
         <location line="+42"/>

@@ -31930,18 +31930,18 @@ Source : %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-92"/>
         <location line="+150"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>New Note</source>
         <translation type="unfinished">Nouvelle note</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+255"/>
+        <location line="-241"/>
+        <location line="+256"/>
         <source>Delete Note</source>
         <translation type="unfinished">Supprimer la note</translation>
     </message>
     <message>
-        <location line="-254"/>
+        <location line="-255"/>
         <source>Show or Hide Note</source>
         <translation type="unfinished">Afficher ou masquer la note</translation>
     </message>
@@ -31954,12 +31954,12 @@ Source : %3</translation>
     <message>
         <location line="-132"/>
         <location line="+177"/>
-        <location line="+104"/>
+        <location line="+105"/>
         <source>Show Every Note</source>
         <translation type="unfinished">Afficher toutes les notes</translation>
     </message>
     <message>
-        <location line="-280"/>
+        <location line="-281"/>
         <source>Previous Note</source>
         <translation type="unfinished">Note précédente</translation>
     </message>
@@ -31971,11 +31971,11 @@ Source : %3</translation>
     <message>
         <location line="+1"/>
         <location line="+181"/>
-        <location line="+204"/>
+        <location line="+205"/>
         <location line="+33"/>
         <location line="+14"/>
         <location line="+8"/>
-        <location line="+58"/>
+        <location line="+73"/>
         <location line="+6"/>
         <location line="+3"/>
         <location line="+17"/>
@@ -31986,18 +31986,18 @@ Source : %3</translation>
         <translation type="unfinished">Lien</translation>
     </message>
     <message>
-        <location line="-558"/>
+        <location line="-574"/>
         <source>Open Link</source>
         <translation type="unfinished">Ouvrir le lien</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+437"/>
+        <location line="+438"/>
         <source>Remove Link</source>
         <translation type="unfinished">Supprimer le lien</translation>
     </message>
     <message>
-        <location line="-435"/>
+        <location line="-436"/>
         <source>Clear Comments and Notes</source>
         <translation type="unfinished">Effacer les commentaires et les notes</translation>
     </message>
@@ -32014,32 +32014,32 @@ Source : %3</translation>
     </message>
     <message>
         <location line="+82"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Edit Note</source>
         <translation type="unfinished">Modifier la note</translation>
     </message>
     <message>
-        <location line="-59"/>
-        <location line="+104"/>
+        <location line="-60"/>
+        <location line="+105"/>
         <source>Hide Every Note</source>
         <translation type="unfinished">Masquer toutes les notes</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-98"/>
         <source>Edit Link</source>
         <translation type="unfinished">Modifier le lien</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Comments on %1</source>
         <translation type="unfinished">Commentaires sur %1</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-150"/>
         <location line="+52"/>
         <location line="+6"/>
         <location line="+10"/>
-        <location line="+86"/>
+        <location line="+87"/>
         <location line="+18"/>
         <location line="+15"/>
         <location line="+17"/>
@@ -32048,13 +32048,13 @@ Source : %3</translation>
         <translation type="unfinished">Note</translation>
     </message>
     <message>
-        <location line="-276"/>
-        <location line="+436"/>
+        <location line="-277"/>
+        <location line="+437"/>
         <source>Remove Hyperlinks</source>
         <translation type="unfinished">Supprimer les liens hypertextes</translation>
     </message>
     <message>
-        <location line="-354"/>
+        <location line="-355"/>
         <source>The note&apos;s box is kept.</source>
         <translation type="unfinished">La zone de la note est conservée.</translation>
     </message>
@@ -32109,7 +32109,7 @@ Source : %3</translation>
         <translation type="unfinished">La zone de la note est inaccessible d&apos;ici. Faites défiler jusqu&apos;à sa cellule, puis réessayez.</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Delete Notes</source>
         <translation type="unfinished">Supprimer les notes</translation>
     </message>
@@ -32143,7 +32143,7 @@ Source : %3</translation>
         <translation type="unfinished">Insérer un lien</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+83"/>
         <source>This link goes to a program or a script, or carries a page inside itself, so JeffCrunch does not open it.</source>
         <translation type="unfinished">Ce lien pointe vers un programme ou un script, ou contient lui-même une page : JeffCrunch ne l&apos;ouvre donc pas.</translation>
     </message>
@@ -32768,7 +32768,7 @@ Le fichier est introuvable.</translation>
         <translation type="unfinished">Ce classeur contient plus de calculs à effectuer qu&apos;un seul calcul ne peut en faire. Les formules restantes conservent les valeurs qu&apos;elles avaient et seront calculées la prochaine fois que vous modifierez quelque chose.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Calculating… %1%</source>
         <translation type="unfinished">Calcul en cours… %1 %</translation>
     </message>
@@ -32998,7 +32998,7 @@ Le fichier est introuvable.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-411"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-412"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>

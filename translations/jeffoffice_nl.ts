@@ -31930,18 +31930,18 @@ Bron: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-92"/>
         <location line="+150"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>New Note</source>
         <translation type="unfinished">Nieuwe notitie</translation>
     </message>
     <message>
-        <location line="-240"/>
-        <location line="+255"/>
+        <location line="-241"/>
+        <location line="+256"/>
         <source>Delete Note</source>
         <translation type="unfinished">Notitie verwijderen</translation>
     </message>
     <message>
-        <location line="-254"/>
+        <location line="-255"/>
         <source>Show or Hide Note</source>
         <translation type="unfinished">Notitie weergeven/verbergen</translation>
     </message>
@@ -31954,12 +31954,12 @@ Bron: %3</translation>
     <message>
         <location line="-132"/>
         <location line="+177"/>
-        <location line="+104"/>
+        <location line="+105"/>
         <source>Show Every Note</source>
         <translation type="unfinished">Alle notities weergeven</translation>
     </message>
     <message>
-        <location line="-280"/>
+        <location line="-281"/>
         <source>Previous Note</source>
         <translation type="unfinished">Vorige notitie</translation>
     </message>
@@ -31971,11 +31971,11 @@ Bron: %3</translation>
     <message>
         <location line="+1"/>
         <location line="+181"/>
-        <location line="+204"/>
+        <location line="+205"/>
         <location line="+33"/>
         <location line="+14"/>
         <location line="+8"/>
-        <location line="+58"/>
+        <location line="+73"/>
         <location line="+6"/>
         <location line="+3"/>
         <location line="+17"/>
@@ -31986,18 +31986,18 @@ Bron: %3</translation>
         <translation type="unfinished">Koppeling</translation>
     </message>
     <message>
-        <location line="-558"/>
+        <location line="-574"/>
         <source>Open Link</source>
         <translation type="unfinished">Koppeling openen</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+437"/>
+        <location line="+438"/>
         <source>Remove Link</source>
         <translation type="unfinished">Koppeling verwijderen</translation>
     </message>
     <message>
-        <location line="-435"/>
+        <location line="-436"/>
         <source>Clear Comments and Notes</source>
         <translation type="unfinished">Opmerkingen en notities wissen</translation>
     </message>
@@ -32014,32 +32014,32 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+82"/>
-        <location line="+91"/>
+        <location line="+92"/>
         <source>Edit Note</source>
         <translation type="unfinished">Notitie bewerken</translation>
     </message>
     <message>
-        <location line="-59"/>
-        <location line="+104"/>
+        <location line="-60"/>
+        <location line="+105"/>
         <source>Hide Every Note</source>
         <translation type="unfinished">Alle notities verbergen</translation>
     </message>
     <message>
-        <location line="-97"/>
+        <location line="-98"/>
         <source>Edit Link</source>
         <translation type="unfinished">Koppeling bewerken</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Comments on %1</source>
         <translation type="unfinished">Opmerkingen bij %1</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-150"/>
         <location line="+52"/>
         <location line="+6"/>
         <location line="+10"/>
-        <location line="+86"/>
+        <location line="+87"/>
         <location line="+18"/>
         <location line="+15"/>
         <location line="+17"/>
@@ -32048,13 +32048,13 @@ Bron: %3</translation>
         <translation type="unfinished">Notitie</translation>
     </message>
     <message>
-        <location line="-276"/>
-        <location line="+436"/>
+        <location line="-277"/>
+        <location line="+437"/>
         <source>Remove Hyperlinks</source>
         <translation type="unfinished">Hyperlinks verwijderen</translation>
     </message>
     <message>
-        <location line="-354"/>
+        <location line="-355"/>
         <source>The note&apos;s box is kept.</source>
         <translation type="unfinished">Het vak van de notitie blijft behouden.</translation>
     </message>
@@ -32109,7 +32109,7 @@ Bron: %3</translation>
         <translation type="unfinished">Het vak van de notitie is vanaf hier niet bereikbaar. Scrol naar de cel en probeer het opnieuw.</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Delete Notes</source>
         <translation type="unfinished">Notities verwijderen</translation>
     </message>
@@ -32143,7 +32143,7 @@ Bron: %3</translation>
         <translation type="unfinished">Koppeling invoegen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+68"/>
+        <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="+83"/>
         <source>This link goes to a program or a script, or carries a page inside itself, so JeffCrunch does not open it.</source>
         <translation type="unfinished">Deze koppeling verwijst naar een programma of script, of bevat zelf een pagina. Daarom opent JeffCrunch deze niet.</translation>
     </message>
@@ -32768,7 +32768,7 @@ Het bestand bestaat niet.</translation>
         <translation type="unfinished">Deze werkmap heeft meer te berekenen dan één berekening aankan. De overgebleven formules behouden hun waarden en worden de volgende keer dat je iets wijzigt berekend.</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+58"/>
         <source>Calculating… %1%</source>
         <translation type="unfinished">Berekenen… %1%</translation>
     </message>
@@ -32998,7 +32998,7 @@ Het bestand bestaat niet.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-172"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="-59"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-411"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-412"/>
         <location filename="../apps/crunch/app/crunchwindow_print.cpp" line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_protect.cpp" line="+68"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-67"/>
