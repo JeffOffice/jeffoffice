@@ -8,7 +8,8 @@
 #
 # The longest programs go first, so the side-by-side runs finish together. With CI_SPLIT=n (a machine with many processors), the
 # biggest programs run in n parts at once, as tools/gate.sh splits them: an app-check program (*checks) runs its three long checks in
-# n parts (JO_APPCHECK_SHARD=k/n) and one more part for the rest of its checks; crunchtests, sheettests, jdtests, and jptests run their
+# n parts (JO_APPCHECK_SHARD=k/n; n is 7 for crunchchecks, 6 for writechecks, 4 for pubchecks, CI_SPLIT for the others: the commands are dealt to the
+# parts by the seconds they took, tests/appchecks/appchecks_weights.inc) and one more part for the rest of its checks, started last; crunchtests, sheettests, jdtests, and jptests run their
 # test classes in n parts. All the parts together run what one run does.
 #
 # <program>:k/n is for a program shared by two CI jobs (each job names its own part, .github/workflows/build.yml, tools/ci_targets.sh): an
@@ -42,9 +43,14 @@ for A in "$@"; do N=${A%%:*}; [ -x "build/$N$ext" ] || { echo "ci_tests.sh: buil
 jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
 split=${CI_SPLIT:-1}
 LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun screenReaderNames"
+# (the parts of an app-check program on a machine with many processors: Windows, Dec 14 2026, 131 tests and 5,636 s in 13 parts; one crunchchecks part of three took
+# 967 to 1,213 s, the others 240 to 560 s. About 5,700 s over 16 processors is 355 s a part: crunchchecks 2,255 s in 7, writechecks 2,200 s in 6, pubchecks 1,225 s in 4.)
+check_parts() { case $1 in crunchchecks) echo 7 ;; writechecks) echo 6 ;; pubchecks) echo 4 ;; *) echo "$split" ;; esac; }
 
 # The parts: one line each, "<part> <program> <shard or -> <arguments...>".
 parts=$(mktemp)
+# (the rest of an app-check program is short: its line goes last, so that the long parts start first)
+rests=$(mktemp)
 for A in "$@"; do
     N=${A%%:*}; P=build/$N$ext
     if [ "$N" != "$A" ]; then
@@ -55,7 +61,7 @@ for A in "$@"; do
             echo "$N.part$k $N $k/$n $LONG" >> "$parts"
             if [ "$k" -eq "$n" ]; then
                 rest=$(QT_QPA_PLATFORM=offscreen "$P" -functions 2>/dev/null | sed 's/()$//' | grep -vxF "$(echo $LONG | tr ' ' '\n')" | grep -vxE 'initTestCase|cleanupTestCase' | tr '\n' ' ')
-                echo "$N.rest $N - $rest" >> "$parts"
+                echo "$N.rest $N - $rest" >> "$rests"
             fi ;;
         crunchtests|sheettests|jdtests|jptests)
             args=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | awk -v k="$k" -v n="$n" -v hold="$LAST_PART_HOLDS" -v w="$(echo $WEIGHTS)" '
@@ -76,9 +82,10 @@ for A in "$@"; do
     if [ "$split" -le 1 ]; then echo "$N $N -" >> "$parts"; continue; fi
     case $N in
     *checks)
-        for k in $(seq 1 "$split"); do echo "$N.part$k $N $k/$split $LONG" >> "$parts"; done
+        cp_n=$(check_parts "$N")
+        for k in $(seq 1 "$cp_n"); do echo "$N.part$k $N $k/$cp_n $LONG" >> "$parts"; done
         rest=$(QT_QPA_PLATFORM=offscreen "$P" -functions 2>/dev/null | sed 's/()$//' | grep -vxF "$(echo $LONG | tr ' ' '\n')" | grep -vxE 'initTestCase|cleanupTestCase' | tr '\n' ' ')
-        echo "$N.rest $N - $rest" >> "$parts" ;;
+        echo "$N.rest $N - $rest" >> "$rests" ;;
     crunchtests|sheettests|jdtests|jptests)
         # (dealt by the weights, as the halves above are: taking every n-th class in the order of the list gave parts of 370, 274, 253, and 205 seconds
         # for crunchtests on our Windows machine, Nov 19 2026)
@@ -103,6 +110,7 @@ for A in "$@"; do
     esac
 done
 
+cat "$rests" >> "$parts"; rm -f "$rests"
 # (xargs -L takes a line that ends in a blank as going on to the next one)
 # (not sed -i: macOS's sed reads the next argument as a backup suffix, leaves the blanks, and a part's line runs on into the next one's)
 sed 's/[[:space:]]*$//' "$parts" > "$parts.trim" && mv "$parts.trim" "$parts"

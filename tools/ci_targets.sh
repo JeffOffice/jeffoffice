@@ -46,6 +46,9 @@
 #         other three, crunchchecks (680 s, the longest) in two parts side by side.
 #           1/2: deckchecks 183 / 123
 #           2/2: pubchecks 254 / 237, writechecks 308 / 291, crunchchecks:1/2 and crunchchecks:2/2 about 350 / 390 each
+#           Dec 14 2026 (our own Windows machine, 16 processors, 131 tests, 5,636 s of test time): the longest of 13 parts was one of crunchchecks's three at 967 to
+#           1,213 s (writechecks 300-560 s, pubchecks 255-310 s), and the step took 18-20 minutes. crunchchecks now runs in seven parts (crunchchecks:k/7), the commands dealt
+#           to them by seconds (tests/appchecks/appchecks_weights.inc), and tools/ci_tests.sh runs writechecks in six and pubchecks in four; 17 long parts and three short ones for 16 processors.
 set -eu
 part=${1:?usage: ci_targets.sh <tests|checks> [os] [k/n] [run]}
 shard=${3:-}
@@ -69,7 +72,7 @@ checks/1/2)
     runs="deckchecks"
     extra="jeffpub jeffdeck jeffwrite jeffcrunch jpubtool jdecktool" ;;
 checks/2/2)
-    runs="crunchchecks:1/2 crunchchecks:2/2 writechecks pubchecks"
+    runs="crunchchecks:1/7 crunchchecks:2/7 crunchchecks:3/7 crunchchecks:4/7 crunchchecks:5/7 crunchchecks:6/7 crunchchecks:7/7 writechecks pubchecks"
     extra="" ;;
 # (GitHub's Windows job that packages and signs, while our own Windows machine runs deckchecks: it builds the apps and the tools and runs no check program)
 checks/pack)

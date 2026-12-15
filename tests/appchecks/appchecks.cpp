@@ -91,6 +91,8 @@ namespace appchecks {
 
 namespace {
 
+#include "appchecks_weights.inc"
+
 Watch *g_watch = nullptr;
 QtMessageHandler g_previous = nullptr;
 
@@ -840,7 +842,9 @@ Outcome observe(Adapter &app, jp::AppWindow *w, const QAction *skip, Watch &watc
 }
 
 // JO_APPCHECK_SHARD="k/n" (k from 1 to n) makes a run check only its part of the commands: the commands are grouped by family (the id up to its last dot, which the
-// "after another of its family" step needs together), the families are sorted, and family number i belongs to part i % n + 1. Every part together checks every command once.
+// "after another of its family" step needs together), and the families are dealt to the n parts by the seconds each took (appchecks_weights.inc): the heaviest first, each to the part
+// with the least so far, the lower part number on a tie, so the parts take about the same time. Every run computes the same deal from the same ids, so all the parts together check
+// every command once, whatever the weights are (a family without a weight counts as the average one).
 bool ownsCommand(const Adapter &app, const QString &id)
 {
     static const QString spec = QString::fromLocal8Bit(qgetenv("JO_APPCHECK_SHARD"));
@@ -850,13 +854,35 @@ bool ownsCommand(const Adapter &app, const QString &id)
     const int k = kn.value(0).toInt(&okK), n = kn.value(1).toInt(&okN);
     if (!okK || !okN || n < 1 || k < 1 || k > n) return true;
     auto familyOf = [](const QString &x) { return x.left(std::max(0, int(x.lastIndexOf(QLatin1Char('.'))))); };
-    static QStringList families;
-    if (families.isEmpty()) {
+    static QHash<QString, int> partOf;
+    if (partOf.isEmpty()) {
+        const char *table = app.name == QLatin1String("JeffCrunch") ? kWeightsJeffCrunch : app.name == QLatin1String("JeffWrite") ? kWeightsJeffWrite : app.name == QLatin1String("JeffPub") ? kWeightsJeffPub : "";
+        QHash<QString, int> weight;
+        qint64 sum = 0;
+        for (const QString &item : QString::fromLatin1(table).split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+            const int eq = item.lastIndexOf(QLatin1Char('='));
+            const int w = eq < 0 ? 0 : item.mid(eq + 1).toInt();
+            if (w <= 0) continue;
+            const QString name = item.left(eq);
+            weight.insert(name == QLatin1String("(top)") ? QString() : name, w);
+            sum += w;
+        }
+        const int average = weight.isEmpty() ? 1 : std::max(1, int(sum / weight.size()));
+        QStringList families;
         for (const QString &x : app.allIds) families << familyOf(x);
         families.removeDuplicates();
         families.sort();
+        std::stable_sort(families.begin(), families.end(), [&](const QString &a, const QString &b) { return weight.value(a, average) > weight.value(b, average); });
+        QVector<qint64> load(n, 0);
+        for (const QString &f : families) {
+            int best = 0;
+            for (int q = 1; q < n; ++q)
+                if (load[q] < load[best]) best = q;
+            load[best] += weight.value(f, average);
+            partOf.insert(f, best + 1);
+        }
     }
-    return families.indexOf(familyOf(id)) % n + 1 == k;
+    return partOf.value(familyOf(id), 1) == k;
 }
 
 // Why a command is allowed to do nothing a test can see in this state ("" if it is not): the key of the list is its id, or a start of ids ending in "*", with "@blank" or "@file" for one state.

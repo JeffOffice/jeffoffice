@@ -838,7 +838,7 @@ jobs:
         shell: bash
         run: |
           # (the same runner as the tests: side by side, a results file each, the debugger's stack for a crash; on our own Linux machine each
-          # program's three long checks run in four parts, JO_APPCHECK_SHARD; on Windows and macOS the second half runs crunchchecks in two parts for the same reason)
+          # program's three long checks run in four parts, JO_APPCHECK_SHARD; on Windows and macOS the second half runs crunchchecks in seven parts for the same reason)
           # (macOS: this step goes first on a machine that also runs other test jobs: it registers as a priority user, so no other job STARTS meanwhile, and gives a
           # running one up to 10 minutes to end; no lock script installed (any other machine), nothing happens)
           MACLOCK=/Users/Shared/jo-locks/maclock.sh
