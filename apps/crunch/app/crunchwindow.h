@@ -2093,6 +2093,7 @@ private:
     int m_linkBarId = -1;       // the shape whose link the formula bar shows (-1: the bar shows the cell)
     bool m_linkTyping = false;  // an entry is being typed in the bar for that shape
     QHash<quint64, QString> m_barcodeFailed;           // by barcode: the text of its cell that it could not be made from
+    bool m_linkActionsStale = false;   // Open Link was worked out without reading the cell (the worker could not be held): worked out again when a calculation ends
     bool m_loading = false, m_calculating = false, m_haveFirstScreen = false, m_haveCalc = false;
     std::shared_ptr<void> m_compatWorker;                         // the worker of the check Check Compatibility is running (one at a time; letting go of it waits for it)
     std::shared_ptr<std::atomic<bool>> m_compatCancel;            // its flag to stop
@@ -2223,7 +2224,7 @@ private:
     void removeSelectedLinks(bool withLook = false);
     void followSelectedLink();
     void followLinkAt(quint32 row, quint32 col);
-    bool formulaLinkAt(quint32 row, quint32 col, jp::office::sheet::LinkSpec *out) const;   // a cell whose formula is HYPERLINK with the address typed in
+    bool formulaLinkAt(quint32 row, quint32 col, jp::office::sheet::LinkSpec *out, bool *unread = nullptr);   // a cell whose formula is HYPERLINK with the address typed in
     void goToPlace(const QString &place);
     void cellClicked(qint64 row, qint64 col, Qt::KeyboardModifiers modifiers);
     bool openAddress(const QUrl &url);

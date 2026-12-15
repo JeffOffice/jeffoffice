@@ -228,6 +228,33 @@ private Q_SLOTS:
         QCOMPARE(int(seen.urls.size()), 2);
     }
 
+    // Open Link looks at the cell with the worker held back (the worker's spill writes change the store while the window reads it); a worker that cannot be held leaves it for when the calculation ends.
+    // Fails when the cell is read without a hold (none is taken, or Open Link is never worked out again).
+    void theCellOfAFormulaLinkIsReadWithTheWorkerHeld()
+    {
+        EditWindow e;
+        QVERIFY(e.open(linksBook()));
+        e.select(QStringLiteral("F1"));
+        e.enter(QStringLiteral("=HYPERLINK(\"https://example.org/formula\",\"Go\")"));
+        QVERIFY(e.settle());
+        e.select(QStringLiteral("F5"));
+        QVERIFY(e.settle());
+        auto &loader = e.win.w.workbookLoader();
+        const qint64 holds = loader.holdsTaken();
+        e.select(QStringLiteral("F1"));
+        QVERIFY(loader.holdsTaken() > holds);
+        QVERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        QVERIFY(!loader.holdingHere());
+        loader.refuseHolds(1000000);   // (the worker cannot be held for now: the cell is not read)
+        e.select(QStringLiteral("F5"));
+        e.select(QStringLiteral("F1"));
+        QVERIFY(!e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        loader.refuseHolds(0);
+        QVERIFY(loader.recalculate());
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        QVERIFY(e.settle());
+    }
+
     // The same address as a HYPERLINK formula (column A) and as an ordinary link (column B) of the same row is treated alike: the same opened address, the same question, the same notice.
     void aFormulaLinkIsTreatedAsTheOrdinaryLinkOfTheSameKind()
     {

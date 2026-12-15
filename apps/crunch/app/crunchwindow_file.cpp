@@ -652,6 +652,7 @@ void CrunchWindow::onCalcBatch(const std::shared_ptr<crunch::CalcBatch> &batch)
     ++m_batches;
     if (batch->last) {
         followCalcBatch(*batch);
+        if (m_linkActionsStale) updateNoteActions();
         if (batch->overBudget && !m_overBudgetTold) {
             // (said once: the formulas left keep the results they had, and are worked out with the next change)
             m_overBudgetTold = true;
