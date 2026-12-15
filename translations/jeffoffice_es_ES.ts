@@ -553,6 +553,14 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios y respuestas del fichero.</translation>
     </message>
     <message>
+        <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
+        <translation type="unfinished">Los efectos de animación sin forma estándar ocupan más de %1 MB en este fichero, así que se omitieron los que superan ese límite.</translation>
+    </message>
+    <message>
+        <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
+        <translation type="unfinished">No se pudo mantener el intervalo entre las palabras o letras de algunos efectos de animación tal como lo indica el fichero, así que se cambió.</translation>
+    </message>
+    <message>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
         <translation type="unfinished">El fichero tiene más presentaciones personalizadas, o más diapositivas en ellas, de las que admite %1, así que se omitió el resto.</translation>
     </message>
@@ -914,6 +922,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The file holds more than %1 letters of text in all; the rest are left out.</source>
         <translation type="unfinished">El fichero contiene más de %1 caracteres de texto en total; el resto se ha omitido.</translation>
+    </message>
+    <message>
+        <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
+        <translation type="unfinished">Se omiten algunos efectos de las tablas: son demasiado grandes o apuntan a otra parte del fichero.</translation>
     </message>
     <message>
         <source>The file holds more than %1 MB of animation, transition, and other settings in all; what is past that is left out.</source>
@@ -1364,6 +1376,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>data validation from row %1 down (the file would be too big for other programs to open)</source>
         <translation type="unfinished">validación de datos desde la fila %1 en adelante (el fichero sería demasiado grande para que otros programas lo abran)</translation>
+    </message>
+    <message>
+        <source>custom paper sizes (a .xls file keeps only a paper's standard number, so those sheets open on Letter paper)</source>
+        <translation type="unfinished">tamaños de papel personalizados (un fichero .xls solo conserva el número estándar de cada papel, por lo que esas hojas se abren en papel Carta)</translation>
     </message>
     <message>
         <source>This file needs a password: it is protected with a password, and none was given.</source>
@@ -1895,6 +1911,10 @@ No se puede leer el fichero.</translation>
         <translation type="unfinished">El fichero guardado no puede contener la marca, así que el libro no está marcado como final.</translation>
     </message>
     <message>
+        <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
+        <translation type="unfinished">Gráficos, imágenes, formas y cuadros de texto configurados como ocultos: no se muestran ni se imprimen, pero están en el fichero. Quitarlos es un paso que Deshacer puede restaurar, hasta que se guarde el fichero.</translation>
+    </message>
+    <message>
         <source>Sheets that are set to be hidden: they do not show as tabs, but they are in the file. Show them to see what they hold.</source>
         <translation type="unfinished">Hojas configuradas como ocultas: no aparecen como pestañas, pero están en el fichero. Muéstralas para ver lo que contienen.</translation>
     </message>
@@ -2180,6 +2200,10 @@ No se puede abrir el fichero.</translation>
         <translation type="unfinished">Datos que otros programas agregaron al fichero. No se conservan al guardar.</translation>
     </message>
     <message>
+        <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
+        <translation type="unfinished">las imágenes de algunas notas (el fichero de origen las tenía, pero no se leyeron al abrirlo)</translation>
+    </message>
+    <message>
         <source>Left out of the presentation, as this kind of file can't hold it:
 %1</source>
         <translation type="unfinished">Omitido de la presentación, porque este tipo de fichero no puede contenerlo:
@@ -2221,6 +2245,18 @@ No se puede abrir el fichero.</translation>
     <message>
         <source>The file is missing, so the small preview is what was embedded.</source>
         <translation type="unfinished">Falta el fichero, por lo que se ha incrustado la vista previa pequeña.</translation>
+    </message>
+    <message>
+        <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished">Este fichero está configurado para imprimir 2 páginas por hoja. La configuración se conserva en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
+    </message>
+    <message>
+        <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
+        <translation type="unfinished">Este fichero está configurado para imprimir un folleto con el pliegue de libro invertido. La configuración se conserva en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
+    </message>
+    <message>
+        <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
+        <translation type="unfinished">Los bordes de página formados por pequeñas imágenes se muestran como líneas simples. El fichero conserva las imágenes al guardarlo como .docx.</translation>
     </message>
 </context>
 <context>
@@ -2897,6 +2933,10 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
 </context>
 <context>
     <name>jp::WriteWindow</name>
+    <message>
+        <source>As in the file</source>
+        <translation type="unfinished">Como en el fichero</translation>
+    </message>
     <message>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Arrastre un punto para cambiar la forma. Ctrl+clic en un punto para eliminarlo, o en el contorno para añadir uno. Pulse Esc al terminar.</translation>
@@ -4145,6 +4185,13 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>That file has more than %1 lines, which is more than can be put in at once.</source>
         <translation type="unfinished">Ese fichero tiene más de %1 líneas, que es más de las que se pueden insertar a la vez.</translation>
+    </message>
+</context>
+<context>
+    <name>jp::write::LayoutDialogs</name>
+    <message>
+        <source>As in the file</source>
+        <translation type="unfinished">Igual que en el fichero</translation>
     </message>
 </context>
 <context>

@@ -10426,7 +10426,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: een geluid dat een effect afspeelt kon niet worden gelezen, dus dat effect wordt opgeslagen zonder het geluid.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10648,7 +10648,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige geluiden van animatie-effecten konden niet worden gelezen (elk kan maximaal %1 MB zijn en alle samen maximaal 128 MB), dus die effecten worden afgespeeld zonder deze geluiden.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10763,17 +10763,17 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De animatie-effecten zonder standaardvorm zijn in dit bestand samen meer dan %1 MB groot, dus de effecten daarna zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Een dia heeft meer effecten zonder standaardvorm dan in %1 MB passen, dus de effecten daarna zijn weggelaten.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De tijd tussen de woorden of letters van sommige animatie-effecten kon niet worden behouden zoals het bestand die aangeeft, dus is deze aangepast.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12056,32 +12056,32 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De animaties van de dia&apos;s worden niet gelezen: de dia&apos;s worden zonder animaties getoond.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De geluiden worden niet gelezen: ze worden niet afgespeeld.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De films worden niet gelezen: ze worden niet afgespeeld.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De grafieken worden niet gelezen: ze kunnen hier niet worden gewijzigd.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De ingesloten objecten worden niet gelezen: ze kunnen hier niet worden gewijzigd.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De presentatie bevat meer objecten dan bekeken kunnen worden (%1), dus kan deze lijst met wat niet is gelezen een soort missen.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12598,7 +12598,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige effecten van tabellen zijn weggelaten: ze zijn te groot of verwijzen naar een ander deel van het bestand.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12872,7 +12872,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sommige notities bevatten afbeeldingen, die niet worden gelezen: de notities bevatten alleen tekst.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18003,7 +18003,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de opmaak van tekst in koptekst en voettekst (vet, cursief, onderstreept, lettertype, grootte en kleur)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18056,7 +18056,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de grafieken op grafiekbladen (%1): elk grafiekblad blijft behouden als tabblad met zijn naam, maar zonder grafiek erop</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18567,7 +18567,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">aangepaste papierformaten (een .xls-bestand bewaart alleen het standaardnummer van een papier, dus die bladen openen op Letter-papier)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -29103,12 +29103,12 @@ Bron: %3</translation>
     <message>
         <location line="+19"/>
         <source>Lock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Object vergrendelen</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Unlock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Object ontgrendelen</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -33210,12 +33210,12 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
         <location line="+379"/>
         <source>Remove Hidden Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verborgen objecten verwijderen</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Inspect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Controleren</translation>
     </message>
     <message>
         <location line="-61"/>
@@ -36358,7 +36358,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafieken, afbeeldingen, vormen en tekstvakken die verborgen zijn ingesteld: ze worden niet getoond of afgedrukt, maar ze staan wel in het bestand. Verwijderen is één stap die Ongedaan maken kan terugzetten, totdat het bestand wordt opgeslagen.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
@@ -37152,7 +37152,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location line="+5"/>
         <source>From Clipboard</source>
-        <translation type="unfinished">Vanuit klembord</translation>
+        <translation type="unfinished">Vanaf klembord</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -45404,12 +45404,12 @@ Het bestand kan niet worden geopend.</translation>
         <location line="+46"/>
         <location line="+5"/>
         <source>Lock Aspect Ratio</source>
-        <translation type="unfinished">Hoogte-breedteverhouding vergrendelen</translation>
+        <translation type="unfinished">Verhouding vergrendelen</translation>
     </message>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verhouding vergrendelen: een ingetypte hoogte of breedte wijzigt de andere evenredig.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -45706,7 +45706,7 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">de afbeeldingen in sommige notities (het bestand waaruit dit kwam had ze, maar ze zijn bij het openen niet gelezen)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47349,17 +47349,17 @@ Het bestand kan niet worden geopend.</translation>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is ingesteld om 2 pagina&apos;s per vel af te drukken. De instelling blijft in het bestand bewaard wanneer u het opslaat als .docx-bestand, maar bij afdrukken wordt ze niet gebruikt.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dit bestand is ingesteld om een boekje af te drukken met de omgekeerde boekvouw. De instelling blijft in het bestand bewaard wanneer u het opslaat als .docx-bestand, maar bij afdrukken wordt ze niet gebruikt.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Paginaranden die uit kleine afbeeldingen bestaan, worden weergegeven als gewone lijnen. Het bestand bewaart de afbeeldingen wanneer u het opslaat als .docx-bestand.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58622,12 +58622,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+4"/>
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vergrendeld</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Wanneer het blad is beveiligd, kan een vergrendeld object niet worden verplaatst, van grootte veranderd, gewijzigd of verwijderd.</translation>
     </message>
 </context>
 <context>
@@ -68847,24 +68847,24 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Left Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Linkermarge</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rechtermarge</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+5"/>
         <source>Inside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Binnenmarge</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+5"/>
         <source>Outside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buitenmarge</translation>
     </message>
     <message>
         <location line="-2"/>
@@ -68881,12 +68881,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+1"/>
         <source>Top Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bovenmarge</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ondermarge</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -68914,37 +68914,37 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+5"/>
         <source>Absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Absolute positie</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Horizontale absolute positie</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verticale absolute positie</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Horizontaal ten opzichte van</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verticaal ten opzichte van</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zoals in het bestand</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ten opzichte van</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -68954,12 +68954,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Object met tekst verplaatsen</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Lock anchor</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Anker vergrendelen</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -69550,7 +69550,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     <message>
         <location line="+93"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De afbeelding op het klembord kan hier niet worden gebruikt.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -72526,7 +72526,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grootte en positie is voor een afbeelding die op een vaste plek op de pagina staat. Om het te gebruiken, kies een instelling voor Tekstterugloop die niet In tekstregel is.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -82863,7 +82863,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+4"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Werkmappen (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+49"/>
@@ -83386,7 +83386,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="-2805"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">meer dan %1 verborgen objecten in een werkmap; de rest wordt niet vermeld</translation>
     </message>
     <message>
         <location line="+266"/>
@@ -90701,7 +90701,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+58"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Zoals in het bestand</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -90711,7 +90711,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">3D</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -92584,7 +92584,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">De boven- en ondermarges van de zichtbare pagina&apos;s, en de afstand van de koptekst en de voettekst tot de rand. Sleep een rand om deze te wijzigen.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -92599,12 +92599,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand koptekst tot bovenrand</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Afstand voettekst tot onderrand</translation>
     </message>
 </context>
 <context>
@@ -93600,12 +93600,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">paginaranden van afbeeldingen of van andere soorten lijnen (opgeslagen als gewone lijnen)</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">een schaduw aan sommige zijden van de paginaranden alleen (opgeslagen aan alle zijden)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -93679,7 +93679,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     <message>
         <location line="+82"/>
         <source>shadows, glows, and other effects of shapes and text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">schaduwen, gloed en andere effecten van vormen en tekstvakken</translation>
     </message>
     <message>
         <location line="+82"/>

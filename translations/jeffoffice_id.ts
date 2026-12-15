@@ -10397,7 +10397,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: sebuah suara yang dimainkan efek tidak dapat dibaca, sehingga efek itu disimpan tanpa suara tersebut.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10628,7 +10628,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beberapa suara efek animasi tidak dapat dibaca (masing-masing dapat mencapai %1 MB, dan semuanya bersama-sama hingga 128 MB), sehingga efek tersebut diputar tanpa suara.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10743,17 +10743,17 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Efek animasi tanpa bentuk standar berukuran lebih dari %1 MB dalam berkas ini, sehingga efek yang melebihi batas itu tidak disertakan.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sebuah slaid memiliki lebih banyak efek tanpa bentuk standar daripada yang muat dalam %1 MB, sehingga efek yang melebihi batas itu tidak disertakan.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jeda waktu antara kata atau huruf pada beberapa efek animasi tidak dapat dipertahankan sebagaimana diberikan berkas, sehingga telah diubah.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12030,32 +12030,32 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Animasi slaid tidak dibaca: slaid ditampilkan tanpa animasi.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Suara tidak dibaca: suara tidak diputar.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Video tidak dibaca: video tidak diputar.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan tidak dibaca: bagan tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Objek tersemat tidak dibaca: objek tidak dapat diubah di sini.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Presentasi memuat lebih banyak objek daripada yang dapat ditampilkan (%1), sehingga daftar objek yang tidak dibaca ini mungkin kehilangan satu jenis.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12571,7 +12571,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beberapa efek tabel dilewatkan: ukurannya terlalu besar, atau mengarah ke bagian lain dari berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12844,7 +12844,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Beberapa catatan memuat gambar, yang tidak dibaca: catatan hanya berisi kata-kata.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -17537,7 +17537,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">tampilan teks pada header dan footer (tebal, miring, garis bawah, font, ukuran, dan warna)</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -17575,7 +17575,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bagan pada lembar bagan (%1): setiap lembar bagan disimpan sebagai tab dengan namanya, tetapi tanpa bagan di dalamnya</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18559,7 +18559,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ukuran kertas kustom (berkas .xls hanya menyimpan nomor standar kertas, sehingga lembar tersebut terbuka pada kertas Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/odschart.cpp" line="+243"/>
@@ -29996,12 +29996,12 @@ Sumber: %3</translation>
     <message>
         <location line="+19"/>
         <source>Lock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kunci Objek</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Unlock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buka Kunci Objek</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -31585,12 +31585,12 @@ File yang ada sebelumnya tidak berubah.</translation>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
         <location line="+379"/>
         <source>Remove Hidden Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Hapus Objek Tersembunyi</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Inspect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Periksa</translation>
     </message>
     <message>
         <location line="-61"/>
@@ -33854,7 +33854,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bagan, gambar, bentuk, dan kotak teks yang diatur agar disembunyikan: objek tersebut tidak tampil atau tercetak, tetapi tetap ada dalam berkas. Menghapusnya adalah satu langkah yang dapat dibatalkan dengan Urungkan, hingga berkas disimpan.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="-278"/>
@@ -37086,7 +37086,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+66"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Tidak ada gambar di Papan Klip.</translation>
+        <translation type="unfinished">Tidak ada gambar di papan klip.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -45338,7 +45338,7 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kunci Rasio Aspek: tinggi atau lebar yang diketik akan mengubah sisi lainnya secara proporsional.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -45634,7 +45634,7 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">gambar pada beberapa catatan (berkas asalnya memilikinya, tetapi tidak dibaca saat dibuka)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47276,17 +47276,17 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini diatur untuk dicetak 2 halaman per lembar. Pengaturan tetap ada dalam berkas saat Anda menyimpannya sebagai berkas .docx, tetapi pencetakan tidak menggunakannya.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Berkas ini diatur untuk mencetak buklet dengan lipatan buku terbalik. Pengaturan tetap ada dalam berkas saat Anda menyimpannya sebagai berkas .docx, tetapi pencetakan tidak menggunakannya.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bingkai halaman yang terbuat dari gambar kecil ditampilkan sebagai garis biasa. Berkas tetap menyimpan gambar saat Anda menyimpannya sebagai berkas .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58538,12 +58538,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     <message>
         <location line="+4"/>
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Terkunci</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Saat lembar dilindungi, objek yang terkunci tidak dapat dipindahkan, diubah ukurannya, diubah, atau dihapus.</translation>
     </message>
 </context>
 <context>
@@ -60336,12 +60336,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+12"/>
         <location line="+4"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
+        <translation type="unfinished">Gambar di papan klip terlalu besar untuk digunakan.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Tidak ada gambar di Papan Klip.</translation>
+        <translation type="unfinished">Tidak ada gambar di papan klip.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -71186,7 +71186,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ukuran dan Posisi berlaku untuk gambar yang ditempatkan pada posisi tertentu di halaman. Untuk menggunakannya, pilih pengaturan Tata Letak Teks selain Sejajar dengan Teks.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -72313,24 +72313,24 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Left Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Kiri</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Kanan</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+5"/>
         <source>Inside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Dalam</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+5"/>
         <source>Outside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Luar</translation>
     </message>
     <message>
         <location line="-2"/>
@@ -72347,12 +72347,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Top Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Atas</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin Bawah</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -72380,37 +72380,37 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+5"/>
         <source>Absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posisi absolut</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posisi absolut horizontal</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posisi absolut vertikal</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Horizontal relatif terhadap</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Vertikal relatif terhadap</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Seperti dalam berkas</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Relatif terhadap</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -72420,12 +72420,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Pindahkan objek bersama teks</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Lock anchor</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Kunci jangkar</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -73015,7 +73015,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+93"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gambar di papan klip tidak dapat digunakan di sini.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -82695,7 +82695,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/crunch/app/otherformats.cpp" line="-21"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Buku Kerja (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -83265,7 +83265,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="-2805"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">lebih dari %1 objek tersembunyi dalam buku kerja; sisanya tidak ditampilkan</translation>
     </message>
     <message>
         <location line="+266"/>
@@ -90558,7 +90558,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+58"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sesuai dengan berkas</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -90568,7 +90568,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">3-D</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -92441,7 +92441,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margin atas dan bawah halaman yang ditampilkan, serta jarak header dan footer dari tepi. Seret tepi untuk mengubahnya.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -92456,12 +92456,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak header dari tepi atas</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Jarak footer dari tepi bawah</translation>
     </message>
 </context>
 <context>
@@ -93455,12 +93455,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bingkai halaman yang terbuat dari gambar atau jenis garis lain (disimpan sebagai garis biasa)</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bayangan pada sebagian sisi bingkai halaman saja (disimpan pada semua sisi)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -93534,7 +93534,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+82"/>
         <source>shadows, glows, and other effects of shapes and text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bayangan, cahaya, dan efek lain pada bentuk dan kotak teks</translation>
     </message>
     <message>
         <location line="+82"/>

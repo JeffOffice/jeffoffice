@@ -10435,7 +10435,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: звук, який відтворює ефект, не вдалося прочитати, тому ефект збережено без нього.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10668,7 +10668,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі звуки анімаційних ефектів не вдалося прочитати (кожен може важити до %1 МБ, а всі разом — до 128 МБ), тому ці ефекти відтворюються без них.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10783,17 +10783,17 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Анімаційні ефекти без стандартної форми в цьому файлі займають понад %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">На слайді більше ефектів без стандартної форми, ніж поміщається в %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Часовий інтервал між словами або літерами деяких анімаційних ефектів не вдалося зберегти таким, яким його задано у файлі, тому його змінено.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12082,32 +12082,32 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Анімації слайдів не прочитано: слайди показуються без них.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Звуки не прочитано: вони не відтворюються.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відео не прочитано: воно не відтворюється.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграми не прочитано: їх не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вбудовані об&apos;єкти не прочитано: їх не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентація містить більше об&apos;єктів, ніж можна переглянути (%1), тому в цьому списку непрочитаних елементів може бракувати одного типу.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12625,7 +12625,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі ефекти таблиць пропущено: вони завеликі або посилаються на іншу частину файлу.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12900,7 +12900,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Деякі примітки містять малюнки, які не прочитано: примітки містять лише текст.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -17766,7 +17766,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">діаграми на аркушах діаграм (%1): кожен аркуш діаграми зберігається як вкладка з його назвою, але без діаграми на ньому</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -17873,7 +17873,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">вигляд тексту в колонтитулах (жирний, курсив, підкреслення, шрифт, розмір і колір)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18872,7 +18872,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">нетипові розміри паперу (файл .xls зберігає лише стандартний номер паперу, тому ці аркуші відкриваються на папері Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
@@ -30249,12 +30249,12 @@ Source: %3</source>
     <message>
         <location line="+9"/>
         <source>Lock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заблокувати об&apos;єкт</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Unlock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розблокувати об&apos;єкт</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -32048,12 +32048,12 @@ The file that was there is as it was.</source>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
         <location line="+379"/>
         <source>Remove Hidden Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видалити приховані об&apos;єкти</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Inspect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перевірити</translation>
     </message>
     <message>
         <location line="-61"/>
@@ -33705,7 +33705,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Діаграми, малюнки, фігури й текстові поля, які задано приховати: вони не показуються і не друкуються, але залишаються у файлі. Видалення є однією дією, яку можна скасувати командою Скасувати, доки файл не збережено.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+238"/>
@@ -34712,7 +34712,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="-899"/>
         <source>Shape Effects</source>
-        <translation type="unfinished">Ефекти фігури</translation>
+        <translation type="unfinished">Ефекти фігур</translation>
     </message>
     <message>
         <location line="+66"/>
@@ -43280,7 +43280,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">малюнки в деяких нотатках (у файлі, з якого це взято, вони були, але під час відкриття їх не прочитано)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -45600,7 +45600,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зберігати пропорції: введена висота або ширина змінює іншу пропорційно.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -47422,17 +47422,17 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для цього файлу задано друк 2 сторінок на аркуш. Це налаштування зберігається у файлі, коли ви зберігаєте його як .docx, але друк його не використовує.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для цього файлу задано друк буклета з оберненим переплетенням. Це налаштування зберігається у файлі, коли ви зберігаєте його як .docx, але друк його не використовує.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рамки сторінок із дрібних малюнків показуються як звичайні лінії. Файл зберігає малюнки, коли ви зберігаєте його як .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58706,12 +58706,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+4"/>
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заблоковано</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Коли аркуш захищено, заблокований об&apos;єкт не можна перемістити, змінити розмір, змінити вміст або видалити.</translation>
     </message>
 </context>
 <context>
@@ -60625,7 +60625,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <location line="+12"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="-124"/>
         <source>Shape Effects</source>
-        <translation type="unfinished">Ефекти фігури</translation>
+        <translation type="unfinished">Ефекти фігур</translation>
     </message>
     <message>
         <location line="+35"/>
@@ -71598,7 +71598,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Розмір і положення стосується малюнка, закріпленого в певному місці сторінки. Щоб ним скористатися, виберіть обтікання текстом, відмінне від «У тексті».</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -72287,24 +72287,24 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Left Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ліве поле</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Праве поле</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+5"/>
         <source>Inside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Внутрішнє поле</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+5"/>
         <source>Outside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Зовнішнє поле</translation>
     </message>
     <message>
         <location line="-2"/>
@@ -72321,12 +72321,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Top Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Верхнє поле</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нижнє поле</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -72338,13 +72338,13 @@ The password couldn&apos;t be put on the file.</source>
         <location line="-2"/>
         <location line="+3"/>
         <source>Inside</source>
-        <translation type="unfinished">Внутрішнє</translation>
+        <translation type="unfinished">Всередині</translation>
     </message>
     <message>
         <location line="-2"/>
         <location line="+3"/>
         <source>Outside</source>
-        <translation type="unfinished">Зовнішнє</translation>
+        <translation type="unfinished">Зовні</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -72354,37 +72354,37 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+5"/>
         <source>Absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Абсолютне положення</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Горизонтальне абсолютне положення</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вертикальне абсолютне положення</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Горизонтально відносно</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вертикально відносно</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Як у файлі</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відносно</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -72394,12 +72394,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Переміщувати об&apos;єкт разом із текстом</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Lock anchor</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заблокувати прив&apos;язку</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -73117,7 +73117,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+48"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Малюнок із буфера обміну не можна використати тут.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="-63"/>
@@ -82933,7 +82933,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/crunch/app/otherformats.cpp" line="-21"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книги (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -83414,7 +83414,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+21"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">більше ніж %1 прихованих об&apos;єктів у книзі; решта не перелічена</translation>
     </message>
     <message>
         <location line="+222"/>
@@ -90861,7 +90861,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+63"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Як у файлі</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -90871,7 +90871,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">3-D</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -92727,7 +92727,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Верхнє й нижнє поля сторінок, що відображаються, а також відстань верхнього й нижнього колонтитулів від краю. Перетягніть край, щоб змінити його.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -92742,12 +92742,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відстань верхнього колонтитула від верхнього краю</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Відстань нижнього колонтитула від нижнього краю</translation>
     </message>
 </context>
 <context>
@@ -93745,12 +93745,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">рамки сторінок із малюнків або інших видів ліній (зберігаються як звичайні лінії)</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">тінь лише з деяких боків рамок сторінок (зберігається з усіх боків)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -93824,7 +93824,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+82"/>
         <source>shadows, glows, and other effects of shapes and text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">тіні, світіння та інші ефекти фігур і текстових полів</translation>
     </message>
     <message>
         <location line="+82"/>

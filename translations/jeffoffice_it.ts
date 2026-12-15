@@ -10426,7 +10426,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: un suono che un effetto riproduce non può essere letto, quindi l&apos;effetto viene salvato senza di esso.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10648,7 +10648,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcuni suoni degli effetti di animazione non possono essere letti (ciascuno può arrivare a %1 MB, e tutti insieme fino a 128 MB), quindi tali effetti vengono riprodotti senza di essi.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10763,17 +10763,17 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gli effetti di animazione senza una forma standard superano i %1 MB in questo file, quindi quelli oltre tale limite sono stati esclusi.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Una diapositiva ha più effetti senza una forma standard di quanti ne possano stare in %1 MB, quindi quelli oltre tale limite sono stati esclusi.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Il tempo tra le parole o le lettere di alcuni effetti di animazione non ha potuto essere mantenuto come indicato nel file, quindi è stato modificato.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12056,32 +12056,32 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Le animazioni delle diapositive non vengono lette: le diapositive vengono mostrate senza di esse.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I suoni non vengono letti: non vengono riprodotti.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I filmati non vengono letti: non vengono riprodotti.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I grafici non vengono letti: non possono essere modificati qui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Gli oggetti incorporati non vengono letti: non possono essere modificati qui.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La presentazione contiene più oggetti di quelli che si possono visualizzare (%1), quindi questo elenco di ciò che non viene letto potrebbe non includere un tipo.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12598,7 +12598,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcuni effetti delle tabelle sono stati esclusi: sono troppo grandi oppure rimandano a un&apos;altra parte del file.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12872,7 +12872,7 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Alcune note contengono immagini, che non vengono lette: le note contengono solo testo.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18003,7 +18003,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">l&apos;aspetto del testo in intestazioni e piè di pagina (grassetto, corsivo, sottolineato, carattere, dimensione e colore)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18056,7 +18056,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">i grafici nei fogli grafico (%1): ogni foglio grafico viene mantenuto come scheda con il suo nome, ma senza grafico al suo interno</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18567,7 +18567,7 @@ Aprilo nel programma di posta elettronica, aggiungi i destinatari e invialo.</tr
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">formati carta personalizzati (un file .xls conserva solo il numero standard di una carta, quindi tali fogli si aprono su carta Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -29103,12 +29103,12 @@ Origine: %3</translation>
     <message>
         <location line="+19"/>
         <source>Lock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blocca oggetto</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Unlock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sblocca oggetto</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -33210,12 +33210,12 @@ Il file esistente non è stato modificato.</translation>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
         <location line="+379"/>
         <source>Remove Hidden Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Rimuovi oggetti nascosti</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Inspect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Ispeziona</translation>
     </message>
     <message>
         <location line="-61"/>
@@ -36358,7 +36358,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Grafici, immagini, forme e caselle di testo impostati come nascosti: non vengono mostrati né stampati, ma sono presenti nel file. Rimuoverli è un&apos;operazione che Annulla può ripristinare, fino al salvataggio del file.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
@@ -36903,7 +36903,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+66"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Negli Appunti non è presente alcuna immagine.</translation>
+        <translation type="unfinished">Non c&apos;è nessuna immagine negli Appunti.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -37152,7 +37152,7 @@ Impossibile leggere il file.</translation>
     <message>
         <location line="+5"/>
         <source>From Clipboard</source>
-        <translation type="unfinished">Da Appunti</translation>
+        <translation type="unfinished">Dagli Appunti</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -45398,7 +45398,7 @@ Il file non può essere aperto.</translation>
     <message>
         <location line="+9"/>
         <source>Table Size</source>
-        <translation type="unfinished">Dimensioni tabella</translation>
+        <translation type="unfinished">Dimensione tabella</translation>
     </message>
     <message>
         <location line="+46"/>
@@ -45409,7 +45409,7 @@ Il file non può essere aperto.</translation>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blocca proporzioni: un&apos;altezza o una larghezza digitata modifica l&apos;altra in proporzione.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -45706,7 +45706,7 @@ Il file non può essere aperto.</translation>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">le immagini di alcune note (il file da cui questo deriva le conteneva, ma non sono state lette all&apos;apertura)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47349,17 +47349,17 @@ Il file non può essere aperto.</translation>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo file è impostato per stampare 2 pagine per foglio. L&apos;impostazione resta nel file quando lo salvi come file .docx, ma la stampa non la utilizza.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Questo file è impostato per stampare un opuscolo con piegatura inversa. L&apos;impostazione resta nel file quando lo salvi come file .docx, ma la stampa non la utilizza.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I bordi di pagina costituiti da piccole immagini vengono mostrati come linee semplici. Il file conserva le immagini quando lo salvi come file .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58622,12 +58622,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+4"/>
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Bloccato</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Quando il foglio è protetto, un oggetto bloccato non può essere spostato, ridimensionato, modificato o eliminato.</translation>
     </message>
 </context>
 <context>
@@ -60422,12 +60422,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <location line="+12"/>
         <location line="+4"/>
         <source>The picture on the clipboard is too large to use.</source>
-        <translation type="unfinished">L&apos;immagine negli Appunti è troppo grande per essere usata.</translation>
+        <translation type="unfinished">L&apos;immagine negli Appunti è troppo grande per essere utilizzata.</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Negli Appunti non è presente alcuna immagine.</translation>
+        <translation type="unfinished">Non c&apos;è nessuna immagine negli Appunti.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -68847,24 +68847,24 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+1"/>
         <source>Left Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine sinistro</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine destro</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+5"/>
         <source>Inside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine interno</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+5"/>
         <source>Outside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine esterno</translation>
     </message>
     <message>
         <location line="-2"/>
@@ -68881,12 +68881,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+1"/>
         <source>Top Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine superiore</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Margine inferiore</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -68914,37 +68914,37 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+5"/>
         <source>Absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posizione assoluta</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posizione orizzontale assoluta</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Posizione verticale assoluta</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Orizzontale relativa a</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Verticale relativa a</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Come nel file</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Relativo a</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -68954,12 +68954,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Sposta oggetto con il testo</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Lock anchor</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Blocca ancoraggio</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -69550,7 +69550,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     <message>
         <location line="+93"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">L&apos;immagine negli Appunti non può essere utilizzata qui.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -72397,7 +72397,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+1"/>
         <source>Size and Position…</source>
-        <translation type="unfinished">Dimensioni e posizione…</translation>
+        <translation type="unfinished">Dimensione e posizione…</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -72526,7 +72526,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dimensione e posizione serve per un&apos;immagine posizionata in un punto della pagina. Per usarla, scegli un&apos;impostazione di Disposizione testo diversa da In linea con il testo.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -82863,7 +82863,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+4"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Cartelle di lavoro (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+49"/>
@@ -83386,7 +83386,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="-2805"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">più di %1 oggetti nascosti in una cartella di lavoro; gli altri non sono elencati</translation>
     </message>
     <message>
         <location line="+266"/>
@@ -90701,7 +90701,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+58"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Come nel file</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -90711,7 +90711,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">3D</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -92584,7 +92584,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">I margini superiore e inferiore delle pagine visualizzate e la distanza dell&apos;intestazione e del piè di pagina dal bordo. Trascina un bordo per modificarlo.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -92599,12 +92599,12 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distanza intestazione dal bordo superiore</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Distanza piè di pagina dal bordo inferiore</translation>
     </message>
 </context>
 <context>
@@ -93600,12 +93600,12 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">bordi di pagina costituiti da immagini o da altri tipi di linee (salvati come linee semplici)</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">un&apos;ombreggiatura su alcuni lati soltanto dei bordi di pagina (salvata su tutti)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -93679,7 +93679,7 @@ Impossibile applicare la password al file.</translation>
     <message>
         <location line="+82"/>
         <source>shadows, glows, and other effects of shapes and text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ombreggiature, bagliori e altri effetti di forme e caselle di testo</translation>
     </message>
     <message>
         <location line="+82"/>

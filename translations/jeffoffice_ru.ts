@@ -10435,7 +10435,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1: звук, который воспроизводит эффект, не удалось прочитать, поэтому эффект сохранён без него.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10668,7 +10668,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Некоторые звуки эффектов анимации не удалось прочитать (каждый может занимать до %1 МБ, а все вместе до 128 МБ), поэтому эти эффекты воспроизводятся без них.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10783,17 +10783,17 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Эффекты анимации без стандартной формы в этом файле занимают более %1 МБ, поэтому те, что сверх этого объёма, пропущены.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">На слайде эффектов без стандартной формы больше, чем помещается в %1 МБ, поэтому те, что сверх этого объёма, пропущены.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Время между словами или буквами некоторых эффектов анимации не удалось сохранить так, как оно задано в файле, поэтому оно было изменено.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12082,32 +12082,32 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Анимации слайдов не прочитаны: слайды показываются без них.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Звуки не прочитаны: они не воспроизводятся.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Видеоролики не прочитаны: они не воспроизводятся.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Диаграммы не прочитаны: их нельзя изменить здесь.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Внедрённые объекты не прочитаны: их нельзя изменить здесь.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Презентация содержит больше объектов, чем можно просмотреть (%1), поэтому в этом списке непрочитанного может не хватать некоторых типов.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12625,7 +12625,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Некоторые эффекты таблиц пропущены: они слишком большие или ссылаются на другую часть файла.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12900,7 +12900,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Некоторые заметки содержат рисунки, которые не прочитаны: в заметках только текст.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -17601,7 +17601,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">оформление текста в колонтитулах (полужирный, курсив, подчёркивание, шрифт, размер и цвет)</translation>
     </message>
     <message>
         <location line="+16"/>
@@ -17639,7 +17639,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">диаграммы на листах диаграмм (%1): каждый лист диаграммы сохраняется как вкладка с его именем, но без диаграммы на нём</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18635,7 +18635,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">нестандартные размеры бумаги (файл .xls сохраняет только стандартный номер бумаги, поэтому такие листы открываются на бумаге Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/odschart.cpp" line="+243"/>
@@ -30102,12 +30102,12 @@ Source: %3</source>
     <message>
         <location line="+19"/>
         <source>Lock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заблокировать объект</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Unlock Object</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Разблокировать объект</translation>
     </message>
     <message>
         <location line="+24"/>
@@ -31691,12 +31691,12 @@ The file that was there is as it was.</source>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-132"/>
         <location line="+379"/>
         <source>Remove Hidden Objects</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Удалить скрытые объекты</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>Inspect</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Проверить</translation>
     </message>
     <message>
         <location line="-61"/>
@@ -33982,7 +33982,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Диаграммы, рисунки, фигуры и текстовые поля, которым задано скрытие: они не отображаются и не печатаются, но остаются в файле. Их удаление можно отменить командой «Отменить», пока файл не сохранён.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="-278"/>
@@ -45480,7 +45480,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Сохранять пропорции: при вводе высоты или ширины другой размер меняется пропорционально.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -45778,7 +45778,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">рисунки в некоторых заметках (в файле, из которого это взято, они были, но при открытии не прочитаны)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47422,17 +47422,17 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для этого файла задана печать 2 страницы на листе. Эта настройка сохраняется в файле при сохранении в формате .docx, но при печати не используется.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Для этого файла задана печать буклета с обратным сгибом. Эта настройка сохраняется в файле при сохранении в формате .docx, но при печати не используется.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Границы страницы из мелких рисунков показаны как простые линии. Файл сохраняет рисунки при сохранении в формате .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58706,12 +58706,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+4"/>
         <source>Locked</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Заблокировано</translation>
     </message>
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Когда лист защищён, заблокированный объект нельзя переместить, изменить размер, изменить или удалить.</translation>
     </message>
 </context>
 <context>
@@ -71404,7 +71404,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Размер и положение применяется к рисунку, закреплённому в определённом месте страницы. Чтобы его использовать, выберите обтекание текстом, отличное от «В тексте».</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -72535,24 +72535,24 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Left Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Левое поле</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Right Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Правое поле</translation>
     </message>
     <message>
         <location line="+1"/>
         <location line="+5"/>
         <source>Inside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Внутреннее поле</translation>
     </message>
     <message>
         <location line="-5"/>
         <location line="+5"/>
         <source>Outside Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Наружное поле</translation>
     </message>
     <message>
         <location line="-2"/>
@@ -72569,12 +72569,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Top Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Верхнее поле</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Bottom Margin</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Нижнее поле</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -72586,13 +72586,13 @@ The password couldn&apos;t be put on the file.</source>
         <location line="-2"/>
         <location line="+3"/>
         <source>Inside</source>
-        <translation type="unfinished">Внутреннее</translation>
+        <translation type="unfinished">Внутри</translation>
     </message>
     <message>
         <location line="-2"/>
         <location line="+3"/>
         <source>Outside</source>
-        <translation type="unfinished">Внешнее</translation>
+        <translation type="unfinished">Снаружи</translation>
     </message>
     <message>
         <location line="+17"/>
@@ -72602,37 +72602,37 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+5"/>
         <source>Absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Абсолютное положение</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Абсолютное горизонтальное положение</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Абсолютное вертикальное положение</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Горизонтальное положение относительно</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Вертикальное положение относительно</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Как в файле</translation>
     </message>
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Относительно</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -72642,12 +72642,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Перемещать объект вместе с текстом</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Lock anchor</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Закрепить привязку</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -73237,7 +73237,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+93"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Рисунок из буфера обмена здесь нельзя использовать.</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -82933,7 +82933,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location filename="../apps/crunch/app/otherformats.cpp" line="-21"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Книги (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -83507,7 +83507,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="-2805"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">больше %1 скрытых объектов в книге; остальные не перечислены</translation>
     </message>
     <message>
         <location line="+266"/>
@@ -90844,7 +90844,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+58"/>
         <source>As in the file</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Как в файле</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -90854,7 +90854,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Объёмный</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -92727,7 +92727,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Верхнее и нижнее поля отображаемых страниц, а также расстояние верхнего и нижнего колонтитулов от края. Перетащите границу, чтобы изменить её.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -92742,12 +92742,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние верхнего колонтитула от верхнего края</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Расстояние нижнего колонтитула от нижнего края</translation>
     </message>
 </context>
 <context>
@@ -93745,12 +93745,12 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">страничные границы из рисунков или других видов линий (сохраняются как простые линии)</translation>
     </message>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">тень только с некоторых сторон страничных границ (сохраняется со всех сторон)</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -93824,7 +93824,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+82"/>
         <source>shadows, glows, and other effects of shapes and text boxes</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">тени, свечение и другие эффекты фигур и текстовых полей</translation>
     </message>
     <message>
         <location line="+82"/>
