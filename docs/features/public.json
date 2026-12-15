@@ -184,7 +184,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "93d06d010921d39597e0fcb0bdf96f58497f901e966f18aa401f9c952d5027fb"
+         "text": "f3d670b6cce871640109fae1e2594faaaf5b197554a1204722c61a9497db7b24"
         },
         {
          "hide_soon": true,
@@ -6156,7 +6156,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "1f304a8b7e473e5425d1d267e178eaf74e80164b90e01d18f7bc98002bf1517b"
+         "text": "63ace89c6d1183aaca202534ae84b8878a2f035b5ad07bafc68e99c1b18c5396"
         },
         {
          "hide_soon": true,
@@ -10448,18 +10448,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "1f304a8b7e473e5425d1d267e178eaf74e80164b90e01d18f7bc98002bf1517b": {
-   "drop": false,
-   "en": "Opens `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt`, and `.ott` files.",
-   "es": "Abre archivos `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt` y `.ott`.",
-   "fr": "Ouvre les fichiers `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt` et `.ott`.",
-   "soon": {
-    "drop": false,
-    "en": "Comments and form-field state when opening `.doc` files",
-    "es": "Comentarios y estado de los campos de formulario al abrir archivos `.doc`",
-    "fr": "Commentaires et état des champs de formulaire à l’ouverture des fichiers `.doc`"
    }
   },
   "1f6621d1c65ef7ca4bf1cdae0eadfcde755072917b38bbe052edccbdc76f4172": {
@@ -16174,6 +16162,18 @@
     "fr": ""
    }
   },
+  "63ace89c6d1183aaca202534ae84b8878a2f035b5ad07bafc68e99c1b18c5396": {
+   "drop": false,
+   "en": "Opens `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt`, and `.ott` files.",
+   "es": "Abre archivos `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt` y `.ott`.",
+   "fr": "Ouvre les fichiers `.docx`, `.docm`, `.dotx`, `.dotm`, `.doc`, `.dot`, `.rtf`, `.odt`, `.fodt` et `.ott`.",
+   "soon": {
+    "drop": false,
+    "en": "Comments and form-field state when opening `.doc` files",
+    "es": "Comentarios y estado de los campos de formulario al abrir archivos `.doc`",
+    "fr": "Commentaires et état des champs de formulaire à l’ouverture des fichiers `.doc`"
+   }
+  },
   "63d66995d20a3634330ce10b22664af9425cd37f699fd60dd33188f3bc663e59": {
    "drop": false,
    "en": "Edits keep animation data intact: media and the numbers they name are kept, effects on charts, tables, and frames are kept, effects of deleted shapes are dropped, and deep or unknown effects stay as they were.",
@@ -19431,18 +19431,6 @@
    "en": "Add, delete, and go to bookmarks with `Ctrl+Shift+F5`, sort them by name or location, and show hidden bookmarks.",
    "es": "Añada, elimine y vaya a marcadores con `Ctrl+Shift+F5`, ordénelos por nombre o ubicación y muestre los marcadores ocultos.",
    "fr": "Ajoutez, supprimez et atteignez des signets avec `Ctrl+Shift+F5`, triez-les par nom ou par emplacement et affichez les signets masqués.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "93d06d010921d39597e0fcb0bdf96f58497f901e966f18aa401f9c952d5027fb": {
-   "drop": false,
-   "en": "Opens `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv`, and `.txt` files, and templates.",
-   "es": "Abre archivos `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv` y `.txt`, así como plantillas.",
-   "fr": "Ouvre les fichiers `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv` et `.txt`, ainsi que les modèles.",
    "soon": {
     "drop": true,
     "en": "",
@@ -26487,6 +26475,18 @@
    "en": "Save the current theme as a `.thmx` file and open `.thmx` theme files. Browse for Themes also takes the theme of a `.docx` or `.dotx` file, as well as presentation and template files.",
    "es": "Guarde el tema actual como archivo `.thmx` y abra archivos de tema `.thmx`. Examinar temas también acepta el tema de un archivo `.docx` o `.dotx`, además de archivos de presentación y de plantilla.",
    "fr": "Enregistrez le thème actuel dans un fichier `.thmx` et ouvrez des fichiers de thème `.thmx`. Parcourir les thèmes accepte aussi le thème d’un fichier `.docx` ou `.dotx`, ainsi que les fichiers de présentation et de modèle.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "f3d670b6cce871640109fae1e2594faaaf5b197554a1204722c61a9497db7b24": {
+   "drop": false,
+   "en": "Opens `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv`, and `.txt` files, and templates.",
+   "es": "Abre archivos `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv` y `.txt`, así como plantillas.",
+   "fr": "Ouvre les fichiers `.xlsx`, `.xlsm`, `.xls`, `.ods`, `.fods`, `.csv`, `.tsv` et `.txt`, ainsi que les modèles.",
    "soon": {
     "drop": true,
     "en": "",
