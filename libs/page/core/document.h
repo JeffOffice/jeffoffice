@@ -75,6 +75,8 @@ struct ImageData {
     mutable QByteArray contentKeyOf;
     mutable const char *contentKeyAt = nullptr;
     mutable qsizetype contentKeySize = 0;
+    mutable QByteArray contentKeyBuffer;   // (the buffer the key was made from, held so that it is not written in place or reused)
+    bool keyIsSure() const;
     // The decode of a raster picture of more than kMostPixelsHeldByADocument pixels is held by the cache of decodes all documents share (kMostSharedDecodeBytes), not by the document;
     // this gives it out when it is there (null when it is not, or when the picture is not one of those).
     QImage sharedDecode() const;
@@ -610,6 +612,8 @@ public:
     // Counted since the program began on this thread, for tests of cost: the pictures decoded (made into pixels, from their bytes), the bytes of stored pictures compared with
     // the bytes of one offered (only when it is not the very same buffer), and the SVG pictures loaded into a renderer.
     static qint64 imageDecodesForTest();
+    // How many times the bytes of a picture were hashed for a content key (all documents, all threads).
+    static qint64 contentHashesForTest();
     // The bytes of big pictures' decodes held for every document together (never more than kMostSharedDecodeBytes), for tests.
     static qint64 sharedDecodeBytesForTest();
     // Empties the decodes all documents share, and what is known of them (what failed, what was let go), so that a test starts and ends with none of another's: call it first and last in a test that counts decodes.

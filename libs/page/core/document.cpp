@@ -190,10 +190,11 @@ QSize svgImageSize(QSize s)
 } // namespace
 
 static thread_local qint64 g_imageDecodes = 0, g_imageBytesCompared = 0, g_svgLoads = 0, g_itemsWalked = 0;
-static std::atomic<qint64> g_pictureFileBytes{0};
+static std::atomic<qint64> g_pictureFileBytes{0}, g_contentHashes{0};
 
 qint64 Document::imageDecodesForTest() { return g_imageDecodes; }
 qint64 Document::imageBytesComparedForTest() { return g_imageBytesCompared; }
+qint64 Document::contentHashesForTest() { return g_contentHashes.load(); }
 qint64 Document::svgLoadsForTest() { return g_svgLoads; }
 qint64 Document::itemsWalkedForTest() { return g_itemsWalked; }
 
@@ -228,7 +229,9 @@ QCache<QString, SharedDecode> &sharedDecodes()
 }
 QString sharedKeyOf(const ImageData &d, bool again = false)
 {
-    if (again) d.contentKeyAt = nullptr;   // (bytes that borrow a buffer can be written over at the same place and size: a decode is looked for under what they are now)
+    // Bytes that borrow a buffer can be written over at the same place and size: a decode is looked for under what they are now. Bytes the picture owns are known not to have changed while the key
+    // holds the same buffer (see ImageData::keyIsSure), so only a borrowed buffer is hashed again.
+    if (again && !d.keyIsSure()) d.contentKeyAt = nullptr;
     return QString::fromLatin1(d.contentKey().toHex());
 }
 // Pictures that could not be decoded, by key, so that a repaint does not try them again (kept up to kMostFailedDecodesKept; the lock covers it with the decodes).
@@ -301,11 +304,21 @@ qint64 Document::sharedDecodeBytesForTest()
 QByteArray ImageData::contentKey() const
 {
     if (contentKeyAt != bytes.constData() || contentKeySize != bytes.size() || contentKeyOf.isEmpty()) {
+        ++g_contentHashes;
         contentKeyOf = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
         contentKeyAt = bytes.constData();
         contentKeySize = bytes.size();
+        contentKeyBuffer = bytes;   // (shares the buffer: a write to `bytes` after this copies it to another place, which shows in constData)
     }
     return contentKeyOf;
+}
+
+// True when the key made for these bytes cannot be out of date. The bytes own a counted buffer (data_ptr().d is null for bytes that borrow one), and the key keeps a second reference to that same
+// buffer: the buffer is shared, so a write through `bytes` copies it first (the bytes then sit at another address), and while the key holds it, the place cannot be given to another picture. A
+// borrowed buffer has neither guarantee: its owner can write over it at the same place and size, so it is never sure.
+bool ImageData::keyIsSure() const
+{
+    return !contentKeyOf.isEmpty() && bytes.data_ptr().d && contentKeyBuffer.data_ptr().d == bytes.data_ptr().d && contentKeyAt == bytes.constData() && contentKeySize == bytes.size();
 }
 
 QImage ImageData::sharedDecode() const

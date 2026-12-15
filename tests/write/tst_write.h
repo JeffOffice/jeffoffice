@@ -1980,6 +1980,11 @@ private Q_SLOTS:
     void thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround_data();
     void thePeakOfDecodingManyBigPicturesStaysUnderTheBudgetWhateverIsHeldAround();
     void aFailedBigDecodeLetsGoOfNothingAndIsNotTriedAgain();
+    void aPictureWithNoDecodeIsNotHashedAtEveryPaint_data();
+    void aPictureWithNoDecodeIsNotHashedAtEveryPaint();
+    void aBigPhotoPaintedManyTimesIsHashedOnce();
+    void aBorrowedPictureWrittenOverIsStillFoundByItsNewBytes();
+    void aPictureWrittenInPlaceIsHashedAgain();
     void twoPicturesTooBigToHoldTogetherAreNotLetGoOfByEachOther();
     void aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo();
     void aFloatingHeaderPictureIsToldWhenAnRtfWritesItInLine();

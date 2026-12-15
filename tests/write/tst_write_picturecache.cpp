@@ -319,3 +319,105 @@ void WriteTests::twoPicturesTooBigToHoldTogetherAreNotLetGoOfByEachOther()
     QVERIFY2(decodes >= 2 && decodes <= 11, qPrintable(QString::number(decodes)));
     QVERIFY(Document::sharedDecodeBytesForTest() > 0);
 }
+
+// A picture the item holds no decode of (one that failed, or one the limits refuse) is looked up at every paint: that must cost something small, not a hash of all its bytes each time (a
+// presentation that shows one 100 MB picture on 20,000 objects took minutes). Counted: hashes of the bytes, never time.
+void WriteTests::aPictureWithNoDecodeIsNotHashedAtEveryPaint_data()
+{
+    QTest::addColumn<QByteArray>("bytes");
+    // The header reads, the pixels do not (the decode fails).
+    QTest::newRow("a failed decode") << cutShortPngClaiming(1500);
+    // The header says more pixels than a picture may have (refused before any decode).
+    QTest::newRow("a refused picture") << cutShortPngClaiming(10000);
+    // Not a picture past its signature, as in a file made to be slow to look at.
+    QTest::newRow("a signature and zeros") << (QByteArray("\x89PNG\r\n\x1a\n", 8) + QByteArray(100000, '\0'));
+}
+
+void WriteTests::aPictureWithNoDecodeIsNotHashedAtEveryPaint()
+{
+    QFETCH(QByteArray, bytes);
+    PictureCachesEmpty emptyCaches;
+    // The picture item alone.
+    {
+        ImageData d;
+        d.format = QStringLiteral("png");
+        d.bytes = bytes;
+        const qint64 h0 = Document::contentHashesForTest();
+        for (int paint = 0; paint < 50; ++paint) QVERIFY(d.image().isNull());
+        const qint64 hashes = Document::contentHashesForTest() - h0;
+        QVERIFY2(hashes <= 1, qPrintable(QStringLiteral("hashed %1 times in 50 paints").arg(hashes)));
+    }
+    // Through a document, as a page draws it.
+    Document doc;
+    const QString id = doc.addImage(bytes, QStringLiteral("png"));
+    QVERIFY(!id.isEmpty());
+    const qint64 h0 = Document::contentHashesForTest();
+    for (int paint = 0; paint < 50; ++paint) QVERIFY(doc.image(id).isNull());
+    const qint64 hashes = Document::contentHashesForTest() - h0;
+    QVERIFY2(hashes <= 1, qPrintable(QStringLiteral("hashed %1 times in 50 paints").arg(hashes)));
+}
+
+// A photo of more than kMostPixelsHeldByADocument pixels is held by the shared decodes, not by its item: painted many times it is hashed once, whether the item or the document is asked.
+void WriteTests::aBigPhotoPaintedManyTimesIsHashedOnce()
+{
+    PictureCachesEmpty emptyCaches;
+    const QByteArray jpeg = photoJpeg(1);
+    ImageData d;
+    d.format = QStringLiteral("jpeg");
+    d.bytes = jpeg;
+    const qint64 h0 = Document::contentHashesForTest();
+    const qint64 decodes0 = jp::pictureDecodesForTest();
+    for (int paint = 0; paint < 20; ++paint) QVERIFY(!d.image().isNull());
+    QVERIFY2(Document::contentHashesForTest() - h0 <= 1, qPrintable(QString::number(Document::contentHashesForTest() - h0)));
+    QCOMPARE(jp::pictureDecodesForTest() - decodes0, qint64(1));
+    Document doc;
+    const QString id = doc.addImage(withComment(jpeg, 2), QStringLiteral("jpeg"));
+    const qint64 h1 = Document::contentHashesForTest();
+    for (int paint = 0; paint < 20; ++paint) QVERIFY(!doc.image(id).isNull());
+    QVERIFY2(Document::contentHashesForTest() - h1 <= 1, qPrintable(QString::number(Document::contentHashesForTest() - h1)));
+}
+
+// The hash is not made again for bytes the picture owns, but it still is for bytes that borrow a buffer, which can be written over at the same place and size (the protection of
+// aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne): here a big photo's place is taken by another photo's bytes of the same size, and the other is drawn.
+void WriteTests::aBorrowedPictureWrittenOverIsStillFoundByItsNewBytes()
+{
+    PictureCachesEmpty emptyCaches;
+    auto bmp = [](const QColor &c) {
+        QImage image(1800, 1200, QImage::Format_RGB32);   // (more than kMostPixelsHeldByADocument: the decode is held by the shared decodes, found by the key)
+        image.fill(c);
+        QByteArray out;
+        QBuffer b(&out);
+        b.open(QIODevice::WriteOnly);
+        image.save(&b, "BMP");
+        return out;
+    };
+    const QByteArray red = bmp(Qt::red), blue = bmp(Qt::blue);
+    QCOMPARE(red.size(), blue.size());
+    QByteArray buffer(red.constData(), red.size());
+    ImageData a;
+    a.format = QStringLiteral("bmp");
+    a.bytes = QByteArray::fromRawData(buffer.constData(), buffer.size());
+    QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::red));
+    memcpy(buffer.data(), blue.constData(), size_t(blue.size()));
+    QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::blue));
+}
+
+// Bytes the picture owns and that are then written in place (same place, same size) are hashed again: the key is for the bytes as they are now.
+void WriteTests::aPictureWrittenInPlaceIsHashedAgain()
+{
+    PictureCachesEmpty emptyCaches;
+    ImageData a;
+    a.format = QStringLiteral("png");
+    a.bytes = cutShortPngClaiming(1500);
+    const QByteArray before = a.contentKey();
+    const qint64 h0 = Document::contentHashesForTest();
+    QVERIFY(a.image().isNull());
+    QVERIFY(a.image().isNull());
+    QCOMPARE(Document::contentHashesForTest() - h0, qint64(0));   // (the key was made above, and nothing wrote to the bytes)
+    const char *place = a.bytes.constData();
+    a.bytes.data()[a.bytes.size() - 1] ^= 1;
+    QVERIFY(a.image().isNull());
+    QCOMPARE(Document::contentHashesForTest() - h0, qint64(1));
+    QVERIFY(a.contentKey() != before);
+    Q_UNUSED(place);
+}
