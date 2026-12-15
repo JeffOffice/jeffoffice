@@ -11,6 +11,8 @@
 #include <QMenu>
 #include <QPrinterInfo>
 #include <QProcess>
+#include <QTemporaryDir>
+#include <QFile>
 #include <QScopeGuard>
 #include <QtTest>
 #include <cmath>
@@ -448,17 +450,27 @@ private Q_SLOTS:
     // The program ends while a printer's answer is still being waited for: the process must end (the parent runs the child below as a program of its own).
     void theProgramEndsWhileThePrinterIsStillBeingAsked()
     {
+        // (the child's results go to a file of its own, not to the pipe: in the sharded runs of the hosted machines the pipe held only the line of the class's time; the run's own settings that
+        // steer a part (the time line, the done file) are left out of what the child inherits, as it is a run of one function)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString results = dir.filePath(QStringLiteral("child-results.txt"));
         QProcess child;
         child.setProcessChannelMode(QProcess::MergedChannels);
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("JP_PRINTER_QUIT_CHILD"), QStringLiteral("1"));
+        env.remove(QStringLiteral("JP_CLASS_TIMES"));
+        env.remove(QStringLiteral("JP_DONE_FILE"));
         child.setProcessEnvironment(env);
-        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--class"), QStringLiteral("ShellPrinterPaperTests"), QStringLiteral("quitChildAsksAndEndsHeld")});
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--class"), QStringLiteral("ShellPrinterPaperTests"), QStringLiteral("quitChildAsksAndEndsHeld"), QStringLiteral("-o"),
+                                                              results + QStringLiteral(",txt")});
         QVERIFY(child.waitForStarted(30000));
         QTRY_VERIFY_WITH_TIMEOUT(child.state() == QProcess::NotRunning, 60000);
-        const QString out = QString::fromLocal8Bit(child.readAll());
+        QFile file(results);
+        const QString written = file.open(QIODevice::ReadOnly) ? QString::fromLocal8Bit(file.readAll()) : QString();
+        const QString out = written + QString::fromLocal8Bit(child.readAll());
         QVERIFY2(child.exitStatus() == QProcess::NormalExit && child.exitCode() == 0, qPrintable(out));
-        QVERIFY2(out.contains(QStringLiteral("quitChildAsksAndEndsHeld")) && out.contains(QStringLiteral("PASS")), qPrintable(out));   // (it ran)
+        QVERIFY2(written.contains(QStringLiteral("quitChildAsksAndEndsHeld")) && written.contains(QStringLiteral("PASS")), qPrintable(out));   // (it ran)
         QVERIFY2(!out.contains(QStringLiteral("QThread")), qPrintable(out));   // (no "destroyed while the thread is still running")
     }
 
