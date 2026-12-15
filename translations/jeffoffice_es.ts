@@ -10648,7 +10648,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished">No se pudieron leer algunos sonidos de los efectos de animación (cada uno puede ocupar hasta %1 MB y todos juntos hasta 128 MB), así que esos efectos se reproducen sin ellos.</translation>
+        <translation type="unfinished">No se pudieron leer algunos sonidos de los efectos de animación (cada uno puede ocupar hasta %1 MB, y todos juntos hasta 128 MB), así que esos efectos se reproducen sin ellos.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10773,7 +10773,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">No se pudo mantener el intervalo entre las palabras o letras de algunos efectos de animación tal como lo indica el archivo, así que se cambió.</translation>
+        <translation type="unfinished">No se pudo mantener el tiempo entre las palabras o letras de algunos efectos de animación tal como lo indica el archivo, así que se modificó.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12872,7 +12872,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished">Algunas notas contienen imágenes, que no se leen: las notas solo incluyen texto.</translation>
+        <translation type="unfinished">Algunas notas contienen imágenes, que no se leen: las notas son solo texto.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18056,7 +18056,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished">los gráficos de las hojas de gráfico (%1): cada hoja de gráfico se conserva como una pestaña con su nombre, pero sin gráfico</translation>
+        <translation type="unfinished">los gráficos en hojas de gráfico (%1): cada hoja de gráfico se conserva como una pestaña con su nombre, pero sin gráfico</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18567,7 +18567,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">tamaños de papel personalizados (un archivo .xls solo conserva el número estándar de cada papel, por lo que esas hojas se abren en papel Carta)</translation>
+        <translation type="unfinished">tamaños de papel personalizados (un archivo .xls solo guarda el número estándar de un papel, así que esas hojas se abren en papel Carta)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -45409,7 +45409,7 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished">Bloquear relación de aspecto: si se escribe una altura o un ancho, el otro cambia en proporción.</translation>
+        <translation type="unfinished">Bloquear relación de aspecto: al escribir una altura o un ancho, el otro cambia en proporción.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -47349,12 +47349,12 @@ No se puede abrir el archivo.</translation>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Este archivo está configurado para imprimir 2 páginas por hoja. La configuración se conserva en el archivo al guardarlo como .docx, pero la impresión no la usa.</translation>
+        <translation type="unfinished">Este archivo está configurado para imprimir 2 páginas por hoja. La configuración se mantiene en el archivo al guardarlo como .docx, pero la impresión no la usa.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Este archivo está configurado para imprimir un folleto con el pliegue de libro invertido. La configuración se conserva en el archivo al guardarlo como .docx, pero la impresión no la usa.</translation>
+        <translation type="unfinished">Este archivo está configurado para imprimir un folleto con el doblez de libro invertido. La configuración se mantiene en el archivo al guardarlo como .docx, pero la impresión no la usa.</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -72526,7 +72526,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished">Tamaño y posición se aplica a una imagen colocada en un lugar concreto de la página. Para usarla, elija un ajuste de Ajustar texto distinto de En línea con el texto.</translation>
+        <translation type="unfinished">Tamaño y posición sirve para una imagen colocada en un lugar de la página. Para usarlo, elija un ajuste de Ajustar texto distinto de En línea con el texto.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -82863,7 +82863,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+4"/>
         <source>Workbooks (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</source>
-        <translation type="unfinished">Libros de cálculo (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
+        <translation type="unfinished">Libros de trabajo (*.xlsx *.xlsm *.xltx *.xltm *.xlt *.xlam *.xls *.ods *.ots *.fods *.csv *.tsv *.txt *.html *.htm)</translation>
     </message>
     <message>
         <location line="+49"/>
@@ -83386,7 +83386,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-2805"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished">más de %1 objetos ocultos en un libro de cálculo; no se muestran los demás</translation>
+        <translation type="unfinished">más de %1 objetos ocultos en un libro de trabajo; el resto no se muestra en la lista</translation>
     </message>
     <message>
         <location line="+266"/>
@@ -90701,7 +90701,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+58"/>
         <source>As in the file</source>
-        <translation type="unfinished">Igual que en el archivo</translation>
+        <translation type="unfinished">Como en el archivo</translation>
     </message>
     <message>
         <location line="+43"/>
@@ -92584,7 +92584,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished">Los márgenes superior e inferior de las páginas visibles y la distancia del encabezado y del pie de página al borde. Arrastre un borde para cambiarlo.</translation>
+        <translation type="unfinished">Los márgenes superior e inferior de las páginas visibles, y la distancia del encabezado y del pie de página al borde. Arrastre un borde para cambiarlo.</translation>
     </message>
     <message>
         <location line="+248"/>

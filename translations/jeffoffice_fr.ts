@@ -10426,7 +10426,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished">%1 : un son qu&apos;un effet joue n&apos;a pas pu être lu, donc cet effet est enregistré sans lui.</translation>
+        <translation type="unfinished">%1 : un son joué par un effet n&apos;a pas pu être lu, si bien que cet effet est enregistré sans lui.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10763,17 +10763,17 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished">Les effets d&apos;animation sans forme standard représentent plus de %1 Mo dans ce fichier, donc ceux au-delà de cette limite ont été omis.</translation>
+        <translation type="unfinished">Les effets d&apos;animation sans équivalent standard représentent plus de %1 Mo dans ce fichier : ceux qui dépassent cette limite ont été omis.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished">Une diapositive comporte plus d&apos;effets sans forme standard que ce qui tient dans %1 Mo, donc ceux au-delà de cette limite ont été omis.</translation>
+        <translation type="unfinished">Une diapositive comporte plus d&apos;effets sans équivalent standard que ne peut en contenir %1 Mo : ceux qui dépassent cette limite ont été omis.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">La durée entre les mots ou les lettres de certains effets d&apos;animation n&apos;a pas pu être conservée telle que le fichier la donne, elle a donc été modifiée.</translation>
+        <translation type="unfinished">Le délai entre les mots ou les lettres de certains effets d&apos;animation n&apos;a pas pu être conservé tel que le fichier le donne ; il a donc été modifié.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12066,7 +12066,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished">Les films ne sont pas lus : ils ne sont pas joués.</translation>
+        <translation type="unfinished">Les vidéos ne sont pas lues : elles ne sont pas lancées.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12081,7 +12081,7 @@ Le télécharger depuis %2 maintenant ? (%3, une seule fois.)</translation>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished">La présentation contient plus d&apos;objets qu&apos;il n&apos;est possible d&apos;examiner (%1), donc cette liste de ce qui n&apos;est pas lu peut omettre un type.</translation>
+        <translation type="unfinished">La présentation contient plus d&apos;objets qu&apos;il n&apos;est possible d&apos;examiner (%1), la liste des éléments non lus peut donc être incomplète pour un type.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -18056,7 +18056,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished">les graphiques des feuilles de graphique (%1) : chaque feuille de graphique est conservée sous forme d&apos;onglet avec son nom, mais sans graphique</translation>
+        <translation type="unfinished">les graphiques des feuilles de graphique (%1) : chaque feuille de graphique est conservée sous forme d&apos;onglet portant son nom, mais sans graphique</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18567,7 +18567,7 @@ Ouvrez-le dans votre logiciel de messagerie, ajoutez les destinataires et envoye
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">les formats de papier personnalisés (un fichier .xls ne conserve que le numéro standard d&apos;un papier, donc ces feuilles s&apos;ouvrent sur du papier Lettre)</translation>
+        <translation type="unfinished">formats de papier personnalisés (un fichier .xls ne conserve que le numéro standard d&apos;un papier, si bien que ces feuilles s&apos;ouvrent sur du papier Lettre)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -36358,7 +36358,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished">Graphiques, images, formes et zones de texte définis comme masqués : ils ne s&apos;affichent ni ne s&apos;impriment, mais ils sont dans le fichier. Les supprimer est une étape qu&apos;Annuler peut rétablir, jusqu&apos;à l&apos;enregistrement du fichier.</translation>
+        <translation type="unfinished">Graphiques, images, formes et zones de texte définis comme masqués : ils ne s&apos;affichent pas et ne s&apos;impriment pas, mais ils sont dans le fichier. Les supprimer constitue une étape que la commande Annuler peut rétablir, jusqu&apos;à l&apos;enregistrement du fichier.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
@@ -36903,7 +36903,7 @@ Le fichier est illisible.</translation>
     <message>
         <location line="+66"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Il n&apos;y a pas d&apos;image dans le presse-papiers.</translation>
+        <translation type="unfinished">Aucune image dans le presse-papiers.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -45409,7 +45409,7 @@ Le fichier ne peut pas être ouvert.</translation>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished">Verrouiller les proportions : la saisie d&apos;une hauteur ou d&apos;une largeur modifie l&apos;autre proportionnellement.</translation>
+        <translation type="unfinished">Verrouiller les proportions : une hauteur ou une largeur saisie modifie l&apos;autre proportionnellement.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -45706,7 +45706,7 @@ Le fichier ne peut pas être ouvert.</translation>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished">les images de certaines notes (le fichier d&apos;origine les contenait, mais elles n&apos;ont pas été lues à l&apos;ouverture)</translation>
+        <translation type="unfinished">les images de certaines notes (le fichier d&apos;origine en comportait, mais elles n&apos;ont pas été lues à l&apos;ouverture)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47354,12 +47354,12 @@ Le fichier ne peut pas être ouvert.</translation>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Ce fichier est configuré pour imprimer un livret avec le pliage inversé. Ce paramètre reste dans le fichier lorsque vous l&apos;enregistrez au format .docx, mais l&apos;impression ne l&apos;utilise pas.</translation>
+        <translation type="unfinished">Ce fichier est configuré pour imprimer un livret avec pliage inversé. Ce paramètre reste dans le fichier lorsque vous l&apos;enregistrez au format .docx, mais l&apos;impression ne l&apos;utilise pas.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished">Les bordures de page constituées de petites images sont affichées sous forme de lignes simples. Le fichier conserve les images lorsque vous l&apos;enregistrez au format .docx.</translation>
+        <translation type="unfinished">Les bordures de page formées de petites images sont affichées sous forme de simples traits. Le fichier conserve les images lorsque vous l&apos;enregistrez au format .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -60427,7 +60427,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+0"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Il n&apos;y a pas d&apos;image dans le presse-papiers.</translation>
+        <translation type="unfinished">Aucune image dans le presse-papiers.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -68929,12 +68929,12 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished">Horizontal relatif à</translation>
+        <translation type="unfinished">Horizontale relative à</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished">Vertical relatif à</translation>
+        <translation type="unfinished">Verticale relative à</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -68944,7 +68944,7 @@ Votre navigateur web ouvrira LibreTranslate, un service de traduction gratuit et
     <message>
         <location line="+9"/>
         <source>Relative to</source>
-        <translation type="unfinished">Relatif à</translation>
+        <translation type="unfinished">Relative à</translation>
     </message>
     <message>
         <location line="+26"/>
@@ -93600,7 +93600,7 @@ Le mot de passe n&apos;a pas pu être appliqué au fichier.</translation>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished">bordures de page composées d&apos;images ou d&apos;autres types de traits (enregistrées sous forme de traits simples)</translation>
+        <translation type="unfinished">bordures de page constituées d&apos;images ou d&apos;autres types de traits (enregistrées sous forme de traits simples)</translation>
     </message>
     <message>
         <location line="+16"/>

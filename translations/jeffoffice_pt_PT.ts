@@ -10426,7 +10426,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished">%1: um som que um efeito reproduz não pôde ser lido, por isso esse efeito é guardado sem ele.</translation>
+        <translation type="unfinished">%1: um som que um efeito reproduz não pôde ser lido, pelo que esse efeito é guardado sem ele.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10648,7 +10648,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished">Alguns sons dos efeitos de animação não puderam ser lidos (cada um pode ter até %1 MB, e todos juntos até 128 MB), por isso esses efeitos são reproduzidos sem eles.</translation>
+        <translation type="unfinished">Alguns sons dos efeitos de animação não puderam ser lidos (cada um pode ter até %1 MB, e todos juntos até 128 MB), pelo que esses efeitos são reproduzidos sem eles.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10763,17 +10763,17 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished">Os efeitos de animação sem forma padrão ocupam mais de %1 MB neste ficheiro, por isso os que excedem esse limite foram deixados de fora.</translation>
+        <translation type="unfinished">Os efeitos de animação sem forma padrão ocupam mais de %1 MB neste ficheiro, pelo que os que ultrapassaram esse limite foram omitidos.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished">Um diapositivo tem mais efeitos sem forma padrão do que cabem em %1 MB, por isso os que excedem esse limite foram deixados de fora.</translation>
+        <translation type="unfinished">Um diapositivo tem mais efeitos sem forma padrão do que os que cabem em %1 MB, pelo que os que ultrapassaram esse limite foram omitidos.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">O intervalo entre as palavras ou letras de alguns efeitos de animação não pôde ser mantido tal como o ficheiro o indica, por isso foi alterado.</translation>
+        <translation type="unfinished">O tempo entre as palavras ou letras de alguns efeitos de animação não pôde ser mantido como o ficheiro o indica, pelo que foi alterado.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12081,7 +12081,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished">A apresentação tem mais objetos do que os que podem ser analisados (%1), por isso esta lista do que não foi lido pode não incluir um tipo.</translation>
+        <translation type="unfinished">A apresentação tem mais objetos do que os que podem ser visualizados (%1), pelo que esta lista do que não é lido pode estar a faltar um tipo.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12598,7 +12598,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished">Alguns efeitos de tabelas foram deixados de fora: são demasiado grandes ou apontam para outra parte do ficheiro.</translation>
+        <translation type="unfinished">Alguns efeitos de tabelas foram omitidos: são demasiado grandes ou apontam para outra parte do ficheiro.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12872,7 +12872,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished">Algumas notas contêm imagens, que não são lidas: as notas têm apenas texto.</translation>
+        <translation type="unfinished">Algumas notas contêm imagens, que não são lidas: as notas são apenas texto.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18003,7 +18003,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished">o aspeto do texto em cabeçalhos e rodapés (negrito, itálico, sublinhado, tipo de letra, tamanho e cor)</translation>
+        <translation type="unfinished">o aspeto do texto nos cabeçalhos e rodapés (negrito, itálico, sublinhado, tipo de letra, tamanho e cor)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18056,7 +18056,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     <message>
         <location line="+1"/>
         <source>the charts on chart sheets (%1): each chart sheet is kept as a tab with its name, but with no chart on it</source>
-        <translation type="unfinished">os gráficos em folhas de gráfico (%1): cada folha de gráfico é mantida como um separador com o seu nome, mas sem gráfico</translation>
+        <translation type="unfinished">os gráficos nas folhas de gráfico (%1): cada folha de gráfico é mantida como um separador com o seu nome, mas sem gráfico</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -18567,7 +18567,7 @@ Abra-o no seu programa de correio eletrónico, adicione os destinatários e envi
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">tamanhos de papel personalizados (um ficheiro .xls guarda apenas o número padrão de um papel, por isso essas folhas abrem em papel Letter)</translation>
+        <translation type="unfinished">tamanhos de papel personalizados (um ficheiro .xls guarda apenas o número padrão de um papel, pelo que essas folhas abrem em papel Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -36358,7 +36358,7 @@ Não é possível ler o ficheiro.</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished">Gráficos, imagens, formas e caixas de texto definidos como ocultos: não são apresentados nem impressos, mas continuam no ficheiro. Removê-los é um passo que Anular pode repor, até o ficheiro ser guardado.</translation>
+        <translation type="unfinished">Gráficos, imagens, formas e caixas de texto definidos como ocultos: não são apresentados nem impressos, mas estão no ficheiro. Removê-los é um passo que Anular pode repor, até o ficheiro ser guardado.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
@@ -36898,7 +36898,7 @@ Não é possível ler o ficheiro.</translation>
     <message>
         <location line="-955"/>
         <source>Shape Effects</source>
-        <translation type="unfinished">Efeitos de Forma</translation>
+        <translation type="unfinished">Efeitos da Forma</translation>
     </message>
     <message>
         <location line="+66"/>
@@ -47359,7 +47359,7 @@ O ficheiro não pode ser aberto.</translation>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished">Os limites de página formados por pequenas imagens são apresentados como linhas simples. O ficheiro mantém as imagens ao guardá-lo como ficheiro .docx.</translation>
+        <translation type="unfinished">Os limites de página feitos de pequenas imagens são apresentados como linhas simples. O ficheiro mantém as imagens ao guardá-lo como ficheiro .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58627,7 +58627,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished">Quando a folha está protegida, um objeto bloqueado não pode ser movido, redimensionado, alterado nem eliminado.</translation>
+        <translation type="unfinished">Quando a folha está protegida, um objeto bloqueado não pode ser movido, redimensionado, alterado ou eliminado.</translation>
     </message>
 </context>
 <context>
@@ -60539,7 +60539,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <location line="+12"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="-124"/>
         <source>Shape Effects</source>
-        <translation type="unfinished">Efeitos de Forma</translation>
+        <translation type="unfinished">Efeitos da Forma</translation>
     </message>
     <message>
         <location line="+35"/>
@@ -68919,27 +68919,27 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
     <message>
         <location line="+4"/>
         <source>Horizontal absolute position</source>
-        <translation type="unfinished">Posição absoluta horizontal</translation>
+        <translation type="unfinished">Posição horizontal absoluta</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical absolute position</source>
-        <translation type="unfinished">Posição absoluta vertical</translation>
+        <translation type="unfinished">Posição vertical absoluta</translation>
     </message>
     <message>
         <location line="+6"/>
         <source>Horizontal relative to</source>
-        <translation type="unfinished">Horizontal relativo a</translation>
+        <translation type="unfinished">Horizontal relativa a</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Vertical relative to</source>
-        <translation type="unfinished">Vertical relativo a</translation>
+        <translation type="unfinished">Vertical relativa a</translation>
     </message>
     <message>
         <location line="+11"/>
         <source>As in the file</source>
-        <translation type="unfinished">Como no ficheiro</translation>
+        <translation type="unfinished">Conforme o ficheiro</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -72526,7 +72526,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished">Tamanho e Posição é para uma imagem colocada numa posição da página. Para o utilizar, escolha uma definição de Moldar Texto diferente de Em Linha com o Texto.</translation>
+        <translation type="unfinished">Tamanho e Posição é para uma imagem colocada num local da página. Para a usar, escolha uma definição de Moldar Texto diferente de Em Linha com o Texto.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -92584,7 +92584,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     <message>
         <location line="+1"/>
         <source>The top and bottom margins of the pages on show, and the distance of the header and the footer from the edge. Drag an edge to change it.</source>
-        <translation type="unfinished">As margens superior e inferior das páginas visíveis, e a distância do cabeçalho e do rodapé à borda. Arraste uma borda para a alterar.</translation>
+        <translation type="unfinished">As margens superior e inferior das páginas visíveis e a distância do cabeçalho e do rodapé em relação à borda. Arraste uma borda para a alterar.</translation>
     </message>
     <message>
         <location line="+248"/>
@@ -93605,7 +93605,7 @@ Não foi possível aplicar a palavra-passe ao ficheiro.</translation>
     <message>
         <location line="+16"/>
         <source>a shadow on some sides of the page borders only (saved on all of them)</source>
-        <translation type="unfinished">uma sombra em alguns lados apenas dos limites da página (guardada em todos)</translation>
+        <translation type="unfinished">uma sombra em alguns lados dos limites da página apenas (guardada em todos)</translation>
     </message>
     <message>
         <location line="+11"/>

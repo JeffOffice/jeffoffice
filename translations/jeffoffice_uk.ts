@@ -10668,7 +10668,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished">Деякі звуки анімаційних ефектів не вдалося прочитати (кожен може важити до %1 МБ, а всі разом — до 128 МБ), тому ці ефекти відтворюються без них.</translation>
+        <translation type="unfinished">Деякі звуки анімаційних ефектів не вдалося прочитати (кожен може важити до %1 МБ, а всі разом до 128 МБ), тому ці ефекти відтворюються без них.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10783,17 +10783,17 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished">Анімаційні ефекти без стандартної форми в цьому файлі займають понад %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
+        <translation type="unfinished">Анімаційні ефекти без стандартного формату в цьому файлі займають понад %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished">На слайді більше ефектів без стандартної форми, ніж поміщається в %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
+        <translation type="unfinished">На слайді більше ефектів без стандартного формату, ніж поміщається в %1 МБ, тому ті, що йдуть далі, пропущено.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">Часовий інтервал між словами або літерами деяких анімаційних ефектів не вдалося зберегти таким, яким його задано у файлі, тому його змінено.</translation>
+        <translation type="unfinished">Час між словами або літерами деяких анімаційних ефектів не вдалося зберегти так, як він заданий у файлі, тому його змінено.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12082,32 +12082,32 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+10"/>
         <source>The animations of the slides are not read: the slides show without them.</source>
-        <translation type="unfinished">Анімації слайдів не прочитано: слайди показуються без них.</translation>
+        <translation type="unfinished">Анімації слайдів не читаються: слайди показуються без них.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished">Звуки не прочитано: вони не відтворюються.</translation>
+        <translation type="unfinished">Звуки не читаються: вони не відтворюються.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The movies are not read: they do not play.</source>
-        <translation type="unfinished">Відео не прочитано: воно не відтворюється.</translation>
+        <translation type="unfinished">Відео не читаються: вони не відтворюються.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The charts are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished">Діаграми не прочитано: їх не можна змінити тут.</translation>
+        <translation type="unfinished">Діаграми не читаються: їх не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The embedded objects are not read: they can&apos;t be changed here.</source>
-        <translation type="unfinished">Вбудовані об&apos;єкти не прочитано: їх не можна змінити тут.</translation>
+        <translation type="unfinished">Вбудовані об&apos;єкти не читаються: їх не можна змінити тут.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>The presentation lists more objects than can be looked at (%1), so this list of what is not read may be missing a kind.</source>
-        <translation type="unfinished">Презентація містить більше об&apos;єктів, ніж можна переглянути (%1), тому в цьому списку непрочитаних елементів може бракувати одного типу.</translation>
+        <translation type="unfinished">Презентація містить більше об&apos;єктів, ніж можна переглянути (%1), тож у цьому списку нечитаних об&apos;єктів може бракувати одного типу.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -12625,7 +12625,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <source>Some effects of tables are left out: they are too large, or they point to another part of the file.</source>
-        <translation type="unfinished">Деякі ефекти таблиць пропущено: вони завеликі або посилаються на іншу частину файлу.</translation>
+        <translation type="unfinished">Деякі ефекти таблиць пропущено: вони занадто великі або посилаються на іншу частину файлу.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12900,7 +12900,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished">Деякі примітки містять малюнки, які не прочитано: примітки містять лише текст.</translation>
+        <translation type="unfinished">Деякі примітки містять малюнки, які не читаються: примітки містять лише текст.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18872,7 +18872,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">нетипові розміри паперу (файл .xls зберігає лише стандартний номер паперу, тому ці аркуші відкриваються на папері Letter)</translation>
+        <translation type="unfinished">нестандартні розміри паперу (файл .xls зберігає лише стандартний номер паперу, тож такі аркуші відкриваються на папері Letter)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
@@ -33705,7 +33705,7 @@ This file is protected with a password. Password:</source>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished">Діаграми, малюнки, фігури й текстові поля, які задано приховати: вони не показуються і не друкуються, але залишаються у файлі. Видалення є однією дією, яку можна скасувати командою Скасувати, доки файл не збережено.</translation>
+        <translation type="unfinished">Діаграми, малюнки, фігури та текстові поля, які приховано: вони не показуються і не друкуються, але збережені у файлі. Видалення їх можна скасувати командою Скасувати, доки файл не буде збережено.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+238"/>
@@ -43280,7 +43280,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished">малюнки в деяких нотатках (у файлі, з якого це взято, вони були, але під час відкриття їх не прочитано)</translation>
+        <translation type="unfinished">малюнки в деяких примітках (файл, з якого це взято, їх містив, але під час відкриття їх не було прочитано)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -45600,7 +45600,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-3"/>
         <source>Lock Aspect Ratio: a height or width typed changes the other in proportion.</source>
-        <translation type="unfinished">Зберігати пропорції: введена висота або ширина змінює іншу пропорційно.</translation>
+        <translation type="unfinished">Зберігати пропорції: введення висоти або ширини змінює інший розмір пропорційно.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -47422,17 +47422,17 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Для цього файлу задано друк 2 сторінок на аркуш. Це налаштування зберігається у файлі, коли ви зберігаєте його як .docx, але друк його не використовує.</translation>
+        <translation type="unfinished">Для цього файлу задано друк 2 сторінок на аркуші. Це налаштування зберігається у файлі, коли ви зберігаєте його як файл .docx, але під час друку його не використовують.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Для цього файлу задано друк буклета з оберненим переплетенням. Це налаштування зберігається у файлі, коли ви зберігаєте його як .docx, але друк його не використовує.</translation>
+        <translation type="unfinished">Для цього файлу задано друк буклета із зворотним згинанням. Це налаштування зберігається у файлі, коли ви зберігаєте його як файл .docx, але під час друку його не використовують.</translation>
     </message>
     <message>
         <location line="+22"/>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
-        <translation type="unfinished">Рамки сторінок із дрібних малюнків показуються як звичайні лінії. Файл зберігає малюнки, коли ви зберігаєте його як .docx.</translation>
+        <translation type="unfinished">Рамки сторінок, складені з малих малюнків, показуються як звичайні лінії. Файл зберігає малюнки, коли ви зберігаєте його як файл .docx.</translation>
     </message>
     <message>
         <location filename="../libs/page/app/editor_numbers.cpp" line="+23"/>
@@ -58711,7 +58711,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+2"/>
         <source>When the sheet is protected, a locked object can&apos;t be moved, resized, changed, or deleted.</source>
-        <translation type="unfinished">Коли аркуш захищено, заблокований об&apos;єкт не можна перемістити, змінити розмір, змінити вміст або видалити.</translation>
+        <translation type="unfinished">Коли аркуш захищено, заблокований об&apos;єкт не можна перемістити, змінити розмір, змінити або видалити.</translation>
     </message>
 </context>
 <context>
@@ -71598,7 +71598,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished">Розмір і положення стосується малюнка, закріпленого в певному місці сторінки. Щоб ним скористатися, виберіть обтікання текстом, відмінне від «У тексті».</translation>
+        <translation type="unfinished">Розмір і положення стосується малюнка, розташованого в певному місці сторінки. Щоб ним скористатися, виберіть параметр обтікання текстом, відмінний від варіанта У тексті.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -72394,7 +72394,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+24"/>
         <source>Move object with text</source>
-        <translation type="unfinished">Переміщувати об&apos;єкт разом із текстом</translation>
+        <translation type="unfinished">Переміщувати об&apos;єкт разом з текстом</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -73117,7 +73117,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+48"/>
         <source>The picture on the clipboard can&apos;t be used here.</source>
-        <translation type="unfinished">Малюнок із буфера обміну не можна використати тут.</translation>
+        <translation type="unfinished">Малюнок у буфері обміну тут не можна використати.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="-63"/>
@@ -83414,7 +83414,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+21"/>
         <source>more than %1 hidden objects in a workbook; the rest are not listed</source>
-        <translation type="unfinished">більше ніж %1 прихованих об&apos;єктів у книзі; решта не перелічена</translation>
+        <translation type="unfinished">більше ніж %1 прихованих об&apos;єктів у книзі; решта не показана</translation>
     </message>
     <message>
         <location line="+222"/>
@@ -93745,7 +93745,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished">рамки сторінок із малюнків або інших видів ліній (зберігаються як звичайні лінії)</translation>
+        <translation type="unfinished">рамки сторінок, створені з малюнків або інших типів ліній (зберігаються як звичайні лінії)</translation>
     </message>
     <message>
         <location line="+16"/>

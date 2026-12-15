@@ -10426,7 +10426,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>%1: a sound that an effect plays could not be read, so that effect is saved without it.</source>
-        <translation type="unfinished">%1: Ein Sound, den ein Effekt abspielt, konnte nicht gelesen werden, daher wird dieser Effekt ohne ihn gespeichert.</translation>
+        <translation type="unfinished">%1: Ein Ton, den ein Effekt abspielt, konnte nicht gelesen werden, daher wird dieser Effekt ohne ihn gespeichert.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10648,7 +10648,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.</source>
-        <translation type="unfinished">Einige Sounds von Animationseffekten konnten nicht gelesen werden (jeder kann bis zu %1 MB groß sein, alle zusammen bis zu 128 MB), daher werden diese Effekte ohne sie abgespielt.</translation>
+        <translation type="unfinished">Einige Töne von Animationseffekten konnten nicht gelesen werden (jeder kann bis zu %1 MB groß sein, alle zusammen bis zu 128 MB), daher spielen diese Effekte ohne sie ab.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10763,17 +10763,17 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+99"/>
         <source>The animation effects with no standard form come to more than %1 MB in this file, so the ones past that were left out.</source>
-        <translation type="unfinished">Die Animationseffekte ohne Standardform umfassen in dieser Datei mehr als %1 MB, daher wurden die darüber hinausgehenden ausgelassen.</translation>
+        <translation type="unfinished">Die Animationseffekte ohne Standardform umfassen in dieser Datei mehr als %1 MB, daher wurden die darüber hinausgehenden weggelassen.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>A slide has more effects with no standard form than fit in %1 MB, so the ones past that were left out.</source>
-        <translation type="unfinished">Eine Folie hat mehr Effekte ohne Standardform, als in %1 MB passen, daher wurden die darüber hinausgehenden ausgelassen.</translation>
+        <translation type="unfinished">Eine Folie hat mehr Effekte ohne Standardform, als in %1 MB passen, daher wurden die darüber hinausgehenden weggelassen.</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">Die Zeit zwischen den Wörtern oder Buchstaben einiger Animationseffekte konnte nicht so beibehalten werden, wie die Datei sie angibt, daher wurde sie geändert.</translation>
+        <translation type="unfinished">Die Zeit zwischen den Wörtern oder Buchstaben einiger Animationseffekte konnte nicht so beibehalten werden, wie die Datei sie vorgibt, daher wurde sie geändert.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -12061,7 +12061,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+1"/>
         <source>The sounds are not read: they do not play.</source>
-        <translation type="unfinished">Die Sounds werden nicht gelesen: Sie werden nicht abgespielt.</translation>
+        <translation type="unfinished">Die Töne werden nicht gelesen: Sie werden nicht abgespielt.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12872,7 +12872,7 @@ Jetzt von %2 herunterladen? (%3, einmalig.)</translation>
     <message>
         <location line="+6"/>
         <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished">Einige Notizen enthalten Bilder, die nicht gelesen werden: Die Notizen enthalten nur Wörter.</translation>
+        <translation type="unfinished">Einige Notizen enthalten Bilder, die nicht gelesen werden: Die Notizen enthalten nur Text.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -18003,7 +18003,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+6"/>
         <source>the look of words in headers and footers (bold, italic, underline, font, size, and color)</source>
-        <translation type="unfinished">das Aussehen von Wörtern in Kopf- und Fußzeilen (fett, kursiv, unterstrichen, Schriftart, Größe und Farbe)</translation>
+        <translation type="unfinished">das Aussehen von Wörtern in Kopf- und Fußzeilen (Fett, Kursiv, Unterstreichung, Schriftart, Größe und Farbe)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -18567,7 +18567,7 @@ Open it in your email program, add recipients and send.</source>
     <message>
         <location line="+54"/>
         <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">benutzerdefinierte Papierformate (eine .xls-Datei speichert nur die Standardnummer eines Papiers, daher werden diese Blätter mit Letter-Papier geöffnet)</translation>
+        <translation type="unfinished">benutzerdefinierte Papierformate (eine .xls-Datei speichert nur die Standardnummer eines Papiers, daher öffnen sich diese Blätter auf Letter-Papier)</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="+21"/>
@@ -36358,7 +36358,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+139"/>
         <source>Charts, pictures, shapes, and text boxes that are set to be hidden: they do not show or print, but they are in the file. Taking them out is one step that Undo can bring back, until the file is saved.</source>
-        <translation type="unfinished">Diagramme, Bilder, Formen und Textfelder, die ausgeblendet sind: Sie werden weder angezeigt noch gedruckt, befinden sich aber in der Datei. Das Entfernen ist ein Schritt, der sich mit Rückgängig bis zum Speichern der Datei rückgängig machen lässt.</translation>
+        <translation type="unfinished">Diagramme, Bilder, Formen und Textfelder, die ausgeblendet sind: Sie werden weder angezeigt noch gedruckt, befinden sich aber in der Datei. Das Entfernen ist ein Schritt, den Rückgängig bis zum Speichern der Datei zurücknehmen kann.</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
@@ -36903,7 +36903,7 @@ Die Datei kann nicht gelesen werden.</translation>
     <message>
         <location line="+66"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Es ist kein Bild in der Zwischenablage vorhanden.</translation>
+        <translation type="unfinished">Es ist kein Bild in der Zwischenablage.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -45706,7 +45706,7 @@ Die Datei kann nicht geöffnet werden.</translation>
     <message>
         <location line="+48"/>
         <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished">die Bilder in einigen Notizen (die Datei, aus der dies stammt, enthielt sie, doch sie wurden beim Öffnen nicht gelesen)</translation>
+        <translation type="unfinished">die Bilder in einigen Notizen (die Datei, aus der dies stammt, hatte sie, aber sie wurden beim Öffnen nicht gelesen)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -47349,12 +47349,12 @@ Die Datei kann nicht geöffnet werden.</translation>
     <message>
         <location line="-36"/>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Diese Datei ist so eingestellt, dass 2 Seiten pro Blatt gedruckt werden. Die Einstellung bleibt in der Datei erhalten, wenn Sie sie als .docx-Datei speichern, beim Drucken wird sie jedoch nicht verwendet.</translation>
+        <translation type="unfinished">Diese Datei ist so eingestellt, dass 2 Seiten pro Blatt gedruckt werden. Die Einstellung bleibt in der Datei erhalten, wenn Sie sie als .docx-Datei speichern, aber beim Drucken wird sie nicht verwendet.</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Diese Datei ist so eingestellt, dass eine Broschüre mit umgekehrter Falzung gedruckt wird. Die Einstellung bleibt in der Datei erhalten, wenn Sie sie als .docx-Datei speichern, beim Drucken wird sie jedoch nicht verwendet.</translation>
+        <translation type="unfinished">Diese Datei ist so eingestellt, dass eine Broschüre mit umgekehrtem Buchfalz gedruckt wird. Die Einstellung bleibt in der Datei erhalten, wenn Sie sie als .docx-Datei speichern, aber beim Drucken wird sie nicht verwendet.</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -60427,7 +60427,7 @@ Ihr Webbrowser öffnet LibreTranslate, einen kostenlosen Open-Source-Übersetzun
     <message>
         <location line="+0"/>
         <source>There is no picture on the clipboard.</source>
-        <translation type="unfinished">Es ist kein Bild in der Zwischenablage vorhanden.</translation>
+        <translation type="unfinished">Es ist kein Bild in der Zwischenablage.</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -72526,7 +72526,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+12"/>
         <source>Size and Position is for a picture that is set at a place on the page. To use it, choose a Wrap Text setting other than In Line.</source>
-        <translation type="unfinished">Größe und Position gelten für ein Bild, das an einer festen Stelle auf der Seite platziert ist. Um sie zu verwenden, wählen Sie eine andere Einstellung für Textumbruch als Mit Text in Zeile.</translation>
+        <translation type="unfinished">Größe und Position gelten für ein Bild, das an einer festen Stelle auf der Seite platziert ist. Um sie zu verwenden, wählen Sie eine Option für Textumbruch außer Mit Text in Zeile.</translation>
     </message>
     <message>
         <location line="+21"/>
@@ -90711,7 +90711,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+3"/>
         <source>3-D</source>
-        <translation type="unfinished">3D</translation>
+        <translation type="unfinished">3-D</translation>
     </message>
     <message>
         <location line="+20"/>
@@ -92599,12 +92599,12 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+1"/>
         <source>Header distance from the top edge</source>
-        <translation type="unfinished">Abstand der Kopfzeile von der oberen Kante</translation>
+        <translation type="unfinished">Abstand der Kopfzeile von der Oberkante</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Footer distance from the bottom edge</source>
-        <translation type="unfinished">Abstand der Fußzeile von der unteren Kante</translation>
+        <translation type="unfinished">Abstand der Fußzeile von der Unterkante</translation>
     </message>
 </context>
 <context>
@@ -93600,7 +93600,7 @@ Das Kennwort konnte nicht in der Datei hinterlegt werden.</translation>
     <message>
         <location line="+21"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
-        <translation type="unfinished">Seitenrahmen aus Bildern oder anderen Arten von Linien (werden als einfache Linien gespeichert)</translation>
+        <translation type="unfinished">Seitenrahmen aus Bildern oder anderen Arten von Linien (als einfache Linien gespeichert)</translation>
     </message>
     <message>
         <location line="+16"/>

@@ -558,7 +558,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <source>The time between the words or letters of some animation effects could not be kept as the file gives it, so it was changed.</source>
-        <translation type="unfinished">No se pudo mantener el intervalo entre las palabras o letras de algunos efectos de animación tal como lo indica el fichero, así que se cambió.</translation>
+        <translation type="unfinished">No se pudo mantener el tiempo entre las palabras o letras de algunos efectos de animación tal como lo indica el fichero, así que se modificó.</translation>
     </message>
     <message>
         <source>The file has more custom shows, or slides in them, than %1 keeps, so the rest were left out.</source>
@@ -1379,7 +1379,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <source>custom paper sizes (a .xls file keeps only a paper's standard number, so those sheets open on Letter paper)</source>
-        <translation type="unfinished">tamaños de papel personalizados (un fichero .xls solo conserva el número estándar de cada papel, por lo que esas hojas se abren en papel Carta)</translation>
+        <translation type="unfinished">tamaños de papel personalizados (un fichero .xls solo guarda el número estándar de un papel, así que esas hojas se abren en papel Carta)</translation>
     </message>
     <message>
         <source>This file needs a password: it is protected with a password, and none was given.</source>
@@ -2248,11 +2248,11 @@ No se puede abrir el fichero.</translation>
     </message>
     <message>
         <source>This file is set to print 2 pages per sheet. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Este fichero está configurado para imprimir 2 páginas por hoja. La configuración se conserva en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
+        <translation type="unfinished">Este fichero está configurado para imprimir 2 páginas por hoja. La configuración se mantiene en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
     </message>
     <message>
         <source>This file is set to print a booklet with the reverse book fold. The setting stays in the file when you save it as a .docx file, but printing does not use it.</source>
-        <translation type="unfinished">Este fichero está configurado para imprimir un folleto con el pliegue de libro invertido. La configuración se conserva en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
+        <translation type="unfinished">Este fichero está configurado para imprimir un folleto con el doblez de libro invertido. La configuración se mantiene en el fichero al guardarlo como .docx, pero la impresión no la usa.</translation>
     </message>
     <message>
         <source>Page borders made of little pictures are shown as plain lines. The file keeps the pictures when you save it as a .docx file.</source>
@@ -4191,7 +4191,7 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <name>jp::write::LayoutDialogs</name>
     <message>
         <source>As in the file</source>
-        <translation type="unfinished">Igual que en el fichero</translation>
+        <translation type="unfinished">Como en el fichero</translation>
     </message>
 </context>
 <context>
