@@ -2301,7 +2301,7 @@ Back page story	4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+692"/>
+        <location filename="../libs/page/core/document.cpp" line="+705"/>
         <source>Organization Name</source>
         <translation type="unfinished"></translation>
     </message>

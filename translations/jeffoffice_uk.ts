@@ -2394,7 +2394,7 @@ Back page story	4</source>
         <translation type="unfinished">Довга штрихпунктирна з двома крапками</translation>
     </message>
     <message>
-        <location filename="../libs/page/core/document.cpp" line="+692"/>
+        <location filename="../libs/page/core/document.cpp" line="+705"/>
         <source>Organization Name</source>
         <translation type="unfinished">Назва організації</translation>
     </message>
