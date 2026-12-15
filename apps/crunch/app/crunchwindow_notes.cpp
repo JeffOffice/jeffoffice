@@ -536,14 +536,19 @@ void CrunchWindow::cellClicked(qint64 row, qint64 col, Qt::KeyboardModifiers mod
 }
 
 // A cell whose formula is HYPERLINK("address", ...) is a link to the address typed in it; one whose address is worked out from other cells has none to follow.
-// The cell is read with the worker held back (its spill writes change the store's structure): a hold is a few microseconds to wait for. A worker that cannot be held just now (`unread` is set) leaves the cell unread, and
-// the caller asks again when the calculation has ended.
+// The cell is read with the worker held back (its spill writes change the store's structure). A hold taken while the worker is at work stops it in the middle of a pass (a circle goes round again from other
+// values), and this runs at every change of the selection: so a worker at work is not held, the cell is left unread (`unread` is set), and the caller asks again when the calculation has ended. The same when
+// the worker cannot be held just now.
 bool CrunchWindow::formulaLinkAt(quint32 row, quint32 col, LinkSpec *out, bool *unread)
 {
     const jp::office::sheet::Sheet *sheet = m_view->sheet().data().sheet;
     if (!sheet) return false;
     std::unique_ptr<crunch::WorkbookLoader::Hold> hold;
     if (!m_loader.holdingHere()) {   // (a thread that has the worker held already reads)
+        if (m_calculating) {
+            if (unread) *unread = true;
+            return false;
+        }
         hold = m_loader.hold();
         if (!hold) {
             if (unread) *unread = true;

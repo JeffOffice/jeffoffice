@@ -250,7 +250,18 @@ private Q_SLOTS:
         e.select(QStringLiteral("F1"));
         QVERIFY(!e.win.w.act(QStringLiteral("link.open"))->isEnabled());
         loader.refuseHolds(0);
-        QVERIFY(loader.recalculate());
+        e.win.w.calculateThisWorkbook();
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        QVERIFY(e.settle());
+        // a worker at work is not held (a hold stops it in the middle of a pass, and a change of the selection comes at any time): the cell is read when the calculation ends
+        e.select(QStringLiteral("F5"));
+        loader.setCalcPace(-1);   // (the calculation waits, for as long as the test says)
+        e.win.w.calculateThisWorkbook();
+        const qint64 busy = loader.holdsTaken();
+        e.select(QStringLiteral("F1"));
+        QCOMPARE(loader.holdsTaken(), busy);
+        QVERIFY(!e.win.w.act(QStringLiteral("link.open"))->isEnabled());
+        loader.setCalcPace(0);
         QTRY_VERIFY(e.win.w.act(QStringLiteral("link.open"))->isEnabled());
         QVERIFY(e.settle());
     }

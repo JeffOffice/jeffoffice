@@ -652,7 +652,6 @@ void CrunchWindow::onCalcBatch(const std::shared_ptr<crunch::CalcBatch> &batch)
     ++m_batches;
     if (batch->last) {
         followCalcBatch(*batch);
-        if (m_linkActionsStale) updateNoteActions();
         if (batch->overBudget && !m_overBudgetTold) {
             // (said once: the formulas left keep the results they had, and are worked out with the next change)
             m_overBudgetTold = true;
@@ -666,6 +665,7 @@ void CrunchWindow::onCalcBatch(const std::shared_ptr<crunch::CalcBatch> &batch)
             if (m_session) m_session->calculationFinished();
             if (!m_saving) setStatus(tr("Ready"));
             updateBars();
+            if (m_linkActionsStale) updateNoteActions();   // (Open Link was not worked out while the worker was at work)
             m_longestBatchMicros = std::max(m_longestBatchMicros, jp::threadCpuMicros() - cpu0);
             Q_EMIT calculationFinished();
             if (m_linksOnOpenPending && m_session) {
