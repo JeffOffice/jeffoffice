@@ -15,7 +15,7 @@
 <context>
     <name>Dialogs</name>
     <message numerus="yes">
-        <location filename="../apps/pub/app/dialogs.cpp" line="+2018"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+2040"/>
         <source>Added %n page(s) for the rest of the text.</source>
         <translation>
             <numerusform>Added %n page for the rest of the text.</numerusform>
@@ -306,7 +306,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../libs/office/sheet/xlssave.cpp" line="+798"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="+799"/>
         <source>%n note(s) outside the old format&apos;s sheet size (past row 65,536 or column IV), which were left out</source>
         <translation>
             <numerusform>%n note is outside the old format&apos;s sheet size (past row 65,536 or column IV) and was left out.</numerusform>

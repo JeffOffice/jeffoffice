@@ -2696,7 +2696,7 @@ Back page story	4</source>
 <context>
     <name>DeckDialogs</name>
     <message>
-        <location filename="../apps/deck/app/deckdialogs.cpp" line="+32"/>
+        <location filename="../apps/deck/app/deckdialogs.cpp" line="+33"/>
         <source>Apply</source>
         <translation type="unfinished">Застосувати</translation>
     </message>
@@ -3740,7 +3740,7 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="+98"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+120"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+121"/>
         <source>No Color</source>
         <translation type="unfinished">Без кольору</translation>
     </message>
@@ -3755,7 +3755,7 @@ Back page story	4</source>
         <location line="+1"/>
         <location line="+465"/>
         <location line="+647"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+429"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+450"/>
         <source>Font</source>
         <translation>Шрифт</translation>
     </message>
@@ -3928,8 +3928,8 @@ Back page story	4</source>
         <location line="+4"/>
         <location filename="../libs/page/app/textdialogs.cpp" line="-153"/>
         <location line="+71"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-922"/>
-        <location line="+1008"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-941"/>
+        <location line="+1027"/>
         <source>Left</source>
         <translation>Ліворуч</translation>
     </message>
@@ -3946,8 +3946,8 @@ Back page story	4</source>
         <location line="+4"/>
         <location filename="../libs/page/app/textdialogs.cpp" line="-71"/>
         <location line="+71"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-1007"/>
-        <location line="+1007"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-1026"/>
+        <location line="+1026"/>
         <source>Right</source>
         <translation>Праворуч</translation>
     </message>
@@ -4254,7 +4254,7 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-493"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-514"/>
         <source>Custom</source>
         <translation type="unfinished">Власний</translation>
     </message>
@@ -4441,7 +4441,7 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+1730"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+1751"/>
         <source>Optional Hyphen</source>
         <translation type="unfinished">М&apos;який перенос</translation>
     </message>
@@ -5102,7 +5102,7 @@ Back page story	4</source>
         <translation type="unfinished">Редагування тексту художнього напису</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-616"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-637"/>
         <source>%1 across × %2 down = %3 per sheet</source>
         <translation type="unfinished">%1 по горизонталі × %2 по вертикалі = %3 на аркуш</translation>
     </message>
@@ -5137,7 +5137,7 @@ Back page story	4</source>
         <translation>Підписи</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>Portrait</source>
         <translation type="unfinished">Книжна</translation>
     </message>
@@ -5164,15 +5164,15 @@ Back page story	4</source>
         <translation type="unfinished">Направляючі полів</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+61"/>
-        <location line="+51"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+78"/>
+        <location line="+53"/>
         <location line="+34"/>
         <source>Page Size</source>
         <translation type="unfinished">Розмір сторінки</translation>
     </message>
     <message>
-        <location line="-79"/>
-        <location line="+11"/>
+        <location line="-81"/>
+        <location line="+13"/>
         <source>Page Setup</source>
         <translation type="unfinished">Параметри сторінки</translation>
     </message>
@@ -5453,8 +5453,8 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="+5"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-446"/>
-        <location line="+475"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-465"/>
+        <location line="+494"/>
         <source>Top</source>
         <translation>Угорі</translation>
     </message>
@@ -5465,13 +5465,13 @@ Back page story	4</source>
     </message>
     <message>
         <location filename="../libs/page/app/guidesdialog.cpp" line="+1"/>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-474"/>
-        <location line="+474"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-493"/>
+        <location line="+493"/>
         <source>Bottom</source>
         <translation>Внизу</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="-498"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="-517"/>
         <source>Layout type</source>
         <translation>Тип макета</translation>
     </message>
@@ -5482,20 +5482,20 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+426"/>
+        <location line="+445"/>
         <location line="+1172"/>
         <source>Width</source>
         <translation>Ширина</translation>
     </message>
     <message>
-        <location line="-1597"/>
-        <location line="+424"/>
+        <location line="-1616"/>
+        <location line="+443"/>
         <location line="+1174"/>
         <source>Height</source>
         <translation>Висота</translation>
     </message>
     <message>
-        <location line="-1597"/>
+        <location line="-1616"/>
         <source>Orientation</source>
         <translation>Орієнтація</translation>
     </message>
@@ -5516,13 +5516,13 @@ Back page story	4</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+499"/>
+        <location line="+518"/>
         <location line="+24"/>
         <source>Top margin</source>
         <translation>Верхнє поле</translation>
     </message>
     <message>
-        <location line="-522"/>
+        <location line="-541"/>
         <source>Horizontal gap</source>
         <translation>Горизонтальний проміжок</translation>
     </message>
@@ -5572,7 +5572,7 @@ Back page story	4</source>
         <translation>Зовнішнє</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/dialogs.cpp" line="+224"/>
+        <location filename="../apps/pub/app/dialogs.cpp" line="+243"/>
         <location line="+3"/>
         <source>Guides</source>
         <translation>Направляючі</translation>
@@ -9008,7 +9008,7 @@ Save without a backup?</source>
 <context>
     <name>HeaderFooterEditor</name>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+94"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+95"/>
         <source>The picture&apos;s file could not be opened.</source>
         <translation type="unfinished">Не вдалося відкрити файл малюнка.</translation>
     </message>
@@ -12911,13 +12911,13 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Print</name>
     <message>
-        <location filename="../libs/shell/app/printpage.cpp" line="+83"/>
+        <location filename="../libs/shell/app/printpage.cpp" line="+84"/>
         <source>Save as PDF</source>
         <translation type="unfinished">Зберегти як PDF</translation>
     </message>
     <message>
-        <location line="+20"/>
-        <location line="+231"/>
+        <location line="+28"/>
+        <location line="+232"/>
         <source>Printer</source>
         <translation>Принтер</translation>
     </message>
@@ -13147,6 +13147,19 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+1"/>
         <source>The odd pages are printed. Turn the stack over and put it back in the printer, then choose OK to print the even pages.</source>
         <translation type="unfinished">Непарні сторінки надруковано. Переверніть стос і знову покладіть його в принтер, потім натисніть «OK», щоб надрукувати парні сторінки.</translation>
+    </message>
+</context>
+<context>
+    <name>PrinterPaper</name>
+    <message>
+        <location filename="../libs/shell/app/printerpapers.cpp" line="+323"/>
+        <source>%1 × %2</source>
+        <translation type="unfinished">%1 × %2</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 (%2 × %3)</source>
+        <translation type="unfinished">%1 (%2 × %3)</translation>
     </message>
 </context>
 <context>
@@ -17264,7 +17277,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Куди помістити таблицю</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+565"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+580"/>
         <source>%1 page number</source>
         <translation type="unfinished">Номер сторінки %1</translation>
     </message>
@@ -17648,7 +17661,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">групи, вкладені глибше за %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+247"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+248"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+246"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 формул, які формат не може зберегти (вони зберігають значення, яке мали)</translation>
@@ -17659,11 +17672,11 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">таблиці даних аналізу «що якщо» (їхні комірки зберігають числа, які містять)</translation>
     </message>
     <message>
-        <location line="+786"/>
+        <location line="+789"/>
         <location line="+657"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
-        <location line="+872"/>
+        <location line="+873"/>
         <location line="+14"/>
         <source>The save was stopped.</source>
         <translation type="unfinished">Збереження було зупинено.</translation>
@@ -18586,7 +18599,7 @@ Open it in your email program, add recipients and send.</source>
         <location line="+23"/>
         <location line="+54"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-536"/>
-        <location line="+686"/>
+        <location line="+701"/>
         <source>The formula is longer than the old format allows.</source>
         <translation type="unfinished">Формула довша, ніж дозволяє старий формат.</translation>
     </message>
@@ -18722,7 +18735,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Формула є спільною для інших комірок і обчислюється там, де вони розміщені.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlssave.cpp" line="-1165"/>
+        <location filename="../libs/office/sheet/xlssave.cpp" line="-1181"/>
         <source>The workbook is larger than the old format can hold.</source>
         <translation type="unfinished">Книга більша, ніж може зберегти старий формат.</translation>
     </message>
@@ -18737,7 +18750,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Комірки з помилкою #UNKNOWN! (%1), для якої старий формат не має коду; вони відображаються як #N/A</translation>
     </message>
     <message>
-        <location line="+122"/>
+        <location line="+123"/>
         <source>colors past the 56 the format holds (each is the nearest of the first 56)</source>
         <translation type="unfinished">Кольорів понад 56, які підтримує формат (кожен замінено найближчим із перших 56)</translation>
     </message>
@@ -18857,6 +18870,11 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Розміри рядків і стовпців за межами сітки формату: %1</translation>
     </message>
     <message>
+        <location line="+54"/>
+        <source>custom paper sizes (a .xls file keeps only a paper&apos;s standard number, so those sheets open on Letter paper)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../libs/office/sheet/oldkept.cpp" line="+143"/>
         <source>macros (they could not be kept)</source>
         <translation type="unfinished">макроси (їх не вдалося зберегти)</translation>
@@ -18890,7 +18908,7 @@ Open it in your email program, add recipients and send.</source>
 <context>
     <name>SheetBackground</name>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="-539"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="-554"/>
         <source>The picture&apos;s file could not be opened.</source>
         <translation type="unfinished">Не вдалося відкрити файл малюнка.</translation>
     </message>
@@ -27768,7 +27786,7 @@ Source: %3</source>
         <location line="+4"/>
         <location filename="../apps/crunch/app/crunchprintpage.cpp" line="+91"/>
         <location line="+1"/>
-        <location line="+106"/>
+        <location line="+107"/>
         <source>Print</source>
         <translation>Друк</translation>
     </message>
@@ -27874,7 +27892,7 @@ Source: %3</source>
         <translation type="unfinished">Зберіг: той, хто востаннє змінював книгу.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchprintpage.cpp" line="-500"/>
+        <location filename="../apps/crunch/app/crunchprintpage.cpp" line="-501"/>
         <source>Printer</source>
         <translation>Принтер</translation>
     </message>
@@ -27884,7 +27902,7 @@ Source: %3</source>
         <translation type="unfinished">Зберегти як PDF</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+13"/>
         <source>What to print</source>
         <translation type="unfinished">Що друкувати</translation>
     </message>
@@ -29234,7 +29252,7 @@ Source: %3</source>
         <location filename="../apps/crunch/app/crunchwindow.cpp" line="-760"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="-160"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+128"/>
-        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+196"/>
+        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="+226"/>
         <source>Automatic</source>
         <translation type="unfinished">Автоматично</translation>
     </message>
@@ -35207,7 +35225,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Цей аркуш має структуру. Замінити її структурою, створеною за формулами?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="-302"/>
+        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="-330"/>
         <source>Page Setup…</source>
         <translation type="unfinished">Параметри сторінки…</translation>
     </message>
@@ -35225,12 +35243,12 @@ This file is protected with a password. Password:</source>
         <location line="+0"/>
         <location line="+1"/>
         <location line="+1"/>
-        <location line="+283"/>
+        <location line="+311"/>
         <source>Margins</source>
         <translation>Поля</translation>
     </message>
     <message>
-        <location line="-284"/>
+        <location line="-312"/>
         <source>Wide</source>
         <translation type="unfinished">Широкі</translation>
     </message>
@@ -35257,11 +35275,12 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+127"/>
         <source>Paper size</source>
         <translation>Розмір паперу</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="-121"/>
         <source>More Paper Sizes…</source>
         <translation type="unfinished">Інші розміри паперу…</translation>
     </message>
@@ -35331,7 +35350,7 @@ This file is protected with a password. Password:</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+237"/>
+        <location line="+265"/>
         <location line="+3"/>
         <location line="+4"/>
         <location line="+12"/>
@@ -35340,7 +35359,7 @@ This file is protected with a password. Password:</source>
         <translation type="unfinished">Фон</translation>
     </message>
     <message>
-        <location line="-258"/>
+        <location line="-286"/>
         <location line="+1"/>
         <source>Delete Background</source>
         <translation type="unfinished">Видалити фон</translation>
@@ -35407,7 +35426,7 @@ This file is protected with a password. Password:</source>
         <translation>Друк</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+37"/>
         <location line="+2"/>
         <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+310"/>
         <source>Page Number</source>
@@ -40867,7 +40886,7 @@ The file can&apos;t be opened.</source>
     <message>
         <location line="+1"/>
         <location filename="../apps/deck/app/deckwindow_output.cpp" line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="+130"/>
+        <location filename="../apps/deck/app/deckwindow_ribbon.cpp" line="+131"/>
         <source>Outline</source>
         <translation type="unfinished">Структура</translation>
     </message>
@@ -44576,7 +44595,7 @@ The file can&apos;t be opened.</source>
         <translation type="unfinished">вигнутий</translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+123"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="-143"/>
         <source>Zoom</source>
         <translation>Масштаб</translation>
@@ -54080,9 +54099,9 @@ Source: %3</source>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+355"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+356"/>
         <location line="+1"/>
-        <location line="+712"/>
+        <location line="+721"/>
         <source>Zoom</source>
         <translation>Масштаб</translation>
     </message>
@@ -54213,7 +54232,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="-169"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-626"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-635"/>
         <location line="+1"/>
         <source>Shapes</source>
         <translation type="unfinished">Фігури</translation>
@@ -54974,7 +54993,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+524"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+533"/>
         <source>Group</source>
         <translation type="unfinished">Згрупувати</translation>
     </message>
@@ -55312,7 +55331,7 @@ Source: %3</source>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-481"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-490"/>
         <location line="+0"/>
         <source>No Background</source>
         <translation type="unfinished">Без фону</translation>
@@ -55780,7 +55799,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+250"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+259"/>
         <source>Guides</source>
         <translation>Направляючі</translation>
     </message>
@@ -55968,7 +55987,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-508"/>
+        <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="-517"/>
         <source>Line</source>
         <translation type="unfinished">Лінія</translation>
     </message>
@@ -57603,7 +57622,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Розмір сторінки</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+22"/>
         <source>No Grid</source>
         <translation type="unfinished">Без сітки</translation>
     </message>
@@ -59599,7 +59618,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation>Розмір паперу</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+16"/>
         <source>Size set by the file (%1 by %2 points)</source>
         <translation type="unfinished">Розмір, заданий файлом (%1 на %2 пунктів)</translation>
     </message>
@@ -59609,7 +59628,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Розмір, заданий файлом</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
         <source>Paper</source>
         <translation>Папір</translation>
     </message>
@@ -59672,12 +59691,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation>Якість друку</translation>
     </message>
     <message>
-        <location line="-26"/>
+        <location line="-41"/>
         <source>Choose &quot;any number of&quot; to let that direction take as many pages as it needs. The page breaks you set are ignored only in a direction that is fitted to a number of pages.</source>
         <translation type="unfinished">Виберіть «будь-яка кількість», щоб цей напрямок займав стільки сторінок, скільки потрібно. Розриви сторінок, які ви встановили, ігноруються лише в тому напрямку, який підігнано до певної кількості сторінок.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+38"/>
         <location line="+1"/>
         <source>%1 dots per inch</source>
         <translation type="unfinished">%1 точок на дюйм</translation>
@@ -60002,7 +60021,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">Права, потім нижня</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+59"/>
         <source>&quot;%1&quot; is not a block of cells. Write blocks such as A1:D20, separated by commas.</source>
         <translation type="unfinished">&quot;%1&quot; не є блоком комірок. Запишіть блоки, наприклад A1:D20, розділені комами.</translation>
     </message>
@@ -63718,7 +63737,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished">B5 (ISO)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Custom</source>
         <translation type="unfinished">Користувацький</translation>
     </message>
@@ -64797,7 +64816,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::TableSizeDialog</name>
     <message>
-        <location filename="../apps/deck/app/deckdialogs.cpp" line="+69"/>
+        <location filename="../apps/deck/app/deckdialogs.cpp" line="+84"/>
         <source>Insert Table</source>
         <translation type="unfinished">Вставлення таблиці</translation>
     </message>
@@ -68330,7 +68349,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+309"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+316"/>
         <source>Extend Selection</source>
         <translation type="unfinished">Розширити виділення</translation>
     </message>
@@ -69722,7 +69741,7 @@ The password couldn&apos;t be put on the file.</source>
         </translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-161"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-165"/>
         <location line="+4"/>
         <source>Font Color</source>
         <translation type="unfinished">Колір шрифту</translation>
@@ -70390,7 +70409,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+18"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+76"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+80"/>
         <location filename="../apps/write/app/writewindow_styles.cpp" line="+88"/>
         <source>Styles</source>
         <translation type="unfinished">Стилі</translation>
@@ -70528,7 +70547,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+6"/>
         <location line="+47"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-59"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-63"/>
         <location line="+25"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+93"/>
         <source>No Color</source>
@@ -71872,7 +71891,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+13"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+146"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+150"/>
         <source>Track Changes</source>
         <translation type="unfinished">Відстежувати зміни</translation>
     </message>
@@ -72141,7 +72160,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Більше немає коментарів.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-208"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-212"/>
         <source>Font</source>
         <translation>Шрифт</translation>
     </message>
@@ -72168,7 +72187,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Без заливки</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+37"/>
         <source>Style</source>
         <translation>Стиль</translation>
     </message>
@@ -73956,7 +73975,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Готові таблиці</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-200"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-204"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -87864,7 +87883,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">У цьому файлі немає власних стилів для імпорту.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+43"/>
+        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+44"/>
         <source>Letter</source>
         <translation type="unfinished">Letter</translation>
     </message>
@@ -87919,26 +87938,26 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Конверт C5</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+19"/>
         <source>Page Setup</source>
         <translation type="unfinished">Параметри сторінки</translation>
     </message>
     <message>
         <location line="+18"/>
-        <location line="+145"/>
+        <location line="+158"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="-127"/>
         <source>Top</source>
         <translation>Зверху</translation>
     </message>
     <message>
-        <location line="-144"/>
-        <location line="+147"/>
+        <location line="-157"/>
+        <location line="+160"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+1"/>
         <source>Bottom</source>
         <translation>Знизу</translation>
     </message>
     <message>
-        <location line="-144"/>
+        <location line="-157"/>
         <source>Gutter</source>
         <translation>Палітурне поле</translation>
     </message>
@@ -87963,7 +87982,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Зовнішнє</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>Paper size</source>
         <translation>Розмір паперу</translation>
     </message>
@@ -88004,7 +88023,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Інші сторінки</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+83"/>
         <source>Section start</source>
         <translation>Початок розділу</translation>
     </message>
@@ -88029,7 +88048,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Застосувати до</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-172"/>
         <source>Portrait</source>
         <translation type="unfinished">Книжна</translation>
     </message>
@@ -88059,7 +88078,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Поля</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+10"/>
         <source>Custom size</source>
         <translation type="unfinished">Нестандартний розмір</translation>
     </message>
@@ -88069,7 +88088,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Папір</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+69"/>
         <source>New page</source>
         <translation type="unfinished">Нова сторінка</translation>
     </message>
@@ -88520,7 +88539,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Сторінок по ширині</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pagesetupdialog.cpp" line="-214"/>
+        <location filename="../apps/write/app/pagesetupdialog.cpp" line="-227"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="-738"/>
         <source>Normal</source>
         <translation type="unfinished">Звичайний</translation>
@@ -88570,7 +88589,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Попередній перегляд</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+150"/>
+        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+163"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+39"/>
         <location line="+512"/>
         <source>Set as Default…</source>
@@ -88587,7 +88606,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">Табуляція</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pagesetupdialog.cpp" line="-165"/>
+        <location filename="../apps/write/app/pagesetupdialog.cpp" line="-178"/>
         <location line="+31"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+9"/>
         <location line="+130"/>
@@ -88596,13 +88615,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation>Зліва</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+126"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="-244"/>
         <source>Center</source>
         <translation type="unfinished">По центру</translation>
     </message>
     <message>
-        <location line="-143"/>
+        <location line="-156"/>
         <location line="+31"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+1"/>
         <location line="+129"/>
@@ -88687,7 +88706,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished">По центру</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+113"/>
+        <location filename="../apps/write/app/pagesetupdialog.cpp" line="+126"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+2"/>
         <source>Justified</source>
         <translation type="unfinished">По ширині</translation>
