@@ -190,6 +190,7 @@ private Q_SLOTS:
     void everyShowOnlyReaderIsSafeBesideTheWorkerThatGrowsAndShrinksABlock();
     void aWindowEditThatLetsGoOfASpillLeavesNothingForLater();
     void aWindowReadingABlockWhileTheWorkerGrowsAndShrinksItReadsNoFreedCell();
+    void aSpillOfAWindowAsItComesIsNoCellsOfTheStoreTheWorkerChanges();
     void aWindowReadingABlockWhileTheWorkerMakesCellsOfItIsFoundByTheCheckedBuild();
     void aBlockOfASliceIsNotReadUntilItsBatchIsTaken();
     void aTableMadeAgainUnderAHoldIsPublishedOnce();

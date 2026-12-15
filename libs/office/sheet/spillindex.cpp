@@ -14,7 +14,10 @@ bool spillIndexDefault()
 {
     int v = g_default.load(std::memory_order_relaxed);
     if (v < 0) {
-        v = qEnvironmentVariableIntValue("JO_SPILL_INDEX") != 0 ? 1 : 0;
+        // (on unless JO_SPILL_INDEX=0: with the index off the worker puts a spill's cells into the store while the window reads it)
+        bool set = false;
+        const int asked = qEnvironmentVariableIntValue("JO_SPILL_INDEX", &set);
+        v = set && asked == 0 ? 0 : 1;
         g_default.store(v, std::memory_order_relaxed);
     }
     return v != 0;

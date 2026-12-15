@@ -259,16 +259,36 @@ private Q_SLOTS:
         QCOMPARE(plain.cellCount(), qint64(2));
     }
 
-    // With the index off, which is how it is unless it is switched on, a spill makes the cells of its block in the store, as it always did.
-    void theIndexIsOffByDefaultAndASpillMakesCells()
+    // The index is on unless it is turned off: a spill is a block of the table, and the worker makes no cell of the store for it (the window reads the store while the worker works). Fails when the default is off.
+    void theIndexIsOnByDefaultAndASpillMakesNoCells()
     {
-        if (qEnvironmentVariableIntValue("JO_SPILL_INDEX") != 0) QSKIP("the process runs with the index on");
-        QVERIFY(!spillIndexDefault());
+        if (qEnvironmentVariableIsSet("JO_SPILL_INDEX")) QSKIP("the process sets the index itself");
+        QVERIFY(spillIndexDefault());
         Book b;
         QVERIFY(b.open(blank()));
         QVERIFY(b.type(QStringLiteral("A1"), QStringLiteral("_xlfn.SEQUENCE(3)")));
-        QVERIFY(!b.calc->sheet(0).cells.spills());
-        QCOMPARE(b.calc->sheet(0).cells.cellCount(), qint64(3));
+        const CellStore &cells = b.calc->sheet(0).cells;
+        QVERIFY(cells.spills());
+        int own = 0;
+        cells.forEachReal([&](quint32, quint32, const Cell &) { ++own; });
+        QCOMPARE(own, 1);   // (the formula's own cell: A2 and A3 are in the block, not cells of the store)
+        QCOMPARE(cells.cellCount(), qint64(3));
+    }
+
+    // With the index switched off, a spill makes the cells of its block in the store, as it did before the index was on.
+    void withTheIndexOffASpillMakesCells()
+    {
+        SpillIndexSwitch off(false);
+        if (spillIndexDefault()) QSKIP("the run forces the index on");
+        Book b;
+        QVERIFY(b.open(blank()));
+        QVERIFY(b.type(QStringLiteral("A1"), QStringLiteral("_xlfn.SEQUENCE(3)")));
+        const CellStore &cells = b.calc->sheet(0).cells;
+        QVERIFY(!cells.spills());
+        int own = 0;
+        cells.forEachReal([&](quint32, quint32, const Cell &) { ++own; });
+        QCOMPARE(own, 3);
+        QCOMPARE(cells.cellCount(), qint64(3));
     }
 
     // A lookup whose cells were read into an index (the lookup cache), and a spill that then grows into those cells: the lookup reads the cells as they are now. The spill changes no cell of the store

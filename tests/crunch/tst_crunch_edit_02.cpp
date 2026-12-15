@@ -1722,6 +1722,25 @@ void CrunchEditTests::aWindowReadingABlockWhileTheWorkerGrowsAndShrinksItReadsNo
     QVERIFY(readsABlockWhileItGrowsAndShrinks(true));
 }
 
+// A window as it comes (no switch set here) keeps a spill as a block of the table: the worker makes no cell of the store for it, which a reader in the window would see change under it. Fails when the index is
+// off by default (the store then holds the spill's cells and has no table).
+void CrunchEditTests::aSpillOfAWindowAsItComesIsNoCellsOfTheStoreTheWorkerChanges()
+{
+    if (qEnvironmentVariableIsSet("JO_SPILL_INDEX")) QSKIP("the process sets the index itself");
+    EditWindow e;
+    QVERIFY(e.openBlank());
+    e.select(QStringLiteral("A1"));
+    e.enter(QStringLiteral("=SEQUENCE(3)"));
+    QVERIFY(e.settle());
+    QCOMPARE(e.valueAt(QStringLiteral("A3")), QStringLiteral("n:3"));
+    const Calculation *calc = e.win.w.session()->calculation();
+    QVERIFY(calc->spillIndexOn());
+    QVERIFY(calc->sheet(0).cells.spills());
+    int own = 0;
+    calc->sheet(0).cells.forEachReal([&](quint32, quint32, const jp::office::sheet::Cell &) { ++own; });
+    QCOMPARE(own, 1);   // (the formula's own cell; A2 and A3 are in the block, not cells of the store)
+}
+
 // The same with the index off, which the checked build finds the nightly finding in (the worker's inserts of member cells move the store's blocks under the reader): run only with JO_SPILL_OFF_CHECK set,
 // since an ordinary run cannot tell and the worker's change is what the index removes.
 void CrunchEditTests::aWindowReadingABlockWhileTheWorkerMakesCellsOfItIsFoundByTheCheckedBuild()
