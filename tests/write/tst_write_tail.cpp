@@ -835,6 +835,18 @@ private Q_SLOTS:
         w.setNotifier([](const QString &, const QString &) {});
         dockpanechecks::openPanesThenHelp(w, {QStringLiteral("edit.find"), QStringLiteral("style.pane"), QStringLiteral("review.spelling"), QStringLiteral("view.navigationPane")},
                                           [&w](const QString &n) { return w.act(n); });
+        // A pane that was closed comes back in front.
+        QDockWidget *help = dockpanechecks::dockNamed(w, "helpDock");
+        help->close();
+        QTRY_VERIFY(!help->isVisible());
+        w.act(QStringLiteral("help.show"))->trigger();
+        QTRY_VERIFY(help->isVisible());
+        QTRY_VERIFY(help->height() * 2 >= w.centralWidget()->height());
+        w.act(QStringLiteral("edit.find"))->trigger();
+        QDockWidget *find = dockpanechecks::dockNamed(w, "findDock");
+        QTRY_VERIFY(find->isVisible());
+        QTRY_VERIFY(find->height() * 2 >= w.centralWidget()->height());
+        QVERIFY(w.tabifiedDockWidgets(find).contains(help));
     }
 
     void shotOfFindAndHelpTogether()
