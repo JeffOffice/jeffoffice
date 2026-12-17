@@ -95,7 +95,7 @@ QSize largeRibbonButtonHint(const QToolButton *b)
 {
     const QFontMetrics fm(b->font());
     if (isCollapsedGroupButton(b))   // the card of a group: its caption and a little room, the icon and its chevron under it
-        return QSize(std::max(b->iconSize().width() + 30, QFontMetrics(groupCaptionFont(b->font())).horizontalAdvance(b->text().toUpper()) + 30), largeRibbonButtonHeight(fm, b->iconSize().height()));
+        return QSize(std::max(b->iconSize().width() + 24, QFontMetrics(groupCaptionFont(b->font())).horizontalAdvance(b->text().toUpper()) + 24), largeRibbonButtonHeight(fm, b->iconSize().height()));
     int w = b->iconSize().width() + 18;
     const QStringList lines = largeLabelLines(b);
     // A two-line label with a menu carries its chevron at the end of the
@@ -365,6 +365,7 @@ QToolButton *RibbonGroup::addLarge(QAction *a, QMenu *menu, bool split)
     QToolButton *b = ribbonButton(a, true, this);
     if (menu) {
         b->setMenu(menu);
+        keepMenuOnScreen(menu);
         b->setPopupMode(split ? QToolButton::MenuButtonPopup : QToolButton::InstantPopup);
     }
     m_cols->addWidget(b);
@@ -391,6 +392,7 @@ QToolButton *RibbonGroup::addSmall(QAction *a, QMenu *menu, bool split, bool ico
     if (iconOnly) b->setToolButtonStyle(Qt::ToolButtonIconOnly);
     if (menu) {
         b->setMenu(menu);
+        keepMenuOnScreen(menu);
         b->setPopupMode(split ? QToolButton::MenuButtonPopup : QToolButton::InstantPopup);
     }
     m_col->insertWidget(m_col->count() - 1, b, 0, Qt::AlignLeft);
@@ -749,6 +751,7 @@ void RibbonTab::relayout()
     QVector<bool> col(m_groups.size(), false);
     for (int i = int(m_groups.size()) - 1; i >= 0 && total > avail; --i) {
         if (m_groups[i]->userHidden()) continue;
+        if (small[i] >= full[i]) continue;   // (a group no wider than its button stays as it is: folding it would only widen the ribbon)
         total += small[i] - full[i];
         col[i] = true;
     }
@@ -786,6 +789,14 @@ private:
 
 } // namespace
 
+// The part of the screen under `w` that windows may use: the screen its middle is on (a window across two screens), else the one it is on.
+static QRect screenRoom(const QWidget *w)
+{
+    const QScreen *scr = QGuiApplication::screenAt(w->mapToGlobal(w->rect().center()));
+    if (!scr) scr = w->screen();
+    return scr ? scr->availableGeometry() : QRect();
+}
+
 void RibbonTab::popUp(int i)
 {
     if (i < 0 || i >= m_groups.size() || m_popped >= 0) return;
@@ -820,8 +831,7 @@ void RibbonTab::popUp(int i)
     pop->adjustSize();
     // Under its button, moved left or up as far as it takes to lie on the screen the button is on.
     QPoint at = b->mapToGlobal(QPoint(0, b->height()));
-    const QScreen *scr = b->screen();
-    const QRect room = scr ? scr->availableGeometry() : QRect();
+    const QRect room = screenRoom(b);
     if (!room.isEmpty()) {
         const QSize sz = pop->frameGeometry().size().expandedTo(pop->size());
         if (at.x() + sz.width() > room.right() + 1) at.setX(room.right() + 1 - sz.width());
@@ -838,6 +848,63 @@ void RibbonTab::popUp(int i)
         to.setX(std::max(to.x(), room.left()));
         if (to != g.topLeft()) pop->move(to);
     }
+}
+
+namespace {
+
+// Keeps an open menu on the screen when its list changes after it opened (the printer's paper sizes come in a moment after a Size menu shows): the menu is placed again, above its
+// button when it fits there, else as Qt places a tall menu (moved up, with scroll arrows). Looked at from the event loop, never from inside the change; a menu that is on the screen
+// is left alone, so what a change of the list sets going (a menu built again as it shows) ends.
+class MenuFit : public QObject {
+public:
+    explicit MenuFit(QMenu *m) : QObject(m), m_menu(m) { m->installEventFilter(this); }
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if ((e->type() == QEvent::ActionAdded || e->type() == QEvent::ActionRemoved) && !m_placing && !m_queued && m_menu->isVisible()) {
+            m_queued = true;
+            QTimer::singleShot(0, this, [this] {
+                m_queued = false;
+                place();
+            });
+        }
+        return false;
+    }
+
+private:
+    QWidget *anchor() const
+    {
+        QWidget *best = nullptr;
+        for (QWidget *w : QApplication::allWidgets())
+            if (auto *tb = qobject_cast<QToolButton *>(w); tb && tb->menu() == m_menu && tb->isVisible() && (!best || tb->isDown())) best = tb;
+        return best;
+    }
+    void place()
+    {
+        if (!m_menu->isVisible()) return;
+        QWidget *btn = anchor();
+        const QRect room = btn ? screenRoom(btn) : QRect();
+        if (room.isEmpty()) return;
+        const int f = m_menu->style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
+        if (room.adjusted(-f, -f, f, f).contains(m_menu->frameGeometry())) return;
+        const QSize sz = m_menu->sizeHint();
+        QPoint at = btn->mapToGlobal(QPoint(0, btn->height()));
+        const int above = btn->mapToGlobal(QPoint(0, 0)).y() - sz.height();
+        if (at.y() + sz.height() > room.bottom() + 1 && above >= room.top()) at.setY(above);
+        m_placing = true;   // (popup tells aboutToShow again)
+        m_menu->popup(at);
+        m_placing = false;
+    }
+    QMenu *m_menu;
+    bool m_placing = false, m_queued = false;
+};
+
+} // namespace
+
+void keepMenuOnScreen(QMenu *menu)
+{
+    if (!menu || menu->property("jpKeepOnScreen").toBool()) return;
+    menu->setProperty("jpKeepOnScreen", true);
+    new MenuFit(menu);
 }
 
 // ---------------- header ----------------
@@ -1787,6 +1854,7 @@ QToolButton *Ribbon::addQuickAccess(QAction *a, QMenu *menu, bool split)
     b->setFocusPolicy(Qt::TabFocus);   // the keyboard reaches it; a click leaves the focus in the text
     if (menu) {
         b->setMenu(menu);
+        keepMenuOnScreen(menu);
         b->setPopupMode(split ? QToolButton::MenuButtonPopup : QToolButton::InstantPopup);
     }
     m_header->qatButtons << b;

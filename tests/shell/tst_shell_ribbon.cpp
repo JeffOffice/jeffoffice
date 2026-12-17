@@ -2081,44 +2081,118 @@ private Q_SLOTS:
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
 
-    // A Size menu opens with its own sizes and the printer's come a moment later, while it is open (the first time; later the answer is known): the menu is placed again for the size it has then.
-    void aMenuThatGrowsWhileOpenIsPlacedAgainToFitTheScreen()
+    // What a Size menu shows is looked at from inside the open menu: the printer's sizes come while it is open (the first time; later the answer is known), and the menu is placed
+    // again for the size it has then. `build` makes the menu (it is given the button's group); it returns the number of actions that say the printer's sizes are in.
+private:
+    struct SizeMenuRun {
+        QRect shown;
+        int actions = 0, shows = 0, deepest = 0;
+    };
+    template <class Make>
+    static SizeMenuRun openGrowingSizeMenu(Make make)
     {
         jptest::FakePaperSource fake;
         for (int i = 0; i < 40; ++i) fake.list.push_back({QStringLiteral("Printer paper %1").arg(i + 1), QSizeF(300 + 7 * i, 500 + 3 * i)});
-        jp::ScopedPrinterPaperSource scope(&fake);
+        jp::ScopedPrinterPaperSource scope(&fake);   // (forgets every answer: this menu has none of the printer's sizes when it opens, whatever ran before)
+        SizeMenuRun run;
         QWidget host;
         auto *lay = new QVBoxLayout(&host);
         auto *tab = new RibbonTab(&host);
         lay->addWidget(tab);
         RibbonGroup *g = tab->addGroup(QStringLiteral("Page Setup"));
-        auto *menu = new QMenu(&host);
-        for (int i = 0; i < 8; ++i) menu->addAction(QStringLiteral("Paper size number %1").arg(i + 1));
-        menu->addSeparator();
-        QAction *more = menu->addAction(QStringLiteral("More Paper Sizes"));
-        jp::followPrinterPapers(menu, more, [] { return QList<QSizeF>{QSizeF(612, 792)}; }, [](const jp::PrinterPaper &) {});
+        QMenu *menu = make(&host, &run);
         auto *size = new QAction(QStringLiteral("Size"), &host);
         QToolButton *b = g->addLarge(size, menu);
         tab->finish();
         const QRect r = room();
         host.setGeometry(r.left() + 20, r.top() + r.height() / 2, 300, 130);
         host.show();
-        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        if (!QTest::qWaitForWindowExposed(&host)) return run;
+        const int f = menu->style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
         // (showMenu waits until the menu is closed: it is looked at, then closed, from the event loop)
-        QRect shown;
-        int count = 0;
         QTimer::singleShot(0, menu, [&] {
-            for (int i = 0; i < 5000 && menu->actions().size() < 30; ++i) {
-                QTest::qWait(1);
-            }
-            count = int(menu->actions().size());
-            shown = menu->frameGeometry();
+            QTest::qWaitFor([&] { return menu->actions().size() >= 30; }, 30000);
+            QTest::qWaitFor([&] { return room().adjusted(-f, -f, f, f).contains(menu->frameGeometry()); }, 5000);
+            run.actions = int(menu->actions().size());
+            run.shown = menu->frameGeometry();
             menu->close();
         });
         b->showMenu();
-        QVERIFY2(count >= 30, "the printer's sizes did not come into the open menu");
-        const int f = menu->style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
-        QVERIFY2(room().adjusted(-f, -f, f, f).contains(shown), qPrintable(QStringLiteral("menu %1,%2 %3x%4 is not inside the screen").arg(shown.x()).arg(shown.y()).arg(shown.width()).arg(shown.height())));
+        return run;
+    }
+    static QString where(const QRect &r) { return QStringLiteral("menu %1,%2 %3x%4 is not inside the screen").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); }
+
+private Q_SLOTS:
+    // (the Size menus of JeffWrite, JeffDeck, and JeffCrunch: the sizes are put in by followPrinterPapers)
+    void aMenuThatGrowsWhileOpenIsPlacedAgainToFitTheScreen()
+    {
+        const SizeMenuRun run = openGrowingSizeMenu([](QWidget *host, SizeMenuRun *) {
+            auto *menu = new QMenu(host);
+            for (int i = 0; i < 8; ++i) menu->addAction(QStringLiteral("Paper size number %1").arg(i + 1));
+            menu->addSeparator();
+            QAction *more = menu->addAction(QStringLiteral("More Paper Sizes"));
+            jp::followPrinterPapers(menu, more, [] { return QList<QSizeF>{QSizeF(612, 792)}; }, [](const jp::PrinterPaper &) {});
+            return menu;
+        });
+        QVERIFY2(run.actions >= 30, "the printer's sizes did not come into the open menu");
+        const int f = QApplication::style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
+        QVERIFY2(room().adjusted(-f, -f, f, f).contains(run.shown), qPrintable(where(run.shown)));
+    }
+
+    // (JeffPub's Size menu is made again, each time it shows and each time an answer comes, with addPrinterPaperActions: that must neither fail to be placed nor set itself going again)
+    void aMenuMadeAgainOnEveryChangeIsPlacedOnTheScreenWithoutLooping()
+    {
+        int rebuilds = 0, depth = 0, deepest = 0, shows = 0;
+        const SizeMenuRun run = openGrowingSizeMenu([&](QWidget *host, SizeMenuRun *) {
+            auto *menu = new QMenu(host);
+            auto rebuild = [&, menu] {
+                ++rebuilds;
+                deepest = std::max(deepest, ++depth);
+                menu->clear();
+                for (int i = 0; i < 8; ++i) menu->addAction(QStringLiteral("Paper size number %1").arg(i + 1));
+                jp::addPrinterPaperActions(menu, nullptr, {QSizeF(612, 792)}, [](const jp::PrinterPaper &) {});
+                menu->addSeparator();
+                menu->addAction(QStringLiteral("Page Setup"));
+                --depth;
+            };
+            connect(menu, &QMenu::aboutToShow, menu, [&, rebuild] {
+                ++shows;
+                rebuild();
+                jp::askPrinterPapers();
+            });
+            jp::onPrinterPapersChanged(menu, rebuild);
+            return menu;
+        });
+        QVERIFY2(run.actions >= 30, "the printer's sizes did not come into the open menu");
+        const int f = QApplication::style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
+        QVERIFY2(room().adjusted(-f, -f, f, f).contains(run.shown), qPrintable(where(run.shown)));
+        QCOMPARE(deepest, 1);   // (no rebuild inside a rebuild)
+        QVERIFY2(shows <= 3 && rebuilds <= 6, qPrintable(QStringLiteral("%1 shows, %2 rebuilds").arg(shows).arg(rebuilds)));
+    }
+
+    // Folding a group never makes the ribbon wider: a group whose folded button would be as wide as the group itself (a long name over few commands, a short name over a small
+    // command) stays as it is.
+    void aGroupIsFoldedOnlyWhenItsButtonIsNarrower()
+    {
+        QWidget host;
+        auto *lay = new QVBoxLayout(&host);
+        auto *tab = new RibbonTab(&host);
+        lay->addWidget(tab);
+        const QStringList titles = {QStringLiteral("Page Movement And Other Long Words"), QStringLiteral("Go"), QStringLiteral("Zoom Level")};
+        for (const QString &t : titles) {
+            RibbonGroup *g = tab->addGroup(t);
+            g->addSmall(new QAction(QStringLiteral("A"), &host));
+        }
+        tab->finish();
+        host.resize(40, 130);   // (far too narrow for any of them)
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        QTRY_VERIFY(tab->isVisible());
+        const QList<RibbonGroup *> groups = tab->groups();
+        for (int i = 0; i < groups.size(); ++i) {
+            const int full = groups[i]->sizeHint().width(), folded = tab->collapsedButton(i)->sizeHint().width() + 8;
+            QVERIFY2(!tab->isCollapsed(i) || folded < full, qPrintable(QStringLiteral("\"%1\" is folded to %2 from %3 wide").arg(titles[i]).arg(folded).arg(full)));
+        }
     }
 };
 
