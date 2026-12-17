@@ -12,6 +12,7 @@
 #include <functional>
 
 class QAction;
+class QMenu;
 class QContextMenuEvent;
 class QHBoxLayout;
 class QVBoxLayout;
@@ -26,6 +27,9 @@ namespace jp {
 // of the widget so the KeyTip display can read it straight from the tree.
 void setKeytip(QObject *w, const QString &k);
 QString keytip(const QObject *w);
+
+// An open menu whose list changes (a Size menu gets the printer's sizes after it shows) is placed again to lie on the screen.
+JO_COMMON_EXPORT void keepMenuOnScreen(QMenu *menu);
 
 class JO_COMMON_EXPORT RibbonGroup : public QFrame {
     Q_OBJECT

@@ -183,23 +183,7 @@ public:
             }
         m_mine.clear();
     }
-    // The menu is open and its list changed (an answer came after it opened): it is placed again for the size it has now, moved up or made to scroll to stay on the screen.
-    bool placing() const { return m_placing; }
-    void placeAgain()
-    {
-        if (!m_menu->isVisible()) return;
-        m_placing = true;   // (popup tells aboutToShow again)
-        m_menu->popup(m_menu->pos());
-        m_placing = false;
-    }
     int fill(const QList<QSizeF> &standard, const std::function<void(const PrinterPaper &)> &choose, const std::function<bool(const PrinterPaper &)> &isCurrent, double mostSide)
-    {
-        const qsizetype had = m_mine.size();
-        const int n = fillIn(standard, choose, isCurrent, mostSide);
-        if (m_mine.size() != had) placeAgain();
-        return n;
-    }
-    int fillIn(const QList<QSizeF> &standard, const std::function<void(const PrinterPaper &)> &choose, const std::function<bool(const PrinterPaper &)> &isCurrent, double mostSide)
     {
         clear();
         const QList<PrinterPaper> extra = extraPrinterPapers(standard, mostSide);
@@ -236,7 +220,6 @@ private:
     QMenu *m_menu;
     QPointer<QAction> m_before;
     bool m_wideFirst;
-    bool m_placing = false;
     QList<QPointer<QAction>> m_mine;
 };
 
@@ -346,8 +329,7 @@ void followPrinterPapers(QMenu *menu, QAction *before, const std::function<QList
 {
     auto *f = new Follower(menu, before, wideFirst);
     auto fill = [f, standard, choose, isCurrent, mostSide] { f->fill(standard ? standard() : QList<QSizeF>(), choose, isCurrent, mostSide); };
-    QObject::connect(menu, &QMenu::aboutToShow, f, [f, fill] {
-        if (f->placing()) return;
+    QObject::connect(menu, &QMenu::aboutToShow, f, [fill] {
         fill();
         askPrinterPapers();
     });
