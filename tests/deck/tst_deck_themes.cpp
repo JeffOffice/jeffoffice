@@ -3101,6 +3101,78 @@ private Q_SLOTS:
         ed->endTextEdit();
     }
 
+    // Tab at the start of a paragraph of a slide's placeholder is one level in, and Shift+Tab one level out (each a step that undoes), in a
+    // presentation whose body has no bullets too, as the buttons do; mid-line, and in a text box that is no placeholder, Tab types a tab.
+    void tabChangesTheLevelInAPlaceholderWithoutBullets()
+    {
+        auto levelOf = [](const QTextBlock &b) {
+            const QTextBlockFormat bf = b.blockFormat();
+            if (bf.hasProperty(tp::ListLevel)) return bf.intProperty(tp::ListLevel);
+            return b.textList() ? b.textList()->format().intProperty(tp::ListLevel) : 0;
+        };
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("levels.pptx"));
+        {
+            DeckWindow w;
+            w.resize(1440, 900);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            Editor *ed = w.editor();
+            w.newSlide(QStringLiteral("obj"));
+            const Page &slide = *ed->doc()->pages[ed->currentPage()];
+            const QString itemId = bodyOf(slide)->id, storyId = bodyOf(slide)->storyId;
+            ed->beginTextEdit(itemId);
+            QTest::keyClicks(w.canvas(), QStringLiteral("Alpha"));
+            QTest::keyClick(w.canvas(), Qt::Key_Return);
+            const int undoBefore = ed->undoStack()->count();
+            QTest::keyClick(w.canvas(), Qt::Key_Tab);
+            QTest::keyClicks(w.canvas(), QStringLiteral("Delta"));
+            QTextDocument *sd = ed->doc()->storyDoc(storyId);
+            QCOMPARE(sd->toPlainText(), QStringLiteral("Alpha\nDelta"));   // (no tab typed)
+            QCOMPARE(levelOf(sd->findBlockByNumber(1)), 1);
+            QCOMPARE(levelOf(sd->findBlockByNumber(0)), 0);
+            QVERIFY(ed->undoStack()->count() >= undoBefore + 1);
+            // Tab in the middle of a line types a tab.
+            QTest::keyClick(w.canvas(), Qt::Key_Tab);
+            QVERIFY(sd->toPlainText().contains(QLatin1Char('\t')));
+            QTest::keyClick(w.canvas(), Qt::Key_Backspace);
+            QVERIFY(!sd->toPlainText().contains(QLatin1Char('\t')));
+            // The file says the level.
+            QVERIFY(w.saveTo(path));
+            // Shift+Tab, anywhere in the paragraph, is a level out, one step that undoes.
+            const int steps = ed->undoStack()->count();
+            QTest::keyClick(w.canvas(), Qt::Key_Backtab, Qt::ShiftModifier);
+            QCOMPARE(levelOf(ed->doc()->storyDoc(storyId)->findBlockByNumber(1)), 0);
+            QVERIFY(!ed->doc()->storyDoc(storyId)->toPlainText().contains(QLatin1Char('\t')));
+            ed->undo();
+            QCOMPARE(ed->undoStack()->count(), steps);
+            QCOMPARE(levelOf(ed->doc()->storyDoc(storyId)->findBlockByNumber(1)), 1);
+            ed->endTextEdit();
+            // A text box that is no placeholder keeps the tab.
+            auto box = ed->newTextBox(QRectF(100, 400, 300, 60), QStringLiteral("Box"));
+            ed->addItem(box);
+            ed->beginTextEdit(box->id);
+            QTextCursor c = ed->cursor();
+            c.setPosition(0);
+            ed->setCursor(c);
+            QTest::keyClick(w.canvas(), Qt::Key_Tab);
+            QVERIFY(ed->doc()->storyDoc(static_cast<TextItem *>(box.get())->storyId)->toPlainText().startsWith(QLatin1Char('\t')));
+            ed->endTextEdit();
+        }
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        Exported e;
+        QString err;
+        QVERIFY2(unpack(f.readAll(), &e, &err), qPrintable(err));
+        QString slideXml;
+        for (auto it = e.zip.cbegin(); it != e.zip.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("ppt/slides/slide")) && it.value().contains("Delta")) slideXml = QString::fromUtf8(it.value());
+        QVERIFY(!slideXml.isEmpty());
+        QVERIFY2(slideXml.contains(QLatin1String("lvl=\"1\"")), qPrintable(slideXml));
+        QVERIFY2(!slideXml.contains(QLatin1String("\tDelta")), qPrintable(slideXml));
+    }
+
     // The saved file doesn't write a bullet (or the lack of one) on an empty paragraph of a slide's placeholder: it takes the layout's, as a
     // new slide of the presentation program does, and the slide master's text styles say the bullets (font, color, size, character) for the
     // program to take. What is typed says its own bullet. Read again, the empty paragraph has the layout's list.
