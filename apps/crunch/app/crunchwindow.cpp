@@ -278,11 +278,13 @@ CrunchWindow::CrunchWindow(QWidget *parent) : AppWindow(parent)
         }
         if (!m_edit.active) {
             beginEdit(text, CellEditor::Mode::Editing, true);
+            m_cellEditor->typedElsewhere(text);
             return;
         }
         adjustEditRuns(text);
         m_syncingEditors = true;
         m_cellEditor->setText(text);
+        m_cellEditor->typedElsewhere(text);
         m_syncingEditors = false;
         placeEditor();
     });
