@@ -140,7 +140,13 @@ QString picturesFolder()
 {
     const QString chosen = Settings::get().value(QStringLiteral("dirs/pictures")).toString();
     if (defaultFolderUsable(chosen)) return chosen;
-    return QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+    return !pictures.isEmpty() && QDir(pictures).exists() ? pictures : defaultFolder();
+}
+
+void rememberPicturesFolder(const QString &picture)
+{
+    if (!picture.isEmpty()) Settings::get().setValue(QStringLiteral("dirs/pictures"), QFileInfo(picture).absolutePath());
 }
 
 bool spellAsYouType() { return Settings::get().value(QStringLiteral("proof/checkAsYouType"), true).toBool(); }

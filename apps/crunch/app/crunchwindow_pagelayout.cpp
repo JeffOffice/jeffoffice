@@ -532,6 +532,7 @@ void CrunchWindow::insertHeaderPicture()
     if (m_zoneEditor != editor) return;   // (the strip was finished while the picture was being picked)
     editor->setFocus(Qt::OtherFocusReason);
     if (path.isEmpty()) return;
+    if (!m_pictureAsker) rememberPicturesFolder(path);
     jp::office::sheet::HeaderPicture picture;
     QString why;
     if (!loadHeaderPicture(path, &picture, &why, headerPictureRoom(m_session->pages().sheet(m_sheet).margins, m_zone.header))) {

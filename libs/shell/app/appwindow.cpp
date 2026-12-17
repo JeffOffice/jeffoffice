@@ -141,7 +141,12 @@ bool AppWindow::escapeLeavesFullScreen(QObject *target, QEvent *event, bool othe
 QString AppWindow::shownTitle() const
 {
     QString title = windowTitle();
-    title.replace(QStringLiteral("[*]"), isWindowModified() ? QStringLiteral("*") : QString());
+#ifdef Q_OS_MACOS
+    const QString mark;   // (the title bar there shows a dot in the close button, and no star)
+#else
+    const QString mark = isWindowModified() ? QStringLiteral("*") : QString();
+#endif
+    title.replace(QStringLiteral("[*]"), mark);
     return title;
 }
 
