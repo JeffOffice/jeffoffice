@@ -71,6 +71,67 @@ private Q_SLOTS:
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
+
+    // The Shapes gallery lists each category once (a shape the library registers late still goes under its own category), and every picture of a list is fully inside that list,
+    // so that the title of the next category never covers one.
+    void theShapesGalleryHasOneTitlePerCategoryAndNoPictureUnderATitle()
+    {
+        QVector<GalleryItem> items;
+        QStringList categoryOrder;
+        for (const auto &s : shapeLibrary()) {
+            items << GalleryItem{s.id, s.name, shapeIcon(s.id), s.category};
+            if (!categoryOrder.contains(s.category)) categoryOrder << s.category;
+        }
+        // (A popup higher than the screen is the case that squeezed the lists: more categories are added, as copies of the library's, until the lists are 1.5 times the screen's height.)
+        QWidget parent;
+        const int screenHeight = parent.screen()->availableGeometry().height();
+        int rowsHeight = 0;
+        for (int copy = 2; rowsHeight < screenHeight * 3 / 2; ++copy) {
+            for (const auto &s : shapeLibrary()) items << GalleryItem{s.id, s.name, shapeIcon(s.id), s.category + QString::number(copy)};
+            categoryOrder.clear();
+            for (const GalleryItem &g : items)
+                if (!categoryOrder.contains(g.group)) categoryOrder << g.group;
+            rowsHeight = 0;
+            for (const QString &c : categoryOrder) {
+                int n = 0;
+                for (const GalleryItem &g : items) n += g.group == c;
+                rowsHeight += (n + 11) / 12 * 32 + 24;
+            }
+        }
+        QFrame *pop = galleryPopup(items, QSize(24, 24), 12, {}, [](const QString &) {}, &parent, true);
+        QVERIFY(pop);
+        QVERIFY(QTest::qWaitForWindowExposed(pop));
+        QStringList titles;
+        for (const QLabel *l : pop->findChildren<QLabel *>()) titles << l->text();
+        QCOMPARE(titles.size(), categoryOrder.size());
+        QCOMPARE(QSet<QString>(titles.begin(), titles.end()).size(), titles.size());
+        QMap<int, QString> byY;
+        for (const QLabel *l : pop->findChildren<QLabel *>()) byY.insert(l->y(), l->text());
+        QCOMPARE(byY.values(), categoryOrder);
+        // No title and no list share any ground: a list squeezed under the title below it (a popup higher than the screen) hides pictures.
+        QList<QRect> blocks;
+        for (const QWidget *w : pop->findChildren<QWidget *>()) {
+            if (!qobject_cast<const QLabel *>(w) && !qobject_cast<const QListWidget *>(w)) continue;
+            const QRect r(w->mapTo(pop, QPoint(0, 0)), w->size());
+            for (const QRect &other : blocks) QVERIFY2(!r.intersects(other), qPrintable(QStringLiteral("two parts of the gallery overlap: %1,%2 %3x%4 and %5,%6 %7x%8").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(other.x()).arg(other.y()).arg(other.width()).arg(other.height())));
+            blocks << r;
+        }
+        QVERIFY(pop->height() <= pop->screen()->availableGeometry().height());
+        int total = 0;
+        const QList<QListWidget *> lists = pop->findChildren<QListWidget *>();
+        QCOMPARE(lists.size(), categoryOrder.size());
+        for (QListWidget *list : lists) {
+            total += list->count();
+            const QRect view = list->viewport()->rect();
+            QVERIFY2(list->mapTo(pop, QPoint(list->width() - 1, 0)).x() < pop->width(), "a list is cut off at the side");
+            for (int i = 0; i < list->count(); ++i) {
+                const QRect r = list->visualItemRect(list->item(i));
+                QVERIFY2(view.contains(r), qPrintable(QStringLiteral("item %1 of a list is at %2,%3 %4x%5 outside its viewport %6x%7").arg(i).arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(view.width()).arg(view.height())));
+            }
+        }
+        QCOMPARE(total, int(items.size()));
+        delete pop;
+    }
 };
 
 JP_TEST_CLASS(DeckShapeEditTests)

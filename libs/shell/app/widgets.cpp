@@ -25,7 +25,9 @@
 #include <QMenu>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QScrollArea>
 #include <QScrollBar>
+#include <QStyle>
 #include <QTimer>
 #include <QPainter>
 #include <QStyleHints>
@@ -666,8 +668,22 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
     auto *pop = new QFrame(parent, Qt::Popup);
     pop->setAttribute(Qt::WA_DeleteOnClose);
     pop->setFrameShape(QFrame::StyledPanel);
-    auto *v = new QVBoxLayout(pop);
-    v->setContentsMargins(4, 4, 4, 4);
+    auto *outer = new QVBoxLayout(pop);
+    outer->setContentsMargins(4, 4, 4, 4);
+    outer->setSpacing(2);
+    // The sections go in a scrolling area, so that a gallery higher than the screen scrolls and its lists are never squeezed under the title below them.
+    auto *scroll = new QScrollArea(pop);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->viewport()->setAutoFillBackground(false);
+    auto *body = new QWidget;
+    body->setAutoFillBackground(false);
+    scroll->setWidget(body);
+    outer->addWidget(scroll);
+    auto *v = new QVBoxLayout(body);
+    v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(2);
     QString group = QStringLiteral("\x01");
     QListWidget *list = nullptr;
@@ -695,8 +711,17 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
         });
         v->addWidget(list);
     };
+    // A category is one section, however the caller ordered its items: sections come in the order their first item appears, and the items keep their order within one.
+    QStringList sectionOrder;
+    for (const auto &g : items)
+        if (!sectionOrder.contains(g.group)) sectionOrder << g.group;
+    QVector<GalleryItem> grouped;
+    grouped.reserve(items.size());
+    for (const QString &name : sectionOrder)
+        for (const auto &g : items)
+            if (g.group == name) grouped << g;
     QHash<QListWidget *, int> counts;
-    for (const auto &g : items) {
+    for (const auto &g : grouped) {
         if (g.group != group) {
             group = g.group;
             if (!group.isEmpty()) {
@@ -718,23 +743,33 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
         ++counts[list];
     }
     for (auto it = counts.begin(); it != counts.end(); ++it) {
-        const int rows = (it.value() + columns - 1) / columns;
-        it.key()->setFixedHeight(rows * (itemSize.height() + 8) + 4);
+        // (The rows a list needs, from the grid it lays its pictures on and the width it has for them.)
+        QListWidget *l = it.key();
+        const int perRow = std::max(1, (l->minimumWidth() - 2 * l->frameWidth()) / l->gridSize().width());
+        const int rows = (it.value() + perRow - 1) / perRow;
+        l->setFixedHeight(rows * l->gridSize().height() + 2 * l->frameWidth() + 4);
         totalRows += rows;
     }
+    int footerHeight = 0;
     for (QAction *a : footer) {
         auto *b = new QPushButton(a->icon(), a->text(), pop);
         b->setFlat(true);
         b->setStyleSheet(QStringLiteral("text-align:left; padding:4px 6px;"));
         QObject::connect(b, &QPushButton::clicked, pop, [a, pop] { pop->close(); a->trigger(); });
-        v->addWidget(b);
+        outer->addWidget(b);
+        footerHeight += b->sizeHint().height() + outer->spacing();
     }
-    pop->adjustSize();
     const QRect screen = parent->screen() ? parent->screen()->availableGeometry() : QRect(0, 0, 1920, 1080);
-    if (pop->height() > screen.height() - 40) {
-        // Too tall: wrap the content in a scroll area.
-        pop->setFixedHeight(screen.height() - 60);
+    // The sections are as high as they need, up to what the screen leaves; a taller gallery scrolls.
+    const QSize need = v->totalSizeHint();
+    const int room = std::max(100, screen.height() - 60 - footerHeight - outer->contentsMargins().top() - outer->contentsMargins().bottom());
+    int barWidth = 0;
+    if (need.height() > room) {
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+        barWidth = scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll);
     }
+    scroll->setFixedSize(need.width() + barWidth, std::min(need.height(), room));
+    pop->adjustSize();
     QPoint p = parent->mapToGlobal(QPoint(0, parent->height()));
     if (p.x() + pop->width() > screen.right()) p.setX(screen.right() - pop->width());
     if (p.y() + pop->height() > screen.bottom()) p.setY(std::max(screen.top(), screen.bottom() - pop->height()));
