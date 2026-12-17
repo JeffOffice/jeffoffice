@@ -22,8 +22,8 @@ class DeckFindPane : public QWidget {
     Q_OBJECT
 public:
     explicit DeckFindPane(DeckWindow *win, QWidget *parent = nullptr);
-    // Puts the cursor in Find what, or in Replace with.
-    void focusBox(bool replace);
+    // Puts the cursor in Find what, with what is there selected (Find and Replace both start there).
+    void focusFind();
     // False, with the reason in status(), when there is no such text.
     bool findNext();
     void replaceOne();

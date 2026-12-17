@@ -3533,6 +3533,33 @@ private Q_SLOTS:
         QCOMPARE(findAll(w, 1), (QStringList{QStringLiteral("3:review@5")}));
     }
 
+    // Ctrl+F and Ctrl+H both leave the cursor in Find what, with what was there selected.
+    void findAndReplaceKeysLeaveTheCursorInFindWhatWithItsTextSelected()
+    {
+        DeckWindow w;
+        w.show();
+        for (const char *id : {"edit.find", "edit.replace"}) {
+            w.act(QString::fromLatin1(id))->trigger();
+            DeckFindPane *pane = w.findPane();
+            QVERIFY2(pane, id);
+            QTRY_VERIFY2(w.focusWidget() == pane->findBox(), id);
+            pane->findBox()->setText(QStringLiteral("typed before"));
+            w.act(QStringLiteral("edit.replace"))->trigger();
+            QTRY_VERIFY2(w.focusWidget() == pane->findBox(), id);
+            QTRY_COMPARE(pane->findBox()->selectedText(), QStringLiteral("typed before"));
+            pane->replaceBox()->setFocus();
+            QTRY_VERIFY(w.focusWidget() == pane->replaceBox());
+        }
+    }
+
+    void closeIsOnCtrlWAndCtrlF4()
+    {
+        DeckWindow w;
+        const QList<QKeySequence> keys = w.act(QStringLiteral("file.close"))->shortcuts();
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_W)));
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_F4)));
+    }
+
     // Replace All swaps every match, notes included, as one step that undoes, and says how many.
     void replaceAllIsOneStepAndSaysHowMany()
     {

@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -61,11 +62,15 @@ DeckFindPane::DeckFindPane(DeckWindow *win, QWidget *parent) : QWidget(parent), 
     setMinimumWidth(240);
 }
 
-void DeckFindPane::focusBox(bool replace)
+void DeckFindPane::focusFind()
 {
-    QLineEdit *box = replace ? m_replace : m_find;
-    box->setFocus(Qt::OtherFocusReason);
-    box->selectAll();
+    // (a dock that has just been shown may not have the keyboard yet, so it is asked again once the window has settled)
+    m_find->setFocus(Qt::OtherFocusReason);
+    m_find->selectAll();
+    QTimer::singleShot(0, this, [this] {
+        if (!m_find->hasFocus()) m_find->setFocus(Qt::OtherFocusReason);
+        if (m_find->hasFocus()) m_find->selectAll();
+    });
 }
 
 QString DeckFindPane::status() const { return m_status->text(); }

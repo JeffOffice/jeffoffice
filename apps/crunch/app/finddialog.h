@@ -26,6 +26,8 @@ public:
 
     enum class Tab { Find, Replace };
     void setTab(Tab tab);
+    // Puts the cursor in Find what, with what is there selected.
+    void focusFind();
     Tab tab() const;
     QString findText() const;
     QString replacement() const;

@@ -37,6 +37,12 @@ void CrunchWindow::createFindActions()
     mk("edit.find", tr("Find"), "search", QKeySequence(), [this] { showFindDialog(false); });
     mk("find.find", tr("Find…"), "search", QKeySequence(QKeySequence::Find), [this] { showFindDialog(false); });
     mk("find.replace", tr("Replace…"), "replace", QKeySequence(QKeySequence::Replace), [this] { showFindDialog(true); });
+    {
+        // (Ctrl+H is Replace on every desktop; the system's own key for it is another one on some)
+        QList<QKeySequence> keys = QKeySequence::keyBindings(QKeySequence::Replace);
+        if (!keys.contains(QKeySequence(Qt::CTRL | Qt::Key_H))) keys << QKeySequence(Qt::CTRL | Qt::Key_H);
+        act("find.replace")->setShortcuts(keys);
+    }
     mk("find.replaceFonts", tr("Replace Fonts…"), "a-large-small", QKeySequence(), [this] { replaceFonts(); });
     mk("find.next", tr("Next Match"), "", QKeySequence(QKeySequence::FindNext), [this] {
         if (m_findDialog && !m_findDialog->findText().isEmpty()) startSearch(SearchFor::Next);
@@ -96,6 +102,7 @@ void CrunchWindow::showFindDialog(bool replace)
     m_findDialog->show();
     m_findDialog->raise();
     m_findDialog->activateWindow();
+    m_findDialog->focusFind();
 }
 
 crunch::FindOptions CrunchWindow::searchOptions(bool forReplace) const

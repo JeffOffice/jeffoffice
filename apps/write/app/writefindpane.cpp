@@ -1031,11 +1031,15 @@ WriteFindPane::~WriteFindPane()
     cancelSearch(false);
 }   // (the search's thread is waited for before anything it reads is gone)
 
-void WriteFindPane::focusBox(bool replace)
+void WriteFindPane::focusFind()
 {
-    QLineEdit *box = replace ? m_replace : m_find;
-    box->setFocus(Qt::OtherFocusReason);
-    box->selectAll();
+    // (a dock that has just been shown may not have the keyboard yet, so it is asked again once the window has settled)
+    m_find->setFocus(Qt::OtherFocusReason);
+    m_find->selectAll();
+    QTimer::singleShot(0, this, [this] {
+        if (!m_find->hasFocus()) m_find->setFocus(Qt::OtherFocusReason);
+        if (m_find->hasFocus()) m_find->selectAll();
+    });
 }
 
 QString WriteFindPane::status() const { return m_status->text(); }
