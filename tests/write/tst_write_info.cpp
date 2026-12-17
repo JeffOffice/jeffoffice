@@ -1180,6 +1180,36 @@ private Q_SLOTS:
         }
     }
 
+    // A new document's author is the user name Options has; a file's own author stays, and no name leaves it empty.
+    void aNewDocumentIsAuthoredByTheUserNameAndTheSavedFileSaysSo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        WriteWindow a;
+        QCOMPARE(a.document()->packageProps().creator, QStringLiteral("Tester"));
+        typeText(*a.document(), a.view()->cursor(), QStringLiteral("words"));
+        QVERIFY(saveInto(a, dir, QStringLiteral("new.docx")));
+        office::Package pkg;
+        QVERIFY(pkg.read(fileBytes(dir.filePath(QStringLiteral("new.docx")))));
+        QVERIFY2(pkg.part(QStringLiteral("/docProps/core.xml")).contains("<dc:creator>Tester</dc:creator>"), pkg.part(QStringLiteral("/docProps/core.xml")).constData());
+        // The file's own author is never overwritten, a new window or not.
+        office::PackageProps p = a.document()->packageProps();
+        p.creator = QStringLiteral("Ann Lee");
+        a.applyProperties(p);
+        QVERIFY(saveInto(a, dir, QStringLiteral("own.docx")));
+        WriteWindow own;
+        QVERIFY(own.openFile(dir.filePath(QStringLiteral("own.docx"))));
+        QCOMPARE(own.document()->packageProps().creator, QStringLiteral("Ann Lee"));
+        // With no user name the author stays empty.
+        Settings::get().setValue(QStringLiteral("user/name"), QString());
+        const QByteArray user = qgetenv("USER"), userName = qgetenv("USERNAME");   // (Settings falls back to the login name)
+        qputenv("USER", QByteArray());
+        qputenv("USERNAME", QByteArray());
+        const auto restore = qScopeGuard([&] { qputenv("USER", user); qputenv("USERNAME", userName); });
+        WriteWindow none;
+        QVERIFY(none.document()->packageProps().creator.isEmpty());
+    }
+
     void propertiesSurviveASaveAndReopen()
     {
         QTemporaryDir dir;

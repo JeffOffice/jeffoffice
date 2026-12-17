@@ -388,6 +388,7 @@ public:
     void setAlwaysOpenReadOnly(bool on);
     // Takes the personal information out of the properties, and keeps it out (a later change of a property does not name the person again).
     int removePersonalInformation();
+    void authorNewDocument();   // a document made new has the user name of Options as its author, when it has none
     // Applies properties the person edited (the dates and counts are brought up to date).
     void applyProperties(const office::PackageProps &props);
 
