@@ -128,7 +128,7 @@ private Q_SLOTS:
         QCOMPARE(scroll->focusPolicy(), Qt::NoFocus);
         QCOMPARE(pop->focusWidget(), pop->findChild<QListWidget *>());
         const bool tall = scroll->widget()->sizeHint().height() > scroll->viewport()->height();
-        QCOMPARE(scroll->verticalScrollBar()->isVisible(), tall);
+        QTRY_COMPARE(scroll->verticalScrollBar()->isVisible(), tall);
         QVERIFY2(tall, "the test gallery is meant to be taller than the screen");
         int total = 0;
         const QList<QListWidget *> lists = pop->findChildren<QListWidget *>();
@@ -147,11 +147,11 @@ private Q_SLOTS:
         delete pop;
     }
 
-    // The Insert > Shapes gallery as the ribbon opens it with the normal library, for the picture of a change (when JO_SHOT_DIR names a folder).
+    // The Insert > Shapes gallery as the ribbon opens it with the normal library, and its checks; with JO_SHOT_DIR set it also takes the picture.
     void theRealShapesGalleryScreenshot()
     {
-        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
         jp::applyUiTheme(1);
+        struct Reset { ~Reset() { jp::applyUiTheme(0); } } reset;
         DeckWindow w;
         w.resize(1600, 900);
         w.show();
@@ -164,6 +164,20 @@ private Q_SLOTS:
         QFrame *pop = nullptr;
         QTRY_VERIFY((pop = qobject_cast<QFrame *>(QApplication::activePopupWidget())) != nullptr);
         QVERIFY(QTest::qWaitForWindowExposed(pop));
+        // Every category of the library is in the popup, the last one (Action Buttons) too, and when the content is taller than the room the bar is shown and the last row can be scrolled into view.
+        QStringList titles;
+        for (const QLabel *l : pop->findChildren<QLabel *>()) titles << l->text();
+        QVERIFY2(titles.contains(QStringLiteral("Action Buttons")), qPrintable(titles.join(QLatin1Char(','))));
+        auto *scroll = pop->findChild<QScrollArea *>();
+        QVERIFY(scroll);
+        const bool tall = scroll->widget()->height() > scroll->viewport()->height();
+        QTRY_COMPARE(scroll->verticalScrollBar()->isVisible(), tall);   // (the area shows its bar a moment after it is laid out)
+        QListWidget *last = pop->findChildren<QListWidget *>().last();
+        scroll->ensureWidgetVisible(last->viewport(), 0, 0);
+        QRect lastRow = last->visualItemRect(last->item(last->count() - 1));
+        const QRect inArea(last->viewport()->mapTo(scroll->viewport(), lastRow.topLeft()), lastRow.size());
+        QVERIFY2(scroll->viewport()->rect().contains(inArea), qPrintable(QStringLiteral("last row at %1,%2 of a viewport %3x%4 (content %5, bar %6)").arg(inArea.x()).arg(inArea.y()).arg(scroll->viewport()->width()).arg(scroll->viewport()->height()).arg(scroll->widget()->height()).arg(scroll->verticalScrollBar()->isVisible())));
+        scroll->verticalScrollBar()->setValue(0);
         shotOf(pop, QStringLiteral("deck-shapes-gallery"));
         pop->close();
     }
