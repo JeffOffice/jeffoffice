@@ -297,6 +297,8 @@ bool CrunchWindow::formatSelection(const FormatChange &change, const QString &te
         notice(tr("Format Cells"), o.problem);
         return false;
     }
+    // (a number format can make the numbers longer: a column that was never sized widens to show them, in the step of the format)
+    if (change.numberFormat) widenForCells(m_sheet, selectedRange());
     m_repeat->record(text, [this, change, text] { formatSelection(change, text); });
     updateFormatState();
     return true;

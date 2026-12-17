@@ -1832,9 +1832,10 @@ void EditSession::forgetNotes()
 bool EditSession::widenLastStep(int index, int sheet, quint32 col, double width)
 {
     auto *cmd = const_cast<ChangeCells *>(dynamic_cast<const ChangeCells *>(m_undo.command(index)));
-    if (!cmd || cmd->forgotten() || cmd->step()->structure || cmd->step()->cells.empty() || col >= kMaxColumns) return false;
+    if (!cmd || cmd->forgotten() || cmd->step()->structure || (cmd->step()->cells.empty() && cmd->step()->styles.empty()) || col >= kMaxColumns) return false;
     bool inColumn = false;
     for (const CellChange &c : cmd->step()->cells) inColumn = inColumn || (c.sheet == sheet && c.col == col);
+    for (const StyleCell &c : cmd->step()->styles) inColumn = inColumn || (c.sheet == sheet && c.col == col);   // (a number format is a step of styles)
     if (!inColumn) return false;
     SizeEdit e;
     e.sheet = sheet;
