@@ -2705,20 +2705,35 @@ int PageView::cursorSection()
 }
 
 // ---- (status bar) the caret's line and column: one separate block, for the status bar
-// The caret's line (counted from the top of the page, from 1) and column (from 1) in the text of the page. False where the caret is not in the page's own text lines: in a header or
-// footer, a note, a table, or a text box, or on a page that is not laid out.
+// The caret's line (counted from the top of the page, from 1) and column (from 1) in the text of the page; in a cell of a table, the line is counted from the top of the cell. A
+// selected drawing or picture has the place of the character it stands for. False where the caret is not in the page's own text lines or a cell: in a header or footer, a note, or a
+// text box, or on a page that is not laid out.
 bool PageView::caretLineColumn(int *line, int *column)
 {
     if (!m_doc || m_hf.active || m_note.active) return false;
-    const int position = m_cursor.position();
+    const int picture = selectedPicture();
+    const int position = picture >= 0 ? picture : m_cursor.position();
     int page = 0;
     QLineF at;
     if (!caretLine(position, &page, &at)) return false;
     const auto r = rendered(page);
     if (!r || !r->page || r->boxes.isEmpty()) return false;
+    // (A column is one character you can see: a letter outside the basic plane takes two places in the text, and is one here.)
+    auto columnOf = [this, position](int lineStart) {
+        const QTextBlock block = m_doc->story()->findBlock(lineStart);
+        const QString lead = block.text().mid(std::max(0, lineStart - block.position()), std::max(0, position - lineStart));
+        int characters = 0;
+        for (const QChar ch : lead)
+            if (!ch.isLowSurrogate()) ++characters;
+        return characters + 1;
+    };
     for (const auto &fragment : r->page->tables) {
-        int edge = 0;
-        if (fragment->lineEdge(position, false, &edge)) return false;
+        int number = 0, start = 0;
+        if (fragment->lineInCell(position, &number, &start)) {
+            *line = number;
+            *column = columnOf(start);
+            return true;
+        }
     }
     if (FrameSpot spot; frameSpotAt(*r, position, &spot)) return false;
     const LayoutCache::FrameLayout fl = r->layouts.textFrame(*r->page->doc, *r->boxes.first(), r->page->number, RenderOptions());
@@ -2733,13 +2748,7 @@ bool PageView::caretLineColumn(int *line, int *column)
             const int a = l.docPos + r->page->storyFrom;
             if (middle >= top + l.rect.top() && middle <= top + l.rect.bottom() && position >= a && position <= std::max(l.docEnd, l.docPos) + r->page->storyFrom) {
                 *line = number;
-                // (A column is one character you can see: a letter outside the basic plane takes two places in the text, and is one here.)
-                const QTextBlock block = m_doc->story()->findBlock(a);
-                const QString lead = block.text().mid(std::max(0, a - block.position()), std::max(0, position - a));
-                int characters = 0;
-                for (const QChar ch : lead)
-                    if (!ch.isLowSurrogate()) ++characters;
-                *column = characters + 1;
+                *column = columnOf(a);
                 return true;
             }
         }

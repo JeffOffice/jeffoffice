@@ -1727,6 +1727,35 @@ bool TableFragment::lineEdge(int pos, bool end, int *result) const
     return false;
 }
 
+bool TableFragment::lineInCell(int pos, int *lineNumber, int *lineStart) const
+{
+    for (const Placed &pl : place()) {
+        const CellContent &content = *items[size_t(pl.item)].content;
+        int before = 0;   // the lines of the stretches of text above the one with the position
+        for (const CellContent::Part &part : content.parts) {
+            if (part.table) {
+                TableFragment nested = *part.table;
+                if (pos >= part.from && pos < part.to && nested.lineInCell(pos, lineNumber, lineStart)) {
+                    *lineNumber += before;
+                    return true;
+                }
+            }
+            if (!part.text) continue;
+            const QVector<StoryLayout::LineBrief> briefs = part.text->lineBriefs();
+            if (pos >= part.from && pos < part.to) {
+                for (int i = 0; i < briefs.size(); ++i)
+                    if (pos >= briefs[i].pos && (pos < briefs[i].end || i == briefs.size() - 1)) {
+                        *lineNumber = before + i + 1;
+                        *lineStart = briefs[i].pos;
+                        return true;
+                    }
+            }
+            before += int(briefs.size());
+        }
+    }
+    return false;
+}
+
 int TableFragment::moveVertical(int pos, int direction, double *wantedX) const
 {
     const std::vector<Placed> placed = place();
