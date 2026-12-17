@@ -765,6 +765,9 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
     }
     const QRect screen = parent->screen() ? parent->screen()->availableGeometry() : QRect(0, 0, 1920, 1080);
     // The sections are as high as they need, up to what the screen leaves; a taller gallery scrolls.
+    // (A title's style sheet adds padding to its size: the widgets are polished before the layout is asked, or the area comes out short and the last section is cut.)
+    for (QWidget *c : body->findChildren<QWidget *>()) c->ensurePolished();
+    v->invalidate();
     const QSize need = v->totalSizeHint();
     const int room = std::max(100, screen.height() - 60 - footerHeight - outer->contentsMargins().top() - outer->contentsMargins().bottom());
     int barWidth = 0;
