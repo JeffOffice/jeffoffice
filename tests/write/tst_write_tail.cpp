@@ -835,6 +835,7 @@ private Q_SLOTS:
         w.setNotifier([](const QString &, const QString &) {});
         dockpanechecks::openPanesThenHelp(w, {QStringLiteral("edit.find"), QStringLiteral("style.pane"), QStringLiteral("review.spelling"), QStringLiteral("view.navigationPane")},
                                           [&w](const QString &n) { return w.act(n); });
+        if (QTest::currentTestFailed()) return;
         // A pane that was closed comes back in front.
         QDockWidget *help = dockpanechecks::dockNamed(w, "helpDock");
         help->close();
@@ -847,6 +848,56 @@ private Q_SLOTS:
         QTRY_VERIFY(find->isVisible());
         QTRY_VERIFY(find->height() * 2 >= w.centralWidget()->height());
         QVERIFY(w.tabifiedDockWidgets(find).contains(help));
+    }
+
+    // A floating pane is never pulled into the column, and a pane marked as keeping its own column stays out of the tabs.
+    void floatingPanesAndOwnColumnPanesAreLeftAlone()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.act(QStringLiteral("edit.find"))->trigger();
+        QDockWidget *find = dockpanechecks::dockNamed(w, "findDock");
+        QVERIFY(find);
+        find->setFloating(true);
+        w.act(QStringLiteral("style.pane"))->trigger();
+        QDockWidget *styles = dockpanechecks::dockNamed(w, "stylesDock");
+        QTRY_VERIFY(styles->isVisible());
+        QCoreApplication::processEvents();
+        QVERIFY(find->isFloating());
+        QVERIFY(w.tabifiedDockWidgets(styles).isEmpty());
+        find->setFloating(false);
+        find->setProperty("jpOwnColumn", true);
+        w.act(QStringLiteral("review.spelling"))->trigger();
+        QDockWidget *spell = dockpanechecks::dockNamed(w, "spellDock");
+        QTRY_VERIFY(spell->isVisible());
+        QTRY_VERIFY(w.tabifiedDockWidgets(spell).contains(styles));
+        QVERIFY(!w.tabifiedDockWidgets(find).contains(spell));
+    }
+
+    // Panes that are there when the window first shows (as a restored layout has them) stay as they were, stacked one above the other.
+    void panesThereAtTheStartStayStacked()
+    {
+        QByteArray state;
+        {
+            WriteWindow a;
+            a.setNotifier([](const QString &, const QString &) {});
+            a.act(QStringLiteral("edit.find"))->trigger();
+            a.act(QStringLiteral("style.pane"))->trigger();
+            state = a.saveState();
+        }
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.act(QStringLiteral("edit.find"))->trigger();
+        w.act(QStringLiteral("style.pane"))->trigger();
+        QVERIFY(w.restoreState(state));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QCoreApplication::processEvents();
+        QDockWidget *find = dockpanechecks::dockNamed(w, "findDock");
+        QVERIFY(find->isVisible());
+        QVERIFY(w.tabifiedDockWidgets(find).isEmpty());
     }
 
     void shotOfFindAndHelpTogether()
