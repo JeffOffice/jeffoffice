@@ -190,6 +190,7 @@ WriteWindow::WriteWindow(QWidget *parent) : AppWindow(parent)
 
     QString templateNote;
     setDocument(write::newBlankDocument(&templateNote), QString());
+    authorNewDocument();
     applyDisplayDefaults();
     applyGridView();
     applyEditingDefaults();
@@ -380,6 +381,17 @@ bool WriteWindow::commitShapeText()
     endSheetEdit();   // (the document is whole before a save, an export, a print: a worksheet being edited on the page is in it)
     if (m_view) m_view->finishFormEntry(true);   // (the field being typed in is finished before a save, an export, or a print)
     return !m_view || m_view->commitShapeText(true);
+}
+
+void WriteWindow::authorNewDocument()
+{
+    if (!m_doc || Settings::get().userName().isEmpty()) return;
+    office::PackageProps p = m_doc->packageProps();
+    if (!p.creator.isEmpty() || p.truncated) return;   // (a file's own author is never overwritten)
+    const bool modified = m_doc->isModified();
+    p.creator = Settings::get().userName();
+    m_doc->setPackageProps(p);
+    m_doc->setModified(modified);
 }
 
 void WriteWindow::setDocument(std::unique_ptr<write::WriteDoc> doc, const QString &path)

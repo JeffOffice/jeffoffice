@@ -147,6 +147,7 @@ void WriteFileScreen::startBlank()
     else {
         QString note;
         m_win->setDocument(write::newBlankDocument(&note), QString());
+        m_win->authorNewDocument();
         if (!note.isEmpty()) m_win->statusBar()->showMessage(note, 15000);
     }
     Q_EMIT closeRequested();

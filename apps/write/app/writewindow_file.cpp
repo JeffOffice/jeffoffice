@@ -146,6 +146,7 @@ bool WriteWindow::newFromBuiltInTemplate(const QString &id)
         target->show();
     }
     target->setDocument(std::move(doc), QString());
+    target->authorNewDocument();
     target->m_doc->setModified(true);
     return true;
 }
@@ -257,6 +258,7 @@ bool WriteWindow::openFile(const QString &path, OpenHow how)
     target->setReadOnlyWhy(ReadOnlyWhy::Chosen);
     target->setReadOnly(how == OpenHow::ReadOnly);
     target->setDocument(std::move(doc), tmpl || copy ? QString() : path);
+    if (tmpl) target->authorNewDocument();
     if (heldBack) target->showHeldBack(path);   // (after the document is set: it clears the status bar)
     target->m_macrosNoted = false;
     target->m_textFormKnown = textFormChosen && !copy;
