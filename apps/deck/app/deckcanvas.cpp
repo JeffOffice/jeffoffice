@@ -192,4 +192,16 @@ void DeckCanvas::paintEvent(QPaintEvent *e)
     }
 }
 
+// Page Down and Page Up on the slide go to the next and the previous slide, as in the thumbnails (in text they are the caret's; not while a master is open).
+void DeckCanvas::keyPressEvent(QKeyEvent *e)
+{
+    const int key = e->key();
+    if ((key == Qt::Key_PageDown || key == Qt::Key_PageUp) && !(e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::MetaModifier))
+        && !editor()->isEditingText() && !editor()->readOnly() && editor()->masterView().isEmpty()) {
+        editor()->setCurrentPage(editor()->currentPage() + (key == Qt::Key_PageDown ? 1 : -1));
+        e->accept();
+        return;
+    }
+    Canvas::keyPressEvent(e);
+}
 } // namespace jp
