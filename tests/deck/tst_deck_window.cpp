@@ -5342,6 +5342,35 @@ private Q_SLOTS:
 
     // ---- Notes Page, Notes Master, and Handout Master views (November 15, 2026)
 
+    // Page Down and Page Up on the slide go to the next and the previous slide (as in the thumbnails), not scrolling the slide; in text they are the caret's.
+    void pageKeysOnTheSlideChangeTheSlide()
+    {
+        DeckWindow w;
+        w.resize(1440, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.newSlide();
+        w.newSlide();
+        Editor *ed = w.editor();
+        QVERIFY(ed->doc()->pages.size() >= 3);
+        ed->setCurrentPage(0);
+        w.canvas()->setFocus();
+        QTest::keyClick(w.canvas(), Qt::Key_PageDown);
+        QCOMPARE(ed->currentPage(), 1);
+        QTest::keyClick(w.canvas(), Qt::Key_PageDown);
+        QCOMPARE(ed->currentPage(), 2);
+        QTest::keyClick(w.canvas(), Qt::Key_PageUp);
+        QCOMPARE(ed->currentPage(), 1);
+        // In text, Page Down is the caret's: the slide stays.
+        ed->setCurrentPage(0);
+        auto box = ed->newTextBox(QRectF(100, 400, 300, 60), QStringLiteral("Box"));
+        ed->addItem(box);
+        ed->beginTextEdit(box->id);
+        QTest::keyClick(w.canvas(), Qt::Key_PageDown);
+        QCOMPARE(ed->currentPage(), 0);
+        ed->endTextEdit();
+    }
+
     // The Notes Page view shows the slide's page: the slide above, its notes below, typed in place as one step that undoes; PageDown goes on, and the zoom controls zoom it.
     void theNotesPageViewShowsTheSlideAboveItsNotes()
     {
