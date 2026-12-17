@@ -637,7 +637,12 @@ void WriteWindow::createLayoutActions()
         const write::MarginPreset *preset = write::marginPreset(QString::fromLatin1(m.id));
         const double t = preset->top, r = preset->right, b = preset->bottom, l = preset->left;
         mk(QStringLiteral("layout.margins.") + QLatin1String(m.id), QCoreApplication::translate("jp::WriteWindow", m.text), "", QKeySequence(), [this, t, r, b, l] {
+            if (!m_doc) return;
+            // (a preset that is not Mirrored takes the document's facing pages off, which Mirrored turned on: the same one step)
+            const write::WriteDoc::StepGroup group(*m_doc);
             changeSection([=](flow::Section &s) { s.margins = QMarginsF(l, t, r, b); });
+            if (m_doc->mirrorMargins()) m_doc->setMirrorMargins(false);
+            refreshUi();
         });
     }
     auto orient = [this](bool landscape) {

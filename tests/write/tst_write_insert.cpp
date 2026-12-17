@@ -1192,18 +1192,19 @@ private Q_SLOTS:
         win.w.act("layout.margins.mirrored")->trigger();
         QVERIFY(win.w.document()->mirrorMargins());
         QCOMPARE(win.w.document()->flow().section(0).margins.left(), 90.0);
-        QVERIFY(win.w.act("layout.mirrorMargins")->isChecked());
         const QByteArray saved = win.w.document()->toDocx();
         QVERIFY2(partOf(saved, QStringLiteral("/word/settings.xml")).contains("<w:mirrorMargins/>"), "no mirrorMargins in the settings");
         auto again = open(saved);
         QVERIFY(again && again->mirrorMargins());
         win.w.act("edit.undo")->trigger();
         QVERIFY(!win.w.document()->mirrorMargins());
-        QTRY_VERIFY(!win.w.act("layout.mirrorMargins")->isChecked());
-        win.w.act("layout.mirrorMargins")->trigger();
+        // a plain preset turns the facing pages off again, as one step
+        win.w.act("layout.margins.mirrored")->trigger();
         QVERIFY(win.w.document()->mirrorMargins());
-        win.w.act("layout.mirrorMargins")->trigger();
+        win.w.act("layout.margins.wide")->trigger();
         QVERIFY(!win.w.document()->mirrorMargins());
+        win.w.act("edit.undo")->trigger();
+        QVERIFY(win.w.document()->mirrorMargins());
     }
 
     void automaticHyphenationIsTheDocumentsAndSurvivesASave()

@@ -53,7 +53,7 @@ bool WriteWindow::setMargins(const QString &preset)
 void WriteWindow::createLayoutExtraActions()
 {
     auto sectionNow = [this] { return m_view->cursorSection(); };
-    // Margins: Mirrored (the inside is wider than the outside, on facing pages), and the document's mirror setting itself.
+    // Margins: Mirrored (the inside is wider than the outside, on facing pages; it turns the document's mirror margins on, and the other presets turn them off).
     mk("layout.margins.mirrored", tr("Mirrored"), "", QKeySequence(), [this] {
         if (!m_doc) return;
         const write::WriteDoc::StepGroup group(*m_doc);
@@ -61,10 +61,6 @@ void WriteWindow::createLayoutExtraActions()
         m_doc->setMirrorMargins(true);
         refreshUi();
     });
-    mk("layout.mirrorMargins", tr("Mirror Margins"), "", QKeySequence(), [this] {
-        if (m_doc) m_doc->setMirrorMargins(act("layout.mirrorMargins")->isChecked());
-        m_view->setFocus(Qt::OtherFocusReason);
-    }, true);
     mk("layout.customMargins", tr("Custom Margins…"), "settings-2", QKeySequence(), [this] { showPageSetupDialog(); });
     mk("layout.moreSizes", tr("More Paper Sizes…"), "settings-2", QKeySequence(), [this] { showPageSetupDialog(); });
     // Columns: the narrow one on the left or the right, and the dialog.
@@ -208,11 +204,10 @@ void WriteWindow::refreshLayoutUi()
     act("design.watermark.remove")->setEnabled(m_doc != nullptr && write::watermarkOf(*m_doc).has_value());
     act("design.pageColor.none")->setEnabled(m_doc && m_doc->pageColor().isValid());
     if (!m_doc) {
-        for (const char *id : {"layout.mirrorMargins", "layout.hyphenation.none", "layout.hyphenation.auto", "layout.hyphenation.caps"}) act(QString::fromLatin1(id))->setChecked(false);
+        for (const char *id : {"layout.hyphenation.none", "layout.hyphenation.auto", "layout.hyphenation.caps"}) act(QString::fromLatin1(id))->setChecked(false);
         act("layout.hyphenation.caps")->setEnabled(false);
         return;
     }
-    act("layout.mirrorMargins")->setChecked(m_doc->mirrorMargins());
     act("layout.hyphenation.auto")->setChecked(m_doc->autoHyphenation());
     act("layout.hyphenation.none")->setChecked(!m_doc->autoHyphenation());
     act("layout.hyphenation.caps")->setChecked(m_doc->hyphenateCaps());
