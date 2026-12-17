@@ -571,8 +571,6 @@ private Q_SLOTS:
         // The whole gallery, as Show all opens it.
         QFrame *all = galleryPopup(gallery->items(), QSize(64, 40), 7, {}, [](const QString &) {}, gallery);
         all->move(100, 100);
-        for (auto *l : all->findChildren<QListWidget *>()) l->setFixedHeight(5 * 52 + 10);
-        all->adjustSize();
         all->show();
         QApplication::processEvents();
         shotOf(all, QStringLiteral("deck-transition-gallery-all"));

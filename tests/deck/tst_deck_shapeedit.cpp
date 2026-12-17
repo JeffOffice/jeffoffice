@@ -5,6 +5,9 @@
 #include "../shapeeditpage.h"
 
 #include "app/theme.h"
+#include "../withdialog.h"
+#include <QScrollArea>
+#include <QScrollBar>
 
 using namespace jp;
 
@@ -76,6 +79,8 @@ private Q_SLOTS:
     // so that the title of the next category never covers one.
     void theShapesGalleryHasOneTitlePerCategoryAndNoPictureUnderATitle()
     {
+        jp::applyUiTheme(1);   // (the app's own style sheet changes how a list lays its pictures out)
+        struct Reset { ~Reset() { jp::applyUiTheme(0); } } reset;
         QVector<GalleryItem> items;
         QStringList categoryOrder;
         for (const auto &s : shapeLibrary()) {
@@ -117,12 +122,21 @@ private Q_SLOTS:
             blocks << r;
         }
         QVERIFY(pop->height() <= pop->screen()->availableGeometry().height());
+        // The sections' scroll area: no Tab stop of its own, the first list has the focus, no list is clipped at the right, and the bar is there exactly when the content is taller.
+        auto *scroll = pop->findChild<QScrollArea *>();
+        QVERIFY(scroll);
+        QCOMPARE(scroll->focusPolicy(), Qt::NoFocus);
+        QCOMPARE(pop->focusWidget(), pop->findChild<QListWidget *>());
+        const bool tall = scroll->widget()->sizeHint().height() > scroll->viewport()->height();
+        QCOMPARE(scroll->verticalScrollBar()->isVisible(), tall);
+        QVERIFY2(tall, "the test gallery is meant to be taller than the screen");
         int total = 0;
         const QList<QListWidget *> lists = pop->findChildren<QListWidget *>();
         QCOMPARE(lists.size(), categoryOrder.size());
         for (QListWidget *list : lists) {
             total += list->count();
             const QRect view = list->viewport()->rect();
+            QVERIFY2(list->geometry().right() < scroll->viewport()->width(), "a list is clipped by the scroll area at the right");
             QVERIFY2(list->mapTo(pop, QPoint(list->width() - 1, 0)).x() < pop->width(), "a list is cut off at the side");
             for (int i = 0; i < list->count(); ++i) {
                 const QRect r = list->visualItemRect(list->item(i));
@@ -131,6 +145,27 @@ private Q_SLOTS:
         }
         QCOMPARE(total, int(items.size()));
         delete pop;
+    }
+
+    // The Insert > Shapes gallery as the ribbon opens it with the normal library, for the picture of a change (when JO_SHOT_DIR names a folder).
+    void theRealShapesGalleryScreenshot()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        DeckWindow w;
+        w.resize(1600, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        GalleryButton *button = nullptr;
+        for (GalleryButton *b : w.findChildren<GalleryButton *>())
+            if (b->text() == QStringLiteral("Shapes")) button = b;
+        QVERIFY(button);
+        button->showMenu();
+        QFrame *pop = nullptr;
+        QTRY_VERIFY((pop = qobject_cast<QFrame *>(QApplication::activePopupWidget())) != nullptr);
+        QVERIFY(QTest::qWaitForWindowExposed(pop));
+        shotOf(pop, QStringLiteral("deck-shapes-gallery"));
+        pop->close();
     }
 };
 
