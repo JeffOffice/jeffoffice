@@ -342,6 +342,7 @@ void DeckWindow::createActions()
     });
     mk("file.open", tr("Open"), "folder-open", QKeySequence::Open, [this] { browseAndOpen(); });
     mk("file.close", tr("Close"), "circle-x", QKeySequence::Close, [this] { close(); });
+    act("file.close")->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_W)});   // (Ctrl+W is Close in other programs on every desktop; the system's own key for it is only Ctrl+F4 on Windows)
     mk("edit.undo", tr("Undo"), "undo-2", QKeySequence::Undo, [ed] { ed->undo(); });   // while cropping, takes the crop back, as Esc does
     mk("edit.redo", tr("Redo"), "redo-2", QKeySequence::Redo, [ed] { ed->redo(); });
     mk("edit.cut", tr("Cut"), "scissors", QKeySequence::Cut, [this, ed] { if (slideListFocused()) cutSlides(); else ed->cut(); });

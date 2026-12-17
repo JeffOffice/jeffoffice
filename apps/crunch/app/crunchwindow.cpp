@@ -621,6 +621,7 @@ void CrunchWindow::createActions()
     mk("file.saveCopy", tr("Save a Copy…"), "files", QKeySequence(), [this] { saveCopy(); }, false, false);
     mk("file.saveTemplate", tr("Save as Template…"), "layout-template", QKeySequence(), [this] { saveAsTemplate(); }, false, false);
     mk("file.close", tr("Close"), "circle-x", QKeySequence::Close, [this] { close(); });
+    act("file.close")->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_W)});   // (Ctrl+W is Close in other programs on every desktop; the system's own key for it is only Ctrl+F4 on Windows)
     mkShared("edit.undo", [this] { undoRedo(false); }, false);
     mkShared("edit.redo", [this] { undoRedo(true); }, false);
     m_repeat = new jp::RepeatCommand(this);

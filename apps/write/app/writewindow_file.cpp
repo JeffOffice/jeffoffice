@@ -100,6 +100,7 @@ void WriteWindow::createFileActions()
     });
     mk("file.open", tr("Open"), "folder-open", QKeySequence::Open, [this] { browseAndOpen(); });
     mk("file.close", tr("Close"), "circle-x", QKeySequence::Close, [this] { close(); });
+    act("file.close")->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_W)});   // (Ctrl+W is Close in other programs on every desktop; the system's own key for it is only Ctrl+F4 on Windows)
     mk("file.save", tr("Save"), "save", QKeySequence::Save, [this] { save(); });
     mk("file.saveAs", tr("Save As"), "save-all", QKeySequence(Qt::Key_F12), [this] { saveAs(); });
     mk("file.print", tr("Print…"), "printer", QKeySequence::Print, [this] { showFileScreen(QStringLiteral("print")); });
