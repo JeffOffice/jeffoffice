@@ -736,7 +736,6 @@
                 "layout.margins.wide",
                 "layout.margins.mirrored",
                 "-",
-                "layout.mirrorMargins",
                 "layout.customMargins"
               ]
             },
