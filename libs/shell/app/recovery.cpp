@@ -97,6 +97,22 @@ void setRoot(const QString &dir)
 
 void setLegacyRoot(const QString &dir) { g_legacy = dir; }
 
+bool isInsideRoot(const QString &path)
+{
+    if (path.isEmpty()) return false;
+#ifdef Q_OS_LINUX
+    const Qt::CaseSensitivity cs = Qt::CaseSensitive;
+#else
+    const Qt::CaseSensitivity cs = Qt::CaseInsensitive;   // (the capitals of a name don't count on Windows or macOS)
+#endif
+    const QString file = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    for (const QString &dir : {root(), g_legacy}) {
+        if (dir.isEmpty()) continue;
+        if (file.startsWith(QDir::cleanPath(QFileInfo(dir).absoluteFilePath()) + QLatin1Char('/'), cs)) return true;
+    }
+    return false;
+}
+
 QString sessionDir()
 {
     if (!g_session.isEmpty()) return g_session;

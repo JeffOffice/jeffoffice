@@ -28,6 +28,9 @@ void setRoot(const QString &dir);
 // could not move.
 void setLegacyRoot(const QString &dir);
 
+// Whether `path` is inside the folder of copies (any run's, or the older folder): such a file is the program's own, never a person's, so Recent never holds it.
+bool isInsideRoot(const QString &path);
+
 // This run's folder, created and locked on first use.
 QString sessionDir();
 

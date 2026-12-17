@@ -30,7 +30,16 @@ bool isInMyTemplates(const QString &path);
 // a repair keeps its own way.
 OpenHow openHowForTemplate(const QString &path, OpenHow how);
 // Whether Recent should keep this file: a template is not (a name there would open the template again, and never a document with its path).
+// (a copy the program keeps of unsaved work, in its Recovery folder, is not either: Recover Unsaved Work holds those)
 bool keepInRecent(const QString &path);
+// The two lines a Recent list shows for a file: its name, then its folder in the system's own separators (display only: the stored path is not changed).
+QString recentEntryText(const QString &path);
+
+// The longest name Save As offers from a document's own words. Real first lines (a heading, a title) run 10 to 60 characters; this is well above that and well under what a path can hold.
+constexpr int kMostSuggestedNameLength = 80;
+// A file name made from the first paragraph of `text` that has anything in it: characters a Windows file name can't hold are made spaces, runs of spaces become one, and no dot or space
+// is left at either end. `fallback` when nothing usable is left or the name is one Windows keeps for devices (CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9).
+QString fileNameFromText(const QString &text, const QString &fallback = QString());
 
 // Whether two paths are one file (links followed; the capitals of a name count only where the system counts them; a hard link is the same file). Either may not be there yet.
 bool sameFile(const QString &a, const QString &b);
