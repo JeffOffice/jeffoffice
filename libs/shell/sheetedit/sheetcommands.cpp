@@ -649,7 +649,11 @@ SheetCommands::Result SheetCommands::formatCells(const FormatPlan &change)
     Result res;
     res.done = true;
     res.title = QCoreApplication::translate("jp::CrunchWindow", "Format Cells");
-    res.outcome = session()->formatCells(sheet(), selectedRange(), change.change, change.text);
+    const int before = session()->undoStack()->index();
+    const CellRange range = selectedRange();
+    res.outcome = session()->formatCells(sheet(), range, change.change, change.text);
+    // A number format can make the numbers longer: a column that was never sized widens to show them, in the step of the format (when the format made a step: otherwise the last step is another's).
+    if (res.outcome.ok && change.change.numberFormat && session()->undoStack()->index() > before) m_ctl->widenForCells(sheet(), range);
     return res;
 }
 

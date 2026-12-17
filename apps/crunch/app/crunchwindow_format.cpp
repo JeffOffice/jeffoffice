@@ -291,14 +291,16 @@ bool CrunchWindow::formatSelection(const FormatChange &change, const QString &te
     if (!editingAllowed()) return false;
     if (refuseSeveralRanges(tr("Format Cells"))) return false;
     m_formatting = true;
-    const crunch::EditSession::Outcome o = m_session->formatCells(m_sheet, selectedRange(), change, text);
+    const int stackBefore = m_session->undoStack()->index();
+    const CellRange range = selectedRange();
+    const crunch::EditSession::Outcome o = m_session->formatCells(m_sheet, range, change, text);
+    // A number format can make the numbers longer: a column that was never sized widens to show them, in the step of the format (when the format made a step: otherwise the last step is another's).
+    if (o.ok && change.numberFormat && m_session->undoStack()->index() > stackBefore) widenForCells(m_sheet, range);
     m_formatting = false;
     if (!o.ok) {
         notice(tr("Format Cells"), o.problem);
         return false;
     }
-    // (a number format can make the numbers longer: a column that was never sized widens to show them, in the step of the format)
-    if (change.numberFormat) widenForCells(m_sheet, selectedRange());
     m_repeat->record(text, [this, change, text] { formatSelection(change, text); });
     updateFormatState();
     return true;
