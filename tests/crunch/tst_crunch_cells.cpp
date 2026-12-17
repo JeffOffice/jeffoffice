@@ -3496,7 +3496,8 @@ private Q_SLOTS:
     }
 
     // Cells moved (a Move) over ten thousand formulas, with no value on its way, make no stamp. (The formulas it moves are made again where they land, as they always were, so they are worked out,
-    // once each: a shift keeps the formulas and works none out, a Move does not.)
+    // once each: a shift keeps the formulas and works none out, a Move does not. A formula that the window's hold of the model stopped in the middle, while it settles, is worked out again
+    // and counted once: the count is of formulas worked out, not of tries.)
     void cellsMovedOverTenThousandFormulasMakeNoStamp()
     {
         EditWindow e;
