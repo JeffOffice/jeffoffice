@@ -496,7 +496,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+500"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+501"/>
         <source>%n icon(s) inserted</source>
         <translation>
             <numerusform>%n icon inserted</numerusform>
@@ -563,7 +563,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+785"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+789"/>
         <source>%n style(s) here have the same names as styles in %1, with another look. Replace them with the ones from %1?</source>
         <translation>
             <numerusform>%n style here has the same name as a style in %1, with another look. Replace it with the one from %1?</numerusform>
@@ -571,7 +571,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+656"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+657"/>
         <source>Redid %1 of %n action(s)</source>
         <translation>
             <numerusform>Redid %1 of %n action</numerusform>
@@ -883,7 +883,7 @@
 <context>
     <name>jp::WriteFindPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writefindpane.cpp" line="+2033"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+2034"/>
         <source>%n match is in content that can&apos;t be changed.</source>
         <translation>
             <numerusform>%n match is in content that can&apos;t be changed.</numerusform>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+986"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+998"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>

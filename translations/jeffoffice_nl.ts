@@ -915,7 +915,7 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+190"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+202"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Dit vensterbeheersysteem plaatst de vensters zelf, dus een programma kan ze niet rangschikken.</translation>
     </message>
@@ -6157,7 +6157,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1011"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1023"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -9038,7 +9038,7 @@ Opslaan zonder reservekopie?</translation>
 <context>
     <name>HeaderFooterEditor</name>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+95"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+96"/>
         <source>The picture&apos;s file could not be opened.</source>
         <translation type="unfinished">Het bestand van de afbeelding kan niet worden geopend.</translation>
     </message>
@@ -17283,7 +17283,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Waar de tabel moet komen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+580"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="+581"/>
         <source>%1 page number</source>
         <translation type="unfinished">%1 paginanummer</translation>
     </message>
@@ -18906,7 +18906,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
 <context>
     <name>SheetBackground</name>
     <message>
-        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="-554"/>
+        <location filename="../apps/crunch/app/pagesetupdialog.cpp" line="-555"/>
         <source>The picture&apos;s file could not be opened.</source>
         <translation type="unfinished">Het bestand van de afbeelding kon niet worden geopend.</translation>
     </message>
@@ -18931,7 +18931,7 @@ Open het bestand in uw e-mailprogramma, voeg geadresseerden toe en verzend het.<
 <context>
     <name>SheetController</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+658"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="+686"/>
         <source>That sheet is hidden.</source>
         <translation type="unfinished">Dat blad is verborgen.</translation>
     </message>
@@ -24439,7 +24439,7 @@ Desktop publishing</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+765"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+766"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Vertalen (wordt geopend in uw browser)</translation>
     </message>
@@ -28258,21 +28258,21 @@ Bron: %3</translation>
 <context>
     <name>jp::CrunchWindow</name>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+374"/>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+760"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+376"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+764"/>
         <location filename="../apps/crunch/app/crunchwindow_windows.cpp" line="+108"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="-145"/>
+        <location line="-147"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+219"/>
         <source>The new workbook is getting ready. It can be changed in a moment.</source>
         <translation type="unfinished">De nieuwe werkmap wordt voorbereid. U kunt deze zo dadelijk wijzigen.</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetpane.cpp" line="+22"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+211"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+213"/>
         <source>Name box</source>
         <translation type="unfinished">Naamvak</translation>
     </message>
@@ -28335,8 +28335,8 @@ Bron: %3</translation>
         <translation>Maximum</translation>
     </message>
     <message>
-        <location line="-291"/>
-        <location line="+310"/>
+        <location line="-293"/>
+        <location line="+312"/>
         <location filename="../apps/crunch/app/crunchwindow_calc.cpp" line="+195"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="+117"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+146"/>
@@ -28347,9 +28347,9 @@ Bron: %3</translation>
         <location line="+28"/>
         <location filename="../apps/crunch/app/crunchwindow_csv.cpp" line="+99"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+40"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+325"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+326"/>
         <location line="+19"/>
-        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+141"/>
+        <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="+148"/>
         <location line="+237"/>
         <location line="+83"/>
         <location line="+150"/>
@@ -28371,12 +28371,12 @@ Bron: %3</translation>
         <translation type="unfinished">Gereed</translation>
     </message>
     <message>
-        <location line="-310"/>
+        <location line="-312"/>
         <source>End</source>
         <translation type="unfinished">Einde</translation>
     </message>
     <message>
-        <location line="+347"/>
+        <location line="+349"/>
         <source>Zoom</source>
         <translation>Zoomen</translation>
     </message>
@@ -28632,7 +28632,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+243"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-439"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-440"/>
         <location line="+59"/>
         <source>Undo</source>
         <translation type="unfinished">Ongedaan maken</translation>
@@ -29544,7 +29544,7 @@ Bron: %3</translation>
         <location line="+326"/>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-52"/>
         <location line="+6"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+305"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+306"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-540"/>
         <location line="+743"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
@@ -29797,14 +29797,14 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+462"/>
+        <location line="+466"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-137"/>
         <location line="+448"/>
         <source>Merge Cells</source>
         <translation type="unfinished">Cellen samenvoegen</translation>
     </message>
     <message>
-        <location line="-461"/>
+        <location line="-465"/>
         <source>Unmerge Cells</source>
         <translation type="unfinished">Samenvoegen van cellen opheffen</translation>
     </message>
@@ -29814,7 +29814,7 @@ Bron: %3</translation>
         <translation type="unfinished">Procentnotatie</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-825"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-829"/>
         <source>New Cell Style…</source>
         <translation type="unfinished">Nieuwe celstijl…</translation>
     </message>
@@ -29865,7 +29865,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="-51"/>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+888"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+892"/>
         <source>General</source>
         <translation type="unfinished">Standaard</translation>
     </message>
@@ -29979,7 +29979,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+2"/>
-        <location line="+477"/>
+        <location line="+481"/>
         <location line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_drawborder.cpp" line="+60"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-457"/>
@@ -29988,7 +29988,7 @@ Bron: %3</translation>
         <translation type="unfinished">Randen</translation>
     </message>
     <message>
-        <location line="-595"/>
+        <location line="-599"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+82"/>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-10"/>
         <source>Clear All</source>
@@ -30006,19 +30006,19 @@ Bron: %3</translation>
         <translation type="unfinished">Inhoud wissen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-492"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-496"/>
         <source>Format Cells…</source>
         <translation type="unfinished">Celeigenschappen…</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+708"/>
+        <location line="+712"/>
         <location line="+29"/>
         <source>Copy Formatting</source>
         <translation type="unfinished">Opmaak kopiëren</translation>
     </message>
     <message>
-        <location line="-736"/>
+        <location line="-740"/>
         <source>Copy Formatting: copies the format of the selected cells to the cells you select next. Double-click to paint more than once.</source>
         <translation type="unfinished">Opmaak kopiëren: kopieert de opmaak van de geselecteerde cellen naar de cellen die u hierna selecteert. Dubbelklik om de opmaak meerdere keren toe te passen.</translation>
     </message>
@@ -30034,7 +30034,7 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+863"/>
+        <location line="+867"/>
         <source>More Number Formats…</source>
         <translation type="unfinished">Meer getalnotaties…</translation>
     </message>
@@ -30070,8 +30070,8 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+482"/>
-        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-754"/>
-        <location line="+5"/>
+        <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="-758"/>
+        <location line="+9"/>
         <location line="+649"/>
         <location line="+10"/>
         <location line="+7"/>
@@ -30130,7 +30130,7 @@ Bron: %3</translation>
         <translation type="unfinished">Getalnotatie</translation>
     </message>
     <message>
-        <location line="+192"/>
+        <location line="+196"/>
         <source>Remove Borders</source>
         <translation type="unfinished">Randen verwijderen</translation>
     </message>
@@ -30954,7 +30954,7 @@ Bron: %3</translation>
         <translation type="unfinished">Aangepast</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-572"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-576"/>
         <location filename="../apps/crunch/app/crunchwindow_arrange.cpp" line="+27"/>
         <location line="+88"/>
         <source>Align Left</source>
@@ -31366,7 +31366,7 @@ Bron: %3</translation>
         <location line="+20"/>
         <location line="+3"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-211"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-212"/>
         <location line="+1"/>
         <source>Default Width</source>
         <translation type="unfinished">Standaardbreedte</translation>
@@ -31949,7 +31949,7 @@ Bron: %3</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1128"/>
         <location filename="../apps/crunch/app/crunchwindow_embeds.cpp" line="+89"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+538"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+539"/>
         <location line="+9"/>
         <location line="+19"/>
         <location line="+5"/>
@@ -32171,7 +32171,7 @@ Bron: %3</translation>
         <translation type="unfinished">Koppeling wijzigen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+157"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+158"/>
         <location filename="../apps/crunch/app/crunchwindow_notes.cpp" line="-1"/>
         <location line="+1"/>
         <location line="+6"/>
@@ -32599,7 +32599,7 @@ Bron: %3</translation>
         <translation type="unfinished">Berekening gestopt</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-349"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-350"/>
         <source>Undo %1 (%2)</source>
         <translation type="unfinished">%1 ongedaan maken (%2)</translation>
     </message>
@@ -32635,18 +32635,18 @@ Bron: %3</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+372"/>
+        <location line="+373"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-48"/>
         <source>A large change is still being made. It can be changed again when that is done.</source>
         <translation type="unfinished">Er wordt nog een grote wijziging uitgevoerd. U kunt weer wijzigen zodra die klaar is.</translation>
     </message>
     <message>
-        <location line="-368"/>
+        <location line="-369"/>
         <source>Finish the Function Arguments dialog first.</source>
         <translation type="unfinished">Voltooi eerst het dialoogvenster Functieargumenten.</translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+251"/>
         <location line="+2"/>
         <source>Format Text</source>
         <translation type="unfinished">Tekst opmaken</translation>
@@ -32680,15 +32680,15 @@ Bron: %3</translation>
         <translation type="unfinished">Dat kan niet op meerdere bereiken tegelijk. Selecteer één bereik en probeer het opnieuw.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-184"/>
+        <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-208"/>
         <location line="+7"/>
-        <location line="+51"/>
+        <location line="+75"/>
         <location line="+11"/>
         <location filename="../apps/crunch/app/crunchwindow_cells.cpp" line="-317"/>
         <location line="+26"/>
-        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-465"/>
+        <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="-466"/>
         <location line="+31"/>
-        <location line="+239"/>
+        <location line="+240"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_function.cpp" line="+109"/>
         <location filename="../apps/crunch/app/crunchwindow_point.cpp" line="+239"/>
@@ -32789,7 +32789,7 @@ Het bestand bestaat niet.</translation>
     </message>
     <message>
         <location line="+51"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+842"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="+843"/>
         <source>A text box can&apos;t go on a chart sheet, which holds only its chart.</source>
         <translation type="unfinished">Een tekstvak kan niet op een grafiekblad, dat alleen de grafiek bevat.</translation>
     </message>
@@ -33387,14 +33387,14 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <location line="+5"/>
         <location line="+265"/>
         <location line="+3"/>
-        <location line="+4"/>
+        <location line="+5"/>
         <location line="+12"/>
         <location line="+3"/>
         <source>Background</source>
         <translation type="unfinished">Achtergrond</translation>
     </message>
     <message>
-        <location line="-286"/>
+        <location line="-287"/>
         <location line="+1"/>
         <source>Delete Background</source>
         <translation type="unfinished">Achtergrond verwijderen</translation>
@@ -33463,7 +33463,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+37"/>
         <location line="+2"/>
-        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-172"/>
+        <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="-173"/>
         <source>Page Number</source>
         <translation type="unfinished">Paginanummer</translation>
     </message>
@@ -33522,7 +33522,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
     <message>
         <location line="+103"/>
         <location line="+12"/>
-        <location line="+67"/>
+        <location line="+68"/>
         <location line="+18"/>
         <source>Page Setup</source>
         <translation type="unfinished">Pagina-instelling</translation>
@@ -34492,7 +34492,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation type="unfinished">Het blad weergegeven als de pagina&apos;s waarop het wordt afgedrukt. Klik op een cel om deze te kiezen; klik op de boven- of ondermarge van een pagina om de koptekst of voettekst te typen.</translation>
     </message>
     <message>
-        <location line="+353"/>
+        <location line="+354"/>
         <source>This picture would make the pictures of the workbook (backgrounds, headers, and footers) larger than a file can keep, %1 MB. Delete a picture you don&apos;t need first.</source>
         <translation type="unfinished">Deze afbeelding zou de afbeeldingen van de werkmap (achtergronden, koptekst- en voettekstafbeeldingen) groter maken dan een bestand kan bewaren, %1 MB. Verwijder eerst een afbeelding die u niet nodig heeft.</translation>
     </message>
@@ -34527,7 +34527,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation>Hoogte</translation>
     </message>
     <message>
-        <location line="-483"/>
+        <location line="-484"/>
         <location line="+197"/>
         <location line="+125"/>
         <location line="+40"/>
@@ -34565,12 +34565,12 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <location line="+23"/>
         <location line="+77"/>
         <location line="+11"/>
-        <location line="+39"/>
+        <location line="+40"/>
         <source>Click the top or bottom margin of a page in the Page Layout view first, then choose what to put in.</source>
         <translation type="unfinished">Klik eerst op de boven- of ondermarge van een pagina in de weergave Pagina-indeling en kies dan wat u wilt invoegen.</translation>
     </message>
     <message>
-        <location line="-104"/>
+        <location line="-105"/>
         <source>That part of the header or footer already has text. Replace it with the page number, or keep it and add the number?</source>
         <translation type="unfinished">Dat deel van de koptekst of voettekst bevat al tekst. Vervangen door het paginanummer, of behouden en het nummer toevoegen?</translation>
     </message>
@@ -34590,7 +34590,7 @@ Het bestaande bestand is ongewijzigd gebleven.</translation>
         <translation type="unfinished">Een afbeelding kiezen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="-16"/>
+        <location filename="../apps/crunch/app/crunchwindow_page.cpp" line="-17"/>
         <location filename="../apps/crunch/app/crunchwindow_pagelayout.cpp" line="+0"/>
         <source>Pictures (*.png *.jpg *.jpeg *.gif *.bmp)</source>
         <translation type="unfinished">Afbeeldingen (*.png *.jpg *.jpeg *.gif *.bmp)</translation>
@@ -36727,7 +36727,7 @@ Het bestand kan niet worden gelezen.</translation>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="-1122"/>
         <location line="+30"/>
-        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-775"/>
+        <location filename="../apps/crunch/app/crunchwindow_insertobjects.cpp" line="-776"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="+3"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+13"/>
         <source>Line</source>
@@ -38327,7 +38327,7 @@ Het bestand kan niet worden gelezen.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+8"/>
+        <location line="+9"/>
         <location line="+21"/>
         <location line="+8"/>
         <location line="+115"/>
@@ -51561,7 +51561,7 @@ Effectieve resolutie: %3 ppi</translation>
         <translation type="unfinished">Afbeeldingen (*.png *.jpg *.jpeg *.gif *.bmp)</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>There are already as many pictures in the headers and footers as there can be.</source>
         <translation type="unfinished">De kop- en voetteksten bevatten al het maximale aantal afbeeldingen.</translation>
     </message>
@@ -66709,7 +66709,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-654"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-655"/>
         <source>Back to document</source>
         <translation type="unfinished">Terug naar document</translation>
     </message>
@@ -66720,23 +66720,23 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+2"/>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>Start</source>
         <translation>Starten</translation>
     </message>
     <message>
-        <location line="-79"/>
+        <location line="-80"/>
         <source>New</source>
         <translation type="unfinished">Nieuw</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+126"/>
+        <location line="+127"/>
         <source>Open</source>
         <translation type="unfinished">Openen</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-126"/>
         <source>This document</source>
         <translation type="unfinished">Dit document</translation>
     </message>
@@ -66767,19 +66767,19 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+1"/>
-        <location line="+209"/>
+        <location line="+210"/>
         <location line="+1"/>
         <source>Print</source>
         <translation>Afdrukken</translation>
     </message>
     <message>
-        <location line="-209"/>
-        <location line="+588"/>
+        <location line="-210"/>
+        <location line="+589"/>
         <source>Export</source>
         <translation type="unfinished">Exporteren</translation>
     </message>
     <message>
-        <location line="-587"/>
+        <location line="-588"/>
         <source>Close</source>
         <translation type="unfinished">Sluiten</translation>
     </message>
@@ -66794,7 +66794,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Info</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>New Document</source>
         <translation type="unfinished">Nieuw document</translation>
     </message>
@@ -67511,7 +67511,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">%1 overeenkomsten</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>grouped shapes</source>
         <translation type="unfinished">gegroepeerde vormen</translation>
     </message>
@@ -67571,8 +67571,8 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Gevonden in een noot op pagina %1.</translation>
     </message>
     <message>
-        <location line="-522"/>
-        <location line="+705"/>
+        <location line="-523"/>
+        <location line="+706"/>
         <location line="+23"/>
         <source>Match %1 of %2</source>
         <translation type="unfinished">Overeenkomst %1 van %2</translation>
@@ -68186,7 +68186,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-916"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-928"/>
         <source>Document%1</source>
         <translation type="unfinished">Document%1</translation>
     </message>
@@ -68211,13 +68211,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Dit document is te groot om de grammatica verder te controleren. De grammaticacontrole is gestopt; spelling werkt nog wel.</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <location filename="../apps/write/app/writewindow_view.cpp" line="+20"/>
         <source>%1 (%2)</source>
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+217"/>
+        <location line="+228"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Beveiligd)</translation>
     </message>
@@ -70248,15 +70248,15 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+5"/>
-        <location line="+140"/>
-        <location line="+54"/>
+        <location line="+141"/>
+        <location line="+55"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Openen</translation>
     </message>
     <message>
-        <location line="-612"/>
+        <location line="-614"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+290"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+164"/>
@@ -70268,13 +70268,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+0"/>
-        <location line="+203"/>
+        <location line="+205"/>
         <location line="+23"/>
         <source>Rich Text Format (*.rtf)</source>
         <translation type="unfinished">Rich Text Format (*.rtf)</translation>
     </message>
     <message>
-        <location line="-226"/>
+        <location line="-228"/>
         <source>OpenDocument Text (*.odt *.fodt *.ott)</source>
         <translation type="unfinished">OpenDocument-tekst (*.odt *.fodt *.ott)</translation>
     </message>
@@ -70290,7 +70290,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="+2"/>
-        <location line="+200"/>
+        <location line="+202"/>
         <location line="+5"/>
         <location line="+3"/>
         <location line="+1"/>
@@ -70313,13 +70313,13 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Opslaan</translation>
     </message>
     <message>
-        <location line="-452"/>
-        <location line="+240"/>
+        <location line="-454"/>
+        <location line="+242"/>
         <source>Save As</source>
         <translation type="unfinished">Opslaan als</translation>
     </message>
     <message>
-        <location line="-239"/>
+        <location line="-241"/>
         <source>Print…</source>
         <translation type="unfinished">Afdrukken…</translation>
     </message>
@@ -70346,7 +70346,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Opties</translation>
     </message>
     <message>
-        <location line="+87"/>
+        <location line="+88"/>
         <source>Open Plain Text</source>
         <translation type="unfinished">Platte tekst openen</translation>
     </message>
@@ -70373,7 +70373,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Kopie van %1</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Marked as final: this document is open for reading only. Open File &gt; Info and choose Marked as Final to edit it.</source>
         <translation type="unfinished">Als definitief markeren: dit document is alleen geopend om te lezen. Open Bestand &gt; Info en kies Als definitief markeren om het te bewerken.</translation>
     </message>
@@ -70511,12 +70511,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 %3%4</translation>
     </message>
     <message>
-        <location line="-380"/>
+        <location line="-382"/>
         <source>Documents (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</source>
         <translation type="unfinished">Documenten (*.docx *.docm *.dotx *.dotm *.doc *.dot *.rtf *.odt *.fodt *.ott *.txt *.html *.htm)</translation>
     </message>
     <message>
-        <location line="+181"/>
+        <location line="+183"/>
         <source>This document came from a web page, which %1 doesn&apos;t write over, so it is saved as a new .docx file.</source>
         <translation type="unfinished">Dit document komt van een webpagina, die %1 niet overschrijft, dus wordt het opgeslagen als een nieuw .docx-bestand.</translation>
     </message>
@@ -76191,7 +76191,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">de werkmap</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+181"/>
         <source>There is no workbook to save.</source>
         <translation type="unfinished">Er is geen werkmap om op te slaan.</translation>
     </message>
@@ -83232,7 +83232,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::crunch::SheetCommands</name>
     <message>
-        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+536"/>
+        <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="+540"/>
         <source>Merging these cells keeps only the top-left cell&apos;s contents. Clear the other cells first, and then merge them.</source>
         <translation type="unfinished">Als je deze cellen samenvoegt, blijft alleen de inhoud van de cel linksboven behouden. Wis eerst de andere cellen en voeg ze daarna samen.</translation>
     </message>
