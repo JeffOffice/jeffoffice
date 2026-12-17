@@ -37,8 +37,8 @@ class WriteFindPane : public QWidget {
 public:
     explicit WriteFindPane(WriteWindow *win, QWidget *parent = nullptr);
     ~WriteFindPane() override;
-    // Puts the cursor in Find what, or in Replace with.
-    void focusBox(bool replace);
+    // Puts the cursor in Find what, with what is there selected (Find and Replace both start there).
+    void focusFind();
     // False, with the reason in status(), when there is no such text.
     // Which way Find Next goes from the caret: down the document, up it, or all the way round.
     enum class Direction { Down, Up, All };

@@ -4267,6 +4267,34 @@ private Q_SLOTS:
         }
     }
 
+    void findAndReplaceKeysLeaveTheCursorInFindWhatWithItsTextSelected()
+    {
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(edgeFixture("contentLocked"))), QString());
+        for (const char *id : {"edit.find", "edit.replace"}) {
+            w.act(QString::fromLatin1(id))->trigger();
+            WriteFindPane *pane = w.findPane();
+            QVERIFY2(pane, id);
+            QTRY_VERIFY2(w.focusWidget() == pane->findBox(), id);
+            pane->findBox()->setText(QStringLiteral("typed before"));
+            w.act(QStringLiteral("edit.replace"))->trigger();
+            QTRY_VERIFY2(w.focusWidget() == pane->findBox(), id);
+            QTRY_COMPARE(pane->findBox()->selectedText(), QStringLiteral("typed before"));
+            w.view()->setFocus();
+            QTRY_VERIFY(w.focusWidget() != pane->findBox());
+        }
+    }
+
+    void closeIsOnCtrlWAndCtrlF4()
+    {
+        WriteWindow w;
+        const QList<QKeySequence> keys = w.act(QStringLiteral("file.close"))->shortcuts();
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_W)));
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_F4)));
+    }
+
     void replaceAllSaysHowManyMatchesAreInContentThatCanNotBeChanged()
     {
         WriteWindow w;

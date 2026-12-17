@@ -3,6 +3,7 @@
 #include "sheetedit/formatfind.h"
 #include "sheet/cellref.h"
 
+#include <QTimer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -188,6 +189,17 @@ void FindDialog::setFormat(const std::shared_ptr<const jp::office::sheet::Format
     if (empty && m_status) m_status->setText(tr("No format was chosen, so the search looks at the text only."));
     m_formatClear->setEnabled(bool(m_format));
     m_formatLabel->setText(m_format ? tr("Looking for the format: %1").arg(description.isEmpty() ? tr("every part of a cell's format") : description) : tr("Any format"));
+}
+
+void FindDialog::focusFind()
+{
+    // (a dialog that has just been shown may not have the keyboard yet, so it is asked again once the window has settled)
+    m_find->setFocus(Qt::OtherFocusReason);
+    m_find->selectAll();
+    QTimer::singleShot(0, this, [this] {
+        if (!m_find->hasFocus()) m_find->setFocus(Qt::OtherFocusReason);
+        if (m_find->hasFocus()) m_find->selectAll();
+    });
 }
 
 void FindDialog::setTab(Tab tab) { m_tabs->setCurrentIndex(tab == Tab::Replace ? 1 : 0); }

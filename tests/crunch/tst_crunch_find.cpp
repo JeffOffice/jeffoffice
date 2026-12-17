@@ -893,6 +893,37 @@ private Q_SLOTS:
             QVERIFY2(!words.contains(QString::fromLatin1(gone)), gone);
     }
 
+    void findAndReplaceKeysLeaveTheCursorInFindWhatWithItsTextSelected()
+    {
+        EditWindow e;
+        QVERIFY(e.open(fruitBook()));
+        CrunchWindow &w = e.win.w;
+        const QList<QKeySequence> replaceKeys = w.act(QStringLiteral("find.replace"))->shortcuts();
+        QVERIFY(replaceKeys.contains(QKeySequence(Qt::CTRL | Qt::Key_H)));
+        QVERIFY(w.act(QStringLiteral("find.find"))->shortcuts().contains(QKeySequence(Qt::CTRL | Qt::Key_F)));
+        for (const char *id : {"find.find", "find.replace"}) {
+            w.act(QString::fromLatin1(id))->trigger();
+            FindDialog *d = w.findDialog();
+            QVERIFY2(d && d->isVisible(), id);
+            QLineEdit *find = d->findChild<QLineEdit *>(QStringLiteral("findText"));
+            QTRY_VERIFY2(d->focusWidget() == find, id);
+            find->setText(QStringLiteral("typed before"));
+            w.act(QStringLiteral("find.replace"))->trigger();
+            QTRY_VERIFY2(d->focusWidget() == find, id);
+            QTRY_COMPARE(find->selectedText(), QStringLiteral("typed before"));
+            d->findChild<QLineEdit *>(QStringLiteral("replaceText"))->setFocus();
+            QTRY_VERIFY(d->focusWidget() != find);
+        }
+    }
+
+    void closeIsOnCtrlWAndCtrlF4()
+    {
+        EditWindow e;
+        const QList<QKeySequence> keys = e.win.w.act(QStringLiteral("file.close"))->shortcuts();
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_W)));
+        QVERIFY(keys.contains(QKeySequence(Qt::CTRL | Qt::Key_F4)));
+    }
+
     void findNextAndFindAllWorkFromTheDialog()
     {
         EditWindow e;

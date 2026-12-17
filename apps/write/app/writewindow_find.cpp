@@ -38,7 +38,7 @@ void WriteWindow::showFindPane(bool replace)
     }
     m_findDock->show();
     m_findDock->raise();
-    m_find->focusBox(replace);
+    m_find->focusFind();   // (Replace starts in Find what too: the word to look for comes first)
 }
 
 void WriteWindow::replaceFonts()

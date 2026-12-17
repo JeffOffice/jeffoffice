@@ -388,8 +388,8 @@ public:
     // Opens it at a place on the screen, and does nothing while it is already open.
     void showSlideContextMenu(const QPoint &global);
     void saveSelectionAsPicture();
-    // Find and Replace (Home > Editing, Ctrl+F and Ctrl+H): the pane on the right, with the cursor in Find what, or
-    // in Replace with. (deckwindow_find.cpp)
+    // Find and Replace (Home > Editing, Ctrl+F and Ctrl+H): the pane on the right, with the cursor in Find what
+    // (Ctrl+H as well as Ctrl+F). (deckwindow_find.cpp)
     DeckFindPane *findPane() const { return m_find; }
     void showFindPane(bool replace = false);
     // Replace Fonts: the box that swaps one font the presentation uses for another everywhere (slides, notes, masters, and layouts); one step of Undo.
