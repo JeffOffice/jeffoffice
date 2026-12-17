@@ -881,6 +881,7 @@ private Q_SLOTS:
     void findReachesCellsAndPassesHiddenText();
     void replaceReplacesOneMatchAndGoesToTheNext();
     void replaceAllIsOneStepThatUndoesAndSaysHowMany();
+    void replaceAllKeepsItsCountAfterTheCountOfMatchesRefreshes();
     void theFontLauncherAndTheKeyOpenTheDialog();
     void theFontDialogShowsTheLookOfTheSelection();
     void theFontDialogAppliesWhatWasChangedAsOneStep();

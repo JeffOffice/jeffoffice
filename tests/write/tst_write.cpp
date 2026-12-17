@@ -1728,6 +1728,26 @@ void WriteTests::replaceReplacesOneMatchAndGoesToTheNext()
 
 
 // Replace All is one step that undoes, says how many it swapped, and leaves what the new words hold alone; the new words look as the old ones did.
+// The pane counts its matches again after the text changes: that must not take the place of how many Replace All made.
+void WriteTests::replaceAllKeepsItsCountAfterTheCountOfMatchesRefreshes()
+{
+    WriteWindow w;
+    w.show();
+    typeText(*w.document(), w.view()->cursor(), QStringLiteral("The quick brwn fox"));
+    w.showFindPane(true);
+    WriteFindPane *pane = w.findPane();
+    pane->findBox()->setText(QStringLiteral("brwn"));
+    pane->replaceBox()->setText(QStringLiteral("brown"));
+    const int runs = pane->refreshesRun();
+    pane->replaceAll();
+    QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("The quick brown fox"));
+    QTRY_VERIFY(pane->refreshesRun() > runs);
+    QCOMPARE(pane->status(), QStringLiteral("JeffWrite made 1 replacement."));
+    // A new search takes the place of the message.
+    pane->findBox()->setText(QStringLiteral("quick"));
+    QTRY_COMPARE(pane->status(), QStringLiteral("1 match"));
+}
+
 void WriteTests::replaceAllIsOneStepThatUndoesAndSaysHowMany()
 {
     WriteWindow w;
