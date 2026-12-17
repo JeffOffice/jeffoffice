@@ -49,6 +49,24 @@ private Q_SLOTS:
         w.editor()->markSaved();
     }
 
+    // The second new presentation of a run is offered its title as the first is.
+    void aSecondNewPresentationIsOfferedItsTitleToo()
+    {
+        DeckWindow first;
+        DeckWindow second;
+        fillSlides(first, {QStringLiteral("First Deck")});
+        fillSlides(second, {QStringLiteral("Second Deck")});
+        QString suggested;
+        second.setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return QString();
+        });
+        QVERIFY(!second.saveAs());
+        QCOMPARE(QFileInfo(suggested).completeBaseName(), QStringLiteral("Second Deck"));
+        first.editor()->markSaved();
+        second.editor()->markSaved();
+    }
+
     void aSavedPresentationKeepsItsOwnNameInSaveAs()
     {
         jptest::RecentGuard recentGuard;
