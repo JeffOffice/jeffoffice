@@ -230,7 +230,7 @@ bool CellEditor::typeWithAutoCorrect(QKeyEvent *e)
 // file name, or an address as a sentence: a word in a token with a dot, an at sign, or a slash (report.xlsx, john.smith@x.com, a path) is left alone; the first word of the entry is not
 // made a capital (a sentence has to end first: a period, !, or ?, and a space); and the replacements (a typing slip, (c), IM) are made only after the first word of the entry, in text with
 // words in it, so that an identifier typed alone is not changed.
-std::optional<autotext::Fix> CellEditor::proseFix(const QString &before, QChar typed, bool smartQuotes)
+std::optional<autotext::Fix> CellEditor::proseFix(const QString &before, QChar typed, bool smartQuotes, bool firstToo)
 {
     const int tokenStart = int(before.lastIndexOf(QRegularExpression(QStringLiteral("\\s")))) + 1;
     const QString token = before.mid(tokenStart);
@@ -254,12 +254,25 @@ std::optional<autotext::Fix> CellEditor::proseFix(const QString &before, QChar t
         fix->from -= int(lead.size());
         fix->to -= int(lead.size());
     }
-    if (first) {
+    if (first && !firstToo) {
         // (the only fix that is made to a first word is two initial capitals made one: "THursday")
         const QString word = before.mid(fix->from, fix->to - fix->from);
         if (word.size() < 3 || !word[0].isUpper() || !word[1].isUpper() || fix->with != word.left(1) + word.mid(1).toLower()) return std::nullopt;
     }
     return fix;
+}
+
+void CellEditor::correctAtEnd()
+{
+    if (isReadOnly() || !Settings::get().value(QStringLiteral("proof/autocorrect"), true).toBool() || isFormulaEntry(text())) return;
+    const bool quotes = Settings::get().value(QStringLiteral("proof/smartQuotes"), true).toBool();
+    const QString entry = text();
+    if (entry.isEmpty() || !entry.back().isLetterOrNumber()) return;   // (a word that a mark ended was looked at when the mark was typed)
+    const int firstEnd = int(entry.indexOf(QRegularExpression(QStringLiteral("\\s"))));
+    // the last word first, so that the first word's place does not move
+    if (const auto fix = proseFix(entry, QLatin1Char(' '), quotes)) replaceRange(fix->from, fix->to, fix->with);
+    if (firstEnd > 0)
+        if (const auto fix = proseFix(entry.left(firstEnd), QLatin1Char(' '), quotes, true)) replaceRange(fix->from, fix->to, fix->with);
 }
 
 void CellEditor::keyPressEvent(QKeyEvent *e)
@@ -270,6 +283,7 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
     switch (e->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:
+        if (!alt) correctAtEnd();
         if (alt) {
             insert(QStringLiteral("\n"));
         } else if ((e->modifiers() & Qt::ControlModifier) && shift) {
@@ -282,10 +296,12 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     case Qt::Key_Tab:
+        correctAtEnd();
         Q_EMIT finished(Way::Tab);
         e->accept();
         return;
     case Qt::Key_Backtab:
+        correctAtEnd();
         Q_EMIT finished(Way::ShiftTab);
         e->accept();
         return;
@@ -303,6 +319,7 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
     case Qt::Key_Right:
         // typing over a cell: an arrow finishes the entry and moves the selection on
         if (m_mode == Mode::Typing && !shift && !ctrlOrMeta && !alt) {
+            correctAtEnd();
             Q_EMIT finished(e->key() == Qt::Key_Up ? Way::Up : e->key() == Qt::Key_Down ? Way::Down : e->key() == Qt::Key_Left ? Way::Left : Way::Right);
             e->accept();
             return;

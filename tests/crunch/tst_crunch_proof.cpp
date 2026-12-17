@@ -5,6 +5,7 @@
 #include "app/crunchwindow.h"
 #include "app/recovery.h"
 #include "app/settings.h"
+#include <QScopeGuard>
 #include "app/spellingdialog.h"
 #include "app/spelling.h"
 #include "core/appinfo.h"
@@ -1065,6 +1066,36 @@ private Q_SLOTS:
         QVERIFY(link);
         QCOMPARE(link->target, QStringLiteral("https://example.org/Page"));
         QCOMPARE(e.shownAt("F5"), QStringLiteral("https://example.org/Page"));
+    }
+
+    // The word the entry ends on is corrected as the entry is finished (Enter, Tab, or an arrow), as the words before it were when the space after them was typed; so is the first word
+    // of the entry when more words follow it. A word that is no slip (an identifier, a name, a number) is left as it was typed.
+    void theWordBeforeTheEndOfAnEntryIsCorrected()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        auto entered = [&](const char *ref, const char *text, Qt::Key how = Qt::Key_Return) {
+            e.select(QString::fromLatin1(ref));
+            e.type(QString::fromUtf8(text));
+            e.key(how);
+            e.settle();
+            return e.shownAt(QString::fromLatin1(ref));
+        };
+        // (an entry of one word is as often a code as a slip: only two initial capitals are fixed in it)
+        QCOMPARE(entered("E5", "teh"), QStringLiteral("teh"));
+        QCOMPARE(entered("E14", "THursday"), QStringLiteral("Thursday"));
+        QCOMPARE(entered("E6", "teh cat is here"), QStringLiteral("the cat is here"));
+        QCOMPARE(entered("E7", "we recieve teh adn"), QStringLiteral("we receive the and"));
+        QCOMPARE(entered("E8", "a cat adn", Qt::Key_Tab), QStringLiteral("a cat and"));
+        QCOMPARE(entered("E9", "a cat adn", Qt::Key_Down), QStringLiteral("a cat and"));
+        // (an entry that is no prose is not touched)
+        QCOMPARE(entered("E10", "FO"), QStringLiteral("FO"));
+        QCOMPARE(entered("E11", "=1+2"), QStringLiteral("3"));
+        QCOMPARE(entered("E12", "report.xlsx"), QStringLiteral("report.xlsx"));
+        // (with AutoCorrect off nothing is changed)
+        jp::Settings::get().setValue(QStringLiteral("proof/autocorrect"), false);
+        auto restore = qScopeGuard([] { jp::Settings::get().remove(QStringLiteral("proof/autocorrect")); });
+        QCOMPARE(entered("E13", "teh"), QStringLiteral("teh"));
     }
 
     // ---- Spelling writes text as text
