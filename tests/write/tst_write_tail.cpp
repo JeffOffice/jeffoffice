@@ -1,7 +1,9 @@
 // Tests of the small pieces that finish JeffWrite's first release: the status bar's place and proofing count, the navigation pane's section moves, the paper source, and the style area.
 // Each document is built here from a few lines of XML.
 
+#include "../dockpanechecks.h"
 #include "../isolatesettings.h"
+#include "../withdialog.h"
 #include "app/grammarcheck.h"
 #include "app/pageview.h"
 #include "app/settings.h"
@@ -824,6 +826,30 @@ private Q_SLOTS:
         QTRY_VERIFY(w.findChild<QLabel *>(QStringLiteral("caretPlace"))->text().startsWith(QStringLiteral("Line 2,")));
         QCoreApplication::processEvents();
         w.grab().save(dir + QStringLiteral("/status-bar-place-and-errors.png"));
+    }
+
+    // Panes opened one after the other share the right-hand column (as tabs): the window stays on the screen and Help has room to read.
+    void severalPanesAndHelpKeepTheWindowOnTheScreen()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        dockpanechecks::openPanesThenHelp(w, {QStringLiteral("edit.find"), QStringLiteral("style.pane"), QStringLiteral("review.spelling"), QStringLiteral("view.navigationPane")},
+                                          [&w](const QString &n) { return w.act(n); });
+    }
+
+    void shotOfFindAndHelpTogether()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 700);
+        w.show();
+        w.act(QStringLiteral("edit.find"))->trigger();
+        w.act(QStringLiteral("help.show"))->trigger();
+        QCoreApplication::processEvents();
+        shotOf(&w, QStringLiteral("panes-find-and-help-write"));
     }
 };
 
