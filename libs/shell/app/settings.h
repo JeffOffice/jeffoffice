@@ -59,6 +59,8 @@ QString defaultSaveFormat();
 bool defaultFolderUsable(const QString &folder);
 QString defaultFolder();
 QString openFolder();
+// Where a picture is looked for: the folder the last picture came from, else the Pictures folder of this computer.
+QString picturesFolder();
 
 // "Check spelling as you type", one choice for every app and window. Kept in the suite's store;
 // the old per-app keys (JeffWrite's and JeffCrunch's) are read once, so a choice of "off" stays off.

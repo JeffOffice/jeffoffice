@@ -409,7 +409,7 @@ void CrunchWindow::chooseBackground()
         notice(tr("Background"), why);
         return;
     }
-    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Background"), QString(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
+    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Background"), picturesFolder(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
     if (path.isEmpty()) return;
     jp::office::sheet::SheetBackground bg;
     if (!loadBackgroundPicture(path, &bg, &why)) {

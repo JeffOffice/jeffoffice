@@ -267,7 +267,7 @@ void CrunchWindow::moveCopyCommand()
             toBook->setObjectName(QStringLiteral("toBook"));
             toLabel->setBuddy(toBook);
             toBook->addItem(tr("(this workbook)"));
-            for (const QPointer<CrunchWindow> &w : others) toBook->addItem(w->filePath().isEmpty() ? w->windowTitle() : QFileInfo(w->filePath()).fileName());
+            for (const QPointer<CrunchWindow> &w : others) toBook->addItem(w->filePath().isEmpty() ? w->shownTitle() : QFileInfo(w->filePath()).fileName());
             toBook->addItem(tr("(new workbook)"));
             layout->addWidget(toBook);
             toNote = plainLabel(new QLabel);

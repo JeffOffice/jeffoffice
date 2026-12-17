@@ -27,6 +27,11 @@
 #include <QLineEdit>
 #include <QSpinBox>
 #include <QTimer>
+#include <QDir>
+#include <QFileDialog>
+#include <QMenu>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QComboBox>
 #include <QLabel>
 #include <QPushButton>
@@ -230,6 +235,85 @@ private Q_SLOTS:
         second->close();
         QTRY_VERIFY(guard.isNull());
         QVERIFY(w.isVisible());
+    }
+
+    // Switch Windows and the words about a hidden window name a window as its title bar does: the modified mark is a star, never Qt's placeholder "[*]".
+    void switchWindowsShowsTheTitleAsTheTitleBarDoes()
+    {
+        EditWindow e;
+        QVERIFY(e.openBlank());
+        CrunchWindow &w = e.win.w;
+        w.show();
+        QVERIFY(w.windowTitle().contains(QStringLiteral("[*]")));
+        auto listed = [&] {
+            std::unique_ptr<QMenu> menu(AppWindow::switchWindowsMenu(&w, CrunchWindow::staticMetaObject));
+            Q_EMIT menu->aboutToShow();
+            QStringList out;
+            for (QAction *a : menu->actions()) out << a->text();
+            return out;
+        };
+        w.setWindowModified(false);
+        QStringList plain = listed();
+        QCOMPARE(plain.size(), 1);
+        QVERIFY2(!plain[0].contains(QLatin1Char('[')), qPrintable(plain[0]));
+        QVERIFY(plain[0].endsWith(QStringLiteral(" - ") + jp::appInfo().name));
+        w.setWindowModified(true);
+        const QStringList marked = listed();
+        QVERIFY2(!marked[0].contains(QLatin1Char('[')), qPrintable(marked[0]));
+        QCOMPARE(marked[0], plain[0].left(plain[0].size() - (QStringLiteral(" - ") + jp::appInfo().name).size()) + QStringLiteral("* - ") + jp::appInfo().name);
+        // (and the words said when a window is hidden and brought back)
+        w.setWindowModified(true);
+        EditWindow other;
+        QVERIFY(other.open(editBook()));
+        CrunchWindow &second = other.win.w;
+        second.show();
+        w.act(QStringLiteral("win.hide"))->trigger();
+        QVERIFY(!w.isVisible());
+        QVERIFY(second.statusText().contains(QStringLiteral("is hidden")));
+        QVERIFY2(second.statusText().contains(QStringLiteral("* - ")), qPrintable(second.statusText()));
+        second.act(QStringLiteral("win.unhide"))->trigger();
+        QVERIFY(w.isVisible());
+        QVERIFY2(!w.statusText().contains(QLatin1Char('[')), qPrintable(w.statusText()));
+        QVERIFY2(w.statusText().contains(QStringLiteral("* - ")), qPrintable(w.statusText()));
+        w.setWindowModified(false);
+    }
+
+    // A picture asked for in a workbook that was never saved is looked for in the Pictures folder (the one the person last took a picture from), never where the program happens to have been started.
+    void pictureDialogsOpenInThePicturesFolder()
+    {
+        EditWindow e;
+        QVERIFY(e.openBlank());
+        CrunchWindow &w = e.win.w;
+        w.show();
+        QTemporaryDir pictures;
+        QVERIFY(pictures.isValid());
+        const QString was = Settings::get().value(QStringLiteral("dirs/pictures")).toString();
+        auto restore = qScopeGuard([&] {
+            if (was.isEmpty()) Settings::get().remove(QStringLiteral("dirs/pictures"));
+            else Settings::get().setValue(QStringLiteral("dirs/pictures"), was);
+        });
+        Settings::get().setValue(QStringLiteral("dirs/pictures"), pictures.path());
+        const QString want = QDir(pictures.path()).canonicalPath();
+        QVERIFY(QDir::current().canonicalPath() != want);
+        for (const char *id : {"insert.picture", "page.background"}) {
+            QString opened;
+            QTimer poll;
+            poll.setInterval(20);
+            QObject::connect(&poll, &QTimer::timeout, [&] {
+                auto *dlg = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+                if (!dlg) return;
+                poll.stop();
+                opened = QDir(dlg->directory().absolutePath()).canonicalPath();
+                dlg->reject();
+            });
+            poll.start();
+            w.act(QString::fromLatin1(id))->trigger();
+            poll.stop();
+            QVERIFY2(opened == want, id);
+        }
+        // (with no folder remembered: the Pictures folder of this computer)
+        Settings::get().remove(QStringLiteral("dirs/pictures"));
+        QCOMPARE(jp::picturesFolder(), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
     }
 
     // With several windows hidden, Unhide Window asks which one, and brings back that one only.

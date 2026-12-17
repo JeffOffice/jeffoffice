@@ -136,6 +136,13 @@ QString openFolder()
     return Settings::get().value(QStringLiteral("dirs/open"), defaultFolder()).toString();
 }
 
+QString picturesFolder()
+{
+    const QString chosen = Settings::get().value(QStringLiteral("dirs/pictures")).toString();
+    if (defaultFolderUsable(chosen)) return chosen;
+    return QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+}
+
 bool spellAsYouType() { return Settings::get().value(QStringLiteral("proof/checkAsYouType"), true).toBool(); }
 
 void setSpellAsYouType(bool on)

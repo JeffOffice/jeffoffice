@@ -33,6 +33,8 @@ public:
     // The commands an app makes only for a key, which the Keyboard page offers to add (none by default), and the making of one by its id (null for an id that is not one of them).
     virtual QList<KeyExtra> keyExtras() { return {}; }
     virtual QAction *makeKeyCommand(const QString &) { return nullptr; }
+    // The title as the title bar shows it: Qt's placeholder for the modified mark ("[*]") is a star when the window has unsaved work and nothing when it has not.
+    QString shownTitle() const;
     // Every app window that is open, in the order the system lists them.
     static QList<AppWindow *> windows();
     // Before the program quits (the quit command of the system, or the updater): each window that is not in view is asked whether the program may end (readyToQuit); false from any of them

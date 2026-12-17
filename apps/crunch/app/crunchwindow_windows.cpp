@@ -80,7 +80,7 @@ void CrunchWindow::hideThisWindow()
     hide();
     next->raise();
     next->activateWindow();
-    next->setStatus(tr("The window \"%1\" is hidden. Unhide Window on the View tab brings it back.").arg(windowTitle()));
+    next->setStatus(tr("The window \"%1\" is hidden. Unhide Window on the View tab brings it back.").arg(shownTitle()));
 }
 
 // The program is quitting and this window is out of view: when it has work that is not saved it comes back into view and asks as a closing window does (Cancel there cancels the quit).
@@ -104,8 +104,8 @@ void CrunchWindow::unhideAWindow()
     // (two views of one file have one title: the second is numbered, so that each can be told from the other)
     QStringList titles;
     for (CrunchWindow *w : hidden) {
-        QString title = w->windowTitle();
-        for (int n = 2; titles.contains(title); ++n) title = tr("%1 (%2)").arg(w->windowTitle()).arg(n);
+        QString title = w->shownTitle();
+        for (int n = 2; titles.contains(title); ++n) title = tr("%1 (%2)").arg(w->shownTitle()).arg(n);
         titles << title;
     }
     int pick = 0;
@@ -124,7 +124,7 @@ void CrunchWindow::unhideAWindow()
     w->show();
     w->raise();
     w->activateWindow();
-    w->setStatus(tr("The window \"%1\" is shown again.").arg(w->windowTitle()));
+    w->setStatus(tr("The window \"%1\" is shown again.").arg(w->shownTitle()));
 }
 
 void CrunchWindow::setSynchronousScrolling(bool on)

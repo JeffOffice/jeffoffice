@@ -260,8 +260,9 @@ void CrunchWindow::insertPicture()
 {
     if (!m_session || m_chartSheetShown) return;
     const QString filter = tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;All files (*)");
-    const QString path = m_picturePicker ? m_picturePicker() : QFileDialog::getOpenFileName(this, tr("Insert Picture"), QString(), filter);
+    const QString path = m_picturePicker ? m_picturePicker() : QFileDialog::getOpenFileName(this, tr("Insert Picture"), picturesFolder(), filter);
     if (path.isEmpty()) return;
+    if (!m_picturePicker) Settings::get().setValue(QStringLiteral("dirs/pictures"), QFileInfo(path).absolutePath());
     insertPictureFile(path);
 }
 
