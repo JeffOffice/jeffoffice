@@ -1444,6 +1444,27 @@ private Q_SLOTS:
         QCOMPARE(e.view()->sheet().layout().cols.size(2), was);
     }
 
+    // Currency (and the other number formats) widen a column whose width was never set, to show the numbers it now makes, in the step of the format; a column the person sized keeps its width.
+    void aNumberFormatWidensAColumnThatWasNeverSized()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1200</v></c><c r=\"B1\"><v>1200</v></c></row><row r=\"2\"><c r=\"A2\"><v>1135.75</v></c><c r=\"B2\"><v>1135.75</v></c></row>"),
+                                                           QString(), QStringLiteral("<cols><col min=\"2\" max=\"2\" width=\"9\" customWidth=\"1\"/></cols>"))})));
+        QVERIFY(e.settle());
+        const double was = e.view()->sheet().columnWidth(0), sized = e.view()->sheet().columnWidth(1);
+        e.view()->selectRange(0, 0, 1, 1);
+        e.win.w.act(QStringLiteral("fmt.currency"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("$1,200.00"));
+        const auto &s = e.view()->sheet();
+        const int mdw = std::max(1, s.looks().maxDigitWidth());
+        QVERIFY2(s.columnWidth(0) > was, qPrintable(QString::number(s.columnWidth(0))));
+        QVERIFY(s.columnWidth(0) + 0.5 >= s.fitWidthOfCell(0, 0) * mdw);
+        QCOMPARE(s.columnWidth(1), sized);
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(e.view()->sheet().columnWidth(0), was);
+    }
+
     // The Clipboard pane: the Clipboard group's launcher opens it, the key tip is the suite's, a copy of cells is kept as Cells, and a click on the item runs the window's own Paste once.
     void theClipboardPaneIsWiredIn()
     {
