@@ -225,6 +225,7 @@ private:
     bool m_boxesCut = false;   // (more boxes than kMostBoxesSearched: the rest are not searched)
     QString m_boxCountKey;
     bool m_kept = false;   // the pane is closed and its bands are still shown
+    QString m_replaceDone;   // what Replace All said: the count of matches made again for the changed text leaves it until the person does something
     bool m_keepNotice = false;   // the status says a search was cancelled or stopped: a count made again for no act of the person leaves it
     std::unique_ptr<StoryWords> m_text;
     QLineEdit *m_find, *m_replace;

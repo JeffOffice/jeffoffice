@@ -370,8 +370,8 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
     connect(m_refresh, &QTimer::timeout, this, [this] { refreshMatches(); });
     // What the person does (types in the box, ticks a choice, edits the text, or presses Find Next, Replace, or Replace All) ends the notice of a search that was cancelled or needed too much work; a count that is
     // made again for any other reason leaves it.
-    connect(m_find, &QLineEdit::textChanged, this, [this] { m_keepNotice = false; });
-    for (QCheckBox *c : {m_case, m_whole, m_wild, m_regex, m_sounds, m_forms, m_ignorePunct, m_ignoreSpace}) connect(c, &QCheckBox::toggled, this, [this] { m_keepNotice = false; });
+    connect(m_find, &QLineEdit::textChanged, this, [this] { m_keepNotice = false; m_replaceDone.clear(); });
+    for (QCheckBox *c : {m_case, m_whole, m_wild, m_regex, m_sounds, m_forms, m_ignorePunct, m_ignoreSpace}) connect(c, &QCheckBox::toggled, this, [this] { m_keepNotice = false; m_replaceDone.clear(); });
     connect(m_find, &QLineEdit::textChanged, m_refresh, qOverload<>(&QTimer::start));
     connect(m_case, &QCheckBox::toggled, m_refresh, qOverload<>(&QTimer::start));
     connect(m_whole, &QCheckBox::toggled, m_refresh, qOverload<>(&QTimer::start));
@@ -981,7 +981,7 @@ void WriteFindPane::refreshMatches()
         }
         if (text->story() != m_watched) {
             m_watched = text->story();
-            connect(text->story(), &QTextDocument::contentsChanged, this, [this] { m_keepNotice = false; });
+            connect(text->story(), &QTextDocument::contentsChanged, this, [this] { m_keepNotice = false; m_replaceDone.clear(); });
             connect(text->story(), &QTextDocument::contentsChanged, m_refresh, qOverload<>(&QTimer::start));
         }
     }
@@ -997,6 +997,7 @@ void WriteFindPane::refreshMatches()
     // (While Find Next steps through the matches the status says which one it is at: a count made again for the same search leaves that as it is.)
     if (searching() && patternError.isEmpty() && total > 0 && total < kMostMatches && m_stepIndex > 0 && m_stepKey == stepKey(total)) m_status->setText(tr("Match %1 of %2").arg(m_stepIndex).arg(total));
     if (searching() && patternError.isEmpty()) m_status->setText(withNotes(m_status->text()));
+    if (!m_replaceDone.isEmpty()) m_status->setText(m_replaceDone);   // (the text changed, and the count of matches is made again: the words of Replace All stay)
 }
 
 // What a step's "Match i of N" is good for: the search, the text it was made in, and the count.
@@ -1522,7 +1523,7 @@ QString WriteFindPane::whereIs(QTextDocument *story, int page)
 
 bool WriteFindPane::findNext()
 {
-    m_keepNotice = false;
+    m_keepNotice = false; m_replaceDone.clear();
     m_stepIndex = 0;
     if (!m_win->document() || !searching()) return false;
     if (m_job) {   // (a search is under way: this is done when it is)
@@ -1789,7 +1790,7 @@ bool WriteFindPane::heldByProtection(const Plan &plan, int from, int to) const
 
 void WriteFindPane::replaceOne()
 {
-    m_keepNotice = false;
+    m_keepNotice = false; m_replaceDone.clear();
     if (!m_win->document() || !searching() || m_job || refusedReplace()) return;
     m_wait = false;
     if (m_win->view()->editingShapeText()) {   // (the match shown is in the words of a text box)
@@ -1979,7 +1980,7 @@ int WriteFindPane::replaceInBoxesOf(QTextDocument *owner, QString *problem, int 
 
 void WriteFindPane::replaceAll()
 {
-    m_keepNotice = false;
+    m_keepNotice = false; m_replaceDone.clear();
     const QString q = m_find->text();
     if (!m_win->document() || !searching() || refusedReplace()) return;
     if (m_job) {   // (a search is under way: this is done when it is)
@@ -2035,7 +2036,8 @@ void WriteFindPane::replaceAll()
     if (m_win->formsHeld()) text += QLatin1Char(' ') + tr("Text in headers, footers, notes, and text boxes was left as it is.");   // (a protection for forms holds them: they are not searched)
     if (tooLarge > 0) text += QLatin1Char(' ') + tr("%n text box was too large to change.", nullptr, tooLarge);
     if (m_boxesStopped) text += QLatin1Char(' ') + tr("Only the first %1 text boxes were changed; use Replace All again for the rest.").arg(kMostBoxesChanged);
-    m_status->setText(withNotes(text));
+    m_replaceDone = withNotes(text);
+    m_status->setText(m_replaceDone);
 }
 
 } // namespace jp
