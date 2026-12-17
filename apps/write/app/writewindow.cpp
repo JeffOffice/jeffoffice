@@ -1,4 +1,5 @@
 #include "app/uistyle.h"
+#include "app/filetasks.h"
 #include "app/clipboardpane.h"
 #include "app/commandsearch.h"
 #include "app/shapetextedit.h"
@@ -91,7 +92,7 @@ WriteWindow::WriteWindow(QWidget *parent) : AppWindow(parent)
         p->setPen(Qt::white);
         p->drawText(r, Qt::AlignCenter, appInfo().badge);
     }));
-    m_untitled = tr("Document%1").arg(++s_untitledCount);
+    m_untitled = m_defaultUntitled = tr("Document%1").arg(++s_untitledCount);
     m_view = new write::PageView(this);
     connect(m_view, &write::PageView::documentsDropped, this, &WriteWindow::openDropped);
     m_view->setAccessibleName(tr("Document"));
@@ -314,6 +315,16 @@ QStringList WriteWindow::actionIds() const
 // ---- the document
 
 QString WriteWindow::displayName() const { return m_path.isEmpty() ? m_untitled : QFileInfo(m_path).completeBaseName(); }
+
+QString WriteWindow::suggestedName() const
+{
+    if (!m_path.isEmpty() || m_untitled != m_defaultUntitled || !m_doc) return displayName();
+    for (QTextBlock b = m_doc->story()->begin(); b.isValid(); b = b.next()) {
+        if (b.text().trimmed().isEmpty()) continue;
+        return fileNameFromText(b.text(), displayName());   // (the first paragraph with anything in it, and only that one)
+    }
+    return displayName();
+}
 
 bool WriteWindow::isModified() const { return (m_doc && m_doc->isModified()) || (m_view && m_view->shapeEditor() && m_view->shapeEditor()->changed()); }
 

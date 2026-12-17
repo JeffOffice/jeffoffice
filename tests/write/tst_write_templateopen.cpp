@@ -50,6 +50,64 @@ private Q_SLOTS:
     }
     void cleanupTestCase() { QVERIFY(jptest::settingsStayInTheRunsFolder()); }
 
+    // Save As on a document never saved offers its first line with words as the name (the default name when there is none, or it can't be a name); a saved file keeps its own.
+    void saveAsOffersTheFirstWordsAsTheName_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("heading") << QStringLiteral("Quarterly Report\nBody text") << QStringLiteral("Quarterly Report");
+        QTest::newRow("blank lines first") << QStringLiteral("\n  \nSecond line") << QStringLiteral("Second line");
+        QTest::newRow("cleaned") << QStringLiteral("Q3: Plan / Draft?") << QStringLiteral("Q3 Plan Draft");
+        QTest::newRow("empty") << QString() << QString();
+        QTest::newRow("unusable") << QStringLiteral("***\nReal words") << QString();
+        QTest::newRow("reserved") << QStringLiteral("PRN") << QString();
+    }
+    void saveAsOffersTheFirstWordsAsTheName()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+        WriteWindow w;
+        const QString untitled = w.displayName();
+        QVERIFY(untitled.startsWith(QLatin1String("Document")));
+        w.document()->story()->setPlainText(text);
+        QString suggested;
+        w.setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return QString();   // (the person cancels)
+        });
+        QVERIFY(!w.saveAs());
+        QCOMPARE(QFileInfo(suggested).completeBaseName(), expected.isEmpty() ? untitled : expected);
+        QCOMPARE(w.displayName(), untitled);   // (the title is not what Save As offered)
+        w.document()->setModified(false);
+    }
+
+    void aSavedDocumentKeepsItsOwnNameInSaveAs()
+    {
+        jptest::RecentGuard recentGuard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("kept.docx"));
+        {
+            WriteWindow first;
+            first.document()->story()->setPlainText(QStringLiteral("First words"));
+            first.setSavePathChooser([&](const QString &, const QString &) { return path; });
+            QVERIFY(first.saveAs());
+            QVERIFY(QFileInfo::exists(path));
+            first.document()->setModified(false);
+        }
+        WriteWindow w;
+        QVERIFY(w.openFile(path));
+        w.document()->story()->setPlainText(QStringLiteral("Other words"));
+        QString suggested;
+        w.setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return QString();
+        });
+        QVERIFY(!w.saveAs());
+        QCOMPARE(QFileInfo(suggested).completeBaseName(), QStringLiteral("kept"));
+        w.document()->setModified(false);
+    }
+
     void aTemplateOpensAsANewDocumentAndTheTemplateIsNeverWritten_data()
     {
         QTest::addColumn<QString>("ending");
