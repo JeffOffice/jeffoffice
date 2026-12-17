@@ -70,7 +70,10 @@ private:
     // A character typed, with the fixes AutoCorrect makes; false if it is typed as it is.
     bool typeWithAutoCorrect(QKeyEvent *e);
     void replaceRange(int from, int to, const QString &with);
-    static std::optional<jp::autotext::Fix> proseFix(const QString &before, QChar typed, bool smartQuotes);
+    // `firstToo`: the first word of the entry is corrected as any other (the end of an entry that has more words than that one).
+    static std::optional<jp::autotext::Fix> proseFix(const QString &before, QChar typed, bool smartQuotes, bool firstToo = false);
+    // The entry is being finished: the word it ends on, and its first word when more words follow it, are corrected as they are when a space or mark ends them.
+    void correctAtEnd();
     Mode m_mode = Mode::Typing;
     QString m_language;
     bool m_noProof = false;
