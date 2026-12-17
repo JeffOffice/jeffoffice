@@ -63,6 +63,7 @@ private Q_SLOTS:
     void initTestCase();
     void helpShowsThePlatformsKeysAndSaysWhatTypingDoes();
     void theHelpTabHasHelpShortcutsWhatsNewAndFeedback();
+    void aPaneAndHelpShareTheSideColumnAndKeepTheWindowOnTheScreen();
     void typingOverACellPutsWhatWasTypedInIt();
     void aCharacterOfTheSecondLevelStartsAndContinuesAnEntry();
     void theSymbolDialogPutsACharacterInTheEntry();

@@ -6,6 +6,7 @@
 #include "deckhelpers.h"
 #include "office/connectionsites.h"
 #include "../withdialog.h"
+#include "../dockpanechecks.h"
 #include <QInputMethodEvent>
 #include <QLabel>
 #include "app/theme.h"
@@ -6286,6 +6287,13 @@ private Q_SLOTS:
         QVERIFY(w.editor()->overtype());
         QTRY_VERIFY(w.statusBar()->findChild<QLabel *>(QStringLiteral("overtypeMode"))->isVisible());
         shotOf(w.statusBar(), QStringLiteral("overtype-deck-statusbar"));
+    }
+
+    // Panes opened one after the other share the right-hand column (as tabs): the window stays on the screen and Help has room to read.
+    void severalPanesAndHelpKeepTheWindowOnTheScreen()
+    {
+        DeckWindow w;
+        dockpanechecks::openPanesThenHelp(w, {QStringLiteral("edit.find"), QStringLiteral("insert.onlinePicture")}, [&w](const QString &n) { return w.act(n); });
     }
 
 };
