@@ -26,6 +26,20 @@ public:
     enum class Mode { Typing, Editing };
     Mode mode() const { return m_mode; }
     void setMode(Mode mode) { m_mode = mode; }
+    // A new entry begins in this mode: what AutoCorrect may correct at its end is what the person types from now on (an entry that was typed over a cell is all typed; one that was opened
+    // to be edited holds what the cell had, and only what is typed after it is looked at).
+    void beginEntry(Mode mode)
+    {
+        m_mode = mode;
+        m_typedEnd = false;
+        m_firstTyped = mode == Mode::Typing;
+    }
+    // The entry was typed in another line (the formula bar), and is `text` now.
+    void typedElsewhere(const QString &text) { m_typedEnd = !text.isEmpty() && text.back().isLetterOrNumber(); }
+    // The entry is being finished, by any way (Enter, Tab, an arrow, a click on another cell, Enter in the formula bar): the word it ends on, and its first word when more words follow it, are
+    // corrected as they are when a space or mark ends them, when the person typed them in this entry and did not take the typing back. Nothing is done to a formula, a number, an address,
+    // or an entry that is not changed; Escape gives the entry up without this.
+    void correctAtEnd();
 
     // How an entry was finished: the key, and so the way the selection goes.
     enum class Way { Stay, Enter, ShiftEnter, Tab, ShiftTab, Up, Down, Left, Right, Fill, Array };
@@ -72,9 +86,9 @@ private:
     void replaceRange(int from, int to, const QString &with);
     // `firstToo`: the first word of the entry is corrected as any other (the end of an entry that has more words than that one).
     static std::optional<jp::autotext::Fix> proseFix(const QString &before, QChar typed, bool smartQuotes, bool firstToo = false);
-    // The entry is being finished: the word it ends on, and its first word when more words follow it, are corrected as they are when a space or mark ends them.
-    void correctAtEnd();
     Mode m_mode = Mode::Typing;
+    bool m_typedEnd = false;     // the word the entry ends on was typed in this entry, and not taken back
+    bool m_firstTyped = false;   // the first word was
     QString m_language;
     bool m_noProof = false;
     QVector<QPair<int, int>> m_wrong;

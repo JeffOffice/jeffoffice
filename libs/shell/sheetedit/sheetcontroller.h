@@ -92,6 +92,11 @@ public:
     // The session told that cells changed: the grid side of it (the formulas that show widen their columns; the bars follow; Undo and Redo show the cell they changed). True if the bars were refreshed.
     bool cellsChanged(int sheet, int shownSheet, const std::vector<jp::grid::ValueStore::Item> &cells, const std::function<void(int)> &setSheet = nullptr);
 
+    // Numbers just put in the cells (typed, pasted, or made by a number format) widen the columns that have the width they began with, to show them: the width goes in the last step of
+    // the session, which is the one that made the numbers. Looks at the cells that are there only, and at most kMaxWidenLooked of them (real selections hold a few thousand).
+    void widenForCells(int sheet, const jp::office::sheet::CellRange &cells);
+    static constexpr qint64 kMaxWidenLooked = 100000;
+
     // ---- showing
     // What the grid is given for a sheet of a workbook that was read: the styles, strings, calculation, values, and geometry (the window and the pane both give it these). With no calculation (`haveCalc`
     // false, or none in the book) `sheet` is left null for the caller to fill.

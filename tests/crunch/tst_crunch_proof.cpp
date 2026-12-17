@@ -1098,6 +1098,84 @@ private Q_SLOTS:
         QCOMPARE(entered("E13", "teh"), QStringLiteral("teh"));
     }
 
+    // The correction at the end of an entry is made by every way the entry is finished, and only to what the person typed in this entry: not to what the cell held when F2 opened it, and not
+    // after the person took a correction back. Escape gives the entry up with no correction; an entry that is text (an apostrophe first), a number, or an address is not changed.
+    void theCorrectionAtTheEndOfAnEntryFollowsWhatWasTyped()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        CrunchWindow &w = e.win.w;
+        auto editTextAt = [&](const char *ref) {
+            quint32 r = 0, c = 0;
+            parseCellRef(QString::fromLatin1(ref), &r, &c);
+            return w.session()->editText(0, r, c);
+        };
+        // a click on another cell (any way that finishes with the selection staying) corrects too
+        e.select("E5");
+        e.type("a cat adn");
+        QVERIFY(w.commitEdit(CellEditor::Way::Stay));
+        QCOMPARE(editTextAt("E5"), QStringLiteral("a cat and"));
+        // Enter in the formula bar
+        e.select("E6");
+        e.type("a cat adn");
+        QTest::keyClick(w.formulaBar(), Qt::Key_Return);
+        QVERIFY(!w.cellEditor()->isVisible());
+        QCOMPARE(editTextAt("E6"), QStringLiteral("a cat and"));
+        // typed in the formula bar
+        e.select("E7");
+        QTest::keyClicks(w.formulaBar(), "a cat adn");
+        QTest::keyClick(w.formulaBar(), Qt::Key_Return);
+        QCOMPARE(editTextAt("E7"), QStringLiteral("a cat and"));
+        // Escape corrects nothing
+        e.select("E8");
+        e.type("a cat adn");
+        e.key(Qt::Key_Escape);
+        QCOMPARE(editTextAt("E8"), QString());
+        // a cell that held a slip: opened with F2 and entered again, it stays as it was
+        QVERIFY(w.session()->type(0, 8, 4, QStringLiteral("see teh"), false).ok);
+        QVERIFY(e.settle());
+        e.select("E9");
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QVERIFY(w.cellEditor()->isVisible());
+        e.key(Qt::Key_Return);
+        QCOMPARE(editTextAt("E9"), QStringLiteral("see teh"));
+        // (and what is typed after it is corrected, the word the typed space ended included)
+        e.select("E9");
+        QTest::keyClick(e.view(), Qt::Key_F2);
+        QTest::keyClicks(w.cellEditor(), " adn");
+        e.key(Qt::Key_Return);
+        QCOMPARE(editTextAt("E9"), QStringLiteral("see the and"));
+        // a correction taken back with Undo stays taken back
+        e.select("E10");
+        e.type("a cat adn ");
+        QCOMPARE(w.cellEditor()->text(), QStringLiteral("a cat and "));
+        QTest::keyClick(w.cellEditor(), Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(w.cellEditor()->text(), QStringLiteral("a cat adn "));
+        QTest::keyClick(w.cellEditor(), Qt::Key_End);   // (the Undo leaves the word it brought back selected)
+        QTest::keyClick(w.cellEditor(), Qt::Key_Backspace);
+        QCOMPARE(w.cellEditor()->text(), QStringLiteral("a cat adn"));
+        e.key(Qt::Key_Return);
+        QCOMPARE(editTextAt("E10"), QStringLiteral("a cat adn"));
+        // text, numbers, and addresses are not changed
+        auto entered = [&](const char *ref, const char *text) {
+            e.select(QString::fromLatin1(ref));
+            e.type(QString::fromUtf8(text));
+            e.key(Qt::Key_Return);
+            e.settle();
+            return editTextAt(ref);
+        };
+        // (the apostrophe marks the entry as text and is not part of the cell's words: the words are corrected and the cell holds no apostrophe of its own)
+        QCOMPARE(entered("F5", "'teh cat adn"), QStringLiteral("the cat and"));
+        QCOMPARE(entered("F6", "'teh"), QStringLiteral("teh"));
+        QCOMPARE(entered("J4", "'12 adn"), QStringLiteral("12 and"));
+        QVERIFY(w.session()->valueAt(0, 3, 9).isText());
+        QCOMPARE(entered("G7", "12"), QStringLiteral("12"));
+        entered("H8", "1/2");
+        QVERIFY(w.session()->valueAt(0, 7, 7).isNumber());   // (a date, as typed)
+        QCOMPARE(e.shownAt(QStringLiteral("G7")), QStringLiteral("12"));
+        QCOMPARE(entered("I9", "https://example.org/teh"), QStringLiteral("https://example.org/teh"));
+    }
+
     // ---- Spelling writes text as text
 
     void aCorrectedTextStaysTextWhateverItLooksLike()

@@ -167,10 +167,14 @@ void SheetController::wireHosted()
             if (m_syncing) return;
             if (!m_edit.active) {
                 beginEdit(text, CellEditor::Mode::Editing, true);
+                if (m_p.editor) m_p.editor->typedElsewhere(text);
                 return;
             }
             m_syncing = true;
-            if (m_p.editor) m_p.editor->setText(text);
+            if (m_p.editor) {
+                m_p.editor->setText(text);
+                m_p.editor->typedElsewhere(text);
+            }
             m_syncing = false;
             placeEditor();
         });
@@ -439,7 +443,7 @@ void SheetController::openEntry(const QString &initial, CellEditor::Mode mode, b
     m_edit.view = m_p.view->viewState();
     m_p.view->ensureVisible(row, col);
     m_syncing = true;
-    m_p.editor->setMode(mode);
+    m_p.editor->beginEntry(mode);
     {
         // (the entry is checked in the language of the cell's format, and not at all when the format says so)
         const grid::GridSheet &gs = m_p.view->sheet();
@@ -514,10 +518,34 @@ SheetController::Entered SheetController::enterEntry(const QString &text, CellEd
     return e;
 }
 
+void SheetController::widenForCells(int sheet, const CellRange &cells)
+{
+    if (!m_session || !cells.valid) return;
+    const auto &gs = m_p.view->sheet();
+    const int mdw = std::max(1, gs.looks().maxDigitWidth());
+    constexpr quint32 kColumns = 256;
+    const quint32 lastCol = std::min<quint32>(cells.col2, cells.col1 + kColumns - 1);
+    std::vector<double> need(lastCol - cells.col1 + 1, 0.0);
+    qint64 seen = 0;
+    // (one walk over the cells, not one for each column: a select-all of a big sheet costs what the sheet holds, up to the limit)
+    gs.data().sheet->cells.forEachInRange(cells.row1, cells.col1, cells.row2, lastCol, [&](quint32 row, quint32 col, const jp::office::sheet::Cell &c) {
+        if (++seen > kMaxWidenLooked) return false;
+        if (c.hasFormula() || !gs.valueOf(row, col, c).isNumber()) return true;
+        double &n = need[col - cells.col1];
+        n = std::max(n, gs.fitWidthOfCell(row, col));
+        return true;
+    });
+    for (quint32 col = cells.col1; col <= lastCol; ++col) {
+        const double w = need[col - cells.col1];
+        if (w > 0 && w * mdw > gs.columnWidth(col) + 0.5) m_session->widenColumnWithEntry(sheet, col, w);
+    }
+}
+
 bool SheetController::commitEdit(CellEditor::Way way)
 {
     if (!m_edit.active) return true;
     if (!m_session || !m_p.editor) return true;
+    m_p.editor->correctAtEnd();
     const QString text = m_p.editor->text();
     if (m_p.editor->mode() == CellEditor::Mode::Editing && way != CellEditor::Way::Array && text == m_session->editText(m_edit.sheet, m_edit.row, m_edit.col)) {
         // (what F2 showed, put in again as it is, is not a change: nothing is put in, and there is nothing to undo)

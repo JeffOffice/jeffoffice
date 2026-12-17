@@ -202,6 +202,7 @@ bool CellEditor::typeWithAutoCorrect(QKeyEvent *e)
     }
     QLineEdit::keyPressEvent(e);
     e->accept();
+    m_typedEnd = cursorPosition() == int(text().size()) && typed[0].isLetterOrNumber();
     // The fixes are made when a word is ended by a space or a mark, each as a step of its own, so that one Undo takes the fix back and leaves what was typed.
     if (!QStringLiteral(" .,;:!?").contains(typed[0]) || hasSelectedText()) return true;
     int pos = cursorPosition();
@@ -266,13 +267,18 @@ void CellEditor::correctAtEnd()
 {
     if (isReadOnly() || !Settings::get().value(QStringLiteral("proof/autocorrect"), true).toBool() || isFormulaEntry(text())) return;
     const bool quotes = Settings::get().value(QStringLiteral("proof/smartQuotes"), true).toBool();
-    const QString entry = text();
+    // (an apostrophe that begins the entry marks it as text: it is no part of a word)
+    const int lead = text().startsWith(QLatin1Char('\'')) ? 1 : 0;
+    const QString entry = text().mid(lead);
     if (entry.isEmpty() || !entry.back().isLetterOrNumber()) return;   // (a word that a mark ended was looked at when the mark was typed)
     const int firstEnd = int(entry.indexOf(QRegularExpression(QStringLiteral("\\s"))));
     // the last word first, so that the first word's place does not move
-    if (const auto fix = proseFix(entry, QLatin1Char(' '), quotes)) replaceRange(fix->from, fix->to, fix->with);
-    if (firstEnd > 0)
-        if (const auto fix = proseFix(entry.left(firstEnd), QLatin1Char(' '), quotes, true)) replaceRange(fix->from, fix->to, fix->with);
+    if (m_typedEnd)
+        if (const auto fix = proseFix(entry, QLatin1Char(' '), quotes)) replaceRange(lead + fix->from, lead + fix->to, fix->with);
+    if (m_firstTyped && firstEnd > 0)
+        if (const auto fix = proseFix(entry.left(firstEnd), QLatin1Char(' '), quotes, true)) replaceRange(lead + fix->from, lead + fix->to, fix->with);
+    m_typedEnd = false;
+    m_firstTyped = false;
 }
 
 void CellEditor::keyPressEvent(QKeyEvent *e)
@@ -283,7 +289,6 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
     switch (e->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:
-        if (!alt) correctAtEnd();
         if (alt) {
             insert(QStringLiteral("\n"));
         } else if ((e->modifiers() & Qt::ControlModifier) && shift) {
@@ -296,12 +301,10 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     case Qt::Key_Tab:
-        correctAtEnd();
         Q_EMIT finished(Way::Tab);
         e->accept();
         return;
     case Qt::Key_Backtab:
-        correctAtEnd();
         Q_EMIT finished(Way::ShiftTab);
         e->accept();
         return;
@@ -319,7 +322,6 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
     case Qt::Key_Right:
         // typing over a cell: an arrow finishes the entry and moves the selection on
         if (m_mode == Mode::Typing && !shift && !ctrlOrMeta && !alt) {
-            correctAtEnd();
             Q_EMIT finished(e->key() == Qt::Key_Up ? Way::Up : e->key() == Qt::Key_Down ? Way::Down : e->key() == Qt::Key_Left ? Way::Left : Way::Right);
             e->accept();
             return;
@@ -332,7 +334,12 @@ void CellEditor::keyPressEvent(QKeyEvent *e)
     default: break;
     }
     if (typeWithAutoCorrect(e)) return;
+    const QString was = text();
     QLineEdit::keyPressEvent(e);
+    if (text() != was) {   // (a deletion, a paste, or an Undo: what is there is no longer what was typed)
+        m_typedEnd = false;
+        m_firstTyped = false;
+    }
 }
 
 } // namespace jp
