@@ -1,6 +1,7 @@
 #include "tst_crunch_edit.h"
 #include "grid/pagelayoutview.h"
 #include "app/minitoolbar.h"
+#include "../dockpanechecks.h"
 #include "app/settings.h"
 #include "sheetedit/collation.h"
 #include <QComboBox>
@@ -72,6 +73,13 @@ void CrunchEditTests::theHelpTabHasHelpShortcutsWhatsNewAndFeedback()
     QVERIFY(dock && dock->isVisible());
 }
 
+// Panes opened one after the other share the side column (as tabs): the window stays on the screen and Help has room to read.
+void CrunchEditTests::aPaneAndHelpShareTheSideColumnAndKeepTheWindowOnTheScreen()
+{
+    EditWindow win;
+    QVERIFY(win.openBlank());
+    dockpanechecks::openPanesThenHelp(win.win.w, {QStringLiteral("insert.onlinePicture")}, [&win](const QString &n) { return win.win.w.act(n); });
+}
 
 // ---- typing
 
