@@ -25,6 +25,7 @@
 #include <QScreen>
 #include <algorithm>
 #include <QSet>
+#include <QTimer>
 #include <QMenu>
 #include <QToolButton>
 #include <QStatusBar>
@@ -123,22 +124,45 @@ void AppWindow::changeEvent(QEvent *e)
     if (QAction *a = act(QStringLiteral("view.fullScreen"))) a->setChecked(m_fullScreenWanted);
 }
 
+namespace {
+// Sees the window's layout request before the layout does (a layout works out its sizes before the window's own event function runs), so the window never takes the size of panes stacked.
+class PaneGatherer : public QObject {
+public:
+    explicit PaneGatherer(AppWindow *w) : m_window(w) {}
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == m_window && e->type() == QEvent::LayoutRequest) m_window->gatherSidePanes();
+        return false;
+    }
+
+private:
+    AppWindow *m_window;
+};
+}
+
 bool AppWindow::event(QEvent *e)
 {
-    const bool done = QMainWindow::event(e);
-    if (e->type() == QEvent::LayoutRequest) gatherSidePanes();
-    return done;
+    if (!m_paneGatherer) {
+        m_paneGatherer = new PaneGatherer(this);   // (set before it becomes a child, which is itself an event for the window)
+        m_paneGatherer->setParent(this);
+        installEventFilter(m_paneGatherer);
+    }
+    return QMainWindow::event(e);
 }
 
 void AppWindow::gatherSidePanes()
 {
     if (m_gatheringPanes) return;
     m_gatheringPanes = true;
+    // Panes already there when the window first shows (a layout kept from an earlier run, or one a person stacked) are left as they are; only a pane opened after that joins a column.
+    bool tabbed = false;
+    const bool settling = !m_panesSettled;
+    if (isVisible()) m_panesSettled = true;
     for (const Qt::DockWidgetArea area : {Qt::RightDockWidgetArea, Qt::LeftDockWidgetArea}) {
         QList<QDockWidget *> shown, fresh;
         const auto docks = findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly);
         for (QDockWidget *d : docks) {
-            if (dockWidgetArea(d) != area) continue;
+            if (dockWidgetArea(d) != area || d->isFloating() || d->property("jpOwnColumn").toBool()) continue;
             if (!d->isVisibleTo(this)) {
                 m_panesSeen.remove(d);
                 continue;
@@ -147,16 +171,36 @@ void AppWindow::gatherSidePanes()
         }
         for (QDockWidget *d : fresh) {
             m_panesSeen.insert(d);
+            connect(d, &QObject::destroyed, this, [this, d] { m_panesSeen.remove(d); }, Qt::UniqueConnection);
+            if (settling || !tabifiedDockWidgets(d).isEmpty()) {
+                shown << d;
+                continue;
+            }
             if (shown.isEmpty()) {
                 shown << d;
                 continue;
             }
-            if (tabifiedDockWidgets(d).contains(shown.first())) continue;
             tabifyDockWidget(shown.first(), d);
             d->raise();
+            tabbed = true;
         }
     }
     m_gatheringPanes = false;
+    // (Stacked for a moment before this ran, a window can have been made taller than the screen, and a window system does not take that back by itself.)
+    if (tabbed && isVisible()) QTimer::singleShot(0, this, &AppWindow::keepOnScreen);
+}
+
+void AppWindow::keepOnScreen()
+{
+    if (!isVisible() || isFullScreen() || !screen()) return;
+    const QRect avail = screen()->availableGeometry();
+    if (frameGeometry().height() <= avail.height()) return;
+    if (isMaximized()) {
+        setWindowState(windowState() & ~Qt::WindowMaximized);
+        setWindowState(windowState() | Qt::WindowMaximized);
+    } else {
+        resize(width(), qMax(minimumSizeHint().height(), height() - (frameGeometry().height() - avail.height())));
+    }
 }
 
 bool AppWindow::escapeLeavesFullScreen(QObject *target, QEvent *event, bool otherWantsIt)
