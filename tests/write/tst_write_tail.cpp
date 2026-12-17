@@ -20,6 +20,10 @@
 #include "office/package.h"
 
 #include <QLabel>
+#include <QLineEdit>
+#include <QStyle>
+#include <QStyleOptionSpinBox>
+#include "app/widgets.h"
 #include <QSignalSpy>
 #include <QStatusBar>
 #include <QTest>
@@ -62,6 +66,18 @@ std::unique_ptr<WriteDoc> textDoc(const QStringList &paragraphs)
     QByteArray body;
     for (const QString &p : paragraphs) body += "<w:p><w:r><w:t xml:space=\"preserve\">" + p.toUtf8() + "</w:t></w:r></w:p>";
     return open(makeDocx(body));
+}
+
+// The width the style leaves for the text of a number box (from the box's own size and style, not from this machine's fonts).
+int editRoom(QAbstractSpinBox *spin)
+{
+    QStyleOptionSpinBox opt;
+    opt.initFrom(spin);
+    opt.rect = spin->rect();
+    opt.frame = spin->hasFrame();
+    opt.buttonSymbols = spin->buttonSymbols();
+    opt.subControls = QStyle::SC_All;
+    return spin->style()->subControlRect(QStyle::CC_SpinBox, &opt, QStyle::SC_SpinBoxEditField, spin).width();
 }
 
 QStringList misspelledParagraphs(int n)
@@ -640,6 +656,153 @@ private Q_SLOTS:
         int line2 = 0, column2 = 0;
         QTRY_VERIFY(w.view()->caretLineColumn(&line2, &column2) && column2 == 1);
         QCOMPARE(line2, line);
+    }
+
+    // A table cell counts its lines from the top of the cell; a selected drawing canvas shows the place of the character it stands for.
+    void theStatusBarKeepsItsPlaceInATableCell()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 600);
+        w.show();
+        const QByteArray cell = "<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>"
+                                "<w:p><w:r><w:t>Alpha</w:t></w:r></w:p><w:p><w:r><w:t>Bravo delta</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>after</w:t></w:r></w:p>";
+        w.setDocument(open(makeDocx(cell)), QString());
+        auto *label = w.findChild<QLabel *>(QStringLiteral("caretPlace"));
+        QVERIFY(label);
+        QTextCursor c(w.document()->story());
+        const int bravo = w.document()->story()->toPlainText().indexOf(QLatin1String("Bravo"));
+        QVERIFY(bravo > 0);
+        c.setPosition(bravo + 2);
+        w.view()->setCursor(c);
+        QTRY_COMPARE(label->text(), QStringLiteral("Line 2, Column 3"));
+        c.setPosition(2);
+        w.view()->setCursor(c);
+        QTRY_COMPARE(label->text(), QStringLiteral("Line 1, Column 3"));
+        int line = 0, column = 0;
+        QVERIFY(w.view()->caretLineColumn(&line, &column));
+        QCOMPARE(line, 1);
+        QCOMPARE(column, 3);
+        // (the paragraph after the table is on the page's own text again)
+        c.setPosition(w.document()->story()->toPlainText().indexOf(QLatin1String("after")) + 1);
+        w.view()->setCursor(c);
+        QTRY_VERIFY2(label->text().startsWith(QLatin1String("Line ")) && label->text().endsWith(QLatin1String("Column 2")), qPrintable(label->text()));
+    }
+
+    void theStatusBarKeepsItsPlaceWhileADrawingCanvasIsSelected()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 600);
+        w.show();
+        w.setDocument(textDoc({QStringLiteral("First line."), QStringLiteral("Second paragraph here.")}), QString());
+        auto *label = w.findChild<QLabel *>(QStringLiteral("caretPlace"));
+        QVERIFY(label);
+        QTextCursor c(w.document()->story());
+        c.setPosition(w.document()->story()->findBlockByNumber(1).position() + 3);
+        w.view()->setCursor(c);
+        QTRY_COMPARE(label->text(), QStringLiteral("Line 2, Column 4"));
+        QVERIFY(w.view()->insertDrawingCanvasObject());
+        QVERIFY(w.view()->selectedPicture() >= 0);
+        // (the canvas is one character of the paragraph, put where the caret was: the place is that character's)
+        QTRY_COMPARE(label->text(), QStringLiteral("Line 2, Column 4"));
+    }
+
+    // ---------------------------------------------------------------- Read Mode gives the window back as it was
+    void leavingReadModeKeepsAMaximizedWindowMaximized()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(textDoc({QStringLiteral("One."), QStringLiteral("Two.")}), QString());
+        w.showMaximized();
+        QTRY_VERIFY(w.isMaximized());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QTRY_VERIFY(w.isFullScreen());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QTRY_VERIFY(!w.isFullScreen());
+        QTRY_VERIFY(w.isMaximized());
+        // (Focus is the same: it goes full screen and comes back)
+        w.act(QStringLiteral("view.focus"))->trigger();
+        QTRY_VERIFY(w.isFullScreen());
+        w.act(QStringLiteral("view.focus"))->trigger();
+        QTRY_VERIFY(!w.isFullScreen());
+        QTRY_VERIFY(w.isMaximized());
+    }
+
+    void leavingReadModeKeepsANormalWindowWhereItWas()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(textDoc({QStringLiteral("One.")}), QString());
+        w.resize(700, 500);
+        w.show();
+        QTRY_VERIFY(w.isVisible());
+        const QRect before = w.geometry();
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QTRY_VERIFY(w.isFullScreen());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QTRY_VERIFY(!w.isFullScreen());
+        QVERIFY(!w.isMaximized());
+        QTRY_COMPARE(w.size(), before.size());
+    }
+
+    // ---------------------------------------------------------------- Layout: paragraph spacing in points, in a box that shows it whole
+    void paragraphSpacingIsInPointsAndTheBoxIsWideEnoughForIt()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1200, 600);
+        w.show();
+        w.setDocument(textDoc({QStringLiteral("One."), QStringLiteral("Two.")}), QString());
+        QTextCursor c(w.document()->story());
+        c.setPosition(1);
+        QTextBlockFormat bf;
+        bf.setTopMargin(12);
+        bf.setBottomMargin(10.5);
+        c.mergeBlockFormat(bf);
+        w.view()->setCursor(c);
+        auto *before = w.findChild<MeasureSpin *>(QStringLiteral("paragraphField2"));
+        auto *after = w.findChild<MeasureSpin *>(QStringLiteral("paragraphField3"));
+        QVERIFY(before && after);
+        QTRY_COMPARE(before->text(), QStringLiteral("12 pt"));
+        QTRY_COMPARE(after->text(), QStringLiteral("10.5 pt"));
+        for (MeasureSpin *spin : {before, after}) {
+            const QMargins m = spin->findChild<QLineEdit *>()->textMargins();
+            
+            QVERIFY2(spin->fontMetrics().horizontalAdvance(spin->text()) <= editRoom(spin) - m.left() - m.right() - 4, qPrintable(spin->text()));
+        }
+    }
+
+    void aTypedSpacingIsPointsUnlessItSaysOtherwise()
+    {
+        MeasureSpin spin;
+        spin.setPointsOnly(true);
+        spin.setValue(6);
+        QCOMPARE(spin.text(), QStringLiteral("6 pt"));
+        QCOMPARE(spin.valueFromText(QStringLiteral("9")), 9.0);
+        QCOMPARE(spin.valueFromText(QStringLiteral("0.5\"")), 36.0);
+        // (the widest value it takes still fits)
+        spin.setValue(spin.maximum());
+        QVERIFY(spin.fontMetrics().horizontalAdvance(spin.text()) <= editRoom(&spin));
+    }
+
+    // ---------------------------------------------------------------- Layout > Margins: one Mirrored
+    void theMarginsMenuHasOneMirroredEntry()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(textDoc({QStringLiteral("One.")}), QString());
+        QVERIFY(w.act(QStringLiteral("layout.margins.mirrored")));
+        int mirror = 0;
+        for (QAction *a : w.findChildren<QAction *>())
+            if (a->text().contains(QLatin1String("Mirror"), Qt::CaseInsensitive) && !a->text().contains(QLatin1String("Mirror Image"))) ++mirror;
+        QCOMPARE(mirror, 1);
+        // Mirrored turns the document's facing pages on, and a plain preset turns them off again.
+        w.act(QStringLiteral("layout.margins.mirrored"))->trigger();
+        QVERIFY(w.document()->mirrorMargins());
+        w.act(QStringLiteral("layout.margins.normal"))->trigger();
+        QVERIFY(!w.document()->mirrorMargins());
+        QCOMPARE(w.document()->flow().section(0).margins.left(), 72.0);
     }
 
     // With JO_SHOT_DIR set: the status bar with the place and the count; skipped otherwise.
