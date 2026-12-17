@@ -4,6 +4,7 @@
 #include "app/filescreenparts.h"
 #include "app/icons.h"
 #include "app/plaintext.h"
+#include "app/recovery.h"
 #include "app/settings.h"
 #include "core/appinfo.h"
 #include "office/officecrypt.h"
@@ -27,6 +28,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QStyleHints>
@@ -196,7 +198,44 @@ OpenHow openHowForTemplate(const QString &path, OpenHow how)
     return how == OpenHow::Normal && (isTemplateFileName(path) || (placeMakesATemplate() && isInMyTemplates(path))) ? OpenHow::Copy : how;
 }
 
-bool keepInRecent(const QString &path) { return !isTemplateFileName(path) && !(placeMakesATemplate() && isInMyTemplates(path)); }
+bool keepInRecent(const QString &path) { return !isTemplateFileName(path) && !(placeMakesATemplate() && isInMyTemplates(path)) && !recovery::isInsideRoot(path); }
+
+QString fileNameFromText(const QString &text, const QString &fallback)
+{
+    // The first paragraph or line that has anything in it (a line of only marks that can't be in a name is that line, and gives the fallback).
+    QString line;
+    for (const QString &candidate : text.split(QRegularExpression(QStringLiteral("[\\n\\r\\x{2028}\\x{2029}]")))) {
+        if (!candidate.trimmed().isEmpty()) {
+            line = candidate;
+            break;
+        }
+    }
+    QString out;
+    out.reserve(line.size());
+    for (const QChar c : line) {
+        if (c == QChar::ObjectReplacementCharacter) continue;   // (where a picture or a field sits in the text)
+        const bool bad = c.unicode() < 0x20 || c.unicode() == 0x7f || c.category() == QChar::Other_Control || QStringLiteral("\\/:*?\"<>|").contains(c);
+        out += bad || c.isSpace() ? QLatin1Char(' ') : c;
+    }
+    out = out.simplified();
+    if (out.size() > kMostSuggestedNameLength) {
+        out = out.left(kMostSuggestedNameLength);
+        if (out.back().isHighSurrogate()) out.chop(1);   // (not in the middle of a character)
+    }
+    while (!out.isEmpty() && (out.endsWith(QLatin1Char('.')) || out.endsWith(QLatin1Char(' ')))) out.chop(1);
+    while (out.startsWith(QLatin1Char('.'))) out.remove(0, 1);   // (a name that starts with a dot is hidden on some systems)
+    out = out.trimmed();
+    // The names Windows keeps for devices, with any ending after them (CON, CON.txt).
+    static const QRegularExpression reserved(QStringLiteral("^(CON|PRN|AUX|NUL|COM[0-9\\x{00B9}\\x{00B2}\\x{00B3}]|LPT[0-9\\x{00B9}\\x{00B2}\\x{00B3}])$"), QRegularExpression::CaseInsensitiveOption);
+    if (out.isEmpty() || reserved.match(out.section(QLatin1Char('.'), 0, 0).trimmed()).hasMatch()) return fallback;
+    return out;
+}
+
+QString recentEntryText(const QString &path)
+{
+    const QFileInfo fi(path);
+    return QStringLiteral("%1\n%2").arg(fi.fileName(), QDir::toNativeSeparators(fi.absolutePath()));
+}
 
 QString myTemplatesFolder() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/Templates"); }
 

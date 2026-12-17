@@ -16,6 +16,7 @@
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
 #include "../localepin.h"
+#include "../restorerecent.h"
 #include "../settingguard.h"
 #include "../timing.h"
 #include "../sheet/sheethelpers.h"
@@ -219,6 +220,42 @@ private Q_SLOTS:
             QCOMPARE(host.w.session()->valueAt(0, r, c).text(), QStringLiteral("lost work"));
             QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(found[0].file), 20000);   // the old copy goes once this window keeps its own
             QVERIFY(QFileInfo::exists(host.w.recoveryCopy()));
+            lost.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+            host.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
+        }
+        recovery::setRoot(QString());
+    }
+
+    // The copy of recovered work is the program's own file, in its Recovery folder: Recent never lists it (Recover Unsaved Work holds it until the work is saved).
+    void aRecoveredCopyIsNeverPutInRecent()
+    {
+        jptest::RecentGuard recentGuard;
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        recovery::setRoot(root.path());
+        recovery::setCopySuffix(QStringLiteral(".xlsx"));
+        {
+            EditWindow lost;
+            QVERIFY(lost.open(editBook()));
+            lost.select("F6");
+            lost.enter("lost work");
+            QVERIFY(lost.settle());
+            QVERIFY(recoverNow(lost.win.w));
+            const QString copy = lost.win.w.recoveryCopy();
+            const QString crashed = QDir(root.path()).filePath(QStringLiteral("crashed-run"));
+            QVERIFY(QDir().mkpath(crashed));
+            QVERIFY(QFile::copy(copy, crashed + QStringLiteral("/lost.xlsx")));
+            QVERIFY(QFile::copy(copy.chopped(5) + QStringLiteral(".json"), crashed + QStringLiteral("/lost.json")));
+            const QVector<recovery::Recovered> found = recovery::orphans();
+            QCOMPARE(found.size(), 1);
+            Window host;
+            QVERIFY(host.openBlank());
+            QSignalSpy loaded(&host.w, &CrunchWindow::loadFinished);
+            QString err;
+            QVERIFY2(host.w.openRecovered(found[0], &err), qPrintable(err));
+            QTRY_VERIFY_WITH_TIMEOUT(loaded.count() > 0 && !host.w.recoveryCopy().isEmpty(), 20000);
+            for (const QString &listed : Settings::get().recentFiles()) QVERIFY2(!recovery::isInsideRoot(listed), qPrintable(listed));
+            QVERIFY(!Settings::get().recentFiles().contains(found[0].file));
             lost.win.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
             host.w.setAsker([](const QString &, const QString &) { return CrunchWindow::Answer::Discard; });
         }
