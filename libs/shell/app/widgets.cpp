@@ -665,6 +665,7 @@ private:
 QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, int columns, const QList<QAction *> &footer,
                      const std::function<void(const QString &)> &onPick, QWidget *parent, bool fitGrid)
 {
+    Q_UNUSED(fitGrid);   // (every list is as tall as its rows, bar or no bar)
     auto *pop = new QFrame(parent, Qt::Popup);
     pop->setAttribute(Qt::WA_DeleteOnClose);
     pop->setFrameShape(QFrame::StyledPanel);
@@ -675,6 +676,7 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
     auto *scroll = new QScrollArea(pop);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
+    scroll->setFocusPolicy(Qt::NoFocus);   // (the lists take the keys; the area is no Tab stop)
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->viewport()->setAutoFillBackground(false);
@@ -697,7 +699,7 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
         list->setGridSize(itemSize + QSize(8, 8));
         list->setFrameShape(QFrame::NoFrame);
         list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        if (fitGrid) list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);   // (the list is as tall as its rows; a bar made while it is laid out would take a column)
+        list->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);   // (the list is as tall as its rows; a bar made while it is laid out would take a column)
         list->setFixedWidth((itemSize.width() + 8) * columns + 6);
         QObject::connect(list, &QListWidget::itemClicked, pop, [pop, onPick](QListWidgetItem *it) {
             const QString id = it->data(Qt::UserRole).toString();
@@ -743,11 +745,13 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
         ++counts[list];
     }
     for (auto it = counts.begin(); it != counts.end(); ++it) {
-        // (The rows a list needs, from the grid it lays its pictures on and the width it has for them.)
+        // (The height a list needs is read from its own layout: the bottom of its last picture, as the style and theme in use lay them out.)
         QListWidget *l = it.key();
-        const int perRow = std::max(1, (l->minimumWidth() - 2 * l->frameWidth()) / l->gridSize().width());
-        const int rows = (it.value() + perRow - 1) / perRow;
-        l->setFixedHeight(rows * l->gridSize().height() + 2 * l->frameWidth() + 4);
+        l->resize(l->minimumWidth(), 100);
+        l->doItemsLayout();
+        const int bottom = l->count() ? l->visualItemRect(l->item(l->count() - 1)).bottom() + 1 : 0;
+        l->setFixedHeight(bottom + 2 * l->frameWidth() + 4);
+        const int rows = (bottom + l->gridSize().height() - 1) / l->gridSize().height();
         totalRows += rows;
     }
     int footerHeight = 0;
@@ -766,7 +770,7 @@ QFrame *galleryPopup(const QVector<GalleryItem> &items, const QSize &itemSize, i
     int barWidth = 0;
     if (need.height() > room) {
         scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-        barWidth = scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll);
+        barWidth = std::max(scroll->verticalScrollBar()->sizeHint().width(), scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll));
     }
     scroll->setFixedSize(need.width() + barWidth, std::min(need.height(), room));
     pop->adjustSize();
