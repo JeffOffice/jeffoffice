@@ -1098,6 +1098,31 @@ private Q_SLOTS:
         QCOMPARE(entered("E13", "teh"), QStringLiteral("teh"));
     }
 
+    // The issue's rows, each typed in an empty cell and ended with Enter: the first word of a multi-word entry is corrected with the case it was typed in, and never made a capital.
+    void theFirstWordOfAnEntryIsCorrectedAsTyped_data()
+    {
+        QTest::addColumn<QString>("typed");
+        QTest::addColumn<QString>("shown");
+        QTest::newRow("slip first") << "teh cat is here" << "the cat is here";
+        QTest::newRow("capital kept") << "Teh dog" << "The dog";
+        QTest::newRow("slips later") << "we recieve teh adn " << "we receive the and ";
+        QTest::newRow("one word alone") << "teh" << "teh";
+        QTest::newRow("one capital word alone") << "Teh" << "Teh";
+    }
+
+    void theFirstWordOfAnEntryIsCorrectedAsTyped()
+    {
+        QFETCH(QString, typed);
+        QFETCH(QString, shown);
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select("E5");
+        e.type(typed);
+        e.key(Qt::Key_Return);
+        e.settle();
+        QCOMPARE(e.shownAt("E5"), shown);
+    }
+
     // The correction at the end of an entry is made by every way the entry is finished, and only to what the person typed in this entry: not to what the cell held when F2 opened it, and not
     // after the person took a correction back. Escape gives the entry up with no correction; an entry that is text (an apostrophe first), a number, or an address is not changed.
     void theCorrectionAtTheEndOfAnEntryFollowsWhatWasTyped()
