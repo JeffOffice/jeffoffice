@@ -106,7 +106,7 @@ bool DeckWindow::save()
 QString DeckWindow::suggestedName() const
 {
     const QString shown = m_ed->displayName();
-    if (!m_ed->filePath().isEmpty() || shown != tr("Presentation1") || m_ed->doc()->pages.isEmpty()) return shown;
+    if (!m_ed->filePath().isEmpty() || shown != m_defaultUntitled || m_ed->doc()->pages.isEmpty()) return shown;
     return fileNameFromText(deck::slideTitle(*m_ed->doc(), 0), shown);
 }
 

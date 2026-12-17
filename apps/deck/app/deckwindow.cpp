@@ -74,7 +74,7 @@ DeckWindow::DeckWindow(QWidget *parent) : AppWindow(parent)
         p->drawText(r, Qt::AlignCenter, appInfo().badge);
     }));
     m_ed = new Editor(this);
-    m_ed->setNewDocumentName(tr("Presentation1"));
+    m_ed->setNewDocumentName(m_defaultUntitled = tr("Presentation1"));
     m_ed->setDocument(deck::newDefaultPresentation());
     m_openedTheme = deck::themeOf(*m_ed->doc());
     m_openedEffects = deck::masterEffectsOf(*m_ed->doc());

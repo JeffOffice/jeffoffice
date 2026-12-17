@@ -766,6 +766,7 @@ private:
     QString m_recoveryCopy;      // this window's automatic recovery copy, if written
     std::function<void()> m_recoveryHook;
     recovery::AsyncWriter m_recoveryWriter{this};   // makes the copy on a worker thread
+    QString m_defaultUntitled;   // the name this window began with (a new presentation's): a name given later (a recovered title) is kept
     QString m_recoveredFrom;     // a recovered presentation's original file, for Save As
     std::function<void(const QString &, const QString &)> m_notifier;
     QList<QPointer<QObject>> m_outlineJobs;   // the outline files being read
