@@ -10,6 +10,7 @@
 #include "app/editor.h"
 #include "app/filedialogs.h"
 #include "app/filetasks.h"
+#include "core/reuse.h"
 #include "app/icons.h"
 #include "app/lossywarning.h"
 #include "app/notespane.h"
@@ -102,12 +103,19 @@ bool DeckWindow::save()
     return saveTo(path);
 }
 
+QString DeckWindow::suggestedName() const
+{
+    const QString shown = m_ed->displayName();
+    if (!m_ed->filePath().isEmpty() || shown != tr("Presentation1") || m_ed->doc()->pages.isEmpty()) return shown;
+    return fileNameFromText(deck::slideTitle(*m_ed->doc(), 0), shown);
+}
+
 bool DeckWindow::saveAs()
 {
     const QString from = m_ed->filePath().isEmpty() ? m_recoveredFrom : m_ed->filePath();
     const QString dir = from.isEmpty() ? defaultFolder() : QFileInfo(from).absolutePath();
     // (a presentation open for reading only is offered a name of its own, not the file's)
-    const QString baseName = from.isEmpty() ? m_ed->displayName() : QFileInfo(from).completeBaseName();
+    const QString baseName = from.isEmpty() ? suggestedName() : QFileInfo(from).completeBaseName();
     const QString name = isReadOnly() ? tr("%1 copy").arg(baseName) : baseName;
     // The dialog hands back the filter text it showed, so the choice is
     // recognized by comparing with these same (translated) texts.

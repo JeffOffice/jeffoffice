@@ -20,6 +20,57 @@ class DeckTemplateOpenTests : public QObject {
 private Q_SLOTS:
     void initTestCase() { initDeckTestCase(); }
 
+    // Save As on a presentation never saved offers the words of its first slide's title as the name (the default name when there are none, or they can't be a name); a saved file keeps its own.
+    void saveAsOffersTheFirstTitleAsTheName_data()
+    {
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("title") << QStringLiteral("Budget Plan 2027") << QStringLiteral("Budget Plan 2027");
+        QTest::newRow("cleaned") << QStringLiteral("Q3: Plan / Draft?") << QStringLiteral("Q3 Plan Draft");
+        QTest::newRow("empty") << QString() << QStringLiteral("Presentation1");
+        QTest::newRow("unusable") << QStringLiteral("???") << QStringLiteral("Presentation1");
+        QTest::newRow("reserved") << QStringLiteral("CON") << QStringLiteral("Presentation1");
+    }
+    void saveAsOffersTheFirstTitleAsTheName()
+    {
+        QFETCH(QString, title);
+        QFETCH(QString, expected);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        fillSlides(w, {title});
+        QString suggested;
+        w.setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return QString();   // (the person cancels)
+        });
+        QVERIFY(!w.saveAs());
+        QCOMPARE(QFileInfo(suggested).completeBaseName(), expected);
+        w.editor()->markSaved();
+    }
+
+    void aSavedPresentationKeepsItsOwnNameInSaveAs()
+    {
+        jptest::RecentGuard recentGuard;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("kept.pptx"));
+        QString err;
+        auto d = deck::newPresentation();
+        QVERIFY2(deck::savePresentationFile(*d, path, &err), qPrintable(err));
+        DeckWindow w;
+        QVERIFY(w.openFile(path));
+        fillSlides(w, {QStringLiteral("Another Name")});
+        QString suggested;
+        w.setSavePathChooser([&](const QString &s, const QString &) {
+            suggested = s;
+            return QString();
+        });
+        QVERIFY(!w.saveAs());
+        QCOMPARE(QFileInfo(suggested).completeBaseName(), QStringLiteral("kept"));
+        w.editor()->markSaved();
+    }
+
     void aTemplateOpensAsANewPresentationAndTheTemplateIsNeverWritten_data()
     {
         QTest::addColumn<QString>("ending");

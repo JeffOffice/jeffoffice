@@ -412,6 +412,9 @@ public:
     bool save();
     // Asks for a name and writes the presentation there (.pptx, .potx, or .ppsx).
     bool saveAs();
+    // The name Save As offers a presentation with no file: the text of its first slide's title ("Presentation1", the default name, when that is empty or isn't a usable name). A file's own name, or
+    // a name the presentation was given, is kept. (The first text of some other box is not used: a slide with no title is one whose name is not known.)
+    QString suggestedName() const;
     // Save a Copy: asks for a name as Save As does, writes the presentation there, and goes on with the original (its name and unsaved changes).
     bool saveCopy();
     void runSaveCopy() override { saveCopy(); }
