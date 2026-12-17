@@ -269,7 +269,7 @@ QWidget *WriteFileScreen::buildOpen()
         for (const QString &f : files) {
             if (!isPinned && pinned.contains(f)) continue;
             const QFileInfo fi(f);
-            auto *it = new QListWidgetItem(icon(QStringLiteral("file-text")), QStringLiteral("%1\n%2").arg(fi.fileName(), fi.absolutePath()));
+            auto *it = new QListWidgetItem(icon(QStringLiteral("file-text")), recentEntryText(f));
             it->setData(Qt::UserRole, f);
             if (!fi.exists()) it->setForeground(QColor(150, 150, 150));
             list->addItem(it);

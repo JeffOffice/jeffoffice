@@ -610,7 +610,7 @@ QWidget *Backstage::buildOpen()
                 const QImage th = publicationThumbnail(f);
                 if (!th.isNull()) ic = QIcon(QPixmap::fromImage(th.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
             }
-            auto *it = new QListWidgetItem(ic, QStringLiteral("%1\n%2").arg(fi.fileName(), fi.absolutePath()));
+            auto *it = new QListWidgetItem(ic, recentEntryText(f));
             it->setData(Qt::UserRole, f);
             if (!fi.exists()) it->setForeground(QColor(150, 150, 150));
             list->addItem(it);

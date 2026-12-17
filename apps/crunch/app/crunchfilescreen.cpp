@@ -250,7 +250,7 @@ QWidget *CrunchFileScreen::buildOpen()
         for (const QString &f : files) {
             if (!isPinned && pinned.contains(f)) continue;
             const QFileInfo fi(f);
-            auto *it = new QListWidgetItem(icon(QStringLiteral("file-spreadsheet")), QStringLiteral("%1\n%2").arg(fi.fileName(), fi.absolutePath()));
+            auto *it = new QListWidgetItem(icon(QStringLiteral("file-spreadsheet")), recentEntryText(f));
             it->setData(Qt::UserRole, f);
             if (!fi.exists()) it->setForeground(QColor(150, 150, 150));
             list->addItem(it);
