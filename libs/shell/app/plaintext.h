@@ -60,15 +60,21 @@ inline QString statsRichText(const QList<StatsSection> &sections)
 {
     QString html;
     for (const StatsSection &s : sections) {
-        html += QStringLiteral("<p style='margin-top:%1;margin-bottom:0'><b>").arg(html.isEmpty() ? 0 : 10) + s.heading.toHtmlEscaped() + QStringLiteral("</b></p>");
+        if (!s.heading.isEmpty())
+            html += QStringLiteral("<p style='margin-top:%1;margin-bottom:0'><b>").arg(html.isEmpty() ? 0 : 10) + s.heading.toHtmlEscaped() + QStringLiteral("</b></p>");
         for (const QString &line : s.lines) html += QStringLiteral("<p style='margin-top:0;margin-bottom:0'>") + line.toHtmlEscaped() + QStringLiteral("</p>");
     }
     return html;
 }
 inline void statsInformation(QWidget *parent, const QString &title, const QList<StatsSection> &sections)
 {
-    jp::MessageBox box(QMessageBox::Information, title, statsRichText(sections), QMessageBox::Ok, parent);
+    // (The box's first part is the heading it shows in its lead style and the rest is its detail: the first section's heading is the first part.)
+    QList<StatsSection> rest = sections;
+    const QString lead = rest.isEmpty() ? QString() : rest.first().heading;
+    if (!rest.isEmpty()) rest.first().heading.clear();
+    jp::MessageBox box(QMessageBox::Information, title, lead.toHtmlEscaped(), QMessageBox::Ok, parent);
     box.setTextFormat(Qt::RichText);
+    box.setInformativeText(statsRichText(rest));
     box.exec();
 }
 

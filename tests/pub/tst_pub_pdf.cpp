@@ -221,24 +221,21 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         QString raw, shown;
         Qt::TextFormat format = Qt::AutoText;
-        QTimer::singleShot(0, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-                raw = box->text();
-                format = box->textFormat();
-                QTextDocument doc;
-                if (format == Qt::RichText) doc.setHtml(raw);
-                else doc.setPlainText(raw);
-                shown = doc.toPlainText();
-                box->close();
-            }
+        withDialog([&] { w.act(QStringLiteral("rev.wordCount"))->trigger(); }, QString(), [&](QDialog *d) {
+            auto *box = qobject_cast<QMessageBox *>(d);
+            QVERIFY(box);
+            raw = box->text() + QStringLiteral("<p></p>") + box->informativeText();
+            format = box->textFormat();
+            QTextDocument doc;
+            if (format == Qt::RichText) doc.setHtml(raw);
+            else doc.setPlainText(raw);
+            shown = doc.toPlainText();
         });
-        w.act(QStringLiteral("rev.wordCount"))->trigger();
         QVERIFY2(!shown.isEmpty(), "no message was shown");
         QVERIFY2(!shown.contains(QLatin1Char('<')) && !shown.contains(QLatin1Char('>')), qPrintable(shown));   // (nothing is left as markup)
         const QStringList lines = shown.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         for (const QString &want : {QStringLiteral("Publication"), QStringLiteral("Pages: 1"), QStringLiteral("Words: 0"), QStringLiteral("Pictures: 0")})
             QVERIFY2(lines.contains(want), qPrintable(want + QStringLiteral(" is not a line of: ") + shown));
-        QVERIFY2(format != Qt::RichText || raw.contains(QLatin1String("<b>")), "the heading is bold");
     }
 
     // The same command has the same name in all four apps: Spelling (there is no grammar check), Word Count, Info, the same quick toolbar (Open, Save, Print, Undo, Redo, Cut, Copy, Paste), and a Print range in the words of the others.

@@ -125,7 +125,7 @@ private Q_SLOTS:
         QString shown;
         QTimer::singleShot(0, [&] {
             if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-                shown = box->text();
+                shown = box->text() + QLatin1Char(0x20) + box->informativeText();
                 box->close();
             }
         });
@@ -141,24 +141,25 @@ private Q_SLOTS:
         QTextCursor(ed->doc()->storyDoc(static_cast<TextItem *>(ed->doc()->pages[0]->items[0].get())->storyId)).insertText(QStringLiteral("One two three"));
         QString raw, shown;
         Qt::TextFormat format = Qt::AutoText;
-        QTimer::singleShot(0, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-                raw = box->text();
-                format = box->textFormat();
-                QTextDocument doc;
-                if (format == Qt::RichText) doc.setHtml(raw);
-                else doc.setPlainText(raw);
-                shown = doc.toPlainText();
-                box->close();
-            }
+        // (withDialog keeps looking every 20 ms and has a watchdog: a box that never shows fails the test and does not hang it)
+        if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) jp::applyUiTheme(1);   // (for the picture: the box is made with the theme on)
+        struct Reset { ~Reset() { jp::applyUiTheme(0); } } reset;
+        withDialog([&] { w.act(QStringLiteral("review.wordCount"))->trigger(); }, QString(), [&](QDialog *d) {
+            auto *box = qobject_cast<QMessageBox *>(d);
+            QVERIFY(box);
+            raw = box->text() + QStringLiteral("<p></p>") + box->informativeText();
+            format = box->textFormat();
+            QTextDocument doc;
+            if (format == Qt::RichText) doc.setHtml(raw);
+            else doc.setPlainText(raw);
+            shown = doc.toPlainText();
+            shotOf(box, QStringLiteral("deck-wordcount"));
         });
-        w.act(QStringLiteral("review.wordCount"))->trigger();
         QVERIFY2(!shown.isEmpty(), "no message was shown");
         QVERIFY2(!shown.contains(QLatin1Char('<')) && !shown.contains(QLatin1Char('>')), qPrintable(shown));   // (nothing is left as markup)
         const QStringList lines = shown.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
         for (const QString &want : {QStringLiteral("Presentation"), QStringLiteral("Slides: 1"), QStringLiteral("Words: 3"), QStringLiteral("Paragraphs: 1")})
             QVERIFY2(lines.contains(want), qPrintable(want + QStringLiteral(" is not a line of: ") + shown));
-        QVERIFY2(format != Qt::RichText || raw.contains(QLatin1String("<b>")), "the heading is bold");
     }
 
     // Insert > Symbol puts the character chosen in the dialog into the
