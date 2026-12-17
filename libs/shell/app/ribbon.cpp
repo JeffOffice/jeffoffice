@@ -89,13 +89,20 @@ static QFont groupCaptionFont(QFont f)
     return f;
 }
 
+// How much of its name a collapsed group's button shows: the whole of a short one, twelve letters of a long one (the full name is its tooltip), so that the buttons of a tab still fit a window.
+static int captionWidth(const QToolButton *b)
+{
+    const QFontMetrics fm(groupCaptionFont(b->font()));
+    return std::min(fm.horizontalAdvance(b->text().toUpper()), 12 * fm.averageCharWidth());
+}
+
 static bool isCollapsedGroupButton(const QToolButton *b) { return b->property("ribbonCollapsedGroup").toBool(); }
 
 QSize largeRibbonButtonHint(const QToolButton *b)
 {
     const QFontMetrics fm(b->font());
     if (isCollapsedGroupButton(b))   // the card of a group: its caption and a little room, the icon and its chevron under it
-        return QSize(std::max(b->iconSize().width() + 24, QFontMetrics(groupCaptionFont(b->font())).horizontalAdvance(b->text().toUpper()) + 24), largeRibbonButtonHeight(fm, b->iconSize().height()));
+        return QSize(std::max(b->iconSize().width() + 24, captionWidth(b) + 24), largeRibbonButtonHeight(fm, b->iconSize().height()));
     int w = b->iconSize().width() + 18;
     const QStringList lines = largeLabelLines(b);
     // A two-line label with a menu carries its chevron at the end of the
@@ -606,6 +613,8 @@ RibbonGroup *RibbonTab::addGroup(const QString &title)
     // Its collapsed form: one large button with the group's name.
     auto *a = new QAction(title, this);
     auto *b = ribbonButton(a, true, this);
+    // plain: reviewed: the group's own name
+    b->setToolTip(title);
     b->setProperty("ribbonCollapsedGroup", true);   // (drawn as the group's own card: paintCollapsedGroupButton)
     b->setPopupMode(QToolButton::InstantPopup);
     b->setMenu(new QMenu(b));   // shows the chevron; the dropdown itself is our own popup
