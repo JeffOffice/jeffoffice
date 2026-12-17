@@ -328,7 +328,7 @@ bool WriteWindow::saveAs()
     const QString from = m_path.isEmpty() ? m_recoveredFrom : m_path;
     const QString dir = from.isEmpty() ? jp::defaultFolder() : QFileInfo(from).absolutePath();
     // (a document open for reading only is offered a name of its own, not the file's)
-    const QString name = m_readOnlyOwn ? tr("%1 copy").arg(from.isEmpty() ? displayName() : QFileInfo(from).completeBaseName()) : from.isEmpty() ? displayName() : QFileInfo(from).completeBaseName();
+    const QString name = m_readOnlyOwn ? tr("%1 copy").arg(from.isEmpty() ? suggestedName() : QFileInfo(from).completeBaseName()) : from.isEmpty() ? suggestedName() : QFileInfo(from).completeBaseName();
     // The dialog hands back the filter text it showed, so the choice is recognized by comparing with these same (translated) texts.
     const QString docxFilter = tr("Document (*.docx)"), dotxFilter = tr("Template (*.dotx)"), odtFilter = tr("OpenDocument Text (*.odt)"), ottFilter = tr("OpenDocument Text Template (*.ott)");
     const QString docmFilter = tr("Macro-Enabled Document (*.docm)"), dotmFilter = tr("Macro-Enabled Template (*.dotm)"), txtFilter = tr("Plain Text (*.txt)"), rtfFilter = tr("Rich Text Format (*.rtf)");

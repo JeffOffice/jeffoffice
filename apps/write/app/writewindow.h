@@ -183,6 +183,8 @@ public:
     // ---- the file
     // The name the title shows: the file's, or "Document1" for one never saved.
     QString displayName() const;
+    // The name Save As offers: a file's own; for a document never saved, its first words (the default name, "Document1", when there are none).
+    QString suggestedName() const;
     QString filePath() const { return m_path; }
     bool isModified() const;
     bool commitShapeText();
@@ -879,6 +881,7 @@ private:
     QString m_ribbonErrors;
     QString m_path;
     QString m_untitled;
+    QString m_defaultUntitled;   // the name this window began with ("Document1"): a name the window was given later ("Copy of ...", a recovered title) is kept
     QString m_recoveryCopy, m_recoveredFrom;
     std::function<void()> m_recoveryHook;
     recovery::AsyncWriter m_recoveryWriter{this};   // makes the copy on a worker thread
