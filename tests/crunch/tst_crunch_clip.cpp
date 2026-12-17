@@ -1448,21 +1448,42 @@ private Q_SLOTS:
     void aNumberFormatWidensAColumnThatWasNeverSized()
     {
         EditWindow e;
-        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1200</v></c><c r=\"B1\"><v>1200</v></c></row><row r=\"2\"><c r=\"A2\"><v>1135.75</v></c><c r=\"B2\"><v>1135.75</v></c></row>"),
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1234567.89</v></c><c r=\"B1\"><v>1234567.89</v></c></row><row r=\"2\"><c r=\"A2\"><v>1135.75</v></c><c r=\"B2\"><v>1135.75</v></c></row>"),
                                                            QString(), QStringLiteral("<cols><col min=\"2\" max=\"2\" width=\"9\" customWidth=\"1\"/></cols>"))})));
         QVERIFY(e.settle());
         const double was = e.view()->sheet().columnWidth(0), sized = e.view()->sheet().columnWidth(1);
         e.view()->selectRange(0, 0, 1, 1);
         e.win.w.act(QStringLiteral("fmt.currency"))->trigger();
         QVERIFY(e.settle());
-        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("$1,200.00"));
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("$1,234,567.89"));
         const auto &s = e.view()->sheet();
         const int mdw = std::max(1, s.looks().maxDigitWidth());
         QVERIFY2(s.columnWidth(0) > was, qPrintable(QString::number(s.columnWidth(0))));
         QVERIFY(s.columnWidth(0) + 0.5 >= s.fitWidthOfCell(0, 0) * mdw);
         QCOMPARE(s.columnWidth(1), sized);
         e.win.w.act(QStringLiteral("edit.undo"))->trigger();
-        QCOMPARE(e.view()->sheet().columnWidth(0), was);
+        QCOMPARE(e.view()->sheet().columnWidth(0), was);   // (the width and the format are one step)
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("1234567.89"));
+    }
+
+    // A format the cells already have makes no step: no column is widened against the step before it, which is another's.
+    void aFormatThatChangesNothingWidensNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1234567.89</v></c></row>"))})));
+        QVERIFY(e.settle());
+        // (the format is given by the session, which widens nothing: the column stays narrow and the last step is that of the format)
+        const auto plan = const_cast<crunch::SheetController *>(e.win.w.controller())->commands()->formatPlan(QStringLiteral("fmt.currency"));
+        QVERIFY(plan);
+        QVERIFY(e.win.w.session()->formatCells(0, jp::office::sheet::CellRange{0, 0, 0, 0, true}, plan->change, QStringLiteral("Currency")).ok);
+        QVERIFY(e.settle());
+        const double narrow = e.view()->sheet().columnWidth(0);
+        const int steps = e.win.w.undoStack()->count();
+        e.view()->selectCell(0, 0);
+        e.win.w.act(QStringLiteral("fmt.currency"))->trigger();   // (the cell has the format already: no step)
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QCOMPARE(e.view()->sheet().columnWidth(0), narrow);
     }
 
     // The Clipboard pane: the Clipboard group's launcher opens it, the key tip is the suite's, a copy of cells is kept as Cells, and a click on the item runs the window's own Paste once.

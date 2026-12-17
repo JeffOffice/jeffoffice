@@ -819,20 +819,8 @@ void CrunchWindow::insertClipCells()
 // Numbers just put in columns that have the width they began with widen them to show the numbers (in the step of the entry).
 void CrunchWindow::widenForCells(int sheet, const CellRange &cells)
 {
-    if (sheet != m_sheet || !m_session || !cells.valid) return;
-    const int mdw = std::max(1, m_view->sheet().looks().maxDigitWidth());
-    const quint32 lastCol = std::min<quint32>(cells.col2, cells.col1 + 255);
-    for (quint32 col = cells.col1; col <= lastCol; ++col) {
-        double need = 0;
-        qint64 seen = 0;
-        m_view->sheet().data().sheet->cells.forEachInRange(cells.row1, col, cells.row2, col, [&](quint32 cellRow, quint32 cellCol, const jp::office::sheet::Cell &c) {
-            if (++seen > 20000) return false;
-            if (c.hasFormula() || !m_view->sheet().valueOf(cellRow, cellCol, c).isNumber()) return true;
-            need = std::max(need, m_view->sheet().fitWidthOfCell(cellRow, cellCol));
-            return true;
-        });
-        if (need > 0 && need * mdw > m_view->sheet().columnWidth(col) + 0.5) m_session->widenColumnWithEntry(sheet, col, need);
-    }
+    if (sheet != m_sheet || !m_session) return;
+    m_ctl.widenForCells(sheet, cells);
 }
 
 } // namespace jp
