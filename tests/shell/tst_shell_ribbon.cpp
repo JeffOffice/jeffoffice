@@ -4,7 +4,11 @@
 #include "app/icons.h"
 #include "app/keymap.h"
 #include "app/keytips.h"
+#include "app/printerpapers.h"
+#include "app/theme.h"
+#include "../withdialog.h"
 #include "app/ribbon.h"
+#include "../printerpapersfake.h"
 #include "app/ribbonbuilder.h"
 #include "app/quicktoolbarpage.h"
 #include "app/ribboncustom.h"
@@ -25,7 +29,10 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScopeGuard>
+#include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include <QTreeWidget>
 #include <QtTest>
 #include <QPainter>
@@ -1963,5 +1970,158 @@ private Q_SLOTS:
     }
 };
 
+
+// Popups and the look of the groups of a tab too narrow for them (a window at the screen's right edge, a menu opened for the first time).
+class RibbonPopupTests : public QObject {
+    Q_OBJECT
+
+    static QRect room() { return QGuiApplication::primaryScreen()->availableGeometry(); }
+
+    // A tab of a few groups with large commands, in a host that ends at the right edge of the screen, narrow enough that the last groups collapse.
+    struct Host {
+        QWidget host;
+        RibbonTab *tab = nullptr;
+        QList<QAction *> actions;
+        Host(int groups, int perGroup, int width)
+        {
+            tab = new RibbonTab(&host);
+            auto *lay = new QVBoxLayout(&host);
+            lay->setContentsMargins(0, 0, 0, 0);
+            lay->addWidget(tab);
+            for (int g = 0; g < groups; ++g) {
+                RibbonGroup *grp = tab->addGroup(QStringLiteral("Group %1").arg(g + 1));
+                for (int i = 0; i < perGroup; ++i) {
+                    auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                    QPixmap pix(16, 16);
+                    pix.fill(Qt::darkGray);
+                    a->setIcon(QIcon(pix));
+                    actions << a;
+                    grp->addLarge(a);
+                }
+            }
+            tab->finish();
+            const QRect r = room();
+            host.setGeometry(r.right() - width + 1, r.top() + 10, width, 130);
+            host.show();
+        }
+    };
+
+private Q_SLOTS:
+    void aPopupOfACollapsedGroupStaysOnTheScreen()
+    {
+        Host h(3, 5, 380);
+        QTRY_VERIFY(h.tab->collapsedCount() > 0);
+        const int last = int(h.tab->groups().size()) - 1;
+        QVERIFY(h.tab->isCollapsed(last));
+        h.tab->popUp(last);
+        QWidget *pop = nullptr;
+        QTRY_VERIFY((pop = QApplication::activePopupWidget()) != nullptr);
+        const QPointer<QWidget> keep = pop;
+        // (gone before the tab: the popup puts its group back in the tab as it goes)
+        const auto closePopup = qScopeGuard([&] {
+            if (!keep) return;
+            keep->close();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        });
+        QTRY_VERIFY(pop->isVisible());
+        const QRect g = pop->frameGeometry();
+        QVERIFY2(room().contains(g), qPrintable(QStringLiteral("popup %1,%2 %3x%4 is not inside the screen %5,%6 %7x%8").arg(g.x()).arg(g.y()).arg(g.width()).arg(g.height()).arg(room().x()).arg(room().y()).arg(room().width()).arg(room().height())));
+        // it sits under the button when it fits (the button is not at the edge here: the popup is moved left, not down)
+        QVERIFY(g.top() >= h.tab->collapsedButton(last)->mapToGlobal(QPoint(0, 0)).y());
+    }
+
+    // The frame a group draws is the card of its rectangle: the same rows for the group and for its collapsed button.
+    static QPair<int, int> cardRows(QWidget *w)
+    {
+        const QImage img = w->grab().toImage();
+        int top = -1, bottom = -1;
+        for (int y = 0; y < img.height(); ++y)
+            if (img.pixel(6, y) != img.pixel(0, y)) {
+                if (top < 0) top = y;
+                bottom = y;
+            }
+        return {top, bottom};
+    }
+
+    void aCollapsedGroupIsDrawnWithItsFrameLikeTheOthers()
+    {
+        Host h(3, 2, 1000);
+        QTRY_VERIFY(h.tab->isVisible());
+        h.host.resize(1000, 130);
+        const QList<RibbonGroup *> groups = h.tab->groups();
+        QTRY_VERIFY(groups.first()->isVisible());
+        const auto full = cardRows(groups.first());
+        QVERIFY(full.first >= 0);
+        h.host.resize(290, 130);
+        QTRY_VERIFY(h.tab->isCollapsed(int(groups.size()) - 1));
+        QToolButton *b = h.tab->collapsedButton(int(groups.size()) - 1);
+        QTRY_VERIFY(b->isVisible());
+        QCOMPARE(b->height(), groups.first()->height());
+        const auto folded = cardRows(b);
+        QCOMPARE(folded.first, full.first);
+        QCOMPARE(folded.second, full.second);
+    }
+
+    // The picture for the change: the groups of a tab, the last two collapsed, and the popup of one (JO_SHOT_DIR names the folder).
+    void shotOfCollapsedGroupsAndTheirPopup()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("no JO_SHOT_DIR");
+        jp::applyUiTheme(1);
+        Host h(4, 3, 520);
+        const int last = int(h.tab->groups().size()) - 1;
+        QTRY_VERIFY(h.tab->isCollapsed(last));
+        shotOf(&h.host, QStringLiteral("ribbon-collapsed-groups"));
+        h.tab->popUp(last);
+        QWidget *pop = nullptr;
+        QTRY_VERIFY((pop = QApplication::activePopupWidget()) != nullptr);
+        const QPointer<QWidget> keep = pop;
+        QTRY_VERIFY(pop->isVisible());
+        shotOf(pop, QStringLiteral("ribbon-collapsed-popup"));
+        keep->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+
+    // A Size menu opens with its own sizes and the printer's come a moment later, while it is open (the first time; later the answer is known): the menu is placed again for the size it has then.
+    void aMenuThatGrowsWhileOpenIsPlacedAgainToFitTheScreen()
+    {
+        jptest::FakePaperSource fake;
+        for (int i = 0; i < 40; ++i) fake.list.push_back({QStringLiteral("Printer paper %1").arg(i + 1), QSizeF(300 + 7 * i, 500 + 3 * i)});
+        jp::ScopedPrinterPaperSource scope(&fake);
+        QWidget host;
+        auto *lay = new QVBoxLayout(&host);
+        auto *tab = new RibbonTab(&host);
+        lay->addWidget(tab);
+        RibbonGroup *g = tab->addGroup(QStringLiteral("Page Setup"));
+        auto *menu = new QMenu(&host);
+        for (int i = 0; i < 8; ++i) menu->addAction(QStringLiteral("Paper size number %1").arg(i + 1));
+        menu->addSeparator();
+        QAction *more = menu->addAction(QStringLiteral("More Paper Sizes"));
+        jp::followPrinterPapers(menu, more, [] { return QList<QSizeF>{QSizeF(612, 792)}; }, [](const jp::PrinterPaper &) {});
+        auto *size = new QAction(QStringLiteral("Size"), &host);
+        QToolButton *b = g->addLarge(size, menu);
+        tab->finish();
+        const QRect r = room();
+        host.setGeometry(r.left() + 20, r.top() + r.height() / 2, 300, 130);
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        // (showMenu waits until the menu is closed: it is looked at, then closed, from the event loop)
+        QRect shown;
+        int count = 0;
+        QTimer::singleShot(0, menu, [&] {
+            for (int i = 0; i < 5000 && menu->actions().size() < 30; ++i) {
+                QTest::qWait(1);
+            }
+            count = int(menu->actions().size());
+            shown = menu->frameGeometry();
+            menu->close();
+        });
+        b->showMenu();
+        QVERIFY2(count >= 30, "the printer's sizes did not come into the open menu");
+        const int f = menu->style()->pixelMetric(QStyle::PM_MenuDesktopFrameWidth);
+        QVERIFY2(room().adjusted(-f, -f, f, f).contains(shown), qPrintable(QStringLiteral("menu %1,%2 %3x%4 is not inside the screen").arg(shown.x()).arg(shown.y()).arg(shown.width()).arg(shown.height())));
+    }
+};
+
 JP_TEST_CLASS(ShellRibbonTests)
+JP_TEST_CLASS(RibbonPopupTests)
 #include "tst_shell_ribbon.moc"

@@ -24,6 +24,7 @@
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QScreen>
 #include <QScrollArea>
 #include <QStyle>
 #include <QStyleOptionSpinBox>
@@ -79,9 +80,22 @@ static int largeRibbonButtonHeight(const QFontMetrics &fm, int iconHeight) { ret
 
 QStringList largeRibbonLabelLines(const QToolButton *b) { return largeLabelLines(b); }
 
+// The caption font of a group's card (RibbonGroup::titleFont, and the collapsed group's button).
+static QFont groupCaptionFont(QFont f)
+{
+    f.setPointSizeF(f.pointSizeF() * 0.74);
+    f.setWeight(QFont::DemiBold);
+    f.setLetterSpacing(QFont::PercentageSpacing, 108);
+    return f;
+}
+
+static bool isCollapsedGroupButton(const QToolButton *b) { return b->property("ribbonCollapsedGroup").toBool(); }
+
 QSize largeRibbonButtonHint(const QToolButton *b)
 {
     const QFontMetrics fm(b->font());
+    if (isCollapsedGroupButton(b))   // the card of a group: its caption and a little room, the icon and its chevron under it
+        return QSize(std::max(b->iconSize().width() + 30, QFontMetrics(groupCaptionFont(b->font())).horizontalAdvance(b->text().toUpper()) + 30), largeRibbonButtonHeight(fm, b->iconSize().height()));
     int w = b->iconSize().width() + 18;
     const QStringList lines = largeLabelLines(b);
     // A two-line label with a menu carries its chevron at the end of the
@@ -96,8 +110,42 @@ QSize largeRibbonButtonHint(const QToolButton *b)
 
 // Icon on top, label on up to two lines, a small chevron for menus, and soft
 // rounded hover, press and on states. Qt's own tool buttons can only elide.
+// A collapsed group: the card and caption of the group it stands for (RibbonGroup::paintEvent: the same rows), with its icon and chevron where the group's commands start.
+static void paintCollapsedGroupButton(QToolButton *b)
+{
+    QPainter p(b);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool down = b->isDown() || (b->menu() && b->menu()->isVisible()), hover = b->underMouse() && b->isEnabled();
+    const QRectF card = QRectF(b->rect()).adjusted(3, 3, -3, -2);
+    p.setPen(uiHighContrast() ? QPen(lineColor(), 1) : Qt::NoPen);
+    const QColor base = dark() ? QColor(255, 255, 255, 10) : QColor(0x1E, 0x29, 0x3B, 9);
+    p.setBrush(uiHighContrast() ? QBrush(Qt::NoBrush) : QBrush(base));
+    p.drawRoundedRect(card, 9, 9);
+    if (down || hover) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(dark() ? QColor(255, 255, 255, down ? 34 : 20) : QColor(0, 0, 0, down ? 22 : 11));
+        p.drawRoundedRect(card, 9, 9);
+    }
+    const QFont f = groupCaptionFont(b->font());
+    p.setFont(f);
+    p.setPen(mutedText());
+    const QRectF label(card.left() + 9, card.top() + 3, card.width() - 18, 13);
+    p.drawText(label, Qt::AlignLeft | Qt::AlignVCenter, QFontMetrics(f).elidedText(b->text().toUpper(), Qt::ElideRight, int(label.width())));
+    const QSize is = b->iconSize();
+    const QRect ir(int(card.center().x() - is.width() / 2.0), 19 + 4, is.width(), is.height());
+    b->icon().paint(&p, ir, Qt::AlignCenter, b->isEnabled() ? QIcon::Normal : QIcon::Disabled);
+    const QColor tc = b->isEnabled() ? uiText() : QColor(0x9C, 0xA3, 0xAF);
+    p.setPen(QPen(tc, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const QPointF c(card.center().x(), std::min<double>(ir.bottom() + 9, card.bottom() - 4));
+    p.drawPolyline(QPolygonF({c + QPointF(-3.5, -1.5), c + QPointF(0, 2), c + QPointF(3.5, -1.5)}));
+}
+
 void paintLargeRibbonButton(QToolButton *b)
 {
+    if (isCollapsedGroupButton(b)) {
+        paintCollapsedGroupButton(b);
+        return;
+    }
     QPainter p(b);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF r = QRectF(b->rect()).adjusted(1, 1, -1, -1);
@@ -497,11 +545,7 @@ QList<QWidget *> RibbonGroup::controls() const
 
 QFont RibbonGroup::titleFont() const
 {
-    QFont f = font();
-    f.setPointSizeF(f.pointSizeF() * 0.74);
-    f.setWeight(QFont::DemiBold);
-    f.setLetterSpacing(QFont::PercentageSpacing, 108);
-    return f;
+    return groupCaptionFont(font());
 }
 
 // The card is inset 3 on each side, and the title 9 from its left, beside
@@ -560,6 +604,7 @@ RibbonGroup *RibbonTab::addGroup(const QString &title)
     // Its collapsed form: one large button with the group's name.
     auto *a = new QAction(title, this);
     auto *b = ribbonButton(a, true, this);
+    b->setProperty("ribbonCollapsedGroup", true);   // (drawn as the group's own card: paintCollapsedGroupButton)
     b->setPopupMode(QToolButton::InstantPopup);
     b->setMenu(new QMenu(b));   // shows the chevron; the dropdown itself is our own popup
     connect(b->menu(), &QMenu::aboutToShow, this, [this, g, b] {
@@ -771,10 +816,28 @@ void RibbonTab::popUp(int i)
             pop->installEventFilter(new PopupMenuFilter(r, pop));
             break;
         }
+    pop->ensurePolished();   // (its border comes with the style sheet: sized before that, it grows by it once shown)
     pop->adjustSize();
+    // Under its button, moved left or up as far as it takes to lie on the screen the button is on.
     QPoint at = b->mapToGlobal(QPoint(0, b->height()));
+    const QScreen *scr = b->screen();
+    const QRect room = scr ? scr->availableGeometry() : QRect();
+    if (!room.isEmpty()) {
+        const QSize sz = pop->frameGeometry().size().expandedTo(pop->size());
+        if (at.x() + sz.width() > room.right() + 1) at.setX(room.right() + 1 - sz.width());
+        if (at.y() + sz.height() > room.bottom() + 1) at.setY(std::max(room.top(), b->mapToGlobal(QPoint(0, 0)).y() - sz.height()));
+        at.setX(std::max(at.x(), room.left()));
+    }
     pop->move(at);
     pop->show();
+    // (a last look at the size it has now it is shown)
+    if (!room.isEmpty()) {
+        const QRect g = pop->frameGeometry();
+        QPoint to = g.topLeft();
+        if (g.right() > room.right()) to.setX(room.right() + 1 - g.width());
+        to.setX(std::max(to.x(), room.left()));
+        if (to != g.topLeft()) pop->move(to);
+    }
 }
 
 // ---------------- header ----------------
