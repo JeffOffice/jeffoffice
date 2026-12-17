@@ -528,7 +528,7 @@ void CrunchWindow::insertHeaderPicture()
         return;
     }
     QPlainTextEdit *editor = m_zoneEditor;
-    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Choose a Picture"), QString(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
+    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Choose a Picture"), picturesFolder(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
     if (m_zoneEditor != editor) return;   // (the strip was finished while the picture was being picked)
     editor->setFocus(Qt::OtherFocusReason);
     if (path.isEmpty()) return;

@@ -1,5 +1,6 @@
 #include "app/pagesetupdialog.h"
 
+#include "app/settings.h"
 #include "core/pagenumbers.h"
 #include "app/icons.h"
 #include "app/pagenumbergallery.h"
@@ -375,7 +376,7 @@ void HeaderFooterEditor::showPictureState()
 // A picture from a file put in the part being typed in: its code (&G) goes in the box, and the picture is kept at a size that fits a header (the longest side no more than two inches).
 void HeaderFooterEditor::addPicture()
 {
-    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Choose a Picture"), QString(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
+    const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Choose a Picture"), picturesFolder(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
     if (path.isEmpty()) return;
     auto refuse = [this](const QString &why) {
         m_pictureLabel->setText(why);

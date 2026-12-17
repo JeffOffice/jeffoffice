@@ -138,6 +138,13 @@ bool AppWindow::escapeLeavesFullScreen(QObject *target, QEvent *event, bool othe
     return true;
 }
 
+QString AppWindow::shownTitle() const
+{
+    QString title = windowTitle();
+    title.replace(QStringLiteral("[*]"), isWindowModified() ? QStringLiteral("*") : QString());
+    return title;
+}
+
 QMenu *AppWindow::switchWindowsMenu(QWidget *owner, const QMetaObject &kind)
 {
     auto *switchMenu = new QMenu(owner);
@@ -145,7 +152,7 @@ QMenu *AppWindow::switchWindowsMenu(QWidget *owner, const QMetaObject &kind)
         switchMenu->clear();
         for (AppWindow *w : AppWindow::windows()) {
             if (!w->isVisible() || !kind.cast(w)) continue;
-            QAction *a = switchMenu->addAction(w->windowTitle());
+            QAction *a = switchMenu->addAction(w->shownTitle());
             QObject::connect(a, &QAction::triggered, w, [w] {
                 w->raise();
                 w->activateWindow();
