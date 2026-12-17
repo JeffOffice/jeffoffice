@@ -1139,7 +1139,7 @@ bool Editor::handleEditKey(const QKeyEvent *e)
             // Tab at the start of a list item (and Shift+Tab anywhere in one) moves it a level in or out, as a step of its own.
             const QTextCursor cur = cursor();
             const bool back = e->key() == Qt::Key_Backtab || shift;
-            if (!cur.hasSelection() && cur.block().textList() && (cur.atBlockStart() || back)) {
+            if (!cur.hasSelection() && (cur.block().textList() || (changeListLevelHook && hasLevelsHook && hasLevelsHook())) && (cur.atBlockStart() || back)) {
                 if (changeListLevelHook) changeListLevelHook(back ? -1 : 1);
                 else changeIndent(back ? -1 : 1);
                 return true;

@@ -3125,29 +3125,28 @@ private Q_SLOTS:
             ed->beginTextEdit(itemId);
             QTest::keyClicks(w.canvas(), QStringLiteral("Alpha"));
             QTest::keyClick(w.canvas(), Qt::Key_Return);
-            const int undoBefore = ed->undoStack()->count();
+            const int undoBefore = ed->undoStack()->index();
             QTest::keyClick(w.canvas(), Qt::Key_Tab);
             QTest::keyClicks(w.canvas(), QStringLiteral("Delta"));
             QTextDocument *sd = ed->doc()->storyDoc(storyId);
             QCOMPARE(sd->toPlainText(), QStringLiteral("Alpha\nDelta"));   // (no tab typed)
             QCOMPARE(levelOf(sd->findBlockByNumber(1)), 1);
             QCOMPARE(levelOf(sd->findBlockByNumber(0)), 0);
-            QVERIFY(ed->undoStack()->count() >= undoBefore + 1);
+            QVERIFY(ed->undoStack()->index() > undoBefore);
             // Tab in the middle of a line types a tab.
             QTest::keyClick(w.canvas(), Qt::Key_Tab);
             QVERIFY(sd->toPlainText().contains(QLatin1Char('\t')));
             QTest::keyClick(w.canvas(), Qt::Key_Backspace);
             QVERIFY(!sd->toPlainText().contains(QLatin1Char('\t')));
-            // The file says the level.
-            QVERIFY(w.saveTo(path));
             // Shift+Tab, anywhere in the paragraph, is a level out, one step that undoes.
-            const int steps = ed->undoStack()->count();
             QTest::keyClick(w.canvas(), Qt::Key_Backtab, Qt::ShiftModifier);
             QCOMPARE(levelOf(ed->doc()->storyDoc(storyId)->findBlockByNumber(1)), 0);
             QVERIFY(!ed->doc()->storyDoc(storyId)->toPlainText().contains(QLatin1Char('\t')));
             ed->undo();
-            QCOMPARE(ed->undoStack()->count(), steps);
+            QCOMPARE(ed->doc()->storyDoc(storyId)->toPlainText(), QStringLiteral("Alpha\nDelta"));   // (the one step was the level, not the typing)
             QCOMPARE(levelOf(ed->doc()->storyDoc(storyId)->findBlockByNumber(1)), 1);
+            // The file says the level.
+            QVERIFY(w.saveTo(path));
             ed->endTextEdit();
             // A text box that is no placeholder keeps the tab.
             auto box = ed->newTextBox(QRectF(100, 400, 300, 60), QStringLiteral("Box"));
