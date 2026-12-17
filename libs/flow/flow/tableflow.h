@@ -345,6 +345,9 @@ struct TableFragment {
     int positionAt(const QPointF &point) const;
     // The start or the end of the line that has a position in one of its cells (false when it is in none).
     bool lineEdge(int pos, bool end, int *result) const;
+    // The line that has a position in one of its cells, counted from the top of the cell (from 1; the text of the cell's own stretches, a table in it not counted), and the position
+    // the line starts at. False when it is in none.
+    bool lineInCell(int pos, int *lineNumber, int *lineStart) const;
     // The number or bullet of each list item in its cells (and in the tables in them): the position of the item's first character, and the marker's rectangle in page coordinates.
     void forMarkers(const std::function<void(int pos, const QRectF &rect)> &visit) const;
     // Up or Down from a position in one of its cells, along `wantedX` (page coordinates; a negative one is the caret's own, and is set): the line above or below in the
