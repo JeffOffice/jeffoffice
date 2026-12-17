@@ -136,7 +136,6 @@ bool CrunchWindow::newBlank()
     if (!Settings::get().userName().isEmpty()) {
         office::PackageProps p;
         p.creator = Settings::get().userName();
-        p.created = QDateTime::currentDateTimeUtc();
         m_editedProps = p;
     }
     crunch::BlankDefaults defaults;
