@@ -6,7 +6,9 @@
 
 #include <QLabel>
 #include <QMessageBox>
+#include <QList>
 #include <QString>
+#include <QStringList>
 #include <QTextBrowser>
 #include <QUrl>
 #include <QTextDocument>
@@ -46,6 +48,28 @@ inline int plainBox(QWidget *parent, QMessageBox::Icon icon, const QString &titl
     box.setTextFormat(Qt::PlainText);
     if (preferred != QMessageBox::NoButton) box.setDefaultButton(preferred);
     return box.exec();
+}
+
+// A message of statistics: each section is a bold heading and then one line per statistic. The headings and lines are escaped, so the message is rich text
+// made only of what this builds (nothing typed into a file is ever put in).
+struct StatsSection {
+    QString heading;
+    QStringList lines;
+};
+inline QString statsRichText(const QList<StatsSection> &sections)
+{
+    QString html;
+    for (const StatsSection &s : sections) {
+        html += QStringLiteral("<p style='margin-top:%1;margin-bottom:0'><b>").arg(html.isEmpty() ? 0 : 10) + s.heading.toHtmlEscaped() + QStringLiteral("</b></p>");
+        for (const QString &line : s.lines) html += QStringLiteral("<p style='margin-top:0;margin-bottom:0'>") + line.toHtmlEscaped() + QStringLiteral("</p>");
+    }
+    return html;
+}
+inline void statsInformation(QWidget *parent, const QString &title, const QList<StatsSection> &sections)
+{
+    jp::MessageBox box(QMessageBox::Information, title, statsRichText(sections), QMessageBox::Ok, parent);
+    box.setTextFormat(Qt::RichText);
+    box.exec();
 }
 
 // The same for the static message boxes (QMessageBox::information and its kin read markup unless told not to).

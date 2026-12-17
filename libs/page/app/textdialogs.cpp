@@ -1307,13 +1307,12 @@ void wordCountDialog(QWidget *p, Editor *ed)
         if (it->type() == ItemType::Text) ++boxes;
         if (it->type() == ItemType::Picture) ++pics;
     });
-    QString sel;
+    QList<jp::StatsSection> sections{{QCoreApplication::translate("Dialogs", "Publication"),
+                                      {QCoreApplication::translate("Dialogs", "Pages: %1").arg(d->pages.size()), QCoreApplication::translate("Dialogs", "Words: %1").arg(words), QCoreApplication::translate("Dialogs", "Characters (no spaces): %1").arg(charsNoSpace),
+                                       QCoreApplication::translate("Dialogs", "Characters (with spaces): %1").arg(chars), QCoreApplication::translate("Dialogs", "Paragraphs: %1").arg(paras), QCoreApplication::translate("Dialogs", "Text boxes: %1").arg(boxes), QCoreApplication::translate("Dialogs", "Pictures: %1").arg(pics)}}};
     if (ed->isEditingText() && ed->cursor().hasSelection())
-        sel = QCoreApplication::translate("Dialogs", "<br><br><b>Selection</b><br>Words: %1").arg(ed->cursor().selectedText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).size());
-    jp::plainInformation(p, QCoreApplication::translate("Dialogs", "Word Count"),
-                             QCoreApplication::translate("Dialogs", "<b>Publication</b><br>Pages: %1<br>Words: %2<br>Characters (no spaces): %3<br>Characters (with spaces): %4"
-                                                                    "<br>Paragraphs: %5<br>Text boxes: %6<br>Pictures: %7%8")
-                                 .arg(d->pages.size()).arg(words).arg(charsNoSpace).arg(chars).arg(paras).arg(boxes).arg(pics).arg(sel));
+        sections.push_back({QCoreApplication::translate("Dialogs", "Selection"), {QCoreApplication::translate("Dialogs", "Words: %1").arg(ed->cursor().selectedText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).size())}});
+    jp::statsInformation(p, QCoreApplication::translate("Dialogs", "Word Count"), sections);
     Q_UNUSED(lines);
 }
 

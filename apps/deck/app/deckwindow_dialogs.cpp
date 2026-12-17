@@ -67,13 +67,12 @@ void slideWordCount(QWidget *p, Editor *ed)
                     count(c.storyId2);
                 }
         });
-    QString sel;
+    QList<StatsSection> sections{{QCoreApplication::translate("jp::DeckWindow", "Presentation"),
+                                  {QCoreApplication::translate("jp::DeckWindow", "Slides: %1").arg(d->pages.size()), QCoreApplication::translate("jp::DeckWindow", "Words: %1").arg(words), QCoreApplication::translate("jp::DeckWindow", "Characters (no spaces): %1").arg(charsNoSpace),
+                                   QCoreApplication::translate("jp::DeckWindow", "Characters (with spaces): %1").arg(chars), QCoreApplication::translate("jp::DeckWindow", "Paragraphs: %1").arg(paragraphs)}}};
     if (ed->isEditingText() && ed->cursor().hasSelection())
-        sel = QCoreApplication::translate("jp::DeckWindow", "<br><br><b>Selection</b><br>Words: %1").arg(ed->cursor().selectedText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).size());
-    jp::plainInformation(p, QCoreApplication::translate("jp::DeckWindow", "Word Count"),
-                             QCoreApplication::translate("jp::DeckWindow", "<b>Presentation</b><br>Slides: %1<br>Words: %2<br>Characters (no spaces): %3<br>Characters (with spaces): %4"
-                                                                       "<br>Paragraphs: %5%6")
-                                 .arg(d->pages.size()).arg(words).arg(charsNoSpace).arg(chars).arg(paragraphs).arg(sel));
+        sections.push_back({QCoreApplication::translate("jp::DeckWindow", "Selection"), {QCoreApplication::translate("jp::DeckWindow", "Words: %1").arg(ed->cursor().selectedText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).size())}});
+    jp::statsInformation(p, QCoreApplication::translate("jp::DeckWindow", "Word Count"), sections);
 }
 } // namespace
 
