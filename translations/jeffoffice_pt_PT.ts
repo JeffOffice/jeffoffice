@@ -3604,32 +3604,32 @@ Artigo da contracapa	4</translation>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+465"/>
-        <location line="+647"/>
+        <location line="+646"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+29"/>
         <source>Font</source>
         <translation>Tipo de letra</translation>
     </message>
     <message>
-        <location line="-1243"/>
+        <location line="-1242"/>
         <source>Regular</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1241"/>
+        <location line="+1240"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+719"/>
         <source>Italic</source>
         <translation type="unfinished">Itálico</translation>
     </message>
     <message>
-        <location line="-1241"/>
-        <location line="+1239"/>
+        <location line="-1240"/>
+        <location line="+1238"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+0"/>
         <source>Bold</source>
         <translation type="unfinished">Negrito</translation>
     </message>
     <message>
-        <location line="-1239"/>
+        <location line="-1238"/>
         <source>Bold Italic</source>
         <translation type="unfinished">Negrito itálico</translation>
     </message>
@@ -4222,7 +4222,7 @@ Artigo da contracapa	4</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-398"/>
-        <location line="+1201"/>
+        <location line="+1200"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+27"/>
         <source>Size</source>
         <translation>Tamanho</translation>
@@ -4814,7 +4814,7 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Ficheiros de Publicação .pub (*.pub)</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-164"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-163"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-693"/>
         <source>Tint</source>
         <translation type="unfinished">Tonalidade</translation>
@@ -5257,12 +5257,12 @@ Artigo da contracapa	4</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+142"/>
+        <location line="+141"/>
         <source>Base color</source>
         <translation>Cor base</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-140"/>
         <source>Tint (left) or shade (right)</source>
         <translation>Tonalidade (esquerda) ou sombreado (direita)</translation>
     </message>
@@ -5734,7 +5734,53 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.svg)</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+94"/>
+        <source>Publication</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Pages: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+3"/>
+        <source>Words: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Characters (no spaces): %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Characters (with spaces): %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paragraphs: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Text boxes: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Pictures: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Selection</source>
+        <translation type="unfinished">Seleção</translation>
+    </message>
+    <message>
+        <location line="+39"/>
         <location line="+42"/>
         <source>Edit Text Art Text</source>
         <translation type="unfinished">Editar texto do texto artístico</translation>
@@ -5843,19 +5889,9 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Estilo do parágrafo seguinte:</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-84"/>
-        <source>&lt;br&gt;&lt;br&gt;&lt;b&gt;Selection&lt;/b&gt;&lt;br&gt;Words: %1</source>
-        <translation type="unfinished">&lt;br&gt;&lt;br&gt;&lt;b&gt;Seleção&lt;/b&gt;&lt;br&gt;Palavras: %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-80"/>
         <source>Word Count</source>
         <translation type="unfinished">Contar palavras</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>&lt;b&gt;Publication&lt;/b&gt;&lt;br&gt;Pages: %1&lt;br&gt;Words: %2&lt;br&gt;Characters (no spaces): %3&lt;br&gt;Characters (with spaces): %4&lt;br&gt;Paragraphs: %5&lt;br&gt;Text boxes: %6&lt;br&gt;Pictures: %7%8</source>
-        <translation type="unfinished">&lt;b&gt;Publicação&lt;/b&gt;&lt;br&gt;Páginas: %1&lt;br&gt;Palavras: %2&lt;br&gt;Carateres (sem espaços): %3&lt;br&gt;Carateres (com espaços): %4&lt;br&gt;Parágrafos: %5&lt;br&gt;Caixas de texto: %6&lt;br&gt;Imagens: %7%8</translation>
     </message>
     <message>
         <location filename="../libs/page/app/optionsdialog.cpp" line="+72"/>
@@ -6121,7 +6157,7 @@ Artigo da contracapa	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1000"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1011"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
     </message>
@@ -6172,7 +6208,7 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Hifenizar automaticamente em novas caixas de texto</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-1135"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-1136"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-14"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+0"/>
         <location filename="../apps/write/app/writewindow.cpp" line="+0"/>
@@ -6370,7 +6406,7 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Escala do Texto</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="+1144"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="+1143"/>
         <source>Tints</source>
         <translation type="unfinished">Tonalidades</translation>
     </message>
@@ -6417,7 +6453,7 @@ Artigo da contracapa	4</translation>
         <translation type="unfinished">Inserir Hífen Opcional</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/textdialogs.cpp" line="-645"/>
+        <location filename="../libs/page/app/textdialogs.cpp" line="-644"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="+2"/>
         <source>Optional Hyphen</source>
         <translation type="unfinished">Hífen Opcional</translation>
@@ -7604,7 +7640,7 @@ Ou guarde numa pasta que não esteja protegida.</translation>
 <context>
     <name>FileTasks</name>
     <message>
-        <location filename="../libs/shell/app/filetasks.cpp" line="+153"/>
+        <location filename="../libs/shell/app/filetasks.cpp" line="+155"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
     </message>
@@ -7618,7 +7654,7 @@ Save without a backup?</source>
 Guardar sem cópia de segurança?</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+109"/>
         <location line="+10"/>
         <source>Save as Template</source>
         <translation type="unfinished">Guardar como Modelo</translation>
@@ -17045,7 +17081,7 @@ Pretende transferi-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Níveis</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+394"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+396"/>
         <source>Color picker</source>
         <translation type="unfinished">Seletor de cores</translation>
     </message>
@@ -22810,7 +22846,7 @@ Paginação eletrónica</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+825"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+865"/>
         <source>Standard</source>
         <translation type="unfinished">Padrão</translation>
     </message>
@@ -26532,7 +26568,7 @@ Origem: %3</translation>
     <message>
         <location line="+24"/>
         <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+162"/>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="+354"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="+355"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="+56"/>
         <source>Paste All</source>
         <translation type="unfinished">Colar Tudo</translation>
@@ -26606,7 +26642,7 @@ Origem: %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1062"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1102"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Aplica a cor apresentada; Seta para Baixo ou F4 abre mais cores.</translation>
     </message>
@@ -28320,7 +28356,7 @@ Origem: %3</translation>
         <location line="+15"/>
         <location line="+40"/>
         <location filename="../apps/crunch/app/crunchwindow_filter.cpp" line="+255"/>
-        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+178"/>
+        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+185"/>
         <location line="+19"/>
         <location line="+134"/>
         <location line="+10"/>
@@ -28373,7 +28409,7 @@ Origem: %3</translation>
         <translation type="unfinished">Abrir Livro…</translation>
     </message>
     <message>
-        <location line="+177"/>
+        <location line="+178"/>
         <source>Offer to finish a text from the cells above and below (AutoComplete)</source>
         <translation type="unfinished">Sugerir completar um texto a partir das células acima e abaixo (Preenchimento Automático)</translation>
     </message>
@@ -28510,7 +28546,7 @@ Origem: %3</translation>
         <translation type="unfinished">Fechar a janela quando a Procura de Objetivo ou o Resumo de Cenários terminar.</translation>
     </message>
     <message>
-        <location line="-841"/>
+        <location line="-842"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-311"/>
         <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1665"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
@@ -28536,7 +28572,7 @@ Origem: %3</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+640"/>
+        <location line="+641"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-241"/>
         <location line="+6"/>
         <location line="+14"/>
@@ -28568,7 +28604,7 @@ Origem: %3</translation>
         <translation type="unfinished">Guardar</translation>
     </message>
     <message>
-        <location line="-639"/>
+        <location line="-640"/>
         <source>Save As…</source>
         <translation type="unfinished">Guardar Como…</translation>
     </message>
@@ -28608,7 +28644,7 @@ Origem: %3</translation>
         <translation type="unfinished">Refazer</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+5"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+6"/>
         <location line="+2"/>
         <source>Repeat</source>
         <translation type="unfinished">Repetir</translation>
@@ -29421,7 +29457,7 @@ Origem: %3</translation>
         <translation type="unfinished">Colar</translation>
     </message>
     <message>
-        <location line="-885"/>
+        <location line="-886"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-159"/>
         <location line="+1"/>
         <location line="+43"/>
@@ -29450,7 +29486,7 @@ Origem: %3</translation>
     </message>
     <message>
         <location filename="../libs/shell/sheetedit/sheetcommands.cpp" line="-125"/>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+262"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+263"/>
         <source>Down</source>
         <translation type="unfinished">Para baixo</translation>
     </message>
@@ -30558,13 +30594,13 @@ Origem: %3</translation>
         <translation type="unfinished">Científico</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-304"/>
-        <location line="+92"/>
+        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="-311"/>
+        <location line="+99"/>
         <source>Find</source>
         <translation>Localizar</translation>
     </message>
     <message>
-        <location line="-91"/>
+        <location line="-98"/>
         <source>Find…</source>
         <translation type="unfinished">Localizar…</translation>
     </message>
@@ -30574,7 +30610,7 @@ Origem: %3</translation>
         <translation type="unfinished">Substituir…</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Replace Fonts…</source>
         <translation type="unfinished">Substituir Tipos de Letra…</translation>
     </message>
@@ -30599,7 +30635,7 @@ Origem: %3</translation>
         <translation type="unfinished">Selecionar Células Visíveis</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+91"/>
         <source>Searching…</source>
         <translation type="unfinished">A procurar…</translation>
     </message>
@@ -31796,7 +31832,7 @@ Origem: %3</translation>
         <translation type="unfinished">As células que a tabela deve abranger (mantém a primeira célula):</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-667"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-668"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="-484"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+59"/>
         <source>Count</source>
@@ -32194,7 +32230,7 @@ Origem: %3</translation>
         <translation type="unfinished">Valores</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+151"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+152"/>
         <location filename="../apps/crunch/app/crunchwindow_clip.cpp" line="-364"/>
         <location line="+318"/>
         <location line="+46"/>
@@ -32972,7 +33008,7 @@ O ficheiro não existe.</translation>
         <translation type="unfinished">Guardado %1. As linhas, colunas, células e objetos eliminados antes desta gravação já não podem ser anulados, nem o que fez antes disso.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-796"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-797"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Guardar uma Cópia…</translation>
@@ -36361,7 +36397,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Gráficos, imagens, formas e caixas de texto definidos como ocultos: não são apresentados nem impressos, mas estão no ficheiro. Removê-los é um passo que Anular pode repor, até o ficheiro ser guardado.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+271"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+272"/>
         <location filename="../apps/crunch/app/crunchwindow_info.cpp" line="-134"/>
         <source>Notes</source>
         <translation>Notas</translation>
@@ -36556,7 +36592,7 @@ Não é possível ler o ficheiro.</translation>
         <translation type="unfinished">Gráfico dinâmico inserido</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-276"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-277"/>
         <location filename="../apps/crunch/app/crunchwindow_savecopy.cpp" line="-125"/>
         <source>%1 copy</source>
         <translation type="unfinished">%1 cópia</translation>
@@ -40569,7 +40605,7 @@ O ficheiro não pode ser aberto.</translation>
 <context>
     <name>jp::DeckFindPane</name>
     <message>
-        <location filename="../apps/deck/app/deckfindpane.cpp" line="+24"/>
+        <location filename="../apps/deck/app/deckfindpane.cpp" line="+25"/>
         <source>Find what</source>
         <translation>Localizar</translation>
     </message>
@@ -40600,15 +40636,15 @@ O ficheiro não pode ser aberto.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+135"/>
+        <location line="+139"/>
         <location line="+7"/>
         <location line="+14"/>
         <source>Replace</source>
         <translation>Substituir</translation>
     </message>
     <message>
-        <location line="-155"/>
-        <location line="+172"/>
+        <location line="-159"/>
+        <location line="+176"/>
         <source>Replace All</source>
         <translation type="unfinished">Substituir Tudo</translation>
     </message>
@@ -40922,7 +40958,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Não existem diapositivos para imprimir.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-277"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-278"/>
         <source>Presentation1</source>
         <translation type="unfinished">Apresentação1</translation>
     </message>
@@ -40951,12 +40987,12 @@ O ficheiro não pode ser aberto.</translation>
         <location line="+1"/>
         <location line="+25"/>
         <location line="+1"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+431"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+439"/>
         <source>Open</source>
         <translation type="unfinished">Abrir</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+376"/>
+        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+382"/>
         <location line="+181"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+41"/>
         <location filename="../apps/deck/app/deckwindow_design.cpp" line="+164"/>
@@ -40975,7 +41011,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Fechar</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Undo</source>
         <translation type="unfinished">Anular</translation>
     </message>
@@ -41211,7 +41247,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Repor Diapositivo</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-96"/>
+        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-102"/>
         <source>Copy Formatting</source>
         <translation type="unfinished">Copiar formatação</translation>
     </message>
@@ -41336,7 +41372,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Nenhum</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+2"/>
+        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+8"/>
         <source>Decrease List Level</source>
         <translation type="unfinished">Diminuir Nível da Lista</translation>
     </message>
@@ -41819,23 +41855,49 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Mostrar Comentários</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="+72"/>
-        <source>&lt;br&gt;&lt;br&gt;&lt;b&gt;Selection&lt;/b&gt;&lt;br&gt;Words: %1</source>
-        <translation type="unfinished">&lt;br&gt;&lt;br&gt;&lt;b&gt;Seleção&lt;/b&gt;&lt;br&gt;Palavras: %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <location line="+24"/>
+        <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="+75"/>
+        <location line="+21"/>
         <source>Word Count</source>
         <translation type="unfinished">Contar Palavras</translation>
     </message>
     <message>
-        <location line="-23"/>
-        <source>&lt;b&gt;Presentation&lt;/b&gt;&lt;br&gt;Slides: %1&lt;br&gt;Words: %2&lt;br&gt;Characters (no spaces): %3&lt;br&gt;Characters (with spaces): %4&lt;br&gt;Paragraphs: %5%6</source>
-        <translation type="unfinished">&lt;b&gt;Apresentação&lt;/b&gt;&lt;br&gt;Diapositivos: %1&lt;br&gt;Palavras: %2&lt;br&gt;Carateres (sem espaços): %3&lt;br&gt;Carateres (com espaços): %4&lt;br&gt;Parágrafos: %5%6</translation>
+        <location line="-26"/>
+        <source>Presentation</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+1"/>
+        <source>Slides: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <location line="+3"/>
+        <source>Words: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Characters (no spaces): %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Characters (with spaces): %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paragraphs: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Selection</source>
+        <translation type="unfinished">Seleção</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Font…</source>
         <translation type="unfinished">Tipo de Letra…</translation>
     </message>
@@ -43405,8 +43467,8 @@ O ficheiro não pode ser aberto.</translation>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="+0"/>
         <location filename="../apps/deck/app/deckwindow_outline.cpp" line="+9"/>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-252"/>
-        <location line="+113"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-259"/>
+        <location line="+120"/>
         <location line="+85"/>
         <location line="+1"/>
         <location line="+53"/>
@@ -43416,18 +43478,18 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Guardar</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-278"/>
-        <location line="+73"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="-285"/>
+        <location line="+80"/>
         <source>Save As</source>
         <translation type="unfinished">Guardar como</translation>
     </message>
     <message>
-        <location line="-40"/>
+        <location line="-47"/>
         <source>This presentation is open for reading only, so it is saved under a new name.</source>
         <translation type="unfinished">Esta apresentação está aberta apenas para leitura, por isso é guardada com um novo nome.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+25"/>
         <location line="+33"/>
         <source>%1 copy</source>
         <translation type="unfinished">%1 cópia</translation>
@@ -45053,7 +45115,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Não foram substituídos tipos de letra.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-324"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-325"/>
         <location filename="../apps/deck/app/deckwindow_menu.cpp" line="-63"/>
         <source>Paste Options</source>
         <translation type="unfinished">Opções de Colagem</translation>
@@ -48251,7 +48313,7 @@ O ficheiro não pode ser aberto.</translation>
 <context>
     <name>jp::FindDialog</name>
     <message>
-        <location filename="../apps/crunch/app/finddialog.cpp" line="+36"/>
+        <location filename="../apps/crunch/app/finddialog.cpp" line="+37"/>
         <source>Find</source>
         <translation>Localizar</translation>
     </message>
@@ -48373,12 +48435,12 @@ O ficheiro não pode ser aberto.</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+134"/>
+        <location line="+145"/>
         <source>Close</source>
         <translation type="unfinished">Fechar</translation>
     </message>
     <message>
-        <location line="-123"/>
+        <location line="-134"/>
         <source>Matching cells</source>
         <translation type="unfinished">Células correspondentes</translation>
     </message>
@@ -48418,7 +48480,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Qualquer formatação</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+59"/>
         <source>No cell matches.</source>
         <translation type="unfinished">Nenhuma célula corresponde.</translation>
     </message>
@@ -48446,7 +48508,7 @@ O ficheiro não pode ser aberto.</translation>
         <translation type="unfinished">Cancelar</translation>
     </message>
     <message>
-        <location line="-222"/>
+        <location line="-233"/>
         <source>Find and Replace</source>
         <translation type="unfinished">Localizar e Substituir</translation>
     </message>
@@ -48540,7 +48602,7 @@ O ficheiro não pode ser aberto.</translation>
 <context>
     <name>jp::FontCombo</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+756"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+796"/>
         <source>Font</source>
         <translation>Tipo de letra</translation>
     </message>
@@ -50547,7 +50609,7 @@ O ficheiro não pode ser aberto.</translation>
 <context>
     <name>jp::Gallery</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-484"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-524"/>
         <source>Gallery</source>
         <translation type="unfinished">Galeria</translation>
     </message>
@@ -50576,7 +50638,7 @@ O ficheiro não pode ser aberto.</translation>
 <context>
     <name>jp::GalleryButton</name>
     <message>
-        <location line="+223"/>
+        <location line="+263"/>
         <source>Opens a gallery to choose from: the arrow keys move in it, and Enter chooses.</source>
         <translation type="unfinished">Abre uma galeria para escolher: utilize as teclas de seta para se deslocar nela e Enter para escolher.</translation>
     </message>
@@ -67484,7 +67546,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">, e </translation>
     </message>
     <message>
-        <location line="+172"/>
+        <location line="+176"/>
         <source>The words in this text box can be found but not replaced one at a time. Use Replace All.</source>
         <translation type="unfinished">As palavras desta caixa de texto podem ser encontradas, mas não substituídas uma a uma. Utilize Substituir Tudo.</translation>
     </message>
@@ -67509,8 +67571,8 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">Encontrado numa nota na página %1.</translation>
     </message>
     <message>
-        <location line="-518"/>
-        <location line="+701"/>
+        <location line="-522"/>
+        <location line="+705"/>
         <location line="+23"/>
         <source>Match %1 of %2</source>
         <translation type="unfinished">Correspondência %1 de %2</translation>
@@ -68124,7 +68186,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-906"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-916"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -68155,7 +68217,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+207"/>
+        <location line="+217"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Protegido)</translation>
     </message>
@@ -70186,7 +70248,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
     </message>
     <message>
         <location line="+5"/>
-        <location line="+139"/>
+        <location line="+140"/>
         <location line="+54"/>
         <location line="+449"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
@@ -70217,7 +70279,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">Texto OpenDocument (*.odt *.fodt *.ott)</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-30"/>
         <source>Close</source>
         <translation type="unfinished">Fechar</translation>
     </message>
@@ -70227,7 +70289,7 @@ O seu browser irá abrir o LibreTranslate, um serviço de tradução gratuito e 
         <translation type="unfinished">A verificar a palavra-passe…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_file.cpp" line="+1"/>
+        <location filename="../apps/write/app/writewindow_file.cpp" line="+2"/>
         <location line="+200"/>
         <location line="+5"/>
         <location line="+3"/>

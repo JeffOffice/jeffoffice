@@ -438,7 +438,7 @@
 <context>
     <name>jp::CrunchWindow</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+247"/>
+        <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+254"/>
         <source>%n note(s)</source>
         <translation>
             <numerusform>%n note</numerusform>
@@ -622,7 +622,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+337"/>
+        <location filename="../apps/deck/app/deckwindow_save.cpp" line="+345"/>
         <source>Saved %1, but %n object(s) can&apos;t be saved in this kind of file yet.</source>
         <translation>
             <numerusform>Saved %1, but %n object can&apos;t be saved in this kind of file yet.</numerusform>
@@ -675,7 +675,7 @@
 <context>
     <name>jp::FindDialog</name>
     <message numerus="yes">
-        <location filename="../apps/crunch/app/finddialog.cpp" line="+238"/>
+        <location filename="../apps/crunch/app/finddialog.cpp" line="+250"/>
         <source>%n cell(s) match.</source>
         <translation>
             <numerusform>%n cell matches.</numerusform>
@@ -883,7 +883,7 @@
 <context>
     <name>jp::WriteFindPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writefindpane.cpp" line="+2029"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+2033"/>
         <source>%n match is in content that can&apos;t be changed.</source>
         <translation>
             <numerusform>%n match is in content that can&apos;t be changed.</numerusform>
@@ -902,7 +902,7 @@
 <context>
     <name>jp::WriteWindow</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writewindow.cpp" line="+975"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+986"/>
         <source>%1 of %n word(s)</source>
         <translation>
             <numerusform>%1 of %n word</numerusform>
