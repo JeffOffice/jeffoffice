@@ -156,6 +156,7 @@ void WriteWindow::setFocusMode(bool on)
     syncVerticalRuler();
     if (on) {
         m_focusWas.fullScreen = isFullScreen();
+        m_focusWas.maximized = isMaximized();   // (full screen leaves the maximized state; showNormal() would give back a restored window)
         m_focusWas.ribbon = m_ribbon->isVisible();
         m_focusWas.ruler = m_ruler->isVisible();
         m_focusWas.status = statusBar()->isVisible();
@@ -170,7 +171,7 @@ void WriteWindow::setFocusMode(bool on)
         statusBar()->hide();
         showFullScreen();
     } else {
-        if (!m_focusWas.fullScreen) showNormal();
+        if (!m_focusWas.fullScreen) m_focusWas.maximized ? showMaximized() : showNormal();
         m_ribbon->setVisible(m_focusWas.ribbon);
         m_ruler->setVisible(m_focusWas.ruler);
         statusBar()->setVisible(m_focusWas.status);
