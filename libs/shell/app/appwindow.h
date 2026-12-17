@@ -128,12 +128,15 @@ public:
     // filter with each event; true when it took the key.
     bool escapeLeavesFullScreen(QObject *target, QEvent *event, bool otherWantsIt);
 
+    void gatherSidePanes();
+    void keepOnScreen();
+
 protected:
     void changeEvent(QEvent *e) override;
     // Side panes (dock widgets) share their column as tabs: a pane opened beside one already open becomes a tab with it and comes to the front, so the window never grows past the screen
-    // and the pane just opened (Help, say) gets the column's whole height. Done after each layout change, so every app and every pane follows the same rule.
+    // and the pane just opened (Help, say) gets the column's whole height. Done at each layout change, so every app and every pane follows the same rule. A floating pane, a pane with the
+    // property "jpOwnColumn" set, and the panes there when the window first shows are left alone.
     bool event(QEvent *e) override;
-    void gatherSidePanes();
     // A ribbon tab made when first shown is turned off, as the others are, if the document is read-only (the windows call this from the ribbon's tabBuilt).
     void ribbonTabMade(RibbonTab *tab);
     // After the window brought the controls of tabs made late up to date (which can turn a control on that read-only turned off): turned off again.
@@ -149,7 +152,8 @@ protected:
     OptionsStart m_optionsStart = OptionsStart::Default;
     QString m_optionsPage;
     bool m_fullScreenWanted = false, m_wasMaximized = false;
-    bool m_gatheringPanes = false;
+    QObject *m_paneGatherer = nullptr;
+    bool m_gatheringPanes = false, m_panesSettled = false;
     QSet<QDockWidget *> m_panesSeen;
 };
 
