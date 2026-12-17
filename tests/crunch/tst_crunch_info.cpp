@@ -228,6 +228,38 @@ private Q_SLOTS:
     }
     void init() { Settings::get().setValue(QStringLiteral("user/name"), QStringLiteral("Tester")); }
 
+    // A new workbook's author is the user name Options has; no name leaves it empty; the saved file says so.
+    void aNewWorkbookIsAuthoredByTheUserNameAndTheSavedFileSaysSo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Window a;
+        QVERIFY(a.openBlank());
+        QCOMPARE(a.w.properties().creator, QStringLiteral("Tester"));
+        QSignalSpy saved(&a.w, &CrunchWindow::saved);
+        const QString path = dir.filePath(QStringLiteral("new.xlsx"));
+        QVERIFY(a.w.saveAs(path));
+        QVERIFY(saved.count() > 0 || saved.wait(20000));
+        QVERIFY(saved.last().value(1).toBool());
+        const QByteArray core = partsOf(path).value(QStringLiteral("docProps/core.xml"));
+        QVERIFY2(core.contains("<dc:creator>Tester</dc:creator>"), core.constData());
+        // The file's own author stays when it is opened.
+        const QString second = dir.filePath(QStringLiteral("second.xlsx"));
+        QVERIFY(QFile::copy(path, second));
+        Window again;
+        QVERIFY(again.open(second));
+        QCOMPARE(again.w.properties().creator, QStringLiteral("Tester"));
+        // With no user name the author stays empty.
+        Settings::get().setValue(QStringLiteral("user/name"), QString());
+        const QByteArray user = qgetenv("USER"), userName = qgetenv("USERNAME");   // (Settings falls back to the login name)
+        qputenv("USER", QByteArray());
+        qputenv("USERNAME", QByteArray());
+        const auto restore = qScopeGuard([&] { qputenv("USER", user); qputenv("USERNAME", userName); });
+        Window none;
+        QVERIFY(none.openBlank());
+        QVERIFY(none.w.properties().creator.isEmpty());
+    }
+
     void propertiesAreWrittenIntoPartsTheFileDidNotHave()
     {
         EditWindow e;

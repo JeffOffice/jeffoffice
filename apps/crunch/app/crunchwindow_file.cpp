@@ -131,6 +131,14 @@ bool CrunchWindow::newBlank()
     m_values.clear();
     m_longestBatchMicros = m_batches = m_longestBatchItems = 0;
     m_loadProblem.clear();
+    // (the author of a new workbook is the user name of Options; the person's edits to it are kept until the next save)
+    m_editedProps.reset();
+    if (!Settings::get().userName().isEmpty()) {
+        office::PackageProps p;
+        p.creator = Settings::get().userName();
+        p.created = QDateTime::currentDateTimeUtc();
+        m_editedProps = p;
+    }
     crunch::BlankDefaults defaults;
     defaults.font = Settings::get().value(QStringLiteral("crunch/newFont"), defaults.font).toString();
     defaults.size = Settings::get().value(QStringLiteral("crunch/newFontSize"), defaults.size).toDouble();
