@@ -262,7 +262,7 @@ void CrunchWindow::insertPicture()
     const QString filter = tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff *.svg);;All files (*)");
     const QString path = m_picturePicker ? m_picturePicker() : QFileDialog::getOpenFileName(this, tr("Insert Picture"), picturesFolder(), filter);
     if (path.isEmpty()) return;
-    if (!m_picturePicker) Settings::get().setValue(QStringLiteral("dirs/pictures"), QFileInfo(path).absolutePath());
+    if (!m_picturePicker) rememberPicturesFolder(path);
     insertPictureFile(path);
 }
 

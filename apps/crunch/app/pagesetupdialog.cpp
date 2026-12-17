@@ -378,6 +378,7 @@ void HeaderFooterEditor::addPicture()
 {
     const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Choose a Picture"), picturesFolder(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
     if (path.isEmpty()) return;
+    if (!m_pictureAsker) rememberPicturesFolder(path);
     auto refuse = [this](const QString &why) {
         m_pictureLabel->setText(why);
         m_pictureLabel->setProperty("problem", true);

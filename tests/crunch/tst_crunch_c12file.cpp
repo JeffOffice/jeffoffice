@@ -18,6 +18,7 @@
 #include "sheet/protection.h"
 #include "sheet/sheetreader.h"
 #include "../localepin.h"
+#include "../withdialog.h"
 
 #include <QAction>
 #include <QApplication>
@@ -260,7 +261,11 @@ private Q_SLOTS:
         w.setWindowModified(true);
         const QStringList marked = listed();
         QVERIFY2(!marked[0].contains(QLatin1Char('[')), qPrintable(marked[0]));
+#ifdef Q_OS_MACOS
+        QCOMPARE(marked[0], plain[0]);   // (the title bar there marks a window with unsaved work by a dot in its close button)
+#else
         QCOMPARE(marked[0], plain[0].left(plain[0].size() - (QStringLiteral(" - ") + jp::appInfo().name).size()) + QStringLiteral("* - ") + jp::appInfo().name);
+#endif
         // (and the words said when a window is hidden and brought back)
         w.setWindowModified(true);
         EditWindow other;
@@ -270,11 +275,15 @@ private Q_SLOTS:
         w.act(QStringLiteral("win.hide"))->trigger();
         QVERIFY(!w.isVisible());
         QVERIFY(second.statusText().contains(QStringLiteral("is hidden")));
+#ifndef Q_OS_MACOS
         QVERIFY2(second.statusText().contains(QStringLiteral("* - ")), qPrintable(second.statusText()));
+#endif
         second.act(QStringLiteral("win.unhide"))->trigger();
         QVERIFY(w.isVisible());
         QVERIFY2(!w.statusText().contains(QLatin1Char('[')), qPrintable(w.statusText()));
+#ifndef Q_OS_MACOS
         QVERIFY2(w.statusText().contains(QStringLiteral("* - ")), qPrintable(w.statusText()));
+#endif
         w.setWindowModified(false);
     }
 
@@ -294,26 +303,21 @@ private Q_SLOTS:
         });
         Settings::get().setValue(QStringLiteral("dirs/pictures"), pictures.path());
         const QString want = QDir(pictures.path()).canonicalPath();
-        QVERIFY(QDir::current().canonicalPath() != want);
         for (const char *id : {"insert.picture", "page.background"}) {
             QString opened;
-            QTimer poll;
-            poll.setInterval(20);
-            QObject::connect(&poll, &QTimer::timeout, [&] {
-                auto *dlg = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-                if (!dlg) return;
-                poll.stop();
-                opened = QDir(dlg->directory().absolutePath()).canonicalPath();
-                dlg->reject();
-            });
-            poll.start();
-            w.act(QString::fromLatin1(id))->trigger();
-            poll.stop();
+            withDialog([&] { w.act(QString::fromLatin1(id))->trigger(); }, QStringLiteral("QFileDialog"), [&](QDialog *dlg) {
+                if (auto *chooser = qobject_cast<QFileDialog *>(dlg)) opened = QDir(chooser->directory().absolutePath()).canonicalPath();
+            }, false);
             QVERIFY2(opened == want, id);
         }
-        // (with no folder remembered: the Pictures folder of this computer)
+        // (with no folder remembered: the Pictures folder of this computer when it is there, else the default folder; never the folder the program started in)
         Settings::get().remove(QStringLiteral("dirs/pictures"));
-        QCOMPARE(jp::picturesFolder(), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+        const QString standard = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+        QCOMPARE(jp::picturesFolder(), !standard.isEmpty() && QDir(standard).exists() ? standard : jp::defaultFolder());
+        QVERIFY(!jp::picturesFolder().isEmpty());
+        // (a picture taken from a folder is remembered for the next one)
+        jp::rememberPicturesFolder(pictures.filePath(QStringLiteral("a.png")));
+        QCOMPARE(jp::picturesFolder(), pictures.path());
     }
 
     // With several windows hidden, Unhide Window asks which one, and brings back that one only.

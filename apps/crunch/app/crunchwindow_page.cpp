@@ -411,6 +411,7 @@ void CrunchWindow::chooseBackground()
     }
     const QString path = m_pictureAsker ? m_pictureAsker() : QFileDialog::getOpenFileName(this, tr("Background"), picturesFolder(), tr("Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
     if (path.isEmpty()) return;
+    if (!m_pictureAsker) rememberPicturesFolder(path);
     jp::office::sheet::SheetBackground bg;
     if (!loadBackgroundPicture(path, &bg, &why)) {
         notice(tr("Background"), why);
