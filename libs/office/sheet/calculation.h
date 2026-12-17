@@ -195,7 +195,7 @@ public:
     // For tests: the cells the window was looked at to be told of when blocks were let go of (what a test counts to see that the work is the block's, whatever the stored ranges are).
     qint64 goneCellsWalked() const { return m_goneWalked.load(std::memory_order_relaxed); }
     bool resultsInFlight() const { return m_valuesTold.load(std::memory_order_relaxed) != m_valuesTaken.load(std::memory_order_relaxed); }
-    // Counted, for tests: the formulas worked out, and the places of cells looked up for a formula or a value told (a scalar told by a node needs none: it names its cell by ids).
+    // Counted, for tests: the formulas worked out (one stopped in the middle, to be worked out again, is not counted), and the places of cells looked up for a formula or a value told (a scalar told by a node needs none: it names its cell by ids).
     qint64 evaluations() const { return m_evaluations.load(std::memory_order_relaxed); }
     qint64 placeLookups() const { return m_placeLookups.load(std::memory_order_relaxed); }
 
