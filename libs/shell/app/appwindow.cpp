@@ -123,6 +123,42 @@ void AppWindow::changeEvent(QEvent *e)
     if (QAction *a = act(QStringLiteral("view.fullScreen"))) a->setChecked(m_fullScreenWanted);
 }
 
+bool AppWindow::event(QEvent *e)
+{
+    const bool done = QMainWindow::event(e);
+    if (e->type() == QEvent::LayoutRequest) gatherSidePanes();
+    return done;
+}
+
+void AppWindow::gatherSidePanes()
+{
+    if (m_gatheringPanes) return;
+    m_gatheringPanes = true;
+    for (const Qt::DockWidgetArea area : {Qt::RightDockWidgetArea, Qt::LeftDockWidgetArea}) {
+        QList<QDockWidget *> shown, fresh;
+        const auto docks = findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly);
+        for (QDockWidget *d : docks) {
+            if (dockWidgetArea(d) != area) continue;
+            if (!d->isVisibleTo(this)) {
+                m_panesSeen.remove(d);
+                continue;
+            }
+            (m_panesSeen.contains(d) ? shown : fresh) << d;
+        }
+        for (QDockWidget *d : fresh) {
+            m_panesSeen.insert(d);
+            if (shown.isEmpty()) {
+                shown << d;
+                continue;
+            }
+            if (tabifiedDockWidgets(d).contains(shown.first())) continue;
+            tabifyDockWidget(shown.first(), d);
+            d->raise();
+        }
+    }
+    m_gatheringPanes = false;
+}
+
 bool AppWindow::escapeLeavesFullScreen(QObject *target, QEvent *event, bool otherWantsIt)
 {
     if (event->type() != QEvent::KeyPress || static_cast<QKeyEvent *>(event)->key() != Qt::Key_Escape || !isFullScreen() || otherWantsIt) return false;
