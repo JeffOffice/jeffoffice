@@ -844,7 +844,7 @@ private:
     write::PageView *m_split = nullptr;
     bool m_outlineOn = false, m_outlineBusy = false;
     struct FocusWas {
-        bool fullScreen = false, ribbon = true, ruler = true, status = true;
+        bool fullScreen = false, maximized = false, ribbon = true, ruler = true, status = true;
         QList<QPointer<QDockWidget>> docks;
     } m_focusWas;
     bool m_readMode = false;
