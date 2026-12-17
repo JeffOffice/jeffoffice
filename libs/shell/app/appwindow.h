@@ -5,10 +5,12 @@
 #include "core/export.h"
 #include <QMainWindow>
 #include <QObject>
+#include <QSet>
 #include <QStringList>
 #include <functional>
 
 class QAction;
+class QDockWidget;
 class QMenu;
 
 namespace jp {
@@ -128,6 +130,10 @@ public:
 
 protected:
     void changeEvent(QEvent *e) override;
+    // Side panes (dock widgets) share their column as tabs: a pane opened beside one already open becomes a tab with it and comes to the front, so the window never grows past the screen
+    // and the pane just opened (Help, say) gets the column's whole height. Done after each layout change, so every app and every pane follows the same rule.
+    bool event(QEvent *e) override;
+    void gatherSidePanes();
     // A ribbon tab made when first shown is turned off, as the others are, if the document is read-only (the windows call this from the ribbon's tabBuilt).
     void ribbonTabMade(RibbonTab *tab);
     // After the window brought the controls of tabs made late up to date (which can turn a control on that read-only turned off): turned off again.
@@ -143,6 +149,8 @@ protected:
     OptionsStart m_optionsStart = OptionsStart::Default;
     QString m_optionsPage;
     bool m_fullScreenWanted = false, m_wasMaximized = false;
+    bool m_gatheringPanes = false;
+    QSet<QDockWidget *> m_panesSeen;
 };
 
 } // namespace jp
