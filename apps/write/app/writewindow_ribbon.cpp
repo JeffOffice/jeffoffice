@@ -256,6 +256,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         parts.widgets[QString::fromLatin1(names[which])] = [this, which]() -> QWidget * {
             auto *spin = new MeasureSpin();
             spin->setObjectName(QStringLiteral("paragraphField%1").arg(which));
+            if (which >= 2) spin->setPointsOnly(true);   // (the spacing of paragraphs is in points, the indents in the person's unit)
             spin->setAccessibleName(which == 0 ? tr("Indent left") : which == 1 ? tr("Indent right") : which == 2 ? tr("Spacing before") : tr("Spacing after"));
             m_indentFields << spin;
             connect(spin, &QDoubleSpinBox::editingFinished, this, [this, spin, which] {

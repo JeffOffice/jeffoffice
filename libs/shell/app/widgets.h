@@ -205,6 +205,12 @@ public:
     double valueFromText(const QString &text) const override;
     QValidator::State validate(QString &input, int &pos) const override;
     void setPoints(double pt);
+    // Shows and takes points whatever unit the person works in ("12 pt"; a number typed alone is points, one with a unit mark of its own is that unit), in a box wide enough
+    // for its widest value: for the spacing of paragraphs, which is set in points.
+    void setPointsOnly(bool on);
+
+private:
+    bool m_pointsOnly = false;
 };
 
 // Hover grid for Insert > Table.
