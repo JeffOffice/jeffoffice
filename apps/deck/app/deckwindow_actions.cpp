@@ -160,6 +160,12 @@ void DeckWindow::createFormatActions()
     mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [ed] { ed->pickNumbersAtCaret(); });
     mk("para.bullets", tr("Bullets"), "list", QKeySequence(), [ed] { ed->setList(inList(ed, true) ? 0 : 1); }, true);
     mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [ed] { ed->setList(inList(ed, false) ? 0 : 2, 1); }, true);
+    ed->hasLevelsHook = [ed] {
+        const Document *d = ed->doc();
+        if (!d || !ed->isEditingText() || ed->textTarget().row >= 0) return false;
+        const Item *it = d->item(ed->textTarget().itemId);
+        return it && deck::layoutHasList(*d, *it);
+    };
     ed->changeListLevelHook = [ed](int dir) { changeLevel(ed, dir); };   // (Tab and Shift+Tab at the start of a list item)
     mk("para.indentDec", tr("Decrease List Level"), "indent-decrease", QKeySequence(), [ed] { changeLevel(ed, -1); });
     mk("para.indentInc", tr("Increase List Level"), "indent-increase", QKeySequence(), [ed] { changeLevel(ed, 1); });

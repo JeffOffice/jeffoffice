@@ -561,6 +561,8 @@ public:
     void changeIndent(int dir);
     // Where an app has its own way to change the level of a list item (JeffDeck's placeholders take the layout's bullets), Tab and Shift+Tab at the start of an item call this with 1 or -1.
     std::function<void(int)> changeListLevelHook;
+    // Whether the paragraph with the caret has levels though it has no list (a slide's placeholder in a presentation with no bullets): Tab and Shift+Tab then call the hook above too.
+    std::function<bool()> hasLevelsHook;
     // kind 0 none, 1 bullets, 2 numbers; indent: from the bullet to the text
     // (Indent list by), or below 0 for at least the usual 18 points.
     void setList(int kind, int format = 0, const QString &bullet = QString(), int start = 1, double indent = -1);
