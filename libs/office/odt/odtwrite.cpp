@@ -4,6 +4,7 @@
 
 #include "io/zip.h"
 #include "odt/odtread.h"
+#include "office/packageprops.h"
 #include "wml/wml.h"
 #include "text/numbersystems.h"
 #include "text/opentype.h"
@@ -1122,6 +1123,31 @@ QByteArray Writer::metaXml()
             if (!created.isEmpty()) x += "<meta:creation-date>" + created.chopped(created.endsWith('Z') ? 1 : 0) + "</meta:creation-date>";
             if (!last.isEmpty() || !creator.isEmpty()) x += "<dc:creator>" + (last.isEmpty() ? creator : last) + "</dc:creator>";
             if (!modified.isEmpty()) x += "<dc:date>" + modified.chopped(modified.endsWith('Z') ? 1 : 0) + "</dc:date>";
+        }
+    }
+    // The properties of the person's own: a name, a kind of value the format has (text, number, true or false, date), and the value. A kind it has not (a list, say) is named in the notice.
+    {
+        const auto custom = m_pkg.relationshipsOfType(QStringLiteral("/"), QStringLiteral("/custom-properties"));
+        if (!custom.isEmpty() && m_pkg.hasPart(custom.first().target)) {
+            bool unkept = false;
+            for (const CustomProperty &c : readPackageProps({}, {}, m_pkg.part(custom.first().target)).custom) {
+                const char *kind = nullptr;
+                QString value = c.value;
+                if (!c.raw.isEmpty() || c.name.isEmpty()) kind = nullptr;
+                else if (c.type == QLatin1String("lpwstr")) kind = "string";
+                else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) kind = "float";
+                else if (c.type == QLatin1String("bool")) kind = "boolean";
+                else if (c.type == QLatin1String("filetime")) {
+                    kind = "date";
+                    if (value.endsWith(QLatin1Char('Z'))) value.chop(1);
+                }
+                if (!kind) {
+                    unkept = true;
+                    continue;
+                }
+                x += "<meta:user-defined meta:name=\"" + esc(c.name) + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
+            }
+            if (unkept) left(QCoreApplication::translate("odt", "custom properties of a kind this format has no place for, such as lists (left out)"));
         }
     }
     return x + "</office:meta></office:document-meta>";
