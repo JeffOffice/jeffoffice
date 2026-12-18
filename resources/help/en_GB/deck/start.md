@@ -3,7 +3,7 @@
 
 JeffDeck is a program for making slide presentations and playing them full screen. It is free and open source. There is no fee, no subscription, and no account to set up. It is one of the JeffOffice apps, and it runs on Windows, macOS, and Linux.
 
-The file you work on is called a **presentation**. It is a set of **slides**. JeffDeck saves presentations as .pptx files. It can also save a template (.potx) and a show that opens ready to play (.ppsx). It opens those, older .ppt files, and .odp files, and it can save .odp files for LibreOffice. See [Open and save presentations](open-save).
+The file you work on is called a **presentation**. It is a set of **slides**. JeffDeck saves presentations as .pptx files. It can also save a template (.potx) and a show that opens ready to play (.ppsx). It opens those, older .ppt files, and .odp files, and it can save .odp files for other presentation programs. See [Open and save presentations](open-save).
 
 ## Do these four things first
 

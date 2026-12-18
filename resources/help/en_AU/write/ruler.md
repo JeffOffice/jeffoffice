@@ -7,7 +7,7 @@ The white part of the ruler is the text area of the page the caret is on; the gr
 
 ## The vertical ruler
 
-The **vertical ruler** runs down the left of the pages. For each page you can see, the grey ends are the top and bottom margins, and the white part is the text area. The numbers count from the top of the text area, up into the top margin and down toward the bottom one. You cannot drag anything on it yet. It goes away in Outline view and in Focus.
+The **vertical ruler** runs down the left of the pages. For each page you can see, the grey ends are the top and bottom margins, and the white part is the text area. The numbers count from the top of the text area, up into the top margin and down toward the bottom one. Drag the edge of the white part to change the top or bottom margin. Drag the small triangle at the left of a page's top or bottom edge to change how far the header or the footer is from the edge. A line across the page shows where the edge will land, and each drag is one step to undo. The change is made to the section the page is in, and a margin cannot be dragged past the room the text needs. The ruler goes away in Outline view and in Focus.
 
 ## Indents
 
