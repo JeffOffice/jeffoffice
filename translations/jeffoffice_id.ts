@@ -915,7 +915,7 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+202"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+285"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Sistem jendela ini menempatkan jendela-jendelanya sendiri, sehingga program tidak dapat mengaturnya.</translation>
     </message>
@@ -5893,7 +5893,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Jumlah Kata</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+72"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+73"/>
         <source>Grammar</source>
         <translation type="unfinished">Tata Bahasa</translation>
     </message>
@@ -5963,7 +5963,12 @@ Berita halaman belakang	4</translation>
         <translation>Cari jenis masalah berikut</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+50"/>
+        <source>About you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>User name</source>
         <translation>Nama pengguna</translation>
     </message>
@@ -5974,16 +5979,21 @@ Berita halaman belakang	4</translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>Appearance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+13"/>
         <source>Display language</source>
         <translation>Bahasa tampilan</translation>
     </message>
     <message>
-        <location line="-34"/>
+        <location line="-38"/>
         <source>JeffPub Options</source>
         <translation type="unfinished">Opsi JeffPub</translation>
     </message>
@@ -6003,17 +6013,27 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Gelap</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+32"/>
         <source>Before a save writes over a file, keeps the file as it was, as &quot;Backup of&quot; and its name, in the same folder.</source>
         <translation type="unfinished">Sebelum penyimpanan menimpa berkas, simpan berkas asli sebagai &quot;Cadangan dari&quot; dan namanya, di folder yang sama.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-14"/>
         <source>Use system language</source>
         <translation type="unfinished">Gunakan bahasa sistem</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
+        <source>Saving and editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Updates and privacy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Send anonymous usage statistics</source>
         <translation type="unfinished">Kirim statistik penggunaan anonim</translation>
     </message>
@@ -6038,12 +6058,12 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Versi beta tersedia sebelum versi reguler dan mungkin masih memiliki kekurangan. Nonaktifkan opsi ini untuk hanya mendapatkan versi reguler.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-32"/>
         <source>Show Mini Toolbar on selection</source>
         <translation type="unfinished">Tampilkan Bilah Alat Mini saat Memilih</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+71"/>
         <source>Grammar is checked in English only. Text in other languages is checked for spelling only.</source>
         <translation type="unfinished">Tata bahasa hanya diperiksa dalam bahasa Inggris. Teks dalam bahasa lain hanya diperiksa ejaannya.</translation>
     </message>
@@ -6149,7 +6169,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished"> menit</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="-133"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="-122"/>
         <source>Always create backup copy</source>
         <translation type="unfinished">Selalu buat salinan cadangan</translation>
     </message>
@@ -6216,7 +6236,7 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Lanjutan</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+158"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+147"/>
         <source>Display Language</source>
         <translation type="unfinished">Bahasa Tampilan</translation>
     </message>
@@ -24397,7 +24417,7 @@ Penerbitan desktop</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+766"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+777"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Terjemahkan (membuka di peramban Anda)</translation>
     </message>
@@ -66647,7 +66667,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-655"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-666"/>
         <source>Back to document</source>
         <translation type="unfinished">Kembali ke dokumen</translation>
     </message>
@@ -66712,12 +66732,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="-210"/>
-        <location line="+589"/>
+        <location line="+600"/>
         <source>Export</source>
         <translation type="unfinished">Ekspor</translation>
     </message>
     <message>
-        <location line="-588"/>
+        <location line="-599"/>
         <source>Close</source>
         <translation type="unfinished">Tutup</translation>
     </message>
@@ -66793,12 +66813,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+42"/>
-        <location line="+91"/>
+        <location line="+99"/>
         <source>Margins</source>
         <translation type="unfinished">Margin</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">Margin halaman dokumen, sebagaimana diatur di Pengaturan Halaman. Pilihan mengubah dokumen.</translation>
     </message>
@@ -66819,7 +66839,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Kustom (atas %1, bawah %2, kiri %3, kanan %4)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+14"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
         <translation type="unfinished">Karena pilihan lembar di sini (halaman per lembar, skala ke kertas, diputar, atau lipatan buklet), amplop dicetak sesuai tata letaknya, tidak diputar sesuai cara pengumpanannya.</translation>
     </message>
@@ -66869,7 +66889,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation>Kertas</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Markup</source>
         <translation type="unfinished">Markup</translation>
     </message>
@@ -66884,7 +66904,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+248"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Simpan sebagai E-book (EPUB)</translation>
     </message>
@@ -66899,7 +66919,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Disimpan sebagai nama Anda pada komentar dan perubahan yang dilacak, serta sebagai pengubah terakhir dokumen.</translation>
     </message>
     <message>
-        <location line="-416"/>
+        <location line="-427"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Cetak setiap salinan seluruh dokumen secara berurutan (1, 2, 3, 1, 2, 3), bukan salinan setiap halaman secara bersamaan (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -66909,7 +66929,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Sesuai setiap bagian</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+44"/>
         <source>All pages</source>
         <translation type="unfinished">Semua halaman</translation>
     </message>
@@ -67010,12 +67030,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Buat setiap halaman pas dengan kertas di printer, berapa pun ukuran halamannya.</translation>
     </message>
     <message>
-        <location line="+286"/>
+        <location line="+290"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Halaman, atau yang Anda pilih, sebagai PDF yang tampilannya sama di mana pun.</translation>
     </message>
     <message>
-        <location line="-305"/>
+        <location line="-309"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Semua halaman dalam rentang</translation>
     </message>
@@ -67030,7 +67050,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Hanya halaman genap</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Pratinjau halaman yang dicetak</translation>
     </message>
@@ -67085,12 +67105,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Halaman %1-%2 dari %3</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (bagian dokumen menetapkan kertas lain untuk beberapa halaman)</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Ekspor ke PDF</translation>
     </message>
@@ -68783,7 +68803,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+932"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+933"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Perkecil Satu Halaman</translation>
     </message>
@@ -70547,27 +70567,27 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Sisipkan Catatan Akhir</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-416"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-417"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
         <location line="+120"/>
-        <location line="+64"/>
+        <location line="+65"/>
         <location line="+14"/>
         <location line="+21"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Ekspor ke PDF</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-203"/>
         <location line="+32"/>
-        <location line="+235"/>
+        <location line="+236"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Halaman tidak dapat dibuat.</translation>
     </message>
     <message>
-        <location line="-160"/>
+        <location line="-161"/>
         <source>All pages</source>
         <translation type="unfinished">Semua halaman</translation>
     </message>
@@ -70587,12 +70607,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">1-3, 5, p2s3</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Type page numbers and ranges, separated by commas. p2s3 is the second page of section 3, and s3 is all of section 3.</source>
         <translation type="unfinished">Ketik nomor dan rentang halaman, dipisahkan dengan koma. p2s3 adalah halaman kedua pada bagian 3, dan s3 adalah seluruh bagian 3.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Makes a PDF/A-1b file: every font is in the file, so it looks the same in years.</source>
         <translation type="unfinished">Membuat berkas PDF/A-1b: setiap font disematkan di dalam berkas, sehingga tampilannya tetap sama bertahun-tahun kemudian.</translation>
     </message>
@@ -70696,12 +70716,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Cetak</translation>
     </message>
     <message>
-        <location line="-710"/>
+        <location line="-711"/>
         <source>Pages to include</source>
         <translation>Halaman yang disertakan</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Optimize for</source>
         <translation>Optimalkan untuk</translation>
     </message>
@@ -70744,7 +70764,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Email</translation>
     </message>
     <message>
-        <location line="-241"/>
+        <location line="-242"/>
         <source>page %1</source>
         <translation type="unfinished">halaman %1</translation>
     </message>
@@ -70759,7 +70779,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">%1 sudah disimpan, tetapi komputer Anda tidak dapat membukanya.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+46"/>
         <source>Standard (for publishing online and printing)</source>
         <translation type="unfinished">Standar (untuk penerbitan daring dan pencetakan)</translation>
     </message>

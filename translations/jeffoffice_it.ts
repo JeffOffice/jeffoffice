@@ -915,7 +915,7 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+202"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+285"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Questa finestra gestisce da sola il posizionamento delle finestre, quindi un programma non può disporle.</translation>
     </message>
@@ -5894,7 +5894,7 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Conteggio parole</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+72"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+73"/>
         <source>Grammar</source>
         <translation type="unfinished">Grammatica</translation>
     </message>
@@ -5964,7 +5964,12 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation>Cerca questi tipi di problemi</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+50"/>
+        <source>About you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>User name</source>
         <translation>Nome utente</translation>
     </message>
@@ -5975,16 +5980,21 @@ Articolo dell&apos;ultima pagina	4</translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>Appearance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+13"/>
         <source>Display language</source>
         <translation>Lingua di visualizzazione</translation>
     </message>
     <message>
-        <location line="-34"/>
+        <location line="-38"/>
         <source>JeffPub Options</source>
         <translation type="unfinished">Opzioni di JeffPub</translation>
     </message>
@@ -6004,17 +6014,27 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Scuro</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+32"/>
         <source>Before a save writes over a file, keeps the file as it was, as &quot;Backup of&quot; and its name, in the same folder.</source>
         <translation type="unfinished">Prima che un salvataggio sovrascriva un file, conserva il file com&apos;era, con il nome &quot;Copia di&quot; seguito dal suo nome, nella stessa cartella.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-14"/>
         <source>Use system language</source>
         <translation type="unfinished">Usa lingua di sistema</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
+        <source>Saving and editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Updates and privacy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Send anonymous usage statistics</source>
         <translation type="unfinished">Invia statistiche di utilizzo anonime</translation>
     </message>
@@ -6039,12 +6059,12 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Le versioni beta arrivano prima di quelle normali e potrebbero presentare qualche imperfezione. Lascia disattivata questa opzione per ricevere solo le versioni normali.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-32"/>
         <source>Show Mini Toolbar on selection</source>
         <translation type="unfinished">Mostra la Mini barra degli strumenti alla selezione</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+71"/>
         <source>Grammar is checked in English only. Text in other languages is checked for spelling only.</source>
         <translation type="unfinished">La grammatica viene controllata solo in inglese. Il testo in altre lingue viene controllato solo per l&apos;ortografia.</translation>
     </message>
@@ -6150,7 +6170,7 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished"> minuti</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="-133"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="-122"/>
         <source>Always create backup copy</source>
         <translation type="unfinished">Crea sempre una copia di backup</translation>
     </message>
@@ -6217,7 +6237,7 @@ Articolo dell&apos;ultima pagina	4</translation>
         <translation type="unfinished">Avanzate</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+158"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+147"/>
         <source>Display Language</source>
         <translation type="unfinished">Lingua di visualizzazione</translation>
     </message>
@@ -24439,7 +24459,7 @@ Desktop publishing</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+766"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+777"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Traduci (si apre nel browser)</translation>
     </message>
@@ -66742,7 +66762,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-655"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-666"/>
         <source>Back to document</source>
         <translation type="unfinished">Torna al documento</translation>
     </message>
@@ -66807,12 +66827,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     </message>
     <message>
         <location line="-210"/>
-        <location line="+589"/>
+        <location line="+600"/>
         <source>Export</source>
         <translation type="unfinished">Esporta</translation>
     </message>
     <message>
-        <location line="-588"/>
+        <location line="-599"/>
         <source>Close</source>
         <translation type="unfinished">Chiudi</translation>
     </message>
@@ -66888,12 +66908,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     </message>
     <message>
         <location line="+42"/>
-        <location line="+91"/>
+        <location line="+99"/>
         <source>Margins</source>
         <translation type="unfinished">Margini</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">I margini delle pagine del documento, come impostati in Imposta pagina. Una scelta modifica il documento.</translation>
     </message>
@@ -66914,7 +66934,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Personalizzato (superiore %1, inferiore %2, sinistro %3, destro %4)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+14"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
         <translation type="unfinished">A causa delle opzioni del foglio qui impostate (pagine per foglio, adatta alla carta, ruotata o piegatura a libro), la busta viene stampata così come è impostata, senza essere ruotata in base al modo in cui viene inserita nel caricatore.</translation>
     </message>
@@ -66964,7 +66984,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation>Carta</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Markup</source>
         <translation type="unfinished">Markup</translation>
     </message>
@@ -66979,7 +66999,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+248"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Salva come E-book (EPUB)</translation>
     </message>
@@ -66994,7 +67014,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Salvato come il nome presente nei commenti e nelle modifiche tracciate, e come l&apos;ultimo autore di modifiche al documento.</translation>
     </message>
     <message>
-        <location line="-416"/>
+        <location line="-427"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Stampa ogni copia dell&apos;intero documento in sequenza (1, 2, 3, 1, 2, 3) anziché raggruppare le copie di ogni pagina (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -67004,7 +67024,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Come indicato in ogni sezione</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+44"/>
         <source>All pages</source>
         <translation type="unfinished">Tutte le pagine</translation>
     </message>
@@ -67105,12 +67125,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Fa adattare ogni pagina alla carta nella stampante, qualunque sia la dimensione della pagina.</translation>
     </message>
     <message>
-        <location line="+286"/>
+        <location line="+290"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Le pagine, o quelle che scegli, come PDF che appare uguale ovunque.</translation>
     </message>
     <message>
-        <location line="-305"/>
+        <location line="-309"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Tutte le pagine nell&apos;intervallo</translation>
     </message>
@@ -67125,7 +67145,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Solo pagine pari</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Anteprima della pagina stampata</translation>
     </message>
@@ -67180,12 +67200,12 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
         <translation type="unfinished">Pagine da %1 a %2 di %3</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (le sezioni del documento impostano una carta diversa per alcune pagine)</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Esporta in PDF</translation>
     </message>
@@ -70360,7 +70380,7 @@ Il browser web aprirà LibreTranslate, un servizio di traduzione gratuito e open
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+932"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+933"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Riduci di una pagina</translation>
     </message>
@@ -70714,27 +70734,27 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-846"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-847"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
         <location line="+120"/>
-        <location line="+64"/>
+        <location line="+65"/>
         <location line="+14"/>
         <location line="+21"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Esporta in PDF</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-203"/>
         <location line="+32"/>
-        <location line="+235"/>
+        <location line="+236"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">Impossibile creare le pagine.</translation>
     </message>
     <message>
-        <location line="-160"/>
+        <location line="-161"/>
         <source>All pages</source>
         <translation type="unfinished">Tutte le pagine</translation>
     </message>
@@ -70754,12 +70774,12 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">1-3, 5, p2s3</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Type page numbers and ranges, separated by commas. p2s3 is the second page of section 3, and s3 is all of section 3.</source>
         <translation type="unfinished">Digita i numeri di pagina e gli intervalli, separati da virgole. p2s3 indica la seconda pagina della sezione 3, mentre s3 indica l&apos;intera sezione 3.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Makes a PDF/A-1b file: every font is in the file, so it looks the same in years.</source>
         <translation type="unfinished">Crea un file PDF/A-1b: tutti i tipi di carattere sono incorporati nel file, quindi avrà lo stesso aspetto anche tra anni.</translation>
     </message>
@@ -70863,12 +70883,12 @@ Impossibile applicare la password al file.</translation>
         <translation>Stampa</translation>
     </message>
     <message>
-        <location line="-710"/>
+        <location line="-711"/>
         <source>Pages to include</source>
         <translation>Pagine da includere</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Optimize for</source>
         <translation>Ottimizza per</translation>
     </message>
@@ -70911,7 +70931,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">Posta elettronica</translation>
     </message>
     <message>
-        <location line="-241"/>
+        <location line="-242"/>
         <source>page %1</source>
         <translation type="unfinished">pagina %1</translation>
     </message>
@@ -70926,7 +70946,7 @@ Impossibile applicare la password al file.</translation>
         <translation type="unfinished">%1 è stato salvato, ma il computer non riuscirebbe ad aprirlo.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+46"/>
         <source>Standard (for publishing online and printing)</source>
         <translation type="unfinished">Standard (per pubblicazione online e stampa)</translation>
     </message>
