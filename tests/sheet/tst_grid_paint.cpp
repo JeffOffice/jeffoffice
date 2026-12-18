@@ -13,6 +13,8 @@
 #include "grid/painter.h"
 #include "grid/text.h"
 #include "grid/sparklinepaint.h"
+#include "sheet/blankbook.h"
+#include "sheet/calculation.h"
 #include <QElapsedTimer>
 
 #include <memory>
@@ -182,6 +184,27 @@ CellRange mergeOf(quint32 r1, quint32 c1, quint32 r2, quint32 c2)
     r.col2 = c2;
     r.valid = true;
     return r;
+}
+
+// What the grid decides each text's rectangle is, as (row, column, pane, the cell, the rectangle the text may fill), from the paint's own report.
+struct Box {
+    qint64 row, col;
+    Pane pane;
+    QRect cell, box;
+};
+static std::vector<Box> boxesOf(Fixture &f)
+{
+    std::vector<Box> out;
+    f.options.textBox = [&out](qint64 row, qint64 col, Pane pane, const QRect &cell, const QRect &box) { out.push_back({row, col, pane, cell, box}); };
+    f.render();
+    f.options.textBox = nullptr;
+    return out;
+}
+static const Box *boxIn(const std::vector<Box> &all, qint64 row, qint64 col, Pane pane)
+{
+    for (const Box &b : all)
+        if (b.row == row && b.col == col && b.pane == pane) return &b;
+    return nullptr;
 }
 
 } // namespace
@@ -571,6 +594,169 @@ private Q_SLOTS:
         QVERIFY(inkIn(moved, QRect(0, 0, 64, 20)) > 5);
         QVERIFY(inkIn(moved, QRect(64, 0, 64, 20)) > 3);         // "Top" is now in the first column of the part that scrolls
         QVERIFY(inkIn(moved, QRect(0, 20, 64, 20)) > 3);         // "Left" is under the frozen row
+    }
+
+    // Issue 25 (a workbook whose columns A and B are frozen): a title in A1 runs over the empty B1 and on into C1, D1, and the cells after them, and a right-aligned label in C2 runs left over the empty
+    // B2 and A2, as the text of a sheet with nothing frozen does. Both parts draw their share of the text: the one the text starts in, and the one it runs into.
+    void textSpillsAcrossTheEdgeOfFrozenColumns()
+    {
+        Fixture f;
+        f.sheet.view.frozen = true;
+        f.sheet.view.frozenCols = 2;
+        f.sheet.view.paneCol = 2;
+        f.text(0, 0, QString(40, QLatin1Char('W')));
+        f.text(1, 2, QString(40, QLatin1Char('W')), f.border(BorderSpec(), HAlign::Right));
+        f.options.gridlines = false;
+        f.build();
+        const std::vector<Box> all = boxesOf(f);
+        // A1: its own part (the frozen one) has a rectangle that goes past the frozen edge (x 128), and the part that scrolls draws the rest of the same rectangle
+        const Box *title = boxIn(all, 0, 0, Pane::Left);
+        QVERIFY(title);
+        QCOMPARE(title->box.left(), 0);
+        QVERIFY2(title->box.right() > 128, qPrintable(QStringLiteral("box ") + QString::number(title->box.left()) + QLatin1Char('-') + QString::number(title->box.right())));
+        const Box *rest = boxIn(all, 0, 0, Pane::Body);
+        QVERIFY(rest);
+        QCOMPARE(rest->box, title->box);
+        // C2: its own part (the one that scrolls) goes left to the first column, and the frozen part draws what is there
+        const Box *label = boxIn(all, 1, 2, Pane::Body);
+        QVERIFY(label);
+        QCOMPARE(label->box.left(), 0);
+        QCOMPARE(label->box.right(), label->cell.right());
+        const Box *front = boxIn(all, 1, 2, Pane::Left);
+        QVERIFY(front);
+        QCOMPARE(front->box, label->box);
+        // the line the frozen edge makes is under the text, as it is between any two cells the text runs over
+        Fixture g;
+        g.sheet.view.frozen = true;
+        g.sheet.view.frozenCols = 2;
+        g.sheet.view.paneCol = 2;
+        g.text(0, 0, QString(40, QLatin1Char('W')));
+        g.build();
+        const QImage lines = g.render();
+        QCOMPARE(px(lines, 127, 1), kWhite);                          // (the last pixel of B: the line between B and C)
+        QCOMPARE(px(lines, 127, 21), g.options.gridColor.rgb());      // (row 2: nothing runs over it)
+        // scrolled, the cells beside the frozen ones are not the next ones on the screen: the text stops at the frozen edge
+        f.grid.layout().setScroll(128, 0);
+        const std::vector<Box> moved = boxesOf(f);
+        const Box *cut = boxIn(moved, 0, 0, Pane::Left);
+        QVERIFY(cut);
+        QCOMPARE(cut->box.right(), 127);
+        QVERIFY(!boxIn(moved, 0, 0, Pane::Body));
+    }
+
+    // Issue 25 as the file has it: the workbook is opened as a file (columns A and B frozen, A 5 wide and B 30.7, a title in A1 and right-aligned labels in column C, nothing in B), and what the
+    // grid decides for its texts is read from the sheet as opened.
+    void textSpillsInAWorkbookWithFrozenColumnsOpenedFromAFile()
+    {
+        const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\" t=\"inlineStr\"><is><t>WSCC Loads and Resources</t></is></c></row>"
+                                            "<row r=\"2\"><c r=\"C2\" s=\"2\" t=\"inlineStr\"><is><t>Cumulative New Capacity Additions</t></is></c><c r=\"D2\" s=\"2\"><v>1</v></c></row>");
+        const QString head = QStringLiteral("<sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"2\" topLeftCell=\"C1\" activePane=\"topRight\" state=\"frozen\"/></sheetView></sheetViews>"
+                                            "<sheetFormatPr defaultRowHeight=\"15\"/><cols><col min=\"1\" max=\"1\" width=\"5\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"30.7109375\" customWidth=\"1\"/></cols>");
+        const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"1\"/>"
+                                                                  "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"right\"/></xf>"),
+                                            QStringLiteral("<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"36\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+                                                           "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"));
+        Package package;
+        Workbook book;
+        QString why;
+        QVERIFY2(package.readLazy(buildXlsx({worksheet(rows, QString(), head)}, QByteArray(), QString(), QString(), styles), &why) && book.open(package, &why), qPrintable(why));
+        jp::office::sheet::Calculation calc(book);
+        QVERIFY(calc.load());
+        const Sheet &opened = calc.sheet(0);
+        QCOMPARE(opened.view.frozenCols, quint32(2));
+        GridData d;
+        d.styles = &book.styles();
+        d.strings = &book.sharedStrings();
+        d.sheet = &opened;
+        d.calc = &calc;
+        GridSheet g;
+        g.setData(d);
+        g.layout().setViewport(QSize(900, 200));
+        g.layout().setFrozen(opened.view.frozenRows, opened.view.frozenCols);
+        QVERIFY(g.layout().cols.size(1) > 150);   // (the widths are the file's)
+        PaintOptions options;
+        options.headers = false;
+        std::vector<Box> all;
+        options.textBox = [&all](qint64 row, qint64 col, Pane pane, const QRect &cell, const QRect &box) { all.push_back({row, col, pane, cell, box}); };
+        GridPainter painter(&g);
+        QImage img(900, 200, QImage::Format_RGB32);
+        QPainter p(&img);
+        painter.paint(&p, QRect(0, 0, 900, 200), options);
+        // the title (36 points, as a big heading) is wider than A and B together: its rectangle goes past the frozen edge, and the part that scrolls draws the rest
+        const Box *title = boxIn(all, 0, 0, Pane::Left);
+        QVERIFY(title);
+        const int edge = g.layout().xEdge(2, true);   // (where the frozen columns end on the screen)
+        QVERIFY2(title->box.right() >= edge, qPrintable(QStringLiteral("title box %1-%2, frozen edge %3").arg(title->box.left()).arg(title->box.right()).arg(edge)));
+        QVERIFY(boxIn(all, 0, 0, Pane::Body));
+        // the label in C2 runs left over the empty B2 (and A2), and stops at D2
+        const Box *label = boxIn(all, 1, 2, Pane::Body);
+        QVERIFY(label);
+        QVERIFY2(label->box.left() < label->cell.left(), "the label is cut at the edge of its column");
+        QCOMPARE(label->box.right(), label->cell.right());
+        QVERIFY(boxIn(all, 1, 2, Pane::Left));
+    }
+
+    // The rules for where text goes, one row of data each: the cell's alignment and look, what is in the cells beside it, and the columns its rectangle reaches (to the left, to the right).
+    void textRectangleFollowsTheRules()
+    {
+        enum Beside : int { Empty, Formatted, Text, Space, EmptyText, Number, Merged };
+        struct Row {
+            const char *name;
+            HAlign align;
+            bool wrap, shrink;
+            bool number;       // the cell holds a number too wide for its column
+            bool shortText;
+            Beside left, right;
+            bool reachLeft, reachRight;   // the rectangle goes beyond the cell on that side
+        };
+        const Row rows[] = {
+            {"left, empty cells", HAlign::Left, false, false, false, false, Empty, Empty, false, true},
+            {"general text is left", HAlign::General, false, false, false, false, Empty, Empty, false, true},
+            {"left, formatting-only cell beside", HAlign::Left, false, false, false, false, Formatted, Formatted, false, true},
+            {"left, stops at text", HAlign::Left, false, false, false, false, Empty, Text, false, false},
+            {"left, stops at a space", HAlign::Left, false, false, false, false, Empty, Space, false, false},
+            {"left, stops at a number", HAlign::Left, false, false, false, false, Empty, Number, false, false},
+            {"left, stops at a merged range", HAlign::Left, false, false, false, false, Empty, Merged, false, false},
+            {"right goes left", HAlign::Right, false, false, false, false, Empty, Empty, true, false},
+            {"right, stops at text on its left", HAlign::Right, false, false, false, false, Text, Empty, false, false},
+            {"center goes both ways", HAlign::Center, false, false, false, false, Empty, Empty, true, true},
+            {"center, stopped on the left only goes right", HAlign::Center, false, false, false, false, Text, Empty, false, true},
+            {"wrapped does not", HAlign::Left, true, false, false, false, Empty, Empty, false, false},
+            {"shrink to fit does not", HAlign::Left, false, true, false, false, Empty, Empty, false, false},
+            {"filled does not", HAlign::Fill, false, false, false, false, Empty, Empty, false, false},
+            {"a number does not", HAlign::Left, false, false, true, false, Empty, Empty, false, false},
+            {"short text does not", HAlign::Left, false, false, false, true, Empty, Empty, false, false},
+        };
+        for (const Row &r : rows) {
+            Fixture f;
+            CellFormat fmt;
+            fmt.horizontal = r.align;
+            fmt.wrap = r.wrap;
+            fmt.shrink = r.shrink;
+            const quint32 style = f.format(fmt);
+            const quint32 plain = f.border(BorderSpec());
+            const QString text = r.shortText ? QStringLiteral("ab") : QString(40, QLatin1Char('W'));
+            const int col = 6;
+            if (r.number) f.number(0, col, 123456789012.0, style);
+            else f.text(0, col, text, style);
+            for (int side = -1; side <= 1; side += 2) {
+                const Beside b = side < 0 ? r.left : r.right;
+                const quint32 at = quint32(col + side);
+                if (b == Formatted) f.blank(0, at, plain);
+                else if (b == Text) f.text(0, at, QStringLiteral("x"));
+                else if (b == Space) f.text(0, at, QStringLiteral(" "));
+                else if (b == Number) f.number(0, at, 5);
+                else if (b == Merged) f.sheet.merges.append(mergeOf(0, at, 1, at));
+            }
+            f.options.gridlines = false;
+            f.build();
+            const std::vector<Box> all = boxesOf(f);
+            const Box *own = boxIn(all, 0, col, Pane::Body);
+            QVERIFY2(own, r.name);
+            const int leftBy = (own->cell.left() - own->box.left()) / 64, rightBy = (own->box.right() - own->cell.right()) / 64;
+            QVERIFY2((leftBy > 0) == r.reachLeft, qPrintable(QStringLiteral("%1: reaches %2 columns left").arg(QLatin1String(r.name)).arg(leftBy)));
+            QVERIFY2((rightBy > 0) == r.reachRight, qPrintable(QStringLiteral("%1: reaches %2 columns right").arg(QLatin1String(r.name)).arg(rightBy)));
+        }
     }
 
     // A picture tiled behind the cells (the sheet's background): cells with no fill show it, a cell with a fill hides it, it moves with the cells when the sheet scrolls, and a paint for paper
