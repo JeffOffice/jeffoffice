@@ -172,7 +172,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
             changeAndRepeat(tr("Shading"), [this, c] {
                 tp::ParaBox box;
                 box.fill = c.isNone() ? QColor() : c.resolve(m_doc->flow().env.colors);
-                write::setParagraphBox(*m_doc, m_view->cursor(), box, write::boxpart::Fill);
+                m_view->forEachRange([&](QTextCursor &r) { write::setParagraphBox(*m_doc, r, box, write::boxpart::Fill); });
                 m_view->focusText();
             });
         });
@@ -242,8 +242,10 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         g->reload();
         connect(g, &Gallery::activated, this, [this](const QString &id) {
             changeAndRepeat(tr("Style"), [this, id] {
-                if (id.startsWith(QLatin1String("c:"))) write::applyCharacterStyle(*m_doc, m_view->cursor(), id.mid(2));
-                else write::applyParagraphStyle(*m_doc, m_view->cursor(), id.mid(2));
+                m_view->forEachRange([&](QTextCursor &c) {
+                    if (id.startsWith(QLatin1String("c:"))) write::applyCharacterStyle(*m_doc, c, id.mid(2));
+                    else write::applyParagraphStyle(*m_doc, c, id.mid(2));
+                });
                 m_view->setFocus();
             });
         });
@@ -263,11 +265,13 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
                 if (m_updatingFields || !m_doc) return;
                 const double v = spin->value();
                 changeAndRepeat(which < 2 ? tr("Indent") : tr("Spacing"), [this, which, v] {
-                    write::changeBlockFormat(*m_doc, m_view->cursor(), [which, v](QTextBlockFormat &bf) {
-                        if (which == 0) bf.setLeftMargin(v);
-                        else if (which == 1) bf.setRightMargin(v);
-                        else if (which == 2) write::setSpaceBefore(bf, v);
-                        else write::setSpaceAfter(bf, v);
+                    m_view->forEachRange([&](QTextCursor &c) {
+                        write::changeBlockFormat(*m_doc, c, [which, v](QTextBlockFormat &bf) {
+                            if (which == 0) bf.setLeftMargin(v);
+                            else if (which == 1) bf.setRightMargin(v);
+                            else if (which == 2) write::setSpaceBefore(bf, v);
+                            else write::setSpaceAfter(bf, v);
+                        });
                     });
                     m_view->setFocus();
                 });

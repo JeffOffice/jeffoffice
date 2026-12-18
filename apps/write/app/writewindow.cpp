@@ -627,10 +627,10 @@ void WriteWindow::createFormatActions()
     mk("layout.sectionBreak", tr("Section Break (Next Page)"), "section", QKeySequence(), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::insertSectionBreak(d, c); }); });
 
     // Styles by key: Normal, and Heading 1 to 3.
-    mk("style.normal", tr("Normal"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, d.defaultParagraphStyle()); }); });
+    mk("style.normal", tr("Normal"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [editAll] { editAll([](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, d.defaultParagraphStyle()); }); });
     for (int level = 1; level <= 3; ++level)
-        mk(QStringLiteral("style.heading%1").arg(level), tr("Heading %1").arg(level), "", QKeySequence(Qt::CTRL | Qt::ALT | (Qt::Key_0 + level)), [edit, level] {
-            edit([level](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, QStringLiteral("Heading%1").arg(level)); });
+        mk(QStringLiteral("style.heading%1").arg(level), tr("Heading %1").arg(level), "", QKeySequence(Qt::CTRL | Qt::ALT | (Qt::Key_0 + level)), [editAll, level] {
+            editAll([level](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, QStringLiteral("Heading%1").arg(level)); });
         });
 }
 
