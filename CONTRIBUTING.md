@@ -1,6 +1,8 @@
 # Contributing to JeffOffice
 
-Thank you for helping. This page says how contributions are accepted. Contributions are welcome.
+Thank you for helping. The best way to help is to report a fault or an idea as an issue: say what you did, what happened, and what you expected. Issues are welcome from everyone.
+
+Code changes are made under the project's own account, `jeffoffice-bot`. Pull requests from other accounts are not accepted at this time, and the "house rules" check fails them. If you have a fix in mind, describe it in an issue. The rest of this page says how the project's own changes are made and signed.
 
 ## The rule: sign off every commit
 
