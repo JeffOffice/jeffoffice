@@ -647,26 +647,6 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes)
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
         // (The file has no place for what limits editing, so it opens with no protection, and a password does not stay.)
         if (m_protection && m_protection->enforced) *notes << QCoreApplication::translate("rtf", "document protection (restricted editing and its password)");
-        // (A list's numbers or bullets with a look of their own: the .rtf writer has no place for it, so they are saved with the look of their text.)
-        bool numbersLook = false;
-        for (const office::wml::Block &b : std::as_const(out.body))
-            if (!numbersLook && !b.isRaw && b.para.props.numId)
-                if (const office::wml::Level *l = out.numbering.levelOf(*b.para.props.numId, std::clamp(b.para.props.ilvl.value_or(0), 0, 8))) numbersLook = !(l->rPr == office::wml::RunProps());
-        // (The list items inside a text box name their list in the drawing's own text.)
-        static const QRegularExpression boxRef(QStringLiteral("numId\\s+[A-Za-z]*:?val=\"(\\d+)\""));
-        for (const office::wml::Block &b : std::as_const(out.body)) {
-            if (numbersLook || b.isRaw) continue;
-            for (const office::wml::Inline &in : b.para.content) {
-                if (numbersLook || in.kind != office::wml::Inline::RunAtom || !in.raw.contains("numId")) continue;
-                QRegularExpressionMatchIterator it = boxRef.globalMatch(QString::fromUtf8(in.raw));
-                while (it.hasNext() && !numbersLook) {
-                    const int id = it.next().captured(1).toInt();
-                    for (int level = 0; level < 9 && !numbersLook; ++level)
-                        if (const office::wml::Level *l = out.numbering.levelOf(id, level)) numbersLook = !(l->rPr == office::wml::RunProps());
-                }
-            }
-        }
-        if (numbersLook) *notes << QCoreApplication::translate("rtf", "the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)");
         if (aRunHasALanguageOrNoProof(*this)) *notes << QCoreApplication::translate("rtf", "the language text is checked in, and the \"do not check spelling\" marks (the text is saved without them)");
     }
     return rtf;
