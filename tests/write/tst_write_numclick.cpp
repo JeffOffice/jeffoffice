@@ -427,7 +427,7 @@ void WriteTests::clearAllFormattingOnPickedNumbersTakesAwayTheirOwnLookAndNothin
     QVERIFY(levelOf(*w, 0)->rPr.size.has_value());
 }
 
-void WriteTests::theLookOfTheNumbersIsKeptThroughSaveAsAndOpenInOdtAndToldForRtf()
+void WriteTests::theLookOfTheNumbersIsKeptThroughSaveAsAndOpenInOdtAndRtf()
 {
     auto w = numWindow();
     PageView *view = w->view();
@@ -452,16 +452,24 @@ void WriteTests::theLookOfTheNumbersIsKeptThroughSaveAsAndOpenInOdtAndToldForRtf
         QVERIFY(l->rPr.fonts && l->rPr.fonts->ascii == QLatin1String("Cousine"));
         QVERIFY(l->rPr.color && l->rPr.color->val.compare(QLatin1String("CC0000"), Qt::CaseInsensitive) == 0);
     }
-    // The .rtf has no place for it: the notice that file formats give for what they cannot keep names it.
+    // The .rtf keeps it too, with no notice, and opening it again gives the numbers their own look.
     QStringList notKept;
     QString err;
+    const QString rtf = dir.filePath(QStringLiteral("numbers.rtf"));
     QVERIFY(!w->document()->toRtf(&err, &notKept).isEmpty());
-    QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).size() == 1, qPrintable(notKept.join(QLatin1Char('|'))));
-    // A document whose numbers have no look of their own tells nothing of it.
-    auto plain = numWindow();
-    notKept.clear();
-    QVERIFY(!plain->document()->toRtf(&err, &notKept).isEmpty());
-    QVERIFY(notKept.filter(QStringLiteral("list numbers and bullets")).isEmpty());
+    QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).isEmpty(), qPrintable(notKept.join(QLatin1Char('|'))));
+    QVERIFY(w->saveTo(rtf, true));
+    {
+        WriteWindow back;
+        back.resize(900, 700);
+        QVERIFY(back.openFile(rtf));
+        const office::wml::Level *l = levelOf(back, 0);
+        QVERIFY(l);
+        QVERIFY(l->rPr.bold.value_or(false) && l->rPr.italic.value_or(false));
+        QCOMPARE(l->rPr.size.value_or(0), 30);
+        QVERIFY(l->rPr.fonts && l->rPr.fonts->ascii == QLatin1String("Cousine"));
+        QVERIFY(l->rPr.color && l->rPr.color->val.compare(QLatin1String("CC0000"), Qt::CaseInsensitive) == 0);
+    }
 }
 
 void WriteTests::everyCommandOutsideTheLookCommandsLetsPickedNumbersGoBeforeItDoesAnything()
@@ -1162,11 +1170,11 @@ void WriteTests::theLookOfTheNumbersInATextBoxIsKeptThroughSaveAndOpenInDocxAndO
         QVERIFY(l->rPr.bold.value_or(false) && l->rPr.italic.value_or(false));
         QCOMPARE(l->rPr.size.value_or(0), 30);
     }
-    // .rtf has no place for it: the notice names it.
+    // The .rtf holds it too, so it gives no notice.
     QStringList notKept;
     QString err;
     QVERIFY(!w->document()->toRtf(&err, &notKept).isEmpty());
-    QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).size() == 1, qPrintable(notKept.join(QLatin1Char('|'))));
+    QVERIFY2(notKept.filter(QStringLiteral("list numbers and bullets")).isEmpty(), qPrintable(notKept.join(QLatin1Char('|'))));
 }
 
 void WriteTests::largerNumbersInATextBoxGrowByTheSameAtEveryZoom()
