@@ -65,6 +65,7 @@ struct SectionState {
     qint64 columnGap = 720;
     bool separator = false;
     bool continuous = false;   // starts on the same page as the one before
+    QString colSpec;           // columns of unequal widths: "relative width,start indent,end indent" in twips, each ended by a semicolon (empty: equal ones)
     QByteArray extra;          // the header and footer references and the page's own properties, as <w:sectPr> children
 };
 
@@ -101,6 +102,7 @@ private:
     void collectListStyle(const Odf &o, int node, bool named = false);
     void collectOutline(const Odf &o, int node);
     void collectPageLayout(const Odf &o, int node);
+    void collectLineNumbers(const Odf &o, int node);
     void collectMasterPage(const Odf &o, int node);
     void collectProps(const Odf &o, int propsNode, const QString &kind, Props *into);
     QByteArray tabStopsXml(const Odf &o, int tabsNode) const;
@@ -257,6 +259,12 @@ private:
     QHash<QString, QString> m_headerParts;            // "tree:node" -> relationship Id
     int m_headerCount = 0;
     bool m_evenOdd = false;
+    QString m_pageColor;       // the first page layout's background color (six hex digits), empty for none
+    struct LineNumbers {
+        bool on = false, restartPage = false;
+        int countBy = 1;
+        qint64 distance = 0;
+    } m_lineNumbers;           // the document's line numbering
     bool m_mirrorMargins = false, m_gutterAtTop = false;   // a page layout says its margins are mirrored, or its gutter is at the top (the settings say so)
     QHash<QString, int> m_bookmarkIds;
     QSet<QString> m_commentNames;

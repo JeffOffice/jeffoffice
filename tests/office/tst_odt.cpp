@@ -3854,6 +3854,175 @@ private Q_SLOTS:
         QCOMPARE(back.at(1).type, QString("lpwstr"));   // "lots" is no number
         QCOMPARE(back.at(2).value, QString("PT1H"));
     }
+
+    // The page color goes to the page layout (fo:background-color, section 17.1), and comes back as the document's background, shown.
+    void thePageColorIsSavedInThePageLayout()
+    {
+        DocxHeld h;
+        h.beforeBody = "<w:background w:color=\"FFFF99\"/>";
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+        h.settings = "<w:displayBackgroundShape/>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString styles = QString::fromUtf8(filesOf(odt).value(QStringLiteral("styles.xml")));
+        QVERIFY2(styles.contains(QRegularExpression(QStringLiteral("<style:page-layout-properties [^>]*fo:background-color=\"#ffff99\""))), qPrintable(styles.mid(styles.indexOf(QLatin1String("<style:page-layout")), 400)));
+        mustBeValid(odt, "a page color");
+        const QByteArray docx = docxOf(odt);
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("<w:background w:color=\"FFFF99\"/>")));
+        QVERIFY(part(docx, QStringLiteral("/word/settings.xml")).contains(QLatin1String("<w:displayBackgroundShape/>")));
+        // no color, no attribute, and none comes back
+        h.beforeBody.clear();
+        const QByteArray plain = odtOfHeld(h);
+        QVERIFY(!QString::fromUtf8(filesOf(plain).value(QStringLiteral("styles.xml"))).contains(QLatin1String("fo:background-color")));
+        QVERIFY(!part(docxOf(plain), QStringLiteral("/word/document.xml")).contains(QLatin1String("w:background")));
+    }
+
+    // Automatic hyphenation (fo:hyphenate and fo:hyphenation-ladder-count on the default paragraph style, section 20.213 and 20.212) and a paragraph that is not hyphenated; the zone and the capitals choice have no place and are named.
+    void hyphenationSettingsAreSaved()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:pPr><w:suppressAutoHyphens/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>";
+        h.settings = "<w:autoHyphenation/><w:consecutiveHyphenLimit w:val=\"2\"/>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QMap<QString, QByteArray> files = filesOf(odt);
+        const QString styles = QString::fromUtf8(files.value(QStringLiteral("styles.xml")));
+        QVERIFY2(styles.contains(QRegularExpression(QStringLiteral("<style:default-style style:family=\"paragraph\"><style:paragraph-properties[^>]*/><style:text-properties [^>]*fo:hyphenate=\"true\""))), qPrintable(styles.mid(styles.indexOf(QLatin1String("<style:default-style")), 500)));
+        QVERIFY(styles.contains(QLatin1String("fo:hyphenation-ladder-count=\"2\"")));
+        QVERIFY(QString::fromUtf8(files.value(QStringLiteral("content.xml")) + files.value(QStringLiteral("styles.xml"))).contains(QLatin1String("fo:hyphenate=\"false\"")));
+        mustBeValid(odt, "hyphenation");
+        const QByteArray docx = docxOf(odt);
+        const QString settings = part(docx, QStringLiteral("/word/settings.xml"));
+        QVERIFY2(settings.contains(QLatin1String("<w:autoHyphenation/>")), qPrintable(settings));
+        QVERIFY(settings.contains(QLatin1String("<w:consecutiveHyphenLimit w:val=\"2\"/>")));
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("<w:suppressAutoHyphens/>")));
+        // not on: nothing written, nothing back
+        DocxHeld off;
+        off.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        off.settings = "<w:defaultTabStop w:val=\"720\"/>";
+        const QByteArray plain = odtOfHeld(off);
+        QVERIFY(!QString::fromUtf8(filesOf(plain).value(QStringLiteral("styles.xml"))).contains(QLatin1String("fo:hyphenate")));
+        QVERIFY(!part(docxOf(plain), QStringLiteral("/word/settings.xml")).contains(QLatin1String("autoHyphenation")));
+        // the zone and the capitals choice
+        notes.clear();
+        h.settings = "<w:autoHyphenation/><w:hyphenationZone w:val=\"200\"/><w:doNotHyphenateCaps/>";
+        odtOfHeld(h, &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY(notes.first().contains(QLatin1String("hyphenation zone")));
+    }
+
+    // Kerning (style:letter-kerning, section 20.346), with the size it starts at kept as ours.
+    void kerningIsSavedAndComesBack()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:rPr><w:kern w:val=\"28\"/></w:rPr><w:t>Hello</w:t></w:r></w:p>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString content = QString::fromUtf8(filesOf(odt).value(QStringLiteral("content.xml")));
+        QVERIFY2(content.contains(QLatin1String("style:letter-kerning=\"true\"")), qPrintable(content));
+        mustBeValid(odt, "kerning");
+        QVERIFY2(part(docxOf(odt), QStringLiteral("/word/document.xml")).contains(QLatin1String("<w:kern w:val=\"28\"/>")), qPrintable(part(docxOf(odt), QStringLiteral("/word/document.xml")) + content));
+        // a file that kerns at every size is kerned from the smallest
+        Made m;
+        m.autoStyles = "<style:style style:name=\"T1\" style:family=\"text\"><style:text-properties style:letter-kerning=\"true\"/></style:style><style:style style:name=\"T2\" style:family=\"text\"><style:text-properties style:letter-kerning=\"false\"/></style:style>";
+        m.body = "<text:p><text:span text:style-name=\"T1\">a</text:span><text:span text:style-name=\"T2\">b</text:span></text:p>";
+        const QString d = document(m);
+        QVERIFY2(d.contains(QRegularExpression(QStringLiteral("<w:kern w:val=\"\\d+\"/>"))), qPrintable(d));
+        QCOMPARE(d.count(QLatin1String("<w:kern ")), 1);
+    }
+
+    // Line numbers (text:linenumbering-configuration, section 14.9): counting by, the distance from the text, and the restart; the number a count starts at, and numbers in some sections only, are named.
+    void lineNumbersAreSavedAndComeBack()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:lnNumType w:countBy=\"5\" w:distance=\"360\" w:restart=\"newPage\"/></w:sectPr>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString styles = QString::fromUtf8(filesOf(odt).value(QStringLiteral("styles.xml")));
+        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("<text:linenumbering-configuration [^>]*>")).match(styles);
+        QVERIFY2(m.hasMatch(), qPrintable(styles));
+        QVERIFY(m.captured(0).contains(QLatin1String("text:number-lines=\"true\"")));
+        QVERIFY(m.captured(0).contains(QLatin1String("text:increment=\"5\"")));
+        QVERIFY(m.captured(0).contains(QLatin1String("text:restart-on-page=\"true\"")));
+        QVERIFY2(m.captured(0).contains(QLatin1String("text:offset=\"0.2500in\"")), qPrintable(m.captured(0)));
+        mustBeValid(odt, "line numbers");
+        QVERIFY2(part(docxOf(odt), QStringLiteral("/word/document.xml")).contains(QLatin1String("<w:lnNumType w:countBy=\"5\" w:distance=\"360\" w:restart=\"newPage\"/>")), qPrintable(part(docxOf(odt), QStringLiteral("/word/document.xml"))));
+        // continuous numbering, and a document without any
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:lnNumType w:restart=\"continuous\"/></w:sectPr>";
+        const QByteArray cont = odtOfHeld(h);
+        QVERIFY(QString::fromUtf8(filesOf(cont).value(QStringLiteral("styles.xml"))).contains(QLatin1String("text:restart-on-page=\"false\"")));
+        QVERIFY(part(docxOf(cont), QStringLiteral("/word/document.xml")).contains(QLatin1String("w:restart=\"continuous\"")));
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "</w:sectPr>";
+        const QByteArray none = odtOfHeld(h);
+        QVERIFY(!QString::fromUtf8(filesOf(none).value(QStringLiteral("styles.xml"))).contains(QLatin1String("linenumbering")));
+        QVERIFY(!part(docxOf(none), QStringLiteral("/word/document.xml")).contains(QLatin1String("lnNumType")));
+        // what has no place is named: a start other than one, a restart in each section, numbers in one section and not the other
+        notes.clear();
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:lnNumType w:start=\"7\" w:restart=\"newSection\"/></w:sectPr>";
+        odtOfHeld(h, &notes);
+        QCOMPARE(notes.size(), 2);
+        notes.clear();
+        h.body = "<w:p><w:pPr><w:sectPr>" + page + "<w:lnNumType/></w:sectPr></w:pPr><w:r><w:t>x</w:t></w:r></w:p><w:p><w:r><w:t>y</w:t></w:r></w:p><w:sectPr>" + page + "</w:sectPr>";
+        odtOfHeld(h, &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY(notes.first().contains(QLatin1String("line numbers")));
+    }
+
+    // Columns of unequal widths (style:column with style:rel-width and the indents, section 17.3 and 20.343) come back with their widths and the spaces between them; a file's relative widths are scaled to the text.
+    void columnsOfUnequalWidthsAreSavedAndComeBack()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:cols w:num=\"3\" w:space=\"720\" w:equalWidth=\"0\"><w:col w:w=\"2000\" w:space=\"720\"/><w:col w:w=\"3000\" w:space=\"721\"/><w:col w:w=\"2919\"/></w:cols></w:sectPr>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString styles = QString::fromUtf8(filesOf(odt).value(QStringLiteral("styles.xml")));
+        QCOMPARE(styles.count(QLatin1String("<style:column ")), 3);
+        QVERIFY2(styles.contains(QLatin1String("style:rel-width=\"2360*\"")), qPrintable(styles));
+        mustBeValid(odt, "columns of unequal widths");
+        const QString back = part(docxOf(odt), QStringLiteral("/word/document.xml"));
+        QVERIFY2(back.contains(QLatin1String("<w:cols w:num=\"3\" w:space=\"720\" w:equalWidth=\"0\"><w:col w:w=\"2000\" w:space=\"720\"/><w:col w:w=\"3000\" w:space=\"721\"/><w:col w:w=\"2919\"/></w:cols>")), qPrintable(back));
+        // equal ones stay equal, and name nothing
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:cols w:num=\"2\" w:space=\"720\"/></w:sectPr>";
+        const QByteArray equal = odtOfHeld(h, &notes);
+        QVERIFY(!QString::fromUtf8(filesOf(equal).value(QStringLiteral("styles.xml"))).contains(QLatin1String("<style:column ")));
+        QVERIFY(part(docxOf(equal), QStringLiteral("/word/document.xml")).contains(QLatin1String("<w:cols w:num=\"2\" w:space=\"720\"/>")));
+        // a section in the text, set in columns, in the same way
+        h.body = "<w:p><w:r><w:t>a</w:t></w:r></w:p><w:p><w:pPr><w:sectPr>" + page + "</w:sectPr></w:pPr></w:p><w:p><w:r><w:t>b</w:t></w:r></w:p><w:p><w:pPr><w:sectPr><w:type w:val=\"continuous\"/>" + page +
+                 "<w:cols w:num=\"2\" w:space=\"720\" w:equalWidth=\"0\"><w:col w:w=\"3000\" w:space=\"720\"/><w:col w:w=\"5640\"/></w:cols></w:sectPr></w:pPr></w:p><w:p><w:r><w:t>c</w:t></w:r></w:p><w:sectPr><w:type w:val=\"continuous\"/>" + page + "</w:sectPr>";
+        const QByteArray inSection = odtOfHeld(h, &notes);
+        QVERIFY(notes.isEmpty());
+        mustBeValid(inSection, "a section of columns of unequal widths");
+    }
+
+    // A file's own columns: relative widths are scaled to the text; more columns than are kept, a width that is no number, or one that is not positive, leave the columns equal.
+    void columnsOfAFileAreReadWithinBounds()
+    {
+        auto colsOf = [&](const QByteArray &columns, int count) {
+            Made m;
+            m.layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin-left=\"1in\" fo:margin-right=\"1in\" fo:margin-top=\"1in\" fo:margin-bottom=\"1in\">"
+                        "<style:columns fo:column-count=\"" + QByteArray::number(count) + "\" fo:column-gap=\"0.5in\">" + columns + "</style:columns></style:page-layout-properties></style:page-layout>";
+            m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/>";
+            m.body = "<text:p>x</text:p>";
+            return document(m);
+        };
+        // 1 : 3 of a text 9360 wide: 2340 and 7020 over the gap of 720 (360 on each side)
+        const QString d = colsOf("<style:column style:rel-width=\"1*\" fo:start-indent=\"0in\" fo:end-indent=\"0.25in\"/><style:column style:rel-width=\"3*\" fo:start-indent=\"0.25in\" fo:end-indent=\"0in\"/>", 2);
+        QVERIFY2(d.contains(QLatin1String("<w:cols w:num=\"2\" w:space=\"720\" w:equalWidth=\"0\"><w:col w:w=\"1980\" w:space=\"720\"/><w:col w:w=\"6660\"/></w:cols>")), qPrintable(d));
+        QByteArray many;
+        for (int i = 0; i < 60; ++i) many += "<style:column style:rel-width=\"1*\"/>";
+        const QString big = colsOf(many, 60);
+        QVERIFY(!big.contains(QLatin1String("<w:col ")));
+        QVERIFY(!colsOf("<style:column style:rel-width=\"lots*\"/><style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));
+        QVERIFY(!colsOf("<style:column style:rel-width=\"-1*\"/><style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));
+        QVERIFY(!colsOf("<style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));   // (one column named, two counted)
+    }
 };
 
 QTEST_MAIN(OdtTests)

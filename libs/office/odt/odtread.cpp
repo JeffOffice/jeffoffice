@@ -202,7 +202,7 @@ void Reader::collectProps(const Odf &o, int node, const QString &kind, Props *in
     const int jo = t.namespaceId("urn:jeffoffice:odf-extension");
     for (const auto &a : t.attributes(node)) {
         // (the page breaks that are ours are kept apart by their namespace: an attribute of another namespace with the same name is not one)
-        if (jo >= 0 && a.ns == jo && (a.local.startsWith("break-") || a.local.startsWith("gutter") || a.local.startsWith("paper-") || a.local == "border-from")) into->insert(kind + QStringLiteral("jo:") + QString::fromLatin1(a.local), a.value);
+        if (jo >= 0 && a.ns == jo && (a.local.startsWith("break-") || a.local.startsWith("gutter") || a.local.startsWith("paper-") || a.local == "border-from" || a.local == "kern-size")) into->insert(kind + QStringLiteral("jo:") + QString::fromLatin1(a.local), a.value);
         else into->insert(kind + o.canonical(a.ns, a.local), a.value);
     }
 }
@@ -234,6 +234,61 @@ QByteArray Reader::tabStopsXml(const Odf &o, int tabs) const
     }
     return x.isEmpty() ? x : "<w:tabs>" + x + "</w:tabs>";
 }
+
+namespace {
+
+// The most columns of unequal widths read (as many as the columns a section makes).
+constexpr int kMostColumnSpecs = 45;
+
+// The widths of columns of unequal widths: "relative width,start indent,end indent;" in twips for each, or nothing for a file with no widths, a count of them that is not the columns', or a width that is no positive number.
+QString columnSpec(const Odf &o, int node, int count)
+{
+    const wml::XmlTree &t = o.tree();
+    QString spec;
+    int n = 0;
+    for (int c = t.firstChild(node); c >= 0; c = t.next(c)) {
+        if (!o.is(c, "style:column")) continue;
+        if (++n > kMostColumnSpecs) return QString();
+        QString w = o.at(c, "style:rel-width").trimmed();
+        if (w.endsWith(QLatin1Char('*'))) w.chop(1);
+        bool ok = false;
+        const double rel = w.toDouble(&ok);
+        if (!ok || !(rel > 0) || rel > 1e9) return QString();
+        bool okStart = false, okEnd = false;
+        const qint64 start = lengthToTwips(o.at(c, "fo:start-indent"), &okStart), end = lengthToTwips(o.at(c, "fo:end-indent"), &okEnd);
+        spec += QString::number(rel, 'f', 3) + QLatin1Char(',') + QString::number(okStart ? std::clamp<qint64>(start, 0, 31680) : 0) + QLatin1Char(',') + QString::number(okEnd ? std::clamp<qint64>(end, 0, 31680) : 0) + QLatin1Char(';');
+    }
+    return n == count && n > 1 ? spec : QString();
+}
+
+// The columns element of a section or page: equal ones, or (with their spec, and the width of the text) each one's width and the space after it.
+QByteArray columnsXml(int cols, qint64 gap, bool sep, const QString &spec, qint64 textWidth)
+{
+    QByteArray x = "<w:cols w:num=\"" + QByteArray::number(cols) + "\" w:space=\"" + QByteArray::number(gap) + "\"" + (sep ? " w:sep=\"1\"" : "");
+    struct Col {
+        double rel;
+        qint64 start, end;
+    };
+    QVector<Col> list;
+    for (const QString &one : spec.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+        const QStringList f = one.split(QLatin1Char(','));
+        if (f.size() == 3 && list.size() < kMostColumnSpecs) list.push_back({f[0].toDouble(), f[1].toLongLong(), f[2].toLongLong()});
+    }
+    double sum = 0;
+    for (const Col &c : std::as_const(list)) sum += c.rel;
+    if (list.size() != cols || !(sum > 0) || textWidth <= 0) return x + "/>";
+    x += " w:equalWidth=\"0\">";
+    for (int i = 0; i < cols; ++i) {
+        const qint64 full = std::llround(list[i].rel * double(textWidth) / sum);
+        const qint64 width = std::clamp<qint64>(full - list[i].start - list[i].end, 1, 31680);
+        x += "<w:col w:w=\"" + QByteArray::number(width) + "\"";
+        if (i < cols - 1) x += " w:space=\"" + QByteArray::number(list[i].end + list[i + 1].start) + "\"";
+        x += "/>";
+    }
+    return x + "</w:cols>";
+}
+
+} // namespace
 
 void Reader::collectStyle(const Odf &o, int node, bool automatic)
 {
@@ -276,6 +331,7 @@ void Reader::collectStyle(const Odf &o, int node, bool automatic)
                 d.props.insert(QStringLiteral("sect:count"), o.at(cols, "fo:column-count"));
                 d.props.insert(QStringLiteral("sect:gap"), o.at(cols, "fo:column-gap"));
                 if (o.child(cols, "style:column-sep") >= 0) d.props.insert(QStringLiteral("sect:sep"), QStringLiteral("1"));
+                d.props.insert(QStringLiteral("sect:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt()));
             }
         }
     }
@@ -398,6 +454,7 @@ void Reader::collectPageLayout(const Odf &o, int node)
                 d.props.insert(QStringLiteral("page:count"), o.at(cols, "fo:column-count"));
                 d.props.insert(QStringLiteral("page:gap"), o.at(cols, "fo:column-gap"));
                 if (o.child(cols, "style:column-sep") >= 0) d.props.insert(QStringLiteral("page:sep"), QStringLiteral("1"));
+                d.props.insert(QStringLiteral("page:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt()));
             }
         } else if (o.is(c, "style:header-style") || o.is(c, "style:footer-style")) {
             const bool header = o.is(c, "style:header-style");
@@ -408,6 +465,17 @@ void Reader::collectPageLayout(const Odf &o, int node)
     // Section 16.5: the usage belongs to the layout itself; files we wrote before put it on the properties, which stays read (above).
     if (!o.at(node, "style:page-usage").isEmpty()) d.props.insert(QStringLiteral("page:style:page-usage"), o.at(node, "style:page-usage"));
     m_layouts.insert(name, d);
+}
+
+void Reader::collectLineNumbers(const Odf &o, int node)
+{
+    if (o.at(node, "text:number-lines") == QLatin1String("false")) return;
+    m_lineNumbers.on = true;
+    m_lineNumbers.countBy = std::clamp(o.at(node, "text:increment").toInt(), 1, 1000);
+    bool ok = false;
+    const qint64 offset = lengthToTwips(o.at(node, "text:offset"), &ok);
+    m_lineNumbers.distance = ok ? std::clamp<qint64>(offset, 0, 31680) : 0;
+    m_lineNumbers.restartPage = o.at(node, "text:restart-on-page") == QLatin1String("true");
 }
 
 void Reader::collectMasterPage(const Odf &o, int node)
@@ -445,6 +513,7 @@ void Reader::collectStyles(const Odf &o, int root, bool automaticOnly)
             else if (o.is(c, "text:outline-style")) collectOutline(o, c);
             else if (o.is(c, "style:page-layout")) collectPageLayout(o, c);
             else if (o.is(c, "style:master-page")) collectMasterPage(o, c);
+            else if (common && o.is(c, "text:linenumbering-configuration")) collectLineNumbers(o, c);
         }
     }
 }
@@ -759,6 +828,8 @@ QByteArray Reader::sectPrXml(const SectionState &s)
         if (trayFirst || trayOther) x += "<w:paperSrc" + (trayFirst ? " w:first=\"" + num(*trayFirst) + "\"" : QByteArray()) + (trayOther ? " w:other=\"" + num(*trayOther) + "\"" : QByteArray()) + "/>";
     }
     x += pageBorders;
+    if (m_lineNumbers.on)
+        x += "<w:lnNumType w:countBy=\"" + num(m_lineNumbers.countBy) + "\" w:distance=\"" + num(m_lineNumbers.distance) + "\" w:restart=\"" + (m_lineNumbers.restartPage ? "newPage" : "continuous") + "\"/>";
     {
         const QString first = lp("style:first-page-number");
         const bool hasStart = !first.isEmpty() && first != QLatin1String("continue") && first.toInt() > 0 && !s.continuous;
@@ -771,14 +842,16 @@ QByteArray Reader::sectPrXml(const SectionState &s)
     int cols = s.columns;
     qint64 gap = s.columnGap;
     bool sep = s.separator;
+    QString spec = s.colSpec;
     if (cols <= 1 && layout.props.contains(QStringLiteral("page:count"))) {
         cols = layout.props.value(QStringLiteral("page:count")).toInt();
         bool ok = false;
         const qint64 g = lengthToTwips(layout.props.value(QStringLiteral("page:gap")), &ok);
         gap = ok ? g : 720;
         sep = layout.props.contains(QStringLiteral("page:sep"));
+        spec = layout.props.value(QStringLiteral("page:cols"));
     }
-    if (cols > 1 && cols <= 45) x += "<w:cols w:num=\"" + num(cols) + "\" w:space=\"" + num(gap) + "\"" + (sep ? " w:sep=\"1\"" : "") + "/>";
+    if (cols > 1 && cols <= 45) x += columnsXml(cols, gap, sep, spec, w - left - right - (gutter > 0 && !gutterTop ? gutter : 0));
     if (titlePg) x += "<w:titlePg/>";
     if (gutter > 0 && gutterRight) x += "<w:rtlGutter/>";
     return x;
@@ -804,6 +877,10 @@ void Reader::convertBody(const Odf &o, int body)
             m_sect.master = first->name;
             bool ok = false;
             const PageLayoutDef layout = m_layouts.value(first->layout);
+            // The page color: the first page's background, when it is a color.
+            static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+            const QString background = layout.props.value(QStringLiteral("page:fo:background-color")).trimmed();
+            if (hexColor.match(background).hasMatch()) m_pageColor = background.mid(1).toUpper();
             const qint64 w = lengthToTwips(layout.props.value(QStringLiteral("page:fo:page-width")), &ok);
             if (ok) {
                 auto m = [&](const char *side) {
@@ -922,6 +999,7 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
     }
     {
         QByteArray s = QByteArray(kXmlHeader) + "<w:settings " + docxNamespaces() + ">";
+        if (!m_pageColor.isEmpty()) s += "<w:displayBackgroundShape/>";
         if (m_mirrorMargins) s += "<w:mirrorMargins/>";
         if (m_gutterAtTop) s += "<w:gutterAtTop/>";
         if (m_evenOdd) s += "<w:evenAndOddHeaders/>";
@@ -935,6 +1013,21 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         bool ok = false;
         const qint64 tab = lengthToTwips(m_defaults.value(QStringLiteral("paragraph")).value(QStringLiteral("para:style:tab-stop-distance")), &ok);
         s += "<w:defaultTabStop w:val=\"" + num(ok && tab > 0 ? tab : 720) + "\"/>";
+        // Automatic hyphenation, and the lines in a row that may end in a hyphen: the default paragraph style's, or the standard style's.
+        {
+            const Props defaults = m_defaults.value(QStringLiteral("paragraph"));
+            QString hyphenate = defaults.value(QStringLiteral("text:fo:hyphenate"));
+            QString ladder = defaults.value(QStringLiteral("para:fo:hyphenation-ladder-count"));
+            if (const StyleDef *standard = style(QStringLiteral("paragraph"), QStringLiteral("Standard"))) {
+                if (standard->props.contains(QStringLiteral("text:fo:hyphenate"))) hyphenate = standard->props.value(QStringLiteral("text:fo:hyphenate"));
+                if (standard->props.contains(QStringLiteral("para:fo:hyphenation-ladder-count"))) ladder = standard->props.value(QStringLiteral("para:fo:hyphenation-ladder-count"));
+            }
+            if (hyphenate == QLatin1String("true")) {
+                s += "<w:autoHyphenation/>";
+                const int limit = ladder.toInt();
+                if (limit > 0 && limit <= 1000) s += "<w:consecutiveHyphenLimit w:val=\"" + num(limit) + "\"/>";
+            }
+        }
         // Footnotes set after the text (text:footnotes-position "text") are the settings' w:pos beneathText.
         static const QRegularExpression footnoteConfig(QStringLiteral("<text:notes-configuration\\b[^>]*text:note-class=\"footnote\"[^>]*>"));
         const QRegularExpressionMatch config = footnoteConfig.match(QString::fromUtf8(m_stylesXml.left(4 << 20)));
@@ -960,7 +1053,7 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         m_out.addPart(QStringLiteral("/word/comments.xml"), QByteArray(kXmlHeader) + "<w:comments " + docxNamespaces() + ">" + m_commentsBody + "</w:comments>", wml + QStringLiteral("comments+xml"));
         m_out.addRelationship(mainName, rel + QStringLiteral("comments"), QStringLiteral("/word/comments.xml"));
     }
-    m_out.addPart(mainName, QByteArray(kXmlHeader) + "<w:document " + docxNamespaces() + "><w:body>" + m_body + m_finalSect + "</w:body></w:document>", wml + QStringLiteral("document.main+xml"));
+    m_out.addPart(mainName, QByteArray(kXmlHeader) + "<w:document " + docxNamespaces() + ">" + (m_pageColor.isEmpty() ? QByteArray() : "<w:background w:color=\"" + m_pageColor.toLatin1() + "\"/>") + "<w:body>" + m_body + m_finalSect + "</w:body></w:document>", wml + QStringLiteral("document.main+xml"));
     // The properties the file names.
     if (m_om) {
         const wml::XmlTree &t = m_flat ? m_content : m_meta;
