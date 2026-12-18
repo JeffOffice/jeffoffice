@@ -685,6 +685,27 @@ QSizeF fitted(WriteDoc &doc, int position, QSizeF size, const QTextDocument *sto
     return QSizeF(std::clamp(size.width(), kLeastPictureSize, kMostPictureSize), std::clamp(size.height(), kLeastPictureSize, kMostPictureSize));
 }
 
+// A drawing a person puts in (a picture, a shape, a text box, a barcode, a chart, an object): with Track Changes on it is one inserted change in the text, as typed words are (Reject takes it away,
+// Accept keeps it, and the caret stays just after it, as the drawing's own selection needs). In a header or a footer it is made as it is with tracking off, and the document says it was not recorded.
+bool insertDrawing(WriteDoc &doc, QTextCursor &c, const Inline &atom, QTextCharFormat *made = nullptr, bool allowSide = false)
+{
+    if (!doc.trackChanges() || untrackedEditActive()) return insertDrawnAtom(doc, c, atom, made, allowSide);
+    if (c.document() != doc.story()) {
+        const quint64 before = doc.nextStepSerial();
+        const bool put = insertDrawnAtom(doc, c, atom, made, allowSide);
+        if (put && doc.nextStepSerial() > before) doc.noteUntrackedChange();
+        return put;
+    }
+    const WriteDoc::StepGroup group(doc);
+    if (!insertDrawnAtom(doc, c, atom, made, allowSide)) return false;
+    // (over a selection, the words were deleted as typing over them deletes them: that deletion stays its own change, and the insertion holds the drawing alone)
+    const int from = c.position() - 1;
+    int to = c.position();
+    trackRangeInserted(doc, doc.story(), from, &to);
+    c.setPosition(from + 2);
+    return true;
+}
+
 PictureResult insertPrepared(WriteDoc &doc, QTextCursor &c, const Prepared &p, const QString &name, PictureWrap wrap, const QString &alt, const PictureWrapDefault *layout = nullptr)
 {
     if (layout) wrap = layout->wrap;
@@ -743,7 +764,7 @@ PictureResult insertPrepared(WriteDoc &doc, QTextCursor &c, const Prepared &p, c
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    if (!insertDrawnAtom(doc, c, atom, nullptr, true)) {
+    if (!insertDrawing(doc, c, atom, nullptr, true)) {
         if (added) doc.removePartMedia(part, rid);
         if (svgAdded) doc.removePartMedia(part, svgRid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
@@ -1110,7 +1131,7 @@ static PictureResult placeBarcode(WriteDoc &doc, QTextCursor &c, const QJsonObje
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    if (!insertDrawnAtom(doc, c, atom)) {
+    if (!insertDrawing(doc, c, atom)) {
         doc.removeMedia(media.png);
         doc.removeMedia(media.svg);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
@@ -1947,7 +1968,7 @@ PictureResult insertShapeGraphic(WriteDoc &doc, QTextCursor &c, const QByteArray
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    if (!insertDrawnAtom(doc, c, atom)) {
+    if (!insertDrawing(doc, c, atom)) {
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
     }
@@ -6284,20 +6305,10 @@ PictureResult putChartAtom(WriteDoc &doc, QTextCursor &c, const QString &rid, co
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    // (with Track Changes on a chart put in is one inserted change: Reject takes it away, Accept keeps it; the caret stays just after the chart)
-    std::optional<WriteDoc::StepGroup> group;
-    if (doc.trackChanges()) group.emplace(doc);
-    if (!insertDrawnAtom(doc, c, atom)) {
+    if (!insertDrawing(doc, c, atom)) {
         doc.removeMedia(rid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
-    }
-    if (doc.trackChanges()) {
-        // (over a selection, the words were deleted as typing over them deletes them: that deletion stays its own change, and the insertion holds the chart alone)
-        const int from = c.position() - 1;
-        int to = c.position();
-        trackRangeInserted(doc, doc.story(), from, &to);
-        c.setPosition(from + 2);
     }
     return PictureResult::Ok;
 }
@@ -6808,7 +6819,7 @@ PictureResult insertObject(WriteDoc &doc, QTextCursor &c, const office::ole::Emb
     const int revision = body.revision;
     const bool plain = !c.hasSelection();
     atom.raw = objectXml(object.progId, objectId, pictureId, shapeNumber, made.width(), made.height(), shapeType);
-    if (!insertDrawnAtom(doc, c, atom)) {
+    if (!insertDrawing(doc, c, atom)) {
         doc.removeMedia(objectId);
         if (pictureAdded) doc.removeMedia(pictureId);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
