@@ -16,7 +16,7 @@ This adds a line at the end of the commit message:
 Signed-off-by: Your Name <you@example.com>
 ```
 
-Use your legal name, or the name you are publicly known by, and an email address you can be reached at. Anonymous sign-offs are not accepted. To sign off commits you already made, run `git commit --amend -s` (the last one) or `git rebase --signoff` (several). A pull request with unsigned commits will not be merged. An automatic check on every pull request looks for the sign-off.
+Use your legal name, or the name you are publicly known by, and an email address you can be reached at. The project's own account signs as `JeffOffice LLC <info@jeffoffice.com>`. Anonymous sign-offs are not accepted. To sign off commits you already made, run `git commit --amend -s` (the last one) or `git rebase --signoff` (several). A pull request with unsigned commits will not be merged. An automatic check on every pull request looks for the sign-off.
 
 ## Developer Certificate of Origin, Version 1.1
 
@@ -65,9 +65,23 @@ By making a contribution to this project, I certify that:
 - Text or code produced by an AI tool or other generator that you have not reviewed and understood. You may use such tools, but your sign-off covers the result: you certify that you have the right to submit it, and you are responsible for it as if you wrote it. Say in the pull request if a large part was generated.
 - Personal data or secrets (passwords, keys, tokens, real customer data) in code, tests, or sample files.
 
+## The rules for pull requests
+
+The full list is in `CLAUDE.md` at the top of the repository; it is written for anyone, person or program. In plain words:
+
+- **One account posts.** All of the project's work on GitHub (commits pushed, branches, issues, comments, pull requests, reviews, and merges) is posted under the project's own account, `jeffoffice-bot`. A pull request opened by another account, or holding a commit whose GitHub author or committer is another account, fails an automatic check.
+- **Commits.** Author and commit as `JeffOffice LLC <info@jeffoffice.com>`, sign off every commit (above), add no `Co-Authored-By` or "generated with" line, and keep the subject under 65 characters.
+- **Words.** Write plain American English with the Oxford comma ("A, B, and C") in code comments, issue and pull request titles and text, Help, and notes. Never name another company or its product anywhere public, and do not borrow another program's well-known wording. The refused words are listed in `tools/house_rules_words.txt`.
+- **Files.** Never edit `LICENSE` or `ADDITIONAL-TERMS.md`. Do not add test collections, downloaded files, or anyone's private documents; a small hand-made sample goes only in `tests/data/`. Do not edit `translations/*.ts` by hand, and add no new counted (`%n`) messages.
+- **Code.** Threads are `jp::WorkThread` (no `thread_local`). Build a feature once in `libs/` for every app that has it. Add no new third-party dependency, and no Rust or Java, without the owner's word.
+- **Tests.** Write the test first. A test passes alone and in any order, leaves nothing behind, and never depends on time or on one machine's fonts. A feature that draws a picture has a test that checks the picture's pixels. Register each new test program in `tools/gate.sh` and `tools/ci_targets.sh`.
+- **Working.** Claim an issue before you start (assign yourself or add the label "in progress"), and leave issues labeled "lead" alone. Make one small pull request per issue, and write "Fixes #N" in it. Never merge with a red or skipped required check. A risky change (a file reader, shared code under `libs/`, or about 300 changed lines or more) needs a review from a second account first. Releases, tags, and the list of what version 1 must have belong to the project's lead and owner.
+
+The "house rules" check on every pull request tests what a program can test (commit identity and text, refused words, British spellings, protected and oversized files, the account) and names the rule it found broken. The reviewer tests the rest.
+
 ## Where the rest of the rules live
 
-Coding style, tests, and the build are in the repository's README and docs. Trademark rules for forks are in the Trademark Policy. Questions: info@jeffoffice.com.
+Coding style, tests, and the build are in `CLAUDE.md`, the repository's README, and docs. Trademark rules for forks are in the Trademark Policy. Questions: info@jeffoffice.com.
 
 ## Reporting a security problem
 
