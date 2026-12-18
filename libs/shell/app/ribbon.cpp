@@ -1,4 +1,5 @@
 #include "app/ribbon.h"
+#include "app/plaintext.h"
 #include "app/appwindow.h"
 #include "app/keyboardnav.h"
 #include "app/ribboncustom.h"
@@ -52,10 +53,38 @@ static QColor mutedText() { return uiHighContrast() ? QApplication::palette().co
 
 int ribbonRowHeight(const QFontMetrics &fm) { return std::max(kMinRowHeight, fm.height() + 4); }
 
+// The words a ribbon button shows and says: its command's text with the shortcut mark taken out and a lone "&" ("Header & Footer") kept. A button takes the command's icon text, which Qt
+// makes by taking out every "&", so "Header & Footer" reaches it as "Header  Footer"; a command given an icon text of its own is read by that.
+QString ribbonShownText(const QToolButton *b)
+{
+    if (const QAction *a = b->defaultAction()) {
+        QString qtReads = a->text();
+        qtReads.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026));
+        if (a->iconText() == qtReads.trimmed()) return withoutMnemonic(a->text()).remove(QStringLiteral("...")).remove(QChar(0x2026)).trimmed();
+    }
+    return withoutMnemonic(b->text());
+}
+
+// The button's name and, when the command's tip is the one Qt makes from its text (so it has the same two spaces), its tip, from the words as shown.
+static void syncRibbonButtonTexts(QToolButton *b)
+{
+    b->setAccessibleName(ribbonShownText(b) + b->property("ribbonNameSuffix").toString());
+    const QAction *a = b->defaultAction();
+    if (!a || !a->text().contains(QLatin1Char('&'))) return;
+    QString qtTip = a->text();
+    qtTip.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026));
+    if (a->toolTip() == qtTip.trimmed()) b->setToolTip(ribbonShownText(b));
+}
+
+void setRibbonNameSuffix(QToolButton *b, const QString &suffix)
+{
+    b->setProperty("ribbonNameSuffix", suffix);
+    syncRibbonButtonTexts(b);
+}
+
 static QStringList largeLabelLines(const QToolButton *b)
 {
-    QString t = b->text();
-    t.replace(QStringLiteral("&&"), QStringLiteral("\x01")).remove(QLatin1Char('&')).replace(QLatin1Char('\x01'), QLatin1Char('&'));
+    QString t = ribbonShownText(b);
     t.remove(QStringLiteral("...")).remove(QChar(0x2026));
     const QFontMetrics fm(b->font());
     if (fm.horizontalAdvance(t) <= 70) return {t};
@@ -250,8 +279,7 @@ protected:
             lead = is.width() + 4;
         }
         p.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
-        QString text = opt.text;
-        text.replace(QStringLiteral("&&"), QStringLiteral("\x01")).remove(QLatin1Char('&')).replace(QLatin1Char('\x01'), QLatin1Char('&'));
+        const QString text = ribbonShownText(this);
         const QRect area(r.left() + lead, 0, r.width() - lead, height());
         p.drawText(QStyle::visualRect(dir, r, area), QStyle::visualAlignment(dir, Qt::AlignLeft) | Qt::AlignVCenter, fontMetrics().elidedText(text, dir == Qt::RightToLeft ? Qt::ElideLeft : Qt::ElideRight, area.width()));
         if (hasFocus()) {
@@ -271,6 +299,11 @@ QToolButton *ribbonButton(QAction *a, bool large, QWidget *parent)
     auto *b = large ? new LargeButton(parent) : !large && a && a->isCheckable() ? new SmallToggle(parent) : new QToolButton(parent);
     if (large) b->setAttribute(Qt::WA_Hover);
     b->setDefaultAction(a);
+    // Its name for a screen reader is its command's text as the person reads it (a button's own text has a lone "&" taken out), again at each change of the command.
+    if (a) {
+        QObject::connect(a, &QAction::changed, b, [b] { syncRibbonButtonTexts(b); });
+        syncRibbonButtonTexts(b);
+    }
     // A hidden command is no button (and the button comes back with the command).
     if (a) {
         if (!a->isVisible()) b->hide();
@@ -527,8 +560,7 @@ void RibbonGroup::setLauncher(const std::function<void()> &fn, const QString &ti
     }
     // plain: reviewed: the ribbon's own strings
     m_launcher->setToolTip(tip.isEmpty() ? tr("%1 Settings").arg(m_title) : tip);
-    // (named for its group, as the tip is not: two groups of a tab may open the same dialog, "Format Cells…", and a screen reader user must tell their launchers apart)
-    m_launcher->setAccessibleName(tr("%1 Settings").arg(m_title) + QStringLiteral("…"));
+    m_launcher->setAccessibleName(m_launcher->toolTip() + QStringLiteral("…"));
     m_launcher->setAccessibleDescription(tr("Opens the %1 dialog").arg(m_launcher->toolTip()));
     // Only our own click handler goes: cutting every connection from the
     // button also cut the one that tells Qt's screen reader support it's
@@ -1194,8 +1226,7 @@ public:
         if (!b) return 8;
         int width = 26;
         if (b->toolButtonStyle() == Qt::ToolButtonTextOnly) {
-            QString text = b->text();
-            text.replace(QStringLiteral("&&"), QStringLiteral("\x01")).remove(QLatin1Char('&')).replace(QLatin1Char('\x01'), QLatin1Char('&'));   // (the mnemonic is not drawn)
+            const QString text = ribbonShownText(b);   // (the mnemonic is not drawn)
             width = std::min(110, fontMetrics().horizontalAdvance(text) + 14);
         }
         return width + (b->menu() ? 10 : 0);

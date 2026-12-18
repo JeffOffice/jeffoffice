@@ -301,6 +301,9 @@ int ribbonRowHeight(const QFontMetrics &fm);
 // The side of a large button's icon.
 constexpr int kLargeIcon = 30;
 QToolButton *ribbonButton(QAction *a, bool large, QWidget *parent);
+// The words a ribbon button shows and says (a lone "&" of its command's text kept), and the button's name for a screen reader with `suffix` after it (", Charts": for two buttons of a tab that read the same).
+QString ribbonShownText(const QToolButton *b);
+void setRibbonNameSuffix(QToolButton *b, const QString &suffix);
 bool isRibbonToggle(const QToolButton *b);   // a small button for a checkable command
 // A check box (the box alone) for a checkable command, for a ribbon grid.
 QToolButton *ribbonCheck(QAction *a, QWidget *parent);

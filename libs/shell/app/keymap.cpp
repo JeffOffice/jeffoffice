@@ -530,9 +530,10 @@ QString KeyMap::tipWithShownKey(const QString &tip, const QString &oldKey, const
     const QString suffix = QStringLiteral(" (%1)").arg(oldKey);
     if (!tip.endsWith(suffix)) return tip;
     const QString key = shownKey(a);
-    // (a tip with an empty place, "Undo %1 (Ctrl+Z)" with nothing to undo, has two spaces where the words end)
-    static const QRegularExpression spaces(QStringLiteral(" {2,}"));
-    return QString(tip.left(tip.size() - suffix.size())).replace(spaces, QStringLiteral(" ")).trimmed() + (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key));
+    // (a tip with an empty place, "Undo %1 (Ctrl+Z)" with nothing to undo, is left with a space where the words end)
+    QString words = tip.left(tip.size() - suffix.size());
+    while (words.endsWith(QLatin1Char(' '))) words.chop(1);
+    return words + (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key));
 }
 
 } // namespace jp
