@@ -18,10 +18,18 @@
 #include "app/ribbon.h"
 #include "app/widgets.h"
 #include "core/editops.h"
+#include "core/fieldops.h"
 #include "core/homeops.h"
+#include "core/rulerops.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QDialog>
+#include <QDoubleSpinBox>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSignalSpy>
+#include <QSpinBox>
+#include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <functional>
@@ -77,6 +85,51 @@ std::unique_ptr<WriteDoc> open(const QByteArray &zip)
 struct ClipboardGuard {
     ~ClipboardGuard() { QApplication::clipboard()->clear(); }
 };
+
+// Keeps what the system clipboard held when a test began, and puts it back when the test is over.
+struct ClipboardKeeper {
+    QMimeData *kept = new QMimeData;
+    ClipboardKeeper()
+    {
+        if (const QMimeData *now = QApplication::clipboard()->mimeData())
+            for (const QString &format : now->formats()) kept->setData(format, now->data(format));
+    }
+    ~ClipboardKeeper()
+    {
+        if (kept->formats().isEmpty()) {
+            delete kept;
+            QApplication::clipboard()->clear();
+        } else {
+            QApplication::clipboard()->setMimeData(kept);
+        }
+    }
+};
+
+// Runs `open`, and when the box named `name` is the one on top, `fill` and then OK (or Cancel). The event loop's turns are counted, never the time.
+void onDialog(const std::function<void()> &open, const QString &name, const std::function<void(QDialog *)> &fill, bool accept = true)
+{
+    constexpr int kMostTurns = 100000;
+    bool done = false;
+    int turns = 0;
+    QTimer t;
+    t.setInterval(0);
+    QObject::connect(&t, &QTimer::timeout, [&] {
+        auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (d && d->objectName() == name) {
+            done = true;
+            t.stop();
+            fill(d);
+            if (accept) d->accept();
+            else d->reject();
+        } else if (++turns > kMostTurns) {
+            t.stop();
+            if (d) d->reject();
+        }
+    });
+    t.start();
+    open();
+    QVERIFY2(done, qPrintable(name));
+}
 
 QByteArray para(const QByteArray &text) { return "<w:p><w:r><w:t xml:space=\"preserve\">" + text + "</w:t></w:r></w:p>"; }
 
@@ -329,8 +382,79 @@ private:
         }
     };
 
+    // Five paragraphs: the three of words, with one between each.
+    static QByteArray gapped() { return para("alpha bravo charlie") + para("first gap") + para("delta echo foxtrot") + para("second gap") + para("golf hotel india"); }
+    // A range in each of the three paragraphs of words.
+    static void selectThree(Words &x)
+    {
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("echo", Qt::ControlModifier);
+        x.drag("india", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords().size(), 3);
+    }
+    static QTextBlock blockOf(Words &x, const char *word) { return x.w.document()->story()->findBlock(x.at(word)); }
+    // How every paragraph and its first letters look: what one Undo must give back.
+    static QVector<QTextFormat> lookOf(Words &x)
+    {
+        QVector<QTextFormat> out;
+        for (QTextBlock b = x.w.document()->story()->begin(); b.isValid(); b = b.next()) {
+            QTextCursor c(b);
+            c.setPosition(b.position() + 1);
+            out << b.blockFormat() << c.charFormat();
+        }
+        return out;
+    }
+    static QString levelText(Words &x, const char *word)
+    {
+        const QTextBlockFormat bf = blockOf(x, word).blockFormat();
+        const office::wml::Level *l = x.w.document()->numbering().levelOf(bf.intProperty(prop::NumId), bf.intProperty(prop::NumLevel));
+        return l ? l->text : QString();
+    }
+
+    struct Case {
+        const char *name;
+        std::function<void(Words &)> setup;
+        std::function<void(Words &)> run;
+        std::function<bool(Words &, const char *)> changed;
+    };
+    // The commands of paragraphs (lists, styles, indents, spacing, borders, shading, and the boxes of the Paragraph, Tabs, Font, and Borders and Shading commands), each with what it changes.
+    static QVector<Case> paragraphCases()
+    {
+        static const auto trigger = [](Words &x, const char *id) { x.w.act(QString::fromLatin1(id))->trigger(); };
+        static const auto numberEach = [](Words &x) {
+            for (const char *word : {"alpha", "echo", "india"}) {
+                QTextCursor c = x.range(word);
+                write::setList(*x.w.document(), c, true, true);
+            }
+        };
+        return {
+            {"Numbering", {}, [&](Words &x) { trigger(x, "para.numbers"); }, [](Words &x, const char *w) { return write::listKindOf(*x.w.document(), blockOf(x, w)) == write::ListKind::Numbers; }},
+            {"Bullets", {}, [&](Words &x) { trigger(x, "para.bullets"); }, [](Words &x, const char *w) { return write::listKindOf(*x.w.document(), blockOf(x, w)) == write::ListKind::Bullets; }},
+            {"Level 3", numberEach, [&](Words &x) { trigger(x, "list.level.3"); }, [](Words &x, const char *w) { return blockOf(x, w).blockFormat().intProperty(prop::NumLevel) == 2; }},
+            {"None", numberEach, [&](Words &x) { trigger(x, "list.numberNone"); }, [](Words &x, const char *w) { return write::listKindOf(*x.w.document(), blockOf(x, w)) == write::ListKind::None; }},
+            {"Define New Bullet", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "list.defineBullet"); }, QStringLiteral("defineBulletDialog"), [](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("bulletCharacter"))->setText(QStringLiteral("+")); });
+             }, [](Words &x, const char *w) { return levelText(x, w) == QStringLiteral("+"); }},
+            {"Define New Number Format", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "list.defineNumber"); }, QStringLiteral("defineNumberFormatDialog"), [](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("numberFormat"))->setText(QStringLiteral("Step %1:")); });
+             }, [](Words &x, const char *w) { return levelText(x, w) == QStringLiteral("Step %1:"); }},
+            {"Multilevel List", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "list.defineMultilevel"); }, QStringLiteral("multilevelListDialog"), [](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("numberFormat"))->setText(QStringLiteral("Article %1")); });
+             }, [](Words &x, const char *w) { return levelText(x, w) == QStringLiteral("Article %1"); }},
+            {"Set Numbering Value", numberEach, [&](Words &x) {
+                 x.w.refreshNow();
+                 QTRY_VERIFY(x.w.act(QStringLiteral("list.setValue"))->isEnabled());
+                 onDialog([&] { trigger(x, "list.setValue"); }, QStringLiteral("setNumberingValueDialog"), [](QDialog *d) { d->findChild<QSpinBox *>(QStringLiteral("numberValue"))->setValue(9); });
+             }, [](Words &x, const char *w) { return write::paragraphNumberOf(blockOf(x, w)) == QStringLiteral("9"); }},
+        };
+    }
+
 private Q_SLOTS:
-    void initTestCase() { QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar); }
+    void initTestCase()
+    {
+        Q_INIT_RESOURCE(write);   // (the ribbon's file)
+        QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
+    }
 
     // The top edge of the text area is dragged down on the vertical ruler: a guide line shows across the page while it moves, nothing in the file changes until the button is let go, the
     // top margin is then 36 points more, the first line of the page is drawn that much lower, and one Undo takes it all back.
@@ -664,7 +788,8 @@ private Q_SLOTS:
         QCOMPARE(familyOf("delta"), QStringLiteral("Courier New"));
         QVERIFY(familyOf("echo") != QStringLiteral("Courier New"));
         QVERIFY(!x.w.findChildren<ColorButton *>().isEmpty());
-        for (ColorButton *b : x.w.findChildren<ColorButton *>()) Q_EMIT b->colorPicked(ColorRef::rgb(QColor(200, 0, 0)));
+        for (ColorButton *b : x.w.findChildren<ColorButton *>())
+            if (b->accessibleName() == QCoreApplication::translate("jp::WriteWindow", "Font Color")) Q_EMIT b->colorPicked(ColorRef::rgb(QColor(200, 0, 0)));
         QCOMPARE(colorOf("alpha"), QColor(200, 0, 0));
         QCOMPARE(colorOf("delta"), QColor(200, 0, 0));
         QVERIFY(colorOf("echo") != QColor(200, 0, 0));
@@ -693,6 +818,58 @@ private Q_SLOTS:
         x.w.act(QStringLiteral("edit.undo"))->trigger();
         QCOMPARE(sizeOf("alpha"), was);
         QCOMPARE(sizeOf("delta"), was);
+    }
+
+    void theCommandsOfParagraphsAreMadeToEveryRangeAsOneStep_data()
+    {
+        QTest::addColumn<int>("which");
+        const QVector<Case> cases = paragraphCases();
+        for (int i = 0; i < cases.size(); ++i) QTest::newRow(cases[i].name) << i;
+    }
+
+    // Each is made to every one of several ranges, as one step: one Undo puts all of them back.
+    void theCommandsOfParagraphsAreMadeToEveryRangeAsOneStep()
+    {
+        QFETCH(int, which);
+        const Case k = paragraphCases().at(which);
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.ribbon()->buildAllTabs();   // (the fields and buttons of the other tabs are made when first shown)
+        if (k.setup) k.setup(x);
+        selectThree(x);
+        const QVector<QTextFormat> before = lookOf(x);
+        const QTextBlockFormat between = blockOf(x, "first").blockFormat();
+        k.run(x);
+        for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(k.changed(x, word), qPrintable(QStringLiteral("%1: %2").arg(QLatin1String(k.name), QLatin1String(word))));
+        QVERIFY2(blockOf(x, "first").blockFormat() == between, k.name);   // (a paragraph between the ranges is left as it was)
+        const QVector<QTextFormat> after = lookOf(x);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY2(lookOf(x) == before, k.name);
+        x.w.act(QStringLiteral("edit.redo"))->trigger();
+        QVERIFY2(lookOf(x) == after, k.name);
+    }
+
+    // Bullets and Numbering decide once for all the ranges: separate paragraphs become one list, numbered through; when some have the list already, all get it; when all have it, all lose it.
+    void bulletsAndNumberingMakeOneListOfSeveralRanges()
+    {
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        selectThree(x);
+        x.w.act(QStringLiteral("para.numbers"))->trigger();
+        QCOMPARE(write::paragraphNumberOf(blockOf(x, "alpha")), QStringLiteral("1"));
+        QCOMPARE(write::paragraphNumberOf(blockOf(x, "echo")), QStringLiteral("2"));
+        QCOMPARE(write::paragraphNumberOf(blockOf(x, "india")), QStringLiteral("3"));
+        QVERIFY(write::listKindOf(*x.w.document(), blockOf(x, "first")) == write::ListKind::None);
+        QVERIFY(write::listKindOf(*x.w.document(), blockOf(x, "second")) == write::ListKind::None);
+        QCOMPARE(x.selectedWords().size(), 3);   // (the ranges stay selected)
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QTextCursor one = x.range("echo");
+        write::setList(*x.w.document(), one, false, true);
+        selectThree(x);
+        x.w.act(QStringLiteral("para.bullets"))->trigger();
+        for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(write::listKindOf(*x.w.document(), blockOf(x, word)) == write::ListKind::Bullets, word);
+        x.w.act(QStringLiteral("para.bullets"))->trigger();
+        for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(write::listKindOf(*x.w.document(), blockOf(x, word)) == write::ListKind::None, word);
     }
 
     // Copy takes the ranges in the order of the document, with a paragraph break between them, whichever was selected first; Cut takes them all out as one step.
@@ -795,7 +972,7 @@ private Q_SLOTS:
     }
 
     // A command that does not act on every range leaves none of the others to be taken out by a later Delete: Center is made to every paragraph the ranges are in (one step) and they stay
-    // selected; a bullet list and a Paste are not, and the ranges are gone, so that Delete takes out only what is still painted selected.
+    // selected; a change of case and a Paste are not, and the ranges are gone, so that Delete takes out only what is still painted selected.
     void aCommandThatIsNotMadeToEveryRangeLeavesNoneOfTheOthersToBeDeleted()
     {
         const ClipboardGuard clipboardGuard;
@@ -818,13 +995,13 @@ private Q_SLOTS:
             x.w.act(QStringLiteral("edit.undo"))->trigger();
             QVERIFY(!(alignOf(x, "alpha") & Qt::AlignHCenter) && !(alignOf(x, "hotel") & Qt::AlignHCenter));
         }
-        {   // A bullet list: not made to every range, so the others are let go first.
+        {   // A change of case: not made to every range, so the others are let go first.
             Words x;
             QVERIFY(QTest::qWaitForWindowActive(&x.w));
             x.takePlain();
             x.drag("alpha", Qt::NoModifier);
             x.drag("hotel", Qt::ControlModifier);
-            x.w.act(QStringLiteral("para.bullets"))->trigger();
+            x.w.act(QStringLiteral("fmt.case.upper"))->trigger();
             QVERIFY(!x.w.view()->hasMoreRanges());
             QVERIFY(!x.paintedSelected("alpha"));
             QTest::keyClick(x.w.view(), Qt::Key_Delete);
