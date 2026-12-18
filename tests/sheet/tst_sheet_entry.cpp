@@ -188,7 +188,7 @@ private Q_SLOTS:
         QCOMPARE(read(QStringLiteral("4. März 2025"), options(de)), n(serial(2025, 3, 4), code));
         QCOMPARE(read(QStringLiteral("2025/3/4"), options(ja)), n(serial(2025, 3, 4), code));
         QCOMPARE(read(QStringLiteral("3/4"), options(ja)), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));
-        QCOMPARE(read(QStringLiteral("4/3"), options(gb)), n(serial(2025, 3, 4), code));
+        QCOMPARE(read(QStringLiteral("4/3"), options(gb)), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));
     }
 
     void times()
