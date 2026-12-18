@@ -1,8 +1,8 @@
 name: Public features
 
 # When the feature lists (docs/features/*.md), their wording overrides (public-overrides.json), or this tool change, reword and translate what is new or changed into
-# the public text the website renders (tools/features/public_features.py writes docs/features/public.json), and commit it
-# as JeffOffice LLC. Without the ANTHROPIC_API_KEY secret it does nothing.
+# the public text the website renders (tools/features/public_features.py writes docs/features/public.json), and put it
+# on the branch auto/feature-text as JeffOffice LLC (a pull request from that branch brings it into main). Without the ANTHROPIC_API_KEY secret it does nothing.
 
 on:
   push:
@@ -55,20 +55,21 @@ jobs:
           if [ "$rc" = 2 ]; then echo "::error::The service refused ANTHROPIC_API_KEY: replace the secret."; exit 1; fi
           if [ "$rc" != 0 ]; then echo "::error::The tool stopped (exit $rc); see the log."; exit 1; fi
 
-      - name: Commit
+      # Main takes changes only through a pull request, so this keeps ONE fixed branch, replaced each run, and the lead opens the pull request from it.
+      # A branch update made with this workflow's own token starts no checks (GitHub's rule), which is why the branch is only updated here.
+      - name: Update the branch for the pull request
         if: steps.key.outputs.have == 'yes'
         run: |
+          BRANCH=auto/feature-text
           git add docs/features/public.json
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
-          # The identity for the commit and for replaying it onto a newer main.
           git config user.name "JeffOffice LLC"
           git config user.email "info@jeffoffice.com"
-          git commit -q -m "Public feature text, reworded and translated"
-          for i in 1 2 3 4 5; do
-            # On a clash in public.json, this run's version wins: it is built from the lists as they are now.
-            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep 20
-          done
-          echo "::error::Could not push the public feature text."
-          exit 1
+          git commit -q -s -m "Public feature text, reworded and translated"
+          # The branch already holds exactly these files: leave it alone, so an open pull request keeps its checks.
+          if git fetch -q --depth=1 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" 2>/dev/null \
+             && [ "$(git rev-parse "origin/$BRANCH^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "The branch $BRANCH already holds this text."; exit 0
+          fi
+          git push -q --force origin "HEAD:refs/heads/$BRANCH"
+          echo "Updated $BRANCH; the lead opens or refreshes its pull request (lead/automerge.sh)."
