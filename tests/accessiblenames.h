@@ -29,6 +29,8 @@
 #include <QToolButton>
 #include <QWidgetAction>
 
+#include "app/plaintext.h"
+
 namespace a11y {
 
 // How many controls have been looked at (so that a check can say it was not looking at nothing).
@@ -89,6 +91,17 @@ inline QString badSpelling(const QString &raw)
     if (raw.contains(QLatin1String("&&"))) return QStringLiteral("a stray &: \"%1\"").arg(raw);
     const QStringList words = raw.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (words.size() >= 2 && words.size() % 2 == 0 && words.mid(0, words.size() / 2) == words.mid(words.size() / 2)) return QStringLiteral("the same words twice: \"%1\"").arg(raw);
+    return QString();
+}
+
+// Whether the name a button is given keeps every sign (not a letter, a number, or a space) that its command's text has: "Show/Hide ¶" read as "Show/Hide " lost one. Empty when it does; else what was lost.
+inline QString lostSign(const QToolButton *b, const QString &name)
+{
+    if (!b->defaultAction()) return QString();
+    QString text = jp::withoutMnemonic(b->defaultAction()->text());
+    text.remove(QLatin1String("...")).remove(QChar(0x2026));
+    for (const QChar c : text)
+        if (!c.isLetterOrNumber() && !c.isSpace() && !name.contains(c)) return QStringLiteral("the name \"%1\" lost the sign %2 of the command's text \"%3\"").arg(name, QString(c), text);
     return QString();
 }
 
@@ -219,6 +232,7 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
         const QString name = nameOf(w);
         if (const QString why = badName(name); !why.isEmpty()) out << describe(app, where, w, root, why);
         else if (const QString spelled = badSpelling(name); !spelled.isEmpty()) out << describe(app, where, w, root, spelled);
+        else if (auto *tb = qobject_cast<QToolButton *>(w); tb && !lostSign(tb, name).isEmpty()) out << describe(app, where, w, root, lostSign(tb, name));
         else if (qobject_cast<QAbstractButton *>(w) && !Qt::mightBeRichText(w->toolTip()) && !badSpelling(QString(w->toolTip())).isEmpty()) out << describe(app, where, w, root, QStringLiteral("tooltip: ") + badSpelling(QString(w->toolTip())));
         else if (const QString long_ = badBoxName(name); !long_.isEmpty() && (qobject_cast<QAbstractButton *>(w) ? long_.contains(QLatin1String("colon")) : (qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QTextEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QAbstractItemView *>(w) || qobject_cast<QAbstractSlider *>(w)))) out << describe(app, where, w, root, long_);
         // two boxes of one dialog or page that a person can see together and that read the same (a check box or a radio button is named by its own text, so two may agree)

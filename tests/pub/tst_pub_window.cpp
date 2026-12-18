@@ -1080,7 +1080,7 @@ private Q_SLOTS:
         w.hideTaskPane();
         auto *qmark = r->findChild<QAbstractButton *>(QStringLiteral("jpRibbonHelp"));
         QVERIFY(qmark && qmark->isVisible());
-        QCOMPARE(qmark->accessibleName(), QStringLiteral("Help"));
+        QCOMPARE(qmark->accessibleName(), QStringLiteral("Open Help"));   // (the Help tab is "Help")
         qmark->click();
         QCOMPARE(w.currentTaskPane(), QStringLiteral("help"));
         // Over the File page, whose print page covers the pane: a window.
