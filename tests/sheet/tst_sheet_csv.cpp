@@ -322,6 +322,32 @@ private Q_SLOTS:
         QCOMPARE(at1(wb, s, "K1"), QStringLiteral("i:May"));
     }
 
+    // A day and a month with no year stay text in the order of each locale (the day first in Britain, the month first in the United States and Japan), and with the year they are dates.
+    void aDayAndMonthStayTextInEveryOrder()
+    {
+        struct Case {
+            QLocale locale;
+            const char *line;   // (the day and the month of the last field are the fourth of March, 2025)
+        };
+        const Case cases[] = {{QLocale(QLocale::English, QLocale::UnitedKingdom), "4/3,25/12,4 Mar,4/3/2025\n"},
+                              {QLocale(QLocale::English, QLocale::UnitedStates), "3/4,12/25,Mar 4,3/4/2025\n"},
+                              {QLocale(QLocale::Japanese, QLocale::Japan), "3/4,12/25,3/4,2025/3/4\n"}};
+        for (const Case &k : cases) {
+            LocaleScope locale(k.locale);
+            const QStringList fields = QString::fromLatin1(k.line).trimmed().split(QLatin1Char(','));
+            Workbook wb;
+            QString why;
+            QVERIFY2(openCsv(QByteArray(k.line), &wb, &why), qPrintable(why));
+            const Sheet s = readSheet(wb);
+            const char *const refs[] = {"A1", "B1", "C1"};
+            for (int i = 0; i < 3; ++i)
+                QVERIFY2(at1(wb, s, refs[i]) == QStringLiteral("i:") + fields[i], qPrintable(k.locale.name() + QLatin1Char(' ') + QLatin1String(refs[i]) + QStringLiteral(": ") + at1(wb, s, refs[i])));
+            double serial = 0;
+            QVERIFY(jp::calc::dateToSerial(2025, 3, 4, jp::calc::DateSystem::Date1900, &serial));
+            QVERIFY2(at1(wb, s, "D1") == QStringLiteral("n:") + QString::number(serial, 'g', 17), qPrintable(k.locale.name() + QStringLiteral(" D1: ") + at1(wb, s, "D1")));
+        }
+    }
+
     // A field that begins with = is text unless the person asks for formulas; a sign and more, an apostrophe, and a lone = are text too.
     void formulasAndApostrophes()
     {
