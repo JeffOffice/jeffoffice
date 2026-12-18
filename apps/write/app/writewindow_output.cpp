@@ -446,10 +446,11 @@ bool WriteWindow::exportPdfAsk()
     auto *form = new QFormLayout;
     form->addRow(tr("Pages to include"), which);
     form->addRow(QString(), text);
-    layout->addLayout(form);
     auto *note = new QLabel(tr("Type page numbers and ranges, separated by commas. p2s3 is the second page of section 3, and s3 is all of section 3."), &dialog);
+    note->setObjectName(QStringLiteral("pdfPagesHelp"));
     note->setWordWrap(true);
-    layout->addWidget(note);
+    form->addRow(QString(), note);
+    layout->addLayout(form);
     auto *size = new QComboBox(&dialog);
     size->setObjectName(QStringLiteral("pdfSize"));
     size->addItem(tr("Standard (for publishing online and printing)"), false);
