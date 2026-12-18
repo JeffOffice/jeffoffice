@@ -378,9 +378,10 @@ void PrintColumn::group(const QString &heading, const QString &note)
         QFont f = n->font();
         f.setPixelSize(11);
         n->setFont(f);
-        row->addWidget(n);
+        row->addWidget(n, 1);   // (the note takes the rest of the line, so that it wraps only where it must, not in a narrow column beside the heading)
+    } else {
+        row->addStretch(1);
     }
-    row->addStretch(1);
     m_column->addLayout(row);
 }
 

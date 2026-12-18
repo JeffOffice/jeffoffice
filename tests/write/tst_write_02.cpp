@@ -88,6 +88,39 @@ void WriteTests::theWritePrintPageIsInFourGroups()
     QVERIFY(pos("printPrinter").y() < pos("printRangeAll").y() && pos("printReverse").y() < pos("printPerSheet").y() && pos("printScaleTo").y() < pos("printOrientation").y());
 }
 
+// The Paper group of the Print page: its note is on the heading's line in one line (not a narrow wrapped column), and the paper the document has is a box the height and the row of
+// the Turned box, with its own words under it when the sections differ.
+void WriteTests::theWritePrintPaperGroupIsNotSqueezed()
+{
+    if (!qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) jp::applyUiTheme(1);   // (before the window, for the picture)
+    WriteWindow w;
+    w.setDocument(open(makeDocx(paragraphs(20), kStyles)), QString());
+    w.resize(1300, 1100);
+    w.show();
+    w.act("file.print")->trigger();
+    auto *turned = w.findChild<QComboBox *>(QStringLiteral("printOrientation"));
+    auto *paper = w.findChild<QLabel *>(QStringLiteral("printPaper"));
+    QVERIFY(turned && paper);
+    QTRY_VERIFY(paper->isVisible() && !paper->text().isEmpty());
+    QLabel *heading = nullptr, *note = nullptr;
+    for (QLabel *l : w.findChildren<QLabel *>()) {
+        if (l->property("sectionHeading").toBool() && l->text() == QStringLiteral("PAPER")) heading = l;
+        if (l->property("note").toBool() && l->text().startsWith(QStringLiteral("(as each section says"))) note = l;
+    }
+    QVERIFY(heading && note);
+    QVERIFY2(note->width() >= note->fontMetrics().horizontalAdvance(note->text()), "the note has the width its words need");
+    QVERIFY2(note->height() <= note->fontMetrics().lineSpacing() + 4, "the note is one line");
+    QCOMPARE(note->mapTo(&w, QPoint(0, 0)).y() - heading->mapTo(&w, QPoint(0, 0)).y() < heading->height(), true);
+    QVERIFY2(paper->frameShape() != QFrame::NoFrame, "the paper is shown in a box like the boxes beside it");
+    QCOMPARE(paper->height(), turned->height());
+    QCOMPARE(paper->mapTo(&w, QPoint(0, 0)).y(), turned->mapTo(&w, QPoint(0, 0)).y());
+    QVERIFY2(paper->width() >= paper->fontMetrics().horizontalAdvance(paper->text()), "the box holds the whole of the paper's words");
+    if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) return;
+    QTRY_VERIFY(w.findChild<QWidget *>(QStringLiteral("printGray"))->isVisible());
+    QTRY_VERIFY(!w.findChild<QLabel *>(QStringLiteral("printPreview"))->pixmap().isNull());
+    shotOf(&w, QStringLiteral("write-print-page"));
+}
+
 // Closing a window with changes asks with the shared box (red triangle, the question, the grey line, Don't Save at the left, Cancel and Save at the right); Cancel keeps the window.
 void WriteTests::theCloseBoxAsksToSaveChanges()
 {

@@ -906,6 +906,7 @@ private Q_SLOTS:
     void thePaperIsDescribedAsTheSectionSetsIt();
     void thePrintScreenHasThePrinterCopiesCollateRangeAndPreview();
     void theWritePrintPageIsInFourGroups();
+    void theWritePrintPaperGroupIsNotSqueezed();
     void theCloseBoxAsksToSaveChanges();
     void thePrintPageSidesChoiceSetsTheDuplexModeOfTheJob();
     void aPrintJobAsksThePrinterForTheTrayOfEachPage();
