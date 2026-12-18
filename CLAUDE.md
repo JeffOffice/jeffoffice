@@ -1,6 +1,6 @@
 # JeffOffice: rules for every contributor
 
-JeffOffice is a GPL-3.0 office suite (Qt 6.8.3, C++17, CMake): JeffPub, JeffDeck, JeffWrite, and JeffCrunch, built on shared libraries in `libs/`. Read this file before you change anything. Each rule has a reason; where a program can check a rule, the pull request check named "house rules" fails the pull request when it is broken (`tools/check_house_rules.py`, which prints the rule's name from this file).
+JeffOffice is a GPL-3.0 office suite (Qt 6, C++17, CMake): JeffPub, JeffDeck, JeffWrite, and JeffCrunch, built on shared libraries in `libs/`. Read this file before you change anything. Each rule has a reason; where a program can check a rule, the pull request check named "house rules" fails the pull request when it is broken (`tools/check_house_rules.py`, which prints the rule's name from this file).
 
 ## Who posts
 - All of the project's work on GitHub (commits pushed, branches, issues, comments, pull requests, reviews, and merges) is posted under the project's own account, `jeffoffice-bot`, and no other. No personal account appears on the repository. The check fails a pull request opened by another login, or with a commit whose GitHub author or committer is another login.
