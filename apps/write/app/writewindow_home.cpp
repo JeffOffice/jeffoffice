@@ -63,7 +63,7 @@ void WriteWindow::createHomeActions()
     mk("edit.pasteText", tr("Keep Text Only"), "clipboard-type", QKeySequence(), [pasteWith] { pasteWith(Kind::TextOnly); });
     mk("edit.pastePicture", tr("Picture"), "image", QKeySequence(), [pasteWith] { pasteWith(Kind::Picture); });
     mk("edit.pasteSpecial", tr("Paste Special…"), "clipboard-list", QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_V), [this, pasteWith] {
-        if (!m_doc || refuseIfReadOnly()) return;
+        if (!m_doc || refuseIfReadOnly() || m_view->refusePasteAtRanges()) return;
         struct Choice { Kind kind; QString name; QString command; };
         QVector<Choice> choices;
         // A table the page gave a look to: pasted as it is (Keep Source Formatting), or with the document's own table style (the Table choice below, then called Match Destination Table Style).
@@ -108,7 +108,7 @@ void WriteWindow::createHomeActions()
     mk("edit.pasteListNew", tr("New List"), "list-ordered", QKeySequence(), [pasteList] { pasteList(write::ListPaste::New); });
     mk("edit.pasteListMerge", tr("Merge List"), "list-ordered", QKeySequence(), [pasteList] { pasteList(write::ListPaste::Merge); });
     auto pasteCells = [this](write::TablePaste how) {
-        if (!m_doc || refuseIfReadOnly()) return;
+        if (!m_doc || refuseIfReadOnly() || m_view->refusePasteAtRanges()) return;
         if (!m_view->canPasteCellsAs(how)) {
             statusBar()->showMessage(how == write::TablePaste::NewTable ? tr("Put the caret outside a table to paste the cells as a table.") : tr("Put the caret in a table to paste the cells this way."), 5000);
             return;
@@ -121,7 +121,7 @@ void WriteWindow::createHomeActions()
     mk("edit.pasteTableMerge", tr("Merge Table"), "table", QKeySequence(), [pasteCells] { pasteCells(write::TablePaste::Merge); });
     mk("edit.pasteTableRows", tr("Insert as New Rows"), "table", QKeySequence(), [pasteCells] { pasteCells(write::TablePaste::NewRows); });
     mk("edit.pasteTableColumns", tr("Insert as New Columns"), "table", QKeySequence(), [this] {
-        if (!m_doc || refuseIfReadOnly()) return;
+        if (!m_doc || refuseIfReadOnly() || m_view->refusePasteAtRanges()) return;
         if (!m_view->canPasteCellsAsColumns()) {
             statusBar()->showMessage(m_view->columnsRefusal(), 5000);
             return;

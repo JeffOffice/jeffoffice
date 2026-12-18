@@ -593,8 +593,9 @@ public:
     void leaveExtendMode();
 
     // Several selections at once: a press with Ctrl (and a drag, or a double click for a word) keeps the selection there is and adds another. The cursor() is the range made last; the
-    // others are kept beside it. The commands of the look of characters, Copy, Cut, Delete, Backspace, and typing act on all of them (a replacement or a removal is one step of the history);
-    // every other command acts on the cursor()'s range alone, and any other click, key, or move of the caret leaves the others.
+    // others are kept beside it. The commands of the look of characters and of paragraphs (lists, styles, borders, and their boxes), Copy, Cut, Delete, Backspace, and typing act on all of
+    // them (a replacement or a removal is one step of the history); Paste is refused; every other command acts on the cursor()'s range alone, and any other click, key, or move of the caret
+    // leaves the others.
     bool hasMoreRanges() const { return !m_more.isEmpty(); }
     // Every selected range, in the order of the document, as positions (those that touch are one).
     QVector<QPair<int, int>> selectedRanges() const;
@@ -602,6 +603,8 @@ public:
     void forEachRange(const std::function<void(QTextCursor &)> &fn);
     // Whether `test` is true of every range.
     bool everyRange(const std::function<bool(const QTextCursor &)> &test) const;
+    // True, with the person told to select one place, when several ranges are selected: a paste has no one place to go.
+    bool refusePasteAtRanges();
     void clearMoreRanges();
 
     // A dashed guide line across the pages at this row of the view (the vertical ruler shows it while an edge of the text area is dragged); -1 for none.

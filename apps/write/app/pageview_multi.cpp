@@ -115,6 +115,13 @@ bool PageView::everyRange(const std::function<bool(const QTextCursor &)> &test) 
     return true;
 }
 
+bool PageView::refusePasteAtRanges()
+{
+    if (m_more.isEmpty() || selectedRanges().size() < 2) return false;
+    Q_EMIT notice(tr("Select one place to paste into."));
+    return true;
+}
+
 // Typing, Delete, Backspace, and Cut with several ranges: each is taken out (and the text typed put in its place), the last of the document first so that the others stay where they are,
 // as one step. The caret is left after the last of them, and the ranges are gone.
 bool PageView::replaceRanges(const QString &text)

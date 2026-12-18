@@ -46,7 +46,7 @@ void WriteWindow::createObjectActions()
         }
     });
     mk("edit.pasteObject", tr("As Object"), "box", QKeySequence(), [this] {
-        if (!m_doc || refuseIfReadOnly()) return;
+        if (!m_doc || refuseIfReadOnly() || m_view->refusePasteAtRanges()) return;
         if (!insertObjectFromCopy()) statusBar()->showMessage(tr("What was copied can't be put in as an object."), 6000);
         m_view->setFocus(Qt::OtherFocusReason);
     });
