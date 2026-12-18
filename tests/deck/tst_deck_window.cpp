@@ -1917,6 +1917,89 @@ private Q_SLOTS:
         QCOMPARE(pane->listMarkers()->gutterLeft(), 0);
     }
 
+    // A slide made new from the Title and Content layout of a new presentation has bullets in its content placeholder: Bullets shows on while typing, three levels typed with
+    // Enter and Tab each have their bullet, and turning Bullets off for one paragraph takes the bullet from that paragraph alone.
+    TextItem *contentOfNewSlide(DeckWindow &w)
+    {
+        w.newSlide();
+        Editor *ed = w.editor();
+        ed->setCurrentPage(1);
+        for (const auto &it : ed->doc()->pages[1]->items)
+            if (deck::placeholderType(*it) == QLatin1String("obj")) return static_cast<TextItem *>(it.get());
+        return nullptr;
+    }
+    void aNewContentPlaceholderTypesWithBulletsAndBulletsShowsOn()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        TextItem *body = contentOfNewSlide(w);
+        QVERIFY(body);
+        ed->beginTextEdit(body->id);
+        QTRY_VERIFY(w.act(QStringLiteral("para.bullets"))->isChecked());
+        QTest::keyClicks(w.canvas(), QStringLiteral("Top"));
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QTest::keyClick(w.canvas(), Qt::Key_Tab);
+        QTest::keyClicks(w.canvas(), QStringLiteral("Middle"));
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QTest::keyClick(w.canvas(), Qt::Key_Tab);
+        QTest::keyClicks(w.canvas(), QStringLiteral("Deep"));
+        const QTextDocument *sd = ed->doc()->storyDoc(body->storyId);
+        QCOMPARE(sd->blockCount(), 3);
+        const QStringList marks{QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u2022")};
+        for (int n = 0; n < 3; ++n) {
+            const QTextBlock b = sd->findBlockByNumber(n);
+            QVERIFY2(b.textList(), qPrintable(QString::number(n)));
+            QCOMPARE(levelOf(b), n);
+            QCOMPARE(markOf(b), marks[n]);
+        }
+        QVERIFY(w.act(QStringLiteral("para.bullets"))->isChecked());
+        // Bullets off for the paragraph the caret is in (the last one) leaves the others alone.
+        run(w, QStringLiteral("para.bullets"));
+        QTRY_VERIFY(!w.act(QStringLiteral("para.bullets"))->isChecked());
+        QVERIFY(!sd->findBlockByNumber(2).textList());
+        QVERIFY(sd->findBlockByNumber(0).textList() && sd->findBlockByNumber(1).textList());
+        ed->endTextEdit();
+        QString err;
+        const QByteArray bytes = deck::exportPresentation(*ed->doc(), &err);
+        QMap<QString, QByteArray> zip;
+        QVERIFY(readZip(bytes, zip, &err));
+        const QString slideXml = QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide2.xml")));
+        QVERIFY2(slideXml.contains(QLatin1String("<a:buNone/>")), "the paragraph with Bullets off is saved as buNone");
+        QCOMPARE(slideXml.count(QLatin1String("<a:buChar")), 2);   // (the two with Bullets still on say so)
+        QCOMPARE(slideXml.count(QLatin1String("<a:buNone/>")), 1);
+    }
+    static int levelOf(const QTextBlock &b) { return b.textList() ? b.textList()->format().intProperty(tp::ListLevel) : 0; }
+    static QString markOf(const QTextBlock &b)
+    {
+        if (!b.textList()) return QString();
+        const QString own = b.blockFormat().stringProperty(tp::BulletChar);
+        return own.isEmpty() ? b.textList()->format().stringProperty(tp::BulletChar) : own;
+    }
+    // A picture of a new Title and Content slide with three levels typed (only with JO_SHOT_DIR set).
+    void newContentSlideWithThreeLevelsPicture()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("no JO_SHOT_DIR");
+        jp::applyUiTheme(1);
+        DeckWindow w;
+        w.resize(1440, 900);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        TextItem *body = contentOfNewSlide(w);
+        QVERIFY(body);
+        ed->beginTextEdit(body->id);
+        QTest::keyClicks(w.canvas(), QStringLiteral("First point"));
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QTest::keyClick(w.canvas(), Qt::Key_Tab);
+        QTest::keyClicks(w.canvas(), QStringLiteral("A detail under it"));
+        QTest::keyClick(w.canvas(), Qt::Key_Return);
+        QTest::keyClick(w.canvas(), Qt::Key_Tab);
+        QTest::keyClicks(w.canvas(), QStringLiteral("A finer detail"));
+        QTRY_VERIFY(w.act(QStringLiteral("para.bullets"))->isChecked());
+        shotOf(&w, QStringLiteral("deck-new-content-slide-bullets-after"));
+        ed->endTextEdit();
+    }
+
     // The three views of the notes (the pane, the Notes Page box, and the notes in Presenter View) are made and destroyed with markers showing and a resize and a layout request
     // still waiting for them. In an ordinary build this proves only that nothing crashes; the memory and undefined-behavior checkers are what see a call into a view that is
     // being destroyed (the markers' event filter did, Nov 27).

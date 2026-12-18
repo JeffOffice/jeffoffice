@@ -293,6 +293,9 @@ QVector<Level> levelsOf(const QTextDocument *doc, bool heading, const office::Th
             levels[i].bulletSize = levels[0].bulletSize * standard[i] / standard[0];
         }
         levels[i].marL = -1;
+        // Past the fifth level of a list that ends on the usual » the marks go on as they do in a new presentation: – • – »
+        static const QChar more[4] = {QChar(0x2013), QChar(0x2022), QChar(0x2013), QChar(0x00BB)};
+        if (!heading && i >= 5 && found[4] && levels[4].bullet && levels[4].bulletChar == QString(QChar(0x00BB))) levels[i].bulletChar = QString(more[i - 5]);
     }
     return levels;
 }
