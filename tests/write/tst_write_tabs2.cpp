@@ -2423,7 +2423,7 @@ private Q_SLOTS:
         QVERIFY(tablePropsAt(*doc, c).wrapAround);
     }
 
-    // Delete Cells, Shift Left and Shift Up work with Track Changes on as they do with it off, and the status bar says the change was not recorded.
+    // Delete Cells, Shift Up works with Track Changes on as it does with it off, and the status bar says the change was not recorded; Shift Left is recorded.
     void deletingCellsAndShiftingWorksWhileTrackChangesIsOnAndSaysItWasNotRecorded()
     {
         auto cell = [](const char *t) { return QByteArray("<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>") + t + "</w:t></w:r></w:p></w:tc>"; };
@@ -2447,8 +2447,10 @@ private Q_SLOTS:
                 QTRY_VERIFY(w.act(QString::fromLatin1(command))->isEnabled());
                 const QString before = w.document()->story()->toPlainText();
                 w.act(QString::fromLatin1(command))->trigger();
-                QVERIFY(w.document()->story()->toPlainText() != before);
-                if (tracking) QVERIFY2(w.statusBar()->currentMessage().contains(QLatin1String("not recorded")), qPrintable(w.statusBar()->currentMessage()));
+                // (With Track Changes on, Shift Left leaves the cell in place as a recorded deleted cell; only Shift Up is made unrecorded.)
+                const bool recorded = tracking && QByteArray(command) == "table.deleteCells";
+                QCOMPARE(w.document()->story()->toPlainText() != before, !recorded);
+                if (tracking) QCOMPARE(w.statusBar()->currentMessage().contains(QLatin1String("not recorded")), !recorded);
             }
     }
 
