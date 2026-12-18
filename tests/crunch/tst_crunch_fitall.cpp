@@ -37,12 +37,12 @@ QString letters(int col) { return QString(QChar('A' + col)); }
 
 // Twelve columns (A to L) whose texts are 40, 3, 14, and 25 characters long in turn; row 3 has a wrapped paragraph in A, row 5 a large font in B; rows 9 to 14 and nothing past
 // column L are empty. Style 1 wraps, style 2 has a font of 24 points.
-QByteArray fitBook(const QString &head = QString(), const QString &extraRowAttrs = QString())
+QByteArray fitBook(const QString &head = QString(), const QString &extraRowAttrs = QString(), const QString &allRowAttrs = QString())
 {
     static const int lengths[4] = {70, 3, 14, 25};
     QString rows;
     for (int r = 1; r <= 8; ++r) {
-        rows += QStringLiteral("<row r=\"%1\"%2>").arg(r).arg(r == 4 ? extraRowAttrs : QString());
+        rows += QStringLiteral("<row r=\"%1\"%2%3>").arg(r).arg(allRowAttrs, r == 4 ? extraRowAttrs : QString());
         for (int c = 0; c < kCols; ++c) {
             const QString ref = letters(c) + QString::number(r);
             QString text = QString(lengths[c % 4] - (r % 3), QChar('a' + c));
@@ -67,6 +67,11 @@ QByteArray fitBook(const QString &head = QString(), const QString &extraRowAttrs
     return buildXlsx({worksheet(rows, QString(), head)}, QByteArray(), QString(), QString(), styles);
 }
 
+
+// Rows 1 to 8 with a height of their own, far below what any of them needs: the program's own measuring of row heights (a timer that takes its turn whenever the event loop runs) leaves such a
+// row alone, so the sizes a test reads before it acts are the ones the file gave, however long the window had to wait to open, and a fit is told by the row's size becoming what it needs.
+const QString kShortRows = QStringLiteral(" ht=\"7.5\" customHeight=\"1\"");
+QByteArray shortRowsBook() { return fitBook(QString(), QString(), kShortRows); }
 
 int sizeOf(EditWindow &e, bool rows, int i) { return rows ? rowPx(e, i) : columnPx(e, i); }
 
@@ -388,7 +393,7 @@ private Q_SLOTS:
         const QVector<int> alone = rowsFittedOneByOne();
         QVERIFY(alone[2] > 60 && alone[4] > 30);   // (wrapped paragraph, 24 point text)
         EditWindow e;
-        QVERIFY(open(e, fitBook()));
+        QVERIFY(open(e, shortRowsBook()));
         const QVector<int> start = sizesOf(e, true);
         clickCorner(e);
         doubleClickBorder(e, true, 2);
@@ -403,7 +408,7 @@ private Q_SLOTS:
     {
         const QVector<int> alone = rowsFittedOneByOne();
         EditWindow e;
-        QVERIFY(open(e, fitBook()));
+        QVERIFY(open(e, shortRowsBook()));
         e.select(QStringLiteral("B2"));
         QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);
         QTest::keyClick(e.view(), Qt::Key_A, Qt::ControlModifier);
@@ -416,7 +421,7 @@ private Q_SLOTS:
         const QVector<int> alone = rowsFittedOneByOne();
         for (const int border : {3, 5}) {
             EditWindow e;
-            QVERIFY(open(e, fitBook()));
+            QVERIFY(open(e, shortRowsBook()));
             const QVector<int> start = sizesOf(e, true);
             QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, headerPoint(e, true, 1));
             QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ShiftModifier, headerPoint(e, true, 5));
@@ -429,35 +434,44 @@ private Q_SLOTS:
     {
         const QVector<int> alone = rowsFittedOneByOne();
         EditWindow e;
-        QVERIFY(open(e, fitBook()));
+        QVERIFY(open(e, shortRowsBook()));
         const QVector<int> start = sizesOf(e, true);
         QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, headerPoint(e, true, 0));
         doubleClickBorder(e, true, 2);
         for (int r = 0; r < kRows; ++r) QCOMPARE(rowPx(e, r), r == 2 ? alone[2] : start[r]);
     }
 
-    // A frozen row and column: the borders in the frozen part are found where they are drawn.
+    // A frozen row and column: the borders in the frozen part are found where they are drawn. (The rows start short, so that a fit is seen as the sizes becoming the ones each row needs.)
     void withAFrozenRowAndColumn()
     {
+        const QVector<int> alone = rowsFittedOneByOne();
         for (const bool rows : {false, true}) {
-            const QVector<int> alone = rowsFittedOneByOne();
             EditWindow e;
-            QVERIFY(open(e, fitBook()));
+            QVERIFY(open(e, rows ? shortRowsBook() : fitBook()));
             e.view()->freezeAt(1, 1);
             const QVector<int> start = sizesOf(e, rows);
+            if (rows) {
+                for (int r = 0; r < 8; ++r) QVERIFY2(start[r] != alone[r], qPrintable(QStringLiteral("row %1 starts at %2, as tall as it needs").arg(r).arg(start[r])));
+            }
+            auto verifyFitted = [&] {
+                if (rows) {
+                    for (int r = 0; r < 8; ++r) QCOMPARE(rowPx(e, r), alone[r]);
+                    for (int r = 8; r < kRows; ++r) QCOMPARE(rowPx(e, r), start[r]);
+                } else {
+                    verifyColumnsFitted(e, start);
+                }
+            };
             clickCorner(e);
             doubleClickBorder(e, rows, 2);
-            if (rows) {
-                for (int r = 0; r < 8; ++r) QCOMPARE(rowPx(e, r), alone[r]);
-            } else {
-                verifyColumnsFitted(e, start);
-        if (QTest::currentTestFailed()) return;
-            }
+            verifyFitted();
+            if (QTest::currentTestFailed()) return;
             // (the border of the frozen line itself, as well)
             e.win.w.undoStack()->undo();
+            QCOMPARE(sizesOf(e, rows), start);
             clickCorner(e);
             doubleClickBorder(e, rows, 0);
-            QVERIFY(sizeOf(e, rows, 2) != start[2] || !rows);
+            verifyFitted();
+            if (QTest::currentTestFailed()) return;
         }
     }
 
@@ -466,7 +480,7 @@ private Q_SLOTS:
     {
         const QByteArray head = QStringLiteral("<cols><col min=\"3\" max=\"3\" width=\"9\" hidden=\"1\" customWidth=\"1\"/></cols>").toUtf8();
         const QByteArray book = [&] {
-            QByteArray b = fitBook(QString::fromUtf8(head), QStringLiteral(" hidden=\"1\""));
+            QByteArray b = fitBook(QString::fromUtf8(head), QStringLiteral(" hidden=\"1\""), kShortRows);
             return b;
         }();
         EditWindow e;
@@ -503,7 +517,7 @@ private Q_SLOTS:
     {
         const QVector<int> alone = rowsFittedOneByOne();
         EditWindow e;
-        QVERIFY(open(e, fitBook()));
+        QVERIFY(open(e, shortRowsBook()));
         const QVector<int> start = sizesOf(e, false);
         clickCorner(e);
         e.win.w.act(QStringLiteral("format.fitRow"))->trigger();
@@ -520,7 +534,7 @@ private Q_SLOTS:
         const QVector<int> alone = rowsFittedOneByOne();
         for (const bool rows : {false, true}) {
             EditWindow e;
-            QVERIFY(open(e, fitBook()));
+            QVERIFY(open(e, rows ? shortRowsBook() : fitBook()));
             const QVector<int> start = sizesOf(e, false);
             clickCorner(e);
             QTest::mouseClick(e.view()->viewport(), Qt::RightButton, Qt::NoModifier, headerPoint(e, rows, 2));
