@@ -2925,7 +2925,7 @@ void WriteTests::reviewSpellingStepsThroughTheMisspellingsFromTheCaret()
     auto *suggestions = pane->findChild<QListWidget *>(QStringLiteral("spellSuggestions"));
     QVERIFY(button("spellChange") && button("spellChangeAll") && button("spellIgnore") && button("spellIgnoreAll") && button("spellAdd") && suggestions);
     // The first misspelled word from the caret is shown, selected in the text, with the dictionary's suggestions.
-    QCOMPARE(pane->word(), QStringLiteral("wrongg"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("wrongg"));
     QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("wrongg"));
     QVERIFY(suggestions->count() > 0);
     QCOMPARE(suggestions->currentRow(), 0);
@@ -2934,25 +2934,27 @@ void WriteTests::reviewSpellingStepsThroughTheMisspellingsFromTheCaret()
     const QString chosen = suggestions->currentItem()->text();
     button("spellChangeAll")->click();
     QCOMPARE(w.document()->story()->toPlainText().section(QLatin1Char('\n'), 0, 0), QStringLiteral("First %1 word, and %1 again.").arg(chosen));
-    QCOMPARE(pane->word(), QStringLiteral("secnd"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("secnd"));
     w.document()->story()->undo();
     QCOMPARE(w.document()->story()->toPlainText().section(QLatin1Char('\n'), 0, 0), QStringLiteral("First wrongg word, and wrongg again."));   // (both come back)
     w.document()->story()->redo();
     // Ignore passes this one by; Change takes the chosen suggestion; the pane goes on.
     button("spellIgnore")->click();
-    QCOMPARE(pane->word(), QStringLiteral("fourh"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("fourh"));
     QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("fourh"));
     suggestions->setCurrentRow(0);
     const QString fix = suggestions->currentItem()->text();
     button("spellChange")->click();
     QVERIFY(w.document()->story()->toPlainText().contains(QStringLiteral("plus %1 and then").arg(fix)));
-    QCOMPARE(pane->word(), QStringLiteral("bluh"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("bluh"));
     // Ignore All, and Add to Dictionary, take the word out for good; when none is left the check is complete.
     {
         jptest::TestModeGuard testMode;
         button("spellAdd")->click();
         QFile::remove(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/custom.dic"));
+        Speller::get().reload();   // (the added word is let go of in this program too: the next test, or a second run, starts without it)
     }
+    QTRY_VERIFY(pane->complete());   // (the search goes on in slices: the word is empty while it looks, too)
     QCOMPARE(pane->word(), QString());
     QVERIFY(pane->findChild<QLabel *>(QStringLiteral("spellStatus"))->text().contains(QStringLiteral("complete")));
     QVERIFY(!button("spellChange")->isEnabled() && !button("spellIgnore")->isEnabled());
@@ -2975,20 +2977,21 @@ void WriteTests::reviewSpellingBeginsAtTheCaretAndComesBackToWhereItBegan()
     auto *pane = w.findChild<SpellPane *>();
     QVERIFY(pane);
     auto ignore = [&] { pane->findChild<QPushButton *>(QStringLiteral("spellIgnore"))->click(); };
-    QCOMPARE(pane->word(), QStringLiteral("zzbeta"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("zzbeta"));
     ignore();
-    QCOMPARE(pane->word(), QStringLiteral("zzgamma"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("zzgamma"));
     ignore();
-    QCOMPARE(pane->word(), QStringLiteral("Zzalpha"));   // (from the top)
+    QTRY_COMPARE(pane->word(), QStringLiteral("Zzalpha"));   // (from the top)
     ignore();
+    QTRY_VERIFY(pane->complete());   // (the search goes on in slices: the word is empty while it looks, too)
     QCOMPARE(pane->word(), QString());
-    QVERIFY(pane->complete());
+    QTRY_VERIFY(pane->complete());
     // Ignore All on the last one of a document with one left.
     w.setDocument(textDoc({"Only zzsolitary here."}), QString());
     w.act("review.spelling")->trigger();
-    QCOMPARE(w.findChild<SpellPane *>()->word(), QStringLiteral("zzsolitary"));
+    QTRY_COMPARE(w.findChild<SpellPane *>()->word(), QStringLiteral("zzsolitary"));
     w.findChild<SpellPane *>()->findChild<QPushButton *>(QStringLiteral("spellIgnoreAll"))->click();
-    QVERIFY(w.findChild<SpellPane *>()->complete());
+    QTRY_VERIFY(w.findChild<SpellPane *>()->complete());
     QCOMPARE(w.view()->spelling()->misspellingAt(6), qMakePair(-1, -1));
 }
 
@@ -3009,7 +3012,7 @@ void WriteTests::hostileDocumentTextIsShownAsText()
     w.act("review.spelling")->trigger();
     auto *pane = w.findChild<SpellPane *>();
     QVERIFY(pane);
-    QVERIFY(!pane->word().isEmpty());   // (which word it stops at first depends on the computer's word lists: any of them shows the text around it)
+    QTRY_VERIFY(!pane->word().isEmpty());   // (which word it stops at first depends on the computer's word lists: any of them shows the text around it)
     auto *wordLabel = pane->findChild<QLabel *>(QStringLiteral("spellWord"));
     QVERIFY(wordLabel);
     QCOMPARE(wordLabel->textFormat(), Qt::PlainText);
@@ -3074,9 +3077,9 @@ void WriteTests::changeAllGoesOnFromTheWordWhateverTheEarlierOnesChangedBy()
     w.act("review.spelling")->trigger();
     auto *pane = w.findChild<SpellPane *>();
     auto click = [&](const char *name) { pane->findChild<QPushButton *>(QString::fromLatin1(name))->click(); };
-    QCOMPARE(pane->word(), QStringLiteral("zztwo"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("zztwo"));
     click("spellIgnore");
-    QCOMPARE(pane->word(), QStringLiteral("wrongg"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("wrongg"));
     auto *suggestions = pane->findChild<QListWidget *>(QStringLiteral("spellSuggestions"));
     QVERIFY(suggestions->count() > 0);
     const QString chosen = suggestions->item(0)->text();
@@ -3084,9 +3087,9 @@ void WriteTests::changeAllGoesOnFromTheWordWhateverTheEarlierOnesChangedBy()
     click("spellChangeAll");
     QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("%1 %1 %1\nzztwo %1 zzthree").arg(chosen));
     // The next is the one just after the word, though the three before it changed length; then the check ends where it began, not at "zztwo" again.
-    QCOMPARE(pane->word(), QStringLiteral("zzthree"));
+    QTRY_COMPARE(pane->word(), QStringLiteral("zzthree"));
     click("spellIgnore");
-    QVERIFY2(pane->complete(), qPrintable(pane->word()));
+    QTRY_VERIFY2(pane->complete(), qPrintable(pane->word()));
 }
 
 
