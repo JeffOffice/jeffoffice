@@ -1740,6 +1740,7 @@ void Reader::convertSection(const Odf &o, int n, QVector<Block> *out, int depth,
         const qint64 gap = lengthToTwips(sp.value(QStringLiteral("sect:gap")), &ok);
         next.columnGap = ok ? gap : 720;
         next.separator = sp.contains(QStringLiteral("sect:sep"));
+        next.colSpec = sp.value(QStringLiteral("sect:cols"));
         next.continuous = true;
         endSection(out, next);
     }

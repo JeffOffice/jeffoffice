@@ -351,7 +351,8 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
     bool breakBefore = false;
     QByteArray tabs;
     int outline = 0;
-    const QByteArray pAttrs = paragraphAttrs(t, pPr, false, &breakBefore, &tabs, &outline);
+    QByteArray hyphenation;
+    const QByteArray pAttrs = paragraphAttrs(t, pPr, false, &breakBefore, &tabs, &outline, &hyphenation);
     // Heading: an outline level (of its style, up the chain) that is the paragraph's.
     int styleOutline = 0;
     {
@@ -445,6 +446,7 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
         if (!pa.isEmpty() || !tabs.isEmpty()) inner = "<style:paragraph-properties" + pa + (tabs.isEmpty() ? "/>" : ">" + tabs + "</style:paragraph-properties>");
         // An empty paragraph has the look of its mark (a paragraph with text has the looks of its runs).
         // (A numbered paragraph's label takes the look of the paragraph, not of its runs.)
+        QByteArray markAttrs = hyphenation;
         if ((!anyContent || inList) && pPr >= 0) {
             QByteArray mark = textAttrs(t, t.child(pPr, "rPr"));
             if (anyContent) {
@@ -470,8 +472,9 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
                         if (a.startsWith("fo:font-size=") || a.startsWith("style:font-size-")) kept += " " + a;
                 mark = kept;
             }
-            if (!mark.isEmpty()) inner += "<style:text-properties" + mark + "/>";
+            markAttrs += mark;
         }
+        if (!markAttrs.isEmpty()) inner += "<style:text-properties" + markAttrs + "/>";
         QString styleName = odfStyle;
         if (attrs.size() > 0 && (!inner.isEmpty() || !master.isEmpty() || pageBreak)) styleName = m_sink->make("P", "paragraph", attrs, inner);
         if (first) m_pendingBreak = false;
@@ -616,9 +619,7 @@ void Writer::beginSection(QByteArray *out)
     }
     m_pendingMaster.clear();
     if (s.columns > 1) {
-        const QString style = m_sink->make("Sect", "section", "", "<style:section-properties style:editable=\"false\"><style:columns fo:column-count=\"" + num(s.columns) + "\" fo:column-gap=\"" +
-                                                                       inchesFromTwips(double(s.columnGap)).toUtf8() + "\">" + (s.separator ? "<style:column-sep style:width=\"0.0069in\" style:color=\"#000000\" style:height=\"100%\" style:style=\"solid\"/>" : "") +
-                                                                       "</style:columns></style:section-properties>");
+        const QString style = m_sink->make("Sect", "section", "", "<style:section-properties style:editable=\"false\">" + columnsXml(s) + "</style:section-properties>");
         *out += "<text:section text:style-name=\"" + style.toUtf8() + "\" text:name=\"Section" + num(++m_sectionCount) + "\">";
         m_sectionWrapperOpen = true;
     }

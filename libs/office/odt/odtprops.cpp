@@ -328,6 +328,11 @@ QByteArray Reader::rPrXml(const Props &p, const QString &rStyle, bool inStyle) c
         double pct = 0;
         if (percentOf(g("style:text-scale"), &pct) && pct >= 1 && pct <= 600) x += "<w:w w:val=\"" + num(qint64(std::llround(pct))) + "\"/>";
     }
+    // Kerning: on from the size ours says, else from the smallest.
+    if (g("style:letter-kerning") == QLatin1String("true")) {
+        const int size = g("jo:kern-size").toInt();
+        x += "<w:kern w:val=\"" + num(size > 0 && size <= 3276 ? size : 1) + "\"/>";
+    }
     QByteArray vertAlign;
     if (has("style:text-position")) {
         const QString pos = g("style:text-position").trimmed();
@@ -422,6 +427,7 @@ QByteArray Reader::pPrXml(const Props &p, const QByteArray &tabs, const QByteArr
     if (barTabs.isEmpty()) x += tabs;
     else if (tabs.isEmpty()) x += "<w:tabs>" + barTabs + "</w:tabs>";
     else x += QByteArray(tabs).replace("</w:tabs>", barTabs + "</w:tabs>");
+    if (p.contains(QStringLiteral("text:fo:hyphenate"))) x += p.value(QStringLiteral("text:fo:hyphenate")) == QLatin1String("false") ? "<w:suppressAutoHyphens/>" : "<w:suppressAutoHyphens w:val=\"0\"/>";
     {
         QByteArray sp;
         bool ok = false;

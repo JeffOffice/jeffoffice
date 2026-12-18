@@ -51,6 +51,13 @@ struct SectionInfo {
     bool pageBorderFromPage = false, pageBorderShadow = false;
     QString pageShadow;   // the shadow as the format writes it ("#808080 0.1in 0.1in"), empty: the usual one
     QString master;
+    // Line numbers (w:lnNumType): whether there are, what they count by, how far from the text (twips), where they restart ("newPage", "newSection", or "continuous"), and the number they start at.
+    bool lineNumbers = false;
+    int lnCountBy = 1, lnStart = 1;
+    qint64 lnDistance = 0;
+    QString lnRestart;
+    // Columns of unequal widths (w:col): each column's width and the space after it, in twips (empty: equal ones).
+    QVector<qint64> colWidth, colSpace;
 };
 
 class Writer {
@@ -76,7 +83,7 @@ private:
     QString odfStyleName(const DStyle &s) const;
     QByteArray stylesPart();
     QByteArray defaultStyles();
-    QByteArray paragraphAttrs(const T &t, int pPr, bool inStyle, bool *breakBefore, QByteArray *tabs, int *outline);
+    QByteArray paragraphAttrs(const T &t, int pPr, bool inStyle, bool *breakBefore, QByteArray *tabs, int *outline, QByteArray *textAttrs = nullptr);   // (`textAttrs` gets the text properties that a paragraph's setting is, in the format)
     QByteArray textAttrs(const T &t, int rPr);
     QByteArray bordersAttrs(const T &t, int parent, bool paragraph);
     QString borderValue(const T &t, int side, int *space, QString *lineWidth) const;
@@ -141,6 +148,8 @@ private:
     SectionInfo sectionOf(const T &t, int sectPr);
     QString masterFor(const SectionInfo &s);
     QByteArray masterPages();
+    QByteArray columnsXml(const SectionInfo &s) const;
+    QByteArray lineNumberingXml() const;
     QByteArray headerBody(const QString &rid, bool header, int depth);
     int tocDepthOf(const T &t, int p, bool *startsToc, QString *instr) const;
     QByteArray contentXml();
@@ -157,6 +166,7 @@ private:
     T *m_doc = nullptr, *m_styles = nullptr, *m_numbering = nullptr, *m_settings = nullptr, *m_footnotes = nullptr, *m_endnotes = nullptr, *m_comments = nullptr;
     QString m_source;                                  // the part being read (its relationships find the pictures and links)
     QStringList *m_notes = nullptr;
+    QString m_pageColor;   // the page color (six hex digits), empty for none
     QSet<QString> m_leftKeys;
     QHash<QString, QString> m_systemFaces;              // a face for East Asian or complex script -> its family
     QByteArray m_odfItems;                              // the layout settings an .odt had, as config items

@@ -22,6 +22,9 @@ namespace jp::office::odt {
 
 namespace {
 
+// The most columns of unequal widths kept for a section (real files hold up to six; the reader keeps 45).
+constexpr int kMostColumns = 45;
+
 const char kOdfNamespaces[] =
     " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\""
     " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
@@ -403,6 +406,10 @@ QByteArray Writer::textAttrs(const T &t, int rPr)
         } else if (name == "w") {
             const int v = t.val(c).toInt();
             if (v >= 1 && v <= 600) x += " style:text-scale=\"" + num(v) + "%\"";
+        } else if (name == "kern") {
+            // (The format kerns or does not; the size it starts at is kept as ours.)
+            const int v = t.val(c).toInt();
+            if (v > 0 && v <= 3276) x += " style:letter-kerning=\"true\" jo:kern-size=\"" + num(v) + "\"";
         } else if (name == "sz") {
             const double v = t.val(c).toDouble();
             if (v >= 2 && v <= 3276) x += " fo:font-size=\"" + QByteArray::number(v / 2.0) + "pt\" style:font-size-asian=\"" + QByteArray::number(v / 2.0) + "pt\"";
@@ -468,7 +475,7 @@ QByteArray Writer::textAttrs(const T &t, int rPr)
     return withoutRepeatedAttributes(x);
 }
 
-QByteArray Writer::paragraphAttrs(const T &t, int pPr, bool inStyle, bool *breakBefore, QByteArray *tabs, int *outline)
+QByteArray Writer::paragraphAttrs(const T &t, int pPr, bool inStyle, bool *breakBefore, QByteArray *tabs, int *outline, QByteArray *textAttrs)
 {
     Q_UNUSED(inStyle);
     QByteArray x;
@@ -510,6 +517,9 @@ QByteArray Writer::paragraphAttrs(const T &t, int pPr, bool inStyle, bool *break
             else if (t.has(c, "firstLine")) x += " fo:text-indent=\"" + inchesFromTwips(t.attr(c, "firstLine").toDouble()).toUtf8() + "\"";
             else if (t.has(c, "hanging")) x += " fo:text-indent=\"0in\"";
         } else if (name == "contextualSpacing") x += on(c) ? " style:contextual-spacing=\"true\"" : " style:contextual-spacing=\"false\"";
+        else if (name == "suppressAutoHyphens") {
+            if (textAttrs) *textAttrs += on(c) ? " fo:hyphenate=\"false\"" : " fo:hyphenate=\"true\"";
+        }
         else if (name == "suppressLineNumbers") x += on(c) ? " text:number-lines=\"false\"" : " text:number-lines=\"true\"";
         else if (name == "keepNext") x += on(c) ? " fo:keep-with-next=\"always\"" : " fo:keep-with-next=\"auto\"";
         else if (name == "keepLines") x += on(c) ? " fo:keep-together=\"always\"" : " fo:keep-together=\"auto\"";
@@ -567,7 +577,7 @@ QByteArray Writer::defaultStyles()
         if (dd >= 0) {
             const int rd = t.child(dd, "rPrDefault"), pd = t.child(dd, "pPrDefault");
             if (rd >= 0) tAttrs = textAttrs(t, t.child(rd, "rPr"));
-            if (pd >= 0) pAttrs = paragraphAttrs(t, t.child(pd, "pPr"), true, nullptr, &tabs, nullptr);
+            if (pd >= 0) pAttrs = paragraphAttrs(t, t.child(pd, "pPr"), true, nullptr, &tabs, nullptr, &tAttrs);
         }
     }
     if (!tAttrs.contains("fo:font-size")) tAttrs += " fo:font-size=\"10pt\"";
@@ -575,6 +585,16 @@ QByteArray Writer::defaultStyles()
     if (m_settings) {
         const int dt = m_settings->child(m_settings->root(), "defaultTabStop");
         if (dt >= 0) tabDistance = " style:tab-stop-distance=\"" + inchesFromTwips(m_settings->val(dt).toDouble()).toUtf8() + "\"";
+    }
+    // Automatic hyphenation, and how many lines in a row may end in a hyphen.
+    if (m_settings) {
+        const int root = m_settings->root(), hy = m_settings->child(root, "autoHyphenation");
+        const QString flag = hy >= 0 ? m_settings->val(hy) : QString();
+        if (hy >= 0 && (flag.isEmpty() || flag == QLatin1String("1") || flag == QLatin1String("true") || flag == QLatin1String("on"))) {
+            if (!tAttrs.contains("fo:hyphenate=")) tAttrs += " fo:hyphenate=\"true\"";
+            const int limit = m_settings->child(root, "consecutiveHyphenLimit");
+            if (limit >= 0 && m_settings->val(limit).toInt() > 0 && m_settings->val(limit).toInt() <= 1000) pAttrs += " fo:hyphenation-ladder-count=\"" + num(m_settings->val(limit).toInt()) + "\"";
+        }
     }
     x += "<style:default-style style:family=\"paragraph\"><style:paragraph-properties" + pAttrs + tabDistance + "/><style:text-properties" + tAttrs + "/></style:default-style>";
     x += "<style:default-style style:family=\"table-row\"><style:table-row-properties fo:keep-together=\"auto\"/></style:default-style>";
@@ -602,7 +622,8 @@ QByteArray Writer::stylesPart()
         QByteArray pAttrs, tabs;
         int outline = 0;
         int pPr = t.child(s.node, "pPr"), rPr = t.child(s.node, "rPr");
-        if (paragraph) pAttrs = paragraphAttrs(t, pPr, true, nullptr, &tabs, &outline);
+        QByteArray hyphenation;
+        if (paragraph) pAttrs = paragraphAttrs(t, pPr, true, nullptr, &tabs, &outline, &hyphenation);
         // A style whose paragraphs are numbered: the list style it names.
         QByteArray listAttr;
         if (paragraph && pPr >= 0) {
@@ -619,7 +640,7 @@ QByteArray Writer::stylesPart()
         x += " style:class=\"" + QByteArray(paragraph ? (outline > 0 ? "text" : "text") : "text") + "\"";
         x += listAttr + ">";
         if (paragraph && (!pAttrs.isEmpty() || !tabs.isEmpty())) x += "<style:paragraph-properties" + pAttrs + (tabs.isEmpty() ? "/>" : ">" + tabs + "</style:paragraph-properties>");
-        const QByteArray tAttrs = textAttrs(t, rPr);
+        const QByteArray tAttrs = textAttrs(t, rPr) + hyphenation;
         if (!tAttrs.isEmpty()) x += "<style:text-properties" + tAttrs + "/>";
         x += "</style:style>";
     }
@@ -892,8 +913,20 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
             s.columns = std::max(1, t.has(c, "num") ? t.attr(c, "num").toInt() : 1);
             s.columnGap = tw(c, "space", 720);
             s.separator = t.attr(c, "sep") == QLatin1String("1") || t.attr(c, "sep") == QLatin1String("true");
-            if (t.attr(c, "equalWidth") == QLatin1String("0") || t.attr(c, "equalWidth") == QLatin1String("false"))
-                left(QCoreApplication::translate("odt", "columns of different widths (saved as equal ones)"));
+            if (t.attr(c, "equalWidth") == QLatin1String("0") || t.attr(c, "equalWidth") == QLatin1String("false")) {
+                // (Each column's width, and the space after it; a list that is not as long as the count is no list.)
+                for (int k = t.firstChild(c); k >= 0 && s.colWidth.size() <= kMostColumns; k = t.next(k))
+                    if (t.is(k, "col")) {
+                        s.colWidth.push_back(std::clamp<qint64>(tw(k, "w", 0), 0, 31680));
+                        s.colSpace.push_back(std::clamp<qint64>(tw(k, "space", 0), 0, 31680));
+                    }
+                if (s.colWidth.size() > 1 && !t.has(c, "num")) s.columns = int(s.colWidth.size());
+                if (s.colWidth.size() != s.columns || s.columns > kMostColumns || std::count(s.colWidth.cbegin(), s.colWidth.cend(), 0) > 0) {
+                    s.colWidth.clear();
+                    s.colSpace.clear();
+                    left(QCoreApplication::translate("odt", "columns of different widths (saved as equal ones)"));
+                }
+            }
         } else if (name == "paperSrc") {
             for (const char *which : {"first", "other"}) {
                 bool ok = false;
@@ -941,7 +974,11 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
                     s.pageShadow = QStringLiteral("#") + mark[0].toLower() + QLatin1Char(' ') + inchesFromTwips(dx * 20) + QLatin1Char(' ') + inchesFromTwips(dy * 20);
             }
         } else if (name == "lnNumType") {
-            left(QCoreApplication::translate("odt", "line numbers"));
+            s.lineNumbers = true;
+            s.lnCountBy = std::clamp(t.attr(c, "countBy").toInt(), 1, 1000);
+            s.lnDistance = std::clamp<qint64>(t.attr(c, "distance").toLongLong(), 0, 31680);
+            s.lnRestart = t.attr(c, "restart");
+            s.lnStart = t.has(c, "start") ? t.attr(c, "start").toInt() : 1;
         } else if (name == "pgNumType") {
             if (t.has(c, "start")) s.pageStart = t.attr(c, "start").toInt();
             s.pageFormat = t.attr(c, "fmt");
@@ -964,10 +1001,43 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
     return s;
 }
 
+// The columns of a section or page: their count and gap, the line between them, and the width of each when they are not equal (the standard's relative width, which holds the indents too: half the space on each side).
+QByteArray Writer::columnsXml(const SectionInfo &s) const
+{
+    if (s.columns <= 1) return QByteArray();
+    QByteArray x = "<style:columns fo:column-count=\"" + num(s.columns) + "\" fo:column-gap=\"" + inchesFromTwips(double(s.columnGap)).toUtf8() + "\">";
+    if (s.separator) x += "<style:column-sep style:width=\"0.0069in\" style:color=\"#000000\" style:height=\"100%\" style:style=\"solid\"/>";
+    const int n = int(s.colWidth.size());
+    if (n == s.columns)
+        for (int i = 0; i < n; ++i) {
+            const qint64 start = i > 0 ? s.colSpace[i - 1] - s.colSpace[i - 1] / 2 : 0, end = i < n - 1 ? s.colSpace[i] / 2 : 0;
+            x += "<style:column style:rel-width=\"" + num(s.colWidth[i] + start + end) + "*\" fo:start-indent=\"" + inchesFromTwips(double(start)).toUtf8() + "\" fo:end-indent=\"" + inchesFromTwips(double(end)).toUtf8() + "\"/>";
+        }
+    return x + "</style:columns>";
+}
+
+// The line numbers of the first section that has them (the format has one setting for the document), and what that leaves out.
+QByteArray Writer::lineNumberingXml() const
+{
+    const SectionInfo *first = nullptr;
+    bool some = false, all = true;
+    for (const SectionInfo &s : m_sections) {
+        if (!s.lineNumbers) all = false;
+        else {
+            some = true;
+            if (!first) first = &s;
+        }
+    }
+    if (!some) return QByteArray();
+    return "<text:linenumbering-configuration text:number-lines=\"true\" text:count-empty-lines=\"true\" text:count-in-text-boxes=\"false\" text:restart-on-page=\"" + QByteArray(first->lnRestart == QLatin1String("continuous") ? "false" : "true") +
+           "\" text:increment=\"" + num(first->lnCountBy) + "\" text:offset=\"" + inchesFromTwips(double(first->lnDistance)).toUtf8() + "\" text:number-position=\"left\"/>";
+}
+
 QString Writer::masterFor(const SectionInfo &s)
 {
     // A master page for each distinct page: its size, margins, columns, and what its headers and footers are.
     QString key = QStringLiteral("%1,%2,%3,%4,%5,%6,%7,%8,%9,%10,%11,%12|").arg(s.pageW).arg(s.pageH).arg(s.top).arg(s.bottom).arg(s.left).arg(s.right).arg(s.header).arg(s.footer).arg(s.landscape).arg(s.columns).arg(s.columnGap).arg(s.separator);
+    for (int i = 0; i < s.colWidth.size(); ++i) key += QStringLiteral("c%1,%2;").arg(s.colWidth[i]).arg(s.colSpace.value(i));
     key += QStringLiteral("g%1,%2,%3|").arg(s.gutter).arg(s.gutterSide).arg(s.mirrored);
     for (int i = 0; i < 3; ++i) key += s.headerRef[i] + QLatin1Char('/') + s.footerRef[i] + QLatin1Char(';');
     key += s.titlePg ? QLatin1Char('T') : QLatin1Char('-');
@@ -1034,8 +1104,8 @@ QByteArray Writer::masterPages()
                    // (the standard's one tray name is the other pages' tray; the two numbers are ours, so that both come back)
                    (s.trayOther ? " style:paper-tray-name=\"" + num(*s.trayOther) + "\"" : QByteArray()) + (s.trayFirst ? " jo:paper-first=\"" + num(*s.trayFirst) + "\"" : QByteArray()) +
                    (s.trayOther ? " jo:paper-other=\"" + num(*s.trayOther) + "\"" : QByteArray()) + borderAttrs +
-                   " style:writing-mode=\"lr-tb\" style:footnote-max-height=\"0in\">";
-        if (s.columns > 1) layouts += "<style:columns fo:column-count=\"" + num(s.columns) + "\" fo:column-gap=\"" + inchesFromTwips(double(s.columnGap)).toUtf8() + "\">" + (s.separator ? "<style:column-sep style:width=\"0.0069in\" style:color=\"#000000\" style:height=\"100%\" style:style=\"solid\"/>" : "") + "</style:columns>";
+                   (m_pageColor.isEmpty() ? QByteArray() : " fo:background-color=\"#" + m_pageColor.toLatin1() + "\"") + " style:writing-mode=\"lr-tb\" style:footnote-max-height=\"0in\">";
+        layouts += columnsXml(s);
         layouts += "</style:page-layout-properties>";
         layouts += "<style:header-style><style:header-footer-properties fo:min-height=\"" + inchesFromTwips(double(headerHeight)).toUtf8() + "\" fo:margin-left=\"0in\" fo:margin-right=\"0in\" fo:margin-bottom=\"0in\"/></style:header-style>";
         layouts += "<style:footer-style><style:header-footer-properties fo:min-height=\"" + inchesFromTwips(double(footerHeight)).toUtf8() + "\" fo:margin-left=\"0in\" fo:margin-right=\"0in\" fo:margin-top=\"0in\"/></style:footer-style>";
@@ -1058,7 +1128,7 @@ QByteArray Writer::masterPages()
     }
     if (m_masters.isEmpty()) {
         layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\" style:print-orientation=\"portrait\" fo:margin-top=\"1in\" "
-                  "fo:margin-bottom=\"1in\" fo:margin-left=\"1in\" fo:margin-right=\"1in\"/></style:page-layout>";
+                  "fo:margin-bottom=\"1in\" fo:margin-left=\"1in\" fo:margin-right=\"1in\"" + (m_pageColor.isEmpty() ? QByteArray() : " fo:background-color=\"#" + m_pageColor.toLatin1() + "\"") + "/></style:page-layout>";
         masters = "<style:master-page style:name=\"MP1\" style:page-layout-name=\"pm1\"/>";
     }
     m_layouts = layouts;
@@ -1309,6 +1379,21 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     collectNumbering();
     if (m_settings) m_evenOdd = m_settings->child(m_settings->root(), "evenAndOddHeaders") >= 0;
     collectSections();
+    // What a line numbering setting for the whole document cannot say: where the count starts, a restart in each section, and numbers in some sections only.
+    {
+        bool some = false, all = true, start = false, perSection = false;
+        for (const SectionInfo &sec : std::as_const(m_sections)) {
+            if (!sec.lineNumbers) all = false;
+            else {
+                some = true;
+                start = start || (sec.lnStart != 0 && sec.lnStart != 1);
+                perSection = perSection || sec.lnRestart == QLatin1String("newSection");
+            }
+        }
+        if (start) left(QCoreApplication::translate("odt", "the number that line numbers start at (they start at 1)"));
+        if (perSection) left(QCoreApplication::translate("odt", "line numbers that start again in each section (saved as continuing)"));
+        if (some && !all) left(QCoreApplication::translate("odt", "line numbers in some sections only (saved for the whole document)"));
+    }
     // Tracked changes that an .odt has no place for stay as they stand now.
     {
         static const QSet<QByteArray> unkept = {"tblPrChange", "tcPrChange", "trPrChange", "tblGridChange", "sectPrChange", "cellIns", "cellDel", "cellMerge", "tblPrExChange", "numberingChange"};
@@ -1324,19 +1409,22 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
         if (rowMark) left(QCoreApplication::translate("odt", "tracked table rows that were added or deleted (saved as they stand now)"));
         if (move) left(QCoreApplication::translate("odt", "tracked moves of text (saved as a deletion and an insertion)"));
     }
-    // The page's color and automatic hyphenation are not written.
-    if (m_doc->child(m_doc->root(), "background") >= 0) left(QCoreApplication::translate("odt", "the page color"));
-    if (m_settings && m_settings->child(m_settings->root(), "autoHyphenation") >= 0) left(QCoreApplication::translate("odt", "automatic hyphenation (the words stay as they are)"));
+    // The page's color is the page layout's. The hyphenation zone and the choice not to hyphenate words in capitals have no place in an .odt.
+    if (const int bg = m_doc->child(m_doc->root(), "background"); bg >= 0) {
+        static const QRegularExpression hex(QStringLiteral("^[0-9A-Fa-f]{6}$"));
+        if (hex.match(m_doc->attr(bg, "color")).hasMatch()) m_pageColor = m_doc->attr(bg, "color").toLower();
+    }
+    if (m_settings && (m_settings->child(m_settings->root(), "hyphenationZone") >= 0 || m_settings->child(m_settings->root(), "doNotHyphenateCaps") >= 0))
+        left(QCoreApplication::translate("odt", "the hyphenation zone and the choice not to hyphenate words in capitals (not saved)"));
     // The kind of mail merge and where its list is have no place in an .odt (the merge fields themselves are kept).
     if (m_settings && m_settings->child(m_settings->root(), "mailMerge") >= 0)
         left(QCoreApplication::translate("odt", "the mail merge settings (what the document is merged as, and where its list of recipients is; the merge fields stay)"));
-    // Document protection, pair kerning from a size, and "do not check spelling" have no place in an .odt.
+    // Document protection and "do not check spelling" have no place in an .odt.
     if (m_settings && m_settings->child(m_settings->root(), "documentProtection") >= 0)
         left(QCoreApplication::translate("odt", "document protection (restricted editing and its password)"));
     for (int i = 0; i < m_doc->count(); ++i) {
         const QByteArray local = m_doc->localName(i);
-        if (local == "kern") left(QCoreApplication::translate("odt", "pair kerning from a size"));
-        else if (local == "noProof") left(QCoreApplication::translate("odt", "\"do not check spelling\" marks"));
+        if (local == "noProof") left(QCoreApplication::translate("odt", "\"do not check spelling\" marks"));
     }
     // The body (which makes the automatic styles, the list styles used, and the master pages' headers).
     m_sectionIndex = 0;
@@ -1364,6 +1452,7 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
         if (const int notes = m_settings->child(m_settings->root(), "footnotePr"); notes >= 0)
             if (const int position = m_settings->child(notes, "pos"); position >= 0 && m_settings->val(position) == QLatin1String("beneathText"))
                 styles += "<text:notes-configuration text:note-class=\"footnote\" text:footnotes-position=\"text\"/>";   // (the notes set after the text, not at the foot of the page)
+    styles += lineNumberingXml();
     const QByteArray faces = fontFacesXml();
     zip.add(QStringLiteral("content.xml"), contentXml(), true);
     QByteArray stylesXml = QByteArray(kXml) + "<office:document-styles" + kOdfNamespaces + " office:version=\"1.2\"><office:font-face-decls>" + faces + "</office:font-face-decls><office:styles>" + styles +
