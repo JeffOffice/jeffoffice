@@ -772,6 +772,146 @@ private Q_SLOTS:
         QVERIFY(!w.readMode() && !w.focusMode());
     }
 
+    // Read Mode's own bar (at the foot of the window while it is on): where you are, previous and next, zoom, and the way out.
+    static void makePages(WriteWindow &w, int pages)
+    {
+        QTextCursor c = w.view()->cursor();
+        for (int i = 1; i < pages; ++i) {
+            insertText(*w.document(), c, QStringLiteral("page text"));
+            insertPageBreak(*w.document(), c);
+        }
+        insertText(*w.document(), c, QStringLiteral("last"));
+        w.view()->setCursor(c);
+        QTRY_VERIFY(w.view()->pageCount() >= pages);
+    }
+
+    void readModeHasABarThatIsThereOnlyWhileItIsOn()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        makePages(w, 4);
+        QWidget *bar = w.findChild<QWidget *>(QStringLiteral("readBar"));
+        QVERIFY(!bar || !bar->isVisible());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        bar = w.findChild<QWidget *>(QStringLiteral("readBar"));
+        QVERIFY(bar);
+        QTRY_VERIFY(bar->isVisible());
+        QVERIFY(!bar->accessibleName().isEmpty());
+        // It sits below the pages and does not cover them.
+        QVERIFY(bar->mapTo(&w, QPoint()).y() >= w.view()->mapTo(&w, QPoint(0, w.view()->height() - 1)).y());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QVERIFY(!bar->isVisible());
+    }
+
+    void theBarsExitLeavesReadModeAndGivesBackTheWindowAsItWas()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.showMaximized();
+        QTRY_VERIFY(w.isMaximized());
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        auto *exit = w.findChild<QAbstractButton *>(QStringLiteral("readExit"));
+        QVERIFY(exit);
+        QCOMPARE(exit->text(), QStringLiteral("Edit Document"));
+        QTRY_VERIFY(w.isFullScreen());
+        exit->click();
+        QVERIFY(!w.readMode() && !w.focusMode());
+        QTRY_VERIFY(w.isMaximized() && !w.isFullScreen());
+        QVERIFY(!w.findChild<QWidget *>(QStringLiteral("readBar"))->isVisible());
+    }
+
+    void theBarsNextAndPreviousChangeThePageAndTheWordsSayWhere()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        makePages(w, 4);
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        auto *label = w.findChild<QLabel *>(QStringLiteral("readPosition"));
+        auto *next = w.findChild<QAbstractButton *>(QStringLiteral("readNext"));
+        auto *prev = w.findChild<QAbstractButton *>(QStringLiteral("readPrevious"));
+        QVERIFY(label && next && prev);
+        const int total = w.view()->pageCount();
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 1 of %1").arg(total));
+        QVERIFY(!prev->isEnabled());
+        next->click();
+        QTRY_COMPARE(w.view()->topPage(), 1);
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 2 of %1").arg(total));
+        QVERIFY(prev->isEnabled());
+        // The keys do the same: Right and Page Down go on, Left and Page Up go back (and type nothing).
+        const QString before = w.document()->story()->toPlainText();
+        QTest::keyClick(w.view(), Qt::Key_PageDown);
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 3 of %1").arg(total));
+        QTest::keyClick(w.view(), Qt::Key_Right);
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 4 of %1").arg(total));
+        QTest::keyClick(w.view(), Qt::Key_Left);
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 3 of %1").arg(total));
+        QTest::keyClick(w.view(), Qt::Key_PageUp);
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 2 of %1").arg(total));
+        prev->click();
+        QTRY_COMPARE(label->text(), QStringLiteral("Page 1 of %1").arg(total));
+        QCOMPARE(w.document()->story()->toPlainText(), before);
+        // Zoom: larger text, and Fit Page back.
+        auto *in = w.findChild<QAbstractButton *>(QStringLiteral("readZoomIn"));
+        auto *fit = w.findChild<QAbstractButton *>(QStringLiteral("readFitPage"));
+        QVERIFY(in && fit);
+        const double was = w.view()->zoom();
+        in->click();
+        QVERIFY(w.view()->zoom() > was);
+        fit->click();
+        QCOMPARE(w.view()->zoomMode(), PageView::ZoomMode::OnePage);
+    }
+
+    void theBarIsReachedByTheKeyboardAndEveryControlHasAName()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        makePages(w, 3);
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        QWidget *bar = w.findChild<QWidget *>(QStringLiteral("readBar"));
+        QVERIFY(bar);
+        QTRY_VERIFY(bar->isVisible());
+        const QList<QAbstractButton *> buttons = bar->findChildren<QAbstractButton *>();
+        QVERIFY(buttons.size() >= 5);
+        for (QAbstractButton *b : buttons) {
+            QVERIFY2(b->focusPolicy() & Qt::TabFocus, qPrintable(b->objectName()));
+            QVERIFY2(!b->accessibleName().isEmpty() || !b->text().isEmpty(), qPrintable(b->objectName()));
+        }
+        QVERIFY(!w.findChild<QLabel *>(QStringLiteral("readPosition"))->accessibleName().isEmpty());
+        // Tab from the pages lands on the bar, and Space on a focused button presses it.
+        w.view()->setFocus();
+        QTest::keyClick(&w, Qt::Key_Tab);
+        QTRY_VERIFY(QApplication::focusWidget() && bar->isAncestorOf(QApplication::focusWidget()));
+        w.findChild<QAbstractButton *>(QStringLiteral("readNext"))->setFocus();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Space);
+        QTRY_COMPARE(w.view()->topPage(), 1);
+        w.findChild<QAbstractButton *>(QStringLiteral("readExit"))->setFocus();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Space);
+        QVERIFY(!w.readMode());
+    }
+
+    void readModeWithItsBarPicture()
+    {
+        if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1600, 900);
+        w.show();
+        makePages(w, 6);
+        w.act(QStringLiteral("view.readMode"))->trigger();
+        w.findChild<QAbstractButton *>(QStringLiteral("readNext"))->click();
+        QTRY_VERIFY(w.findChild<QWidget *>(QStringLiteral("readBar"))->isVisible());
+        QTRY_COMPARE(w.view()->topPage(), 1);
+        shotOf(&w, QStringLiteral("write-read-mode-bar-after"));
+    }
+
     void theStatusBarShowsTheSectionWhereThereAreSeveral()
     {
         WriteWindow w;
