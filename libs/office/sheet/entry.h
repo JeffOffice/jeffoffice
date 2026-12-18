@@ -69,6 +69,7 @@ struct EntryOptions {
     bool textFormat = false;                                        // the cell's format is Text: everything but a formula stays as typed
     QString formulaLanguage;                                        // the language of the names in a formula (EntryLocale::language); empty: English
     std::function<bool(const QString &)> definedName;               // and whether a word is a name the workbook defines
+    std::function<QString(const QString &)> definedNameCase;        // a name the workbook defines, as it is defined (any case in); empty for a word that is none
 };
 
 struct EntryResult {
@@ -86,7 +87,8 @@ bool isFormulaEntry(const QString &typed, const EntryOptions &options = EntryOpt
 // A formula as a person types it, written as a file writes it: the names of functions in capitals, and the prefix "_xlfn." put before those that were added after the first release of the
 // file format (without it the other programs take the name for a function of someone's own: STDEV.S is _xlfn.STDEV.S in a file). Text in quotes, names of sheets, and names a function
 // does not have are left as they are. Reading a formula back for a person (displayFormula in grid/text.h) takes the prefixes away.
-QString toFileFormula(const QString &typed);
+// Cell names and whole columns typed in lower case ("a1", "b:c") are written in capitals, TRUE and FALSE too, and a name `nameCase` knows (it gives the name as defined, or empty) as it is defined.
+QString toFileFormula(const QString &typed, const std::function<QString(const QString &)> &nameCase = nullptr);
 // The mark @ (one value of a block, the old rule of implicit intersection) and the function a file writes for it, _xlfn.SINGLE(...): `AtToCall` turns "@A1:A3" into "SINGLE(A1:A3)" (typed text, before the
 // prefix is put on), `CallToAt` turns the call back into the mark (for a person to read), and `CallDropped` takes the call away (a copy as .xls or .ods, which have no such function: the formula there
 // works by the old rule as it is).
