@@ -646,6 +646,13 @@ struct LookCell {
     QByteArray now, was;   // the cell's properties after its width, and the old ones its record has (empty: no record)
 };
 
+// A cell of a table whose columns have their own widths (the tests of a column put in)
+struct ColCell {
+    int width;
+    QByteArray extra;
+    const char *text;
+};
+
 struct LookRow {
     QByteArray props;      // the row's properties
     bool record = true;    // the record of the row's old exceptions
@@ -8183,10 +8190,7 @@ private Q_SLOTS:
         const LookCell same{lookShd(), plain};      // a cell that is as it was, with its record
         const LookCell bare{lookShd(), QByteArray()};
         QVector<LookCase> cases;
-        // A column inserted: every row and cell records, the grid is a column wider, and Reject All leaves the column in place (as the reference's rejected file does).
-        cases.push_back({"column inserted", [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); },
-                         lookTable(lookTblPr(), lookTblPr(), 3, {{{}, true, {}, {same, {lookShd(), lookWidth() + lookShd()}, same}}, {{}, true, {}, {same, {lookShd(), lookWidth() + lookShd()}, same}}}),
-                         lookPlain(lookTblPr(), 3, {{{}, true, {}, {bare, bare, bare}}, {{}, true, {}, {bare, bare, bare}}}), lookPlain(lookTblPr(), 3, {{{}, true, {}, {bare, bare, bare}}, {{}, true, {}, {bare, bare, bare}}})});
+        // (A column put in is not one of these: it is a cell put in, in every row, besides the look; see the tests of a column put in, below.)
         // A table style.
         cases.push_back({"table style", [](WriteWindow &w) { w.act(QStringLiteral("table.style.clear"))->trigger(); },
                          lookTable("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, true, {}, {same, same}}}),
@@ -10555,6 +10559,190 @@ private Q_SLOTS:
             QVERIFY(doc->undo() && doc->undo());
             QVERIFY(documentXml(doc->toDocx()) == saved && !doc->canUndo());
         }
+    }
+
+    // ---------------------------------------------------------------- A column put in by a person with Track Changes on
+
+    // A table of rows of cells that have their own widths: each row is a list of {width, extra properties, text}; the grid is `grid`.
+    static QByteArray columnTable(const QVector<int> &grid, const QVector<QVector<ColCell>> &rows)
+    {
+        QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>";
+        for (int g : grid) out += "<w:gridCol w:w=\"" + QByteArray::number(g) + "\"/>";
+        out += "</w:tblGrid>";
+        for (const QVector<ColCell> &row : rows) {
+            out += "<w:tr>";
+            for (const ColCell &c : row) out += "<w:tc><w:tcPr><w:tcW w:w=\"" + QByteArray::number(c.width) + "\" w:type=\"dxa\"/>" + c.extra + "</w:tcPr>" + para(*c.text ? run(c.text) : QByteArray()) + "</w:tc>";
+            out += "</w:tr>";
+        }
+        return out + "</w:tbl>" + para(run("after"));
+    }
+    static QByteArray plainColumns() { return columnTable({1000, 2000, 3000}, {{{1000, {}, "a1"}, {2000, {}, "b1"}, {3000, {}, "c1"}}, {{1000, {}, "a2"}, {2000, {}, "b2"}, {3000, {}, "c2"}}}); }
+    // The second cell of the first row joins the second and third columns.
+    static QByteArray acrossColumns()
+    {
+        return columnTable({1000, 2000, 3000}, {{{1000, {}, "a1"}, {5000, "<w:gridSpan w:val=\"2\"/>", "b1"}}, {{1000, {}, "a2"}, {2000, {}, "b2"}, {3000, {}, "c2"}}});
+    }
+    // The first cell of the first row goes down through the second row.
+    static QByteArray downColumns()
+    {
+        return columnTable({1000, 2000, 3000}, {{{1000, "<w:vMerge w:val=\"restart\"/>", "a1"}, {2000, {}, "b1"}, {3000, {}, "c1"}}, {{1000, "<w:vMerge/>", ""}, {2000, {}, "b2"}, {3000, {}, "c2"}}});
+    }
+    static void setUpColumnWindow(WriteWindow &w, const QByteArray &body, bool tracking = true)
+    {
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        w.document()->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        w.document()->setTrackChanges(tracking);
+    }
+    static int gridColumnsInRecord(const QByteArray &xml)
+    {
+        const qsizetype at = xml.indexOf("<w:tblGridChange");
+        if (at < 0) return -1;
+        return count(xml.mid(at, xml.indexOf("</w:tblGridChange>", at) - at), "<w:gridCol ");
+    }
+    static int insertedCells(WriteDoc &doc)
+    {
+        int n = 0;
+        for (const Revision &r : revisionsIn(doc.story())) n += r.kind == Revision::CellInserted;
+        return n;
+    }
+    // Makes the change with `make`, then checks what is recorded, and that Reject (through the window, on the saved file) gives back the file's bytes and Accept keeps the column.
+    void columnChecks(const QByteArray &body, const char *where, int cellsMarked, int gridWas, int columnsNow, const std::function<void(WriteWindow &)> &make)
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, where));
+        w.refreshNow();
+        make(w);
+        QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+        QCOMPARE(insertedCells(*doc), cellsMarked);
+        const QByteArray saved = savedByWindow(w);
+        const QByteArray xml = documentXml(saved);
+        QCOMPARE(count(xml, "<w:cellIns "), cellsMarked);
+        QCOMPARE(gridColumnsInRecord(xml), gridWas);
+        QCOMPARE(savedTables(xml)[0].columns, columnsNow);
+        QVERIFY2(savedTables(xml)[0].valid(), xml.constData());
+        // (one step)
+        QVERIFY(doc->undo());
+        QVERIFY2(documentXml(doc->toDocx()) == before && !doc->canUndo(), documentXml(doc->toDocx()).constData());
+        // A saved copy that is opened again keeps the marks, and settles from them.
+        {
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            QCOMPARE(insertedCells(*again.document()), cellsMarked);
+            again.act(QStringLiteral("review.rejectAll"))->trigger();
+            const QByteArray rejected = documentXml(savedByWindow(again));
+            QVERIFY2(rejected == before, qPrintable(QString::fromUtf8(rejected) + "\n\n" + QString::fromUtf8(before)));
+        }
+        {
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            again.act(QStringLiteral("review.acceptAll"))->trigger();
+            const QByteArray accepted = documentXml(savedByWindow(again));
+            QVERIFY2(!accepted.contains("Change") && !accepted.contains("cellIns"), accepted.constData());
+            QCOMPARE(savedTables(accepted)[0].columns, columnsNow);
+            QVERIFY2(savedTables(accepted)[0].valid(), accepted.constData());
+        }
+    }
+
+    void aColumnPutInWithTrackingOnIsRecordedAndRejectGivesBackTheTable()
+    {
+        columnChecks(plainColumns(), "b1", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); });
+        columnChecks(plainColumns(), "a2", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertLeft"))->trigger(); });
+        columnChecks(plainColumns(), "c1", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); });   // (after the last)
+    }
+
+    void aColumnPutInInsideACellJoinedAcrossIsRecordedAndRejectGivesBackTheTable()
+    {
+        // Inside the second row's second cell: the first row's joined cell is a column wider and has no new cell (the other cell's change says what it was).
+        columnChecks(acrossColumns(), "b2", 1, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); });
+        // Before the joined cell's first column: each row has a cell put in.
+        columnChecks(acrossColumns(), "b2", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertLeft"))->trigger(); });
+    }
+
+    void aColumnPutInBesideACellJoinedDownIsRecordedAndRejectGivesBackTheTable()
+    {
+        columnChecks(downColumns(), "b1", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertLeft"))->trigger(); });
+        columnChecks(downColumns(), "a1", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertRight"))->trigger(); });
+        columnChecks(downColumns(), "a1", 2, 3, 4, [](WriteWindow &w) { w.act(QStringLiteral("table.insertLeft"))->trigger(); });
+    }
+
+    void severalColumnsPutInTogetherAreRecordedAndSettleTogether()
+    {
+        columnChecks(plainColumns(), "b1", 6, 3, 6, [](WriteWindow &w) {
+            QTextCursor c = w.view()->cursor();
+            insertTableColumns(*w.document(), c, true, 3);
+        });
+        columnChecks(acrossColumns(), "b2", 6, 3, 6, [](WriteWindow &w) {
+            QTextCursor c = w.view()->cursor();
+            insertTableColumns(*w.document(), c, false, 3);
+        });
+    }
+
+    // Cells pasted as new columns (their own command, which puts the columns in first) are recorded as columns put in, and Reject takes them out with their words.
+    void cellsPastedAsNewColumnsAreRecordedAsColumnsPutIn()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        office::wml::ClipTable clip;
+        clip.rows.push_back(QStringList{QStringLiteral("p1"), QStringLiteral("q1")});
+        clip.rows.push_back(QStringList{QStringLiteral("p2"), QStringLiteral("q2")});
+        QTextCursor c = inParagraph(*doc, "b1");
+        QVERIFY(pasteCellsAsColumns(*doc, c, clip));
+        const QByteArray saved = savedByWindow(w);
+        QCOMPARE(count(documentXml(saved), "<w:cellIns "), 4);
+        QCOMPARE(gridColumnsInRecord(documentXml(saved)), 3);
+        QCOMPARE(savedTables(documentXml(saved))[0].columns, 5);
+        auto again = open(saved);
+        QVERIFY(again);
+        rejectAll(*again);
+        QVERIFY2(documentXml(again->toDocx()) == before, documentXml(again->toDocx()).constData());
+    }
+
+    void aColumnPutInWithTrackingOffRecordsNothing()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        w.view()->setCursor(inParagraph(*w.document(), "b1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.insertRight"))->trigger();
+        const QByteArray xml = documentXml(savedByWindow(w));
+        QVERIFY2(!xml.contains("Change") && !xml.contains("cellIns"), xml.constData());
+        QCOMPARE(savedTables(xml)[0].columns, 4);
+        QCOMPARE(documentRevisionCount(*w.document()), 0);
+    }
+
+    // The most rows a tracked column marks: a taller table is refused whole, with a notice, and nothing is changed.
+    void aColumnIsNotPutInAtTheLimitOfTrackedRows()
+    {
+        QVector<QVector<ColCell>> rows;
+        for (int i = 0; i < 5001; ++i) rows.push_back({{1000, {}, "x"}});
+        const QByteArray body = columnTable({1000}, rows);
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->begin().position() + 1);
+        insertTableColumn(*doc, c, true);
+        QVERIFY(!doc->tableNotice.isEmpty());
+        QVERIFY2(documentXml(doc->toDocx()) == before && !doc->canUndo(), "nothing is changed");
+        // (The same table with Track Changes off takes the column.)
+        doc->setTrackChanges(false);
+        insertTableColumn(*doc, c, true);
+        QCOMPARE(savedTables(documentXml(doc->toDocx()))[0].columns, 2);
     }
 };
 
