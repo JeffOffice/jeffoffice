@@ -13168,8 +13168,8 @@ Download it from %2 now? (%3, once.)</source>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="+0"/>
         <location line="+295"/>
         <location line="+39"/>
-        <location filename="../apps/write/app/spellpane.cpp" line="+86"/>
-        <location line="+44"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+88"/>
+        <location line="+46"/>
         <location filename="../apps/crunch/app/spellingdialog.cpp" line="+1"/>
         <source>Ignore All</source>
         <translation type="unfinished"></translation>
@@ -13245,7 +13245,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../libs/shell/app/celleditor.cpp" line="-1"/>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="+42"/>
-        <location filename="../apps/write/app/spellpane.cpp" line="-45"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="-47"/>
         <source>(No spelling suggestions)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13257,7 +13257,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+14"/>
-        <location filename="../apps/write/app/spellpane.cpp" line="+16"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+18"/>
         <source>Ignore This Issue</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13308,7 +13308,7 @@ Download it from %2 now? (%3, once.)</source>
         <location filename="../libs/shell/app/celleditor.cpp" line="+5"/>
         <location filename="../libs/shell/app/spelling.cpp" line="+102"/>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="-35"/>
-        <location filename="../apps/write/app/spellpane.cpp" line="-37"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="-39"/>
         <source>Add to Dictionary</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17148,7 +17148,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/spellpane.cpp" line="+54"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+56"/>
         <location line="+21"/>
         <source>Word to check</source>
         <translation type="unfinished"></translation>
@@ -22849,8 +22849,8 @@ Desktop publishing</source>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+631"/>
-        <location line="+150"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+648"/>
+        <location line="+151"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -46404,9 +46404,9 @@ The file can&apos;t be opened.</source>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1522"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1526"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6546"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6557"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
@@ -57942,16 +57942,18 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+13"/>
+        <location line="+189"/>
         <source>Promote</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-188"/>
+        <location line="+188"/>
         <source>Demote</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-186"/>
         <source>Move Section Up</source>
         <translation type="unfinished"></translation>
     </message>
@@ -58008,12 +58010,18 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+166"/>
+        <location line="+167"/>
         <source>The headings changed, so the list was updated. Choose the heading again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+268"/>
+        <location line="+26"/>
+        <location line="+26"/>
+        <source>Move Section</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+218"/>
         <source>Before the first heading</source>
         <translation type="unfinished"></translation>
     </message>
@@ -61994,22 +62002,24 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-25"/>
         <location line="+1"/>
+        <location line="+297"/>
         <source>Reply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-294"/>
         <source>Post Reply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+241"/>
+        <location line="+72"/>
         <source>Resolve</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-239"/>
+        <location line="-311"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
@@ -62054,16 +62064,18 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="-21"/>
+        <location line="+306"/>
         <source>Accept</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-304"/>
+        <location line="+304"/>
         <source>Reject</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="-292"/>
         <source>Accept All</source>
         <translation type="unfinished"></translation>
     </message>
@@ -62103,26 +62115,33 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+47"/>
+        <location line="+72"/>
         <source>Reopen</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="-16"/>
         <source>The reply can&apos;t be added here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+26"/>
+        <source>Delete Comment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+2"/>
         <source>Edit Comment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-2"/>
         <source>Comment:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>The comment can&apos;t be changed here.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -63937,6 +63956,15 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
 </context>
 <context>
+    <name>jp::SpellPane</name>
+    <message>
+        <location filename="../apps/write/app/spellpane.cpp" line="-89"/>
+        <location line="+43"/>
+        <source>Spelling</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>jp::SplitMover</name>
     <message>
         <location filename="../libs/shell/app/splitmover.cpp" line="+67"/>
@@ -64455,7 +64483,12 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+126"/>
+        <location line="+39"/>
+        <source>Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+88"/>
         <source>Character style</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67209,16 +67242,18 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
+        <location line="+1446"/>
         <source>Replace</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-1445"/>
+        <location line="+1669"/>
         <source>Replace All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="-1587"/>
         <source>Not %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67368,7 +67403,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="-564"/>
         <location line="+35"/>
-        <location line="+614"/>
+        <location line="+615"/>
         <source>A section break, a field, or a note mark can be found but not replaced.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67384,7 +67419,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-140"/>
+        <location line="-141"/>
         <source>Found in a text box in the footer of page %1.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67409,7 +67444,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+253"/>
+        <location line="+255"/>
         <source>JeffWrite made no replacements. &quot;%1&quot; was not found.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -68647,7 +68682,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     <message>
         <location line="+0"/>
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+170"/>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="+290"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="+292"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+273"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="+673"/>
         <location line="+79"/>
@@ -69785,12 +69820,17 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_insert.cpp" line="-223"/>
+        <location filename="../apps/write/app/writewindow_insert.cpp" line="-225"/>
         <source>A saved block can be put in the text of the document, or in a header or a footer, not in a note.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+5"/>
+        <source>Saved Block</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <location line="+43"/>
         <source>Save as a Block</source>
         <translation type="unfinished"></translation>
@@ -69823,7 +69863,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+28"/>
+        <source>Cover Page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>No Text Shortcut ends just before the cursor.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71754,6 +71799,7 @@ The password couldn&apos;t be put on the file.</source>
     <message>
         <location line="+47"/>
         <location line="+6"/>
+        <location filename="../apps/write/app/writewindow_styles.cpp" line="+120"/>
         <source>Highlight</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71845,7 +71891,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_styles.cpp" line="-62"/>
+        <location filename="../apps/write/app/writewindow_styles.cpp" line="-182"/>
         <source>Styles Pane</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71902,11 +71948,12 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
+        <location line="+147"/>
         <source>Paste Format</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-144"/>
         <source>There is no format to paste yet. Select text and press Ctrl+Shift+C to copy its format.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73779,6 +73826,11 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+30"/>
+        <source>Move Section</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../apps/write/app/writewindow_file.cpp" line="+46"/>
         <location filename="../apps/write/app/writewindow_versions.cpp" line="+41"/>
         <location line="+7"/>
@@ -74237,13 +74289,15 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-37"/>
+        <location filename="../apps/write/app/writewindow_outline.cpp" line="-10"/>
+        <location line="+25"/>
+        <location filename="../apps/write/app/writewindow_repeat.cpp" line="-37"/>
         <location line="+3"/>
         <source>Typing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location filename="../apps/write/app/writewindow_repeat.cpp" line="+34"/>
         <source>Repeat %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91363,16 +91417,18 @@ The password couldn&apos;t be put on the file.</source>
     <name>jp::write::PageView</name>
     <message>
         <location filename="../apps/write/app/pagepaint.cpp" line="+290"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+1929"/>
         <source>Footer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+0"/>
         <source>Header</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="+284"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-1645"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91388,11 +91444,17 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+0"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+409"/>
         <source>Page Break</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+502"/>
+        <location line="+476"/>
+        <source>Borders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Drag along the lines of a table to draw or erase its borders.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91403,7 +91465,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../apps/write/app/pageoutput.cpp" line="+229"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-379"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-380"/>
         <source>Deleted: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91413,26 +91475,26 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-608"/>
-        <location line="+729"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1023"/>
+        <location line="+735"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-622"/>
+        <location line="-626"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-113"/>
-        <location line="+730"/>
+        <location line="-115"/>
+        <location line="+736"/>
         <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-794"/>
+        <location line="-800"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91453,13 +91515,13 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+52"/>
-        <location line="+730"/>
+        <location line="+736"/>
         <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-736"/>
+        <location line="-742"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91474,7 +91536,21 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+725"/>
+        <location line="+54"/>
+        <location line="+48"/>
+        <source>Cut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <location line="+283"/>
+        <location line="+16"/>
+        <location line="+151"/>
+        <source>Paste</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+155"/>
         <source>Match Destination Table Style</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91527,22 +91603,34 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
+        <location line="+1018"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="-2"/>
         <source>Table</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="-1005"/>
         <source>How the pasted content is kept. Tap the %1 key after a paste to open it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+63"/>
+        <location line="+184"/>
+        <location line="+15"/>
+        <location line="+6"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+245"/>
+        <location line="+31"/>
         <source>Typing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+228"/>
+        <location line="-46"/>
+        <location line="+17"/>
+        <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>Control</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91567,22 +91655,78 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+86"/>
+        <source>Create Link</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>A text box can be followed only by a text box that has no words and is in no chain yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+458"/>
+        <location line="+351"/>
+        <source>Text Box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Shape</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Split Cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Merge Cells</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>Drop the table between paragraphs, not inside a table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+392"/>
+        <location line="+3"/>
+        <source>Move Table</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Table Width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Row Height</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Column Width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+359"/>
+        <source>Add Item</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>The contents of this picture control can&apos;t be edited.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-165"/>
+        <source>Picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>That picture is too large to put in a document.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91597,7 +91741,13 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+171"/>
+        <location line="+13"/>
+        <location line="+45"/>
+        <source>Check Box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <location line="+12"/>
         <source>What you typed doesn&apos;t fit this field&apos;s format.</source>
         <translation type="unfinished"></translation>
@@ -91646,7 +91796,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1297"/>
+        <location line="+107"/>
+        <source>Drag and Drop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1412"/>
         <source>Select three or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91706,7 +91861,42 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1299"/>
+        <location line="+607"/>
+        <source>Adjust Shape</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Edit Wrap Points</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Edit Points</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Rotate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Move</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Resize</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+181"/>
+        <source>Crop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+515"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91716,8 +91906,8 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+95"/>
-        <location line="+29"/>
+        <location line="+96"/>
+        <location line="+30"/>
         <source>This text box can&apos;t hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91816,7 +92006,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-481"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-484"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished"></translation>
@@ -91830,12 +92020,12 @@ The password couldn&apos;t be put on the file.</source>
         <location line="+1"/>
         <location line="+37"/>
         <location line="+20"/>
-        <location line="+263"/>
+        <location line="+264"/>
         <source>That picture is too large to put in a document.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-302"/>
+        <location line="-303"/>
         <source>That is not a barcode JeffWrite can draw.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91845,9 +92035,9 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-875"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-991"/>
         <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-4245"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-4235"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91884,7 +92074,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+149"/>
+        <location line="+150"/>
         <source>%1 can&apos;t be opened as a picture.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91895,41 +92085,41 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+4178"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+4168"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5770"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5760"/>
         <location line="+368"/>
         <location line="+2090"/>
         <location line="+2013"/>
         <location line="+162"/>
-        <location line="+1704"/>
+        <location line="+1694"/>
         <source>The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5955"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5945"/>
         <location line="+837"/>
-        <location line="+4382"/>
+        <location line="+4372"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-6042"/>
+        <location line="-6032"/>
         <location line="+367"/>
         <location line="+835"/>
-        <location line="+4341"/>
-        <location line="+522"/>
+        <location line="+4338"/>
+        <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-6119"/>
+        <location line="-6109"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -91962,7 +92152,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3723"/>
+        <location line="+3713"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92030,7 +92220,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-1305"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-1295"/>
         <location line="+85"/>
         <location line="+30"/>
         <source>This chart has parts that JeffWrite does not change, so it is kept as it is.</source>
@@ -92295,7 +92485,42 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+291"/>
+        <location line="+234"/>
+        <source>First Line Indent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hanging Indent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Left Indent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Right Indent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Left Margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Right Margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tab Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+64"/>
         <source>First line indent</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92345,7 +92570,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+249"/>
         <source>Top margin</source>
         <translation type="unfinished"></translation>
     </message>
@@ -92430,7 +92655,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::SpellPane</name>
     <message>
-        <location filename="../apps/write/app/spellpane.cpp" line="+12"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+58"/>
         <location line="+3"/>
         <source>Suggestions</source>
         <translation type="unfinished"></translation>
@@ -92515,8 +92740,18 @@ The password couldn&apos;t be put on the file.</source>
         <source>The spelling and grammar check is complete.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+30"/>
+        <source>Grammar</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Spelling</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location line="+96"/>
+        <location line="+68"/>
         <source>%n word changed.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -93060,7 +93295,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1193"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1206"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -93102,13 +93337,36 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::Tracking</name>
     <message>
-        <location filename="../apps/write/core/trackpolicy.cpp" line="+100"/>
+        <location filename="../apps/write/core/trackpolicy.cpp" line="+105"/>
         <source>This change was not recorded as a tracked change.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
         <source>This change was not made: it would take part of a row that has tracked changes. Accept or reject them first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>jp::write::VerticalRuler</name>
+    <message>
+        <location filename="../apps/write/app/ruler.cpp" line="-55"/>
+        <source>Top Margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Bottom Margin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Header Distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Footer Distance</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

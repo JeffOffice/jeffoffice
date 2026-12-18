@@ -650,9 +650,9 @@
     <name>jp::Editor</name>
     <message numerus="yes">
         <location filename="../libs/page/app/editor.cpp" line="+1262"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1522"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1526"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6546"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6557"/>
         <location filename="../apps/write/core/writedoc.cpp" line="+527"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation>
@@ -883,7 +883,7 @@
 <context>
     <name>jp::WriteFindPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/writefindpane.cpp" line="+2034"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+2036"/>
         <source>%n match is in content that can&apos;t be changed.</source>
         <translation>
             <numerusform>%n match is in content that can&apos;t be changed.</numerusform>
@@ -1307,7 +1307,7 @@
 <context>
     <name>jp::write::SpellPane</name>
     <message numerus="yes">
-        <location filename="../apps/write/app/spellpane.cpp" line="+709"/>
+        <location filename="../apps/write/app/spellpane.cpp" line="+715"/>
         <source>%n word changed.</source>
         <translation>
             <numerusform>%n word changed.</numerusform>
