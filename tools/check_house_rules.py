@@ -55,6 +55,7 @@ BEHIND_THE_SCENES = (
 )
 RUNNER = re.compile(r"\brunners?\b", re.I)                        # read outside backticks only: `runner` is a code identifier
 BACKTICKED = re.compile(r"`[^`\n]*`")
+SIGNED_OFF = re.compile(r"^Signed-off-by: \S.* <\S+@\S+>[ \t]*$", re.M)
 URI = re.compile(r"(?:\b[a-z]{2,10}://|\burn:)\S*", re.I)
 MAX_LINE = 4000   # a longer line is read only as far as this (a regular expression must never run for long on a minified file)
 
@@ -136,6 +137,8 @@ def check_commits(repo, base, head, push, f):
             f.append((sha, "subject under 65 characters", "the subject is %d characters" % len(subject)))
         for rule, what in public_text_findings(body):
             f.append((sha, rule, what))
+        if not SIGNED_OFF.search(body) and not (push and ce == "noreply@github.com"):
+            f.append((sha, "sign off every commit", "add the line with `git commit --amend -s`; a Translations commit needs it too"))
         names = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", c).split("\n")
         if not subject.startswith("Translations") and any(n.startswith("translations/") for n in names):
             f.append((sha, "translations are not hand-edited", "translations/ is changed only by the translation run (a commit whose subject starts with Translations)"))
@@ -375,6 +378,13 @@ def self_test():
                                 ("the word incorporate", "Incorporate the change")):
             case(label + " in a commit", None, lambda: write("x.cpp", "int a;\n"), msg="Change: " + msg_text + sig)
         case("the words in an added file line", None, lambda: write("docs/ci.md", "Runs on a self-hosted CI runner VM; GATE OK; /home/x; corpus\n"))
+        # the sign-off line: every commit, a translation run included
+        so = "sign off every commit"
+        case("a commit with no sign-off", so, lambda: write("x.cpp", "int a;\n"), msg="Change")
+        case("a translation run with no sign-off", so, lambda: write("translations/a.ts", "<ts>z</ts>\n"), msg="Translations: new labels")
+        case("a sign-off with no address", so, lambda: write("x.cpp", "int a;\n"), msg="Change\n\nSigned-off-by: JeffOffice LLC")
+        case("a sign-off in the middle of the message", None, lambda: write("x.cpp", "int a;\n"),
+             msg="Change\n\nSigned-off-by: Someone <a@b.c>\n\nA later paragraph.")
         # the account rule, with made-up payload files
         for label, login, commits, want in (
                 ("the right account", ACCOUNT, [{"sha": "abc", "author": {"login": ACCOUNT}, "committer": {"login": ACCOUNT}}], None),
