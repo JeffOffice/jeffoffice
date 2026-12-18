@@ -5,6 +5,7 @@
 #include "app/commandsearch.h"
 #include "app/filescreen.h"
 #include "app/help.h"
+#include "app/plaintext.h"
 #include "app/i18n.h"
 #include "app/keytips.h"
 #include "app/ribbon.h"
@@ -754,6 +755,30 @@ private Q_SLOTS:
         w.show();
         QCOMPARE(listed(w.box(), QStringLiteral("circle")).value(0), circle);
         QCOMPARE(listed(w.box(), QStringLiteral("pie")).value(0), circle);
+    }
+
+    // A command's text is left as it was written when it is put in a button or a menu: a lone "&" ("Date & Time") is not rewritten, so that the command's English (looked up by the text as shown)
+    // and the id of a command with no name of its own (made from its text) are the same in every language; the name it is listed by keeps the sign.
+    void aLoneAmpersandInACommandsTextIsLeftAsWritten()
+    {
+        CmdWindow w;
+        auto *action = new QAction(QStringLiteral("Datum & Uhrzeit"), &w);
+        w.ribbon()->tab(QStringLiteral("Layout"))->groups().first()->addSmall(action);
+        QMenu menu;
+        menu.addAction(action);
+        QToolButton button;
+        button.setDefaultAction(action);
+        w.show();
+        QCOMPARE(action->text(), QStringLiteral("Datum & Uhrzeit"));
+        bool found = false;
+        for (const Entry &e : collect(&w, Words()))
+            if (e.action == action) {
+                found = true;
+                QCOMPARE(e.name, QStringLiteral("Datum & Uhrzeit"));
+                QVERIFY(e.id.endsWith(QStringLiteral("/Datum & Uhrzeit")));
+            }
+        QVERIFY(found);
+        QCOMPARE(withoutMnemonic(QStringLiteral("&Open && Close & more &")), QStringLiteral("Open & Close & more &"));
     }
 
     void aTextAskedForInAnotherThreadIsNotNoted()

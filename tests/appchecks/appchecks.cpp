@@ -31,6 +31,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <algorithm>
+#include <functional>
 #include <vector>
 #include <QGuiApplication>
 #include <QDialog>
@@ -2116,34 +2117,44 @@ static bool inAccessibleTree(QWidget *what, QWidget *window)
     return true;
 }
 
-// While the File screen is up, the ribbon and the document are hidden behind it: a screen reader that still finds their controls reads out what cannot be used, and they are found again when it closes.
+// While the File screen is up, the ribbon and the document are hidden behind it: a screen reader that still finds their controls reads out what cannot be used, and they are found again when it
+// closes, however it is closed (Esc, its Back button, or the way a file chosen on it closes it).
 static QStringList checkFileScreenHidesWindow(const QString &app, jp::AppWindow *w)
 {
     QStringList out;
+    const QString at = app + QLatin1String(" / File screen / ");
     auto *screen = w->findChild<jp::FileScreen *>(QString(), Qt::FindDirectChildrenOnly);
     jp::Ribbon *ribbon = w->ribbon();
-    if (!screen || !ribbon) return out;
+    if (!screen) return {at + QLatin1String("the window has no File screen")};
+    if (!ribbon) return {at + QLatin1String("the window has no ribbon")};
     // (a control that is shown in the ribbon's current tab, and the ribbon itself)
     QToolButton *button = nullptr;
     for (QToolButton *b : ribbon->findChildren<QToolButton *>())
         if (b->isVisibleTo(w) && a11y::interactive(b)) { button = b; break; }
-    if (!button) return {app + QLatin1String(" / File screen / no ribbon control to look for")};
-    if (!inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / a ribbon control is not in the accessible tree even before the File screen is shown");
-    w->showFileScreenPage(QString());
-    drain();
-    if (!screen->isVisible()) return {app + QLatin1String(" / File screen / the File screen did not show")};
-    if (inAccessibleTree(ribbon, w)) out << app + QLatin1String(" / File screen / ribbon / the ribbon is in the accessible tree while the File screen is open");
-    if (inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / a ribbon control (") + a11y::nameOf(button) + QLatin1String(") is in the accessible tree while the File screen is open");
-    {   // (the File screen itself is there to read)
-        QWidget *inside = nullptr;
+    if (!button) return {at + QLatin1String("no ribbon control to look for")};
+    if (!inAccessibleTree(button, w)) out << at + QLatin1String("a ribbon control is not in the accessible tree even before the File screen is shown");
+    struct Way { const char *name; std::function<void()> close; };
+    const std::vector<Way> ways = {
+        {"Esc", [&] { QTest::keyClick(screen, Qt::Key_Escape); }},
+        {"the Back button", [&] { if (QAbstractButton *back = screen->backButton()) back->click(); }},
+        {"the way a chosen file closes it", [&] { Q_EMIT screen->closeRequested(); }}};
+    for (const Way &way : ways) {
+        const QString how = at + QString::fromLatin1(way.name) + QLatin1String(": ");
+        w->showFileScreenPage(QString());
+        drain();
+        if (!screen->isVisible()) { out << how + QLatin1String("the File screen did not show"); continue; }
+        screen->setFocus();
+        if (inAccessibleTree(ribbon, w)) out << how + QLatin1String("the ribbon is in the accessible tree while the File screen is open");
+        if (inAccessibleTree(button, w)) out << how + QLatin1String("a ribbon control (") + a11y::nameOf(button) + QLatin1String(") is in the accessible tree while the File screen is open");
+        QWidget *inside = nullptr;   // (the File screen itself is there to read)
         for (QAbstractButton *b : screen->findChildren<QAbstractButton *>())
             if (b->isVisibleTo(screen) && a11y::interactive(b)) { inside = b; break; }
-        if (inside && !inAccessibleTree(inside, w)) out << app + QLatin1String(" / File screen / its own controls are not in the accessible tree");
+        if (inside && !inAccessibleTree(inside, w)) out << how + QLatin1String("its own controls are not in the accessible tree");
+        way.close();
+        drain();
+        if (screen->isVisible()) out << how + QLatin1String("the File screen did not close");
+        else if (!inAccessibleTree(button, w)) out << how + QLatin1String("the ribbon is not in the accessible tree after the File screen is closed");
     }
-    Q_EMIT screen->closeRequested();
-    drain();
-    if (screen->isVisible()) out << app + QLatin1String(" / File screen / the File screen did not close");
-    else if (!inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / the ribbon is not in the accessible tree after the File screen is closed");
     return out;
 }
 

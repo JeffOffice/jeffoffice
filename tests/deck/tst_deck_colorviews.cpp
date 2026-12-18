@@ -922,7 +922,7 @@ private Q_SLOTS:
                 QWidget *help = nullptr, *tab = nullptr;
                 for (QWidget *child : w.ribbon()->findChildren<QWidget *>()) {
                     if (!child->isVisibleTo(w.ribbon())) continue;
-                    if (child->accessibleName() == QLatin1String("Help")) help = child;
+                    if (child->objectName() == QLatin1String("jpRibbonHelp")) help = child;
                     if (child->accessibleName() == group) tab = child;
                 }
                 QVERIFY(help);
