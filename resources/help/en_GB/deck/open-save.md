@@ -1,5 +1,5 @@
 # Open and save presentations
-<!-- keywords: macros, macro-enabled, pptm, potm, ppsm, open, save, save as, otp, libreoffice, left out, close, new, recent files, pinned, file types, pptx, potx, ppsx, ppt, odp, template, show, rename, Ctrl+S, backup, file formats, old files, open document, kept, not shown, fonts, embed fonts, embedded fonts, missing font, save a copy, read-only, read only, open as copy, new window, backup copy, my templates, save as template, repair, open and repair, damaged -->
+<!-- keywords: macros, macro-enabled, pptm, potm, ppsm, open, save, save as, otp, left out, close, new, recent files, pinned, file types, pptx, potx, ppsx, ppt, odp, template, show, rename, Ctrl+S, backup, file formats, old files, open document, kept, not shown, fonts, embed fonts, embedded fonts, missing font, save a copy, read-only, read only, open as copy, new window, backup copy, my templates, save as template, repair, open and repair, damaged -->
 
 JeffDeck saves your work in .pptx files, and in .odp files, and opens several kinds of presentation files.
 
@@ -23,7 +23,7 @@ Click **File > Save As**, or press F12. Type a name, pick the kind, and click **
 - **Template (*.potx)** saves the slides as a pattern to start new presentations from.
 - **Show (*.ppsx)** saves a presentation to be played.
 - **Macro-Enabled Presentation (*.pptm)**, **Macro-Enabled Template (*.potm)**, and **Macro-Enabled Show (*.ppsm)** are the same three kinds for a presentation that holds **macros**. A macro is a small program that comes with a file. JeffDeck never runs macros, and it never reads or shows them. If you open one of these files and save it as the same kind, the macros are kept just as they were. If you save it as .pptx, .potx, or .ppsx, the macros are left out, and JeffDeck tells you so. A presentation that has no macros can be saved as these kinds too, but it has no macros to keep. If the macros in a file are too large to keep (more than 32 MB in one part, or 64 MB in all), JeffDeck leaves them out and tells you when you open it.
-- **OpenDocument Presentation (*.odp)** saves the slides in the file kind that LibreOffice and other free programs use.
+- **OpenDocument Presentation (*.odp)** saves the slides in the file kind that many free programs use.
 - **OpenDocument Presentation Template (*.otp)** is the template form of that kind.
 
 If you leave off the ending, JeffDeck adds the one that goes with the kind. After a save, the title bar shows the new name, and you keep working in the new file.
@@ -96,9 +96,9 @@ If part of a file can't be read, JeffDeck opens the rest and lists what it left 
 
 ## Save as an .odp file
 
-An .odp file opens in LibreOffice Impress with your slides, masters, pictures, notes, and comments, and with the look that JeffDeck shows. It holds animations, slide transitions, custom shows, and the settings for the slide show too. The font of each word is saved by name, so a computer that doesn't have the font shows another one.
+An .odp file opens in another presentation program with your slides, masters, pictures, notes, and comments, and with the look that JeffDeck shows. It holds animations, slide transitions, custom shows, and the settings for the slide show too. The font of each word is saved by name, so a computer that doesn't have the font shows another one.
 
-When you open an .odp file saved by JeffDeck, the comments with their replies, the animations that have a standard kind (entrance, exit, and emphasis effects, with their start, delay, length, amounts, and hiding after the effect), effects of your own that are not a standard kind (kept with their timing, so they play the same), the sounds that effects play, word-by-word and letter-by-letter builds of effects, motion paths (a path you drew is kept to four decimals of the slide, and a path that also turns or grows is kept too), effects that start when you click an object, effects on single paragraphs, the custom shows, and how the show plays come back as they were: a speaker, a window, or a kiosk, looping, animations and timings on or off, the first slide to show, and a custom show to play. A few things don't come back, and JeffDeck tells you which ones when you save: effects that change a colour, the pen and laser pointer colours, the narration and scroll bar choices, the last slide of a range, and the "done" mark on a comment. When you open a file from another program, JeffDeck keeps the animations it has a match for, and the message after opening counts those it left out.
+When you open an .odp file saved by JeffDeck, the comments with their replies, the animations that have a standard kind (entrance, exit, and emphasis effects, with their start, delay, length, amounts, and hiding after the effect), effects of your own that are not a standard kind (kept with their timing, so they play the same), the sounds that effects play, word-by-word and letter-by-letter builds of effects, motion paths (a path you drew is kept to four decimals of the slide, and a path that also turns or grows is kept too), effects that start when you click an object, effects on single paragraphs, the custom shows, and how the show plays come back as they were: a speaker, a window, or a kiosk, looping, animations and timings on or off, the pen and laser pointer colours, the narration and scroll bar choices, the first slide to show, and a custom show to play. A few things don't come back, and JeffDeck tells you which ones when you save: effects that change a colour, the last slide of a range, and the "done" mark on a comment. When you open a file from another program, JeffDeck keeps the animations it has a match for, and the message after opening counts those it left out.
 
 An .odp file has no place for a few things. JeffDeck lists them after the save, in the message at the bottom of the window:
 
@@ -106,7 +106,7 @@ An .odp file has no place for a few things. JeffDeck lists them after the save, 
 - **Sections** are not saved.
 - **Bevels and inner shadows** are left out, and so are glows and reflections on words. A shadow on words is kept. A reflection on a shape, a line with a gradient, a line of two or three strokes, and a shadow's size are kept in a way only JeffDeck reads. Another program shows the shape without the reflection, the line in its first colour, a single stroke, and the shadow at the object's size.
 - **Animation effects** that change a colour are left out. The colour an object is dimmed to after its effect is left out too: the effect stays, and the object keeps its own colour. A click on a movie, to pause it or play it again, is kept. So are the sounds that effects play, and text that is animated by word or by letter.
-- **A movie or sound that is linked** from another file, not kept in the presentation, keeps its address and its picture in the .odp file. LibreOffice plays it if it can find the file. Movies and sounds that are in the presentation are kept in the .odp file and play.
+- **A movie or sound that is linked** from another file, not kept in the presentation, keeps its address and its picture in the .odp file. Another presentation program plays it if it can find the file. Movies and sounds that are in the presentation are kept in the .odp file and play.
 
 Keep your .pptx file too, if you need these things back.
 
