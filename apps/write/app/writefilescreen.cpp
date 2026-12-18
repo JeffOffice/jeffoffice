@@ -373,7 +373,14 @@ QWidget *WriteFileScreen::buildPrint()
     };
     auto *paper = new QLabel(w);
     paper->setObjectName(QStringLiteral("printPaper"));
-    paper->setWordWrap(true);
+    // (what the document has, shown in a box the height of the boxes beside it; what differs between sections is said under the pair, not squeezed into the box)
+    paper->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
+    paper->setIndent(6);
+    paper->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    paper->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);   // (the row is as tall as the Turned box, and this box fills it)
+    auto *paperNote = noteLabel(QString(), w);
+    paperNote->setObjectName(QStringLiteral("printPaperNote"));
+    paperNote->hide();
     auto *envelopeNote = new QLabel(tr("Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed."), w);
     envelopeNote->setObjectName(QStringLiteral("printEnvelopeNote"));
     envelopeNote->setWordWrap(true);
@@ -443,6 +450,7 @@ QWidget *WriteFileScreen::buildPrint()
     column.link(shrink);
     column.group(PrintColumn::paperHeading(), tr("(as each section says unless changed)"));
     column.pair(tr("Turned"), orientation, tr("Paper"), paper);
+    column.wide(paperNote);
     column.wide(envelopeNote);
     column.field(tr("Margins"), margins);
     column.checks(gray);
@@ -565,6 +573,7 @@ QWidget *WriteFileScreen::buildPrint()
         // The paper of the page shown; where the sections of the document set others for the pages to print, that is said.
         if (pages.isEmpty()) {
             paper->clear();
+            paperNote->hide();
         } else {
             const QSizeF shown = m_win->outputPageSize(options(), pages[*page]);
             bool differ = false;
@@ -572,7 +581,9 @@ QWidget *WriteFileScreen::buildPrint()
                 const QSizeF size = m_win->outputPageSize(options(), index);
                 differ |= std::abs(size.width() - shown.width()) > 1 || std::abs(size.height() - shown.height()) > 1;
             }
-            paper->setText(write::paperDescription(shown) + (differ ? tr(" (the document's sections set other paper for some pages)") : QString()));
+            paper->setText(write::paperDescription(shown));
+            paperNote->setText(differ ? tr(" (the document's sections set other paper for some pages)").trimmed() : QString());
+            paperNote->setVisible(differ);
         }
         return pages;
     };
