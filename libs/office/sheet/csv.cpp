@@ -943,7 +943,7 @@ private:
         switch (r.entry.kind) {
         case Entry::Kind::Number:
             // (a date is made of what was typed only when it has a year with it)
-            if (r.entry.formatCode.startsWith(QLatin1String("m/d/yyyy")) && !dateHasYear(typed, m_months)) return addText(row, col, c, typed);
+            if ((r.entry.formatCode.startsWith(QLatin1String("m/d/yyyy")) && !dateHasYear(typed, m_months)) || r.entry.formatCode == QLatin1String("d-mmm")) return addText(row, col, c, typed);
             c.type = CellType::Number;
             c.number = r.entry.number;
             if (!r.entry.formatCode.isEmpty()) c.style = m_formats.value(r.entry.formatCode, 0);

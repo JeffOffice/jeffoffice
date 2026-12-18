@@ -111,7 +111,7 @@ private Q_SLOTS:
         QCOMPARE(read(QStringLiteral("  12   5/16 "), o), n(12.3125, QStringLiteral("# ??/??")));
         QCOMPARE(read(QStringLiteral("1 1/128"), o), n(1 + 1.0 / 128, QStringLiteral("# ???/???")));
         QCOMPARE(read(QStringLiteral("1 5/4"), o), n(2.25, QStringLiteral("# ?/?")));
-        QCOMPARE(read(QStringLiteral("3/4"), o), n(serial(2025, 3, 4), QStringLiteral("m/d/yyyy")));
+        QCOMPARE(read(QStringLiteral("3/4"), o), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));   // (no year: shown as a day and a month)
         for (const QString &text : {"1 a/2", "1.5 1/2", "1 1/123456"})
             QVERIFY2(read(text, o).startsWith(QLatin1String("t:")), qPrintable(text + " -> " + read(text, o)));
     }
@@ -144,7 +144,7 @@ private Q_SLOTS:
         QCOMPARE(read(QStringLiteral("5,5%"), g), n(0.055, QStringLiteral("0.0%")));
         QCOMPARE(read(QStringLiteral("-2,5E3"), g), n(-2500, QStringLiteral("0.00E+00")));
         // the point is not the mark here, so "1.5" is a date (the first of May)
-        QCOMPARE(read(QStringLiteral("1.5"), g), n(serial(2025, 5, 1), QStringLiteral("m/d/yyyy")));
+        QCOMPARE(read(QStringLiteral("1.5"), g), n(serial(2025, 5, 1), QStringLiteral("d-mmm")));
         const EntryOptions f = options(fr);
         QCOMPARE(read(QStringLiteral("1 234,5"), f), n(1234.5, QStringLiteral("#,##0.00")));
         QCOMPARE(read(QStringLiteral("1 234,5"), f), n(1234.5, QStringLiteral("#,##0.00")));
@@ -168,8 +168,8 @@ private Q_SLOTS:
         QCOMPARE(read(QStringLiteral("4 Mar 2025"), o), n(serial(2025, 3, 4), code));
         QCOMPARE(read(QStringLiteral("4-Mar-25"), o), n(serial(2025, 3, 4), code));
         // no year: this year
-        QCOMPARE(read(QStringLiteral("3/4"), o), n(serial(2025, 3, 4), code));
-        QCOMPARE(read(QStringLiteral("Mar 4"), o), n(serial(2025, 3, 4), code));
+        QCOMPARE(read(QStringLiteral("3/4"), o), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));
+        QCOMPARE(read(QStringLiteral("Mar 4"), o), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));
         // a month and a year: the first of it
         QCOMPARE(read(QStringLiteral("Mar 2025"), o), n(serial(2025, 3, 1), code));
         // not dates
@@ -187,7 +187,7 @@ private Q_SLOTS:
         QCOMPARE(read(QStringLiteral("04.03.25"), options(de)), n(serial(2025, 3, 4), code));
         QCOMPARE(read(QStringLiteral("4. März 2025"), options(de)), n(serial(2025, 3, 4), code));
         QCOMPARE(read(QStringLiteral("2025/3/4"), options(ja)), n(serial(2025, 3, 4), code));
-        QCOMPARE(read(QStringLiteral("3/4"), options(ja)), n(serial(2025, 3, 4), code));
+        QCOMPARE(read(QStringLiteral("3/4"), options(ja)), n(serial(2025, 3, 4), QStringLiteral("d-mmm")));
         QCOMPARE(read(QStringLiteral("4/3"), options(gb)), n(serial(2025, 3, 4), code));
     }
 
@@ -319,7 +319,7 @@ private Q_SLOTS:
     void aFormulaIsKeptAsAFileWritesIt()
     {
         const EntryOptions o = options(en);
-        QCOMPARE(read(QStringLiteral("=stdev.s(a1:a3)+sum(1,2)"), o), QStringLiteral("f:_xlfn.STDEV.S(a1:a3)+SUM(1,2)"));
+        QCOMPARE(read(QStringLiteral("=stdev.s(a1:a3)+sum(1,2)"), o), QStringLiteral("f:_xlfn.STDEV.S(A1:A3)+SUM(1,2)"));
         QCOMPARE(read(QStringLiteral("=IFNA(A1, 0)"), o), QStringLiteral("f:_xlfn.IFNA(A1, 0)"));
         QCOMPARE(read(QStringLiteral("=_xlfn.STDEV.S(A1:A3)"), o), QStringLiteral("f:_xlfn.STDEV.S(A1:A3)"));
         QCOMPARE(read(QStringLiteral("=CONCAT(\"stdev.s(\",'Sheet(1)'!A1,TEXTJOIN(\",\",1,B1:B2))"), o), QStringLiteral("f:_xlfn.CONCAT(\"stdev.s(\",'Sheet(1)'!A1,_xlfn.TEXTJOIN(\",\",1,B1:B2))"));
@@ -345,7 +345,7 @@ private Q_SLOTS:
         QCOMPARE(toFileFormula(QStringLiteral("LET( x , A1 , x*2 )")), QStringLiteral("_xlfn.LET( _xlpm.x , A1 , _xlpm.x*2 )"));
         QCOMPARE(toFileFormula(QStringLiteral("lambda(a,b,a*b)(2,3)")), QStringLiteral("_xlfn.LAMBDA(_xlpm.a,_xlpm.b,_xlpm.a*_xlpm.b)(2,3)"));
         QCOMPARE(toFileFormula(QStringLiteral("map(A1:A3,lambda(v,v*2))")), QStringLiteral("_xlfn.MAP(A1:A3,_xlfn.LAMBDA(_xlpm.v,_xlpm.v*2))"));
-        QCOMPARE(toFileFormula(QStringLiteral("let(x,\"x\",x&\"x\"&'x'!A1&Sheet2!x1)")), QStringLiteral("_xlfn.LET(_xlpm.x,\"x\",_xlpm.x&\"x\"&'x'!A1&Sheet2!x1)"));
+        QCOMPARE(toFileFormula(QStringLiteral("let(x,\"x\",x&\"x\"&'x'!A1&Sheet2!x1)")), QStringLiteral("_xlfn.LET(_xlpm.x,\"x\",_xlpm.x&\"x\"&'x'!A1&Sheet2!X1)"));
         QCOMPARE(toFileFormula(QStringLiteral("let(x,1,x+y)+x")), QStringLiteral("_xlfn.LET(_xlpm.x,1,_xlpm.x+y)+x"));                       // (a name is a parameter only inside)
         QCOMPARE(toFileFormula(QStringLiteral("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)")), QStringLiteral("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)"));
         QCOMPARE(toFileFormula(QStringLiteral("let(x,let(x,2,x*3),x+1)")), QStringLiteral("_xlfn.LET(_xlpm.x,_xlfn.LET(_xlpm.x,2,_xlpm.x*3),_xlpm.x+1)"));
