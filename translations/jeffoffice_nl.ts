@@ -915,7 +915,7 @@
 <context>
     <name>AppWindow</name>
     <message>
-        <location filename="../libs/shell/app/appwindow.cpp" line="+202"/>
+        <location filename="../libs/shell/app/appwindow.cpp" line="+285"/>
         <source>This window system places the windows itself, so a program can&apos;t arrange them.</source>
         <translation type="unfinished">Dit vensterbeheersysteem plaatst de vensters zelf, dus een programma kan ze niet rangschikken.</translation>
     </message>
@@ -5894,7 +5894,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Aantal woorden</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+72"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+73"/>
         <source>Grammar</source>
         <translation type="unfinished">Grammatica</translation>
     </message>
@@ -5964,7 +5964,12 @@ Artikel achterpagina	4</translation>
         <translation>Let op deze soorten problemen</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+50"/>
+        <source>About you</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>User name</source>
         <translation>Gebruikersnaam</translation>
     </message>
@@ -5975,16 +5980,21 @@ Artikel achterpagina	4</translation>
     </message>
     <message>
         <location line="+1"/>
+        <source>Appearance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Theme</source>
         <translation>Thema</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+13"/>
         <source>Display language</source>
         <translation>Weergavetaal</translation>
     </message>
     <message>
-        <location line="-34"/>
+        <location line="-38"/>
         <source>JeffPub Options</source>
         <translation type="unfinished">Opties voor JeffPub</translation>
     </message>
@@ -6004,17 +6014,27 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Donker</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+32"/>
         <source>Before a save writes over a file, keeps the file as it was, as &quot;Backup of&quot; and its name, in the same folder.</source>
         <translation type="unfinished">Voordat opslaan een bestand overschrijft, bewaart het de oorspronkelijke versie als &apos;Back-up van&apos; met de naam ervan, in dezelfde map.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-14"/>
         <source>Use system language</source>
         <translation type="unfinished">Systeemtaal gebruiken</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
+        <source>Saving and editing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Updates and privacy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Send anonymous usage statistics</source>
         <translation type="unfinished">Anonieme gebruiksstatistieken verzenden</translation>
     </message>
@@ -6039,12 +6059,12 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Bètaversies komen eerder uit dan de gewone versies en kunnen nog onvolkomenheden bevatten. Laat dit uit om alleen de gewone versies te ontvangen.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-32"/>
         <source>Show Mini Toolbar on selection</source>
         <translation type="unfinished">Minibalk weergeven bij selectie</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+71"/>
         <source>Grammar is checked in English only. Text in other languages is checked for spelling only.</source>
         <translation type="unfinished">Grammatica wordt alleen in het Engels gecontroleerd. Tekst in andere talen wordt alleen op spelling gecontroleerd.</translation>
     </message>
@@ -6150,7 +6170,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished"> minuten</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="-133"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="-122"/>
         <source>Always create backup copy</source>
         <translation type="unfinished">Altijd een reservekopie maken</translation>
     </message>
@@ -6217,7 +6237,7 @@ Artikel achterpagina	4</translation>
         <translation type="unfinished">Geavanceerd</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/optionsdialog.cpp" line="+158"/>
+        <location filename="../libs/page/app/optionsdialog.cpp" line="+147"/>
         <source>Display Language</source>
         <translation type="unfinished">Weergavetaal</translation>
     </message>
@@ -24439,7 +24459,7 @@ Desktop publishing</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+766"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+777"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Vertalen (wordt geopend in uw browser)</translation>
     </message>
@@ -66742,7 +66762,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-655"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-666"/>
         <source>Back to document</source>
         <translation type="unfinished">Terug naar document</translation>
     </message>
@@ -66807,12 +66827,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="-210"/>
-        <location line="+589"/>
+        <location line="+600"/>
         <source>Export</source>
         <translation type="unfinished">Exporteren</translation>
     </message>
     <message>
-        <location line="-588"/>
+        <location line="-599"/>
         <source>Close</source>
         <translation type="unfinished">Sluiten</translation>
     </message>
@@ -66888,12 +66908,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+42"/>
-        <location line="+91"/>
+        <location line="+99"/>
         <source>Margins</source>
         <translation type="unfinished">Marges</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">De marges van de pagina&apos;s van het document, zoals ingesteld in Pagina-instelling. Een keuze wijzigt het document.</translation>
     </message>
@@ -66914,7 +66934,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Aangepast (boven %1, onder %2, links %3, rechts %4)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+14"/>
         <source>Because of the sheet choices here (pages per sheet, scale to paper, turned, or a book fold), the envelope prints as it is laid out, not turned for the way it is fed.</source>
         <translation type="unfinished">Door de vellenopties hier (pagina&apos;s per vel, schalen naar papier, gedraaid of een boekvouw) wordt de envelop afgedrukt zoals hij is opgemaakt, niet gedraaid voor de manier waarop hij wordt ingevoerd.</translation>
     </message>
@@ -66964,7 +66984,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation>Papier</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>Markup</source>
         <translation type="unfinished">Opmaaktaal</translation>
     </message>
@@ -66979,7 +66999,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation>Zoomen</translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+248"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Opslaan als e-book (EPUB)</translation>
     </message>
@@ -66994,7 +67014,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Wordt opgeslagen als de naam bij uw opmerkingen en bijgehouden wijzigingen, en als wie een document het laatst heeft gewijzigd.</translation>
     </message>
     <message>
-        <location line="-416"/>
+        <location line="-427"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Elk exemplaar van het hele document na elkaar afdrukken (1, 2, 3, 1, 2, 3), niet de exemplaren van elke pagina samen (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -67004,7 +67024,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Zoals elke sectie aangeeft</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+44"/>
         <source>All pages</source>
         <translation type="unfinished">Alle pagina&apos;s</translation>
     </message>
@@ -67105,12 +67125,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Elke pagina laten passen op het papier in de printer, ongeacht het formaat van de pagina.</translation>
     </message>
     <message>
-        <location line="+286"/>
+        <location line="+290"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">De pagina&apos;s, of de pagina&apos;s die je kiest, als PDF die overal hetzelfde eruitziet.</translation>
     </message>
     <message>
-        <location line="-305"/>
+        <location line="-309"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Alle pagina&apos;s in het bereik</translation>
     </message>
@@ -67125,7 +67145,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Alleen even pagina&apos;s</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Voorbeeld van de afgedrukte pagina</translation>
     </message>
@@ -67180,12 +67200,12 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Pagina&apos;s %1-%2 van %3</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source> (the document&apos;s sections set other paper for some pages)</source>
         <translation type="unfinished"> (de secties van het document stellen voor sommige pagina&apos;s ander papier in)</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+140"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Exporteren naar PDF</translation>
     </message>
@@ -70360,7 +70380,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+932"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+933"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Met één pagina inkrimpen</translation>
     </message>
@@ -70714,27 +70734,27 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Feedback</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-846"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-847"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
     <message>
         <location line="+120"/>
-        <location line="+64"/>
+        <location line="+65"/>
         <location line="+14"/>
         <location line="+21"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Exporteren naar PDF</translation>
     </message>
     <message>
-        <location line="-202"/>
+        <location line="-203"/>
         <location line="+32"/>
-        <location line="+235"/>
+        <location line="+236"/>
         <source>The pages can&apos;t be made.</source>
         <translation type="unfinished">De pagina&apos;s kunnen niet worden gemaakt.</translation>
     </message>
     <message>
-        <location line="-160"/>
+        <location line="-161"/>
         <source>All pages</source>
         <translation type="unfinished">Alle pagina&apos;s</translation>
     </message>
@@ -70754,12 +70774,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">1-3, 5, p2s3</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Type page numbers and ranges, separated by commas. p2s3 is the second page of section 3, and s3 is all of section 3.</source>
         <translation type="unfinished">Typ paginanummers en -bereiken, gescheiden door komma&apos;s. p2s3 is de tweede pagina van sectie 3, en s3 is de hele sectie 3.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Makes a PDF/A-1b file: every font is in the file, so it looks the same in years.</source>
         <translation type="unfinished">Maakt een PDF/A-1b-bestand: alle lettertypen zitten in het bestand, zodat het over jaren er hetzelfde uitziet.</translation>
     </message>
@@ -70863,12 +70883,12 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation>Afdrukken</translation>
     </message>
     <message>
-        <location line="-710"/>
+        <location line="-711"/>
         <source>Pages to include</source>
         <translation>Pagina&apos;s om op te nemen</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Optimize for</source>
         <translation>Optimaliseren voor</translation>
     </message>
@@ -70911,7 +70931,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">E-mail</translation>
     </message>
     <message>
-        <location line="-241"/>
+        <location line="-242"/>
         <source>page %1</source>
         <translation type="unfinished">pagina %1</translation>
     </message>
@@ -70926,7 +70946,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">%1 is opgeslagen, maar uw computer kan het niet openen.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+46"/>
         <source>Standard (for publishing online and printing)</source>
         <translation type="unfinished">Standaard (voor online publiceren en afdrukken)</translation>
     </message>
