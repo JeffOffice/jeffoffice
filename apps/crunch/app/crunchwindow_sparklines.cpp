@@ -468,7 +468,16 @@ void CrunchWindow::createSparklineActions()
         if (const qsizetype bang = text.lastIndexOf(QLatin1Char('!')); bang >= 0) text = text.mid(bang + 1);
         bool ok = false;
         if (m_dateAxisAsker) ok = m_dateAxisAsker(&text);
-        else text = QInputDialog::getText(this, tr("Sparkline Date Axis"), tr("Cells with the dates of the points (leave empty for an axis that spaces the points evenly):"), QLineEdit::Normal, text, &ok);
+        else {
+            QInputDialog dialog(this);
+            dialog.setWindowTitle(tr("Sparkline Date Axis"));
+            dialog.setLabelText(tr("Cells with the dates of the points (leave empty for an axis that spaces the points evenly):"));
+            dialog.setTextValue(text);
+            // (the box is named shortly: the label's whole sentence is too long to hear each time it is focused)
+            if (auto *edit = dialog.findChild<QLineEdit *>()) edit->setAccessibleName(tr("Date range"));
+            ok = dialog.exec() == QDialog::Accepted;
+            if (ok) text = dialog.textValue();
+        }
         if (!ok) return;
         QString sheetName;
         CellRange range;

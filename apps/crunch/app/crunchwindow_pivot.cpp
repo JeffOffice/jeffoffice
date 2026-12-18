@@ -618,9 +618,14 @@ void CrunchWindow::createPivotActions()
         if (m_pivotMoveAsker) {
             if (!m_pivotMoveAsker(&cell)) return;
         } else {
-            bool ok = false;
-            cell = QInputDialog::getText(this, tr("Move Pivot Table"), tr("Move the pivot table so that its first cell is in this cell of the same sheet:"), QLineEdit::Normal, cell, &ok);
-            if (!ok) return;
+            QInputDialog dialog(this);
+            dialog.setWindowTitle(tr("Move Pivot Table"));
+            dialog.setLabelText(tr("Move the pivot table so that its first cell is in this cell of the same sheet:"));
+            dialog.setTextValue(cell);
+            // (the box is named shortly: the label's whole sentence is too long to hear each time it is focused)
+            if (auto *edit = dialog.findChild<QLineEdit *>()) edit->setAccessibleName(tr("Location"));
+            if (dialog.exec() != QDialog::Accepted) return;
+            cell = dialog.textValue();
         }
         quint32 row = 0, col = 0;
         QString ref = cell.trimmed();
