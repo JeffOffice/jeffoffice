@@ -456,6 +456,11 @@ public:
     // Read Mode (View > Read Mode): Focus mode with the pages side by side, each fitted to the window, and nothing typed; Esc, F11, or the command again leaves it.
     bool readMode() const { return m_readMode; }
     void setReadMode(bool on);
+    // Read Mode's bar (at the foot of the window): the page you are on, previous and next, zoom, and the way out. Made the first time Read Mode is on.
+    void makeReadBar();
+    void syncReadBar();
+    void readPage(int step);
+    int readAt() const;
     // Outline view (View > Outline): the paragraphs as a tree to promote, demote, and move, in place of the pages; the Outlining tab is there while it is.
     bool outlineMode() const { return m_outlineOn; }
     void setOutlineMode(bool on);
@@ -848,6 +853,9 @@ private:
         QList<QPointer<QDockWidget>> docks;
     } m_focusWas;
     bool m_readMode = false;
+    QWidget *m_readBar = nullptr;
+    QLabel *m_readPosition = nullptr;
+    QAbstractButton *m_readPrevious = nullptr, *m_readNext = nullptr;
     QPointer<WriteWindow> m_sidePartner;   // View > View Side by Side: the window this one's scrolling follows, and follows this one's
     QMetaObject::Connection m_sideScroll[2];
     bool m_readOnlyOwn = false;   // (the document's own read-only state: opened so, protected, or marked final; Read Mode holds the window on top of it and is never mixed in)

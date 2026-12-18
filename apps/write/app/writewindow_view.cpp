@@ -9,6 +9,12 @@
 #include "app/reviewpane.h"
 #include "app/ribbon.h"
 #include "app/ruler.h"
+#include "app/icons.h"
+#include "app/theme.h"
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include "core/editops.h"
 #include "core/blockmove.h"
 #include "core/sectionmove.h"
@@ -205,12 +211,16 @@ void WriteWindow::setReadMode(bool on)
         m_readMode = true;
         m_view->setStyleAreaSuppressed(true);
         setFocusMode(true);
+        makeReadBar();
+        m_readBar->show();
+        syncReadBar();
         applyReadOnly();   // (the window is held as a document open for reading is: every command, the Find pane, and the boxes refuse a change; the document's own state is not touched)
         m_view->setSideToSide(true);
         m_view->setZoomMode(write::PageView::ZoomMode::OnePage);
     } else {
         m_readMode = false;
         m_view->setStyleAreaSuppressed(false);
+        if (m_readBar) m_readBar->hide();
         setFocusMode(false);
         applyReadOnly();   // (back to what the document is held as now: protection or Mark as Final done meanwhile count)
         m_view->setSideToSide(m_readWas.sideToSide);
@@ -221,6 +231,78 @@ void WriteWindow::setReadMode(bool on)
     act("view.pageMovement.sideToSide")->setChecked(m_view->sideToSide());
     act("view.pageMovement.vertical")->setChecked(!m_view->sideToSide());
     refreshUi();
+}
+
+void WriteWindow::makeReadBar()
+{
+    if (m_readBar) return;
+    m_readBar = new QWidget(centralWidget());
+    m_readBar->setObjectName(QStringLiteral("readBar"));
+    m_readBar->setAccessibleName(tr("Read Mode bar"));
+    m_readBar->setAttribute(Qt::WA_StyledBackground, true);
+    m_readBar->setStyleSheet(QStringLiteral("QWidget#readBar { background: %1; border-top: 1px solid %2; }").arg(uiPanel().name(), uiLine().name()));
+    connect(UiTheme::instance(), &UiTheme::changed, m_readBar, [this] { m_readBar->setStyleSheet(QStringLiteral("QWidget#readBar { background: %1; border-top: 1px solid %2; }").arg(uiPanel().name(), uiLine().name())); });
+    auto *row = new QHBoxLayout(m_readBar);
+    row->setContentsMargins(8, 3, 8, 3);
+    auto button = [&](const char *name, const QString &text, const QString &tip, auto &&fn) {
+        auto *b = new QPushButton(text, m_readBar);
+        b->setObjectName(QLatin1String(name));
+        b->setAccessibleName(tip);
+        b->setToolTip(jp::plainToolTip(tip));
+        b->setFocusPolicy(Qt::StrongFocus);
+        connect(b, &QPushButton::clicked, this, fn);
+        row->addWidget(b);
+        return b;
+    };
+    m_readPrevious = button("readPrevious", tr("Previous"), tr("Previous page"), [this] { readPage(-1); });
+    m_readNext = button("readNext", tr("Next"), tr("Next page"), [this] { readPage(1); });
+    m_readPosition = new QLabel(m_readBar);
+    m_readPosition->setObjectName(QStringLiteral("readPosition"));
+    m_readPosition->setAccessibleName(tr("Page you are on"));
+    m_readPosition->setMinimumWidth(m_readPosition->fontMetrics().horizontalAdvance(tr("Page %1 of %2").arg(9999).arg(QStringLiteral("9999+"))));   // (it does not shift as the numbers change)
+    row->addWidget(m_readPosition);
+    row->addStretch(1);
+    button("readZoomOut", tr("Smaller"), tr("Make the text smaller"), [this] { m_view->setZoom(m_view->zoom() / 1.25); });
+    button("readZoomIn", tr("Larger"), tr("Make the text larger"), [this] { m_view->setZoom(m_view->zoom() * 1.25); });
+    button("readFitPage", tr("Fit Page"), tr("Fit the whole page in the window"), [this] { m_view->setZoomMode(write::PageView::ZoomMode::OnePage); });
+    auto *hint = new QLabel(tr("Esc leaves Read Mode"), m_readBar);
+    hint->setObjectName(QStringLiteral("readHint"));
+    row->addWidget(hint);
+    auto *exit = button("readExit", tr("Edit Document"), tr("Edit Document, leave Read Mode"), [this] { setReadMode(false); });
+    exit->setDefault(true);
+    static_cast<QVBoxLayout *>(centralWidget()->layout())->addWidget(m_readBar);
+    m_readBar->hide();
+    connect(m_view->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { syncReadBar(); });
+    connect(m_view->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] { syncReadBar(); });
+    connect(m_view, &write::PageView::pagesChanged, this, [this] { syncReadBar(); });
+    connect(m_view, &write::PageView::zoomChanged, this, [this] { syncReadBar(); });
+}
+
+// The page the person is on: the one at the front of the window, or the last when the window is scrolled as far as it goes (the last pages may be too short to reach the front).
+int WriteWindow::readAt() const
+{
+    const QScrollBar *bar = m_view->horizontalScrollBar();
+    if (m_view->sideToSide() && m_view->pagesComplete() && m_view->pageCount() > 1 && bar->maximum() > 0 && bar->value() >= bar->maximum()) return m_view->pageCount() - 1;
+    return m_view->topPage();
+}
+
+// The words say the page at the front of the window ("+" while the rest of the document is still being laid out).
+void WriteWindow::syncReadBar()
+{
+    if (!m_readBar || !m_readBar->isVisibleTo(this)) return;
+    const int pages = m_view->pageCount(), at = readAt();
+    m_readPosition->setText(tr("Page %1 of %2").arg(pages ? at + 1 : 0).arg(m_view->pagesComplete() ? QString::number(pages) : QStringLiteral("%1+").arg(pages)));
+    m_readPrevious->setEnabled(at > 0);
+    m_readNext->setEnabled(at + 1 < pages || !m_view->pagesComplete());
+}
+
+void WriteWindow::readPage(int step)
+{
+    const int to = readAt() + step;
+    if (to < 0) return;
+    if (to >= m_view->pageCount() && !m_view->pagesComplete()) m_view->paginateAll();
+    m_view->goToPage(to);
+    syncReadBar();
 }
 
 QList<WriteWindow *> WriteWindow::writeWindows()

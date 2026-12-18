@@ -1067,6 +1067,17 @@ bool WriteWindow::eventFilter(QObject *o, QEvent *e)
             return true;
         }
     }
+    // Read Mode: the arrow keys and Page Up and Page Down turn the pages (nothing is typed).
+    if (m_readMode && e->type() == QEvent::KeyPress && o == m_view) {
+        const auto *k = static_cast<QKeyEvent *>(e);
+        if (k->modifiers() == Qt::NoModifier || k->modifiers() == Qt::KeypadModifier) {
+            const int key = k->key();
+            if (key == Qt::Key_Left || key == Qt::Key_PageUp || key == Qt::Key_Right || key == Qt::Key_PageDown) {
+                readPage(key == Qt::Key_Left || key == Qt::Key_PageUp ? -1 : 1);
+                return true;
+            }
+        }
+    }
     // Escape leaves Focus mode.
     if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(e)->key() == Qt::Key_Escape && m_focusMode) {
         auto *w = qobject_cast<QWidget *>(o);
