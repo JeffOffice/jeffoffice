@@ -447,6 +447,7 @@ void ReviewPane::resolveChange(bool accept)
         write::resolveDocumentRevisions(*doc, {*r}, accept);
     invalidate();
     refresh();
+    m_win->sayRejectedWithoutEarlierLook();
 }
 
 } // namespace jp
