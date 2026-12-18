@@ -598,7 +598,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                     frameFillNone = fills == 0;
                     frameFill = (fills == 1) ? ((flags & 1) ? QColor(Qt::white) : colorOf(fore)) : QColor();
                 }
-            } else if (inFormat) {
+            } else if (inFormat && curSeries >= 0) {
                 const quint32 fore = b.u32();
                 b.u32();
                 const int fills = b.u16();
@@ -618,7 +618,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                     frameLine.color = (flags & 1) ? QColor(Qt::black) : colorOf(rgb);
                     frameLine.width = weight < 0 ? 0.25 : 0.75 * (std::min(weight, 2) + 1);   // (hairline, thin, medium, thick)
                 }
-            } else if (inFormat) {
+            } else if (inFormat && curSeries >= 0) {
                 const quint32 rgb = b.u32();
                 const int style = b.u16();
                 b.u16();
@@ -632,14 +632,14 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             }
             break;
         case 0x1009:   // MarkerFormat
-            if (inFormat) {
+            if (inFormat && curSeries >= 0) {
                 b.skip(8);
                 const int imk = b.u16();
                 if (!b.bad()) series[curSeries].marker = imk;
             }
             break;
         case 0x100C:   // AttachedLabel: what the labels of a series show
-            if (inFormat) {
+            if (inFormat && curSeries >= 0) {
                 const int flags = b.u16();
                 if (!b.bad()) {
                     RawSeries &s = series[curSeries];
@@ -651,7 +651,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             }
             break;
         case 0x105D:   // SerFmt
-            if (inFormat) {
+            if (inFormat && curSeries >= 0) {
                 const int flags = b.u16();
                 if (!b.bad()) series[curSeries].smooth = flags & 1, series[curSeries].bubble3d = flags & 2;
             }

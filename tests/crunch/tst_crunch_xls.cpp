@@ -300,7 +300,7 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 
 
 // An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
-QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false)
+QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false, bool staleFormat = false)
 {
     using xlstest::rec;
     using xlstest::W;
@@ -315,7 +315,8 @@ QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartShee
     const auto ref = [&](int id, int r1, int c1, int r2, int c2) { return ai(id, 2, xlstest::tArea3d(0, r1, c1, r2, c2, false, false)); };
     const auto series = [&](int col) {
         return rec(0x1003, W().u16(1).u16(1).u16(3).u16(3).u16(0).u16(0)) + begin() + ref(0, 0, col, 0, col) + ref(1, 1, col, 3, col) + ref(2, 1, 0, 3, 0) + ai(3, 1, QByteArray())
-               + rec(0x1045, W().u16(0)) + end();
+               + rec(0x1045, W().u16(0)) + (staleFormat && col == 1 ? rec(0x1006, W().u16(0xFFFF).u16(0).u16(0).u16(0)) : QByteArray()) + end()
+               + (staleFormat && col == 1 ? rec(0x1007, W().u32(0).u16(0).u16(0).u16(0).u16(0)) + rec(0x100A, W().u32(0).u32(0).u16(1).u16(0).u16(0).u16(0)) + rec(0x1009, QByteArray(20, '\0')) : QByteArray());
     };
     const QByteArray kind = groupKind == 0x1017 ? rec(0x1017, W().u16(0).u16(150).u16(0)) : rec(groupKind, W().u16(0).u16(0));
     const QByteArray group = rec(0x1014, zeros + W().u16(0).u16(0).bytes()) + begin() + kind + rec(0x1022, QByteArray(8, '\0')) + (threeD ? rec(0x103A, QByteArray(14, '\0')) : QByteArray()) + end();
@@ -1269,6 +1270,16 @@ private Q_SLOTS:
         QCOMPARE(chart.border.color, QColor(0, 255, 0));
         QVERIFY(chart.border.width > 0);
         QVERIFY(!chart.plotFill.isValid());
+    }
+
+    // A look of a series that comes after the series ended (a data format whose block was never opened leaves the reader thinking it is inside one) is not put on a series that is not there.
+    void aLookAfterTheEndOfASeriesIsLeftAlone()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), false, true)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        QCOMPARE(int(objects->chartNow(0, objects->describe(0)[0].id).plots[0].series.size()), 2);
     }
 
     // A chart that is a sheet of its own is shown too, and the chart of a sheet that also has a picture is shown beside it.
