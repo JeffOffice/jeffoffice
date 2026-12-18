@@ -104,6 +104,31 @@ QStringList odtPicturesOf(const QByteArray &docx)
     return out;
 }
 
+// A minimal .docx whose body is `body` (for tracked changes the .odt format cannot hold).
+QByteArray trackedDocx(const QByteArray &body)
+{
+    office::PackageWriter w;
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>") + body + "</w:body></w:document>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
+    return w.finish();
+}
+
+// What saving `body` as an .odt tells the person was left out; the .docx saved from the same document is returned in `docxOut`.
+QStringList odtNotesOf(const QByteArray &body, QByteArray *docxOut = nullptr)
+{
+    QString err;
+    auto doc = WriteDoc::fromDocx(trackedDocx(body), &err);
+    if (!doc) return {QStringLiteral("unreadable: ") + err};
+    if (docxOut) *docxOut = doc->toDocx();
+    QStringList notes;
+    doc->toOdt(&err, &notes);
+    return notes;
+}
+
+const char kTrackedAttrs[] = " w:id=\"7\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"";
+
 const char kNs[] =
     " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\""
     " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
@@ -2404,6 +2429,50 @@ private Q_SLOTS:
         }
         bomb += "</defs><use xlink:href=\"#g9\"/></svg>";
         QCOMPARE(odtPicturesOf(foreignGraphicDocx(bomb)), QStringList{QStringLiteral("png")});
+    }
+
+    // A tracked whole row (w:ins or w:del in the row's properties) and a tracked move have no place in an .odt: the person is told, in the same notice as the other tracked changes.
+    void aTrackedRowSavedAsAnOdtIsNamedInTheNotice()
+    {
+        const QByteArray attrs = kTrackedAttrs;
+        for (const char *mark : {"ins", "del"}) {
+            const QByteArray body = "<w:tbl><w:tr><w:trPr><w:" + QByteArray(mark) + attrs + "/></w:trPr><w:tc><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            QByteArray docx;
+            const QStringList notes = odtNotesOf(body, &docx);
+            QVERIFY2(notes.filter(QStringLiteral("tracked table rows")).size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+            office::Package pkg;
+            QVERIFY(pkg.read(docx));
+            QVERIFY2(pkg.part(QStringLiteral("/word/document.xml")).contains("<w:" + QByteArray(mark) + " "), mark);
+        }
+    }
+
+    void aTrackedMoveSavedAsAnOdtIsNamedInTheNotice()
+    {
+        const QByteArray attrs = kTrackedAttrs;
+        const QByteArray body = "<w:p><w:moveFrom" + attrs + "><w:r><w:t>moved</w:t></w:r></w:moveFrom></w:p><w:p><w:moveTo" + attrs + "><w:r><w:t>moved</w:t></w:r></w:moveTo></w:p>";
+        QByteArray docx;
+        const QStringList notes = odtNotesOf(body, &docx);
+        QVERIFY2(notes.filter(QStringLiteral("tracked moves of text")).size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        QVERIFY(pkg.part(QStringLiteral("/word/document.xml")).contains("<w:moveFrom "));
+        QVERIFY(pkg.part(QStringLiteral("/word/document.xml")).contains("<w:moveTo "));
+    }
+
+    void ordinaryTrackedTextAndNoTrackingGiveNoRowOrMoveNotice()
+    {
+        const QByteArray attrs = kTrackedAttrs;
+        const QStringList plainTracked = odtNotesOf("<w:p><w:ins" + attrs + "><w:r><w:t>new</w:t></w:r></w:ins><w:del" + attrs + "><w:r><w:delText>old</w:delText></w:r></w:del></w:p>");
+        QVERIFY2(plainTracked.isEmpty(), qPrintable(plainTracked.join(QLatin1Char('|'))));
+        // A drawing's path command named moveTo is not a tracked move.
+        const QStringList path = odtNotesOf("<w:p><w:r><w:t>x</w:t></w:r></w:p><a:path xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo></a:path>");
+        QVERIFY2(path.isEmpty(), qPrintable(path.join(QLatin1Char('|')))); 
+        const QStringList none = odtNotesOf("<w:p><w:r><w:t>plain</w:t></w:r></w:p>");
+        QVERIFY2(none.isEmpty(), qPrintable(none.join(QLatin1Char('|'))));
+        // A tracked table property change keeps its existing notice, and nothing is added for rows or moves.
+        const QStringList tableChange = odtNotesOf("<w:tbl><w:tr><w:trPr><w:trPrChange" + attrs + "><w:trPr/></w:trPrChange></w:trPr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:p/>");
+        QCOMPARE(tableChange.size(), 1);
+        QVERIFY(tableChange.first().contains(QStringLiteral("tracked changes to tables")));
     }
 
     // The file is the same bytes each time it is saved, in whatever process.
