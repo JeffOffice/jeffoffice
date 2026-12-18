@@ -37,6 +37,12 @@ on:
 # (a run that only refreshes the compiler caches is named so, which the "passed" job below looks for: it builds and tests nothing, so it must never stand for a whole run)
 run-name: ${{ (github.event_name == 'workflow_dispatch' && inputs.cache_refresh) && format('cache refresh {0}', github.sha) || '' }}
 
+# A new push to a pull request cancels that pull request's older build: two builds of one pull request fought over our machines. Every other run (a push
+# to main, a timed or by-hand run, another pull request) has a group of its own, the run's number, so it is never cancelled and never waits for another.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # A commit is built and tested whole once. A landing runs this workflow by hand on a ci/ branch at the very commit it then pushes to main; until
   # November 19, 2026, the push built and tested that commit a second time on every system, 25 minutes or more that the next landing waited for. This job
