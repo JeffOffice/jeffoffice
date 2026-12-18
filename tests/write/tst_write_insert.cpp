@@ -1924,12 +1924,11 @@ private Q_SLOTS:
         }
     }
 
-    // A marker pulled on the ruler with Track Changes on: a margin is changed as with it off, nothing is marked, and the status bar says it was not recorded (once the pull is let go); an indent is
-    // recorded as a change of the paragraph, so nothing is said.
+    // A marker pulled on the ruler with Track Changes on: an indent is recorded as a change of the paragraph, and a margin as a change of the section, so nothing is said either way.
     void aRulerDragWithTrackingOnSaysTheChangeWasNotRecordedOnlyWhereItWasNot()
     {
         for (const write::Ruler::Marker marker : {write::Ruler::Marker::LeftIndent, write::Ruler::Marker::LeftMargin}) {
-            const bool recorded = marker == write::Ruler::Marker::LeftIndent;
+            const bool recorded = true;
             for (const bool tracking : {true, false}) {
                 Win win;
                 write::Ruler *ruler = win.w.ruler();
@@ -1952,7 +1951,8 @@ private Q_SLOTS:
                 QVERIFY(after != before);
                 QVERIFY2((win.w.statusBar()->currentMessage() == write::untrackedNoticeText()) == (tracking && !recorded), qPrintable(QStringLiteral("marker %1, tracking %2: [%3]").arg(int(marker)).arg(tracking).arg(win.w.statusBar()->currentMessage())));
                 QVERIFY(!after.contains("<w:ins ") && !after.contains("<w:del "));
-                QCOMPARE(after.contains("pPrChange"), tracking && recorded);
+                QCOMPARE(after.contains("pPrChange"), tracking && marker == write::Ruler::Marker::LeftIndent);
+                QCOMPARE(after.contains("sectPrChange"), tracking && marker == write::Ruler::Marker::LeftMargin);
             }
         }
     }

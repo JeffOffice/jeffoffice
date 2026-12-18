@@ -8,6 +8,7 @@
 #include "app/writewindow.h"
 #include "core/langwatch.h"
 #include "core/pagesetup.h"
+#include "core/sectionrecord.h"
 #include "core/trackpolicy.h"
 #include "core/themeops.h"
 #include "core/normaltemplate.h"
@@ -624,6 +625,8 @@ void WriteWindow::changeSection(const std::function<void(flow::Section &)> &chan
     s.margins = QMarginsF(std::max(0.0, s.margins.left()), std::max(0.0, s.margins.top()), std::max(0.0, s.margins.right()), std::max(0.0, s.margins.bottom()));
     write::updateSectionProps(&props, s);
     Q_UNUSED(was);
+    const office::wml::SectionProps before = m_doc->sectionProps(index);
+    if (write::packSection(props) != write::packSection(before)) write::recordSectionChange(*m_doc, before, &props);
     m_doc->setSectionProps(index, props);
     m_view->setFocus(Qt::OtherFocusReason);
 }
@@ -641,7 +644,10 @@ void WriteWindow::createLayoutActions()
             // (a preset that is not Mirrored takes the document's facing pages off, which Mirrored turned on: the same one step)
             const write::WriteDoc::StepGroup group(*m_doc);
             changeSection([=](flow::Section &s) { s.margins = QMarginsF(l, t, r, b); });
-            if (m_doc->mirrorMargins()) m_doc->setMirrorMargins(false);
+            if (m_doc->mirrorMargins()) {
+                m_doc->setMirrorMargins(false);
+                write::noteDocumentSettingChange(*m_doc);
+            }
             refreshUi();
         });
     }

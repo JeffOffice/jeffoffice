@@ -12,6 +12,7 @@
 #include "core/designops.h"
 #include "core/layoutops.h"
 #include "core/pagesetup.h"
+#include "core/sectionrecord.h"
 #include "core/watermarkops.h"
 
 #include <QAction>
@@ -58,7 +59,10 @@ void WriteWindow::createLayoutExtraActions()
         if (!m_doc) return;
         const write::WriteDoc::StepGroup group(*m_doc);
         changeSection([](flow::Section &s) { const write::MarginPreset *m = write::marginPreset(QStringLiteral("mirrored")); s.margins = QMarginsF(m->left, m->top, m->right, m->bottom); });
-        m_doc->setMirrorMargins(true);
+        if (!m_doc->mirrorMargins()) {
+            m_doc->setMirrorMargins(true);
+            write::noteDocumentSettingChange(*m_doc);
+        }
         refreshUi();
     });
     mk("layout.customMargins", tr("Custom Margins…"), "settings-2", QKeySequence(), [this] { showPageSetupDialog(); });

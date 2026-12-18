@@ -1,5 +1,6 @@
 #include "core/layoutops.h"
 
+#include "core/sectionrecord.h"
 #include "wml/wml.h"
 
 #include <QRegularExpression>
@@ -237,6 +238,7 @@ int applyToSections(WriteDoc &doc, int section, bool whole, const std::function<
         SectionProps after = before;
         change(&after);
         if (packSection(after) == packSection(before)) continue;
+        recordSectionChange(doc, before, &after);
         doc.setSectionProps(i, after);
         ++changed;
     }

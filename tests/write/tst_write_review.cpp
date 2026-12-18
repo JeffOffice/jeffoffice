@@ -30,6 +30,8 @@
 #include "core/homeops.h"
 #include "core/fonts.h"
 #include "core/reviewops.h"
+#include "core/layoutops.h"
+#include "core/pagesetup.h"
 #include "core/spellcheck.h"
 #include "core/tableops.h"
 #include "core/tablecolumnsettle.h"
@@ -7607,7 +7609,8 @@ private Q_SLOTS:
         }
         QVERIFY2(unnamed.isEmpty(), qPrintable(unnamed.join(QLatin1Char(' '))));
         QCOMPARE(trackPolicyOf(QStringLiteral("fmt.bold")), TrackPolicy::Tracked);
-        QCOMPARE(trackPolicyOf(QStringLiteral("layout.size.a4")), TrackPolicy::Untracked);
+        QCOMPARE(trackPolicyOf(QStringLiteral("layout.size.a4")), TrackPolicy::Tracked);
+        QCOMPARE(trackPolicyOf(QStringLiteral("design.watermark.custom")), TrackPolicy::Untracked);
         QCOMPARE(trackPolicyOf(QStringLiteral("view.ruler")), TrackPolicy::Neutral);
         bool known = true;
         QCOMPARE(trackPolicyOf(QStringLiteral("some.command.added.later"), &known), TrackPolicy::Untracked);
@@ -7660,7 +7663,7 @@ private Q_SLOTS:
 
     void aCommandWhoseChangeIsNotRecordedWorksAsWithTrackingOffAndTheStatusBarSaysSo()
     {
-        for (const char *id : {"layout.size.a4", "layout.columns.2", "layout.margins.narrow", "layout.landscape", "para.bullets", "para.numbers", "para.indentInc", "insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
+        for (const char *id : {"para.bullets", "para.numbers", "para.indentInc", "insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
             w.show();
@@ -7716,7 +7719,7 @@ private Q_SLOTS:
     // for one function. The commands come sorted, so a chunk is a few neighboring groups. There are chunkCount() functions of each kind; the test that follows them fails when a kind outgrows them.
     static int commandsPerChunk() { return 40; }
     static int chunkCount() { return 14; }       // (the commands that are not recorded: 12 chunks today)
-    static int recordedChunkCount() { return 6; }   // (the commands that are recorded: 4 chunks today)
+    static int recordedChunkCount() { return 8; }   // (the commands that are recorded: 6 chunks today)
 
     static QStringList commandsOfKind(WriteWindow &w, bool recorded)
     {
@@ -7872,6 +7875,8 @@ private Q_SLOTS:
     void everyCommandSaidToBeRecordedMarksItsChangeOrChangesNothingChunk03() { walkRecorded(3); }
     void everyCommandSaidToBeRecordedMarksItsChangeOrChangesNothingChunk04() { walkRecorded(4); }
     void everyCommandSaidToBeRecordedMarksItsChangeOrChangesNothingChunk05() { walkRecorded(5); }
+    void everyCommandSaidToBeRecordedMarksItsChangeOrChangesNothingChunk06() { walkRecorded(6); }
+    void everyCommandSaidToBeRecordedMarksItsChangeOrChangesNothingChunk07() { walkRecorded(7); }
 
     void aRowInsertedWithTrackingOnIsAnInsertedRowThatRejectTakesOutAndAcceptKeeps()
     {
@@ -10944,6 +10949,220 @@ private Q_SLOTS:
         doc->setTrackChanges(false);
         insertTableColumn(*doc, c, true);
         QCOMPARE(savedTables(documentXml(doc->toDocx()))[0].columns, 2);
+    }
+
+    // ---- a person's change of a section's properties is recorded (core/sectionrecord.cpp)
+
+    // A one-section document with its own margins (twentieths of a point; nothing of the machine's paper or printer is read).
+    std::unique_ptr<WriteDoc> sectionDocument(bool tracking)
+    {
+        auto doc = open(makeDocx(para(run("one")) + "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1000\" w:right=\"1100\" w:bottom=\"1200\" w:left=\"1300\" w:header=\"600\" w:footer=\"650\" w:gutter=\"0\"/></w:sectPr>"));
+        if (!doc) return nullptr;
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(tracking);
+        return doc;
+    }
+
+    static void changeMargins(WriteDoc &doc, double left, double top)
+    {
+        const SectionSetup before = pageSetupOf(doc.sectionProps(0), doc.differentOddEven());
+        SectionSetup after = before;
+        after.left = left;
+        after.top = top;
+        QCOMPARE(applyPageSetup(doc, 0, PageSetupScope::ThisSection, before, after), 1);
+    }
+
+    static void verifyOldMargins(const WriteDoc &doc)
+    {
+        const office::wml::SectionProps p = doc.sectionProps(0);
+        QCOMPARE(p.top, 1000);
+        QCOMPARE(p.right, 1100);
+        QCOMPARE(p.bottom, 1200);
+        QCOMPARE(p.left, 1300);
+        QCOMPARE(p.header, 600);
+        QCOMPARE(p.footer, 650);
+        QCOMPARE(p.pageW, 12240);
+    }
+
+    void changingMarginsWithTrackingOnRecordsOneChangeAndRejectingRestoresEveryOldValue()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        QCOMPARE(doc->sectionProps(0).left, 2000);
+        QCOMPARE(doc->sectionProps(0).top, 1000);
+        const QVector<Revision> list = revisionsIn(doc->story());
+        QCOMPARE(list.size(), 1);
+        QCOMPARE(list[0].kind, Revision::SectionFormat);
+        QCOMPARE(list[0].author, QStringLiteral("Zed"));
+        QCOMPARE(documentRevisionCount(*doc), 1);
+        QCOMPARE(rejectAll(*doc), 1);
+        verifyOldMargins(*doc);
+        QCOMPARE(documentRevisionCount(*doc), 0);
+        QVERIFY2(!documentXml(doc->toDocx()).contains("sectPrChange"), "the record is gone");
+    }
+
+    void acceptingASectionRecordKeepsTheNewValuesAndRemovesTheRecord()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        QCOMPARE(acceptAll(*doc), 1);
+        QCOMPARE(doc->sectionProps(0).left, 2000);
+        QCOMPARE(doc->sectionProps(0).top, 1000);
+        QCOMPARE(documentRevisionCount(*doc), 0);
+        QVERIFY(!documentXml(doc->toDocx()).contains("sectPrChange"));
+    }
+
+    void twoChangesToTheSameSectionBeforeSettlingKeepTheOriginalValuesInOneRecord()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        changeMargins(*doc, 30, 20);
+        QCOMPARE(doc->sectionProps(0).left, 600);
+        const QByteArray x = documentXml(doc->toDocx());
+        QCOMPARE(x.count("<w:sectPrChange"), 1);
+        QCOMPARE(revisionsIn(doc->story()).size(), 1);
+        QCOMPARE(rejectAll(*doc), 1);
+        verifyOldMargins(*doc);
+    }
+
+    void changingASectionWithTrackingOffRecordsNothing()
+    {
+        auto doc = sectionDocument(false);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        QCOMPARE(doc->sectionProps(0).left, 2000);
+        QCOMPARE(documentRevisionCount(*doc), 0);
+        QVERIFY(!documentXml(doc->toDocx()).contains("sectPrChange"));
+    }
+
+    void aRecordedSectionChangeSurvivesSaveAndOpenAndStillRejects()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        QCOMPARE(documentRevisionCount(*again), 1);
+        QCOMPARE(again->sectionProps(0).left, 2000);
+        QCOMPARE(rejectAll(*again), 1);
+        verifyOldMargins(*again);
+    }
+
+    void oneUndoTakesBackASectionChangeAndItsRecordTogether()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        QCOMPARE(documentRevisionCount(*doc), 1);
+        QVERIFY(doc->undo());
+        verifyOldMargins(*doc);
+        QCOMPARE(documentRevisionCount(*doc), 0);
+        QVERIFY(!documentXml(doc->toDocx()).contains("sectPrChange"));
+    }
+
+    void columnsAndAMarginPresetAndTheRibbonsOrientationAreRecordedAndRejectedToo()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        ColumnSetup cols;
+        cols.count = 2;
+        QCOMPARE(applyToSections(*doc, 0, false, [cols](office::wml::SectionProps *p) { setColumnSetup(p, cols); }), 1);
+        QCOMPARE(doc->sectionProps(0).cols, 2);
+        QCOMPARE(documentRevisionCount(*doc), 1);
+        QVERIFY(applyMarginPreset(*doc, *marginPreset(QStringLiteral("narrow"))) > 0);
+        QCOMPARE(documentXml(doc->toDocx()).count("<w:sectPrChange"), 1);
+        QCOMPARE(rejectAll(*doc), 1);
+        verifyOldMargins(*doc);
+        QCOMPARE(doc->sectionProps(0).cols, 1);
+        // The Layout tab's Landscape button.
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(sectionDocument(true), QString());
+        w.act(QStringLiteral("layout.landscape"))->trigger();
+        QCOMPARE(w.document()->sectionProps(0).pageW, 15840);
+        QCOMPARE(documentRevisionCount(*w.document()), 1);
+        QCOMPARE(rejectAll(*w.document()), 1);
+        QCOMPARE(w.document()->sectionProps(0).pageW, 12240);
+        QCOMPARE(w.document()->sectionProps(0).orient.isEmpty() || w.document()->sectionProps(0).orient == QStringLiteral("portrait"), true);
+    }
+
+    // The document-wide settings that the margin presets and Page Setup also change (mirror margins, different odd and even pages) are not recorded, and the window says so.
+    void turningMirrorMarginsOnWithTrackingOnSaysTheSettingWasNotRecorded()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(sectionDocument(true), QString());
+        w.statusBar()->clearMessage();
+        w.act(QStringLiteral("layout.margins.mirrored"))->trigger();
+        QVERIFY(w.document()->mirrorMargins());
+        QCOMPARE(w.statusBar()->currentMessage(), untrackedNoticeText());
+        QCOMPARE(documentRevisionCount(*w.document()), 1);   // (the section's margins are recorded; the setting is not)
+        QCOMPARE(rejectAll(*w.document()), 1);
+        QVERIFY(w.document()->mirrorMargins());
+    }
+
+    void aPresetThatTurnsMirrorMarginsOffSaysSoAndOneThatChangesOnlyTheSectionDoesNot()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(sectionDocument(false), QString());
+        w.document()->setMirrorMargins(true);
+        w.document()->setTrackChanges(true);
+        w.statusBar()->clearMessage();
+        w.act(QStringLiteral("layout.margins.wide"))->trigger();
+        QVERIFY(!w.document()->mirrorMargins());
+        QCOMPARE(w.statusBar()->currentMessage(), untrackedNoticeText());
+        QCOMPARE(documentRevisionCount(*w.document()), 1);
+        // A covered preset under the same prefix, with nothing else to change, records and says nothing.
+        w.setDocument(sectionDocument(true), QString());
+        w.statusBar()->clearMessage();
+        w.act(QStringLiteral("layout.margins.narrow"))->trigger();
+        QVERIFY(w.statusBar()->currentMessage().isEmpty());
+        QCOMPARE(documentRevisionCount(*w.document()), 1);
+        QCOMPARE(w.document()->sectionProps(0).left, 720);
+        QCOMPARE(rejectAll(*w.document()), 1);
+        verifyOldMargins(*w.document());
+    }
+
+    void pageSetupThatTurnsOnDifferentOddAndEvenPagesWithTrackingOnSaysTheSettingWasNotRecorded()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(sectionDocument(true), QString());
+        WriteDoc *doc = w.document();
+        const SectionSetup before = pageSetupOf(doc->sectionProps(0), doc->differentOddEven());
+        SectionSetup after = before;
+        after.differentOddEven = true;
+        w.statusBar()->clearMessage();
+        QVERIFY(applyPageSetup(*doc, 0, PageSetupScope::ThisSection, before, after) > 0);
+        QVERIFY(doc->differentOddEven());
+        QCOMPARE(w.statusBar()->currentMessage(), untrackedNoticeText());
+        QCOMPARE(documentRevisionCount(*doc), 0);   // (nothing of the section changed: no record)
+    }
+
+    void changingASectionBackToItsEarlierPropertiesLeavesTheRecordAndRejectingItDoesNoHarm()
+    {
+        auto doc = sectionDocument(true);
+        QVERIFY(doc);
+        changeMargins(*doc, 100, 50);
+        changeMargins(*doc, 1300 / 20.0, 1000 / 20.0);
+        verifyOldMargins(*doc);
+        QCOMPARE(documentRevisionCount(*doc), 1);   // (the record stays: it holds the same properties the section has)
+        QCOMPARE(rejectAll(*doc), 1);
+        verifyOldMargins(*doc);
+        QCOMPARE(documentRevisionCount(*doc), 0);
+        QVERIFY(!documentXml(doc->toDocx()).contains("sectPrChange"));
     }
 };
 
