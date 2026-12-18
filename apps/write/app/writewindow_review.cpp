@@ -609,6 +609,7 @@ void WriteWindow::resolveInBox(bool accept)
     refreshReviewUi();
     if (const std::optional<write::StoryRevision> next = write::nextDocumentRevisionIn(*m_doc, container, target ? target->revision.from - 1 : -1, true)) showRevision(*next);
     m_view->setFocus(Qt::OtherFocusReason);
+    sayRejectedWithoutEarlierLook();
 }
 
 void WriteWindow::gotoChange(bool forward)

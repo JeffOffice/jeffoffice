@@ -1385,9 +1385,15 @@ void Reader::inlineElement(const Odf &o, int n, ParaCtx *pc, const RunFmt &fmt, 
             pc->insLinkDepth = pc->linkDepth;
         }
         // (A formatting change inside another, or one that starts where another is open, is not kept: the runs have one record each.)
-        if (it != m_changes.constEnd() && it->format && pc->fmtId.isEmpty() && m_formatChangesKept < kMostFormatChangesKept) {
-            pc->fmtId = o.at(n, "text:change-id");
-            pc->fmtAt = pc->runs.size();
+        if (it != m_changes.constEnd() && it->format) {
+            m_formatStarted.insert(o.at(n, "text:change-id"));
+            if (pc->fmtId.isEmpty() && m_formatChangesKept < kMostFormatChangesKept) {
+                pc->fmtId = o.at(n, "text:change-id");
+                pc->fmtAt = pc->runs.size();
+                ++m_formatOpened;
+            } else if (m_formatStartLeftOut < kMostSkippedChangeMarks) {
+                ++m_formatStartLeftOut;
+            }
         }
     } else if (o.is(n, "text:change-end")) {
         if (!pc->fmtId.isEmpty() && pc->fmtId == o.at(n, "text:change-id")) closeFormatChange(pc);
@@ -1433,11 +1439,11 @@ void Reader::closeInsertion(ParaCtx *pc)
     pc->insId.clear();
 }
 
-// The earlier look of a formatting change: the properties of the automatic text style the extension names, on the paragraph's own; the mark that says it is not known where the file names none, or
-// names a style it does not have.
+// The earlier look of a formatting change: the properties of the automatic text style the extension names, on the paragraph's own automatic ones (the runs of the paragraph hold those as their own,
+// so the earlier look is made as they are); empty where the file names none, or names a style it does not have.
 QByteArray Reader::earlierLookXml(const QString &styleName, const ParaCtx *pc)
 {
-    if (styleName.isEmpty() || styleName.size() > kMaxStyleNameLength || !style(QStringLiteral("text"), styleName)) return wml::unknownOldLookProps();
+    if (styleName.isEmpty() || styleName.size() > kMaxStyleNameLength || !style(QStringLiteral("text"), styleName)) return QByteArray();
     Props merged = pc->base ? *pc->base : Props();
     QString named;
     const Props &own = ownProps(QStringLiteral("text"), styleName, &named);
@@ -1445,8 +1451,9 @@ QByteArray Reader::earlierLookXml(const QString &styleName, const ParaCtx *pc)
     return "<w:rPr>" + rPrXml(merged, named.isEmpty() ? QString() : styleId(QStringLiteral("text"), named)) + "</w:rPr>";
 }
 
-// The end of a region of a formatting change: each run since its start gets the record (w:rPrChange, last among the run's properties), with the same Id. A region that covers anything but
-// plain runs (a link, a picture, a mark of another change) is not kept; it stays counted for the note about what was left out.
+// The end of a region of a formatting change: each run since its start gets the record (w:rPrChange, last among the run's properties), with the same Id. Where the file names the earlier look
+// the record holds it; where it does not, the record holds a copy of the run's own properties and says (jol:unknown) that the look was not kept. A region that covers anything but plain runs (a
+// link, a picture, a mark of another change), or that would take the records past kMostFormatRecordBytes, is not kept; it stays counted for the note about what was left out.
 void Reader::closeFormatChange(ParaCtx *pc)
 {
     const Change c = m_changes.value(pc->fmtId);
@@ -1456,26 +1463,34 @@ void Reader::closeFormatChange(ParaCtx *pc)
     if (seg.contains("<w:drawing") || seg.contains("<w:pict") || seg.contains("<w:object")) return;
     QString date = c.date.left(19);
     if (!date.isEmpty()) date += QLatin1Char('Z');
-    const QByteArray record = "<w:rPrChange w:id=\"" + num(m_revisionId + 1) + "\" w:author=\"" + esc(c.author.isEmpty() ? QStringLiteral("Author") : c.author) + "\"" + (date.isEmpty() ? QByteArray() : " w:date=\"" + esc(date) + "\"") +
-                              ">" + earlierLookXml(c.styleName, pc) + "</w:rPrChange>";
+    const QByteArray known = earlierLookXml(c.styleName, pc);
+    const QByteArray start = "<w:rPrChange w:id=\"" + num(m_revisionId + 1) + "\" w:author=\"" + esc(c.author.isEmpty() ? QStringLiteral("Author") : c.author) + "\"" +
+                             (date.isEmpty() ? QByteArray() : " w:date=\"" + esc(date) + "\"") + (known.isEmpty() ? QByteArray(" ") + wml::kOldLookUnknownAttribute + "=\"1\"" : QByteArray()) + ">";
+    static const QByteArray kRun = "<w:r>", kRunEnd = "</w:r>", kProps = "<w:r><w:rPr>", kPropsEnd = "</w:rPr>", kEnd = "</w:rPrChange>";
     QByteArray out;
-    out.reserve(seg.size() + seg.count("<w:r>") * record.size());
-    static const QByteArray kRun = "<w:r>", kRunEnd = "</w:r>", kProps = "<w:r><w:rPr>";
+    out.reserve(seg.size() * 2);
+    qint64 added = 0;
     for (qsizetype at = 0; at < seg.size();) {
         if (seg.mid(at, kRun.size()) != kRun) return;
         const qsizetype end = seg.indexOf(kRunEnd, at);
         if (end < 0) return;
         QByteArray run = seg.mid(at, end - at);
+        QByteArray record;
+        qsizetype close = -1;
         if (run.startsWith(kProps)) {
-            const qsizetype close = run.indexOf("</w:rPr>");
+            close = run.indexOf(kPropsEnd);
             if (close < 0) return;
-            run.insert(close, record);
-        } else {
-            run.insert(kRun.size(), "<w:rPr>" + record + "</w:rPr>");
         }
+        // (A run that names no properties is the earlier look's copy, empty.)
+        record = start + (known.isEmpty() ? "<w:rPr>" + (close >= 0 ? run.mid(kProps.size(), close - kProps.size()) : QByteArray()) + "</w:rPr>" : known) + kEnd;
+        added += record.size();
+        if (m_formatRecordBytes + added > kMostFormatRecordBytes) return;
+        if (close >= 0) run.insert(close, record);
+        else run.insert(kRun.size(), "<w:rPr>" + record + "</w:rPr>");
         out += run + kRunEnd;
         at = end + kRunEnd.size();
     }
+    m_formatRecordBytes += added;
     ++m_revisionId;
     ++m_formatChangesKept;
     pc->runs.truncate(pc->fmtAt);
@@ -1536,7 +1551,8 @@ void Reader::collectChanges(const Odf &o)
             }
         }
         if (formatChange && m_formatChangeMarks < kMostSkippedChangeMarks) ++m_formatChangeMarks;
-        if (m_changes.size() < kMaxMadeParts * 5) m_changes.insert(o.at(i, "text:id"), c);
+        // (An Id that two regions share names the first.)
+        if (m_changes.size() < kMaxMadeParts * 5 && !m_changes.contains(o.at(i, "text:id"))) m_changes.insert(o.at(i, "text:id"), c);
     }
 }
 

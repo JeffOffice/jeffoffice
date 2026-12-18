@@ -20,6 +20,7 @@ public:
     Resolver(const XmlTree &t, bool accept) : m_t(t), m_accept(accept) {}
 
     QByteArray whole(int n) { return element(n, 0); }
+    int withoutLook() const { return m_withoutLook; }
 
 private:
     bool is(int n, const char *name) const { return m_t.ns(n) == NsW && m_t.is(n, name); }
@@ -138,7 +139,10 @@ private:
         const bool paragraphProps = is(n, "pPr");
         const int record = m_t.child(n, paragraphProps ? "pPrChange" : "rPrChange");
         QByteArray out = m_t.startTag(n);
-        if (record >= 0 && !m_accept && !(!paragraphProps && recordsUnknownOldLook(m_t.raw(record)))) {   // (a record that holds no earlier look leaves the look as it is)
+        // (A record that holds no earlier look, of a run that is as it copied, leaves the look as it is, and is counted for the person to be told.)
+        const bool noLook = record >= 0 && !m_accept && !paragraphProps && recordSaysOldLookUnknown(m_t.raw(record)) && recordedLookIsCurrent(m_t, record);
+        if (noLook) ++m_withoutLook;
+        if (record >= 0 && !m_accept && !noLook) {
             // The old ones, then what the record does not hold (a paragraph's mark and section).
             const int old = m_t.child(record, paragraphProps ? "pPr" : "rPr");
             if (old >= 0)
@@ -158,6 +162,7 @@ private:
 
     const XmlTree &m_t;
     bool m_accept;
+    int m_withoutLook = 0;
 };
 
 } // namespace
@@ -249,7 +254,7 @@ bool xmlHasTableChanges(const QByteArray &xml)
     return xml.contains("tblPrChange") || xml.contains("tcPrChange") || xml.contains("tblGridChange") || xml.contains("<w:cellIns") || xml.contains("<w:cellDel") || xml.contains("<w:cellMerge");
 }
 
-QByteArray resolveChangesInXml(const QByteArray &xml, bool accept)
+QByteArray resolveChangesInXml(const QByteArray &xml, bool accept, int *withoutLook)
 {
     if (!xmlHasChanges(xml)) return xml;
     // (The piece is one element, with the namespaces it uses declared on it: it is read under a root that declares the usual ones.)
@@ -259,13 +264,15 @@ QByteArray resolveChangesInXml(const QByteArray &xml, bool accept)
         "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
         "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
         "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" "
-        "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\"";
+        "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:jol=\"https://www.jeffoffice.com/ns/old-look\"";
     const QByteArray wrapped = "<w:keep " + decls + ">" + xml + "</w:keep>";
     if (!t.parse(wrapped, nullptr)) return xml;
     const int first = t.firstChild(t.root());
     if (first < 0 || t.next(first) >= 0) return xml;
     Resolver r(t, accept);
-    return r.whole(first);
+    const QByteArray out = r.whole(first);
+    if (withoutLook) *withoutLook += r.withoutLook();
+    return out;
 }
 
 } // namespace jp::write

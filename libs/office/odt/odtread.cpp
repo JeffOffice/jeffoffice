@@ -29,7 +29,7 @@ const char *docxNamespaces()
            "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
            "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" "
            "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" "
-           "xmlns:w10=\"urn:schemas-microsoft-com:office:word\"";
+           "xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:jol=\"https://www.jeffoffice.com/ns/old-look\" mc:Ignorable=\"jol\"";
 }
 
 bool looksLikeFlatOdt(const QByteArray &head)
@@ -78,8 +78,9 @@ void Reader::sayChangeMarksLeftOut()
 {
     // Real files with tracked changes hold some hundreds of marks; the count stops at kMostSkippedChangeMarks, so the notes stay one line each.
     auto many = [](int n) { return n >= kMostSkippedChangeMarks ? QCoreApplication::translate("odt", "at least %1").arg(n) : QString::number(n); };
-    // (The marks that were kept are not said; a count at the limit is a count of at least that many.)
-    const int formatLeftOut = m_formatChangeMarks >= kMostSkippedChangeMarks ? m_formatChangeMarks : std::max(0, m_formatChangeMarks - m_formatChangesKept);
+    // (The marks that were kept are not said.)
+    // (What was left out: starts turned away, regions begun and not kept, and regions listed that no start was met for.)
+    const int formatLeftOut = m_formatStartLeftOut + (m_formatOpened - m_formatChangesKept) + std::max(0, m_formatChangeMarks - int(m_formatStarted.size()));
     if (formatLeftOut > 0)
         left(QCoreApplication::translate("odt", "tracked changes to formatting (%1; the text keeps its new look, without the marks)").arg(many(formatLeftOut)));
     if (m_blockChangeMarks > 0)

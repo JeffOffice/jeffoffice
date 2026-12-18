@@ -277,7 +277,11 @@ private:
         int node = -1;          // the changed region
     };
     QHash<QString, Change> m_changes;
-    int m_formatChangeMarks = 0, m_formatChangesKept = 0, m_blockChangeMarks = 0;   // the tracked marks that are not kept, each counted to kMostSkippedChangeMarks
+    int m_formatChangeMarks = 0, m_blockChangeMarks = 0;   // the tracked marks that are not kept, each counted to kMostSkippedChangeMarks
+    // The formatting changes: regions listed, region Ids that a start was met for, starts that were kept open, regions kept, starts left out at once, and the bytes of the records made.
+    int m_formatChangesKept = 0, m_formatOpened = 0, m_formatStartLeftOut = 0;
+    QSet<QString> m_formatStarted;
+    qint64 m_formatRecordBytes = 0;
     QString m_openInsertion;                          // the id of an insertion that goes on past the end of a paragraph
     int m_revisionId = 0;
     qint64 m_spaces = 0, m_repeatedBytes = 0;

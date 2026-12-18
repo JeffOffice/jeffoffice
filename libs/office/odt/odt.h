@@ -48,6 +48,8 @@ constexpr int kMostSkippedChangeMarks = 100000;
 // The most tracked formatting changes kept from one file (real files hold some hundreds), and the longest name of an earlier look's style that is looked up (real names are under 30 characters).
 constexpr int kMostFormatChangesKept = 20000;
 constexpr int kMaxStyleNameLength = 255;
+// The most bytes of earlier-look records made for all the formatting changes of one file (each run of a region holds one; real files hold well under a megabyte).
+constexpr qint64 kMostFormatRecordBytes = 16 * 1024 * 1024;
 constexpr qint64 kMaxElements = 600000;
 
 } // namespace jp::office::odt
