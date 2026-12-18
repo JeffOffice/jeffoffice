@@ -438,6 +438,14 @@ private Q_SLOTS:
                 waitFor([&] { return quiet(w); });
                 w->view()->selectCell(4, 0);
             }),
+            in(QStringLiteral("a workbook worked out by hand with a change waiting"), [](CrunchWindow *w) {
+                // (the formulas are worked out on a key only: the cell typed now leaves C1 as it was, and the commands that work everything out have something to show)
+                w->act(QStringLiteral("formulas.calcManual"))->trigger();
+                waitFor([&] { return quiet(w); });
+                enter(w, 0, 0, QStringLiteral("40"));
+                waitFor([&] { return quiet(w) && w->calculationDue(); });
+                w->view()->selectCell(5, 5);
+            }),
             in(QStringLiteral("an error that comes from a cell it reads"), [](CrunchWindow *w) {
                 enter(w, 6, 0, QStringLiteral("=1/0"));
                 enter(w, 6, 1, QStringLiteral("=A7+1"));
@@ -614,6 +622,8 @@ private Q_SLOTS:
             {QStringLiteral("formulas.previousError"), {QStringLiteral("an error that comes from a cell it reads")}},
             {QStringLiteral("formulas.removeArrows"), {QStringLiteral("arrows drawn to a formula's cells")}},
             {QStringLiteral("formulas.circular"), {QStringLiteral("a formula that refers to itself")}},
+            {QStringLiteral("formulas.calculate"), {QStringLiteral("a workbook worked out by hand with a change waiting")}},
+            {QStringLiteral("formulas.rebuild"), {QStringLiteral("a workbook worked out by hand with a change waiting")}},
             {QStringLiteral("format.unhide"), {QStringLiteral("a hidden row and column, around them selected")}},
             {QStringLiteral("fmt.merge"), {QStringLiteral("a merged block"), QStringLiteral("a block of cells selected")}},
             {QStringLiteral("table."), {QStringLiteral("the cursor in a table")}},
