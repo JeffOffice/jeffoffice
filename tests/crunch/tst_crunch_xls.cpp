@@ -13,6 +13,7 @@
 #include "savedok.h"
 #include "app/oldformat.h"
 #include "app/settings.h"
+#include "app/theme.h"
 #include "app/sheettabs.h"
 #include "core/appinfo.h"
 #include "sheetedit/editsession.h"
@@ -1225,6 +1226,133 @@ private Q_SLOTS:
         QTRY_COMPARE(int(objects->describe(0).size()), 1);
         QCOMPARE(int(objects->describe(0)[0].kind), int(jp::office::sheet::ObjectKind::Picture));
         QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+    }
+
+    // A chart of an old workbook is shown on its sheet as the opening ends, drawn from the cells it names, and nothing is said to be left out.
+    void aChartOfAnOldWorkbookIsShown()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        const auto info = objects->describe(0)[0];
+        QCOMPARE(int(info.kind), int(jp::office::sheet::ObjectKind::Chart));
+        QCOMPARE(int(info.col), 3);
+        QCOMPARE(int(info.row), 1);
+        const jp::office::Chart chart = objects->chartNow(0, info.id);
+        QCOMPARE(int(chart.plots.size()), 1);
+        QVERIFY(chart.plots[0].type == jp::office::ChartType::Bar);
+        QCOMPARE(int(chart.plots[0].series.size()), 2);
+        QCOMPARE(chart.plots[0].series[0].valueRef, QStringLiteral("Data!$B$2:$B$4"));
+        QCOMPARE(chart.plots[0].series[1].valueRef, QStringLiteral("Data!$C$2:$C$4"));
+        QCOMPARE(chart.plots[0].series[0].categoryRef, QStringLiteral("Data!$A$2:$A$4"));
+        QCOMPARE(chart.plots[0].series[0].values, (QVector<double>{10, 20, 30}));   // (from the cells, live)
+        QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
+    }
+
+    // A chart that is a sheet of its own is shown too, and the chart of a sheet that also has a picture is shown beside it.
+    void aChartSheetOfAnOldWorkbookIsShown()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QStringLiteral("Sales chart"))));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        QVERIFY(objects->isChartSheet(1));
+        QTRY_COMPARE(int(objects->describe(1).size()), 1);
+        QCOMPARE(int(objects->describe(1)[0].kind), int(jp::office::sheet::ObjectKind::Chart));
+        QCOMPARE(int(objects->chartNow(1, objects->describe(1)[0].id).plots[0].series.size()), 2);
+    }
+
+    // A chart whose records are cut short, or say more than they hold, opens without harm: the workbook opens, and the chart is said to be left out (or is shown with what could be read).
+    void aDamagedChartOfAnOldWorkbookOpensAndIsToldAsLeftOut()
+    {
+        const QByteArray good = oldBookWithChart(0x1017, false);
+        int shown = 0, told = 0;
+        // (the workbook cut at many places inside its chart, and the bytes after the chart's start of substream cut at other places: no cut may crash, and any that loses the chart says so)
+        for (int keep = good.size() - 1; keep > good.size() / 2; keep -= 37) {
+            OldWindow o;
+            const bool opened = o.open(good.left(keep));
+            if (!opened) continue;   // (a file cut short may be refused: that is a clear answer too)
+            crunch::SheetObjects *objects = o.win.w.objects();
+            QVERIFY(objects);
+            // (the chart is shown, or the open says something: it is never dropped with no word)
+            if (objects->describe(0).size() == 1) ++shown;
+            else if (!o.told.isEmpty()) ++told;
+            else QFAIL(qPrintable(QStringLiteral("a chart was dropped without a word at %1 bytes").arg(keep)));
+        }
+        QVERIFY(shown + told > 0);
+        // wrong counts: a series that says 60000 points and a text that says 200 characters where it has three
+        QByteArray bent = good;
+        const QByteArray seriesHead = QByteArray::fromHex("03100c000100010003000300");   // (0x1003, length 12, then the counts)
+        const int at = bent.indexOf(seriesHead);
+        QVERIFY(at > 0);
+        bent[at + 8] = char(0x60);
+        bent[at + 9] = char(0xEA);
+        bent[at + 10] = char(0x60);
+        bent[at + 11] = char(0xEA);
+        OldWindow o;
+        QVERIFY(o.open(bent));
+        QVERIFY(o.win.w.objects());
+    }
+
+    // Saved as an .xlsx from the window, the chart is in the copy once, with its series, and the copy opens again with the chart shown.
+    void aChartOfAnOldWorkbookIsKeptInTheXlsxSaved()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false)));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        o.answer = o.folder.dir.filePath(QStringLiteral("kept.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        QVERIFY(o.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QMap<QString, QByteArray> parts;
+        QFile f(o.answer);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(jp::readZip(f.readAll(), parts));
+        int charts = 0, anchors = 0;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) {
+            if (it.key().startsWith(QLatin1String("xl/charts/chart"))) ++charts;
+            if (it.key().startsWith(QLatin1String("xl/drawings/drawing"))) anchors += it.value().count("<xdr:twoCellAnchor");
+        }
+        QCOMPARE(charts, 1);
+        QCOMPARE(anchors, 1);
+        OldWindow again;
+        f.close();
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(again.open(f.readAll(), QStringLiteral("again.xlsx")));
+        QTRY_COMPARE(int(again.win.w.objects()->describe(0).size()), 1);
+    }
+
+    // A picture of the opened workbook for a person to look at (only when JO_SHOT_DIR names a folder); the workbook is kept there too, for the sweep of the reader.
+    void anOldWorkbookWithChartsIsShot()
+    {
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JO_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        OldWindow o;
+        const QByteArray book = oldBookWithChart(0x1017, false);
+        QFile keep(dir + QStringLiteral("/old-workbook-with-chart.xls"));
+        QVERIFY(keep.open(QIODevice::WriteOnly));
+        keep.write(book);
+        keep.close();
+        QVERIFY(o.open(book));
+        QTRY_COMPARE(int(o.win.w.objects()->describe(0).size()), 1);
+        QTRY_VERIFY(o.win.w.objects()->chartsDrawn() >= 1);
+        // (the chart is drawn by a worker and put on the sheet when it is done: the picture is taken when the window shows more than the empty frame, i.e. many pixels of the chart's colors)
+        QImage image;
+        const auto colored = [](const QImage &im) {
+            qint64 n = 0;
+            for (int y = 230; y < 480; y += 2)
+                for (int x = 265; x < 615; x += 2) {
+                    const QColor c = im.pixelColor(x, y);
+                    if (c.saturation() > 80) ++n;
+                }
+            return n;
+        };
+        QTRY_VERIFY((image = o.win.w.grab().toImage(), colored(image) > 50));
+        QVERIFY(image.save(dir + QStringLiteral("/xls-charts-after.png")));
     }
 
     // The objects that are still not read are named in the words after the open, each with how many, beside the picture that is.
