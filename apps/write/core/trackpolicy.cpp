@@ -32,7 +32,8 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
     if (known) *known = true;
     // Recorded as tracked changes (the probe in the review tests shows each makes marks, or is held by the code it calls): the look of characters and paragraphs, special characters, breaks,
     // styles of paragraphs, cut and paste, and the table commands (core/tableops.cpp turns down the ones it does not record). Insert Left and Insert Right (and the columns that pasting cells as
-    // columns or merging a table puts in) record a cell put in each row and the grid as it was; Delete Columns, Delete Cells, Merge, and Split are made as they are with Track Changes off, and say so.
+    // columns or merging a table puts in) record a cell put in each row and the grid as it was; Delete Columns and Delete Cells, Shift Left record a deleted cell in each cell they take out (they stay
+    // until the change is accepted); Delete Cells, Shift Up, Merge, and Split are made as they are with Track Changes off, and say so.
     static const QStringList trackedPrefixes = {QStringLiteral("fmt."), QStringLiteral("ls."), QStringLiteral("insert.special."), QStringLiteral("para.border."), QStringLiteral("style.heading"),
                                                 QStringLiteral("style.apply:"), QStringLiteral("symbol.insert:"), QStringLiteral("table."), QStringLiteral("insert.ready."),
                                                 QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak"), QStringLiteral("insert.chart."), QStringLiteral("insert.textBox."),
@@ -72,6 +73,8 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
                                                 QStringLiteral("hf."), QStringLiteral("mail."), QStringLiteral("fields."), QStringLiteral("outline."), QStringLiteral("para.")};
     static const QSet<QString> untracked = setOf({"insert.field", "insert.bookmark", "insert.hyperlink", "insert.removeHyperlink", "insert.dateTime",
         "insert.expandShortcut", "insert.textFromFile", "edit.replaceFonts"});
+    // (Delete Cells, Shift Up moves the words of the cells below up and empties the last ones: no record of a deleted cell says that, so it is made as it is with Track Changes off, and says so.)
+    if (id == QLatin1String("table.deleteCellsUp")) return TrackPolicy::Untracked;
     // (A section moves as it is with Track Changes off, and says so.)
     if (id == QLatin1String("view.moveSectionUp") || id == QLatin1String("view.moveSectionDown")) return TrackPolicy::Untracked;
     // (Saving a text box design as a block changes nothing in the document.)

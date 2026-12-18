@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <functional>
 #include <limits>
+#include <optional>
 
 using namespace jp::office::wml;
 
@@ -256,6 +257,12 @@ bool refuse(WriteDoc &doc, const QString &why)
 }
 
 bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name, bool byReviewer);
+// Whether the start of a cell says it is a cell put in ("cellIns") or a cell taken out ("cellDel"), by the reviewer or by anyone. (Defined with the tracked changes.)
+bool cellSays(WriteDoc &doc, const flow::TableLayout::Cell &cell, const char *name, bool byReviewer);
+// Puts the mark of a deleted cell on each of the cells `cells` (their places in the layout of the table the cursor is in) that has none. (Defined with the tracked changes.)
+bool markCellsDeleted(WriteDoc &doc, QTextCursor &c, const QVector<int> &cells);
+// Whether any of the paragraphs in `ranges` (from the first) holds a change by someone who is not one of `authors`. (Defined with the settling of changes.)
+bool holdsOthers(WriteDoc &doc, const QVector<std::pair<int, int>> &ranges, const QSet<QString> &authors);
 
 // Whether Track Changes is on and the table has a row that is an inserted or a deleted row: a command that does not record its change would take part of that row (cells out of it, text of it
 // replaced), which leaves the row's marks wrong, so it is not made and `tableNotice` says so.
@@ -271,7 +278,7 @@ bool takesTrackedRow(WriteDoc &doc, const View &v)
     return false;
 }
 
-constexpr int kMostTrackedColumnRows = 5000;   // a column put in with Track Changes on marks a cell in each row; the same figure as the rows Compare marks (real tables have under 500)
+constexpr int kMostTrackedColumnRows = 5000;   // a column put in or taken out with Track Changes on marks a cell in each row; the same figure as the rows Compare marks (real tables have under 500)
 
 QString tableText(const char *text) { return QCoreApplication::translate("jp::write::Tables", text); }
 
@@ -1226,14 +1233,44 @@ void deleteTableRows(WriteDoc &doc, QTextCursor &c)
 void deleteTableColumns(WriteDoc &doc, QTextCursor &c)
 {
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));
     auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
-    if (takesTrackedRow(doc, *v)) return;
     flow::TableLayout &t = *v->layout;
     const Area area = areaOf(*v, c);
     const QVector<double> columns = columnWidthsOf(t);
-    if (area.c0 <= 0 && area.c1 >= columns.size() - 1) {
+    const bool wholeTable = area.c0 <= 0 && area.c1 >= columns.size() - 1;
+    std::optional<UntrackedEdit> plain;
+    if (!wholeTable && doc.trackChanges() && !untrackedEditActive() && trackedMarksCanBeResolved(doc)) {
+        // With Track Changes on the cells stay, each marked as a deleted cell (a cell the columns only part of is joined across them: it stays, and gets narrower when the change is accepted).
+        if (t.rowCount() > kMostTrackedColumnRows) {
+            refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Track Changes can mark deleted cells in at most 5,000 rows. Turn Track Changes off to delete these cells.")));
+            return;
+        }
+        QVector<int> targets;
+        QVector<std::pair<int, int>> ranges;
+        bool own = true;
+        for (int r = 0; r < t.rowCount(); ++r)
+            for (int i = t.row(r).cell0; i < t.row(r).cell0 + t.row(r).cells; ++i) {
+                const flow::TableLayout::Cell &cell = t.cell(i);
+                const int count = std::min(cell.col + cell.span - 1, area.c1) - std::max(cell.col, area.c0) + 1;
+                if (count <= 0 || count < cell.span) continue;
+                targets.push_back(i);
+                ranges.push_back({cell.from, cell.to});
+                own = own && cellSays(doc, cell, "cellIns", true);
+            }
+        std::sort(ranges.begin(), ranges.end());
+        if (targets.isEmpty()) {
+            command.declineTracking();
+        } else if (own && !holdsOthers(doc, ranges, {doc.reviewer()})) {
+            plain.emplace();   // (cells that this person put in and that nobody else has changed go for good, as rejecting their insertion would take them)
+        } else {
+            markCellsDeleted(doc, c, targets);
+            return;
+        }
+    }
+    if (takesTrackedRow(doc, *v)) return;
+    if (wholeTable) {
         deleteTable(doc, c);
         return;
     }
@@ -1318,10 +1355,9 @@ void deleteTableColumns(WriteDoc &doc, QTextCursor &c)
 bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
 {
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
-    TableCommand command(doc, !apply);
+    TableCommand command(doc, !apply || trackedMarksCanBeResolved(doc));
     auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
-    if (apply && takesTrackedRow(doc, *v)) return false;
     flow::TableLayout &t = *v->layout;
     const Area area = areaOf(*v, c);
     const QVector<double> columns = columnWidthsOf(t);
@@ -1329,6 +1365,7 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
         int from, to;
     };
     QVector<Cut> cuts;
+    QVector<int> hitCells;
     QHash<const flow::RowData *, std::shared_ptr<flow::RowData>> newRows;
     for (int r = area.r0; r <= area.r1 && r < t.rowCount(); ++r) {
         const flow::TableLayout::Row &row = t.row(r);
@@ -1341,6 +1378,7 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
             ++hit;
             span += cell.span;
             cuts.push_back({cell.from, cell.to});
+            hitCells.push_back(i);
         }
         if (hit == 0 || hit >= row.cells) return false;   // (a row with no cell left is a row to delete)
         const flow::RowData &rd = *row.data;
@@ -1348,6 +1386,24 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
     }
     if (cuts.isEmpty()) return false;
     if (!apply) return true;
+    std::optional<UntrackedEdit> plain;
+    if (doc.trackChanges() && !untrackedEditActive() && trackedMarksCanBeResolved(doc)) {
+        // With Track Changes on the cells stay, marked as deleted cells; the rest of each row moves when the change is accepted.
+        if (hitCells.size() > kMostTrackedColumnRows) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Track Changes can mark deleted cells in at most 5,000 rows. Turn Track Changes off to delete these cells.")));
+        bool own = true;
+        QVector<std::pair<int, int>> ranges;
+        for (const int i : std::as_const(hitCells)) {
+            own = own && cellSays(doc, t.cell(i), "cellIns", true);
+            ranges.push_back({t.cell(i).from, t.cell(i).to});
+        }
+        std::sort(ranges.begin(), ranges.end());
+        if (own && !holdsOthers(doc, ranges, {doc.reviewer()})) {
+            plain.emplace();   // (cells that this person put in and that nobody else has changed go for good, as rejecting their insertion would take them)
+        } else {
+            markCellsDeleted(doc, c, hitCells);
+            return true;
+        }
+    }
     QTextDocument *d = tableStory(doc);
     std::shared_ptr<flow::TableData> table = tableWithColumns(t.data(), columns, columns);
     retireRange(doc, v->index.refs()[size_t(v->first)].pos, v->index.refs()[size_t(v->last - 1)].end);
@@ -4073,6 +4129,35 @@ bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name,
     return rp && openSays(doc, rp->open, name, byReviewer);
 }
 
+bool cellSays(WriteDoc &doc, const flow::TableLayout::Cell &cell, const char *name, bool byReviewer)
+{
+    const CellPart *cp = static_cast<const CellPart *>(cell.rec->cell.app.get());
+    if (cp)
+        for (const Record &r : recordsOf(cp->open, kCell))
+            if (r.name == name && (!byReviewer || revisionAuthorOf(r.xml) == doc.reviewer())) return true;
+    return false;
+}
+
+bool markCellsDeleted(WriteDoc &doc, QTextCursor &c, const QVector<int> &cells)
+{
+    const QSet<int> mine(cells.cbegin(), cells.cend());
+    return editTable(doc, c, [&](XTable &x, const View &, const Area &) {
+        bool any = false;
+        for (XRow &row : x.rows)
+            for (XCell &cell : row.cells) {
+                if (!mine.contains(cell.li)) continue;
+                bool already = false;
+                for (const Record &r : recordsOf(cell.open, kCell)) already = already || r.name == "cellDel";
+                if (already) continue;
+                QByteArray mark = revisionStartTag(doc, QStringLiteral("cellDel"));   // (each cell has an id of its own)
+                mark.chop(1);
+                cell.open = patchPr(cell.open, kCell, {{"cellDel", mark + "/>"}});
+                any = true;
+            }
+        return any;
+    });
+}
+
 QByteArray markRowInserted(WriteDoc &doc, const QByteArray &open)
 {
     QByteArray mark = revisionStartTag(doc, QStringLiteral("ins"));
@@ -4587,14 +4672,23 @@ bool holdsOthers(WriteDoc &doc, const QVector<std::pair<int, int>> &ranges, cons
 // Whether the cells of the columns hold what someone else changed: the person whose cells they are put in is not the person of every change in them. `why` says so.
 bool columnHoldsOthers(WriteDoc &doc, const InsertedColumns &cut, const QVector<TableChange> &whole, QString *why)
 {
+    const bool del = cut.mark == ColumnMark::Deleted;
     QSet<QString> authors;
     for (const TableChange &c : whole)
-        if (c.kind == TableChange::CellInserted)
+        if (del ? c.kind != TableChange::TableProps : c.kind == TableChange::CellInserted)   // (a deleted column is settled with the other changes of its cells that are settled with it)
             for (const auto &range : std::as_const(cut.ranges))
                 if (c.from >= range.first && c.from < range.second) authors.insert(QString(revisionAuthorOf(c.record)));
     if (!holdsOthers(doc, cut.ranges, authors)) return false;
-    *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column holds changes by someone else. Settle those first, then reject the column."));
+    *why = del ? tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The deleted column holds changes by someone else. Settle those first, then accept the deletion."))
+               : tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column holds changes by someone else. Settle those first, then reject the column."));
     return true;
+}
+
+// Whether the place `p` is in one of the paragraphs [from, to) of `ranges` (from the first).
+bool insideRanges(const QVector<std::pair<int, int>> &ranges, int p)
+{
+    const auto at = std::upper_bound(ranges.cbegin(), ranges.cend(), std::make_pair(p, std::numeric_limits<int>::max()));
+    return at != ranges.cbegin() && p < (at - 1)->second;
 }
 
 // Takes the columns out, as one step. `gone` gets the cells of those that went. False (and `why`) when one could not go: the ones before it have gone, and the rest stay.
@@ -4603,7 +4697,8 @@ bool cutColumns(WriteDoc &doc, const InsertedColumns &cut, InsertedColumns *gone
     QTextDocument *d = tableStory(doc);
     for (const auto &range : cut.ranges)
         if (!contentControlsAllowIn(d, range.first, range.second - 1, true)) {
-            *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell of the new column is locked by a content control, so the column was not rejected."));
+            *why = cut.mark == ColumnMark::Deleted ? tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell of the deleted column is locked by a content control, so the column was not deleted."))
+                                               : tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell of the new column is locked by a content control, so the column was not rejected."));
             return false;
         }
     const UntrackedEdit plain;   // (the cells go whatever the document's setting is, as every rejected change does)
@@ -4614,6 +4709,7 @@ bool cutColumns(WriteDoc &doc, const InsertedColumns &cut, InsertedColumns *gone
     for (qsizetype k = 0; k < cut.columns.size(); ++k) {
         QTextCursor at(d);
         at.setPosition(placeAfterCut(out, cut.places[k]));
+        if (cut.ends[k] != cut.places[k]) at.setPosition(placeAfterCut(out, cut.ends[k]), QTextCursor::KeepAnchor);
         const int before = d->characterCount();
         deleteTableColumns(doc, at);
         if (d->characterCount() >= before) {
@@ -4625,7 +4721,8 @@ bool cutColumns(WriteDoc &doc, const InsertedColumns &cut, InsertedColumns *gone
         gone->ranges += cut.cells[k];
     }
     block.endEditBlock();
-    if (!all) *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column could not be taken out, so its changes are still waiting."));
+    if (!all) *why = cut.mark == ColumnMark::Deleted ? tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The deleted column could not be taken out, so its changes are still waiting."))
+                                                     : tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column could not be taken out, so its changes are still waiting."));
     return all;
 }
 
@@ -4649,9 +4746,9 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
         }
         const std::vector<flow::BlockRef> &refs = v->index.refs();
         const int tableFrom = refs[size_t(v->first)].pos, tableTo = refs[size_t(v->last - 1)].end;
-        // A column that was put in whole goes as a column (taking its cells out one by one would leave the rows short of the grid). It is looked for among every change of the table, though
-        // a table inside it parts them into groups; once a table has been looked at it is not looked at again.
-        if (const qint64 tableKey = qint64(tableFrom) * 64 + std::min(v->depth, 63); !accept && !triedTables.contains(tableKey) && (triedTables.insert(tableKey), true)) {
+        // A column that was put in whole goes as a column when it is rejected, and one that was marked as deleted whole when that is accepted (taking its cells out one by one would leave the rows
+        // short of the grid). It is looked for among every change of the table, though a table inside it parts them into groups; once a table has been looked at it is not looked at again.
+        if (const qint64 tableKey = qint64(tableFrom) * 64 + std::min(v->depth, 63); !triedTables.contains(tableKey) && (triedTables.insert(tableKey), true)) {
             QVector<qsizetype> mine;   // where the table's changes are in `which`
             for (qsizetype j = i; j < which.size() && which[j].from >= tableFrom && which[j].from < tableTo; ++j) {
                 const auto inner = viewAt(doc, which[j].from, which[j].depth);
@@ -4660,12 +4757,14 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
             QVector<TableChange> whole;
             const QSet<qsizetype> mineSet(mine.cbegin(), mine.cend());
             for (qsizetype j : std::as_const(mine)) whole.push_back(which[j]);
-            const InsertedColumns cut = insertedColumnsIn(*v->layout, whole);
+            const InsertedColumns cut = accept ? deletedColumnsIn(*v->layout, whole) : insertedColumnsIn(*v->layout, whole);
             if (cut.tooMuch) {
-                doc.tableNotice = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "This table is too big to take a new column out at once, so its new cells were taken out one by one."));
+                doc.tableNotice = accept ? tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "This table is too big to take a deleted column out at once, so its deleted cells were taken out one by one."))
+                                         : tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "This table is too big to take a new column out at once, so its new cells were taken out one by one."));
             } else if (cut.any()) {
                 QString why;
                 InsertedColumns gone;
+                gone.mark = cut.mark;
                 if (columnHoldsOthers(doc, cut, whole, &why) || !cutColumns(doc, cut, &gone, &why)) {
                     // (What is not settled stays in the list, where it was.)
                     doc.tableNotice = why;
@@ -4675,7 +4774,7 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
                     std::sort(gone.ranges.begin(), gone.ranges.end());
                     QVector<qsizetype> consumed;
                     for (qsizetype j = i; j < which.size(); ++j) {
-                        if (mineSet.contains(j) && goesWithTheColumns(gone, which[j])) {
+                        if (mineSet.contains(j) ? goesWithTheColumns(gone, which[j]) : (accept && insideRanges(gone.ranges, which[j].from))) {   // (a deleted cell takes what is in it, a table too)
                             consumed.push_back(j);
                             continue;
                         }
