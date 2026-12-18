@@ -61,6 +61,20 @@ QByteArray formatBook()
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
 }
 
+// The same cells in a workbook whose styles part lists no fonts: `fonts` is the list it has (empty, or none at all), as a program may write it. Its cells have the plain look.
+QByteArray noFontsBook(const QByteArray &fonts)
+{
+    const QByteArray styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"" + kMainNs.toUtf8() + "\">" + fonts
+                              + "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+                                "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+                                "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+                                "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>"
+                                "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
+    QString rows;
+    for (int r = 1; r <= 3; ++r) rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%2</v></c><c r=\"B%1\"><v>%3</v></c><c r=\"C%1\"><v>%4</v></c></row>").arg(r).arg(r * 3 - 2).arg(r * 3 - 1).arg(r * 3);
+    return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
+}
+
 // A workbook whose first cell holds rich text in the font "Zephyr Test", with a shape that has words in it and a chart (a title, data labels, and an axis), all set in that font.
 QByteArray richBook()
 {
@@ -545,6 +559,55 @@ private Q_SLOTS:
         again.fill = yellow;
         QVERIFY(second.w.session()->formatCells(0, rangeOf(QStringLiteral("A3")), again, QStringLiteral("Formatting")).ok);
         QCOMPARE(second.w.calculation()->sheet(0).cells.find(2, 0)->style, cell->style);
+    }
+
+    // A workbook whose styles part lists no fonts is formatted and saved: copies saved as .ods and as .xls, and the workbook itself, which is written with a list of fonts (a plain one
+    // first, before the fills), have the bold cell bold when they are opened again, and the cells that were not formatted keep the plain look.
+    void aWorkbookWithNoFontsIsSavedAfterFormatting_data()
+    {
+        QTest::addColumn<QByteArray>("fonts");
+        QTest::newRow("no list") << QByteArray();
+        QTest::newRow("empty list") << QByteArray("<fonts/>");
+        QTest::newRow("empty list with a count") << QByteArray("<fonts count=\"0\"/>");
+    }
+    void aWorkbookWithNoFontsIsSavedAfterFormatting()
+    {
+        QFETCH(QByteArray, fonts);
+        EditWindow e;
+        QVERIFY(e.open(noFontsBook(fonts)));
+        FormatChange bold;
+        bold.bold = true;
+        QVERIFY(e.win.w.session()->formatCells(0, rangeOf(QStringLiteral("B2")), bold, QStringLiteral("Formatting")).ok);
+        QVERIFY(lookAt(e, QStringLiteral("B2")).bold);
+        QVERIFY(e.settle());
+        auto boldAgain = [](const QString &path) {
+            Window again;
+            if (!again.open(path)) return QStringLiteral("not opened");
+            const grid::GridSheet &g = again.w.view()->sheet();
+            if (!g.looks().look(g.styleOf(1, 1, g.cellAt(1, 1))).bold) return QStringLiteral("B2 is not bold");
+            if (g.looks().look(g.styleOf(0, 0, g.cellAt(0, 0))).bold || g.looks().look(g.styleOf(2, 2, g.cellAt(2, 2))).bold) return QStringLiteral("a plain cell is bold");
+            return QString();
+        };
+        for (const QString &name : {QStringLiteral("copy.ods"), QStringLiteral("copy.xls")}) {
+            const QString path = e.folder.dir.filePath(name);
+            QVERIFY(e.win.w.saveAs(path, true));
+            QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isSaving(), 60000);
+            QCOMPARE(boldAgain(path), QString());
+        }
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), qPrintable(e.win.told.join('|') + e.win.w.statusText()));
+        const QString copy = e.copyOfFile();
+        QCOMPARE(boldAgain(copy), QString());
+        QFile file(copy);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(file.readAll(), parts));
+        const QByteArray styles = parts.value(QStringLiteral("xl/styles.xml"));
+        const qsizetype list = styles.indexOf("<fonts"), end = styles.indexOf("</fonts>");
+        QVERIFY2(list >= 0 && end > list && end < styles.indexOf("<fills"), styles.constData());
+        const QByteArray inList = styles.mid(list, end - list);
+        QVERIFY2(inList.count("<font>") == 2 && inList.indexOf("<b/>") > inList.lastIndexOf("<font>"), styles.constData());
     }
 
     // Whole columns and rows are formatted as the columns' and rows' own (empty cells there have it, and a cell typed in later takes it), the cells in them that have formats of their own are
