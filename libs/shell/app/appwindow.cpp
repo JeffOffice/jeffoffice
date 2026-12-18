@@ -164,16 +164,16 @@ void AppWindow::gatherSidePanes()
         for (QDockWidget *d : docks) {
             if (dockWidgetArea(d) != area || d->isFloating() || d->property("jpOwnColumn").toBool()) continue;
             if (!d->isVisibleTo(this)) {
-                m_panesSeen.remove(d);
+                m_panesSeen->remove(d);
                 continue;
             }
-            (m_panesSeen.contains(d) ? shown : fresh) << d;
+            (m_panesSeen->contains(d) ? shown : fresh) << d;
         }
         for (QDockWidget *d : fresh) {
-            m_panesSeen.insert(d);
+            m_panesSeen->insert(d);
             if (!d->property("jpPaneWatched").toBool()) {
                 d->setProperty("jpPaneWatched", true);
-                connect(d, &QObject::destroyed, this, [this, d] { m_panesSeen.remove(d); });
+                connect(d, &QObject::destroyed, this, [seen = m_panesSeen, d] { seen->remove(d); });
             }
             if (settling || !tabifiedDockWidgets(d).isEmpty()) {
                 shown << d;
