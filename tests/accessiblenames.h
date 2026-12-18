@@ -58,6 +58,40 @@ inline QString badName(const QString &raw)
     return QString();
 }
 
+// What a screen reader is given for a command's text: Qt takes out each single "&" (the mark of a shortcut letter) and turns "&&" into "&".
+inline QString spoken(const QString &text)
+{
+    QString out;
+    for (int i = 0; i < text.size(); ++i) {
+        if (text[i] == QLatin1Char('&')) {
+            if (i + 1 < text.size() && text[i + 1] == QLatin1Char('&')) out += QLatin1Char('&'), ++i;
+            continue;
+        }
+        out += text[i];
+    }
+    return out;
+}
+
+// Why a name or tooltip, as it is given to a screen reader (not trimmed), is spelled so that it reads badly, or empty when it reads well: two spaces in a row (a letter or sign that was
+// taken out, such as the "&" of "Queries & Connections" read as a shortcut mark), a space at the start or end, a control or invisible character, an "&" that was meant to be taken out,
+// or the same words twice ("Line Line").
+inline QString badSpelling(const QString &raw)
+{
+    for (int i = 1; i < raw.size(); ++i)
+        if (raw[i].isSpace() && raw[i - 1].isSpace() && raw[i] != QLatin1Char('\n') && raw[i - 1] != QLatin1Char('\n')) return QStringLiteral("two spaces in a row: \"%1\"").arg(raw);
+    if (!raw.isEmpty() && (raw.front().isSpace() || raw.back().isSpace())) return QStringLiteral("a space at the start or end: \"%1\"").arg(raw);
+    for (const QChar c : raw) {
+        if (c == QLatin1Char('\n')) continue;   // (a line of a message, or of a tip)
+        const QChar::Category k = c.category();
+        if (k == QChar::Other_Control || k == QChar::Other_Format || k == QChar::Other_PrivateUse || k == QChar::Other_Surrogate || c == QChar(0xFFFC) || c == QChar(0xFFFD) || c == QChar(0x2028) || c == QChar(0x2029))
+            return QStringLiteral("a control character (U+%1): \"%2\"").arg(int(c.unicode()), 4, 16, QLatin1Char('0')).arg(raw);
+    }
+    if (raw.contains(QLatin1String("&&"))) return QStringLiteral("a stray &: \"%1\"").arg(raw);
+    const QStringList words = raw.simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (words.size() >= 2 && words.size() % 2 == 0 && words.mid(0, words.size() / 2) == words.mid(words.size() / 2)) return QStringLiteral("the same words twice: \"%1\"").arg(raw);
+    return QString();
+}
+
 inline QString nameOf(QWidget *w)
 {
     // (a combo box's interface answers with its current text whatever name it was given: the field's name is its description, which is what counts)
@@ -135,7 +169,8 @@ inline void menuProblems(const QString &app, const QString &where, QMenu *menu, 
     for (QAction *a : menu->actions()) {
         if (a->isSeparator()) continue;
         if (auto *wa = qobject_cast<QWidgetAction *>(a); wa && wa->defaultWidget()) continue;
-        const QString why = badName(a->text());
+        QString why = badName(a->text());
+        if (why.isEmpty()) why = badSpelling(spoken(a->text()));
         if (!why.isEmpty()) out << QStringLiteral("%1 / %2 / menu action / %3 / %4 (%5)").arg(app, where, menu->objectName().isEmpty() ? QStringLiteral("-") : menu->objectName(), a->objectName().isEmpty() ? QStringLiteral("-") : a->objectName(), why);
         if (a->menu()) menuProblems(app, where, a->menu(), out, seen, depth + 1);
     }
@@ -183,6 +218,8 @@ inline QStringList unnamedIn(const QString &app, const QString &where, QWidget *
         ++examined();
         const QString name = nameOf(w);
         if (const QString why = badName(name); !why.isEmpty()) out << describe(app, where, w, root, why);
+        else if (const QString spelled = badSpelling(name); !spelled.isEmpty()) out << describe(app, where, w, root, spelled);
+        else if (qobject_cast<QAbstractButton *>(w) && !Qt::mightBeRichText(w->toolTip()) && !badSpelling(QString(w->toolTip())).isEmpty()) out << describe(app, where, w, root, QStringLiteral("tooltip: ") + badSpelling(QString(w->toolTip())));
         else if (const QString long_ = badBoxName(name); !long_.isEmpty() && (qobject_cast<QAbstractButton *>(w) ? long_.contains(QLatin1String("colon")) : (qobject_cast<QComboBox *>(w) || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w) || qobject_cast<QTextEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QAbstractItemView *>(w) || qobject_cast<QAbstractSlider *>(w)))) out << describe(app, where, w, root, long_);
         // two boxes of one dialog or page that a person can see together and that read the same (a check box or a radio button is named by its own text, so two may agree)
         // (a plain push or tool button is named by its own text, which a dialog repeats on purpose: Add, Remove, Reset to base; a button of a class of the program's own, such as a gallery's, has a name given in code and is held to it)

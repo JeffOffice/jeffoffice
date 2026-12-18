@@ -6,6 +6,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/help.h"
+#include "app/filescreen.h"
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/settings.h"
@@ -2102,6 +2103,50 @@ void checkRibbonContextMenu(Adapter &app)
     qInfo("ribbon menu: %s checked on %s", qPrintable(app.name), qPrintable(id));
 }
 
+// Whether a screen reader can get from the window to `what` by the accessible tree: each step up has the control among its parent's children, and the parent's child at that place is the control.
+static bool inAccessibleTree(QWidget *what, QWidget *window)
+{
+    for (QWidget *c = what; c && c != window; c = c->parentWidget()) {
+        QAccessibleInterface *ci = QAccessible::queryAccessibleInterface(c);
+        QAccessibleInterface *pi = c->parentWidget() ? QAccessible::queryAccessibleInterface(c->parentWidget()) : nullptr;
+        if (!ci || !pi) return false;
+        const int at = pi->indexOfChild(ci);
+        if (at < 0 || pi->child(at) != ci) return false;
+    }
+    return true;
+}
+
+// While the File screen is up, the ribbon and the document are hidden behind it: a screen reader that still finds their controls reads out what cannot be used, and they are found again when it closes.
+static QStringList checkFileScreenHidesWindow(const QString &app, jp::AppWindow *w)
+{
+    QStringList out;
+    auto *screen = w->findChild<jp::FileScreen *>(QString(), Qt::FindDirectChildrenOnly);
+    jp::Ribbon *ribbon = w->ribbon();
+    if (!screen || !ribbon) return out;
+    // (a control that is shown in the ribbon's current tab, and the ribbon itself)
+    QToolButton *button = nullptr;
+    for (QToolButton *b : ribbon->findChildren<QToolButton *>())
+        if (b->isVisibleTo(w) && a11y::interactive(b)) { button = b; break; }
+    if (!button) return {app + QLatin1String(" / File screen / no ribbon control to look for")};
+    if (!inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / a ribbon control is not in the accessible tree even before the File screen is shown");
+    w->showFileScreenPage(QString());
+    drain();
+    if (!screen->isVisible()) return {app + QLatin1String(" / File screen / the File screen did not show")};
+    if (inAccessibleTree(ribbon, w)) out << app + QLatin1String(" / File screen / ribbon / the ribbon is in the accessible tree while the File screen is open");
+    if (inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / a ribbon control (") + a11y::nameOf(button) + QLatin1String(") is in the accessible tree while the File screen is open");
+    {   // (the File screen itself is there to read)
+        QWidget *inside = nullptr;
+        for (QAbstractButton *b : screen->findChildren<QAbstractButton *>())
+            if (b->isVisibleTo(screen) && a11y::interactive(b)) { inside = b; break; }
+        if (inside && !inAccessibleTree(inside, w)) out << app + QLatin1String(" / File screen / its own controls are not in the accessible tree");
+    }
+    Q_EMIT screen->closeRequested();
+    drain();
+    if (screen->isVisible()) out << app + QLatin1String(" / File screen / the File screen did not close");
+    else if (!inAccessibleTree(button, w)) out << app + QLatin1String(" / File screen / ribbon / the ribbon is not in the accessible tree after the File screen is closed");
+    return out;
+}
+
 // ---- screen reader names
 QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
 {
@@ -2156,10 +2201,33 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
         jp::Ribbon *r = w->ribbon();
         if (!r) return;
         r->buildAllTabs();
+        // (the top row: the tabs, the File button, and the Help button; one name for two of them, such as the Help tab and the Help button, cannot be told apart)
+        if (QWidget *file = r->fileButton(); file && file->parentWidget()) {
+            QHash<QString, QString> readAs;
+            for (QWidget *c : file->parentWidget()->findChildren<QWidget *>()) {
+                if (c->isHidden() || !a11y::interactive(c)) continue;
+                const QString key = a11y::nameOf(c).simplified();
+                if (key.isEmpty()) continue;
+                const QString who = c->objectName().isEmpty() ? QString::fromLatin1(c->metaObject()->className()) : c->objectName();
+                if (readAs.contains(key)) note({QStringLiteral("%1 / ribbon top row / SameName / %2 / two controls read \"%2\": %3 and %4").arg(app.name, key, readAs.value(key), who)});
+                else readAs.insert(key, who);
+            }
+        }
         for (int i = 0; i < r->tabCount(); ++i)
             if (jp::RibbonTab *page = r->tabAt(i)) {
                 page->ensureBuilt();
                 note(a11y::unnamedIn(app.name, QStringLiteral("ribbon tab %1").arg(r->tabName(i)), page));
+                // (one name for two controls of a tab: a person who hears "Line" cannot tell which of the two it is)
+                QHash<QString, QString> readAs;
+                auto sameName = [&](QWidget *b, const QString &name) {
+                    const QString key = name.simplified();
+                    if (key.isEmpty()) return;
+                    if (readAs.contains(key))
+                        note({QStringLiteral("%1 / ribbon tab %2 / SameName / %3 / two controls read \"%3\": %4 and %5").arg(app.name, r->tabName(i), key, readAs.value(key), b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName())});
+                    else readAs.insert(key, b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName());
+                };
+                for (QToolButton *b : page->findChildren<QToolButton *>())
+                    if (!b->isHidden() && !b->property("ribbonCollapsedGroup").toBool()) sameName(b, a11y::nameOf(b));
                 for (int g = 0; g < page->collapsedCount(); ++g)
                     if (QToolButton *b = page->collapsedButton(g))
                         if (const QString why = a11y::badName(a11y::nameOf(b)); !why.isEmpty()) note({a11y::describe(app.name, QStringLiteral("ribbon tab %1 folded group").arg(r->tabName(i)), b, page, why)});
@@ -2174,6 +2242,7 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
     app.allIds = ids;
     note(a11y::unnamedIn(app.name, QStringLiteral("window"), w.get()));
     auditRibbon();
+    note(checkFileScreenHidesWindow(app.name, w.get()));
     const int baseline = int(w->findChildren<QWidget *>().size());
     const QStringList only = QString::fromLocal8Bit(qgetenv("JP_CHECKS_ONLY")).split(QLatin1Char(','), Qt::SkipEmptyParts);
     for (const QString &id : ids) {
