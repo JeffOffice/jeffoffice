@@ -838,8 +838,14 @@ private Q_SLOTS:
         const int total = w.view()->pageCount();
         QTRY_COMPARE(label->text(), QStringLiteral("Page 1 of %1").arg(total));
         QVERIFY(!prev->isEnabled());
+        auto framed = [&](int page) {
+            const QRect r = w.view()->pageRect(page);
+            return w.view()->viewport()->rect().contains(r);
+        };
+        QVERIFY(framed(0));
         next->click();
         QTRY_COMPARE(w.view()->topPage(), 1);
+        QVERIFY(framed(1));
         QTRY_COMPARE(label->text(), QStringLiteral("Page 2 of %1").arg(total));
         QVERIFY(prev->isEnabled());
         // The keys do the same: Right and Page Down go on, Left and Page Up go back (and type nothing).
@@ -848,6 +854,7 @@ private Q_SLOTS:
         QTRY_COMPARE(label->text(), QStringLiteral("Page 3 of %1").arg(total));
         QTest::keyClick(w.view(), Qt::Key_Right);
         QTRY_COMPARE(label->text(), QStringLiteral("Page 4 of %1").arg(total));
+        QVERIFY(framed(3));
         QTest::keyClick(w.view(), Qt::Key_Left);
         QTRY_COMPARE(label->text(), QStringLiteral("Page 3 of %1").arg(total));
         QTest::keyClick(w.view(), Qt::Key_PageUp);
@@ -906,6 +913,7 @@ private Q_SLOTS:
         w.show();
         makePages(w, 6);
         w.act(QStringLiteral("view.readMode"))->trigger();
+        shotOf(&w, QStringLiteral("write-read-mode-entered"));
         w.findChild<QAbstractButton *>(QStringLiteral("readNext"))->click();
         QTRY_VERIFY(w.findChild<QWidget *>(QStringLiteral("readBar"))->isVisible());
         QTRY_COMPARE(w.view()->topPage(), 1);
