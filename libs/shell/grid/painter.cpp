@@ -1281,6 +1281,7 @@ marked:
                 box = QRect(x0, rs.start, x1 - x0, rs.size);
             }
             if (o.cellText) o.cellText(true, rs.index, w.cols[j].index, 1, 1);
+            if (o.textBox) o.textBox(rs.index, w.cols[j].index, which, QRect(w.cols[j].start, rs.start, w.cols[j].size, rs.size), box);
             drawText(p, QRect(w.cols[j].start, rs.start, w.cols[j].size, rs.size), box, area, look, sh, o);
             if (o.cellText) o.cellText(false, rs.index, w.cols[j].index, 1, 1);
             m_iconInset = 0;
@@ -1301,6 +1302,7 @@ marked:
             const int x0 = L.xEdge(candCol - sp.left, frozenCols), x1 = L.xEdge(candCol + sp.right + 1, frozenCols);
             const QRect box(x0, rs.start, x1 - x0, rs.size);
             if (!box.intersects(area)) continue;
+            if (o.textBox) o.textBox(rs.index, candCol, which, QRect(cx0, rs.start, cx1 - cx0, rs.size), box);
             drawText(p, QRect(cx0, rs.start, cx1 - cx0, rs.size), box, area, look, sh, o);
             --textBudget;
         }

@@ -65,6 +65,9 @@ struct PaintOptions {
     // tagged for a PDF marks the cell's words by it.
     // `rowSpan` and `colSpan` are how many rows and columns the cell covers (a merged range: its first cell's).
     std::function<void(bool begin, qint64 row, qint64 col, qint64 rowSpan, qint64 colSpan)> cellText;
+    // Called as each text that is not a merged range's is drawn: the cell's row and column, the pane it is drawn in, the cell's own rectangle, and the rectangle the text may fill (the cell
+    // and the empty cells it spills into; a part of it may be in the next pane, which draws that part). What the grid decides, for tests, without a letter's shape.
+    std::function<void(qint64 row, qint64 col, Pane pane, const QRect &cell, const QRect &box)> textBox;
     // A PDF/A page has nothing see-through: a color with alpha (a fill, a color scale, a data bar, a line, letters) is laid on what is beneath it (the cell's fill under a bar, else `paper`) and drawn solid.
     bool solidColors = false;
 };
