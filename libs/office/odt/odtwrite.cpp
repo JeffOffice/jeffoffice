@@ -1286,13 +1286,17 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     // Tracked changes that an .odt has no place for stay as they stand now.
     {
         static const QSet<QByteArray> unkept = {"tblPrChange", "tcPrChange", "trPrChange", "tblGridChange", "sectPrChange", "cellIns", "cellDel", "cellMerge", "tblPrExChange", "numberingChange"};
+        bool tableChange = false, rowMark = false, move = false;
         for (int i = 0; i < m_doc->count(); ++i) {
             const QByteArray local = m_doc->localName(i);
-            if (local.size() > 6 && (local.endsWith("Change") || local.startsWith("cell")) && unkept.contains(local)) {
-                left(QCoreApplication::translate("odt", "tracked changes to tables, columns, and page setup (saved as they stand now)"));
-                break;
-            }
+            if (local.size() > 6 && (local.endsWith("Change") || local.startsWith("cell")) && unkept.contains(local)) tableChange = true;
+            // (A whole row put in or taken out is an ins or del in the row's properties; a move is written as a deletion and an insertion.)
+            else if ((m_doc->is(i, "ins") || m_doc->is(i, "del")) && m_doc->parent(i) >= 0 && m_doc->is(m_doc->parent(i), "trPr")) rowMark = true;
+            else if (m_doc->is(i, "moveFrom") || m_doc->is(i, "moveTo")) move = true;   // (not a drawing path's moveTo)
         }
+        if (tableChange) left(QCoreApplication::translate("odt", "tracked changes to tables, columns, and page setup (saved as they stand now)"));
+        if (rowMark) left(QCoreApplication::translate("odt", "tracked table rows that were added or deleted (saved as they stand now)"));
+        if (move) left(QCoreApplication::translate("odt", "tracked moves of text (saved as a deletion and an insertion)"));
     }
     // The page's color and automatic hyphenation are not written.
     if (m_doc->child(m_doc->root(), "background") >= 0) left(QCoreApplication::translate("odt", "the page color"));
