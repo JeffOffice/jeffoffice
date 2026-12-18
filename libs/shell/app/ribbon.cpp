@@ -527,7 +527,8 @@ void RibbonGroup::setLauncher(const std::function<void()> &fn, const QString &ti
     }
     // plain: reviewed: the ribbon's own strings
     m_launcher->setToolTip(tip.isEmpty() ? tr("%1 Settings").arg(m_title) : tip);
-    m_launcher->setAccessibleName(m_launcher->toolTip() + QStringLiteral("…"));
+    // (named for its group, as the tip is not: two groups of a tab may open the same dialog, "Format Cells…", and a screen reader user must tell their launchers apart)
+    m_launcher->setAccessibleName(tr("%1 Settings").arg(m_title) + QStringLiteral("…"));
     m_launcher->setAccessibleDescription(tr("Opens the %1 dialog").arg(m_launcher->toolTip()));
     // Only our own click handler goes: cutting every connection from the
     // button also cut the one that tells Qt's screen reader support it's
@@ -1116,7 +1117,7 @@ public:
         m_file = new HeaderButton(HeaderButton::File, r, -1, this);
         m_collapse = new HeaderButton(HeaderButton::Collapse, r, -1, this);
         m_help = new HeaderButton(HeaderButton::Help, r, -1, this);
-        m_help->setAccessibleName(QCoreApplication::translate("Ribbon", "Help"));
+        m_help->setAccessibleName(QCoreApplication::translate("Ribbon", "Open Help"));   // (the Help tab is named "Help": a screen reader user can tell the two apart)
         m_help->setAccessibleDescription(QCoreApplication::translate("Ribbon", "Opens Help: how to do things in %1, and a search that finds commands too.").arg(appInfo().name));
         // plain: reviewed: the ribbon's own strings
         m_help->setWhatsThis(m_help->accessibleDescription());
