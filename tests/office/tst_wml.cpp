@@ -726,6 +726,17 @@ private Q_SLOTS:
         QCOMPARE(t.layout, QStringLiteral("fixed"));
         QCOMPARE(t.grid, (QVector<int>{1500, 2500}));
         QCOMPARE(table.mid(t.gridBegin, t.gridEnd - t.gridBegin), QByteArray("<w:tblGrid><w:gridCol w:w=\"1500\"/><w:gridCol w:w=\"2500\"/></w:tblGrid>"));
+        // A grid that holds the record of an earlier grid ends at its own closing tag, not the record's, however deep the records inside records go.
+        for (const int records : {1, 2, 100}) {
+            QByteArray grid = "<w:tblGrid><w:gridCol w:w=\"1500\"/><w:gridCol w:w=\"2500\"/>";
+            for (int i = 0; i < records; ++i) grid += "<w:tblGridChange w:id=\"" + QByteArray::number(i) + "\"><w:tblGrid><w:gridCol w:w=\"1000\"/>";
+            for (int i = 0; i < records; ++i) grid += "</w:tblGrid></w:tblGridChange>";
+            grid += "</w:tblGrid>";
+            const QByteArray held = "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/></w:tblPr>" + grid;
+            const TableMark h = readTableMark(TableMark::Table, held);
+            QCOMPARE(h.grid, (QVector<int>{1500, 2500}));
+            QCOMPARE(held.mid(h.gridBegin, h.gridEnd - h.gridBegin), grid);
+        }
         const TableMark r = readTableMark(TableMark::Row, "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"600\" w:hRule=\"exact\"/><w:tblHeader/></w:trPr>");
         QCOMPARE(r.kind, TableMark::Row);
         QVERIFY(r.cantSplit && r.header);

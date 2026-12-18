@@ -93,6 +93,9 @@ public:
     // Everything between the start tag and the end tag, as written.
     QByteArray inner(int n) const;
     bool isEmptyElement(int n) const { return m_nodes[n].innerBegin == m_nodes[n].end; }
+    // Where the element is in source(): from the start of its start tag to just after its end tag.
+    qsizetype sourceBegin(int n) const { return m_nodes[n].begin; }
+    qsizetype sourceEnd(int n) const { return m_nodes[n].end; }
 
     // The namespace declarations in scope at an element, its own and those of every element above it (the root's too), as ` xmlns:p="uri"` text, for a slice that is read as a
     // document of its own (inner() has no start tag, and the root's declarations are what a slice taken out of the tree has not): the nearest binding of each prefix, and not a

@@ -671,14 +671,12 @@ std::shared_ptr<flow::TableData> tableWithColumns(const flow::TableData &old, co
             }
         }
         if (gridBegin >= 0) {
-            // A record of an earlier change of the grid is inside the grid's element: it stays there (the mark ends the grid at the first closing tag, which is the record's own).
-            const qsizetype firstEnd = open.indexOf("</w:tblGrid>", gridBegin), record = open.indexOf("<w:tblGridChange", gridBegin);
-            if (record >= 0 && firstEnd > record) {
-                const qsizetype recordEnd = open.indexOf("</w:tblGridChange>", record), outer = recordEnd >= 0 ? open.indexOf("</w:tblGrid>", recordEnd) : -1;
-                if (outer >= 0) {
-                    grid.insert(grid.size() - 12, open.mid(record, recordEnd + 18 - record));
-                    gridEnd = outer + 12;
-                }
+            // A record of an earlier change of the grid is inside the grid's element: it stays there.
+            XmlTree g;
+            int ge = -1;
+            if (parseKept(&g, open.mid(gridBegin, gridEnd - gridBegin), "", &ge)) {
+                const int record = g.child(ge, "tblGridChange");
+                if (record >= 0) grid.insert(grid.size() - 12, g.raw(record));
             }
             np->open = open.left(gridBegin) + grid + open.mid(gridEnd);
             mark->gridBegin = gridBegin;

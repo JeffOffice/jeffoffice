@@ -10851,6 +10851,63 @@ private Q_SLOTS:
         QVERIFY(columnSettleStepsForTest() <= kMostColumnSettleStepsPerCell * rows * columns + kColumnSettleStepsAtLeast);
     }
 
+    // A grid that holds the record of an earlier grid (one, two, or, in a damaged file, records inside records as deep as a file can go and keep its table) is read
+    // whole: after a change that reads the table's start again from its bytes (a cell shaded), columns put in one after another leave a table that reads, with the
+    // file's record kept as it was.
+    void columnsPutInOneAfterAnotherKeepAGridThatHoldsARecordWhole()
+    {
+        for (const int records : {1, 2, 120}) {
+            QByteArray held;
+            for (int i = 0; i < records; ++i) held += "<w:tblGridChange w:id=\"" + QByteArray::number(50 + i) + "\"><w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"3000\"/>";
+            for (int i = 0; i < records; ++i) held += "</w:tblGrid></w:tblGridChange>";
+            QByteArray body = plainColumns();
+            body.replace("</w:tblGrid>", held + "</w:tblGrid>");
+            WriteWindow w;
+            setUpColumnWindow(w, body, false);
+            WriteDoc *doc = w.document();
+            QTextCursor shaded = inParagraph(*doc, "a2");
+            setShading(*doc, shaded, QColor(255, 0, 0));
+            doc->setTrackChanges(true);
+            for (int i = 0; i < 2; ++i) {
+                w.view()->setCursor(inParagraph(*doc, "b1"));
+                w.refreshNow();
+                w.act(QStringLiteral("table.insertRight"))->trigger();
+                QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+            }
+            const QByteArray saved = savedByWindow(w), xml = documentXml(saved);
+            QVERIFY2(xml.contains(held), xml.constData());
+            QCOMPARE(count(xml, "<w:tblGridChange "), records);
+            QVector<SavedTable> tables = savedTables(xml);
+            QVERIFY2(tables.size() == 1 && tables[0].columns == 5 && tables[0].valid(), xml.constData());
+            QCOMPARE(tables[0].rows[0], (QStringList{QStringLiteral("a1"), QStringLiteral("b1"), QString(), QString(), QStringLiteral("c1")}));
+            auto again = open(saved);
+            QVERIFY(again);
+            tables = savedTables(documentXml(again->toDocx()));
+            QVERIFY(tables.size() == 1 && tables[0].columns == 5 && tables[0].valid());
+        }
+    }
+
+    // A damaged file with records of the grid inside each other far deeper than any file goes opens, says so, and keeps the table's words.
+    void aGridWithRecordsInsideRecordsFarDeeperThanAnyFileOpens()
+    {
+        const int records = 10000;
+        QByteArray held;
+        for (int i = 0; i < records; ++i) held += "<w:tblGridChange w:id=\"" + QByteArray::number(50 + i) + "\"><w:tblGrid><w:gridCol w:w=\"1000\"/>";
+        for (int i = 0; i < records; ++i) held += "</w:tblGrid></w:tblGridChange>";
+        QByteArray body = plainColumns();
+        body.replace("</w:tblGrid>", held + "</w:tblGrid>");
+        QString err;
+        QStringList notes;
+        auto doc = WriteDoc::fromDocx(makeDocx(body), &err, &notes);
+        QVERIFY2(doc, qPrintable(err));
+        QVERIFY(!notes.isEmpty());
+        QVERIFY(doc->leftSomethingOut());
+        const QString text = doc->story()->toPlainText();
+        for (const char *word : {"a1", "b1", "c1", "a2", "b2", "c2", "after"}) QVERIFY2(text.contains(QLatin1String(word)), qPrintable(text));
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+    }
+
     // Ann puts the column in, Bob types in one of its cells: rejecting only Ann's changes leaves the column, with Bob's words, and says why.
     void aColumnThatHoldsAnotherPersonsChangesIsNotRejectedWithOnlyTheFirstPersonsChanges()
     {
