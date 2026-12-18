@@ -56,6 +56,8 @@ struct RowRun {
 };
 bool insertTableRowRuns(WriteDoc &doc, const QVector<RowRun> &runs);
 void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right);
+// `count` columns (at least 1) beside the cursor's, all or none, as one step.
+void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count);
 void deleteTableRows(WriteDoc &doc, QTextCursor &c);
 void deleteTableColumns(WriteDoc &doc, QTextCursor &c);
 // Delete Cells, shifting the cells to the right of them left: the cells the selection touches go (with their words), and the rest of each row moves left, the row ending in an empty

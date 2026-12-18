@@ -31,7 +31,8 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
 {
     if (known) *known = true;
     // Recorded as tracked changes (the probe in the review tests shows each makes marks, or is held by the code it calls): the look of characters and paragraphs, special characters, breaks,
-    // styles of paragraphs, cut and paste, and the table commands (core/tableops.cpp turns down the ones it does not record).
+    // styles of paragraphs, cut and paste, and the table commands (core/tableops.cpp turns down the ones it does not record). Insert Left and Insert Right (and the columns that pasting cells as
+    // columns or merging a table puts in) record a cell put in each row and the grid as it was; Delete Columns, Delete Cells, Merge, and Split are made as they are with Track Changes off, and say so.
     static const QStringList trackedPrefixes = {QStringLiteral("fmt."), QStringLiteral("ls."), QStringLiteral("insert.special."), QStringLiteral("para.border."), QStringLiteral("style.heading"),
                                                 QStringLiteral("style.apply:"), QStringLiteral("symbol.insert:"), QStringLiteral("table."), QStringLiteral("insert.ready."),
                                                 QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak"), QStringLiteral("insert.chart."), QStringLiteral("insert.textBox."),

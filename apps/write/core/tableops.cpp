@@ -4,6 +4,7 @@
 #include "core/editops.h"
 #include "core/reviewops.h"
 #include "core/trackpolicy.h"
+#include "core/tablecolumnsettle.h"
 #include "core/tablemodel.h"
 #include "core/writeprops.h"
 #include "flow/tableflow.h"
@@ -268,6 +269,8 @@ bool takesTrackedRow(WriteDoc &doc, const View &v)
         }
     return false;
 }
+
+constexpr int kMostTrackedColumnRows = 5000;   // a column put in with Track Changes on marks a cell in each row; the same figure as the rows Compare marks (real tables have under 500)
 
 QString tableText(const char *text) { return QCoreApplication::translate("jp::write::Tables", text); }
 
@@ -630,7 +633,7 @@ std::shared_ptr<flow::TableData> tableWithColumns(const flow::TableData &old, co
         auto np = std::make_shared<TablePart>(*part);
         np->original.clear();
         np->fingerprint.clear();
-        const QByteArray grid = gridXml(columns);
+        QByteArray grid = gridXml(columns);
         auto mark = std::make_shared<TableMark>(part->mark ? *part->mark : TableMark());
         QByteArray open = part->open;
         qsizetype gridBegin = mark->gridBegin, gridEnd = mark->gridEnd;
@@ -658,6 +661,15 @@ std::shared_ptr<flow::TableData> tableWithColumns(const flow::TableData &old, co
             }
         }
         if (gridBegin >= 0) {
+            // A record of an earlier change of the grid is inside the grid's element: it stays there (the mark ends the grid at the first closing tag, which is the record's own).
+            const qsizetype firstEnd = open.indexOf("</w:tblGrid>", gridBegin), record = open.indexOf("<w:tblGridChange", gridBegin);
+            if (record >= 0 && firstEnd > record) {
+                const qsizetype recordEnd = open.indexOf("</w:tblGridChange>", record), outer = recordEnd >= 0 ? open.indexOf("</w:tblGrid>", recordEnd) : -1;
+                if (outer >= 0) {
+                    grid.insert(grid.size() - 12, open.mid(record, recordEnd + 18 - record));
+                    gridEnd = outer + 12;
+                }
+            }
             np->open = open.left(gridBegin) + grid + open.mid(gridEnd);
             mark->gridBegin = gridBegin;
             mark->gridEnd = gridBegin + int(grid.size());
@@ -961,6 +973,20 @@ bool insertTableRowRuns(WriteDoc &doc, const QVector<RowRun> &runs)
     return true;
 }
 
+void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count)
+{
+    if (count <= 0) return;
+    if (lockedByControl(c)) return;
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));
+    const auto v = viewAt(doc, c.selectionStart());
+    if (!v) return;
+    // (All or none: the grid after the last is looked at before the first is put in.)
+    if (pastTheLimits(doc, v->layout->rowCount(), columnCountOf(*v->layout) + count, v->layout->cellCount() + qint64(v->layout->rowCount()) * count)) return;
+    c.beginEditBlock();
+    for (int n = 0; n < count; ++n) insertTableColumn(doc, c, right);
+    c.endEditBlock();
+}
+
 void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 {
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
@@ -979,6 +1005,10 @@ void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
     QVector<double> wider = columns;
     wider.insert(std::min(gc, int(wider.size())), width);
     if (pastTheLimits(doc, t.rowCount(), int(wider.size()), t.cellCount() + qint64(t.rowCount()))) return;
+    if (look && t.rowCount() > kMostTrackedColumnRows) {
+        refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Track Changes can mark a new column in at most 5,000 rows. Turn Track Changes off to insert this column.")));
+        return;
+    }
     std::shared_ptr<flow::TableData> table = tableWithColumns(t.data(), wider, columns);
     c.beginEditBlock();
     // A cell in each row: before the cell that begins at the new column, or after the last; a cell the new column is inside of is made one wider.
@@ -1818,11 +1848,34 @@ struct LookChange {
     }
 
     // The start of a table with the record of a change of its grid put in the grid (the grid as it is: it is what the other program writes), and the start of a row with its record put in its exceptions.
-    static QByteArray withGridRecord(WriteDoc &doc, const QByteArray &open)
+    // The record holds the grid as it was before the command (`oldOpen` is the start of the table then): a column put in is a column more than the record has.
+    static QByteArray withGridRecord(WriteDoc &doc, const QByteArray &open, const QByteArray &oldOpen)
     {
         XmlTree t;
         int el = -1;
         if (!parseKept(&t, open, "</w:tbl>", &el)) return open;
+        const QByteArray oldGrid = [&] {
+            XmlTree o;
+            int oe = -1;
+            QByteArray cols;
+            if (!parseKept(&o, oldOpen, "</w:tbl>", &oe)) return cols;
+            for (int c = o.firstChild(oe); c >= 0; c = o.next(c))
+                if (o.is(c, "tblGrid"))
+                    for (int k = o.firstChild(c); k >= 0; k = o.next(k))
+                        if (!o.is(k, "tblGridChange")) cols += o.raw(k);
+            return cols;
+        }();
+        // A record the table had before (an earlier command's) is the one it keeps: the grid as it was at the first.
+        const QByteArray earlier = [&] {
+            XmlTree o;
+            int oe = -1;
+            if (!parseKept(&o, oldOpen, "</w:tbl>", &oe)) return QByteArray();
+            for (int c = o.firstChild(oe); c >= 0; c = o.next(c))
+                if (o.is(c, "tblGrid"))
+                    for (int k = o.firstChild(c); k >= 0; k = o.next(k))
+                        if (o.is(k, "tblGridChange")) return o.raw(k);
+            return QByteArray();
+        }();
         QByteArray out = t.startTag(el);
         for (int c = t.firstChild(el); c >= 0; c = t.next(c)) {
             if (!t.is(c, "tblGrid") || open.contains("<w:tblGridChange")) {
@@ -1831,7 +1884,7 @@ struct LookChange {
             }
             QByteArray cols;
             for (int k = t.firstChild(c); k >= 0; k = t.next(k)) cols += t.raw(k);
-            out += t.startTag(c) + cols + record(doc, "tblGridChange", "tblGrid", cols) + t.endTag(c);
+            out += t.startTag(c) + cols + (!earlier.isEmpty() ? earlier : record(doc, "tblGridChange", "tblGrid", oldGrid.isEmpty() ? cols : oldGrid)) + t.endTag(c);
         }
         return out;
     }
@@ -1866,6 +1919,13 @@ struct LookChange {
         return out;
     }
 
+    static QByteArray cellInsertedMark(WriteDoc &doc)
+    {
+        QByteArray mark = revisionStartTag(doc, QStringLiteral("cellIns"));
+        mark.chop(1);
+        return mark + "/>";
+    }
+
     // Puts the records on the table the command made (the cursor is in it). `inserted`: the grid column a new column was put at (-1: none was).
     void finish(WriteDoc &doc, QTextCursor &c, int inserted = -1)
     {
@@ -1881,7 +1941,7 @@ struct LookChange {
             // (in the order the file has them: the table, its grid, and each row with its cells)
             if (!x.open.contains("<w:tblPrChange"))
                 x.open = patchPr(x.open, kTbl, {{"tblPrChange", record(doc, "tblPrChange", "tblPr", kidsOf(was.open, kTbl, "tblPr"))}});
-            x.open = withGridRecord(doc, x.open);
+            x.open = withGridRecord(doc, x.open, was.open);
             for (int r = std::max(r0, 0); r <= r1 && r < x.rows.size(); ++r) {
                 XRow &row = x.rows[r];
                 const XRow &old = was.rows[r];
@@ -1897,6 +1957,8 @@ struct LookChange {
                         if (v.layout->cell(row.cells[i].li).col >= inserted) added = i;
                 for (int i = 0; i < row.cells.size(); ++i) {
                     XCell &cell = row.cells[i];
+                    // (A column put in is a cell put in, in every row; the new cell has none of its neighbor's records.)
+                    if (i == added) cell.open = patchPr(cell.open, kCell, {{"cellIns", cellInsertedMark(doc)}, {"cellDel", QByteArray()}, {"cellMerge", QByteArray()}, {"tcPrChange", QByteArray()}});
                     if (cell.open.contains("<w:tcPrChange")) continue;
                     const int was_ = row.cells.size() == old.cells.size() ? i : added >= 0 ? (i == added ? -1 : i < added ? i : i - 1) : -2;
                     const QByteArray before = was_ >= 0 ? kidsOf(old.cells[was_].open, kCell, "tcPr") : kidsOf(cell.open, kCell, "tcPr");   // (a cell that is new says it was as it is)
@@ -4517,7 +4579,7 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
     int done = 0, kept = 0;
     for (qsizetype i = 0; i < which.size();) {
         // The changes of one table, together: those that begin in it (the table's paragraphs from its first to its last).
-        const auto v = viewAt(doc, which[i].from, which[i].depth);
+        auto v = viewAt(doc, which[i].from, which[i].depth);
         if (!v) {
             ++i;
             continue;
@@ -4534,6 +4596,34 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
         if (group.isEmpty()) {
             ++i;
             continue;
+        }
+        // A column that was put in whole goes as a column (taking its cells out one by one would leave the rows short of the grid); the changes that are left are where the table is now.
+        if (!accept) {
+            const InsertedColumns cut = insertedColumnsIn(*v->layout, group);
+            if (cut.any()) {
+                const int depth = group.first().depth;
+                QVector<std::pair<int, int>> gone;   // (the cells that have gone: a column's place is where it is once those before it are out)
+                for (qsizetype k = 0; k < cut.columns.size(); ++k) {
+                    QTextCursor at(tableStory(doc));
+                    at.setPosition(placeAfterCut(gone, cut.places[k]));
+                    deleteTableColumns(doc, at);
+                    gone += cut.cells[k];
+                    std::sort(gone.begin(), gone.end());
+                }
+                QVector<TableChange> left;
+                for (TableChange c : std::as_const(group)) {
+                    if (goesWithTheColumns(cut, c)) {
+                        ++done;
+                        continue;
+                    }
+                    c.from = placeAfterCut(cut.ranges, c.from);
+                    c.to = placeAfterCut(cut.ranges, c.to);
+                    left.push_back(c);
+                }
+                group = left;
+                v = viewAt(doc, group.isEmpty() ? tableFrom : group.first().from, depth);
+                if (!v) continue;
+            }
         }
         const flow::TableLayout &t = *v->layout;
         // Which of the changes remove a row or a cell, and which only take out or restore a record.
