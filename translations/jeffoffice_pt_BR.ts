@@ -6157,7 +6157,7 @@ Matéria da última página	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1023"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1028"/>
         <source>Save</source>
         <translation type="unfinished">Salvar</translation>
     </message>
@@ -15630,7 +15630,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+796"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+935"/>
         <source>File</source>
         <translation type="unfinished">Arquivo</translation>
     </message>
@@ -15702,12 +15702,12 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+647"/>
+        <location line="+648"/>
         <source>Collapse the Ribbon</source>
         <translation type="unfinished">Recolher a faixa de opções</translation>
     </message>
     <message>
-        <location line="-646"/>
+        <location line="-647"/>
         <source>Shows the ribbon&apos;s commands again.</source>
         <translation type="unfinished">Mostra novamente os comandos da faixa de opções.</translation>
     </message>
@@ -15717,7 +15717,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Mostra apenas os nomes das guias, deixando mais espaço para a página.</translation>
     </message>
     <message>
-        <location line="+613"/>
+        <location line="+614"/>
         <source>Remove from Quick Toolbar</source>
         <translation type="unfinished">Remover da Barra de Ferramentas Rápida</translation>
     </message>
@@ -17081,7 +17081,7 @@ Baixá-lo de %2 agora? (%3, uma única vez.)</translation>
         <translation type="unfinished">Níveis</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+396"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+398"/>
         <source>Color picker</source>
         <translation type="unfinished">Seletor de cor</translation>
     </message>
@@ -22846,7 +22846,7 @@ Editoração eletrônica</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+865"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+901"/>
         <source>Standard</source>
         <translation type="unfinished">Padrão</translation>
     </message>
@@ -26642,7 +26642,7 @@ Fonte: %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1102"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1138"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Aplica a cor mostrada; Seta para baixo ou F4 abre mais cores.</translation>
     </message>
@@ -62350,7 +62350,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::Ribbon</name>
     <message>
-        <location filename="../libs/shell/app/ribbon.cpp" line="-531"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="-532"/>
         <source>Ribbon</source>
         <translation type="unfinished">Faixa de opções</translation>
     </message>
@@ -62358,7 +62358,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-935"/>
+        <location line="-1017"/>
         <source>%1 Settings</source>
         <translation type="unfinished">Configurações de %1</translation>
     </message>
@@ -64757,7 +64757,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::TableGrid</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+79"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+115"/>
         <source>Table size</source>
         <translation type="unfinished">Tamanho da tabela</translation>
     </message>
@@ -68186,7 +68186,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-928"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-933"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -68290,7 +68290,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+316"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+317"/>
         <source>Extend Selection</source>
         <translation type="unfinished">Estender Seleção</translation>
     </message>
@@ -68443,7 +68443,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <translation type="unfinished">Larga</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+22"/>
         <source>Portrait</source>
         <translation type="unfinished">Retrato</translation>
     </message>
@@ -70163,7 +70163,7 @@ Seu navegador da Web abrirá o LibreTranslate, um serviço de tradução gratuit
         <translation type="unfinished">Tabelas Prontas</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-148"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-149"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -71150,11 +71150,6 @@ A senha não pôde ser aplicada ao arquivo.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Mirror Margins</source>
-        <translation type="unfinished">Margens Espelhadas</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Margens Personalizadas…</translation>
     </message>
@@ -71372,7 +71367,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation>Estilo</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Indent left</source>
         <translation type="unfinished">Recuo à esquerda</translation>
     </message>
@@ -73944,7 +73939,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
         <translation type="unfinished">Navegação</translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+159"/>
         <source>Open a second window to view two documents side by side.</source>
         <translation type="unfinished">Abra uma segunda janela para exibir dois documentos lado a lado.</translation>
     </message>
@@ -87130,7 +87125,7 @@ A senha não pôde ser aplicada ao arquivo.</translation>
 <context>
     <name>jp::write::BlockMove</name>
     <message>
-        <location filename="../apps/write/app/writewindow_view.cpp" line="-214"/>
+        <location filename="../apps/write/app/writewindow_view.cpp" line="-215"/>
         <location filename="../apps/write/core/blockmove.cpp" line="+173"/>
         <source>This document is protected, so a section can&apos;t be moved.</source>
         <translation type="unfinished">Este documento está protegido, portanto uma seção não pode ser movida.</translation>

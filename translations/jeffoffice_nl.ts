@@ -6157,7 +6157,7 @@ Artikel achterpagina	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1023"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1028"/>
         <source>Save</source>
         <translation type="unfinished">Opslaan</translation>
     </message>
@@ -15630,7 +15630,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+796"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+935"/>
         <source>File</source>
         <translation type="unfinished">Bestand</translation>
     </message>
@@ -15702,12 +15702,12 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+647"/>
+        <location line="+648"/>
         <source>Collapse the Ribbon</source>
         <translation type="unfinished">Het lint samenvouwen</translation>
     </message>
     <message>
-        <location line="-646"/>
+        <location line="-647"/>
         <source>Shows the ribbon&apos;s commands again.</source>
         <translation type="unfinished">Hiermee worden de opdrachten van het lint weer weergegeven.</translation>
     </message>
@@ -15717,7 +15717,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Hiermee worden alleen de tabbladnamen weergegeven, zodat er meer ruimte is voor de pagina.</translation>
     </message>
     <message>
-        <location line="+613"/>
+        <location line="+614"/>
         <source>Remove from Quick Toolbar</source>
         <translation type="unfinished">Verwijderen uit snelle werkbalk</translation>
     </message>
@@ -17081,7 +17081,7 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">Niveaus</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+396"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+398"/>
         <source>Color picker</source>
         <translation type="unfinished">Kleurkiezer</translation>
     </message>
@@ -22846,7 +22846,7 @@ Desktop publishing</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+865"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+901"/>
         <source>Standard</source>
         <translation type="unfinished">Standaard</translation>
     </message>
@@ -26642,7 +26642,7 @@ Bron: %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1102"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1138"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Past de weergegeven kleur toe; Pijl-omlaag of F4 opent meer kleuren.</translation>
     </message>
@@ -62350,7 +62350,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::Ribbon</name>
     <message>
-        <location filename="../libs/shell/app/ribbon.cpp" line="-531"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="-532"/>
         <source>Ribbon</source>
         <translation type="unfinished">Lint</translation>
     </message>
@@ -62358,7 +62358,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-935"/>
+        <location line="-1017"/>
         <source>%1 Settings</source>
         <translation type="unfinished">Instellingen voor %1</translation>
     </message>
@@ -64757,7 +64757,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::TableGrid</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+79"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+115"/>
         <source>Table size</source>
         <translation type="unfinished">Tabelgrootte</translation>
     </message>
@@ -68186,7 +68186,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-928"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-933"/>
         <source>Document%1</source>
         <translation type="unfinished">Document%1</translation>
     </message>
@@ -68290,7 +68290,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+316"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+317"/>
         <source>Extend Selection</source>
         <translation type="unfinished">Selectie uitbreiden</translation>
     </message>
@@ -68443,7 +68443,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Breed</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+22"/>
         <source>Portrait</source>
         <translation type="unfinished">Staand</translation>
     </message>
@@ -70163,7 +70163,7 @@ Uw webbrowser opent LibreTranslate, een gratis opensource-vertaaldienst, met dez
         <translation type="unfinished">Kant-en-klare tabellen</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-148"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-149"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -71150,11 +71150,6 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Mirror Margins</source>
-        <translation type="unfinished">Marges spiegelen</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Aangepaste marges…</translation>
     </message>
@@ -71372,7 +71367,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation>Stijl</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Indent left</source>
         <translation type="unfinished">Links inspringen</translation>
     </message>
@@ -73944,7 +73939,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
         <translation type="unfinished">Navigatie</translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+159"/>
         <source>Open a second window to view two documents side by side.</source>
         <translation type="unfinished">Open een tweede venster om twee documenten naast elkaar te bekijken.</translation>
     </message>
@@ -87130,7 +87125,7 @@ Het wachtwoord kon niet aan het bestand worden toegevoegd.</translation>
 <context>
     <name>jp::write::BlockMove</name>
     <message>
-        <location filename="../apps/write/app/writewindow_view.cpp" line="-214"/>
+        <location filename="../apps/write/app/writewindow_view.cpp" line="-215"/>
         <location filename="../apps/write/core/blockmove.cpp" line="+173"/>
         <source>This document is protected, so a section can&apos;t be moved.</source>
         <translation type="unfinished">Dit document is beveiligd, dus een sectie kan niet worden verplaatst.</translation>

@@ -6150,7 +6150,7 @@ Back page story	4</source>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1023"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1028"/>
         <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15577,7 +15577,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+796"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+935"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15649,12 +15649,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+647"/>
+        <location line="+648"/>
         <source>Collapse the Ribbon</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-646"/>
+        <location line="-647"/>
         <source>Shows the ribbon&apos;s commands again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15664,7 +15664,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+613"/>
+        <location line="+614"/>
         <source>Remove from Quick Toolbar</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17028,7 +17028,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+396"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+398"/>
         <source>Color picker</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22748,7 +22748,7 @@ Desktop publishing</source>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+865"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+901"/>
         <source>Standard</source>
         <translation type="unfinished"></translation>
     </message>
@@ -26539,7 +26539,7 @@ Source: %3</source>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1102"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1138"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -62130,7 +62130,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::Ribbon</name>
     <message>
-        <location filename="../libs/shell/app/ribbon.cpp" line="-531"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="-532"/>
         <source>Ribbon</source>
         <translation type="unfinished"></translation>
     </message>
@@ -62138,7 +62138,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-935"/>
+        <location line="-1017"/>
         <source>%1 Settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -64534,7 +64534,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::TableGrid</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+79"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+115"/>
         <source>Table size</source>
         <translation type="unfinished"></translation>
     </message>
@@ -67953,7 +67953,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-928"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-933"/>
         <source>Document%1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -68057,7 +68057,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+316"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+317"/>
         <source>Extend Selection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -68210,7 +68210,7 @@ Your web browser will open LibreTranslate, a free, open-source translation servi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+22"/>
         <source>Portrait</source>
         <translation type="unfinished"></translation>
     </message>
@@ -70032,7 +70032,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../apps/write/app/writewindow_layout.cpp" line="+113"/>
+        <location filename="../apps/write/app/writewindow_layout.cpp" line="+109"/>
         <source>Continuous</source>
         <translation type="unfinished"></translation>
     </message>
@@ -70047,17 +70047,12 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_layout.cpp" line="-56"/>
+        <location filename="../apps/write/app/writewindow_layout.cpp" line="-52"/>
         <source>Mirrored</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <source>Mirror Margins</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Custom Margins…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -70096,7 +70091,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="-22"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-165"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-166"/>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71372,7 +71367,7 @@ The password couldn&apos;t be put on the file.</source>
     </message>
     <message>
         <location line="+13"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+150"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+151"/>
         <source>Track Changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -71648,7 +71643,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-190"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-191"/>
         <location line="+4"/>
         <source>Font Color</source>
         <translation type="unfinished"></translation>
@@ -71774,7 +71769,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Indent left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -73555,7 +73550,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-204"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-205"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -73684,7 +73679,7 @@ The password couldn&apos;t be put on the file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+159"/>
         <source>Open a second window to view two documents side by side.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -86834,7 +86829,7 @@ The password couldn&apos;t be put on the file.</source>
 <context>
     <name>jp::write::BlockMove</name>
     <message>
-        <location filename="../apps/write/app/writewindow_view.cpp" line="-214"/>
+        <location filename="../apps/write/app/writewindow_view.cpp" line="-215"/>
         <location filename="../apps/write/core/blockmove.cpp" line="+173"/>
         <source>This document is protected, so a section can&apos;t be moved.</source>
         <translation type="unfinished"></translation>
