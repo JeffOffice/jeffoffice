@@ -427,6 +427,8 @@ private:
                 write::setList(*x.w.document(), c, true, true);
             }
         };
+        static const auto styleOf = [](Words &x, const char *word) { QTextCursor c(blockOf(x, word)); return write::paragraphStyleAt(*x.w.document(), c); };
+        static const auto boxOf = [](Words &x, const char *word) { return write::paragraphBoxAt(QTextCursor(blockOf(x, word))); };
         return {
             {"Numbering", {}, [&](Words &x) { trigger(x, "para.numbers"); }, [](Words &x, const char *w) { return write::listKindOf(*x.w.document(), blockOf(x, w)) == write::ListKind::Numbers; }},
             {"Bullets", {}, [&](Words &x) { trigger(x, "para.bullets"); }, [](Words &x, const char *w) { return write::listKindOf(*x.w.document(), blockOf(x, w)) == write::ListKind::Bullets; }},
@@ -446,6 +448,44 @@ private:
                  QTRY_VERIFY(x.w.act(QStringLiteral("list.setValue"))->isEnabled());
                  onDialog([&] { trigger(x, "list.setValue"); }, QStringLiteral("setNumberingValueDialog"), [](QDialog *d) { d->findChild<QSpinBox *>(QStringLiteral("numberValue"))->setValue(9); });
              }, [](Words &x, const char *w) { return write::paragraphNumberOf(blockOf(x, w)) == QStringLiteral("9"); }},
+            {"Indent left", {}, [](Words &x) {
+                 auto *field = x.w.findChild<MeasureSpin *>(QStringLiteral("paragraphField0"));
+                 QVERIFY(field);
+                 field->setValue(36);
+                 Q_EMIT field->editingFinished();
+             }, [](Words &x, const char *w) { return qFuzzyCompare(blockOf(x, w).blockFormat().leftMargin(), 36.0); }},
+            {"Spacing after", {}, [](Words &x) {
+                 auto *field = x.w.findChild<MeasureSpin *>(QStringLiteral("paragraphField3"));
+                 QVERIFY(field);
+                 field->setValue(30);
+                 Q_EMIT field->editingFinished();
+             }, [](Words &x, const char *w) { return qFuzzyCompare(blockOf(x, w).blockFormat().bottomMargin(), 30.0); }},
+            {"Shading", {}, [](Words &x) {
+                 int found = 0;
+                 for (ColorButton *b : x.w.findChildren<ColorButton *>())
+                     if (b->accessibleName() == QCoreApplication::translate("jp::WriteWindow", "Shading")) {
+                         Q_EMIT b->colorPicked(ColorRef::rgb(QColor(200, 0, 0)));
+                         ++found;
+                     }
+                 QVERIFY(found > 0);
+             }, [&](Words &x, const char *w) { return boxOf(x, w).fill == QColor(200, 0, 0); }},
+            {"Bottom Border", {}, [&](Words &x) { trigger(x, "para.border.bottom"); }, [&](Words &x, const char *w) { return !boxOf(x, w).bottom.style.isEmpty(); }},
+            {"Heading 1", {}, [&](Words &x) { trigger(x, "style.heading1"); }, [&](Words &x, const char *w) { return styleOf(x, w) == QStringLiteral("Heading1"); }},
+            {"Normal", [](Words &x) {
+                 for (const char *word : {"alpha", "echo", "india"}) {
+                     QTextCursor c = x.range(word);
+                     write::applyParagraphStyle(*x.w.document(), c, QStringLiteral("Heading2"));
+                 }
+             }, [&](Words &x) { trigger(x, "style.normal"); }, [&](Words &x, const char *w) { return styleOf(x, w) == x.w.document()->defaultParagraphStyle(); }},
+            {"Style gallery", {}, [](Words &x) {
+                 int found = 0;
+                 for (Gallery *g : x.w.ribbon()->findChildren<Gallery *>())
+                     if (g->accessibleName() == QCoreApplication::translate("jp::WriteWindow", "Styles")) {
+                         g->activate(QStringLiteral("p:Heading2"));
+                         ++found;
+                     }
+                 QCOMPARE(found, 1);
+             }, [&](Words &x, const char *w) { return styleOf(x, w) == QStringLiteral("Heading2"); }},
         };
     }
 
