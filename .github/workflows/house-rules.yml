@@ -5,6 +5,8 @@ name: house rules
 # It uses `pull_request` (never `pull_request_target`): a pull request from a copy of the repository runs with a read-only token and no secrets.
 on:
   pull_request:
+    # edited: a corrected title or text is checked again without a new push.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
