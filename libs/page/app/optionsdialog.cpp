@@ -17,6 +17,7 @@
 #include "app/telemetry.h"
 #include "app/trust.h"
 #include "app/theme.h"
+#include "app/uistyle.h"
 #include "app/updater.h"
 #include "grammar/grammarrules.h"
 
@@ -120,15 +121,19 @@ bool optionsDialog(QWidget *p, Editor *, const QVector<OptionsPage> &appPages, b
     theme->addItems({QCoreApplication::translate("Dialogs", "Use system setting"), QCoreApplication::translate("Dialogs", "Light"), QCoreApplication::translate("Dialogs", "Dark")});
     const int oldTheme = st.value("ui/theme", 0).toInt();
     theme->setCurrentIndex(oldTheme);
+    // The settings in four groups under small headings, with room between, so that they use the page and a person finds one at a glance (the same headings as the Print page).
+    styleForm(gf);
+    auto groupHeading = [gen, gf](const QString &text, bool first = false) {
+        QLabel *h = sectionHeading(text, gen);
+        h->setContentsMargins(0, first ? 0 : 14, 0, 2);
+        gf->addRow(h);
+        return h;
+    };
+    groupHeading(QCoreApplication::translate("Dialogs", "About you"), true);
     gf->addRow(QCoreApplication::translate("Dialogs", "User name"), name);
     gf->addRow(QCoreApplication::translate("Dialogs", "Initials"), initials);
+    groupHeading(QCoreApplication::translate("Dialogs", "Appearance"));
     gf->addRow(QCoreApplication::translate("Dialogs", "Theme"), theme);
-    // Every app keeps the file as it was before a save writes over it, when asked to.
-    auto *backup = new QCheckBox(QCoreApplication::translate("Dialogs", "Always create backup copy"), gen);
-    backup->setObjectName(QStringLiteral("backupCopy"));
-    backup->setToolTip(jp::plainToolTip(QCoreApplication::translate("Dialogs", "Before a save writes over a file, keeps the file as it was, as \"Backup of\" and its name, in the same folder.")));
-    backup->setChecked(backupOnSave());
-    gf->addRow(backup);
     // The language of JeffPub's own text; it takes effect at the next start.
     auto *uiLang = new QComboBox(gen);
     uiLang->addItem(QCoreApplication::translate("Dialogs", "Use system language"), QString());
@@ -142,10 +147,22 @@ bool optionsDialog(QWidget *p, Editor *, const QVector<OptionsPage> &appPages, b
     const QString oldLang = st.value("ui/language").toString();
     uiLang->setCurrentIndex(std::max(0, uiLang->findData(oldLang)));
     gf->addRow(QCoreApplication::translate("Dialogs", "Display language"), uiLang);
+    // Every app keeps the file as it was before a save writes over it, when asked to.
+    auto *backup = new QCheckBox(QCoreApplication::translate("Dialogs", "Always create backup copy"), gen);
+    backup->setObjectName(QStringLiteral("backupCopy"));
+    backup->setToolTip(jp::plainToolTip(QCoreApplication::translate("Dialogs", "Before a save writes over a file, keeps the file as it was, as \"Backup of\" and its name, in the same folder.")));
+    backup->setChecked(backupOnSave());
+    groupHeading(QCoreApplication::translate("Dialogs", "Saving and editing"));
+    gf->addRow(backup);
+    auto *miniBar = new QCheckBox(QCoreApplication::translate("Dialogs", "Show Mini Toolbar on selection"), gen);
+    miniBar->setObjectName(QStringLiteral("miniToolbarOption"));
+    miniBar->setChecked(miniToolbarOnSelection());
+    gf->addRow(miniBar);
     // The choice the first start offered, which its message says is here,
     // and the update check: only in an app that sends and checks (the
     // choices are the suite's, the same in each app's Options).
     const bool online = appInfo().online;
+    QLabel *updatesHeading = groupHeading(QCoreApplication::translate("Dialogs", "Updates and privacy"));
     auto *stats = new QCheckBox(QCoreApplication::translate("Dialogs", "Send anonymous usage statistics"), gen);
     stats->setObjectName(QStringLiteral("stats"));
     stats->setToolTip(jp::plainToolTip(forThisApp(QCoreApplication::translate("Dialogs", "Once a day, and the day it's updated: JeffPub's version, your operating system and language, and how often each command is used. "
@@ -176,11 +193,7 @@ bool optionsDialog(QWidget *p, Editor *, const QVector<OptionsPage> &appPages, b
     beta->setAccessibleDescription(betaAbout);
     beta->setChecked(Updater::betaChannel());
     gf->addRow(beta);
-    auto *miniBar = new QCheckBox(QCoreApplication::translate("Dialogs", "Show Mini Toolbar on selection"), gen);
-    miniBar->setObjectName(QStringLiteral("miniToolbarOption"));
-    miniBar->setChecked(miniToolbarOnSelection());
-    gf->addRow(miniBar);
-    for (QWidget *box : {statsRow, static_cast<QWidget *>(updates), static_cast<QWidget *>(beta)}) gf->setRowVisible(box, online);
+    for (QWidget *box : {static_cast<QWidget *>(updatesHeading), statsRow, static_cast<QWidget *>(updates), static_cast<QWidget *>(beta)}) gf->setRowVisible(box, online);
     tabs->addTab(gen, QCoreApplication::translate("Dialogs", "General"));
     auto *proof = new QWidget();
     auto *pf = new QFormLayout(proof);
