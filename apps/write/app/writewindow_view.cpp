@@ -84,7 +84,7 @@ void WriteWindow::refreshSectionMoveUi()
     for (const char *id : {"view.moveSectionUp", "view.moveSectionDown"}) {
         QAction *a = act(QString::fromLatin1(id));
         if (!a) continue;
-        const QString name = QString(a->text()).remove(QLatin1Char('&'));
+        const QString name = jp::withoutMnemonic(a->text());
         a->setEnabled(m_doc && why.isEmpty());
         a->setToolTip(jp::plainToolTip(why.isEmpty() ? tr("%1 (%2)").arg(name, a->shortcut().toString(QKeySequence::NativeText)) : why));
         a->setStatusTip(jp::plainToolTip(why));

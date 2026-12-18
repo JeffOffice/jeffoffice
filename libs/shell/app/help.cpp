@@ -250,7 +250,7 @@ QHash<QString, QString> commandPlaces(AppWindow *win, QHash<QString, int> *order
     int n = 0;
     std::function<void(QMenu *, const QString &)> walkMenu = [&](QMenu *m, const QString &where) {
         for (QAction *a : m->actions()) {
-            if (a->menu()) walkMenu(a->menu(), where + QStringLiteral(" > ") + QString(a->text()).remove(QLatin1Char('&')));
+            if (a->menu()) walkMenu(a->menu(), where + QStringLiteral(" > ") + jp::withoutMnemonic(a->text()));
             else if (!a->objectName().isEmpty() && !places.contains(a->objectName())) {
                 places.insert(a->objectName(), where);
                 if (order) order->insert(a->objectName(), n++);
@@ -269,7 +269,7 @@ QHash<QString, QString> commandPlaces(AppWindow *win, QHash<QString, int> *order
                     places.insert(a->objectName(), where);
                     if (order) order->insert(a->objectName(), n++);
                 }
-                if (QMenu *m = b->menu()) walkMenu(m, where + QStringLiteral(" > ") + QString(b->text()).remove(QLatin1Char('&')).simplified());
+                if (QMenu *m = b->menu()) walkMenu(m, where + QStringLiteral(" > ") + jp::withoutMnemonic(b->text()).simplified());
             }
         }
     }

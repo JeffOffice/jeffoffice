@@ -421,7 +421,7 @@ bool hasUsableName(QWidget *w)
 QString labelWords(const QLabel *label)
 {
     QString t = label->text();
-    t.remove(QLatin1Char('&'));
+    t = jp::withoutMnemonic(t);
     t = t.trimmed();
     while (t.endsWith(QLatin1Char(':'))) t.chop(1);
     return t.trimmed();
@@ -458,7 +458,7 @@ struct Given {
 
 QString stripped(QString t)
 {
-    t.remove(QLatin1Char('&'));
+    t = jp::withoutMnemonic(t);
     return t.trimmed();
 }
 
@@ -493,7 +493,7 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
     const auto *abstractButton = qobject_cast<QAbstractButton *>(w);
     if (abstractButton && abstractButton->text().trimmed().endsWith(QLatin1Char(':'))) {   // (its own text, without the colon)
         QString t = abstractButton->text();
-        t.remove(QLatin1Char('&'));
+        t = jp::withoutMnemonic(t);
         t = t.trimmed();
         t.chop(1);
         g.name = t.trimmed();
@@ -504,7 +504,7 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
     // (the title of a group the box is inside is not the name of a label that is that title)
     QStringList groupTitles;
     for (const QWidget *a = w->parentWidget(); a && a != dlg; a = a->parentWidget())
-        if (auto *g2 = qobject_cast<const QGroupBox *>(a)) groupTitles << g2->title().remove(QLatin1Char('&')).trimmed();
+        if (auto *g2 = qobject_cast<const QGroupBox *>(a)) groupTitles << jp::withoutMnemonic(g2->title()).trimmed();
     // a label that is attached to the box says what it is (Qt reads it too, with its colon, so the name is set without)
     if (!button)
         for (const QLabel *l : labels)
@@ -563,7 +563,7 @@ Given namesFor(QWidget *w, QWidget *dlg, const QList<QLabel *> &labels, const QL
             int boxes = 0;
             for (const QWidget *c : gb->findChildren<QWidget *>())
                 if (takesName(c) && !c->objectName().startsWith(QLatin1String("qt_"))) ++boxes;
-            if (boxes == 1) offer(gb->title().remove(QLatin1Char('&')).trimmed(), true);
+            if (boxes == 1) offer(jp::withoutMnemonic(gb->title()).trimmed(), true);
         }
     }
     // an example in a box is what to type, not what the box is

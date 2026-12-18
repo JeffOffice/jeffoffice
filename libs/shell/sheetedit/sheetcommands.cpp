@@ -1,6 +1,7 @@
 #include "sheetedit/sheetcommands.h"
 
 #include "app/icons.h"
+#include "app/plaintext.h"
 #include "calc/parselimits.h"
 #include "core/syslocale.h"
 #include "grid/gridview.h"
@@ -314,14 +315,14 @@ EditSession::Outcome SheetCommands::run(const QString &id)
     if (!m_ctl->mayEdit(&why)) {
         none.ok = false;
         none.problem = why;
-        if (!why.isEmpty()) Q_EMIT m_ctl->refused(spec(id).text.remove(QLatin1Char('&')), why);
+        if (!why.isEmpty()) Q_EMIT m_ctl->refused(jp::withoutMnemonic(spec(id).text), why);
         return none;
     }
     if (m_ctl->view() && m_ctl->view()->hasSeveralRanges() && !worksOnSeveralRanges(id)) {
         // (the words of JeffCrunch's window: a command made for one range is never done on the last of several, or on part of them)
         none.ok = false;
         none.problem = QCoreApplication::translate("jp::CrunchWindow", "That can't be done on several ranges at once. Select one range, and try again.");
-        Q_EMIT m_ctl->refused(spec(id).text.remove(QLatin1Char('&')).remove(QStringLiteral("\u2026")), none.problem);
+        Q_EMIT m_ctl->refused(jp::withoutMnemonic(spec(id).text).remove(QStringLiteral("\u2026")), none.problem);
         return none;
     }
     const Result r = it->run();
