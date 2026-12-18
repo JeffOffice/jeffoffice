@@ -2,6 +2,7 @@
 // JeffDeck's tests of the file screen, saving from the window, and reusing slides.
 #include "../cmdsearchcheck.h"
 #include "../withdialog.h"
+#include "../templatequestion.h"
 #include "../aboutchecks.h"
 #include "../recoverygate.h"
 #include "../settingguard.h"
@@ -1400,6 +1401,55 @@ private Q_SLOTS:
         QVERIFY(b.openFile(found.first()));
         QCOMPARE(b.editor()->doc()->pages.size(), slides);
         QVERIFY(removeMyTemplate(found.first()));
+        w.editor()->markSaved();
+    }
+
+    // Save as Template with the name of a template already in My Templates asks first: Yes writes the presentation over it, and No leaves My Templates and the presentation exactly
+    // as they were.
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo_data()
+    {
+        QTest::addColumn<bool>("replace");
+        QTest::newRow("No") << false;
+        QTest::newRow("Yes") << true;
+    }
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo()
+    {
+        QFETCH(bool, replace);
+        jptest::TestModeGuard testMode;
+        QDir(myTemplatesFolder()).removeRecursively();
+        DeckWindow w;
+        w.newSlide();
+        const int first = w.editor()->doc()->pages.size();
+        setTemplateNameStandIn([](const QString &) { return QStringLiteral("Pitch"); });
+        const bool made = w.saveAsTemplate();
+        setTemplateNameStandIn({});
+        QVERIFY(made);
+        const QString path = myTemplatesFolder() + QStringLiteral("/Pitch.potx");
+        QVERIFY(QFileInfo::exists(path));
+        const QMap<QString, QByteArray> before = jptest::myTemplatesAsTheyAre();
+        w.newSlide();
+        w.newSlide();
+        const int slides = w.editor()->doc()->pages.size();
+        QCOMPARE(slides, first + 2);
+        bool saved = false;
+        int others = 0;
+        QCOMPARE(jptest::saveAsTemplateAnswering([&] { saved = w.saveAsTemplate(); }, QStringLiteral("Pitch"), replace ? QMessageBox::Yes : QMessageBox::No, &others), 1);
+        QCOMPARE(others, 0);
+        QCOMPARE(saved, replace);
+        QVERIFY(w.editor()->isModified());
+        QVERIFY(w.editor()->filePath().isEmpty());
+        QCOMPARE(w.editor()->doc()->pages.size(), slides);
+        const QMap<QString, QByteArray> after = jptest::myTemplatesAsTheyAre();
+        QCOMPARE(after.keys(), before.keys());
+        if (replace) {
+            QVERIFY(after.value(QStringLiteral("Pitch.potx")) != before.value(QStringLiteral("Pitch.potx")));
+            DeckWindow b;
+            QVERIFY(b.openFile(path));
+            QVERIFY(b.editor()->filePath().isEmpty());
+            QCOMPARE(b.editor()->doc()->pages.size(), slides);
+        } else {
+            QVERIFY(after == before);
+        }
         w.editor()->markSaved();
     }
 

@@ -2051,6 +2051,61 @@ void CrunchEditTests::saveAsTemplatePutsAWorkbookInMyTemplates()
     QVERIFY(removeMyTemplate(found.first()));
 }
 
+// Save as Template with the name of a template already in My Templates asks first: Yes writes the workbook over it, and No leaves My Templates and the workbook exactly as they were.
+void CrunchEditTests::aTemplateIsOnlyReplacedWhenThePersonSaysSo_data()
+{
+    QTest::addColumn<bool>("replace");
+    QTest::newRow("No") << false;
+    QTest::newRow("Yes") << true;
+}
+void CrunchEditTests::aTemplateIsOnlyReplacedWhenThePersonSaysSo()
+{
+    QFETCH(bool, replace);
+    jptest::TestModeGuard testMode;
+    QDir(myTemplatesFolder()).removeRecursively();
+    EditWindow e;
+    QVERIFY(e.open(editBook()));
+    e.select(QStringLiteral("A1"));
+    e.enter(QStringLiteral("42"));
+    QVERIFY(e.settle());
+    QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+    setTemplateNameStandIn([](const QString &) { return QStringLiteral("Budget"); });
+    const bool started = e.win.w.saveAsTemplate();
+    setTemplateNameStandIn({});
+    QVERIFY(started);
+    QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+    QVERIFY(made.first().at(1).toBool());
+    const QString path = myTemplatesFolder() + QStringLiteral("/Budget.xltx");
+    QCOMPARE(savedCell(path, QStringLiteral("A1")), QStringLiteral("n:42"));
+    const QMap<QString, QByteArray> before = jptest::myTemplatesAsTheyAre();
+    e.select(QStringLiteral("A1"));
+    e.enter(QStringLiteral("77"));
+    QVERIFY(e.settle());
+    bool again = false;
+    int others = 0;
+    QCOMPARE(jptest::saveAsTemplateAnswering([&] { again = e.win.w.saveAsTemplate(); }, QStringLiteral("Budget"), replace ? QMessageBox::Yes : QMessageBox::No, &others), 1);
+    QCOMPARE(others, 0);
+    QCOMPARE(again, replace);
+    if (replace) {
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 2, 20000);
+        QVERIFY(made.last().at(1).toBool());
+    }
+    QVERIFY(e.settle());
+    QVERIFY(e.win.w.isModified());
+    QCOMPARE(e.win.w.filePath(), e.path);
+    QCOMPARE(e.valueAt(QStringLiteral("A1")), QStringLiteral("n:77"));
+    QCOMPARE(savedCell(e.path, QStringLiteral("A1")), QStringLiteral("n:1"));   // (the workbook's own file is as it was)
+    const QMap<QString, QByteArray> after = jptest::myTemplatesAsTheyAre();
+    QCOMPARE(after.keys(), before.keys());
+    if (!replace) {
+        QCOMPARE(made.count(), 1);
+        QVERIFY(after == before);
+        return;
+    }
+    QVERIFY(after.value(QStringLiteral("Budget.xltx")) != before.value(QStringLiteral("Budget.xltx")));
+    QCOMPARE(savedCell(path, QStringLiteral("A1")), QStringLiteral("n:77"));
+}
+
 
 // Save as Template from a workbook that asks for a password writes a template that asks for it too.
 void CrunchEditTests::aTemplateOfAProtectedWorkbookIsProtectedToo()

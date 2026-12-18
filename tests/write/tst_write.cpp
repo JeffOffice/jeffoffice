@@ -544,6 +544,50 @@ void WriteTests::saveAsTemplatePutsADocumentInMyTemplates()
     QVERIFY(myTemplateFiles({QStringLiteral("*.dotx")}).isEmpty());
 }
 
+// Save as Template with the name of a template already in My Templates asks first: Yes writes the document over it, and No leaves My Templates and the document exactly as they were.
+void WriteTests::aTemplateIsOnlyReplacedWhenThePersonSaysSo_data()
+{
+    QTest::addColumn<bool>("replace");
+    QTest::newRow("No") << false;
+    QTest::newRow("Yes") << true;
+}
+void WriteTests::aTemplateIsOnlyReplacedWhenThePersonSaysSo()
+{
+    QFETCH(bool, replace);
+    jptest::TestModeGuard testMode;
+    QDir(myTemplatesFolder()).removeRecursively();
+    WriteWindow w;
+    typeText(*w.document(), w.view()->cursor(), QStringLiteral("The first letter."));
+    setTemplateNameStandIn([](const QString &) { return QStringLiteral("Letter"); });
+    const bool made = w.saveAsTemplate();
+    setTemplateNameStandIn({});
+    QVERIFY(made);
+    const QString path = myTemplatesFolder() + QStringLiteral("/Letter.dotx");
+    QVERIFY(QFileInfo::exists(path));
+    const QMap<QString, QByteArray> before = jptest::myTemplatesAsTheyAre();
+    typeText(*w.document(), w.view()->cursor(), QStringLiteral(" A second, quite different letter."));
+    const QString text = w.document()->story()->toPlainText();
+    bool saved = false;
+    int others = 0;
+    QCOMPARE(jptest::saveAsTemplateAnswering([&] { saved = w.saveAsTemplate(); }, QStringLiteral("Letter"), replace ? QMessageBox::Yes : QMessageBox::No, &others), 1);
+    QCOMPARE(others, 0);
+    QCOMPARE(saved, replace);
+    QVERIFY(w.isModified());
+    QVERIFY(w.filePath().isEmpty());
+    QCOMPARE(w.document()->story()->toPlainText(), text);
+    const QMap<QString, QByteArray> after = jptest::myTemplatesAsTheyAre();
+    QCOMPARE(after.keys(), before.keys());
+    if (!replace) {
+        QVERIFY(after == before);
+        return;
+    }
+    QVERIFY(after.value(QStringLiteral("Letter.dotx")) != before.value(QStringLiteral("Letter.dotx")));
+    WriteWindow b;
+    QVERIFY(b.openFile(path));
+    QVERIFY(b.filePath().isEmpty());
+    QVERIFY(b.document()->story()->toPlainText().contains(QStringLiteral("A second, quite different letter.")));
+}
+
 
 // Save As lists .ott, an OpenDocument template: the file is a template by its type, and opens as a new document.
 void WriteTests::aDocumentCanBeSavedAsAnOpenDocumentTemplate()
