@@ -288,6 +288,19 @@ void Ruler::commit()
     if (!doc || m_view->editsBlockedAtSelection()) return;
     QTextCursor c = cursor();
     const double value = m_dragValue;
+    // (The step is named for the marker pulled, as the tips of the markers name them.)
+    QString name;
+    switch (m_drag) {
+    case Marker::FirstLine: name = tr("First Line Indent"); break;
+    case Marker::Hanging: name = tr("Hanging Indent"); break;
+    case Marker::LeftIndent: name = tr("Left Indent"); break;
+    case Marker::RightIndent: name = tr("Right Indent"); break;
+    case Marker::LeftMargin: name = tr("Left Margin"); break;
+    case Marker::RightMargin: name = tr("Right Margin"); break;
+    case Marker::TabStop: name = tr("Tab Stop"); break;
+    default: break;
+    }
+    const WriteDoc::StepName stepName(*doc, name);
     switch (m_drag) {
     case Marker::FirstLine: {
         const double d = value - (m_state.left + m_state.first);
@@ -662,6 +675,7 @@ void VerticalRuler::commit()
     if (!doc || m_view->editsBlockedAtSelection()) return;
     const SectionSetup before = pageSetupOf(doc->sectionProps(m_values.section), doc->differentOddEven());
     SectionSetup after = before;
+    const WriteDoc::StepName stepName(*doc, m_drag == Marker::TopMargin ? tr("Top Margin") : m_drag == Marker::BottomMargin ? tr("Bottom Margin") : m_drag == Marker::HeaderDistance ? tr("Header Distance") : tr("Footer Distance"));
     switch (m_drag) {
     case Marker::TopMargin: after.top = m_dragValue; break;
     case Marker::BottomMargin: after.bottom = m_dragValue; break;

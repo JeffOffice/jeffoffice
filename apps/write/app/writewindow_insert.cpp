@@ -69,6 +69,7 @@ bool WriteWindow::insertSavedBlock(const jp::BlockInfo &info, const QByteArray &
     }
     QTextCursor c = m_view->cursor();
     QString why;
+    const write::WriteDoc::StepName stepName(*m_doc, tr("Saved Block"));
     // (A header or a footer takes no page break: insertPageBreak leaves one out there, so a block set on a page of its own goes in as a paragraph of its own.)
     if (!write::insertBlock(*m_doc, c, data, info.insertAs, &why)) {
         statusBar()->showMessage(why, 6000);
@@ -151,6 +152,7 @@ bool WriteWindow::insertOwnBlock(const jp::BlockInfo &info, const QByteArray &da
     if (info.gallery != jp::kCoverPagesGallery) return insertSavedBlock(info, data);
     if (!m_doc || refuseIfReadOnly()) return false;
     QString why;
+    const write::WriteDoc::StepName stepName(*m_doc, tr("Cover Page"));
     m_view->leaveHeaderFooter();
     m_view->leaveNote();
     const bool ok = write::insertCoverPageBlock(*m_doc, data, &why);

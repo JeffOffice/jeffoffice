@@ -76,6 +76,8 @@ bool addSpellingSuggestions(QMenu &menu, PageView *view)
         QPointer<QTextDocument> whose = story;
         QObject::connect(a, &QAction::triggered, &menu, [where, whose, word, s] {
             if (!where || !whose) return;
+            std::optional<WriteDoc::StepName> stepName;
+            if (where->document()) stepName.emplace(*where->document(), QCoreApplication::translate("jp::SpellPane", "Spelling"));
             replaceWord(whose, word.first, word.second, s);
             QTextCursor c = where->cursor();
             c.setPosition(word.first + int(s.size()));
@@ -117,6 +119,8 @@ bool addGrammarSuggestions(QMenu &menu, PageView *view)
         }
         QObject::connect(a, &QAction::triggered, &menu, [where, whose, issue, s] {
             if (!where || !whose) return;
+            std::optional<WriteDoc::StepName> stepName;
+            if (where->document()) stepName.emplace(*where->document(), QCoreApplication::translate("jp::SpellPane", "Spelling"));
             replaceWord(whose, issue.start, issue.end, s);
             QTextCursor c = where->cursor();
             c.setPosition(std::min(issue.start + int(s.size()), whose->characterCount() - 1));
@@ -639,6 +643,8 @@ void SpellPane::change(bool all)
     m_result->hide();
     if (!m_grammarPhase && !canReplaceWord(story, m_range.first, m_range.second)) return;
     const QString chosen = m_grammarPhase ? m_list->currentItem()->data(Qt::UserRole).toString() : m_list->currentItem()->text(), word = m_word;
+    std::optional<WriteDoc::StepName> stepName;
+    if (m_view->document()) stepName.emplace(*m_view->document(), m_grammarPhase ? tr("Grammar") : tr("Spelling"));
     if (m_grammarPhase) {
         if (all) return;
         const int first = m_range.first, delta = int(chosen.size() - word.size());

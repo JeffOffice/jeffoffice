@@ -379,6 +379,7 @@ bool ReviewPane::postReply()
     // A reply goes to the comment the thread begins with.
     const std::optional<write::Comment> c = write::commentById(*doc, id);
     const int root = c && c->parent >= 0 ? c->parent : id;
+    const write::WriteDoc::StepName stepName(*doc, tr("Reply"));
     const int made = write::replyToComment(*doc, root, text);
     if (made < 0) {
         // (what was typed stays in the field)
@@ -399,6 +400,7 @@ void ReviewPane::toggleResolved()
     const std::optional<write::Comment> c = write::commentById(*doc, id);
     if (!c) return;
     const int root = c->parent >= 0 ? c->parent : id;
+    const write::WriteDoc::StepName stepName(*doc, c->done ? tr("Reopen") : tr("Resolve"));
     write::setCommentDone(*doc, root, !c->done);
     refresh();
 }
@@ -408,6 +410,7 @@ void ReviewPane::deleteChosen()
     write::WriteDoc *doc = m_win->document();
     const int id = chosenComment();
     if (!doc || id < 0 || !m_win->mayEdit()) return;
+    const write::WriteDoc::StepName stepName(*doc, tr("Delete Comment"));
     write::deleteComment(*doc, id);
     refresh();
 }
@@ -422,6 +425,7 @@ void ReviewPane::editChosen()
     bool ok = false;
     const QString text = QInputDialog::getMultiLineText(this, tr("Edit Comment"), tr("Comment:"), c->text, &ok);
     if (!ok || text == c->text) return;
+    const write::WriteDoc::StepName stepName(*doc, tr("Edit Comment"));
     if (!write::setCommentText(*doc, id, text)) {
         const auto why = jp::threads::checkText(text);
         m_win->statusBar()->showMessage(why != jp::threads::Refusal::None ? jp::threads::refusalText(why) : tr("The comment can't be changed here."), 6000);
@@ -438,6 +442,7 @@ void ReviewPane::resolveChange(bool accept)
     // The change of the row, by what it is: its kind, its Id, and where it begins (never by a place that is near it).
     const int from = sel.first()->data(0, Qt::UserRole).toInt(), kind = sel.first()->data(0, Qt::UserRole + 2).toInt();
     const QString id = sel.first()->data(0, Qt::UserRole + 3).toString();
+    const write::WriteDoc::StepName stepName(*doc, accept ? tr("Accept") : tr("Reject"));
     if (const std::optional<write::StoryRevision> r = write::findRevision(*doc, sel.first()->data(0, Qt::UserRole + 4).toString(), kind, id, from))
         write::resolveDocumentRevisions(*doc, {*r}, accept);
     invalidate();

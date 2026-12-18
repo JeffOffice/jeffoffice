@@ -1792,6 +1792,7 @@ void WriteFindPane::replaceOne()
 {
     m_keepNotice = false; m_replaceDone.clear();
     if (!m_win->document() || !searching() || m_job || refusedReplace()) return;
+    const write::WriteDoc::StepName stepName(*m_win->document(), tr("Replace"));
     m_wait = false;
     if (m_win->view()->editingShapeText()) {   // (the match shown is in the words of a text box)
         if (m_win->formsHeld()) m_status->setText(tr("Text that is protected can be found but not replaced."));
@@ -2015,6 +2016,7 @@ void WriteFindPane::replaceAll()
     }
     // The text, then the headers, footers, and notes; the swaps in all of them are one step that undoes.
     const write::WriteDoc::StepGroup group(*m_win->document());
+    const write::WriteDoc::StepName stepName(*m_win->document(), tr("Replace All"));
     int n = 0, locked = 0, held = 0;
     for (const Plan &plan : plans) {
         n += plan.story ? applyPlan(plan) : 0;

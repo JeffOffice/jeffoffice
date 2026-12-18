@@ -1332,6 +1332,7 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
 {
     const auto r = rendered(drag.page);
     if (!m_doc || editsBlockedAtSelection() || !r || !r->page || drag.path.empty()) return;
+    const WriteDoc::StepName stepName(*m_doc, tr("Borders"));
     const double reach = 4.0 / std::max(0.1, scale());
     // The table under the start of the drag; of tables inside tables (which the page does not list: each is among the cells of the table it is in), the innermost (the smallest).
     std::vector<flow::PaintCell> cells;
@@ -1925,6 +1926,7 @@ bool PageView::enterOtherHeaderFooter(bool footer)
 bool PageView::enterHeaderFooterFor(int section, bool footer, int slot, int page, bool makeNow)
 {
     if (!m_doc) return false;
+    const WriteDoc::StepName stepName(*m_doc, footer ? tr("Footer") : tr("Header"));   // (a header or a footer made by going into it)
     leaveSideModeFor(false);
     if (m_hf.active && m_hf.section == section && m_hf.footer == footer && m_hf.slot == slot && m_doc->headerFooterStory(section, footer, slot) == m_hf.story) {
         m_hf.page = page;

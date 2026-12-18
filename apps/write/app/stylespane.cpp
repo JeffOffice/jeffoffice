@@ -101,6 +101,7 @@ void StylesPane::apply(int row)
     const QString key = keyAt(row);
     if (!doc || key.size() < 3) return;
     QTextCursor &c = m_win->view()->cursor();
+    const write::WriteDoc::StepName stepName(*doc, tr("Style"));
     if (key.startsWith(QLatin1String("c:"))) write::applyCharacterStyle(*doc, c, key.mid(2));
     else if (key.startsWith(QLatin1String("l:"))) write::applyListStyle(*doc, c, key.mid(2));
     else write::applyParagraphStyle(*doc, c, key.mid(2));
