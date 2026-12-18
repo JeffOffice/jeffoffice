@@ -307,7 +307,7 @@ QList<Entry> collect(AppWindow *win, const Words &words)
                         add(e);
                     }
                     if (QMenu *m = b->menu()) {
-                        const QString label = a ? nameOf(a) : QString(b->text()).remove(QLatin1Char('&')).simplified();   // (a bare drop-down has the button's text, or none)
+                        const QString label = a ? nameOf(a) : withoutMnemonic(b->text()).simplified();   // (a bare drop-down has the button's text, or none)
                         const QString labelKey = a ? keyOf(a->text()) : keyOf(b->text());
                         walkMenu(m, label.isEmpty() ? where : where + QStringLiteral(" > ") + label, labelKey.isEmpty() ? whereKey : whereKey + QStringLiteral(" > ") + labelKey, i, b, words, add);
                     }

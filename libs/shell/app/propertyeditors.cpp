@@ -445,7 +445,7 @@ void NumberField::showEvent(QShowEvent *e)
     for (const QLabel *label : window()->findChildren<QLabel *>())
         if (label->buddy() == this) {
             QString name = label->text();
-            name.remove(QLatin1Char('&'));
+            name = jp::withoutMnemonic(name);
             if (name.endsWith(QLatin1Char(':'))) name.chop(1);
             setAccessibleLabel(name);
             break;
