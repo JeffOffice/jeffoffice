@@ -2043,6 +2043,29 @@ private Q_SLOTS:
         QCOMPARE(e.win.told.size(), 1);
     }
 
+    // Delete with both objects the file keeps in one element picked: each is refused, so Undo gets no empty Delete Objects step, the workbook is not changed, and
+    // the reason is told once.
+    void deletingSeveralObjectsKeptTogetherLeavesNoStep()
+    {
+        const QString wrapped = QStringLiteral("<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"a14\">%1%2</mc:Choice><mc:Fallback/></mc:AlternateContent>")
+                                    .arg(twoCell(0, 2, 2, 4, shapeElement(2, QStringLiteral("Left"), QStringLiteral("rect"), QString(), QStringLiteral("CC3333"))),
+                                         twoCell(3, 2, 5, 4, shapeElement(3, QStringLiteral("Right"), QStringLiteral("rect"), QString(), QStringLiteral("33CC33"))));
+        EditWindow e;
+        QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(wrapped), {})));
+        QTRY_VERIFY(shown(e, 2));
+        crunch::SheetObjects *o = e.win.w.objects();
+        QVERIFY(!o->canDelete(0, 0, nullptr) && !o->canDelete(0, 1, nullptr));
+        e.win.w.pickObjects({0, 1});
+        QCOMPARE(int(e.win.w.pickedObjects().size()), 2);
+        const int steps = e.win.w.undoStack()->count();
+        QTest::keyClick(e.view(), Qt::Key_Delete);
+        QVERIFY(!o->isDeleted(0, 0) && !o->isDeleted(0, 1));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!e.win.w.isModified());
+        QCOMPARE(e.win.told.size(), 1);
+        QVERIFY2(e.win.told[0].contains(QLatin1String("together")), qPrintable(e.win.told[0]));
+    }
+
     // Not a test of its own: the work of a process that the next function starts. A workbook with a chart, a picture, and shapes has a cell typed over and a shape deleted, is saved.
     void savesTheWorkbookWithObjects()
     {

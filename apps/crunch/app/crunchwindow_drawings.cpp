@@ -90,11 +90,13 @@ void CrunchWindow::setupObjects()
     connect(m_picker, &ObjectPicker::deleteRequested, this, [this] {
         const std::vector<int> ids = pickedObjects();
         if (ids.size() < 2 || !m_session || m_edit.active || m_saving) return;
-        // (on a protected sheet that keeps its objects, a locked one is refused: when all are, nothing is begun, so Undo has no empty step; the refusal is told once)
+        // (a locked one on a protected sheet that keeps its objects is refused, and so is one the file keeps together with others: when all are, nothing is begun, so
+        // Undo has no empty step; the refusal is told once)
         bool any = false;
         QString refused;
         for (const int id : ids) {
             if (m_objects && m_objects->stateOf(m_sheet, id).locked != 0 && !m_session->allows(m_sheet, crunch::EditSession::Allow::Objects, &refused)) continue;
+            if (m_objects && !m_objects->canDelete(m_sheet, id, &refused)) continue;
             any = true;
             break;
         }
