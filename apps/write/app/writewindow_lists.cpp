@@ -120,10 +120,12 @@ void WriteWindow::createListActions()
         const QTextBlock b = m_view->cursor().block();
         if (b.blockFormat().hasProperty(write::prop::NumId)) m_view->pickNumbers(m_view->cursor().position());
     });
-    mk("list.bulletNone", tr("None"), "", QKeySequence(), [this, edit] { edit([this] { write::clearList(*m_doc, m_view->cursor()); }); });
-    mk("list.numberNone", tr("None"), "", QKeySequence(), [this, edit] { edit([this] { write::clearList(*m_doc, m_view->cursor()); }); });
-    mk("list.defineBullet", tr("Define New Bullet…"), "", QKeySequence(), [this, edit] {
-        edit([this] {
+    // (With several ranges selected, each command is made to every one of them, as one step.)
+    auto each = [this](const std::function<void(QTextCursor &)> &fn) { m_view->forEachRange(fn); };
+    mk("list.bulletNone", tr("None"), "", QKeySequence(), [this, edit, each] { edit([this, each] { each([this](QTextCursor &c) { write::clearList(*m_doc, c); }); }); });
+    mk("list.numberNone", tr("None"), "", QKeySequence(), [this, edit, each] { edit([this, each] { each([this](QTextCursor &c) { write::clearList(*m_doc, c); }); }); });
+    mk("list.defineBullet", tr("Define New Bullet…"), "", QKeySequence(), [this, edit, each] {
+        edit([this, each] {
             ListLevelLook look;
             const QTextBlock block = m_view->cursor().block();
             if (write::listKindOf(*m_doc, block) == write::ListKind::Bullets) {
@@ -147,19 +149,19 @@ void WriteWindow::createListActions()
                 const int id = m_doc->addPictureBullet(look.picture);
                 if (id >= 0) level.picBullet = id;
             }
-            write::applyListLevel(*m_doc, m_view->cursor(), level);
+            each([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, level); });
         });
     });
-    mk("list.defineNumber", tr("Define New Number Format…"), "", QKeySequence(), [this, edit] {
-        edit([this] {
+    mk("list.defineNumber", tr("Define New Number Format…"), "", QKeySequence(), [this, edit, each] {
+        edit([this, each] {
             ListLevelLook look;
             look.bullet = false;
             if (!defineNumberFormatDialog(this, &look)) return;
-            write::applyListLevel(*m_doc, m_view->cursor(), levelOfLook(look));
+            each([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, levelOfLook(look)); });
         });
     });
-    mk("list.setValue", tr("Set Numbering Value…"), "", QKeySequence(), [this, edit] {
-        edit([this] {
+    mk("list.setValue", tr("Set Numbering Value…"), "", QKeySequence(), [this, edit, each] {
+        edit([this, each] {
             const QTextBlock block = m_view->cursor().block();
             if (write::listKindOf(*m_doc, block) != write::ListKind::Numbers) return;
             // A list of the same definition above is what can be continued.
@@ -170,11 +172,11 @@ void WriteWindow::createListActions()
                               && m_doc->numbering().definitionOf(p.blockFormat().intProperty(write::prop::NumId)) == definition;
             NumberingValueChoice choice;
             if (!setNumberingValueDialog(this, canContinue, &choice)) return;
-            write::setNumberingValue(*m_doc, m_view->cursor(), choice.continuePrevious, choice.setValue ? std::optional<int>(choice.value) : std::nullopt);
+            each([&](QTextCursor &c) { write::setNumberingValue(*m_doc, c, choice.continuePrevious, choice.setValue ? std::optional<int>(choice.value) : std::nullopt); });
         });
     });
-    mk("list.defineMultilevel", tr("Define New Multilevel List…"), "", QKeySequence(), [this, edit] {
-        edit([this] {
+    mk("list.defineMultilevel", tr("Define New Multilevel List…"), "", QKeySequence(), [this, edit, each] {
+        edit([this, each] {
             office::wml::AbstractNum def = write::listDefinitionAt(*m_doc, m_view->cursor().block(), true);
             QList<QPair<QString, QString>> styles;
             for (const write::StyleEntry &e : m_doc->styleEntries())
@@ -184,17 +186,20 @@ void WriteWindow::createListActions()
             if (!write::multilevelListDialog(this, &def, styles, &choice)) return;
             if (choice.save) {
                 // The definition is kept as a list style, and the paragraphs have the style (so that changing it changes them): one step.
-                QString problem;
-                const QString id = write::saveAndApplyListStyle(*m_doc, m_view->cursor(), choice.name, def, &problem);
+                QString id, problem;
+                each([&](QTextCursor &c) {
+                    if (!id.isEmpty()) write::applyListStyle(*m_doc, c, id);
+                    else if (problem.isEmpty()) id = write::saveAndApplyListStyle(*m_doc, c, choice.name, def, &problem);
+                });
                 if (!id.isEmpty()) return;
                 statusBar()->showMessage(problem, 8000);
                 return;
             }
-            write::applyMultilevelList(*m_doc, m_view->cursor(), def);
+            each([&](QTextCursor &c) { write::applyMultilevelList(*m_doc, c, def); });
         });
     });
     for (int level = 0; level < 9; ++level)
-        mk(QStringLiteral("list.level.%1").arg(level + 1), tr("Level %1").arg(level + 1), "", QKeySequence(), [this, edit, level] { edit([this, level] { write::setListLevel(*m_doc, m_view->cursor(), level); }); });
+        mk(QStringLiteral("list.level.%1").arg(level + 1), tr("Level %1").arg(level + 1), "", QKeySequence(), [this, edit, each, level] { edit([this, each, level] { each([this, level](QTextCursor &c) { write::setListLevel(*m_doc, c, level); }); }); });
 }
 
 void WriteWindow::modifyListStyleDialog(const QString &id)
@@ -234,7 +239,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
             m->clear();
             auto apply = [this](const QString &character, const QString &font) {
                 if (!m_doc || refuseIfReadOnly()) return;
-                write::applyListLevel(*m_doc, m_view->cursor(), write::bulletLevel(character, font));
+                m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::bulletLevel(character, font)); });
                 m_view->setFocus(Qt::OtherFocusReason);
                 m_view->viewport()->update();
             };
@@ -271,7 +276,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
         for (const write::NumberPreset &p : presets) cells.push_back({p.id, p.example});
         gridAction(m, cells, 4, [this, presets](int i) {
             if (!m_doc || refuseIfReadOnly()) return;
-            write::applyListLevel(*m_doc, m_view->cursor(), write::numberLevel(presets[i].numFmt, presets[i].text));
+            m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::numberLevel(presets[i].numFmt, presets[i].text)); });
             m_view->setFocus(Qt::OtherFocusReason);
             m_view->viewport()->update();
         });
@@ -291,7 +296,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
                 QAction *a = m->addAction(presets[i].name);
                 connect(a, &QAction::triggered, this, [this, presets, i] {
                     if (!m_doc || refuseIfReadOnly()) return;
-                    write::applyMultilevelList(*m_doc, m_view->cursor(), presets[i].def);
+                    m_view->forEachRange([&](QTextCursor &c) { write::applyMultilevelList(*m_doc, c, presets[i].def); });
                     m_view->setFocus(Qt::OtherFocusReason);
                     m_view->viewport()->update();
                 });
@@ -307,7 +312,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
                     a->setObjectName(QStringLiteral("listStyle:") + e.id);
                     connect(a, &QAction::triggered, this, [this, id = e.id] {
                         if (!m_doc || refuseIfReadOnly()) return;
-                        write::applyListStyle(*m_doc, m_view->cursor(), id);
+                        m_view->forEachRange([&](QTextCursor &c) { write::applyListStyle(*m_doc, c, id); });
                         m_view->setFocus(Qt::OtherFocusReason);
                         m_view->viewport()->update();
                     });

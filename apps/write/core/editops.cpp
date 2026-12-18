@@ -3585,7 +3585,7 @@ void toggleList(WriteDoc &doc, QTextCursor &c, bool numbered)
     setList(doc, c, numbered, std::nullopt);
 }
 
-void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on)
+void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, int *joined)
 {
     const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
     const NoteScopeGuard scopeGuard(doc, c);
@@ -3621,12 +3621,15 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
     // Joins the list just before, if it is of this kind; else starts one.
     int numId = 0, level = 0;
     const QTextBlock before = blocks.first().previous();
-    if (before.isValid() && listKindOf(doc, before) == want) {
+    if (joined && *joined > 0) {
+        numId = *joined;
+    } else if (before.isValid() && listKindOf(doc, before) == want) {
         numId = before.blockFormat().intProperty(prop::NumId);
         level = before.blockFormat().intProperty(prop::NumLevel);
     } else {
         numId = doc.newListInstance(numbered);
     }
+    if (joined) *joined = numId;
     QTextList *list = nullptr;
     for (const QTextBlock &b : blocks) {
         if (isLocked(b)) continue;

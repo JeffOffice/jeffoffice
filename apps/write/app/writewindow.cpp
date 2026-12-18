@@ -543,6 +543,26 @@ static void toggleLookOfRanges(const Edit &editAll, write::PageView *v, write::C
     editAll([which, on](write::WriteDoc &d, QTextCursor &c) { write::setCharToggle(d, c, which, on); });
 }
 
+// Bullets and Numbering the same way: all the ranges get the list, or all lose it, and their paragraphs are one list, numbered through.
+static void toggleListOfRanges(const Edit &editAll, write::PageView *v, bool numbered)
+{
+    if (!v->hasMoreRanges()) {
+        editAll([numbered](write::WriteDoc &d, QTextCursor &c) { write::toggleList(d, c, numbered); });
+        return;
+    }
+    const write::ListKind want = numbered ? write::ListKind::Numbers : write::ListKind::Bullets;
+    const bool on = !v->everyRange([v, want](const QTextCursor &c) {
+        const QTextBlock last = c.document()->findBlock(c.selectionEnd());
+        for (QTextBlock b = c.document()->findBlock(c.selectionStart()); b.isValid(); b = b.next()) {
+            if (write::listKindOf(*v->document(), b) != want) return false;
+            if (b == last) break;
+        }
+        return true;
+    });
+    int joined = 0;
+    editAll([numbered, on, &joined](write::WriteDoc &d, QTextCursor &c) { write::setList(d, c, numbered, on, &joined); });
+}
+
 void WriteWindow::createFormatActions()
 {
     const Edit edit{this};
@@ -590,8 +610,8 @@ void WriteWindow::createFormatActions()
     mk("fmt.alignCenter", tr("Center"), "align-center", QKeySequence(Qt::CTRL | Qt::Key_E), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignHCenter); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignHCenter); }); }, true);
     mk("fmt.alignRight", tr("Align Right"), "align-right", QKeySequence(Qt::CTRL | Qt::Key_R), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignRight); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignRight); }); }, true);
     mk("fmt.justify", tr("Justify"), "align-justify", QKeySequence(Qt::CTRL | Qt::Key_J), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignJustify); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignJustify); }); }, true);
-    mk("para.bullets", tr("Bullets"), "list", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L), [edit, v] { if (auto *typing = v->shapeEditor()) typing->setBullets(!typing->hasBullets()); else edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleList(d, c, false); }); }, true);
-    mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::toggleList(d, c, true); }); }, true);
+    mk("para.bullets", tr("Bullets"), "list", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setBullets(!typing->hasBullets()); else toggleListOfRanges(editAll, v, false); }, true);
+    mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [editAll, v] { toggleListOfRanges(editAll, v, true); }, true);
     mk("para.indentInc", tr("Increase Indent"), "indent-increase", QKeySequence(Qt::CTRL | Qt::Key_M), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->indent(1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, 36); }); });
     mk("para.indentDec", tr("Decrease Indent"), "indent-decrease", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->indent(-1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, -36); }); });
     struct Spacing { const char *id; const char *text; double value; };
