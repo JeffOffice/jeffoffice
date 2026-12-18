@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <limits>
 
 using namespace jp::office::wml;
 
@@ -4569,6 +4570,67 @@ void settleRecords(WriteDoc &doc, int at, int depth, const QVector<Settled> &rec
 
 } // namespace
 
+namespace {
+
+// Whether any of the paragraphs in `ranges` (from the first) holds a change by someone who is not one of `authors`.
+bool holdsOthers(WriteDoc &doc, const QVector<std::pair<int, int>> &ranges, const QSet<QString> &authors)
+{
+    if (ranges.isEmpty()) return false;
+    for (const Revision &r : revisionsIn(tableStory(doc), ranges.first().first, ranges.last().second)) {
+        if (authors.contains(r.author)) continue;
+        const auto at = std::upper_bound(ranges.cbegin(), ranges.cend(), std::make_pair(r.from, std::numeric_limits<int>::max()));
+        if (at != ranges.cbegin() && r.from < (at - 1)->second) return true;
+    }
+    return false;
+}
+
+// Whether the cells of the columns hold what someone else changed: the person whose cells they are put in is not the person of every change in them. `why` says so.
+bool columnHoldsOthers(WriteDoc &doc, const InsertedColumns &cut, const QVector<TableChange> &whole, QString *why)
+{
+    QSet<QString> authors;
+    for (const TableChange &c : whole)
+        if (c.kind == TableChange::CellInserted)
+            for (const auto &range : std::as_const(cut.ranges))
+                if (c.from >= range.first && c.from < range.second) authors.insert(QString(revisionAuthorOf(c.record)));
+    if (!holdsOthers(doc, cut.ranges, authors)) return false;
+    *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column holds changes by someone else. Settle those first, then reject the column."));
+    return true;
+}
+
+// Takes the columns out, as one step. `gone` gets the cells of those that went. False (and `why`) when one could not go: the ones before it have gone, and the rest stay.
+bool cutColumns(WriteDoc &doc, const InsertedColumns &cut, InsertedColumns *gone, QString *why)
+{
+    QTextDocument *d = tableStory(doc);
+    for (const auto &range : cut.ranges)
+        if (!contentControlsAllowIn(d, range.first, range.second - 1, true)) {
+            *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell of the new column is locked by a content control, so the column was not rejected."));
+            return false;
+        }
+    const UntrackedEdit plain;   // (the cells go whatever the document's setting is, as every rejected change does)
+    QTextCursor block(d);
+    block.beginEditBlock();
+    bool all = true;
+    QVector<std::pair<int, int>> out;   // (a column's place is where it is once those before it are out)
+    for (qsizetype k = 0; k < cut.columns.size(); ++k) {
+        QTextCursor at(d);
+        at.setPosition(placeAfterCut(out, cut.places[k]));
+        const int before = d->characterCount();
+        deleteTableColumns(doc, at);
+        if (d->characterCount() >= before) {
+            all = false;
+            break;
+        }
+        out += cut.cells[k];
+        std::sort(out.begin(), out.end());
+        gone->ranges += cut.cells[k];
+    }
+    block.endEditBlock();
+    if (!all) *why = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "The new column could not be taken out, so its changes are still waiting."));
+    return all;
+}
+
+} // namespace
+
 int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<TableChange> &whichGiven, bool accept, int *keptOut)
 {
     if (whichGiven.isEmpty()) return 0;
@@ -4577,6 +4639,7 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
     std::stable_sort(which.begin(), which.end(), [](const TableChange &a, const TableChange &b) { return a.from > b.from; });
     TableCommand command(doc);
     int done = 0, kept = 0;
+    QSet<qint64> triedTables;
     for (qsizetype i = 0; i < which.size();) {
         // The changes of one table, together: those that begin in it (the table's paragraphs from its first to its last).
         auto v = viewAt(doc, which[i].from, which[i].depth);
@@ -4586,6 +4649,49 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
         }
         const std::vector<flow::BlockRef> &refs = v->index.refs();
         const int tableFrom = refs[size_t(v->first)].pos, tableTo = refs[size_t(v->last - 1)].end;
+        // A column that was put in whole goes as a column (taking its cells out one by one would leave the rows short of the grid). It is looked for among every change of the table, though
+        // a table inside it parts them into groups; once a table has been looked at it is not looked at again.
+        if (const qint64 tableKey = qint64(tableFrom) * 64 + std::min(v->depth, 63); !accept && !triedTables.contains(tableKey) && (triedTables.insert(tableKey), true)) {
+            QVector<qsizetype> mine;   // where the table's changes are in `which`
+            for (qsizetype j = i; j < which.size() && which[j].from >= tableFrom && which[j].from < tableTo; ++j) {
+                const auto inner = viewAt(doc, which[j].from, which[j].depth);
+                if (inner && inner->first == v->first && inner->last == v->last) mine.push_back(j);
+            }
+            QVector<TableChange> whole;
+            const QSet<qsizetype> mineSet(mine.cbegin(), mine.cend());
+            for (qsizetype j : std::as_const(mine)) whole.push_back(which[j]);
+            const InsertedColumns cut = insertedColumnsIn(*v->layout, whole);
+            if (cut.tooMuch) {
+                doc.tableNotice = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "This table is too big to take a new column out at once, so its new cells were taken out one by one."));
+            } else if (cut.any()) {
+                QString why;
+                InsertedColumns gone;
+                if (columnHoldsOthers(doc, cut, whole, &why) || !cutColumns(doc, cut, &gone, &why)) {
+                    // (What is not settled stays in the list, where it was.)
+                    doc.tableNotice = why;
+                }
+                if (!gone.ranges.isEmpty()) {
+                    // The cells that have gone: their changes go with them, and the places after them are where they are now.
+                    std::sort(gone.ranges.begin(), gone.ranges.end());
+                    QVector<qsizetype> consumed;
+                    for (qsizetype j = i; j < which.size(); ++j) {
+                        if (mineSet.contains(j) && goesWithTheColumns(gone, which[j])) {
+                            consumed.push_back(j);
+                            continue;
+                        }
+                        which[j].from = placeAfterCut(gone.ranges, which[j].from);
+                        which[j].to = placeAfterCut(gone.ranges, which[j].to);
+                    }
+                    for (qsizetype k = consumed.size() - 1; k >= 0; --k) which.removeAt(consumed[k]);
+                    done += int(consumed.size());
+                } else {
+                    // Nothing was taken out: none of the table's changes is settled (a rejected grid or cell width with the column still there would break it).
+                    for (qsizetype k = mine.size() - 1; k >= 0; --k) which.removeAt(mine[k]);
+                    kept += int(mine.size());
+                }
+                continue;
+            }
+        }
         QVector<TableChange> group;
         for (; i < which.size() && which[i].from >= tableFrom && which[i].from < tableTo; ++i) {
             // (a change in a table inside this one is a later one: its own table's)
@@ -4596,34 +4702,6 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
         if (group.isEmpty()) {
             ++i;
             continue;
-        }
-        // A column that was put in whole goes as a column (taking its cells out one by one would leave the rows short of the grid); the changes that are left are where the table is now.
-        if (!accept) {
-            const InsertedColumns cut = insertedColumnsIn(*v->layout, group);
-            if (cut.any()) {
-                const int depth = group.first().depth;
-                QVector<std::pair<int, int>> gone;   // (the cells that have gone: a column's place is where it is once those before it are out)
-                for (qsizetype k = 0; k < cut.columns.size(); ++k) {
-                    QTextCursor at(tableStory(doc));
-                    at.setPosition(placeAfterCut(gone, cut.places[k]));
-                    deleteTableColumns(doc, at);
-                    gone += cut.cells[k];
-                    std::sort(gone.begin(), gone.end());
-                }
-                QVector<TableChange> left;
-                for (TableChange c : std::as_const(group)) {
-                    if (goesWithTheColumns(cut, c)) {
-                        ++done;
-                        continue;
-                    }
-                    c.from = placeAfterCut(cut.ranges, c.from);
-                    c.to = placeAfterCut(cut.ranges, c.to);
-                    left.push_back(c);
-                }
-                group = left;
-                v = viewAt(doc, group.isEmpty() ? tableFrom : group.first().from, depth);
-                if (!v) continue;
-            }
         }
         const flow::TableLayout &t = *v->layout;
         // Which of the changes remove a row or a cell, and which only take out or restore a record.
@@ -4663,6 +4741,12 @@ int resolveTableChanges(WriteDoc &doc, QTextDocument *story, const QVector<Table
                 const flow::TableLayout::Cell &cell = t.cell(ci);
                 if (cell.rows > 1 || cell.covered || cell.rec->cell.vmerge != flow::CellData::VMerge::None) {
                     for (const TableChange &m : mine) records.push_back({m, true});
+                    continue;
+                }
+                // A cell that holds what someone else changed stays, with its change (it is not the rejected person's to take).
+                if (holdsOthers(doc, {{cell.from, cell.to}}, {QString(revisionAuthorOf(mine.first().record))})) {
+                    kept += int(mine.size());
+                    doc.tableNotice = tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A new cell holds changes by someone else. Settle those first, then reject the cell."));
                     continue;
                 }
                 steps.push_back({cell.from, cell.to, false});
