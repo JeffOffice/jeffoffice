@@ -2,8 +2,9 @@ name: Translate
 
 # Each night, and on demand before a release: list the program's text again
 # (lupdate), translate what is new or changed into every language with
-# Claude (tools/translate/translate.py), and commit the result as
-# JeffOffice LLC. Without the ANTHROPIC_API_KEY secret it does nothing, except
+# Claude (tools/translate/translate.py), and put the result on the branch
+# auto/translations as JeffOffice LLC (main takes it through a pull request
+# from that branch, which the lead opens). Without the ANTHROPIC_API_KEY secret it does nothing, except
 # the variants job below (English and Spanish for Spain), which needs no key.
 
 on:
@@ -50,6 +51,17 @@ jobs:
         if: steps.key.outputs.have == 'yes'
         with:
           python-version: '3.13'
+
+      # An open pull request holds earlier translations on the branch: start from them, so nothing is paid for twice. A branch
+      # whose commits are already on main (merged by rebase) is stale and is not used.
+      - name: Start from the translations waiting on the branch
+        if: steps.key.outputs.have == 'yes'
+        run: |
+          git fetch -q --depth=200 origin main "+refs/heads/auto/translations:refs/remotes/origin/auto/translations" 2>/dev/null || { echo "No branch yet."; exit 0; }
+          if [ -z "$(git cherry origin/main origin/auto/translations | grep '^+' || true)" ]; then echo "The branch is already in main."; exit 0; fi
+          files=$(git diff --name-only --diff-filter=AM origin/main...origin/auto/translations -- translations resources/help resources/resources.qrc \
+                  | grep -vE '^(translations/jeffoffice\.ts|translations/jeffoffice_en\.ts|resources/help/en/)' || true)
+          if [ -n "$files" ]; then echo "$files" | xargs git checkout origin/auto/translations --; echo "Took $(echo "$files" | wc -l) files from the branch."; fi
 
       - name: List the program's text
         if: steps.key.outputs.have == 'yes'
@@ -115,19 +127,18 @@ jobs:
           # The identity for the commit and for replaying it onto a newer main.
           git config user.name "JeffOffice LLC"
           git config user.email "info@jeffoffice.com"
-          git commit -q -m "Translations of new and changed text"
-          # (only from main: started from another branch, the checkout holds that branch's last commit alone, and the rebase below
-          # replayed its whole tree over main's newer files; Nov 16 it undid the 0.41.0 version commit)
+          git commit -q -s -m "Translations of new and changed text"
+          # (only from main: started from another branch, the checkout holds that branch's last commit alone; Nov 16 a run from
+          # another branch undid the 0.41.0 version commit)
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Translations are committed from main only (this run is on $GITHUB_REF)."; exit 1; fi
-          for i in 1 2 3 4 5; do
-            # On a clash in a translation file, this run's version wins: it
-            # holds lupdate's latest list and the new translations.
-            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep 20
-          done
-          echo "::error::Could not push the translations."
-          exit 1
+          # The branch already holds exactly these files: leave it alone, so an open pull request keeps its checks.
+          if git fetch -q --depth=1 origin "+refs/heads/auto/translations:refs/remotes/origin/auto/translations" 2>/dev/null \
+             && [ "$(git rev-parse 'origin/auto/translations^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "The branch auto/translations already holds these translations."; exit 0
+          fi
+          # A branch update made with this workflow's own token starts no checks; the lead opens or refreshes the pull request (lead/automerge.sh).
+          git push -q --force origin HEAD:refs/heads/auto/translations
+          echo "Updated auto/translations."
 
   # English (United Kingdom, Canada, Australia) is made from the American English
   # text by a word list (tools/translate/english_variants.py): no API key, no
@@ -147,6 +158,15 @@ jobs:
         with:
           python-version: '3.13'
 
+      # The translation job's new text is on the branch, not on main: take its files, as that job does, so the variants are made from them.
+      - name: Start from the translations waiting on the branch
+        run: |
+          git fetch -q --depth=200 origin main "+refs/heads/auto/translations:refs/remotes/origin/auto/translations" 2>/dev/null || { echo "No branch yet."; exit 0; }
+          if [ -z "$(git cherry origin/main origin/auto/translations | grep '^+' || true)" ]; then echo "The branch is already in main."; exit 0; fi
+          files=$(git diff --name-only --diff-filter=AM origin/main...origin/auto/translations -- translations resources/help resources/resources.qrc \
+                  | grep -vE '^(translations/jeffoffice\.ts|translations/jeffoffice_en\.ts|resources/help/en/)' || true)
+          if [ -n "$files" ]; then echo "$files" | xargs git checkout origin/auto/translations --; echo "Took $(echo "$files" | wc -l) files from the branch."; fi
+
       - name: Make the English variants
         run: python3 tools/translate/english_variants.py
 
@@ -162,14 +182,13 @@ jobs:
           if git diff --cached --quiet; then echo "The variants are current."; exit 0; fi
           git config user.name "JeffOffice LLC"
           git config user.email "info@jeffoffice.com"
-          git commit -q -m "English and Spanish variants of new and changed text"
-          # (only from main: started from another branch, the checkout holds that branch's last commit alone, and the rebase below
-          # replayed its whole tree over main's newer files; Nov 16 it undid the 0.41.0 version commit)
+          git commit -q -s -m "Translations of new and changed text"
+          # (only from main: see the translation job)
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Translations are committed from main only (this run is on $GITHUB_REF)."; exit 1; fi
-          for i in 1 2 3 4 5; do
-            git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep 20
-          done
-          echo "::error::Could not push the variants."
-          exit 1
+          # The branch already holds exactly these files (the translation job usually made the variants too): leave it alone.
+          if git fetch -q --depth=1 origin "+refs/heads/auto/translations:refs/remotes/origin/auto/translations" 2>/dev/null \
+             && [ "$(git rev-parse 'origin/auto/translations^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "The branch auto/translations already holds these files."; exit 0
+          fi
+          git push -q --force origin HEAD:refs/heads/auto/translations
+          echo "Updated auto/translations."
