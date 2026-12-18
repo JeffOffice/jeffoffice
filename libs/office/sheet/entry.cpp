@@ -302,8 +302,9 @@ int yearOf(const QString &digits)
     return n;
 }
 
-bool readDate(const QString &typed, const EntryOptions &o, const EntryLocale &el, double *serial)
+bool readDate(const QString &typed, const EntryOptions &o, const EntryLocale &el, double *serial, bool *withoutYear = nullptr)
 {
+    if (withoutYear) *withoutYear = false;
     const QString s = typed.trimmed();
     if (s.isEmpty() || !isDigit(s.front()) ) {
         // (a date may begin with a month's name)
@@ -336,6 +337,7 @@ bool readDate(const QString &typed, const EntryOptions &o, const EntryLocale &el
             } else {
                 day = nums[0].toInt();
                 year = today.year();
+                if (withoutYear) *withoutYear = true;
             }
         } else {
             const bool firstIsYear = nums[0].size() >= 3 || nums[0].toInt() > 31;
@@ -381,6 +383,7 @@ bool readDate(const QString &typed, const EntryOptions &o, const EntryLocale &el
                 day = 1;
             } else {
                 year = today.year();
+                if (withoutYear) *withoutYear = true;
                 if (order == Order::DMY) {
                     day = n[0].toInt();
                     month = n[1].toInt();
@@ -488,9 +491,10 @@ bool readDateTime(const QString &typed, const EntryOptions &o, const EntryLocale
             }
         }
     }
-    if (readDate(s, o, el, &serial)) {
+    bool withoutYear = false;
+    if (readDate(s, o, el, &serial, &withoutYear)) {
         *value = serial;
-        *code = QStringLiteral("m/d/yyyy");
+        *code = withoutYear ? QStringLiteral("d-mmm") : QStringLiteral("m/d/yyyy");   // (no year typed: a day and a month, as the other programs show it)
         return true;
     }
     // a date and a time: split before the first word that holds a ":" (or the hour of "10 PM")
@@ -766,7 +770,43 @@ QString singleCalls(const QString &s, SingleMode mode)
     return out;
 }
 
-QString toFileFormula(const QString &typedIn)
+namespace {
+
+bool asciiLetter(QChar c) { return (c.unicode() >= 'A' && c.unicode() <= 'Z') || (c.unicode() >= 'a' && c.unicode() <= 'z'); }
+
+// The number of a column written in letters (A is 1); 0 when there are more than three, or it is past XFD.
+int columnOfLetters(const QString &s, int from, int to)
+{
+    if (to - from < 1 || to - from > 3) return 0;
+    int n = 0;
+    for (int i = from; i < to; ++i) n = n * 26 + (s[i].unicode() | 0x20) - 'a' + 1;
+    return n <= 16384 ? n : 0;
+}
+
+// Whether what follows a cell's name makes it one: another word character, a call, a sheet's mark, or a table's bracket makes it a name of someone's own.
+bool endsAReference(const QString &s, int at) { return at >= s.size() || !(identPartChar(s[at]) || s[at] == QLatin1Char('(') || s[at] == QLatin1Char('!') || s[at] == QLatin1Char('[')); }
+
+// The end of a cell's name ("a1", "$A$1") that begins at `i`, or -1; and of a column's ("a", "$a") when `columnOnly`.
+int cellNameEnd(const QString &s, int i, bool columnOnly)
+{
+    const int n = int(s.size());
+    int j = i;
+    if (j < n && s[j] == QLatin1Char('$')) ++j;
+    const int letters = j;
+    while (j < n && asciiLetter(s[j])) ++j;
+    if (columnOfLetters(s, letters, j) == 0) return -1;
+    if (columnOnly) return j;
+    if (j < n && s[j] == QLatin1Char('$')) ++j;
+    const int digits = j;
+    while (j < n && s[j] >= QLatin1Char('0') && s[j] <= QLatin1Char('9')) ++j;
+    if (j == digits || j - digits > 7) return -1;
+    const int row = s.mid(digits, j - digits).toInt();
+    return row >= 1 && row <= 1048576 ? j : -1;
+}
+
+} // namespace
+
+QString toFileFormula(const QString &typedIn, const std::function<QString(const QString &)> &nameCase)
 {
     const QString typed = singleCalls(typedIn, SingleMode::AtToCall);
     QString out;
@@ -781,13 +821,50 @@ QString toFileFormula(const QString &typedIn)
             i = end;
             continue;
         }
+        // a cell's name, or a range of whole columns, typed in lower case is kept in capitals (a name the workbook defines is not one: "a:b" may be a range of two names)
+        if ((c == QLatin1Char('$') || asciiLetter(c)) && (i == 0 || !identPartChar(typed[i - 1]))) {
+            int end = cellNameEnd(typed, i, false);
+            if (end >= 0 && !endsAReference(typed, end)) end = -1;
+            if (end < 0) {
+                const int first = cellNameEnd(typed, i, true);
+                if (first >= 0 && first + 1 < n && typed[first] == QLatin1Char(':')) {
+                    const int second = cellNameEnd(typed, first + 1, true);
+                    if (second >= 0 && endsAReference(typed, second) && (!nameCase || (nameCase(typed.mid(i, first - i)).isEmpty() && nameCase(typed.mid(first + 1, second - first - 1)).isEmpty()))) {
+                        out += typed.mid(i, second - i).toUpper();
+                        i = second;
+                        continue;
+                    }
+                }
+            } else {
+                out += typed.mid(i, end - i).toUpper();
+                i = end;
+                continue;
+            }
+        }
         if (identStartChar(c) && (i == 0 || !identPartChar(typed[i - 1]))) {
             int j = i;
             while (j < n && identPartChar(typed[j])) ++j;
             int k = j;
             while (k < n && typed[k].isSpace()) ++k;
             const QString word = typed.mid(i, j - i);
-            if (k < n && typed[k] == QLatin1Char('(') && !word.startsWith(QLatin1String("_xl"), Qt::CaseInsensitive)) {
+            const bool call = k < n && typed[k] == QLatin1Char('(');
+            if (!call && (k >= n || (typed[k] != QLatin1Char('!') && typed[k] != QLatin1Char('[')))) {
+                // TRUE and FALSE, and a name the workbook defines, are written as they are defined
+                if (word.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0 || word.compare(QLatin1String("false"), Qt::CaseInsensitive) == 0) {
+                    out += word.toUpper();
+                    i = j;
+                    continue;
+                }
+            }
+            if (!call && nameCase && (k >= n || (typed[k] != QLatin1Char('!') && typed[k] != QLatin1Char('[')))) {
+                const QString defined = nameCase(word);
+                if (!defined.isEmpty()) {
+                    out += defined;
+                    i = j;
+                    continue;
+                }
+            }
+            if (call && !word.startsWith(QLatin1String("_xl"), Qt::CaseInsensitive)) {
                 const jp::calc::FunctionInfo *f = jp::calc::findFunction(word);
                 const QString upper = f ? QString::fromLatin1(f->name) : word.toUpper();
                 if (needsFilePrefix(upper)) {
@@ -1173,7 +1250,7 @@ EntryResult readEntry(const QString &typedIn, const EntryOptions &options)
             return r;
         }
         r.entry.kind = Entry::Kind::Formula;
-        r.entry.text = toFileFormula(fileText);
+        r.entry.text = toFileFormula(fileText, options.definedNameCase);
         return r;
     };
     if (typed.front() == QLatin1Char('=') && typed.size() > 1) return formula(typed.mid(1));

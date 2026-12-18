@@ -640,6 +640,11 @@ EntryOptions EditSession::entryOptions(int, bool textFormat) const
     o.dateSystem = m_book->book->info().dateSystem;
     o.today = m_today;
     o.textFormat = textFormat;
+    o.definedNameCase = [this](const QString &word) {
+        for (int i = 0; i < m_nameTable.slots(); ++i)
+            if (m_nameTable.at(i).alive && m_nameTable.at(i).name.compare(word, Qt::CaseInsensitive) == 0) return m_nameTable.at(i).name;
+        return QString();
+    };
     return o;
 }
 
