@@ -959,20 +959,33 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
     std::map<std::pair<const char *, qsizetype>, QString> partOfBytes;   // a picture that many sheets show (one set of bytes, held once) is one part
     const QString chartType = QString(kRelNs) + QStringLiteral("/chart");
     for (int i = 0; i < book.info().sheets.size(); ++i) {
-        if (foreign ? !foreign->mayHaveDrawings(i) : !book.hasImportedPictures(i)) continue;
+        if (foreign ? !foreign->mayHaveDrawings(i) : !(book.hasImportedPictures(i) || book.importedChartCount(i) > 0)) continue;
         Sheet sheet;
-        if (!book.readSheet(i, &sheet) || sheet.importedDrawing.isEmpty()) continue;
+        if (!book.readSheet(i, &sheet) || (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty())) continue;
         for (const ImportedFrame &f : std::as_const(sheet.importedDrawing.frames))
             if (const std::optional<HeldObject> h = heldObjectOf(sheet.importedDrawing, f, &heldBudget)) {
                 (*held)[size_t(i)].push_back(*h);
                 anyHeld = true;
             }
         dropFramesOfObjects(&sheet.importedDrawing);
-        if (sheet.importedDrawing.isEmpty()) continue;
+        if (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty()) continue;
         const ImportedDrawing &d = sheet.importedDrawing;
+        QVector<std::pair<QString, QString>> chartRels;   // (the relationship id and part of each chart of the older form)
         const QString sheetPart = baseSheetPart(i), drawingPart = QStringLiteral("/xl/drawings/drawing%1.xml").arg(++drawings);
         writer.addPart(sheetPart, QByteArray("<worksheet/>"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
         QByteArray anchors;
+        // (the charts of a sheet of the older binary form come first, as a save writes them: they are the sheet's importedCharts, shown from here as the XML form's charts are)
+        {
+            const ChartGrid grid(sheet);
+            int k = 0;
+            for (const ImportedChart &chart : std::as_const(sheet.importedCharts)) {
+                ++k;
+                const QString part = QStringLiteral("/xl/charts/chart%1.xml").arg(++chartFiles), id = QStringLiteral("rIdX%1").arg(k);
+                writer.addPart(part, chart.part, QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
+                anchors += chartAnchorXml(grid.anchorOf(chart), k + 1, QStringLiteral("Chart %1").arg(k), id);
+                chartRels.append({id, part});
+            }
+        }
         for (const QByteArray &a : d.anchors) anchors += a;
         writer.addPart(drawingPart, newDrawingXml(anchors), QStringLiteral("application/vnd.openxmlformats-officedocument.drawing+xml"));
         writer.addRelationshipWithId(sheetPart, QStringLiteral("rId1"), drawingType, drawingPart);
@@ -1002,6 +1015,8 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
             writer.addPart(part, o.bytes, QStringLiteral("application/vnd.openxmlformats-officedocument.oleObject"));
             partOfObject.append(part);
         }
+        for (const auto &made : std::as_const(chartRels)) writer.addRelationshipWithId(drawingPart, made.first, chartType, made.second);
+        chartRels.clear();
         for (const ImportedRel &r : d.rels) {
             if (r.object >= 0 && r.object < partOfObject.size()) writer.addRelationshipWithId(drawingPart, r.id, QString(kRelNs) + QStringLiteral("/oleObject"), partOfObject[r.object]);
             else if (r.media >= 0 && r.media < partOfMedia.size()) writer.addRelationshipWithId(drawingPart, r.id, imageType, partOfMedia[r.media]);
