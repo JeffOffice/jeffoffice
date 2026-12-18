@@ -11638,6 +11638,229 @@ private Q_SLOTS:
         deleteTableColumns(*w.document(), c);
         QCOMPARE(savedTables(documentXml(w.document()->toDocx()))[0].columns, 1);
     }
+
+    // ---------------------------------------------------------------- Review fixes for the deleted column
+
+    // Settles the changes of `who` (nobody: all of them) of a document, as one call.
+    static void settleBy(WriteDoc &doc, const char *who, bool accept, bool onlyCells = false)
+    {
+        if (!who && !onlyCells) {
+            accept ? acceptAll(doc) : rejectAll(doc);
+            return;
+        }
+        QVector<Revision> picked;
+        for (const Revision &r : revisionsIn(doc.story()))
+            if ((!who || r.author == QLatin1String(who)) && (!onlyCells || r.kind == Revision::CellDeleted)) picked.push_back(r);
+        resolveRevisions(doc, doc.story(), picked, accept);
+    }
+    // The place of the empty cell that follows the cell with the words `after` (the column put in beside it).
+    static QTextCursor newCellAfter(WriteDoc &doc, const char *after)
+    {
+        QTextCursor c(doc.story());
+        for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+            if (b.text().isEmpty() && cellKeyOf(b) && b.previous().text() == QLatin1String(after)) c.setPosition(b.position());
+        return c;
+    }
+
+    // Ann puts a row in, Bob (or Ann) takes out the FIRST column: the row's mark sits at its first cell, which goes with the column. Rows must match the grid after Accept All and after Accept of the column.
+    void aFirstColumnDeletedInATableWithAnInsertedRowSettlesWithRowsMatchingTheGrid()
+    {
+        for (const bool all : {true, false}) {
+            WriteWindow w;
+            setUpColumnWindow(w, plainColumns(), false);
+            WriteDoc *doc = w.document();
+            doc->setTrackChanges(true);
+            w.view()->setCursor(inParagraph(*doc, "a1"));
+            w.refreshNow();
+            w.act(QStringLiteral("table.insertBelow"))->trigger();
+            w.view()->setCursor(inParagraph(*doc, "a1"));
+            w.refreshNow();
+            w.act(QStringLiteral("table.deleteColumns"))->trigger();
+            QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+            const QByteArray marked = savedByWindow(w);
+            QCOMPARE(count(documentXml(marked), "<w:cellDel "), 3);
+            auto again = open(marked);
+            QVERIFY(again);
+            again->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+            settleBy(*again, nullptr, true, !all);
+            const QByteArray xml = documentXml(again->toDocx());
+            const QVector<SavedTable> tables = savedTables(xml);
+            QVERIFY2(tables.size() == 1 && tables[0].columns == 2 && tables[0].valid() && tables[0].rows.size() == 3, xml.constData());
+            QVERIFY2(!xml.contains("cellDel") && !xml.contains("a1") && !xml.contains("a2"), xml.constData());
+            QVERIFY2(!all == (documentRevisionCount(*again) > 0), "the row's own mark waits when only the column is accepted");
+        }
+    }
+
+    // A column that carries a cell put in by Bob and a cell taken out by Ann in each row.
+    static QByteArray arrivedBothMarks()
+    {
+        QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:tblGridChange" + rev(50, "Bob") +
+                         "><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid></w:tblGridChange></w:tblGrid>";
+        for (int r = 0; r < 2; ++r) {
+            const QByteArray n = QByteArray::number(r + 1);
+            out += "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>" + para(run(("a" + n).constData())) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>" +
+                   para(run(("b" + n).constData())) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/>" + revTag("cellIns", 60 + r, "Bob") + revTag("cellDel", 70 + r, "Ann") + "</w:tcPr>" +
+                   para(run(("c" + n).constData())) + "</w:tc></w:tr>";
+        }
+        return out + "</w:tbl>" + para(run("after"));
+    }
+
+    void aColumnPutInByOnePersonAndTakenOutByAnotherSettlesWholeInEveryOrder()
+    {
+        const QByteArray plainTwo = reopenedAfter(arrivedColumns({true, true}, 2), false, false);   // (the table without the column: what rejecting the insertion gives)
+        // All at once.
+        {
+            const QByteArray rejected = reopenedAfter(arrivedBothMarks(), false, false);
+            QVERIFY2(rejected == plainTwo, qPrintable(QString::fromUtf8(rejected) + "\n\n" + QString::fromUtf8(plainTwo)));
+            const QByteArray accepted = reopenedAfter(arrivedBothMarks(), true, false);
+            const QVector<SavedTable> tables = savedTables(accepted);
+            QVERIFY2(tables.size() == 1 && tables[0].columns == 2 && tables[0].valid() && !accepted.contains("Change") && !accepted.contains("cellIns") && !accepted.contains("cellDel"), accepted.constData());
+        }
+        // Each mark alone, in each order: Bob's first or Ann's first, each accepted or rejected. The column stays only when his insertion is accepted and her deletion rejected.
+        for (const bool bobFirst : {true, false})
+            for (const bool bobAccepts : {true, false})
+                for (const bool annAccepts : {true, false}) {
+                    auto doc = open(makeDocx(arrivedBothMarks()));
+                    QVERIFY(doc);
+                    doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+                    const QString name = QStringLiteral("%1 %2 %3").arg(bobFirst).arg(bobAccepts).arg(annAccepts);
+                    if (bobFirst) settleBy(*doc, "Bob", bobAccepts);
+                    else settleBy(*doc, "Ann", annAccepts);
+                    QByteArray xml = documentXml(doc->toDocx());
+                    QVERIFY2(savedTables(xml).size() == 1 && savedTables(xml)[0].valid(), qPrintable(name + "\n" + QString::fromUtf8(xml)));
+                    if (bobFirst) settleBy(*doc, "Ann", annAccepts);
+                    else settleBy(*doc, "Bob", bobAccepts);
+                    xml = documentXml(doc->toDocx());
+                    const QVector<SavedTable> tables = savedTables(xml);
+                    QVERIFY2(tables.size() == 1 && tables[0].valid(), qPrintable(name + "\n" + QString::fromUtf8(xml)));
+                    const bool stays = bobAccepts && !annAccepts;
+                    QVERIFY2(tables[0].columns == (stays ? 3 : 2), qPrintable(name + "\n" + QString::fromUtf8(xml)));
+                    QVERIFY2(!xml.contains("cellIns") && !xml.contains("cellDel") && !xml.contains("Change"), qPrintable(name + "\n" + QString::fromUtf8(xml)));
+                    QVERIFY2(stays || !xml.contains("c1"), qPrintable(name));
+                }
+    }
+
+    // The same person puts a column in and takes it out: the file holds nothing of it (no cell mark, no record of the grid, no record of a cell's old width).
+    void aColumnPutInAndTakenOutByTheSamePersonLeavesNoRecordOfIt()
+    {
+        struct Case {
+            QByteArray body;
+            const char *where;
+        };
+        for (const Case &k : {Case{plainColumns(), "b1"}, Case{acrossColumns(), "b2"}, Case{downColumns(), "a1"}}) {
+            WriteWindow w;
+            setUpColumnWindow(w, k.body, false);
+            WriteDoc *doc = w.document();
+            const QByteArray before = documentXml(doc->toDocx());
+            doc->setTrackChanges(true);
+            w.view()->setCursor(inParagraph(*doc, k.where));
+            w.refreshNow();
+            w.act(QStringLiteral("table.insertRight"))->trigger();
+            const QByteArray put = documentXml(doc->toDocx());
+            QVERIFY(put.contains("tblGridChange"));
+            w.view()->setCursor(newCellAfter(*doc, k.where));
+            w.refreshNow();
+            w.act(QStringLiteral("table.deleteColumns"))->trigger();
+            const QByteArray xml = documentXml(doc->toDocx());
+            QVERIFY2(!xml.contains("Change") && !xml.contains("cellIns") && !xml.contains("cellDel"), xml.constData());
+            QCOMPARE(documentRevisionCount(*doc), 0);
+            QVERIFY2(xml == before, xml.constData());
+            QVERIFY(doc->undo());   // (one step: the column is back with its records)
+            QVERIFY2(documentXml(doc->toDocx()) == put, "one Undo gives back the insertion as it was");
+        }
+    }
+
+    // Only some of the columns a person put in are taken out: what is left of the insertion is still recorded right (Reject gives the file back, Accept keeps a valid table).
+    void whenOnlySomeOfTheColumnsAPersonPutInAreTakenOutTheRestStaysRecorded()
+    {
+        for (const bool deleteFirst : {true, false}) {
+            WriteWindow w;
+            setUpColumnWindow(w, plainColumns(), false);
+            WriteDoc *doc = w.document();
+            const QByteArray before = documentXml(doc->toDocx());
+            doc->setTrackChanges(true);
+            w.view()->setCursor(inParagraph(*doc, "b1"));
+            w.refreshNow();
+            QTextCursor c = w.view()->cursor();
+            insertTableColumns(*doc, c, true, 2);   // (two columns after b: the third and the fourth)
+            QCOMPARE(count(documentXml(doc->toDocx()), "<w:cellIns "), 4);
+            QTextCursor one = newCellAfter(*doc, "b1");   // (the first of the two)
+            if (!deleteFirst) {
+                one = QTextCursor(doc->story());
+                for (QTextBlock b = doc->story()->begin(); b.isValid(); b = b.next())
+                    if (b.text().isEmpty() && cellKeyOf(b) && b.previous().text() == QLatin1String("b1")) one.setPosition(b.next().position());
+                QVERIFY(one.position() > 0);
+            }
+            const int widthRecords = count(documentXml(doc->toDocx()), "<w:tcPrChange");
+            w.view()->setCursor(one);
+            w.refreshNow();
+            w.act(QStringLiteral("table.deleteColumns"))->trigger();
+            const QByteArray xml = documentXml(doc->toDocx());
+            QCOMPARE(count(xml, "<w:tcPrChange"), widthRecords - 2);   // (the records of the cells that remain stay, as do the table's and the grid's)
+            QCOMPARE(count(xml, "<w:tblPrChange"), 1);
+            QCOMPARE(count(xml, "<w:cellIns "), 2);
+            QCOMPARE(count(xml, "<w:cellDel "), 0);
+            QCOMPARE(gridColumnsInRecord(xml), 3);
+            QCOMPARE(savedTables(xml)[0].columns, 4);
+            QVERIFY2(savedTables(xml)[0].valid(), xml.constData());
+            const QByteArray saved = savedByWindow(w);
+            auto rejected = open(saved);
+            QVERIFY(rejected);
+            rejectAll(*rejected);
+            QVERIFY2(documentXml(rejected->toDocx()) == before, documentXml(rejected->toDocx()).constData());
+            auto accepted = open(saved);
+            QVERIFY(accepted);
+            acceptAll(*accepted);
+            const QByteArray done = documentXml(accepted->toDocx());
+            QVERIFY2(!done.contains("Change") && savedTables(done)[0].columns == 4 && savedTables(done)[0].valid(), done.constData());
+        }
+    }
+
+    // Delete Cells, Shift Left on the cells of a column the same person put in: they go for good, and the grid and the rows still agree (no extra grid column, no gaps).
+    void shiftingLeftTheCellsOfAColumnThePersonPutInLeavesTheGridAndRowsAgreeing()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, "b1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.insertRight"))->trigger();
+        QTextCursor c = newCellAfter(*doc, "b1");
+        QTextCursor lower = newCellAfter(*doc, "b2");
+        c.setPosition(lower.position(), QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+        w.refreshNow();
+        w.act(QStringLiteral("table.deleteCells"))->trigger();
+        const QByteArray xml = documentXml(doc->toDocx());
+        const QVector<SavedTable> tables = savedTables(xml);
+        QVERIFY2(tables.size() == 1 && tables[0].columns == 3 && tables[0].valid() && tables[0].rows == savedTables(before)[0].rows, xml.constData());
+        QVERIFY2(!xml.contains("Change") && !xml.contains("cellIns") && !xml.contains("cellDel"), xml.constData());
+        QVERIFY2(xml == before, xml.constData());
+        QCOMPARE(documentRevisionCount(*doc), 0);
+    }
+
+    // Ann takes the column out, Bob changed the width of one of its cells and typed in it: accepting the table's changes (not his words) must not take his words along just because his width record is
+    // among the changes accepted. The column stays, with his words, and the person is told.
+    void aWidthRecordOfAnotherPersonDoesNotMakeTheirWordsPartOfTheDeletedColumn()
+    {
+        const QByteArray bob = para("<w:ins" + rev(81, "Bob") + ">" + run("bob") + "</w:ins>");
+        QByteArray body = arrivedDeleted({true, true}, {QByteArray(), bob});
+        body.replace(revTag("cellDel", 61, "Ann") + "</w:tcPr>", revTag("cellDel", 61, "Ann") + "<w:tcPrChange" + rev(95, "Bob") + "><w:tcPr><w:tcW w:w=\"1500\" w:type=\"dxa\"/></w:tcPr></w:tcPrChange></w:tcPr>");
+        QVERIFY(body.contains("w:author=\"Bob\" w:date=\"2020-01-01T00:00:00Z\"><w:tcPr><w:tcW w:w=\"1500\""));
+        auto doc = open(makeDocx(body));
+        QVERIFY(doc);
+        QVector<Revision> tableOnes;
+        for (const Revision &r : revisionsIn(doc->story()))
+            if (r.inTable()) tableOnes.push_back(r);
+        QVERIFY(tableOnes.size() >= 3);
+        resolveRevisions(*doc, doc->story(), tableOnes, true);
+        QVERIFY2(!doc->tableNotice.isEmpty(), "the person is told");
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(savedTables(xml)[0].columns, 3);
+        QVERIFY2(xml.contains(">bob<"), xml.constData());
+    }
 };
 
 QTEST_MAIN(ReviewTests)

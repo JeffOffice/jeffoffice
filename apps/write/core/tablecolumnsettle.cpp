@@ -143,7 +143,7 @@ InsertedColumns columnsIn(const flow::TableLayout &t, const QVector<TableChange>
     if (del) {
         // The columns go in runs of next-door columns, each by one selection from a cell of its first column to a cell of its last, from the last run to the first.
         for (int col : std::as_const(cols)) {
-            const QHash<int, int> &rows = inserted.value(col);
+            const QHash<int, int> rows = inserted.value(col);
             if (rows.isEmpty()) return none;
             for (auto it = rows.cbegin(); it != rows.cend(); ++it) goes.insert(it.value());
         }
@@ -155,9 +155,10 @@ InsertedColumns columnsIn(const flow::TableLayout &t, const QVector<TableChange>
             // A row that has a marked cell at both ends of the run (one that is not joined down, if there is one), the first such row.
             int pick = -1;
             bool pickFlat = false;
-            for (auto it = inserted.value(first).cbegin(); it != inserted.value(first).cend(); ++it) {
-                const auto other = inserted.value(last).constFind(it.key());
-                if (other == inserted.value(last).constEnd()) continue;
+            const QHash<int, int> firstRows = inserted.value(first), lastRows = inserted.value(last);
+            for (auto it = firstRows.cbegin(); it != firstRows.cend(); ++it) {
+                const auto other = lastRows.constFind(it.key());
+                if (other == lastRows.constEnd()) continue;
                 const bool flat = !t.cell(it.value()).covered && !t.cell(other.value()).covered;
                 if (pick < 0 || (flat && !pickFlat) || (flat == pickFlat && it.key() < pick)) {
                     pick = it.key();
@@ -166,8 +167,10 @@ InsertedColumns columnsIn(const flow::TableLayout &t, const QVector<TableChange>
             }
             if (pick < 0) return none;
             QSet<int> mine;
-            for (int col = first; col <= last; ++col)
-                for (auto it = inserted.value(col).cbegin(); it != inserted.value(col).cend(); ++it) mine.insert(it.value());
+            for (int col = first; col <= last; ++col) {
+                const QHash<int, int> colRows = inserted.value(col);
+                for (auto it = colRows.cbegin(); it != colRows.cend(); ++it) mine.insert(it.value());
+            }
             QVector<std::pair<int, int>> ranges;
             for (const int ci : std::as_const(mine)) ranges.push_back({t.cell(ci).from, t.cell(ci).to});
             std::sort(ranges.begin(), ranges.end());
@@ -180,7 +183,7 @@ InsertedColumns columnsIn(const flow::TableLayout &t, const QVector<TableChange>
     }
     const QVector<int> insertedCols = del ? QVector<int>() : cols;
     for (int col : insertedCols) {
-        const QHash<int, int> &rows = inserted.value(col);
+        const QHash<int, int> rows = inserted.value(col);
         if (rows.isEmpty()) return none;
         int place = -1;
         for (auto it = rows.cbegin(); it != rows.cend(); ++it) {
@@ -206,8 +209,8 @@ InsertedColumns columnsIn(const flow::TableLayout &t, const QVector<TableChange>
     for (const TableChange &c : group)
         for (const auto &range : std::as_const(out.ranges))
             if (c.from >= range.first && c.from < range.second &&
-                (del ? (c.kind == TableChange::CellMerged || c.kind == TableChange::RowInserted)
-                     : (c.kind == TableChange::CellDeleted || c.kind == TableChange::CellMerged || c.kind == TableChange::RowInserted || c.kind == TableChange::RowDeleted)))
+                (del ? c.kind == TableChange::CellMerged   // (a row's mark is in the row's own properties: it stays when its first cell goes)
+                     : (c.kind == TableChange::CellMerged || c.kind == TableChange::RowInserted || c.kind == TableChange::RowDeleted)))   // (a cell put in that another person took out goes with the column: both marks go)
                 return none;
     for (const TableChange &c : group) out.cellChanges += goesWithTheColumns(out, c);
     return out;
@@ -232,7 +235,7 @@ int placeAfterCut(const QVector<std::pair<int, int>> &ranges, int p)
 
 bool goesWithTheColumns(const InsertedColumns &cut, const TableChange &c)
 {
-    if (c.kind != TableChange::CellInserted && c.kind != TableChange::CellProps && !(cut.mark == ColumnMark::Deleted && c.kind == TableChange::CellDeleted)) return false;
+    if (c.kind != TableChange::CellInserted && c.kind != TableChange::CellProps && c.kind != TableChange::CellDeleted) return false;
     for (const auto &range : cut.ranges)
         if (c.from >= range.first && c.from < range.second) return true;
     return false;
