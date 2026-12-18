@@ -1204,6 +1204,29 @@ private Q_SLOTS:
         QVERIFY2(notesOf(notes).contains(QStringLiteral("tracked changes to formatting (%1;").arg(depth - 1)), qPrintable(notesOf(notes).left(300)));
     }
 
+    // Written as an .odt again: the mark and, when it is known, the earlier look in the extension's form.
+    void aKnownEarlierLookIsWrittenAsTheExtensionStyleAndReadBack()
+    {
+        const QByteArray body = "<w:p><w:r><w:rPr><w:b/><w:rPrChange w:id=\"3\" w:author=\"Cy\" w:date=\"2026-01-02T03:04:05Z\"><w:rPr><w:i/></w:rPr></w:rPrChange></w:rPr><w:t>words</w:t></w:r></w:p>";
+        const QString c = odtContentOf(body);
+        static const QRegularExpression re(QStringLiteral("<text:format-change loext:style-name=\"(\\w+)\">"));
+        const QRegularExpressionMatch mt = re.match(c);
+        QVERIFY2(mt.hasMatch(), qPrintable(c));
+        QVERIFY2(c.contains(QRegularExpression(QStringLiteral("<style:style style:name=\"%1\" style:family=\"text\"><style:text-properties[^>]*fo:font-style=\"italic\"").arg(mt.captured(1)))), qPrintable(c));
+        const QString back = roundTripBody(body);
+        QVERIFY2(back.contains(QRegularExpression(QStringLiteral("<w:rPrChange [^>]*w:author=\"Cy\"[^>]*><w:rPr><w:i/>"))), qPrintable(back));
+    }
+
+    void anUnknownEarlierLookIsWrittenAsAFormatChangeWithNoStyleAndReadBackUnknown()
+    {
+        const QByteArray body = "<w:p><w:r><w:rPr><w:b/><w:rPrChange w:id=\"3\" w:author=\"Cy\" w:date=\"2026-01-02T03:04:05Z\">" + wml::unknownOldLookProps() + "</w:rPrChange></w:rPr><w:t>words</w:t></w:r></w:p>";
+        const QString c = odtContentOf(body);
+        QVERIFY2(c.contains(QLatin1String("<text:format-change>")) && !c.contains(QLatin1String("loext:style-name")), qPrintable(c));
+        QVERIFY2(!c.contains(QLatin1String(wml::kUnknownOldLookLanguage)), qPrintable(c));
+        const QString back = roundTripBody(body);
+        QVERIFY2(wml::recordsUnknownOldLook(back.toUtf8()), qPrintable(back));
+    }
+
     void blockLevelChangeMarkIsSaid()
     {
         const QString n = changeNotes("<text:tracked-changes><text:changed-region text:id=\"c1\"><text:insertion/></text:changed-region></text:tracked-changes>"
@@ -2364,7 +2387,7 @@ private Q_SLOTS:
             "<w:p><w:pPr><w:rPr><w:del w:id=\"4\" w:author=\"Dee\" w:date=\"2026-01-02T03:04:05Z\"/></w:rPr></w:pPr><w:r><w:t>second</w:t></w:r></w:p>"
             "<w:p><w:r><w:t>third</w:t></w:r></w:p>",
             &notes);
-        QCOMPARE(c.count(QLatin1String("<text:format-change>")), 2);
+        QCOMPARE(c.count(QLatin1String("<text:format-change")), 2);   // (the character change names its earlier look, the paragraph one cannot)
         QCOMPARE(c.count(QLatin1String("<text:insertion>")), 1);
         QCOMPARE(c.count(QLatin1String("<text:deletion>")), 1);
         // Every change begins and ends once, and the ends come after the beginnings.
