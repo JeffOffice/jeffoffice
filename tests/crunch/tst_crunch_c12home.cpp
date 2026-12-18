@@ -14,6 +14,9 @@
 #include "grid/gridview.h"
 #include "app/ribbon.h"
 #include "app/shapestyletools.h"
+#include "app/shapetextedit.h"
+#include "core/texteffects.h"
+#include "text/textprops.h"
 #include "../shapestylepopup.h"
 #include "core/presets.h"
 #include "io/zip.h"
@@ -43,6 +46,8 @@
 #include <QScopeGuard>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTest>
+#include <QTextBlock>
 #include <QUndoStack>
 
 #include <memory>
@@ -341,6 +346,95 @@ private Q_SLOTS:
         QVERIFY(end > 0 && drawing.indexOf("<a:glow", end) > end && drawing.indexOf("<a:glow", end) < drawing.indexOf("</a:endParaRPr>", end));
         e.win.w.undoStack()->undo();
         QCOMPARE(e.win.w.undoStack()->index(), steps);
+    }
+
+    // A picked shape with no words: a file's shape with no place for words, or one made here.
+    static void pickShapeWithNoWords(EditWindow &e, bool fromFile)
+    {
+        if (fromFile) QVERIFY(e.open(bookWithDrawing({dataSheet()}, drawingPart(twoCell(6, 2, 9, 6, shapeElement(2, QStringLiteral("Box")))), {})));
+        else QVERIFY(e.open(sheetOf({"A1=1"})));
+        QVERIFY(e.settle());
+        e.win.w.resize(1100, 900);
+        crunch::SheetObjects *o = e.win.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0);
+        if (fromFile) {
+            QTRY_VERIFY(o->layer()->count() == 1);
+            o->layer()->select(o->idsOf(0).front());
+        } else {
+            QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+        }
+    }
+    static void chooseShadow(EditWindow &e)
+    {
+        QAction *entry = effectsEntry(effectsMenuOf(e, "textEffectsMenu"), QStringLiteral("Shadow"), 2);
+        QVERIFY(entry && entry->isEnabled());
+        const int steps = e.win.w.undoStack()->count();
+        entry->trigger();
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+    }
+    // The words typed in place over the shape, as a person types them; the effects the typed letters hold in the editor go in `fx`. Escape leaves the editor and keeps the words.
+    static void typeWords(EditWindow &e, QString *fx)
+    {
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        QTest::keyClicks(edit, QStringLiteral("Hi there"));
+        if (fx)
+            for (QTextBlock b = edit->document()->begin(); b.isValid(); b = b.next())
+                for (auto it = b.begin(); !it.atEnd(); ++it)
+                    if (it.fragment().text().contains(QStringLiteral("Hi there"))) *fx = it.fragment().charFormat().stringProperty(tp::TextFx);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QTRY_VERIFY(!e.win.w.shapeEditor());
+        e.win.w.objects()->layer()->select(e.win.w.objects()->idsOf(0).front());
+    }
+
+    // Text Effects chosen on a shape with no words yet: the words typed in it afterward take the effect. The typed letters hold it while they are typed and in the saved file, and the shape is
+    // drawn as the same shape is when the effect is chosen after the words are typed. Pixels. Pictures are kept in JO_SHOT_DIR (when set).
+    void wordsTypedInAShapeAfterTextEffectsWereChosenTakeTheEffect()
+    {
+        const QString keep = qEnvironmentVariable("JO_SHOT_DIR");
+        for (const bool fromFile : {true, false}) {
+            const QString kind = fromFile ? QStringLiteral("a file's shape") : QStringLiteral("a shape made here");
+            EditWindow first;
+            pickShapeWithNoWords(first, fromFile);
+            chooseShadow(first);
+            QString typedFx;
+            typeWords(first, &typedFx);
+            if (QTest::currentTestFailed()) return;
+            QVERIFY2(TextEffects::fromJson(typedFx).any(), qPrintable(kind + QStringLiteral(": the typed letters hold \"") + typedFx + QLatin1Char('"')));
+            const QImage drawn = shapeShot(first);
+            QSignalSpy saved(&first.win.w, &CrunchWindow::saved);
+            QVERIFY(first.win.w.save());
+            QVERIFY(savedOk(saved));
+            jp::office::Package p;
+            QString why;
+            QVERIFY(p.readLazyFile(first.path, &why));
+            const QByteArray drawing = p.part(QStringLiteral("/xl/drawings/drawing1.xml"));
+            const int words = int(drawing.indexOf("Hi there"));
+            const int rPr = int(drawing.lastIndexOf("<a:rPr", words));
+            QVERIFY2(words > 0 && rPr > 0, qPrintable(kind));
+            const int list = int(drawing.indexOf("<a:effectLst", rPr)), close = int(drawing.indexOf("</a:rPr>", rPr));
+            QVERIFY2(list > rPr && list < close && close < words, qPrintable(kind + QStringLiteral(": ") + QString::fromUtf8(drawing.mid(rPr, words - rPr))));
+
+            // (the same words typed first, with the effect chosen after them; and the words alone)
+            EditWindow after;
+            pickShapeWithNoWords(after, fromFile);
+            typeWords(after, nullptr);
+            if (QTest::currentTestFailed()) return;
+            const QImage plain = shapeShot(after);
+            chooseShadow(after);
+            if (QTest::currentTestFailed()) return;
+            const QImage chosenAfter = shapeShot(after);
+            const QString name = fromFile ? QStringLiteral("file") : QStringLiteral("made");
+            if (!keep.isEmpty()) {
+                drawn.save(keep + QStringLiteral("/textfx-empty-shape-%1-chosen-first.png").arg(name));
+                chosenAfter.save(keep + QStringLiteral("/textfx-empty-shape-%1-chosen-after.png").arg(name));
+                plain.save(keep + QStringLiteral("/textfx-empty-shape-%1-plain.png").arg(name));
+            }
+            QVERIFY2(plain != drawn, qPrintable(kind + QStringLiteral(": no shadow is drawn under the typed words")));
+            QVERIFY2(chosenAfter == drawn, qPrintable(kind + QStringLiteral(": drawn otherwise than with the effect chosen after the words")));
+        }
     }
 
     // On a protected sheet the effects menus are refused for a locked object as every other edit is (no step, and the notice says why), and an object the sheet leaves free takes them.
