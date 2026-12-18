@@ -18,6 +18,10 @@ class QVBoxLayout;
 
 namespace jp {
 
+// Makes the windows of the programs (AppWindow) tell a screen reader that the controls behind the File screen are not there while it is up. At the program's start, before any window is made
+// (a window whose accessible interface Qt made earlier keeps that one); installUiPolish() does it.
+JO_COMMON_EXPORT void installWindowAccessibility();
+
 class JO_COMMON_EXPORT FileScreen : public QWidget {
     Q_OBJECT
 public:
@@ -34,6 +38,7 @@ public:
     void addHiddenPage(const QString &key);
     // An entry that runs something instead of showing a page.
     void addCommand(const QString &key, const QString &icon, const QString &label, const std::function<void()> &run);
+    QAbstractButton *backButton() const { return m_back; }   // the one that leaves the screen (tests)
     void showPage(const QString &key);
     // The page's entry lit and its place empty, the page itself not made: a screen that is up at the window's first paint (making a page takes a while); makeCurrentPage() makes it.
     void showPageFrame(const QString &key);

@@ -22,7 +22,7 @@
 namespace jp {
 
 namespace {
-// The window as a screen reader finds it: while the File screen is up it covers the ribbon and the document, and what is behind it is not in the window's tree (a person
+// The window as a screen reader finds it, with Qt's own reading of a window for all but its children (what it names, its role, where each child is found by position): while the File screen is up it covers the ribbon and the document, and what is behind it is not in the window's tree (a person
 // who heard "Bold" there could not use it). The tree is Qt's own for a main window (its children, windows of their own included) less the widgets behind the screen.
 class WindowAccessible : public QAccessibleWidget {
 public:
@@ -39,17 +39,6 @@ public:
         auto *w = qobject_cast<QWidget *>(c->object());
         return w ? int(kids().indexOf(w)) : -1;
     }
-    QAccessibleInterface *childAt(int x, int y) const override
-    {
-        const QWidget *w = widget();
-        if (!w->isVisible() || !QRect(w->mapToGlobal(QPoint(0, 0)), w->size()).contains(x, y)) return nullptr;
-        const QList<QWidget *> k = kids();
-        for (int i = k.size() - 1; i >= 0; --i)   // (the last made is the topmost)
-            if (!k.at(i)->isWindow() && !k.at(i)->testAttribute(Qt::WA_TransparentForMouseEvents) && k.at(i)->geometry().contains(w->mapFromGlobal(QPoint(x, y))))
-                return QAccessible::queryAccessibleInterface(k.at(i));
-        return nullptr;
-    }
-
 private:
     QList<QWidget *> kids() const
     {
@@ -73,6 +62,14 @@ QAccessibleInterface *windowAccessibleFactory(const QString &, QObject *o)
     return w ? new WindowAccessible(w) : nullptr;
 }
 } // namespace
+
+void installWindowAccessibility()
+{
+    static bool installed = false;   // (the program's own thread, at its start)
+    if (installed || !qApp) return;
+    installed = true;
+    QAccessible::installFactory(windowAccessibleFactory);
+}
 
 // What a screen reader is told when the screen covers the window's controls, or stops: they are gone from the window's tree, or back in it.
 void FileScreen::showEvent(QShowEvent *e)
@@ -99,11 +96,6 @@ void FileScreen::announceTreeChange(int event)
 
 FileScreen::FileScreen(QWidget *parent) : QWidget(parent)
 {
-    static bool installed = false;
-    if (!installed) {
-        installed = true;
-        QAccessible::installFactory(windowAccessibleFactory);
-    }
     setAutoFillBackground(true);
     auto *h = new QHBoxLayout(this);
     h->setContentsMargins(0, 0, 0, 0);
