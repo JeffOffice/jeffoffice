@@ -3,6 +3,7 @@
 #include "odt/odtread.h"
 #include "office/barcodemarker.h"
 #include "office/bodyoptions.h"
+#include "wml/oldlook.h"
 #include "wml/wml.h"
 #include "wml/wmlwrap.h"
 #include "core/wrapoutline.h"
@@ -213,6 +214,8 @@ struct Reader::ParaCtx {
     QString insId;               // an insertion that is open, and where its runs begin
     qsizetype insAt = 0;
     int linkDepth = 0, insLinkDepth = 0;
+    QString fmtId;               // a formatting change that is open (one at a time), and where its runs begin
+    qsizetype fmtAt = 0;
     qint64 spaces = 0;
     // A field being made over several runs (the table of contents's entries): none here.
 };
@@ -1381,7 +1384,13 @@ void Reader::inlineElement(const Odf &o, int n, ParaCtx *pc, const RunFmt &fmt, 
             pc->insAt = pc->runs.size();
             pc->insLinkDepth = pc->linkDepth;
         }
+        // (A formatting change inside another, or one that starts where another is open, is not kept: the runs have one record each.)
+        if (it != m_changes.constEnd() && it->format && pc->fmtId.isEmpty() && m_formatChangesKept < kMostFormatChangesKept) {
+            pc->fmtId = o.at(n, "text:change-id");
+            pc->fmtAt = pc->runs.size();
+        }
     } else if (o.is(n, "text:change-end")) {
+        if (!pc->fmtId.isEmpty() && pc->fmtId == o.at(n, "text:change-id")) closeFormatChange(pc);
         if (!pc->insId.isEmpty() && pc->insId == o.at(n, "text:change-id")) {
             closeInsertion(pc);
             m_openInsertion.clear();
@@ -1422,6 +1431,55 @@ void Reader::closeInsertion(ParaCtx *pc)
         pc->runs += "</w:ins>";
     }
     pc->insId.clear();
+}
+
+// The earlier look of a formatting change: the properties of the automatic text style the extension names, on the paragraph's own; the mark that says it is not known where the file names none, or
+// names a style it does not have.
+QByteArray Reader::earlierLookXml(const QString &styleName, const ParaCtx *pc)
+{
+    if (styleName.isEmpty() || styleName.size() > kMaxStyleNameLength || !style(QStringLiteral("text"), styleName)) return wml::unknownOldLookProps();
+    Props merged = pc->base ? *pc->base : Props();
+    QString named;
+    const Props &own = ownProps(QStringLiteral("text"), styleName, &named);
+    for (auto it = own.constBegin(); it != own.constEnd(); ++it) merged.insert(it.key(), it.value());
+    return "<w:rPr>" + rPrXml(merged, named.isEmpty() ? QString() : styleId(QStringLiteral("text"), named)) + "</w:rPr>";
+}
+
+// The end of a region of a formatting change: each run since its start gets the record (w:rPrChange, last among the run's properties), with the same Id. A region that covers anything but
+// plain runs (a link, a picture, a mark of another change) is not kept; it stays counted for the note about what was left out.
+void Reader::closeFormatChange(ParaCtx *pc)
+{
+    const Change c = m_changes.value(pc->fmtId);
+    pc->fmtId.clear();
+    if (pc->fmtAt < 0 || pc->fmtAt >= pc->runs.size()) return;
+    const QByteArray seg = pc->runs.mid(pc->fmtAt);
+    if (seg.contains("<w:drawing") || seg.contains("<w:pict") || seg.contains("<w:object")) return;
+    QString date = c.date.left(19);
+    if (!date.isEmpty()) date += QLatin1Char('Z');
+    const QByteArray record = "<w:rPrChange w:id=\"" + num(m_revisionId + 1) + "\" w:author=\"" + esc(c.author.isEmpty() ? QStringLiteral("Author") : c.author) + "\"" + (date.isEmpty() ? QByteArray() : " w:date=\"" + esc(date) + "\"") +
+                              ">" + earlierLookXml(c.styleName, pc) + "</w:rPrChange>";
+    QByteArray out;
+    out.reserve(seg.size() + seg.count("<w:r>") * record.size());
+    static const QByteArray kRun = "<w:r>", kRunEnd = "</w:r>", kProps = "<w:r><w:rPr>";
+    for (qsizetype at = 0; at < seg.size();) {
+        if (seg.mid(at, kRun.size()) != kRun) return;
+        const qsizetype end = seg.indexOf(kRunEnd, at);
+        if (end < 0) return;
+        QByteArray run = seg.mid(at, end - at);
+        if (run.startsWith(kProps)) {
+            const qsizetype close = run.indexOf("</w:rPr>");
+            if (close < 0) return;
+            run.insert(close, record);
+        } else {
+            run.insert(kRun.size(), "<w:rPr>" + record + "</w:rPr>");
+        }
+        out += run + kRunEnd;
+        at = end + kRunEnd.size();
+    }
+    ++m_revisionId;
+    ++m_formatChangesKept;
+    pc->runs.truncate(pc->fmtAt);
+    pc->runs += out;
 }
 
 QByteArray Reader::deletionXml(const Odf &o, const QString &id, ParaCtx *pc)
@@ -1466,6 +1524,10 @@ void Reader::collectChanges(const Odf &o)
             c.insertion = c.insertion || o.is(k, "text:insertion");
             c.deletion = c.deletion || o.is(k, "text:deletion");
             formatChange = formatChange || o.is(k, "text:format-change");
+            if (o.is(k, "text:format-change")) {
+                c.format = true;
+                c.styleName = o.at(k, "loext:style-name");
+            }
             const int info = o.child(k, "office:change-info");
             if (info >= 0) {
                 const int a = o.child(info, "dc:creator"), d = o.child(info, "dc:date");
