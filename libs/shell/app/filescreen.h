@@ -52,8 +52,11 @@ Q_SIGNALS:
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
+    void showEvent(QShowEvent *e) override;
+    void hideEvent(QHideEvent *e) override;
 
 private:
+    void announceTreeChange(int event);   // (a QAccessible::Event) for the window's other controls
     void insertEntry(QWidget *w);
     void rebuild(const QString &key);
     void restyle();   // the colors that follow the light or dark look
