@@ -34,11 +34,15 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
     // styles of paragraphs, cut and paste, and the table commands (core/tableops.cpp turns down the ones it does not record).
     static const QStringList trackedPrefixes = {QStringLiteral("fmt."), QStringLiteral("ls."), QStringLiteral("insert.special."), QStringLiteral("para.border."), QStringLiteral("style.heading"),
                                                 QStringLiteral("style.apply:"), QStringLiteral("symbol.insert:"), QStringLiteral("table."), QStringLiteral("insert.ready."),
-                                                QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak"), QStringLiteral("insert.chart.")};
+                                                QStringLiteral("edit.pasteTable"), QStringLiteral("layout.sectionBreak"), QStringLiteral("insert.chart."), QStringLiteral("insert.textBox."),
+                                                QStringLiteral("insert.object.")};
     static const QSet<QString> tracked = setOf({"review.thesaurus", "edit.cut", "edit.paste", "edit.pasteMerge", "edit.pasteText", "edit.pasteSpecial", "edit.pasteFormat", "edit.pasteListContinue", "edit.pasteListMerge",
         "edit.pasteListNew", "insert.pageBreak", "insert.blankPage", "insert.symbol", "layout.columnBreak", "para.horizontalLine", "para.bordersShading", "para.dialog", "style.normal",
         "refs.footnote", "refs.endnote", "refs.addText.1", "refs.addText.2", "refs.addText.3", "refs.addText.none", "insert.cover.band", "insert.cover.classic", "insert.cover.plain", "review.noProof", "review.language",
-        "insert.table", "insert.convertTextToTable", "outline.moveUp", "outline.moveDown", "outline.promote", "outline.demote", "outline.toHeading1", "outline.toBody"});
+        "insert.table", "insert.convertTextToTable", "outline.moveUp", "outline.moveDown", "outline.promote", "outline.demote", "outline.toHeading1", "outline.toBody",
+        // drawings put in (a picture, an icon, a barcode, a canvas, a worksheet or other object): one inserted change, as a chart is
+        "insert.picture", "insert.pictureClipboard", "insert.onlinePicture", "insert.icons", "insert.barcode", "insert.drawingCanvas", "edit.pastePicture", "edit.pasteObject", "insert.worksheet",
+        "insert.worksheet.clipboard"});
     // Tracked in the text, but not yet in a table's cell.
     static const QSet<QString> inText = setOf({"insert.dropCap.dropped", "insert.dropCap.none", "insert.dropCap.options"});
     // Looking, finding, saving, opening, the way changes are shown, and settings of the document that are not edits of it (Insert Header and Footer too: nothing marks a new header or footer as
@@ -59,15 +63,16 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
     // other than words (a page number, a field), the
     // drawn objects and pictures and their properties, and what is made of the merge.
     static const QStringList untrackedPrefixes = {QStringLiteral("layout."), QStringLiteral("design."), QStringLiteral("list."), QStringLiteral("refs."), QStringLiteral("insert.control."),
-                                                QStringLiteral("insert.equation"), QStringLiteral("insert.textBox."), QStringLiteral("insert.object."),
+                                                QStringLiteral("insert.equation"),
                                                 QStringLiteral("insert.cover."), QStringLiteral("equation."), QStringLiteral("chart"), QStringLiteral("shape."),
                                                 QStringLiteral("picture."), QStringLiteral("pic."), QStringLiteral("arrange"), QStringLiteral("graphics"), QStringLiteral("pn."),
                                                 QStringLiteral("hf."), QStringLiteral("mail."), QStringLiteral("fields."), QStringLiteral("outline."), QStringLiteral("para.")};
     static const QSet<QString> untracked = setOf({"insert.field", "insert.bookmark", "insert.hyperlink", "insert.removeHyperlink", "insert.dateTime",
-        "insert.barcode", "insert.icons", "insert.onlinePicture", "insert.picture", "insert.pictureClipboard", "insert.drawingCanvas", "insert.expandShortcut", "insert.textFromFile",
-        "edit.pastePicture", "edit.pasteObject", "edit.replaceFonts", "insert.worksheet", "insert.worksheet.clipboard"});
+        "insert.expandShortcut", "insert.textFromFile", "edit.replaceFonts"});
     // (A section moves as it is with Track Changes off, and says so.)
     if (id == QLatin1String("view.moveSectionUp") || id == QLatin1String("view.moveSectionDown")) return TrackPolicy::Untracked;
+    // (Saving a text box design as a block changes nothing in the document.)
+    if (id == QLatin1String("insert.textBox.save")) return TrackPolicy::Neutral;
     if (tracked.contains(id) || startsWithAny(id, trackedPrefixes)) return TrackPolicy::Tracked;
     if (inText.contains(id)) return TrackPolicy::TrackedInText;
     if (neutral.contains(id) || startsWithAny(id, neutralPrefixes)) return TrackPolicy::Neutral;

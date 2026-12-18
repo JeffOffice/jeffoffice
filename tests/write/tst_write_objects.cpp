@@ -24,6 +24,7 @@
 #include "core/reviewops.h"
 #include "core/writeprops.h"
 #include "core/tableops.h"
+#include "core/trackpolicy.h"
 #include "core/textexport.h"
 #include "io/zip.h"
 #include "office/chart.h"
@@ -49,6 +50,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStatusBar>
+#include <QBuffer>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -596,6 +598,62 @@ private Q_SLOTS:
             QCOMPARE(chartsHeld(doc), 0);
             QCOMPARE(insertionsAround(doc.toDocx(), "c:chart "), 0);
         }
+    }
+
+    // A picture put in with Insert > Pictures while changes are tracked is an inserted change, as a chart is: marked in the text, saved by the app as an insertion around the drawing, still marked when
+    // the file is opened, taken away by Reject and kept by Accept; the status bar does not say that the change was not recorded.
+    void aPicturePutInWithChangesTrackedIsAnInsertionThatSurvivesSaveAndOpen()
+    {
+        QImage image(40, 30, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        buffer.close();
+        auto picturesIn = [](WriteDoc &doc) {
+            int n = 0;
+            for (const QString &k : heldKinds(doc)) n += k == QLatin1String("picture") ? 1 : 0;
+            return n;
+        };
+        for (const bool fromBytes : {true, false}) {
+            Win b;
+            WriteDoc &doc = *b.w.document();
+            doc.setTrackChanges(true);
+            b.w.statusBar()->clearMessage();
+            QVERIFY(fromBytes ? b.w.view()->insertPictureBytes(png, QStringLiteral("red.png")) : b.w.view()->insertPictureImage(image));
+            QCOMPARE(picturesIn(doc), 1);
+            QCOMPARE(int(revisionsIn(doc.story()).size()), 1);
+            QCOMPARE(int(revisionsIn(doc.story()).first().kind), int(Revision::Insertion));
+            // (saved through the window's own save, as a .docx file)
+            QTemporaryDir dir;
+            const QString path = dir.filePath(QStringLiteral("tracked.docx"));
+            QVERIFY(b.w.saveTo(path, true));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QByteArray saved = file.readAll();
+            file.close();
+            QCOMPARE(insertionsAround(saved, "pic:pic"), 1);
+            Win r;
+            QVERIFY(r.w.openFile(path));
+            QCOMPARE(picturesIn(*r.w.document()), 1);
+            QCOMPARE(int(revisionsIn(r.w.document()->story()).size()), 1);
+            QCOMPARE(insertionsAround(r.w.document()->toDocx(), "pic:pic"), 1);
+            QVERIFY(rejectAll(*r.w.document()) > 0);
+            QCOMPARE(picturesIn(*r.w.document()), 0);
+            QCOMPARE(r.w.document()->story()->toPlainText().remove(QChar::ParagraphSeparator).trimmed(), QStringLiteral("Hello world"));
+            Win a;
+            a.w.setDocument(openDocx(saved), QString());
+            QVERIFY(acceptAll(*a.w.document()) > 0);
+            QCOMPARE(picturesIn(*a.w.document()), 1);
+            QCOMPARE(insertionsAround(a.w.document()->toDocx(), "pic:pic"), 0);
+            // (one Undo takes the picture and its mark away together)
+            QVERIFY(doc.undo());
+            QCOMPARE(picturesIn(doc), 0);
+            QCOMPARE(int(revisionsIn(doc.story()).size()), 0);
+        }
+        for (const char *id : {"insert.picture", "insert.pictureClipboard", "edit.pastePicture"})
+            QCOMPARE(int(trackPolicyOf(QString::fromLatin1(id))), int(TrackPolicy::Tracked));
     }
 
     // A chart put in over selected text with changes tracked is what typing over the text is: the deletion and the insertion are two changes, each settled on its own, and rejecting both gives the
