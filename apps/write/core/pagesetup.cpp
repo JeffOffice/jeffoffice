@@ -1,6 +1,7 @@
 #include "core/pagesetup.h"
 
 #include "core/editops.h"
+#include "core/sectionrecord.h"
 
 #include <QTextCursor>
 #include <algorithm>
@@ -149,11 +150,14 @@ int applyMarginPreset(WriteDoc &doc, const MarginPreset &preset)
         p.left = twips(preset.left);
         p.hasPgMar = true;
         fitMargins(&p);
-        return p.top != was.top || p.bottom != was.bottom || p.left != was.left || p.right != was.right || p.gutter != was.gutter || p.hasPgMar != was.hasPgMar || p.header != was.header ||
-               p.footer != was.footer;
+        const bool changed = p.top != was.top || p.bottom != was.bottom || p.left != was.left || p.right != was.right || p.gutter != was.gutter || p.hasPgMar != was.hasPgMar || p.header != was.header ||
+                             p.footer != was.footer;
+        if (changed) recordSectionChange(doc, was, &p);
+        return changed;
     });
     if (doc.mirrorMargins() != preset.mirrored) {
         doc.setMirrorMargins(preset.mirrored);
+        noteDocumentSettingChange(doc);
         ++changed;
     }
     return changed;
@@ -198,11 +202,15 @@ int applyPageSetup(WriteDoc &doc, int section, PageSetupScope scope, const Secti
         if (after.firstPageTray != before.firstPageTray) office::wml::setPaperSource(&p, true, after.firstPageTray);
         if (after.otherPageTray != before.otherPageTray) office::wml::setPaperSource(&p, false, after.otherPageTray);
         if (paperChanged || margins) fitMargins(&p);
-        return p.pageW != was.pageW || p.pageH != was.pageH || p.orient != was.orient || p.top != was.top || p.bottom != was.bottom || p.left != was.left || p.right != was.right ||
-               p.gutter != was.gutter || p.header != was.header || p.footer != was.footer || p.type != was.type || p.titlePg != was.titlePg || p.extra != was.extra || p.hasPgSz != was.hasPgSz || p.hasPgMar != was.hasPgMar;
+        const bool changed = p.pageW != was.pageW || p.pageH != was.pageH || p.orient != was.orient || p.top != was.top || p.bottom != was.bottom || p.left != was.left || p.right != was.right ||
+                             p.gutter != was.gutter || p.header != was.header || p.footer != was.footer || p.type != was.type || p.titlePg != was.titlePg || p.extra != was.extra || p.hasPgSz != was.hasPgSz ||
+                             p.hasPgMar != was.hasPgMar;
+        if (changed) recordSectionChange(doc, was, &p);
+        return changed;
     });
     if (after.differentOddEven != before.differentOddEven && doc.differentOddEven() != after.differentOddEven) {
         doc.setDifferentOddEven(after.differentOddEven);
+        noteDocumentSettingChange(doc);
         ++changed;
     }
     step.endEditBlock();
