@@ -3,6 +3,7 @@
 #include "odt/odtread.h"
 #include "text/numbersystems.h"
 #include "office/package.h"
+#include "office/packageprops.h"
 #include "wml/wml.h"
 
 #include "io/zipindex.h"
@@ -822,6 +823,52 @@ void Reader::convertBody(const Odf &o, int body)
     m_finalSect = "<w:sectPr>" + sectPrXml(m_sect) + "</w:sectPr>";
 }
 
+namespace {
+
+// The most user-defined properties kept from one file (real files hold a handful), and the longest name and value kept.
+constexpr int kMostUserDefined = 5000;
+constexpr int kLongestPropertyName = 255;
+constexpr int kLongestPropertyValue = 32768;
+
+// A meta:user-defined element as a custom property (no name when it has none or is too long): a number is a number, a date a date, true or false so, and the rest text.
+CustomProperty userDefinedProperty(const Odf &o, int node)
+{
+    CustomProperty p;
+    const QString name = o.at(node, "meta:name");
+    if (name.isEmpty() || name.size() > kLongestPropertyName) return p;
+    QString value = o.tree().text(node);
+    if (value.size() > kLongestPropertyValue) value.truncate(kLongestPropertyValue);
+    const QString kind = o.at(node, "meta:value-type");
+    p.name = name;
+    p.type = QStringLiteral("lpwstr");
+    p.value = value;
+    if (kind == QLatin1String("float")) {
+        bool ok = false;
+        const double d = value.trimmed().toDouble(&ok);
+        if (ok && std::isfinite(d)) {
+            bool whole = false;
+            const int n = value.trimmed().toInt(&whole);
+            p.type = whole ? QStringLiteral("i4") : QStringLiteral("r8");
+            p.value = whole ? QString::number(n) : value.trimmed();
+        }
+    } else if (kind == QLatin1String("boolean")) {
+        const QString v = value.trimmed();
+        if (v == QLatin1String("true") || v == QLatin1String("false")) {
+            p.type = QStringLiteral("bool");
+            p.value = v;
+        }
+    } else if (kind == QLatin1String("date")) {
+        const QDateTime dt = QDateTime::fromString(value.trimmed().left(19), Qt::ISODate);
+        if (dt.isValid()) {
+            p.type = QStringLiteral("filetime");
+            p.value = jp::fixedText(dt, QStringLiteral("yyyy-MM-ddTHH:mm:ssZ"));
+        }
+    }
+    return p;
+}
+
+} // namespace
+
 bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
 {
     m_notes = notes;
@@ -920,8 +967,16 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         const int root = t.root();
         const int meta = m_om->child(root, "office:meta");
         QString title, subject, creator, last, keywords, description, created, modified;
+        QVector<CustomProperty> custom;
         if (meta >= 0)
             for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
+                if (m_om->is(c, "meta:user-defined")) {
+                    if (custom.size() < kMostUserDefined) {
+                        const CustomProperty p = userDefinedProperty(*m_om, c);
+                        if (!p.name.isEmpty()) custom.push_back(p);
+                    }
+                    continue;
+                }
                 if (m_om->is(c, "dc:title")) title = t.text(c);
                 else if (m_om->is(c, "dc:subject")) subject = t.text(c);
                 else if (m_om->is(c, "meta:initial-creator")) creator = t.text(c);
@@ -949,6 +1004,12 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         core += "</cp:coreProperties>";
         m_out.addPart(QStringLiteral("/docProps/core.xml"), core, QStringLiteral("application/vnd.openxmlformats-package.core-properties+xml"));
         m_out.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"), QStringLiteral("/docProps/core.xml"));
+        if (!custom.isEmpty()) {
+            PackageProps props;
+            props.custom = custom;
+            m_out.addPart(QStringLiteral("/docProps/custom.xml"), writeCustomProps(QByteArray(), props), QString::fromLatin1(kCustomPartType));
+            m_out.addRelationship(QStringLiteral("/"), QString::fromLatin1(kCustomRelationship), QStringLiteral("/docProps/custom.xml"));
+        }
     }
     m_docx = m_out.finish();
     return true;

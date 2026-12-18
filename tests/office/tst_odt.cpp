@@ -14,6 +14,7 @@
 #include "office/theme.h"
 #include "sheet/odschart.h"
 #include "office/package.h"
+#include "office/packageprops.h"
 #include "wml/oldlook.h"
 #include "wml/wml.h"
 #include "wml/xmltree.h"
@@ -232,6 +233,39 @@ QByteArray odtOfBodyWithSettings(const QByteArray &bodyXml, const QByteArray &se
     w.addPart(QStringLiteral("/word/settings.xml"), "<w:settings " + ns + ">" + settingsInner + "</w:settings>", QStringLiteral("application/xml"));
     w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId8"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
     return fromDocxPackage(w.finish());
+}
+
+// A .docx with these parts (the document's own children before the body, the body, the settings, the comments, the extended comments, and the custom properties; an empty one is left out), written as an .odt.
+struct DocxHeld {
+    QByteArray beforeBody, body, settings, comments, commentsExtended, custom;
+};
+QByteArray odtOfHeld(const DocxHeld &h, QStringList *notes = nullptr)
+{
+    const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
+                          "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\"";
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    PackageWriter w;
+    w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + ">" + h.beforeBody + "<w:body>" + h.body + "</w:body></w:document>", QStringLiteral("application/xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    if (!h.settings.isEmpty()) {
+        w.addPart(QStringLiteral("/word/settings.xml"), "<w:settings " + ns + ">" + h.settings + "</w:settings>", QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId8"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+    }
+    if (!h.comments.isEmpty()) {
+        w.addPart(QStringLiteral("/word/comments.xml"), "<w:comments " + ns + ">" + h.comments + "</w:comments>", QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId7"), rel + QStringLiteral("comments"), QStringLiteral("/word/comments.xml"));
+    }
+    if (!h.commentsExtended.isEmpty()) {
+        w.addPart(QStringLiteral("/word/commentsExtended.xml"), "<w15:commentsEx " + ns + ">" + h.commentsExtended + "</w15:commentsEx>", QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId6"), QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/commentsExtended"), QStringLiteral("/word/commentsExtended.xml"));
+    }
+    if (!h.custom.isEmpty()) {
+        w.addPart(QStringLiteral("/docProps/custom.xml"),
+                  "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">" + h.custom + "</Properties>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.custom-properties+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("custom-properties"), QStringLiteral("/docProps/custom.xml"));
+    }
+    return fromDocxPackage(w.finish(), nullptr, notes);
 }
 
 // A part of the .odt as a program that knows nothing of ours reads it: every attribute of ours taken out.
@@ -3744,6 +3778,82 @@ private Q_SLOTS:
         mustBeValid(odt, "mirrored pages");
     }
 
+    // ---- what a save keeps in the standard's own places, and what it says it cannot keep (public issue 134)
+
+    // The custom properties of a document go to meta:user-defined (section 4.3.2.9 of the standard) and come back as the custom part: name, kind, and value.
+    void customPropertiesSurviveASaveAndReopen()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>Hello</w:t></w:r></w:p>";
+        h.custom = "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" name=\"Project\"><vt:lpwstr>Apollo &amp; Co</vt:lpwstr></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"3\" name=\"Count\"><vt:i4>42</vt:i4></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"4\" name=\"Ratio\"><vt:r8>2.5</vt:r8></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"5\" name=\"Approved\"><vt:bool>true</vt:bool></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"6\" name=\"Due\"><vt:filetime>2026-03-04T05:06:07Z</vt:filetime></property>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString meta = QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml")));
+        QVERIFY2(meta.contains(QLatin1String("<meta:user-defined meta:name=\"Project\" meta:value-type=\"string\">Apollo &amp; Co</meta:user-defined>")), qPrintable(meta));
+        QVERIFY(meta.contains(QLatin1String("meta:name=\"Count\" meta:value-type=\"float\">42<")));
+        QVERIFY(meta.contains(QLatin1String("meta:name=\"Approved\" meta:value-type=\"boolean\">true<")));
+        QVERIFY(meta.contains(QLatin1String("meta:name=\"Due\" meta:value-type=\"date\">2026-03-04T05:06:07<")));
+        mustBeValid(odt, "custom properties");
+        Package pkg;
+        QVERIFY(pkg.read(docxOf(odt)));
+        const QVector<CustomProperty> back = readPackageProps(pkg).custom;
+        QCOMPARE(back.size(), 5);
+        auto find = [&](const char *name) {
+            for (const CustomProperty &c : back)
+                if (c.name == QLatin1String(name)) return c;
+            return CustomProperty();
+        };
+        QCOMPARE(find("Project").type, QString("lpwstr"));
+        QCOMPARE(find("Project").value, QString("Apollo & Co"));
+        QCOMPARE(find("Count").type, QString("i4"));
+        QCOMPARE(find("Count").value, QString("42"));
+        QCOMPARE(find("Ratio").type, QString("r8"));
+        QCOMPARE(find("Ratio").value, QString("2.5"));
+        QCOMPARE(find("Approved").type, QString("bool"));
+        QCOMPARE(find("Approved").value, QString("true"));
+        QCOMPARE(find("Due").type, QString("filetime"));
+        QCOMPARE(find("Due").value, QString("2026-03-04T05:06:07Z"));
+    }
+
+    // A custom property of a kind this format has no value type for (a list, for one) is named in the notice; a document with only plain ones has no such line.
+    void customPropertiesOfOtherKindsAreNamedInTheNotice()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>Hello</w:t></w:r></w:p>";
+        h.custom = "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" name=\"Tags\"><vt:vector size=\"1\" baseType=\"lpstr\"><vt:lpstr>a</vt:lpstr></vt:vector></property>";
+        QStringList notes;
+        odtOfHeld(h, &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY(notes.first().contains(QLatin1String("custom properties")));
+        notes.clear();
+        h.custom = "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" name=\"Plain\"><vt:lpwstr>x</vt:lpwstr></property>";
+        odtOfHeld(h, &notes);
+        QVERIFY(notes.isEmpty());
+    }
+
+    // A file's own user-defined properties are read in bounded numbers, with a value that is no number or date taken as text.
+    void userDefinedPropertiesAreReadWithinBounds()
+    {
+        Made m;
+        m.body = "<text:p>x</text:p>";
+        QByteArray meta = "<meta:user-defined meta:name=\"N\" meta:value-type=\"float\">3.5</meta:user-defined><meta:user-defined meta:name=\"Bad\" meta:value-type=\"float\">lots</meta:user-defined>"
+                          "<meta:user-defined meta:name=\"T\" meta:value-type=\"time\">PT1H</meta:user-defined><meta:user-defined meta:value-type=\"string\">nameless</meta:user-defined>";
+        for (int i = 0; i < 6000; ++i) meta += "<meta:user-defined meta:name=\"p" + QByteArray::number(i) + "\" meta:value-type=\"string\">v</meta:user-defined>";
+        m.meta = meta;
+        Package pkg;
+        QVERIFY(pkg.read(docxOf(m.build())));
+        const QVector<CustomProperty> back = readPackageProps(pkg).custom;
+        QCOMPARE(back.size(), 5000);   // (the most the properties reader keeps)
+        QCOMPARE(back.at(0).name, QString("N"));
+        QCOMPARE(back.at(0).type, QString("r8"));
+        QCOMPARE(back.at(1).type, QString("lpwstr"));   // "lots" is no number
+        QCOMPARE(back.at(2).value, QString("PT1H"));
+    }
 };
 
 QTEST_MAIN(OdtTests)
