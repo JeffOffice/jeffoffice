@@ -89,11 +89,11 @@ static QFont groupCaptionFont(QFont f)
     return f;
 }
 
-// How much of its name a collapsed group's button shows: the whole of a short one, twelve letters of a long one (the full name is its tooltip), so that the buttons of a tab still fit a window.
+// How much of its name a collapsed group's button shows: the whole of a short one, eight letters of a long one (the full name is its tooltip), so that the buttons of a tab still fit a window.
 static int captionWidth(const QToolButton *b)
 {
     const QFontMetrics fm(groupCaptionFont(b->font()));
-    return std::min(fm.horizontalAdvance(b->text().toUpper()), 12 * fm.averageCharWidth());
+    return std::min(fm.horizontalAdvance(b->text().toUpper()), 8 * fm.averageCharWidth());
 }
 
 static bool isCollapsedGroupButton(const QToolButton *b) { return b->property("ribbonCollapsedGroup").toBool(); }
