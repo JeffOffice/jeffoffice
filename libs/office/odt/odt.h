@@ -45,6 +45,9 @@ constexpr qint64 kMaxTableCells = 200000;
 // and the reader says so. A file of a few kilobytes can ask for millions of them; as many as the old-format reader makes (600,000) cost about a second and 250 MB.
 // The tracked-change marks that are read and not kept, counted for the note about them (real files hold some hundreds).
 constexpr int kMostSkippedChangeMarks = 100000;
+// The most tracked formatting changes kept from one file (real files hold some hundreds), and the longest name of an earlier look's style that is looked up (real names are under 30 characters).
+constexpr int kMostFormatChangesKept = 20000;
+constexpr int kMaxStyleNameLength = 255;
 constexpr qint64 kMaxElements = 600000;
 
 } // namespace jp::office::odt

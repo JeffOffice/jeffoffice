@@ -14,6 +14,7 @@
 #include "office/theme.h"
 #include "sheet/odschart.h"
 #include "office/package.h"
+#include "wml/oldlook.h"
 #include "wml/wml.h"
 #include "wml/xmltree.h"
 
@@ -40,7 +41,8 @@ const char kNs[] =
     " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
     " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\""
     " xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\""
-    " xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\"";
+    " xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""
+    " xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"";
 
 const char kMime[] = "application/vnd.oasis.opendocument.text";
 
@@ -1029,10 +1031,177 @@ private Q_SLOTS:
 
     void formatChangeRegionIsSaid()
     {
+        // (Two regions the text never marks, and one it does: the one that is kept is not said.)
         const QString n = changeNotes("<text:tracked-changes><text:changed-region text:id=\"f1\"><text:format-change><office:change-info><dc:creator>Ann</dc:creator></office:change-info></text:format-change></text:changed-region>"
-                                      "<text:changed-region text:id=\"f2\"><text:format-change/></text:changed-region></text:tracked-changes><text:p>text</text:p>");
+                                      "<text:changed-region text:id=\"f2\"><text:format-change/></text:changed-region><text:changed-region text:id=\"f3\"><text:format-change/></text:changed-region></text:tracked-changes>"
+                                      "<text:p>a <text:change-start text:change-id=\"f3\"/>b<text:change-end text:change-id=\"f3\"/></text:p>");
         QVERIFY2(n.contains(QLatin1String("tracked changes to formatting (2;")), qPrintable(n));
         QVERIFY2(!n.contains(QLatin1String("between paragraphs")), qPrintable(n));
+    }
+
+    // ---- a format-change region is kept as a formatting change
+
+    static QByteArray formatRegion(const char *id, const char *style = nullptr)
+    {
+        return QByteArray("<text:changed-region text:id=\"") + id + "\"><text:format-change" + (style ? QByteArray(" loext:style-name=\"") + style + "\"" : QByteArray()) +
+               "><office:change-info><dc:creator>Ann</dc:creator><dc:date>2024-05-06T07:08:09</dc:date></office:change-info></text:format-change></text:changed-region>";
+    }
+    static QByteArray marked(const char *id, const char *words) { return QByteArray("<text:change-start text:change-id=\"") + id + "\"/>" + words + "<text:change-end text:change-id=\"" + id + "\"/>"; }
+    static QSet<QString> formatIds(const QString &d)
+    {
+        QSet<QString> ids;
+        static const QRegularExpression re(QStringLiteral("<w:rPrChange w:id=\"(\\d+)\""));
+        for (auto it = re.globalMatch(d); it.hasNext();) ids.insert(it.next().captured(1));
+        return ids;
+    }
+    static QByteArray italicStyle() { return "<style:style style:name=\"T9\" style:family=\"text\"><style:text-properties fo:font-style=\"italic\"/></style:style>"; }
+    static QString notesOf(const QStringList &notes) { return notes.join(QLatin1Char('|')); }
+
+    void aFormatChangeRegionIsKeptAsOneFormattingChangeWithItsPersonAndTime()
+    {
+        Made m;
+        m.body = "<text:tracked-changes>" + formatRegion("f1") + "</text:tracked-changes><text:p>keep " + marked("f1", "marked") + " end</text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QVERIFY2(d.contains(QRegularExpression(QStringLiteral("<w:r><w:rPr><w:rPrChange [^>]*w:author=\"Ann\"[^>]*w:date=\"2024-05-06T07:08:09Z\"[^>]*>.*?</w:rPrChange></w:rPr><w:t xml:space=\"preserve\">marked</w:t></w:r>"))), qPrintable(d));
+        QCOMPARE(d.count(QLatin1String("<w:rPrChange ")), 1);   // (the words round it are not marked)
+        QVERIFY2(notes.isEmpty(), qPrintable(notesOf(notes)));
+    }
+
+    void aFormatChangeWithNoEarlierLookIsKeptWithTheMarkThatSaysSo()
+    {
+        Made m;
+        m.body = "<text:tracked-changes>" + formatRegion("f1") + "</text:tracked-changes><text:p>" + marked("f1", "marked") + "</text:p>";
+        const QString d = part(docxOf(m.build()), QStringLiteral("/word/document.xml"));
+        QVERIFY2(d.contains(QLatin1String(wml::kUnknownOldLookLanguage)), qPrintable(d));
+        QVERIFY2(wml::recordsUnknownOldLook(d.toUtf8()), qPrintable(d));
+    }
+
+    void anEarlierLookNamedByTheExtensionAttributeIsTheOldLook()
+    {
+        Made m;
+        m.autoStyles = italicStyle();
+        m.body = "<text:tracked-changes>" + formatRegion("f1", "T9") + "</text:tracked-changes><text:p>" + marked("f1", "marked") + "</text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QVERIFY2(d.contains(QRegularExpression(QStringLiteral("<w:rPrChange [^>]*><w:rPr><w:i/>"))), qPrintable(d));
+        QVERIFY2(!d.contains(QLatin1String(wml::kUnknownOldLookLanguage)), qPrintable(d));
+        QVERIFY2(notes.isEmpty(), qPrintable(notesOf(notes)));
+    }
+
+    void aStyleNameThatIsNoStyleGivesNoEarlierLook()
+    {
+        Made m;
+        m.autoStyles = italicStyle();
+        m.body = "<text:tracked-changes>" + formatRegion("f1", "NoSuchStyle") + "</text:tracked-changes><text:p>" + marked("f1", "marked") + "</text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QVERIFY2(d.contains(QLatin1String(wml::kUnknownOldLookLanguage)) && !d.contains(QLatin1String("<w:i/>")), qPrintable(d));
+        QVERIFY2(notes.isEmpty(), qPrintable(notesOf(notes)));
+    }
+
+    void aStyleNameLongerThanTheLimitIsNotLookedUp()
+    {
+        auto madeWith = [](int length) {
+            const QByteArray name(length, 'S');
+            Made m;
+            m.autoStyles = "<style:style style:name=\"" + name + "\" style:family=\"text\"><style:text-properties fo:font-style=\"italic\"/></style:style>";
+            m.body = "<text:tracked-changes>" + formatRegion("f1", name.constData()) + "</text:tracked-changes><text:p>" + marked("f1", "marked") + "</text:p>";
+            return part(docxOf(m.build()), QStringLiteral("/word/document.xml"));
+        };
+        const QString over = madeWith(kMaxStyleNameLength + 1);
+        QVERIFY2(over.contains(QLatin1String(wml::kUnknownOldLookLanguage)) && !over.contains(QLatin1String("<w:i/>")), qPrintable(over.left(400)));
+        QVERIFY(madeWith(kMaxStyleNameLength).contains(QLatin1String("<w:i/>")));   // (one at the limit is looked up)
+    }
+
+    void aRegionInsideAnotherIsLeftOutAndTheOuterOneIsKept()
+    {
+        Made m;
+        m.body = "<text:tracked-changes>" + formatRegion("f1") + formatRegion("f2") + "</text:tracked-changes><text:p><text:change-start text:change-id=\"f1\"/>one " + marked("f2", "two") +
+                 " three<text:change-end text:change-id=\"f1\"/></text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QCOMPARE(d.count(QLatin1String("<w:rPrChange ")), 3);   // (each of the three runs, one change)
+        QVERIFY2(notesOf(notes).contains(QLatin1String("tracked changes to formatting (1;")), qPrintable(notesOf(notes)));
+    }
+
+    void regionsThatOverlapKeepTheFirstAndLeaveTheOtherOut()
+    {
+        Made m;
+        m.body = "<text:tracked-changes>" + formatRegion("f1") + formatRegion("f2") + "</text:tracked-changes><text:p><text:change-start text:change-id=\"f1\"/>one <text:change-start text:change-id=\"f2\"/>two"
+                 "<text:change-end text:change-id=\"f1\"/> three<text:change-end text:change-id=\"f2\"/></text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QCOMPARE(d.count(QLatin1String("<w:rPrChange ")), 2);   // (the words of the first only)
+        QVERIFY2(notesOf(notes).contains(QLatin1String("tracked changes to formatting (1;")), qPrintable(notesOf(notes)));
+    }
+
+    void aRegionThatEndsInAnotherParagraphOrCoversMoreThanTextRunsIsLeftOutAndSaid()
+    {
+        Made m;
+        m.body = "<text:tracked-changes>" + formatRegion("f1") + formatRegion("f2") + formatRegion("f3") + "</text:tracked-changes>"
+                 "<text:p>a <text:change-start text:change-id=\"f1\"/>b</text:p><text:p>c<text:change-end text:change-id=\"f1\"/></text:p>"
+                 "<text:p>x <text:change-start text:change-id=\"f2\"/>see <text:a xlink:href=\"http://example.com/\">link</text:a><text:change-end text:change-id=\"f2\"/></text:p>"
+                 "<text:p>" + marked("f3", "fine") + "</text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QVERIFY2(notesOf(notes).contains(QLatin1String("tracked changes to formatting (2;")), qPrintable(notesOf(notes)));
+    }
+
+    void aFormatChangeInTheRegionOfAnInsertionKeepsBoth()
+    {
+        Made m;
+        m.body = "<text:tracked-changes><text:changed-region text:id=\"c1\"><text:insertion><office:change-info><dc:creator>Bob</dc:creator></office:change-info></text:insertion><text:format-change loext:style-name=\"T9\"/></text:changed-region></text:tracked-changes>"
+                 "<text:p>a " + marked("c1", "both") + "</text:p>";
+        m.autoStyles = italicStyle();
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QVERIFY2(d.contains(QRegularExpression(QStringLiteral("<w:ins [^>]*><w:r><w:rPr><w:rPrChange [^>]*>.*?</w:rPrChange></w:rPr><w:t xml:space=\"preserve\">both</w:t></w:r></w:ins>"))), qPrintable(d));
+        QVERIFY2(notes.isEmpty(), qPrintable(notesOf(notes)));
+    }
+
+    // At most kMostFormatChangesKept are kept; the rest are left out and counted (the work is one pass over the marks).
+    void theFormatChangesKeptStopAtTheLimitAndTheRestAreSaid()
+    {
+        const int extra = 50;
+        QByteArray regions = "<text:tracked-changes>", paras;
+        for (int i = 0; i < kMostFormatChangesKept + extra; ++i) {
+            const QByteArray id = "r" + QByteArray::number(i);
+            regions += formatRegion(id.constData());
+            paras += "<text:p>" + marked(id.constData(), "x") + "</text:p>";
+        }
+        regions += "</text:tracked-changes>";
+        Made m;
+        m.body = regions + paras;
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), kMostFormatChangesKept);
+        QVERIFY2(notesOf(notes).contains(QStringLiteral("tracked changes to formatting (%1;").arg(extra)), qPrintable(notesOf(notes)));
+    }
+
+    void deeplyNestedFormatRegionsAreOneKeptAndTheRestCounted()
+    {
+        const int depth = 1000;
+        QByteArray regions = "<text:tracked-changes>", open, close;
+        for (int i = 0; i < depth; ++i) {
+            const QByteArray id = "n" + QByteArray::number(i);
+            regions += formatRegion(id.constData());
+            open += "<text:change-start text:change-id=\"" + id + "\"/>";
+            close = "<text:change-end text:change-id=\"" + id + "\"/>" + close;
+        }
+        regions += "</text:tracked-changes>";
+        Made m;
+        m.body = regions + "<text:p>" + open + "deep" + close + "</text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QCOMPARE(formatIds(d).size(), 1);
+        QCOMPARE(d.count(QLatin1String("<w:rPrChange ")), 1);
+        QVERIFY2(notesOf(notes).contains(QStringLiteral("tracked changes to formatting (%1;").arg(depth - 1)), qPrintable(notesOf(notes).left(300)));
     }
 
     void blockLevelChangeMarkIsSaid()

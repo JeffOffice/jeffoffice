@@ -78,8 +78,10 @@ void Reader::sayChangeMarksLeftOut()
 {
     // Real files with tracked changes hold some hundreds of marks; the count stops at kMostSkippedChangeMarks, so the notes stay one line each.
     auto many = [](int n) { return n >= kMostSkippedChangeMarks ? QCoreApplication::translate("odt", "at least %1").arg(n) : QString::number(n); };
-    if (m_formatChangeMarks > 0)
-        left(QCoreApplication::translate("odt", "tracked changes to formatting (%1; the text keeps its new look, without the marks)").arg(many(m_formatChangeMarks)));
+    // (The marks that were kept are not said; a count at the limit is a count of at least that many.)
+    const int formatLeftOut = m_formatChangeMarks >= kMostSkippedChangeMarks ? m_formatChangeMarks : std::max(0, m_formatChangeMarks - m_formatChangesKept);
+    if (formatLeftOut > 0)
+        left(QCoreApplication::translate("odt", "tracked changes to formatting (%1; the text keeps its new look, without the marks)").arg(many(formatLeftOut)));
     if (m_blockChangeMarks > 0)
         left(QCoreApplication::translate("odt", "tracked change marks between paragraphs (%1)").arg(many(m_blockChangeMarks)));
 }

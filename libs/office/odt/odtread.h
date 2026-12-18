@@ -186,6 +186,8 @@ private:
     void collectChanges(const Odf &o);
     void sayChangeMarksLeftOut();
     void closeInsertion(ParaCtx *pc);
+    void closeFormatChange(ParaCtx *pc);
+    QByteArray earlierLookXml(const QString &styleName, const ParaCtx *pc);
     QByteArray deletionXml(const Odf &o, const QString &id, ParaCtx *pc);
     QByteArray bodyBlocksXml(const QVector<Block> &blocks, bool lastMustBeParagraph) const;
     QByteArray blockXml(const Block &b) const;
@@ -269,12 +271,13 @@ private:
     QSet<QString> m_bookmarkOpen, m_bookmarkDone, m_annotationEnds, m_galleryOpen;
     QHash<QString, int> m_commentOpen;
     struct Change {
-        bool insertion = false, deletion = false;
+        bool insertion = false, deletion = false, format = false;
+        QString styleName;      // a format change's earlier look: the automatic text style the extension attribute names (loext:style-name)
         QString author, date;
         int node = -1;          // the changed region
     };
     QHash<QString, Change> m_changes;
-    int m_formatChangeMarks = 0, m_blockChangeMarks = 0;   // the tracked marks that are not kept, each counted to kMostSkippedChangeMarks
+    int m_formatChangeMarks = 0, m_formatChangesKept = 0, m_blockChangeMarks = 0;   // the tracked marks that are not kept, each counted to kMostSkippedChangeMarks
     QString m_openInsertion;                          // the id of an insertion that goes on past the end of a paragraph
     int m_revisionId = 0;
     qint64 m_spaces = 0, m_repeatedBytes = 0;
