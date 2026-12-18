@@ -23,6 +23,46 @@ inline QString plainToolTip(const QString &text)
     return QStringLiteral("<p style='white-space:pre-wrap'>") + text.toHtmlEscaped() + QStringLiteral("</p>");
 }
 
+// A command's text as a person reads it: the "&" that marks a shortcut letter is taken out ("&Open" is "Open"), "&&" is one "&", and an "&" that cannot mark a letter (before a space or at the end,
+// as in "Header & Footer") is the sign itself and stays. (Qt's own reading takes out every single "&", and "Header & Footer" is spoken and drawn as "Header  Footer".)
+inline QString withoutMnemonic(const QString &text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        if (text[i] != QLatin1Char('&')) {
+            out += text[i];
+            continue;
+        }
+        const bool last = i + 1 >= text.size();
+        if (!last && text[i + 1] == QLatin1Char('&')) {
+            out += QLatin1Char('&');
+            ++i;
+        } else if (last || text[i + 1].isSpace()) {
+            out += QLatin1Char('&');
+        }
+    }
+    return out;
+}
+
+// The text as Qt is to be given it so that an "&" that is the sign itself is shown and spoken as it is: such an "&" (before a space or at the end) is doubled.
+inline QString literalAmpersands(const QString &text)
+{
+    if (!text.contains(QLatin1Char('&'))) return text;
+    QString out;
+    out.reserve(text.size() + 2);
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        out += text[i];
+        if (text[i] != QLatin1Char('&')) continue;
+        if (i + 1 < text.size() && text[i + 1] == QLatin1Char('&')) {
+            out += text[++i];
+        } else if (i + 1 >= text.size() || text[i + 1].isSpace()) {
+            out += QLatin1Char('&');
+        }
+    }
+    return out;
+}
+
 // What a screen reader says for a box that a label stands for: the label's text without the shortcut mark and the colon, so that a box that is named from a label already shown in
 // the dialog adds no new string.
 inline QString fieldName(QString label)

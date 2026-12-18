@@ -92,7 +92,7 @@ QString plainTip(const QString &tip)
 
 QString cleaned(QString s)
 {
-    s.remove(QLatin1Char('&'));
+    s = withoutMnemonic(s);
     if (s.endsWith(QLatin1String("..."))) s.chop(3);
     if (s.endsWith(QChar(0x2026))) s.chop(1);
     return s.simplified();

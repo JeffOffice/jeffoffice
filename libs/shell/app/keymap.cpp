@@ -30,8 +30,7 @@ const char *const kTipBase = "jpTipBase";           // the command's tooltip wit
 
 QString commandText(const QAction *a)
 {
-    QString s = a->text();
-    s.remove(QLatin1Char('&'));
+    QString s = withoutMnemonic(a->text());
     if (s.endsWith(QLatin1String("..."))) s.chop(3);
     if (s.endsWith(QChar(0x2026))) s.chop(1);
     return s.simplified();
@@ -79,7 +78,7 @@ void showKeysInTooltip(QAction *a, const QList<QKeySequence> &keys)
     }
     const QString key = keys.first().toString(QKeySequence::NativeText);
     if (base.isEmpty()) a->setToolTip(plainToolTip(QCoreApplication::translate("KeyMap", "%1 (%2)").arg(commandText(a), key)));
-    else a->setToolTip(plainToolTip(QCoreApplication::translate("KeyMap", "%1 (%2)").arg(QString(base).remove(QLatin1Char('&')), key)));
+    else a->setToolTip(plainToolTip(QCoreApplication::translate("KeyMap", "%1 (%2)").arg(withoutMnemonic(base), key)));
 }
 
 void setKeys(AppWindow *win, QAction *a, const QList<QKeySequence> &keys, const QSet<QAction *> &inWindow)
@@ -531,7 +530,9 @@ QString KeyMap::tipWithShownKey(const QString &tip, const QString &oldKey, const
     const QString suffix = QStringLiteral(" (%1)").arg(oldKey);
     if (!tip.endsWith(suffix)) return tip;
     const QString key = shownKey(a);
-    return tip.left(tip.size() - suffix.size()) + (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key));
+    // (a tip with an empty place, "Undo %1 (Ctrl+Z)" with nothing to undo, has two spaces where the words end)
+    static const QRegularExpression spaces(QStringLiteral(" {2,}"));
+    return QString(tip.left(tip.size() - suffix.size())).replace(spaces, QStringLiteral(" ")).trimmed() + (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key));
 }
 
 } // namespace jp

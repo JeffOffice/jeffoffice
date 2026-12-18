@@ -1,12 +1,15 @@
 #include <QTabBar>
 #include <QApplication>
 #include "app/icons.h"
+#include "app/plaintext.h"
 #include "app/uistyle.h"
 
 #include "core/appinfo.h"
 #include "render/shapes.h"
 
 #include <QAbstractSpinBox>
+#include <QAction>
+#include <QActionEvent>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -404,6 +407,12 @@ public:
     using QObject::QObject;
     bool eventFilter(QObject *o, QEvent *e) override
     {
+        // A command whose text has an "&" that is the sign itself ("Header & Footer") has it doubled, so that Qt shows and speaks the sign and not "Header  Footer".
+        if (e->type() == QEvent::ActionAdded || e->type() == QEvent::ActionChanged)
+            if (QAction *a = static_cast<QActionEvent *>(e)->action(); a && a->text().contains(QLatin1Char('&'))) {
+                const QString fixed = literalAmpersands(a->text());
+                if (fixed != a->text()) a->setText(fixed);
+            }
         if (e->type() == QEvent::Polish)
             if (auto *tb = qobject_cast<QTabBar *>(o)) {
                 tb->setUsesScrollButtons(false);

@@ -226,12 +226,12 @@ QAction *WriteWindow::mk(const QString &id, const QString &text, const QString &
     if (!key.isEmpty()) {
         a->setShortcut(key);
         a->setShortcutContext(Qt::WindowShortcut);
-        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(QString(text).remove('&'), key.toString(QKeySequence::NativeText))));
+        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(jp::withoutMnemonic(text), key.toString(QKeySequence::NativeText))));
         addAction(a);
     }
     a->setCheckable(checkable);
     // Each command counts by its id for the usage statistics (when they're on).
-    const QString label = QString(text).remove(QLatin1Char('&')).remove(QChar(0x2026));
+    const QString label = jp::withoutMnemonic(text).remove(QChar(0x2026));
     connect(a, &QAction::triggered, this, [this, fn, id, label] {
         bool openHere = false;
         if (numbersLetGoBefore(id)) return;
