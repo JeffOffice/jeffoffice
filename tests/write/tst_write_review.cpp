@@ -11841,6 +11841,225 @@ private Q_SLOTS:
         QCOMPARE(documentRevisionCount(*doc), 0);
     }
 
+    // ---- Tables that arrive in a file, and what Accept All does with them (review fixes)
+
+    static QByteArray plainBytesOf(const QByteArray &body)
+    {
+        auto doc = open(makeDocx(body));
+        return doc ? documentXml(doc->toDocx()) : QByteArray();
+    }
+    // Three rows of three cells; the cells of the column `col` (0 to 2) are marked as taken out by Ann, and row `rowGone` (0 to 2, -1 for none) is marked as a deleted row.
+    static QByteArray crossing(int col, int rowGone)
+    {
+        QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>";
+        for (int r = 0; r < 3; ++r) {
+            out += r == rowGone ? "<w:tr><w:trPr><w:del" + rev(90 + r) + "/></w:trPr>" : QByteArray("<w:tr>");
+            for (int c = 0; c < 3; ++c) {
+                const QByteArray name = QByteArray(1, char('a' + c)) + QByteArray::number(r + 1);
+                out += "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/>" + (c == col ? revTag("cellDel", 60 + r) : QByteArray()) + "</w:tcPr>" + para(run(name.constData())) + "</w:tc>";
+            }
+            out += "</w:tr>";
+        }
+        return out + "</w:tbl>" + para(run("after"));
+    }
+    static QByteArray plainThreeByThree()
+    {
+        QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>";
+        for (int r = 0; r < 3; ++r) {
+            out += "<w:tr>";
+            for (int c = 0; c < 3; ++c) out += "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>" + para(run((QByteArray(1, char('a' + c)) + QByteArray::number(r + 1)).constData())) + "</w:tc>";
+            out += "</w:tr>";
+        }
+        return out + "</w:tbl>" + para(run("after"));
+    }
+
+    // A table that arrives with a deleted column wider than the steps allow for its cells (each row's one marked cell is joined across twenty columns): the column is not taken out whole, the person
+    // is told, and the cells are taken out one by one with nothing else lost.
+    void aDeletedColumnOfATableThatArrivesTooBigForTheStepLimitIsTakenOutOneByOne()
+    {
+        const int rows = 100, wide = 20;
+        QByteArray grid;
+        for (int i = 0; i <= wide; ++i) grid += "<w:gridCol w:w=\"100\"/>";
+        QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" + grid + "</w:tblGrid>";
+        for (int r = 0; r < rows; ++r)
+            body += "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"" + QByteArray::number(100 * wide) + "\" w:type=\"dxa\"/><w:gridSpan w:val=\"" + QByteArray::number(wide) + "\"/>" + revTag("cellDel", 100 + r) +
+                    "</w:tcPr>" + para(run("gone")) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"100\" w:type=\"dxa\"/></w:tcPr>" + para(run("keep")) + "</w:tc></w:tr>";
+        body += "</w:tbl>" + para(run("after"));
+        QString notice;
+        const QByteArray xml = reopenedAfter(body, true, false, &notice);
+        QVERIFY2(!notice.isEmpty(), "the person is told that the cells were taken out one by one");
+        QVERIFY2(columnSettleStepsForTest() > kMostColumnSettleStepsPerCell * (2 * rows) + kColumnSettleStepsAtLeast, "the table really is past the limit");
+        QCOMPARE(count(xml, ">keep<"), rows);
+        QVERIFY2(!xml.contains("gone") && !xml.contains("cellDel") && xml.contains(">after<"), xml.constData());
+        QCOMPARE(int(savedTables(xml).size()), 1);
+        // (The same table with fewer rows is looked at whole and goes as a column, with no notice.)
+        QByteArray small = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" + grid + "</w:tblGrid>";
+        for (int r = 0; r < 5; ++r)
+            small += "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"" + QByteArray::number(100 * wide) + "\" w:type=\"dxa\"/><w:gridSpan w:val=\"" + QByteArray::number(wide) + "\"/>" + revTag("cellDel", 300 + r) +
+                     "</w:tcPr>" + para(run("gone")) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"100\" w:type=\"dxa\"/></w:tcPr>" + para(run("keep")) + "</w:tc></w:tr>";
+        small += "</w:tbl>" + para(run("after"));
+        QString none;
+        const QByteArray done = reopenedAfter(small, true, false, &none);
+        QVERIFY2(none.isEmpty(), qPrintable(none));
+        QCOMPARE(savedTables(done)[0].columns, 1);
+        QVERIFY2(savedTables(done)[0].valid(), done.constData());
+    }
+
+    // A deleted column and a deleted row that cross: Accept All takes out both (what is left is the cells in neither), Reject All gives the table back.
+    void aDeletedColumnAndADeletedRowThatCrossAreBothTakenOutByAcceptAll()
+    {
+        for (const int col : {0, 1, 2})
+            for (const int row : {0, 1, 2}) {
+                const QByteArray body = crossing(col, row);
+                const QByteArray accepted = reopenedAfter(body, true, false);
+                const QVector<SavedTable> tables = savedTables(accepted);
+                QVERIFY2(tables.size() == 1 && tables[0].columns == 2 && tables[0].rows.size() == 2 && tables[0].valid(), accepted.constData());
+                QStringList left;
+                for (const QStringList &r : tables[0].rows) left += r;
+                QStringList want;
+                for (int r = 0; r < 3; ++r)
+                    for (int c = 0; c < 3; ++c)
+                        if (r != row && c != col) want += QString::fromLatin1(QByteArray(1, char('a' + c)) + QByteArray::number(r + 1));
+                QCOMPARE(left, want);
+                QVERIFY2(!accepted.contains("cellDel") && !accepted.contains("<w:del"), accepted.constData());
+                const QByteArray rejected = reopenedAfter(body, false, false);
+                QVERIFY2(rejected == plainBytesOf(plainThreeByThree()), rejected.constData());
+            }
+    }
+
+    // Every column of a table taken out, one command each, and the lot accepted: the table is gone and the rest of the document is as it was; Reject All gives the table back byte for byte.
+    void aTableWithEveryColumnMarkedDeletedIsGoneOnceAcceptedAndBackOnceRejected()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        for (const char *name : {"a1", "b1", "c1"}) {
+            w.view()->setCursor(inParagraph(*doc, name));
+            w.refreshNow();
+            w.act(QStringLiteral("table.deleteColumns"))->trigger();
+            QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+        }
+        const QByteArray saved = savedByWindow(w);
+        QCOMPARE(count(documentXml(saved), "<w:cellDel "), 6);
+        auto accepted = open(saved);
+        QVERIFY(accepted);
+        acceptAll(*accepted);
+        const QByteArray gone = documentXml(accepted->toDocx());
+        QVERIFY2(!gone.contains("<w:tbl>") && !gone.contains("cellDel") && gone.contains(">after<") && !gone.contains(">a1<") && !gone.contains(">c2<"), gone.constData());
+        QVERIFY2(open(accepted->toDocx()), "what is left is a document that opens");
+        QCOMPARE(documentRevisionCount(*accepted), 0);
+        auto rejected = open(saved);
+        QVERIFY(rejected);
+        rejectAll(*rejected);
+        QVERIFY2(documentXml(rejected->toDocx()) == before, documentXml(rejected->toDocx()).constData());
+    }
+
+    // A column deleted in a table inside a cell of another table: marked, and Accept All takes it out of the inner table only.
+    void aDeletedColumnInATableInsideACellIsMarkedAndAcceptedInThatTableOnly()
+    {
+        auto inner = [](bool withMiddle) {
+            QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/>" + QByteArray(withMiddle ? "<w:gridCol w:w=\"1000\"/>" : "") + "<w:gridCol w:w=\"1000\"/></w:tblGrid>";
+            for (int r = 1; r <= 2; ++r) {
+                const QByteArray n = QByteArray::number(r);
+                out += "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run(("p" + n).constData())) + "</w:tc>";
+                if (withMiddle) out += "<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run(("q" + n).constData())) + "</w:tc>";
+                out += "<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run(("r" + n).constData())) + "</w:tc></w:tr>";
+            }
+            return out + "</w:tbl>" + para(QByteArray());
+        };
+        auto outer = [&](bool withMiddle) {
+            return QByteArray("<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>") +
+                   inner(withMiddle) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>" + para(run("side")) + "</w:tc></w:tr></w:tbl>" + para(run("after"));
+        };
+        WriteWindow w;
+        setUpColumnWindow(w, outer(true), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, "q1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.deleteColumns"))->trigger();
+        QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+        const QByteArray saved = savedByWindow(w);
+        QCOMPARE(count(documentXml(saved), "<w:cellDel "), 2);
+        QVERIFY(documentXml(saved).contains(">q1<") && documentXml(saved).contains(">q2<"));
+        auto accepted = open(saved);
+        QVERIFY(accepted);
+        acceptAll(*accepted);
+        QVERIFY2(documentXml(accepted->toDocx()) == plainBytesOf(outer(false)), documentXml(accepted->toDocx()).constData());
+        auto rejected = open(saved);
+        QVERIFY(rejected);
+        rejectAll(*rejected);
+        QVERIFY2(documentXml(rejected->toDocx()) == before, documentXml(rejected->toDocx()).constData());
+        // (the same, arriving in a file)
+        QByteArray arrived = outer(true);
+        arrived.replace("<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run("q1")), "<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/>" + revTag("cellDel", 61) + "</w:tcPr>" + para(run("q1")));
+        arrived.replace("<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run("q2")), "<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/>" + revTag("cellDel", 62) + "</w:tcPr>" + para(run("q2")));
+        QVERIFY2(reopenedAfter(arrived, true, false) == plainBytesOf(outer(false)), "arriving in a file");
+    }
+
+    // A table whose rows have different numbers of cells (a row that leaves a gap after its cells): a deleted column is marked where there are cells, and Accept All keeps every row's own cells and the
+    // gaps, one column narrower.
+    void aDeletedColumnOfATableWhoseRowsHaveDifferentNumbersOfCellsIsMarkedAndAccepted()
+    {
+        auto cell = [](const char *text) { return "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr>" + para(run(text)) + "</w:tc>"; };
+        const QByteArray head = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>";
+        const QByteArray body = head + "<w:tr>" + cell("a1") + cell("b1") + cell("c1") + "</w:tr><w:tr><w:trPr><w:gridAfter w:val=\"1\"/></w:trPr>" + cell("a2") + cell("b2") +
+                                "</w:tr><w:tr><w:trPr><w:gridAfter w:val=\"2\"/></w:trPr>" + cell("a3") + "</w:tr></w:tbl>" + para(run("after"));
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        QCOMPARE(savedTables(before)[0].columns, 3);
+        QVERIFY2(savedTables(before)[0].valid(), before.constData());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, "b1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.deleteColumns"))->trigger();
+        QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+        const QByteArray saved = savedByWindow(w);
+        QCOMPARE(count(documentXml(saved), "<w:cellDel "), 2);
+        auto accepted = open(saved);
+        QVERIFY(accepted);
+        acceptAll(*accepted);
+        const QByteArray xml = documentXml(accepted->toDocx());
+        const QVector<SavedTable> tables = savedTables(xml);
+        QVERIFY2(tables.size() == 1 && tables[0].columns == 2 && tables[0].valid(), xml.constData());
+        QCOMPARE(tables[0].rows, (QVector<QStringList>{{"a1", "c1"}, {"a2"}, {"a3"}}));
+        auto rejected = open(saved);
+        QVERIFY(rejected);
+        rejectAll(*rejected);
+        QVERIFY2(documentXml(rejected->toDocx()) == before, documentXml(rejected->toDocx()).constData());
+    }
+
+    // Undo of the deletion, then Redo: the marks are back, byte for byte, and settle as before.
+    void redoingTheDeleteOfAColumnPutsTheMarksBack()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, "b1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.deleteColumns"))->trigger();
+        const QByteArray marked = documentXml(doc->toDocx());
+        QCOMPARE(count(marked, "<w:cellDel "), 2);
+        QVERIFY(doc->undo());
+        QVERIFY2(documentXml(doc->toDocx()) == before, "undone");
+        QVERIFY(doc->redo());
+        QVERIFY2(documentXml(doc->toDocx()) == marked, documentXml(doc->toDocx()).constData());
+        QCOMPARE(deletedCells(*doc), 2);
+        QVERIFY(doc->undo());
+        QVERIFY(doc->redo());
+        QVERIFY2(documentXml(doc->toDocx()) == marked, "and again");
+        acceptAll(*doc);
+        const QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY2(savedTables(xml)[0].columns == 2 && savedTables(xml)[0].valid() && !xml.contains("cellDel"), xml.constData());
+    }
+
     // Ann takes the column out, Bob changed the width of one of its cells and typed in it: accepting the table's changes (not his words) must not take his words along just because his width record is
     // among the changes accepted. The column stays, with his words, and the person is told.
     void aWidthRecordOfAnotherPersonDoesNotMakeTheirWordsPartOfTheDeletedColumn()
