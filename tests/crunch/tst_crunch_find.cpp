@@ -445,7 +445,7 @@ private Q_SLOTS:
         QCOMPARE(e.win.w.undoStack()->count(), before + 1);
         QCOMPARE(s->editText(0, 0, 0), QStringLiteral("opple"));
         QCOMPARE(s->editText(0, 1, 0), QStringLiteral("bonono"));
-        QCOMPARE(s->editText(0, 0, 2), QStringLiteral("=o1&\"!\""));      // (a formula: A1 read as a name, so a formula that reads another cell, now the text o1)
+        QCOMPARE(s->editText(0, 0, 2), QStringLiteral("=O1&\"!\""));      // (a formula: A1 read as a name, so a formula that reads another cell, now the text o1, which is entered as O1 like any typed cell name)
         QCOMPARE(s->editText(1, 1, 1), QStringLiteral("opple tort"));
         QCOMPARE(result.cells, 7);
         QVERIFY(result.occurrences > result.cells);
