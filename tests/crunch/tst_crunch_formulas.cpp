@@ -127,6 +127,17 @@ private Q_SLOTS:
         QCOMPARE(crunch::argumentSeparator(kEnglish), QLatin1Char(','));
     }
 
+    // The cursor before the "=" (Home, or a Backspace that took away a letter typed there) is at no word, in no function, and in no place for a reference.
+    void theCursorBeforeAFormulasEqualsSignIsAtNothing()
+    {
+        const crunch::FormulaSpot s = crunch::spotAt(QStringLiteral("=SEQUENCE(3)"), 0, QLatin1Char(','));
+        QVERIFY(s.formula);
+        QCOMPARE(s.wordStart, 0);
+        QVERIFY(s.word.isEmpty());
+        QVERIFY(s.function.isEmpty());
+        QVERIFY(!s.canComplete && !s.canPoint && !s.inText);
+    }
+
     void theArgumentsOfAFunctionAreShownWithTheCurrentOneMarked()
     {
         const crunch::FunctionDoc *vlookup = crunch::docOf(QStringLiteral("VLOOKUP"));
