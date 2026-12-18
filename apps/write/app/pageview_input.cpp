@@ -314,7 +314,7 @@ void PageView::cutToSpike()
 void PageView::pasteSpike()
 {
     const RouteName routeName(m_doc, tr("Paste"));
-    if (!m_doc || editsBlockedAtSelection() || m_shapeEditor || spike().isEmpty()) return;
+    if (!m_doc || editsBlockedAtSelection() || m_shapeEditor || spike().isEmpty() || refusePasteAtRanges()) return;
     const QVector<Clip> clips = spike();
     // (All or nothing: when the charts and objects of the cuts do not all fit this document, none of them is pasted, the Spike is kept, and the person is told once.)
     m_doc->pictureNotice.clear();
@@ -613,6 +613,7 @@ bool PageView::pasteSource(const PasteSource &src)
 void PageView::paste()
 {
     const RouteName routeName(m_doc, tr("Paste"));
+    if (refusePasteAtRanges()) return;
     if (pasteIntoFormField()) return;
     if (editsBlockedAtSelection()) return;
     if (m_shapeEditor) {
@@ -764,6 +765,7 @@ bool PageView::canPasteFrom(const PasteSource &from, PasteKind kind) const
 void PageView::pasteAs(PasteKind kind)
 {
     const RouteName routeName(m_doc, tr("Paste"));
+    if (refusePasteAtRanges()) return;
     if (pasteIntoFormField()) return;
     if (editsBlockedAtSelection()) return;
     const PasteSource src = source();

@@ -930,6 +930,49 @@ private Q_SLOTS:
         for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(write::listKindOf(*x.w.document(), blockOf(x, word)) == write::ListKind::None, word);
     }
 
+    // With several ranges selected, every way of pasting is refused: nothing changes, no step is made, and the person is told to select one place. With one range, Paste works as before.
+    void pasteIsRefusedWithSeveralRanges()
+    {
+        const ClipboardKeeper keeper;
+        Words x;
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        QApplication::clipboard()->setText(QStringLiteral("pasted"));
+        const QString message = QCoreApplication::translate("jp::write::PageView", "Select one place to paste into.");
+        for (const char *id : {"edit.paste", "edit.pasteText", "edit.pasteListContinue", "edit.pasteSpecial"}) {
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("echo", Qt::ControlModifier);
+            x.drag("india", Qt::ControlModifier);
+            QCOMPARE(x.selectedWords().size(), 3);
+            x.w.statusBar()->clearMessage();
+            const quint64 steps = x.w.document()->nextStepSerial();
+            QSignalSpy told(x.w.view(), &write::PageView::notice);
+            // (Paste Special asks first: a box that opens is closed again, and must not have opened.)
+            bool boxOpened = false;
+            QTimer closer;
+            closer.setInterval(0);
+            QObject::connect(&closer, &QTimer::timeout, [&] {
+                if (auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                    boxOpened = true;
+                    d->reject();
+                }
+            });
+            closer.start();
+            x.w.act(QString::fromLatin1(id))->trigger();
+            closer.stop();
+            QVERIFY2(!boxOpened, id);
+            QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+            QCOMPARE(x.w.document()->nextStepSerial(), steps);
+            QVERIFY(!x.w.document()->canUndo());
+            QVERIFY2(told.count() == 1, id);
+            QCOMPARE(told.at(0).at(0).toString(), message);
+            QCOMPARE(x.w.statusBar()->currentMessage(), message);
+            QCOMPARE(x.selectedWords().size(), 3);
+        }
+        x.drag("alpha", Qt::NoModifier);
+        x.w.act(QStringLiteral("edit.paste"))->trigger();
+        QCOMPARE(x.w.document()->story()->toPlainText(), QStringLiteral("pasted bravo charlie\ndelta echo foxtrot\ngolf hotel india"));
+    }
+
     // Copy takes the ranges in the order of the document, with a paragraph break between them, whichever was selected first; Cut takes them all out as one step.
     void copyTakesTheRangesInDocumentOrderAndCutTakesThemAllOutAsOneStep()
     {
@@ -1030,10 +1073,9 @@ private Q_SLOTS:
     }
 
     // A command that does not act on every range leaves none of the others to be taken out by a later Delete: Center is made to every paragraph the ranges are in (one step) and they stay
-    // selected; a change of case and a Paste are not, and the ranges are gone, so that Delete takes out only what is still painted selected.
+    // selected; a change of case is not, and the ranges are gone, so that Delete takes out only what is still painted selected.
     void aCommandThatIsNotMadeToEveryRangeLeavesNoneOfTheOthersToBeDeleted()
     {
-        const ClipboardGuard clipboardGuard;
         auto alignOf = [](Words &x, const char *word) {
             QTextCursor c(x.w.document()->story());
             c.setPosition(x.at(word) + 1);
@@ -1064,18 +1106,6 @@ private Q_SLOTS:
             QVERIFY(!x.paintedSelected("alpha"));
             QTest::keyClick(x.w.view(), Qt::Key_Delete);
             QVERIFY2(x.w.document()->story()->toPlainText().contains(QLatin1String("alpha")), "alpha was not selected");
-        }
-        {   // A paste goes where the range made last is; the others are let go, and not taken out later.
-            Words x;
-            QVERIFY(QTest::qWaitForWindowActive(&x.w));
-            x.drag("alpha", Qt::NoModifier);
-            x.drag("hotel", Qt::ControlModifier);
-            QApplication::clipboard()->setText(QStringLiteral("pasted"));
-            x.w.act(QStringLiteral("edit.paste"))->trigger();
-            const QString text = x.w.document()->story()->toPlainText();
-            QVERIFY(text.contains(QLatin1String("pasted")) && text.contains(QLatin1String("alpha")) && !text.contains(QLatin1String("hotel")));
-            QVERIFY(!x.w.view()->hasMoreRanges());
-            QApplication::clipboard()->clear();
         }
     }
 
