@@ -5233,6 +5233,53 @@ private Q_SLOTS:
         QVERIFY(entries.contains(w.displayName() + QStringLiteral(".docx")));
         QVERIFY(entries.value(w.displayName() + QStringLiteral(".docx")).startsWith(QByteArray("\xD0\xCF\x11\xE0", 4)));
     }
+    // Options > General: the settings use the page, not only its top third (a tall dialog has the settings spread down it in groups with room between).
+    void theGeneralPageOfOptionsFillsTheDialog()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        withDialog([&] { w.act(QStringLiteral("file.options"))->trigger(); }, QStringLiteral("optionsDialog"), [&](QDialog *d) {
+            auto *tabs = d->findChild<QTabWidget *>();
+            QVERIFY(tabs);
+            QWidget *page = tabs->widget(0);
+            QCOMPARE(tabs->tabText(0), QStringLiteral("General"));
+            QTRY_VERIFY(page->isVisible() && page->height() > 100);
+            int bottom = 0;
+            for (QWidget *c : page->findChildren<QWidget *>())
+                if (c->isVisible() && !c->parentWidget()->inherits("QComboBoxPrivateContainer")) bottom = std::max(bottom, c->mapTo(page, QPoint(0, c->height())).y());
+            for (int i = 0; i < tabs->count(); ++i) qInfo("tab %d hint %dx%d", i, tabs->widget(i)->sizeHint().width(), tabs->widget(i)->sizeHint().height());
+            qInfo("dialog %dx%d hint %dx%d", d->width(), d->height(), d->sizeHint().width(), d->sizeHint().height());
+            qInfo("general page %d high, settings end at %d", page->height(), bottom);
+            QVERIFY2(bottom * 10 >= page->height() * 7, qPrintable(QStringLiteral("the settings end at %1 of %2").arg(bottom).arg(page->height())));
+            if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) return;
+            jp::applyUiTheme(1);
+            shotOf(d, QStringLiteral("write-options-general"));
+        }, false);
+    }
+
+    // Export to PDF: the help about page numbers sits right under the box it describes, above Optimize for, in the column of the boxes.
+    void theExportToPdfHelpSitsUnderThePageBox()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        typeText(*w.document(), w.view()->cursor(), QStringLiteral("some words"));
+        withDialog([&] { w.exportPdfAsk(); }, QStringLiteral("pdfDialog"), [&](QDialog *d) {
+            auto *pages = d->findChild<QLineEdit *>(QStringLiteral("pdfPages"));
+            auto *size = d->findChild<QComboBox *>(QStringLiteral("pdfSize"));
+            QLabel *help = nullptr;
+            for (QLabel *l : d->findChildren<QLabel *>())
+                if (l->text().startsWith(QStringLiteral("Type page numbers"))) help = l;
+            QVERIFY(pages && size && help);
+            auto top = [&](QWidget *c) { return c->mapTo(d, QPoint(0, 0)).y(); };
+            QVERIFY2(top(help) >= top(pages) + pages->height(), "the help starts below the page box");
+            QVERIFY2(top(help) + help->height() <= top(size), "the help ends above Optimize for");
+            QCOMPARE(help->mapTo(d, QPoint(0, 0)).x(), pages->mapTo(d, QPoint(0, 0)).x());
+            if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) return;
+            jp::applyUiTheme(1);
+            shotOf(d, QStringLiteral("write-export-pdf-dialog"));
+        }, false);
+    }
+
     // A picture of the Export page with the two Pack and Go cards (only with JO_SHOT_DIR set: it makes the program's style the new one for the rest of the process).
     void packAndGoPageScreenshot()
     {
