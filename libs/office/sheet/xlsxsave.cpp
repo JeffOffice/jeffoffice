@@ -899,7 +899,22 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
     if (!changes.newFonts.isEmpty()) {
         QByteArray items;
         for (const FontSpec &f : changes.newFonts) items += prefixed(fontXml(f), p);
-        if (!appendToList(&result, "fonts", items, changes.newFonts.size())) return bad();
+        Tag fontsTag;
+        if (findStart(result, "fonts", &fontsTag, root.end)) {
+            if (!appendToList(&result, "fonts", items, changes.newFonts.size())) return bad();
+        } else {
+            // (a part with no list of them: made, in the place the format has it, after the number formats and before what follows; the plain font made with the first is first)
+            Tag at;
+            qsizetype insertAt = -1;
+            for (const char *after : {"fills", "borders", "cellStyleXfs", "cellXfs", "cellStyles", "dxfs", "tableStyles", "colors", "extLst"})
+                if (findStart(result, after, &at, root.end)) insertAt = insertAt < 0 ? at.start : std::min<qsizetype>(insertAt, at.start);
+            if (insertAt < 0) {
+                Tag close;
+                if (!findEnd(result, root, &close)) return bad();
+                insertAt = close.start;
+            }
+            result = result.left(insertAt) + "<" + p + "fonts count=\"" + QByteArray::number(changes.newFonts.size()) + "\">" + items + "</" + p + "fonts>" + result.mid(insertAt);
+        }
     }
     if (!changes.newDxfs.isEmpty()) {
         QByteArray items;
