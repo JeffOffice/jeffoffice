@@ -1564,6 +1564,8 @@ public:
         bool hidden = false;
     };
     const NameTable &names() const { return m_nameTable; }
+    // The names looked at to write a typed name as the workbook defines it (counted, for tests: they are looked at once for each change of the names, not for each word typed).
+    qint64 namesLookedAt() const { return m_namesLookedAt; }
     // Whether the name is one to show: alive, and not of a sheet that is deleted.
     bool nameListed(int id) const;
     // What the name stands for as the person types it ("=Sheet1!$A$1"), and the value it has (a block of cells is "{…}"); empty for none.
@@ -1966,6 +1968,10 @@ private:
     void nameChangesForSave(std::vector<jp::office::sheet::NameChange> *out) const;
     std::vector<int> shadowingSheets(const QString &name) const;
     NameTable m_nameTable;
+    QString definedNameCase(const QString &word) const;
+    mutable QHash<QString, QString> m_nameCases;   // the names that are alive, by their name case-folded, as they are written (for the table's generation m_nameCasesOf)
+    mutable qint64 m_nameCasesOf = -1;
+    mutable qint64 m_namesLookedAt = 0;
     std::vector<jp::office::sheet::NameRename> m_nameRenames;   // names given other names since the file was read or saved that are done (not undone), for the file
     std::function<QString(int, quint32, quint32)> m_iconSource;   // the icons the conditional formats give (see setIconSource)
     CalcSettings m_calcNow, m_calcFile;                          // how it calculates, and how the file says
