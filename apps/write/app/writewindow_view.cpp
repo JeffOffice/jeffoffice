@@ -258,6 +258,7 @@ void WriteWindow::makeReadBar()
     m_readNext = button("readNext", tr("Next"), tr("Next page"), [this] { readPage(1); });
     m_readPosition = new QLabel(m_readBar);
     m_readPosition->setObjectName(QStringLiteral("readPosition"));
+    m_readPosition->setTextFormat(Qt::PlainText);
     m_readPosition->setAccessibleName(tr("Page you are on"));
     m_readPosition->setMinimumWidth(m_readPosition->fontMetrics().horizontalAdvance(tr("Page %1 of %2").arg(9999).arg(QStringLiteral("9999+"))));   // (it does not shift as the numbers change)
     row->addWidget(m_readPosition);
@@ -267,6 +268,7 @@ void WriteWindow::makeReadBar()
     button("readFitPage", tr("Fit Page"), tr("Fit the whole page in the window"), [this] { m_view->setZoomMode(write::PageView::ZoomMode::OnePage); });
     auto *hint = new QLabel(tr("Esc leaves Read Mode"), m_readBar);
     hint->setObjectName(QStringLiteral("readHint"));
+    hint->setTextFormat(Qt::PlainText);
     row->addWidget(hint);
     auto *exit = button("readExit", tr("Edit Document"), tr("Edit Document, leave Read Mode"), [this] { setReadMode(false); });
     exit->setDefault(true);
