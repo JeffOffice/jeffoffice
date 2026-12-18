@@ -8,6 +8,7 @@
 #include <QSet>
 #include <QStringList>
 #include <functional>
+#include <memory>
 
 class QAction;
 class QDockWidget;
@@ -154,7 +155,7 @@ protected:
     bool m_fullScreenWanted = false, m_wasMaximized = false;
     QObject *m_paneGatherer = nullptr;
     bool m_gatheringPanes = false, m_panesSettled = false;
-    QSet<QDockWidget *> m_panesSeen;
+    std::shared_ptr<QSet<QDockWidget *>> m_panesSeen = std::make_shared<QSet<QDockWidget *>>();   // (shared with the lambdas that hear a pane die, which can outlive the window's members)
 };
 
 } // namespace jp
