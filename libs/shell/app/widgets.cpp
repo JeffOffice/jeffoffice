@@ -29,6 +29,7 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QStyleOptionSpinBox>
+#include "core/syslocale.h"
 #include <QTimer>
 #include <QPainter>
 #include <QStyleHints>
@@ -1155,14 +1156,14 @@ QString MeasureSpin::textFromValue(double v) const
         while (n.endsWith(QLatin1Char('0'))) n.chop(1);
         if (n.endsWith(QLatin1Char('.'))) n.chop(1);
     }
-    return n.replace(QLatin1Char('.'), QLocale().decimalPoint()) + QStringLiteral(" pt");
+    return n.replace(QLatin1Char('.'), jp::systemLocale().decimalPoint) + QStringLiteral(" pt");
 }
 
 // (In points-only mode a number with no unit mark is points: the mark is put on for the reading.)
 static QString withPointMark(const QString &text, bool pointsOnly)
 {
     const QString t = text.trimmed();
-    return pointsOnly && !t.isEmpty() && (t.back().isDigit() || t.back() == QLocale().decimalPoint() || t.back() == QLatin1Char('.')) ? t + QStringLiteral(" pt") : text;
+    return pointsOnly && !t.isEmpty() && (t.back().isDigit() || t.endsWith(jp::systemLocale().decimalPoint) || t.back() == QLatin1Char('.')) ? t + QStringLiteral(" pt") : text;
 }
 
 double MeasureSpin::valueFromText(const QString &text) const
