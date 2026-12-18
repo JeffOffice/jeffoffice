@@ -295,7 +295,7 @@ QAction *DeckWindow::mk(const QString &id, const QString &text, const QString &i
     if (!key.isEmpty()) {
         a->setShortcut(key);
         a->setShortcutContext(Qt::WindowShortcut);
-        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(QString(text).remove('&'), key.toString(QKeySequence::NativeText))));
+        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(jp::withoutMnemonic(text), key.toString(QKeySequence::NativeText))));
         addAction(a);
     }
     a->setCheckable(checkable);

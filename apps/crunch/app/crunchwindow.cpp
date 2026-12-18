@@ -373,7 +373,7 @@ QAction *CrunchWindow::mk(const QString &id, const QString &text, const QString 
     if (!key.isEmpty()) {
         a->setShortcut(key);
         a->setShortcutContext(Qt::WindowShortcut);
-        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(QString(text).remove('&'), key.toString(QKeySequence::NativeText))));
+        a->setToolTip(jp::plainToolTip(tr("%1 (%2)").arg(jp::withoutMnemonic(text), key.toString(QKeySequence::NativeText))));
         addAction(a);
     }
     a->setCheckable(checkable);
@@ -388,7 +388,7 @@ QAction *CrunchWindow::mk(const QString &id, const QString &text, const QString 
             refuseReadOnlyChange();
             return;
         }
-        if (!worksOnSeveralRanges(id) && refuseSeveralRanges(QString(text).remove(QLatin1Char('&')).remove(QStringLiteral("…")))) return;
+        if (!worksOnSeveralRanges(id) && refuseSeveralRanges(jp::withoutMnemonic(text).remove(QStringLiteral("…")))) return;
         telemetry::count(id);
         // (a note's box taken by the keys is given up by any other command)
         if (m_view && m_view->inNoteKeys() && id != QLatin1String("notes.moveSize")) m_view->endNoteKeys(false);

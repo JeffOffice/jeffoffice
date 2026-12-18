@@ -283,8 +283,7 @@ QHash<QString, QString> commandPlaces(AppWindow *win, QHash<QString, int> *order
 
 QString commandName(const QAction *a)
 {
-    QString s = a->text();
-    s.remove(QLatin1Char('&'));
+    QString s = withoutMnemonic(a->text());
     if (s.endsWith(QLatin1String("..."))) s.chop(3);
     return s.simplified();
 }
