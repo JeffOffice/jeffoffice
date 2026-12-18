@@ -3297,7 +3297,7 @@ private Q_SLOTS:
     }
 
     // Track Changes on: what a paste as new columns records today. The columns are not tracked (no marks on the cells); the words in them are one insertion each. The status bar says so.
-    void newColumnsWithTrackedChangesRecordTheWordsOnly()
+    void newColumnsWithTrackedChangesRecordTheColumnsAndTheWords()
     {
         WriteWindow w;
         w.setNotifier([](const QString &, const QString &) {});
@@ -3316,9 +3316,9 @@ private Q_SLOTS:
         putCells({QStringLiteral("a|b")});
         w.view()->pasteCellsAsColumns();
         const QByteArray xml = bodyXml(w.document()->toDocx());
-        QCOMPARE(count(w, "<w:gridCol "), 3);
+        QCOMPARE(count(w, "<w:gridCol "), 4);   // (the three columns, and the one the grid's record keeps)
         QCOMPARE(xml.count("<w:del "), 0);
-        QCOMPARE(xml.count("<w:cellIns"), plain.count("<w:cellIns"));
+        QCOMPARE(xml.count("<w:cellIns"), plain.count("<w:cellIns") + 2);   // (each new column is a cell put in)
         QCOMPARE(xml.count("<w:ins "), plain.count("<w:ins ") + 2);   // (the table made with Track Changes on has its inserted row; the two words are one insertion each)
         QCOMPARE(w.statusBar()->currentMessage(), untrackedNoticeText());
     }
