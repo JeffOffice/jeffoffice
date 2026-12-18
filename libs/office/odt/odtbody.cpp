@@ -1461,9 +1461,11 @@ void Reader::collectChanges(const Odf &o)
         if (!o.is(i, "text:changed-region")) continue;
         Change c;
         c.node = i;
+        bool formatChange = false;
         for (int k = t.firstChild(i); k >= 0; k = t.next(k)) {
             c.insertion = c.insertion || o.is(k, "text:insertion");
             c.deletion = c.deletion || o.is(k, "text:deletion");
+            formatChange = formatChange || o.is(k, "text:format-change");
             const int info = o.child(k, "office:change-info");
             if (info >= 0) {
                 const int a = o.child(info, "dc:creator"), d = o.child(info, "dc:date");
@@ -1471,6 +1473,7 @@ void Reader::collectChanges(const Odf &o)
                 if (d >= 0) c.date = t.text(d);
             }
         }
+        if (formatChange && m_formatChangeMarks < kMostSkippedChangeMarks) ++m_formatChangeMarks;
         if (m_changes.size() < kMaxMadeParts * 5) m_changes.insert(o.at(i, "text:id"), c);
     }
 }
@@ -1606,8 +1609,11 @@ void Reader::convertBlock(const Odf &o, int n, QVector<Block> *out, int depth, i
     } else if (o.is(n, "style:region-left") || o.is(n, "style:region-center") || o.is(n, "style:region-right")) {
         convertBlocks(o, n, out, depth, listLevel, listStyle, listNum);
     } else if (o.is(n, "text:soft-page-break") || o.is(n, "text:tracked-changes") || o.is(n, "text:variable-decls") || o.is(n, "text:sequence-decls") || o.is(n, "text:user-field-decls") ||
-               o.is(n, "text:alphabetical-index-auto-mark-file") || o.is(n, "office:forms") || o.is(n, "text:dde-connection-decls") || o.is(n, "text:change") || o.is(n, "text:change-start") ||
-               o.is(n, "text:change-end") || o.is(n, "table:calculation-settings") || o.is(n, "text:number-lines-config") || o.is(n, "svg:title") || o.is(n, "svg:desc")) {
+               o.is(n, "text:alphabetical-index-auto-mark-file") || o.is(n, "office:forms") || o.is(n, "text:dde-connection-decls") || o.is(n, "table:calculation-settings") || o.is(n, "text:number-lines-config") ||
+               o.is(n, "svg:title") || o.is(n, "svg:desc")) {
+    } else if (o.is(n, "text:change") || o.is(n, "text:change-start") || o.is(n, "text:change-end")) {
+        // (A change mark between blocks is not kept; it is counted, to be said.)
+        if (m_blockChangeMarks < kMostSkippedChangeMarks) ++m_blockChangeMarks;
     } else if (o.is(n, "office:annotation") || o.is(n, "office:annotation-end")) {
     } else if (o.is(n, "table:table-header-rows") || o.is(n, "table:table-rows") || o.is(n, "table:table-row-group") || o.is(n, "text:list-item") || o.is(n, "text:list-header")) {
         convertBlocks(o, n, out, depth, listLevel, listStyle, listNum);

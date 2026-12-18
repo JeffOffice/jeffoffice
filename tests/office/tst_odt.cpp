@@ -1017,6 +1017,69 @@ private Q_SLOTS:
         QVERIFY(wellFormed(files.value(QStringLiteral("content.xml"))));
     }
 
+    // Tracked marks the reader does not keep are said, never dropped without a word.
+    static QString changeNotes(const QByteArray &body)
+    {
+        Made m;
+        m.body = body;
+        QStringList notes;
+        docxOf(m.build(), &notes);
+        return notes.join(QLatin1Char('|'));
+    }
+
+    void formatChangeRegionIsSaid()
+    {
+        const QString n = changeNotes("<text:tracked-changes><text:changed-region text:id=\"f1\"><text:format-change><office:change-info><dc:creator>Ann</dc:creator></office:change-info></text:format-change></text:changed-region>"
+                                      "<text:changed-region text:id=\"f2\"><text:format-change/></text:changed-region></text:tracked-changes><text:p>text</text:p>");
+        QVERIFY2(n.contains(QLatin1String("tracked changes to formatting (2;")), qPrintable(n));
+        QVERIFY2(!n.contains(QLatin1String("between paragraphs")), qPrintable(n));
+    }
+
+    void blockLevelChangeMarkIsSaid()
+    {
+        const QString n = changeNotes("<text:tracked-changes><text:changed-region text:id=\"c1\"><text:insertion/></text:changed-region></text:tracked-changes>"
+                                      "<text:change-start text:change-id=\"c1\"/><text:p>one</text:p><text:change-end text:change-id=\"c1\"/>");
+        QVERIFY2(n.contains(QLatin1String("tracked change marks between paragraphs (2)")), qPrintable(n));
+        QVERIFY2(!n.contains(QLatin1String("to formatting")), qPrintable(n));
+    }
+
+    void noChangeMarksNoNote()
+    {
+        const QString n = changeNotes("<text:p>plain</text:p>");
+        QVERIFY2(!n.contains(QLatin1String("tracked")), qPrintable(n));
+    }
+
+    void ordinaryInsertionHasNoNote()
+    {
+        Made m;
+        m.body = "<text:tracked-changes><text:changed-region text:id=\"c2\"><text:insertion><office:change-info><dc:creator>Bob</dc:creator></office:change-info></text:insertion></text:changed-region></text:tracked-changes>"
+                 "<text:p>keep <text:change-start text:change-id=\"c2\"/>added<text:change-end text:change-id=\"c2\"/></text:p>";
+        QStringList notes;
+        const QString d = part(docxOf(m.build(), &notes), QStringLiteral("/word/document.xml"));
+        QVERIFY(d.contains(QLatin1String("<w:ins ")));
+        QVERIFY2(notes.join(QLatin1Char('|')).isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    void changeMarkCountsStopAtTheLimit()
+    {
+        const int extra = 50;
+        QByteArray regions = "<text:tracked-changes>", blocks;
+        for (int i = 0; i < kMostSkippedChangeMarks + extra; ++i) {
+            regions += "<text:changed-region text:id=\"r" + QByteArray::number(i) + "\"><text:format-change/></text:changed-region>";
+            blocks += "<text:change text:change-id=\"r0\"/>";
+        }
+        regions += "</text:tracked-changes>";
+        Made m;
+        m.body = regions + blocks + "<text:p>x</text:p>";
+        QStringList notes;
+        docxOf(m.build(), &notes);
+        const QString n = notes.join(QLatin1Char('|'));
+        const QString cap = QString::number(kMostSkippedChangeMarks);
+        QVERIFY2(n.contains(QLatin1String("to formatting (at least ") + cap + QLatin1Char(';')), qPrintable(n.left(300)));
+        QVERIFY2(n.contains(QLatin1String("between paragraphs (at least ") + cap + QLatin1Char(')')), qPrintable(n.left(300)));
+        QCOMPARE(int(notes.count()), 2);
+    }
+
     // A run that states a property twice (<w:i/> twice, two sizes) is written with each attribute once: a document with an attribute twice in an element is not well-formed XML, and another program refuses it.
     void aRunPropertyStatedTwiceIsWrittenOnce()
     {
