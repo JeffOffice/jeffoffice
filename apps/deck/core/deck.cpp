@@ -116,14 +116,19 @@ void clearStory(Document &d, const QString &storyId)
 }
 
 // The paragraphs of a body's sample text stand at the levels one to five: each is indented a step (36 points) further than the one above and has the text
-// size the usual list gives it (28, 24, 20, 18, 18 for a text of 28 points), so each level of the master's text has a look of its own to edit.
+// size the usual list gives it (28, 24, 20, 18, 18 for a text of 28 points), so each level of the master's text has a look of its own to edit. Each is a bullet
+// with a hanging indent (the bullet is the usual mark of its level and follows the text's color).
+constexpr double kBulletHang = 18;   // how far a bullet hangs out to the left of its text
+const QChar kBulletMarks[5] = {QChar(0x2022), QChar(0x2013), QChar(0x2022), QChar(0x2013), QChar(0x00BB)};
+
 void giveLevels(QTextDocument *sd, double size)
 {
     static const double ratio[5] = {28, 24, 20, 18, 18};
     for (int n = 0; n < sd->blockCount() && n < 5; ++n) {
         QTextCursor c(sd->findBlockByNumber(n));
         QTextBlockFormat bf = c.blockFormat();
-        bf.setLeftMargin(kLevelStep * n);
+        bf.setLeftMargin(kBulletHang + kLevelStep * n);
+        bf.setTextIndent(-kBulletHang);
         if (n) bf.setProperty(tp::ListLevel, n);
         c.setBlockFormat(bf);
         QTextCharFormat cf;
@@ -131,6 +136,13 @@ void giveLevels(QTextDocument *sd, double size)
         c.mergeBlockCharFormat(cf);
         c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
         c.mergeCharFormat(cf);
+        // The bullet follows the text's color and size; the marks are the usual ones (the levels past the fifth, which the sample has no paragraph for, go on as the exporter says).
+        QTextListFormat lf;
+        lf.setStyle(QTextListFormat::ListDisc);
+        lf.setIndent(0);
+        lf.setProperty(tp::BulletChar, QString(kBulletMarks[n]));
+        if (n) lf.setProperty(tp::ListLevel, n);
+        QTextCursor(sd->findBlockByNumber(n)).createList(lf);
     }
 }
 

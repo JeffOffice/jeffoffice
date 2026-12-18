@@ -2885,6 +2885,40 @@ private Q_SLOTS:
         }
     }
 
+    // The built-in themes and templates are made from a new presentation, which now has bullets of its own on its content placeholders: each design's own bullets (the theme's
+    // color, its indents) are on those places as they were, and no other placeholder (a title, a subtitle, a caption, a heading) has one.
+    static void verifyDesignBullets(const Document &d, const QString &what, bool own)
+    {
+        auto check = [&](const PageBase &page, const QString &where, bool master) {
+            for (const auto &it : page.items) {
+                if (it->type() != ItemType::Text) continue;
+                const QTextDocument *sd = d.storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+                const QString type = deck::placeholderType(*it);
+                const bool content = type == QLatin1String("obj") || (type == QLatin1String("body") && master);
+                if (type.isEmpty() || !sd) continue;
+                for (QTextBlock b = sd->begin(); b.isValid(); b = b.next()) {
+                    const QString say = what + QLatin1Char(' ') + where + QLatin1Char(' ') + type;
+                    QVERIFY2(bool(b.textList()) == (content && sd->blockCount() == 5), qPrintable(say + QStringLiteral(" blocks=%1 listed=%2").arg(sd->blockCount()).arg(bool(b.textList()))));
+                    if (own && b.textList()) QVERIFY2(!b.textList()->format().stringProperty(tp::BulletColor).isEmpty(), qPrintable(say));
+                }
+            }
+        };
+        for (const auto &m : d.masters) check(*m, m->name, deck::isSlideMaster(*m));
+    }
+    void everyBuiltInDesignKeepsItsOwnBullets()
+    {
+        for (int i = 0; i < deck::builtinThemeCount(); ++i) {
+            auto d = deck::themePresentation(i);
+            QVERIFY(d);
+            verifyDesignBullets(*d, QStringLiteral("theme %1").arg(i), i > 0);
+        }
+        for (const deck::BuiltInTemplate &t : deck::builtInTemplates()) {
+            auto d = deck::builtInTemplateDocument(t.id);
+            QVERIFY2(d, qPrintable(t.id));
+            verifyDesignBullets(*d, t.id, true);
+        }
+    }
+
     static std::unique_ptr<Document> bulletedDeck()
     {
         auto d = deck::newPresentation();
@@ -3049,6 +3083,12 @@ private Q_SLOTS:
             lc.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
             lc.removeSelectedText();
             QCOMPARE(ls->blockCount(), 1);
+            ls->begin().textList()->remove(ls->begin());   // (no bullet: a layout with no list)
+            QTextCursor pc(ls->begin());
+            QTextBlockFormat pf = pc.blockFormat();
+            pf.setLeftMargin(0);
+            pf.setTextIndent(0);
+            pc.setBlockFormat(pf);
         }
         deck::addSlide(*plain, layoutOf(*plain, QStringLiteral("obj")));
         const TextItem *plainBody = bodyOf(*plain->pages[1]);

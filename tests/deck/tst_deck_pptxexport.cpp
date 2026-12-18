@@ -1536,15 +1536,15 @@ private Q_SLOTS:
             QVERIFY(size > 0 && size <= previous);
             previous = size;
         }
-        // A presentation made here has no bullets in its text, and its master says so.
+        // A presentation made here has bullets in its text, and its master says so at every level.
         auto fresh = deck::newPresentation();
         Exported n;
         QVERIFY2(unpack(deck::exportPresentation(*fresh, &err), &n, &err), qPrintable(err));
         QDomDocument freshDom;
         const QDomElement freshStyles = office::child(rootOf(n.zip.value(QStringLiteral("ppt/slideMasters/slideMaster1.xml")), &freshDom), office::ns::P, QStringLiteral("txStyles"));
         for (const QDomElement &level : office::children(office::child(freshStyles, office::ns::P, QStringLiteral("bodyStyle")))) {
-            QVERIFY(!office::child(level, office::ns::A, QStringLiteral("buNone")).isNull());
-            QVERIFY(office::child(level, office::ns::A, QStringLiteral("buChar")).isNull());
+            QVERIFY(office::child(level, office::ns::A, QStringLiteral("buNone")).isNull());
+            QVERIFY(!office::child(level, office::ns::A, QStringLiteral("buChar")).isNull());
         }
     }
 

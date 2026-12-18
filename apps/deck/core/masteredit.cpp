@@ -11,6 +11,7 @@
 #include <QSet>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextList>
 #include <algorithm>
 #include <cmath>
 
@@ -227,6 +228,18 @@ Item *insertPlaceholder(Document &d, MasterPage &layout, PlaceholderKind kind)
             c.removeSelectedText();
         }
     }
+    // A place for a picture, chart, table, or other object holds no typed text: it has no bullet and no hanging indent of the master's list.
+    if (kind != PlaceholderKind::Content && kind != PlaceholderKind::Text)
+        if (QTextDocument *sd = d.storyDoc(t->storyId)) {
+            for (QTextBlock b = sd->begin(); b.isValid(); b = b.next()) {
+                if (QTextList *list = b.textList()) list->remove(b);
+                QTextCursor c(b);
+                QTextBlockFormat bf = c.blockFormat();
+                bf.setLeftMargin(0);
+                bf.setTextIndent(0);
+                c.setBlockFormat(bf);
+            }
+        }
     // The smallest number from 1 that no place of the layout has (a file may number a place 4294967295).
     QSet<qint64> used;
     for (const auto &it : layout.items) used.insert(numberOf(*it));

@@ -51,6 +51,35 @@ private:
         return deck::importPresentation(bytes, &err);
     }
 
+    static QString markOf(const QTextBlock &b)
+    {
+        if (!b.textList()) return QString();
+        const QString own = b.blockFormat().stringProperty(tp::BulletChar);
+        return own.isEmpty() ? b.textList()->format().stringProperty(tp::BulletChar) : own;
+    }
+    static const QStringList &defaultMarks()
+    {
+        static const QStringList marks{QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u00BB")};
+        return marks;
+    }
+    static void verifyBulleted(const QTextDocument *sd)
+    {
+        QVERIFY(sd);
+        QCOMPARE(sd->blockCount(), 5);
+        for (int n = 0; n < 5; ++n) {
+            const QTextBlock b = sd->findBlockByNumber(n);
+            QVERIFY2(b.textList(), qPrintable(QString::number(n)));
+            QCOMPARE(markOf(b), defaultMarks()[n]);
+            QVERIFY(b.blockFormat().textIndent() < 0);                                   // (hanging)
+            QVERIFY(b.blockFormat().leftMargin() > -b.blockFormat().textIndent() - 0.01);
+        }
+    }
+    static void verifyPlain(const QTextDocument *sd)
+    {
+        QVERIFY(sd);
+        for (QTextBlock b = sd->begin(); b.isValid(); b = b.next()) QVERIFY(!b.textList());
+    }
+
 private Q_SLOTS:
     // View > Slide Master opens Slide Master view on the layout of the slide being edited: the thumbnails pane lists each slide master with its
     // layouts indented under it, the Slide Master tab comes first and is the one shown, and Close Master View goes back to the slide.
@@ -201,7 +230,7 @@ private Q_SLOTS:
                 const QTextBlock b = sd->findBlockByNumber(i);
                 QCOMPARE(b.text(), words[i]);
                 QCOMPARE(b.blockFormat().intProperty(tp::ListLevel), i);
-                QCOMPARE(b.blockFormat().leftMargin(), 36.0 * i);
+                QCOMPARE(b.blockFormat().leftMargin(), 18.0 + 36.0 * i);   // (a hanging indent of 18 points for the bullet)
                 QVERIFY(b.blockFormat().leftMargin() > lastMargin);
                 const double size = b.begin().fragment().charFormat().fontPointSize();
                 QVERIFY(size > 0 && size <= lastSize);
@@ -219,9 +248,9 @@ private Q_SLOTS:
         QVERIFY(deck::layoutHasList(*d, *body));
         QVERIFY(deck::changeListLevel(*d, *body, 1, 1, 1));
         const QTextBlock second = d->storyDoc(body->storyId)->findBlockByNumber(1);
-        QCOMPARE(second.blockFormat().leftMargin(), 36.0);
+        QCOMPARE(second.blockFormat().leftMargin(), 54.0);
         QCOMPARE(second.begin().fragment().charFormat().fontPointSize(), 24.0);
-        QCOMPARE(d->storyDoc(body->storyId)->findBlockByNumber(0).blockFormat().leftMargin(), 0.0);
+        QCOMPARE(d->storyDoc(body->storyId)->findBlockByNumber(0).blockFormat().leftMargin(), 18.0);
     }
 
     // Editing a level of the slide master's text (the cursor on its line, the Home tab's tools) is the look of that level on every layout and slide that had it, and of no other level; it
@@ -273,16 +302,15 @@ private Q_SLOTS:
         const qsizetype bodyStyle = masterXml.indexOf(QLatin1String("<p:bodyStyle>"));
         QVERIFY(bodyStyle > 0);
         for (int level = 1; level <= 9; ++level) QVERIFY2(masterXml.indexOf(QStringLiteral("<a:lvl%1pPr").arg(level), bodyStyle) > 0, qPrintable(QString::number(level)));
-        QRegularExpression second(QStringLiteral("<a:lvl2pPr marL=\"457200\"[^>]*>.*?<a:defRPr sz=\"3200\""), QRegularExpression::DotMatchesEverythingOption);
+        QRegularExpression second(QStringLiteral("<a:lvl2pPr marL=\"685800\"[^>]*>.*?<a:defRPr sz=\"3200\""), QRegularExpression::DotMatchesEverythingOption);
         QVERIFY(masterXml.indexOf(second, bodyStyle) > 0);
         QString layoutXml;
         for (auto it = zip.cbegin(); it != zip.cend(); ++it)
             if (it.key().startsWith(QLatin1String("ppt/slideLayouts/slideLayout")) && it.key().endsWith(QLatin1String(".xml")) && QString::fromUtf8(it.value()).contains(QLatin1String("name=\"Title and Content\"")))
                 layoutXml = QString::fromUtf8(it.value());
         QVERIFY(!layoutXml.isEmpty());
-        const qsizetype list = layoutXml.indexOf(QLatin1String("<a:lstStyle><a:lvl2pPr"));   // (the first level has no look of its own: no bullet, no indent)
+        const qsizetype list = layoutXml.indexOf(QLatin1String("<a:lstStyle><a:lvl1pPr"));   // (every level has a bullet and an indent)
         QVERIFY(list > 0);
-        QVERIFY(layoutXml.indexOf(QLatin1String("<a:lvl1pPr"), list) < 0 || layoutXml.indexOf(QLatin1String("<a:lvl1pPr"), list) > layoutXml.indexOf(QLatin1String("</a:lstStyle>"), list));
         QVERIFY(layoutXml.indexOf(second, list) > 0);
         QVERIFY(layoutXml.indexOf(QLatin1String("<a:lvl5pPr"), list) > 0 && layoutXml.indexOf(QLatin1String("<a:lvl6pPr"), list) < 0);
         // Read back: the master's and the layout's lines have the levels' looks, and the slide's second line is at its level with the size.
@@ -290,8 +318,8 @@ private Q_SLOTS:
         QVERIFY(backBody);
         const QTextDocument *backMaster = back->storyDoc(backBody->storyId);
         QCOMPARE(sizeOfLine(backMaster, 1), 32.0);
-        QCOMPARE(backMaster->findBlockByNumber(1).blockFormat().leftMargin(), 36.0);
-        QCOMPARE(backMaster->findBlockByNumber(2).blockFormat().leftMargin(), 72.0);
+        QCOMPARE(backMaster->findBlockByNumber(1).blockFormat().leftMargin(), 54.0);
+        QCOMPARE(backMaster->findBlockByNumber(2).blockFormat().leftMargin(), 90.0);
         QCOMPARE(sizeOfLine(back->storyDoc(holderOn(*back->pages[1], QStringLiteral("obj"))->storyId), 1), 32.0);
         // Saved in an .odp.
         QString err;
@@ -311,7 +339,7 @@ private Q_SLOTS:
                 if (line.text() == QStringLiteral("Level %1 text").arg(level + 1)) break;
             QVERIFY2(line.isValid(), qPrintable(QString::number(level)));
             QCOMPARE(line.begin().fragment().charFormat().fontPointSize(), sizes[level]);
-            QCOMPARE(line.blockFormat().leftMargin(), 36.0 * level);
+            QCOMPARE(line.blockFormat().leftMargin(), 18.0 + 36.0 * level);
         }
         // The edit is one step: undone, the level has its old size again, on the master and on the slide.
         w.editor()->undo();
@@ -420,6 +448,15 @@ private Q_SLOTS:
         lc.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
         lc.removeSelectedText();
         QCOMPARE(ls->blockCount(), 1);
+        // (the one paragraph left has no bullet and no indent: a plain level)
+        ls->begin().textList()->remove(ls->begin());
+        {
+            QTextCursor pc(ls->begin());
+            QTextBlockFormat pf = pc.blockFormat();
+            pf.setLeftMargin(0);
+            pf.setTextIndent(0);
+            pc.setBlockFormat(pf);
+        }
         QMap<QString, QByteArray> zip;
         auto back = throughPptx(*d, &zip);
         QVERIFY(back);
@@ -442,7 +479,95 @@ private Q_SLOTS:
         QCOMPARE(leftmostInk(*back), leftmostInk(*d));
     }
 
-    // Tab on a layout whose second level says nothing but a list style without a bullet or an indent behaves as it did: the layout has no level look to take.
+    // A new presentation's content placeholders are bulleted at the levels one to five (the usual marks, a hanging indent each); text-only placeholders and titles are not.
+    void aNewPresentationHasBulletsOnItsListPlaceholders()
+    {
+        auto d = deck::newPresentation();
+        auto story = [&](const PageBase &page, const QString &type, int nth = 0) -> const QTextDocument * {
+            for (const auto &it : page.items)
+                if (it->type() == ItemType::Text && deck::placeholderType(*it) == type && nth-- == 0) return d->storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+            return nullptr;
+        };
+        verifyBulleted(story(*d->master(QStringLiteral("SM1")), QStringLiteral("body")));
+        verifyPlain(story(*d->master(QStringLiteral("SM1")), QStringLiteral("title")));
+        for (const char *key : {"obj", "twoObj"}) {
+            const MasterPage &layout = *deck::layoutOfType(*d, QString::fromLatin1(key));
+            verifyBulleted(story(layout, QStringLiteral("obj")));
+            verifyPlain(story(layout, QStringLiteral("title")));
+        }
+        verifyBulleted(story(*deck::layoutOfType(*d, QStringLiteral("twoObj")), QStringLiteral("obj"), 1));
+        verifyBulleted(story(*deck::layoutOfType(*d, QStringLiteral("objTx")), QStringLiteral("obj")));
+        verifyBulleted(story(*deck::layoutOfType(*d, QStringLiteral("twoTxTwoObj")), QStringLiteral("obj")));
+        // No bullets: the title slide's title and subtitle, the section header's text, the comparison's headings, and the captions.
+        verifyPlain(story(*d->pages[0], QStringLiteral("ctrTitle")));
+        verifyPlain(story(*d->pages[0], QStringLiteral("subTitle")));
+        verifyPlain(story(*deck::layoutOfType(*d, QStringLiteral("title")), QStringLiteral("subTitle")));
+        verifyPlain(story(*deck::layoutOfType(*d, QStringLiteral("secHead")), QStringLiteral("body")));
+        verifyPlain(story(*deck::layoutOfType(*d, QStringLiteral("twoTxTwoObj")), QStringLiteral("body")));
+        verifyPlain(story(*deck::layoutOfType(*d, QStringLiteral("objTx")), QStringLiteral("body")));
+        verifyPlain(story(*deck::layoutOfType(*d, QStringLiteral("picTx")), QStringLiteral("body")));
+        // A slide made from Title and Content: the first paragraph is bulleted and its title is not, and Tab (a level in) still takes the layout's level.
+        deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("obj")));
+        const TextItem *body = holderOn(*d->pages[1], QStringLiteral("obj"));
+        QVERIFY(body);
+        QVERIFY(d->storyDoc(body->storyId)->begin().textList());
+        QCOMPARE(markOf(d->storyDoc(body->storyId)->begin()), defaultMarks()[0]);
+        verifyPlain(story(*d->pages[1], QStringLiteral("title")));
+        QVERIFY(deck::layoutHasList(*d, *body));
+        QTextCursor c(d->storyDoc(body->storyId));
+        c.insertText(QStringLiteral("One"));
+        c.insertBlock();
+        c.insertText(QStringLiteral("Two"));
+        QVERIFY(deck::changeListLevel(*d, *body, 1, 1, 1));
+        QCOMPARE(markOf(d->storyDoc(body->storyId)->findBlockByNumber(1)), defaultMarks()[1]);
+        QVERIFY(!deck::layoutHasList(*d, *holderOn(*d->pages[1], QStringLiteral("title"))));
+    }
+    // Saved and read again through the app's own .pptx path, the bullets stay: the master's body style says a bullet at each level, its title style none.
+    void theDefaultBulletsSurviveAPptxSave()
+    {
+        auto d = deck::newPresentation();
+        deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("obj")));
+        QMap<QString, QByteArray> zip;
+        auto back = throughPptx(*d, &zip);
+        QVERIFY(back);
+        const QString masterXml = QString::fromUtf8(zip.value(QStringLiteral("ppt/slideMasters/slideMaster1.xml")));
+        const qsizetype bodyStart = masterXml.indexOf(QLatin1String("<p:bodyStyle>")), bodyEnd = masterXml.indexOf(QLatin1String("</p:bodyStyle>"));
+        QVERIFY(bodyStart > 0 && bodyEnd > bodyStart);
+        const QString bodyStyle = masterXml.mid(bodyStart, bodyEnd - bodyStart);
+        const QStringList marks{QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u00BB"),
+                                QStringLiteral("\u2013"), QStringLiteral("\u2022"), QStringLiteral("\u2013"), QStringLiteral("\u00BB")};
+        for (int level = 1; level <= 9; ++level) {
+            const qsizetype at = bodyStyle.indexOf(QStringLiteral("<a:lvl%1pPr").arg(level));
+            QVERIFY2(at >= 0, qPrintable(QString::number(level)));
+            const QString one = bodyStyle.mid(at, bodyStyle.indexOf(QStringLiteral("</a:lvl%1pPr>").arg(level), at) - at);
+            QVERIFY2(!one.contains(QLatin1String("<a:buNone/>")), qPrintable(QString::number(level)));
+            QVERIFY2(one.contains(QStringLiteral("<a:buChar char=\"%1\"/>").arg(marks[level - 1])), qPrintable(QString::number(level)));
+            QVERIFY2(!one.contains(QLatin1String("<a:buClr>")), "the bullet's color follows the text");
+            QVERIFY(one.contains(QLatin1String("indent=\"-")));   // (a hanging indent)
+        }
+        const qsizetype titleStart = masterXml.indexOf(QLatin1String("<p:titleStyle>"));
+        QVERIFY(titleStart > 0 && titleStart < bodyStart);
+        QVERIFY(!masterXml.mid(titleStart, bodyStart - titleStart).contains(QLatin1String("<a:buChar")));
+        // The layout writes no buNone for its content placeholder's levels.
+        QString layoutXml;
+        for (auto it = zip.cbegin(); it != zip.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("ppt/slideLayouts/slideLayout")) && QString::fromUtf8(it.value()).contains(QLatin1String("name=\"Title and Content\"")))
+                layoutXml = QString::fromUtf8(it.value());
+        QVERIFY(!layoutXml.isEmpty());
+        const qsizetype content = layoutXml.indexOf(QLatin1String("idx=\"1\""));
+        QVERIFY(content > 0);
+        const QString contentXml = layoutXml.mid(content, layoutXml.indexOf(QLatin1String("</p:sp>"), content) - content);
+        QVERIFY(contentXml.contains(QLatin1String("<a:buChar")));
+        QVERIFY(!contentXml.contains(QLatin1String("<a:buNone/>")));
+        // Read back: the master's body, the layout's, and a new slide's first paragraph are bulleted, the titles are not.
+        verifyBulleted(back->storyDoc(holderOn(*back->master(QStringLiteral("SM1")), QStringLiteral("body"))->storyId));
+        verifyBulleted(back->storyDoc(holderOn(*deck::layoutOfType(*back, QStringLiteral("obj")), QStringLiteral("obj"))->storyId));
+        verifyPlain(back->storyDoc(holderOn(*back->master(QStringLiteral("SM1")), QStringLiteral("title"))->storyId));
+        const TextItem *slideBody = holderOn(*back->pages[1], QStringLiteral("obj"));
+        QVERIFY(slideBody);
+        QVERIFY(deck::layoutHasList(*back, *slideBody));
+    }
+    // Tab on a layout whose levels say nothing (no bullet, no indent) behaves as it did: the layout has no level look to take.
     void aLayoutLevelWithNoLookDoesNotTakeTab()
     {
         auto d = deck::newPresentation();
@@ -452,6 +577,7 @@ private Q_SLOTS:
         const TextItem *body = holderOn(*d->pages[1], QStringLiteral("obj"));
         QVERIFY(deck::layoutHasList(*d, *body));   // (a new layout's levels have looks: indents)
         for (QTextBlock b = ls->begin(); b.isValid(); b = b.next()) {
+            if (QTextList *list = b.textList()) list->remove(b);   // (a new layout's levels are bulleted: these have no bullet)
             QTextCursor c(b);
             QTextBlockFormat bf = c.blockFormat();
             bf.setLeftMargin(0);
