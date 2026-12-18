@@ -171,7 +171,10 @@ void AppWindow::gatherSidePanes()
         }
         for (QDockWidget *d : fresh) {
             m_panesSeen.insert(d);
-            connect(d, &QObject::destroyed, this, [this, d] { m_panesSeen.remove(d); }, Qt::UniqueConnection);
+            if (!d->property("jpPaneWatched").toBool()) {
+                d->setProperty("jpPaneWatched", true);
+                connect(d, &QObject::destroyed, this, [this, d] { m_panesSeen.remove(d); });
+            }
             if (settling || !tabifiedDockWidgets(d).isEmpty()) {
                 shown << d;
                 continue;
