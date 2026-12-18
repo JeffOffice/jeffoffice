@@ -11,6 +11,7 @@
 #include "core/commentops.h"
 #include "core/threads.h"
 #include "core/editops.h"
+#include "core/reviewnolook.h"
 #include "core/reviewops.h"
 #include "text/textprops.h"
 
@@ -429,6 +430,7 @@ QString WriteWindow::resolvedMessage(bool accept, int n, int kept, bool stopTrac
     if (locked > 0) text += QLatin1Char(' ') + tr("%n change is inside a content control that can't be edited.", "", locked);
     if (kept > locked) text += QLatin1Char(' ') + tr("%n change(s) were kept as written because settling them would damage the document.", "", kept - locked);
     if (stopTracking && !off) text += QLatin1Char(' ') + tr("Track Changes stays on until they are settled.");
+    if (!accept && write::takeRejectedWithoutEarlierLook(*m_doc) > 0) text += QLatin1Char(' ') + tr("The file did not keep how some of the text looked before, so Reject left that text as it is.");
     return text;
 }
 
@@ -528,6 +530,12 @@ const write::StoryRevision *WriteWindow::lastVisitedChange() const
 }
 
 // Accept or Reject: the change at the caret, in the text or in a header, footer, or note, and on to the next change.
+void WriteWindow::sayRejectedWithoutEarlierLook()
+{
+    if (m_doc && write::takeRejectedWithoutEarlierLook(*m_doc) > 0)
+        statusBar()->showMessage(tr("The file did not keep how some of the text looked before, so Reject left that text as it is."), 8000);
+}
+
 void WriteWindow::resolveHere(bool accept)
 {
     if (!m_doc) return;
@@ -550,6 +558,7 @@ void WriteWindow::resolveHere(bool accept)
         refreshReviewUi();
         if (const std::optional<write::StoryRevision> next = write::nextDocumentRevision(*m_doc, was.story, was.revision.from - 1, true)) showRevision(*next);
         m_view->setFocus(Qt::OtherFocusReason);
+        sayRejectedWithoutEarlierLook();
         return;
     }
     QTextCursor c = m_view->cursor();
@@ -568,6 +577,7 @@ void WriteWindow::resolveHere(bool accept)
     updateReviewState();
     refreshReviewUi();
     m_view->setFocus(Qt::OtherFocusReason);
+    sayRejectedWithoutEarlierLook();
 }
 
 // Accept or Reject for a change in the words of a text box: the one last visited while the caret has not been moved from it, else the one at the caret in the words being typed (which are put

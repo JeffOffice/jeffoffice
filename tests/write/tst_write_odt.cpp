@@ -11,6 +11,8 @@
 #include "core/fieldops.h"
 #include "core/fonts.h"
 #include "core/pictureops.h"
+#include "core/reviewnolook.h"
+#include "core/reviewops.h"
 #include "core/rulerops.h"
 #include "flow/flowdocument.h"
 #include "core/styleops.h"
@@ -165,6 +167,26 @@ bool hasBold(const WriteDoc &d, const QString &text)
         for (auto it = b.begin(); !it.atEnd(); ++it)
             if (it.fragment().text().contains(text) && it.fragment().charFormat().fontWeight() > 500) return true;
     return false;
+}
+
+// An .odt whose second word is marked as a formatting change (by Ann); `earlier` names the automatic text style of the extension that holds its earlier look (none when empty). The words
+// are bold now (style T1); T2 is italic.
+QByteArray formatChangeOdt(const QByteArray &earlier = QByteArray())
+{
+    const QByteArray ns = " xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"";
+    const QByteArray region = "<text:tracked-changes><text:changed-region text:id=\"f1\"" + ns + "><text:format-change" + (earlier.isEmpty() ? QByteArray() : " loext:style-name=\"" + earlier + "\"") +
+                              "><office:change-info><dc:creator>Ann</dc:creator><dc:date>2024-05-06T07:08:09</dc:date></office:change-info></text:format-change></text:changed-region></text:tracked-changes>";
+    return makeOdt(region + "<text:p>Plain <text:change-start text:change-id=\"f1\"/><text:span text:style-name=\"T1\">marked</text:span><text:change-end text:change-id=\"f1\"/> end.</text:p>",
+                   kAuto + "<style:style style:name=\"T2\" style:family=\"text\"><style:text-properties fo:font-style=\"italic\"/></style:style>");
+}
+
+// The format of the first character of `word` in the story.
+QTextCharFormat formatOf(const WriteDoc &d, const QString &word)
+{
+    const int at = d.story()->toPlainText().indexOf(word);
+    QTextCursor c(d.story());
+    c.setPosition(at + 1);
+    return c.charFormat();
 }
 
 QString writeFile(const QString &path, const QByteArray &bytes)
@@ -2457,6 +2479,77 @@ private Q_SLOTS:
         QVERIFY(pkg.read(docx));
         QVERIFY(pkg.part(QStringLiteral("/word/document.xml")).contains("<w:moveFrom "));
         QVERIFY(pkg.part(QStringLiteral("/word/document.xml")).contains("<w:moveTo "));
+    }
+
+    // ---------------------------------------------------------------- an .odt's "formatting changed" regions are kept as formatting changes
+
+    void anOdtFormatChangeRegionOpensAsOneFormattingChangeWithItsPersonAndTime()
+    {
+        QString err;
+        QStringList notes;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err, &notes);
+        QVERIFY2(doc, qPrintable(err));
+        const QVector<Revision> all = revisionsIn(doc->story());
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all[0].kind, Revision::Format);
+        QCOMPARE(all[0].author, QStringLiteral("Ann"));
+        QVERIFY(all[0].date.isValid());
+        QCOMPARE(all[0].date.date().year(), 2024);
+        QTextCursor covered(doc->story());
+        covered.setPosition(all[0].from);
+        covered.setPosition(all[0].to, QTextCursor::KeepAnchor);
+        QCOMPARE(covered.selectedText(), QStringLiteral("marked"));
+        QVERIFY2(notes.filter(QStringLiteral("tracked changes")).isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // Next and previous reach it.
+        QVERIFY(nextRevision(doc->story(), 0));
+        QVERIFY(previousRevision(doc->story(), doc->story()->characterCount()));
+    }
+
+    void acceptingAnOdtFormatChangeRemovesTheMarkAndKeepsTheLook()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(acceptAll(*doc), 1);
+        QCOMPARE(revisionCount(doc->story()), 0);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontWeight() > 500);
+        QCOMPARE(takeRejectedWithoutEarlierLook(*doc), 0);
+    }
+
+    void rejectingAnOdtFormatChangeWithNoEarlierLookKeepsTheLookRemovesTheMarkAndSaysSo()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(rejectAll(*doc), 1);
+        QCOMPARE(revisionCount(doc->story()), 0);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontWeight() > 500);
+        QVERIFY(!formatOf(*doc, QStringLiteral("marked")).fontItalic());
+        QCOMPARE(takeRejectedWithoutEarlierLook(*doc) > 0, true);
+        QCOMPARE(takeRejectedWithoutEarlierLook(*doc), 0);   // (said once)
+    }
+
+    void rejectingAnOdtFormatChangeWithTheExtensionAttributeRestoresTheEarlierLook()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt("T2"), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(revisionsIn(doc->story()).size(), 1);
+        QCOMPARE(rejectAll(*doc), 1);
+        QCOMPARE(revisionCount(doc->story()), 0);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontWeight() < 500);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontItalic());
+        QCOMPARE(takeRejectedWithoutEarlierLook(*doc), 0);
+    }
+
+    void aStyleNameThatIsNoStyleRejectsAsNoEarlierLook()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt("Missing"), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(rejectAll(*doc), 1);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontWeight() > 500);
+        QVERIFY(takeRejectedWithoutEarlierLook(*doc) > 0);
     }
 
     void ordinaryTrackedTextAndNoTrackingGiveNoRowOrMoveNotice()

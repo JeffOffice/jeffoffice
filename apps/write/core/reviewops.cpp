@@ -6,10 +6,12 @@
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
 #include "core/pictureops.h"
+#include "core/reviewnolook.h"
 #include "core/tableops.h"
 #include "core/wordformat.h"
 #include "core/writeprops.h"
 #include "text/textprops.h"
+#include "wml/oldlook.h"
 #include "wml/wml.h"
 #include "core/syslocale.h"
 
@@ -754,6 +756,7 @@ void resolveFormatChanges(WriteDoc &doc, QTextDocument *d, int blockNumber, cons
 {
     struct Edit { int from, to; QTextCharFormat format; };
     QVector<Edit> edits;
+    int withoutLook = 0;
     const QTextBlock b = d->findBlockByNumber(blockNumber);
     const QString style = styleIdOf(doc, b);
     int at = 0;   // the first stretch that has not ended before the run
@@ -772,6 +775,11 @@ void resolveFormatChanges(WriteDoc &doc, QTextDocument *d, int blockNumber, cons
         if (accept) {
             nf = withoutRecord(cf, prop::RawRPr, "rPrChange");
             nf.clearProperty(tp::RevisionFormat);
+        } else if (recordsUnknownOldLook(rec->xml)) {
+            // (The file did not keep the earlier look: the look stays, the mark goes, and the person is told.)
+            nf = withoutRecord(cf, prop::RawRPr, "rPrChange");
+            nf.clearProperty(tp::RevisionFormat);
+            ++withoutLook;
         } else {
             const RunProps old = recordedRunProps(*rec);
             QVector<RawChild> kept;
@@ -787,6 +795,7 @@ void resolveFormatChanges(WriteDoc &doc, QTextDocument *d, int blockNumber, cons
         t.setPosition(e.to, QTextCursor::KeepAnchor);
         t.setCharFormat(e.format);
     }
+    noteRejectedWithoutEarlierLook(doc, withoutLook);
 }
 
 // Accepts or rejects a change of a paragraph's properties (section 17.13.5.29): the record goes, and, when it is rejected, the old properties come back, the list the paragraph was in too. False where

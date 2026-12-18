@@ -169,6 +169,8 @@ public:
     write::WriteDoc *document() const { return m_doc.get(); }
     // The one question for a change made by a pane or a view of its own: may the text be edited now (not held for reading only, and no search under way that holds it as it is)?
     bool mayEdit() const { return !isReadOnly() && !searchBlocked(); }
+    // After Reject: says in the status bar when it left text as it is because the file did not hold how it looked before (nothing otherwise).
+    void sayRejectedWithoutEarlierLook();
     bool readOnlyBarWanted() const override { return !readOnlyOnlyForReadMode(); }
     // The window is read only only because Read Mode holds it so (a document that is open for reading, or protected, is read only in its own right): Save still saves it.
     bool readOnlyOnlyForReadMode() const { return m_readMode && !m_readOnlyOwn; }

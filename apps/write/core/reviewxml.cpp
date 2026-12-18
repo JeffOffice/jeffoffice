@@ -2,6 +2,7 @@
 
 #include "core/reviewops.h"
 
+#include "wml/oldlook.h"
 #include "wml/xmltree.h"
 
 #include <QSet>
@@ -137,7 +138,7 @@ private:
         const bool paragraphProps = is(n, "pPr");
         const int record = m_t.child(n, paragraphProps ? "pPrChange" : "rPrChange");
         QByteArray out = m_t.startTag(n);
-        if (record >= 0 && !m_accept) {
+        if (record >= 0 && !m_accept && !(!paragraphProps && recordsUnknownOldLook(m_t.raw(record)))) {   // (a record that holds no earlier look leaves the look as it is)
             // The old ones, then what the record does not hold (a paragraph's mark and section).
             const int old = m_t.child(record, paragraphProps ? "pPr" : "rPr");
             if (old >= 0)
