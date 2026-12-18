@@ -7,6 +7,7 @@
 #include "../plainprobe.h"
 #include "../recoverygate.h"
 #include "../withdialog.h"
+#include "../templatequestion.h"
 #include "../stablesaves.h"
 #include "app/pagepaint.h"
 #include "app/pageview.h"
@@ -844,6 +845,8 @@ private Q_SLOTS:
     void aFileOpenedAsACopyIsANewDocument();
     void aFileCanBeOpenedInANewWindow();
     void saveAsTemplatePutsADocumentInMyTemplates();
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo_data();
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo();
     void aDocumentCanBeSavedAsAnOpenDocumentTemplate();
     void aDamagedDocxOpensRepairedWithWhatCouldBeRead();
     void anOldBinaryFileOpensAndShowsItsText();

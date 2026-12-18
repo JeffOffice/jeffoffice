@@ -5,6 +5,7 @@
 #include "../localepin.h"
 #include "../settingguard.h"
 #include "../withdialog.h"
+#include "../templatequestion.h"
 #include "app/crunchinfo.h"
 #include "app/crunchfilescreen.h"
 #include "app/crunchwindow.h"
@@ -115,6 +116,8 @@ private Q_SLOTS:
     void aWorkbookOpenedAsACopyHasNoFile();
     void aWorkbookCanBeOpenedInANewWindow();
     void saveAsTemplatePutsAWorkbookInMyTemplates();
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo_data();
+    void aTemplateIsOnlyReplacedWhenThePersonSaysSo();
     void aTemplateOfAProtectedWorkbookIsProtectedToo();
     void aWorkbookCanBeSavedAsTemplatesInBothKinds();
     void aWorkbookCutShortOpensRepaired();
