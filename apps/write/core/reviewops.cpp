@@ -775,8 +775,8 @@ void resolveFormatChanges(WriteDoc &doc, QTextDocument *d, int blockNumber, cons
         if (accept) {
             nf = withoutRecord(cf, prop::RawRPr, "rPrChange");
             nf.clearProperty(tp::RevisionFormat);
-        } else if (recordsUnknownOldLook(rec->xml)) {
-            // (The file did not keep the earlier look: the look stays, the mark goes, and the person is told.)
+        } else if (recordSaysOldLookUnknown(rec->xml) && sameRunLook(recordedRunProps(*rec), doc.writtenRunProps(cf, style))) {
+            // (The file did not keep the earlier look, and the run is still as the record copied it: the look stays, the mark goes, and the person is told.)
             nf = withoutRecord(cf, prop::RawRPr, "rPrChange");
             nf.clearProperty(tp::RevisionFormat);
             ++withoutLook;
@@ -1578,7 +1578,9 @@ int resolveTextBoxes(WriteDoc &doc, QTextDocument *story, bool accept)
         const Inline atom = unpackAtom(storedBytes(format, prop::Atom));
         if (atom.kind != Inline::RunAtom || !atom.raw.contains("txbxContent") || !xmlHasChanges(atom.raw)) continue;
         Inline made = atom;
-        made.raw = resolveChangesInXml(atom.raw, accept);
+        int boxWithoutLook = 0;
+        made.raw = resolveChangesInXml(atom.raw, accept, &boxWithoutLook);
+        noteRejectedWithoutEarlierLook(doc, boxWithoutLook);
         if (made.raw == atom.raw) continue;
         QTextCharFormat f = format;
         f.clearProperty(flow::fp::AnchorId);

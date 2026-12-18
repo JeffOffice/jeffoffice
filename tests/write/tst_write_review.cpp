@@ -29,6 +29,7 @@
 #include "core/editops.h"
 #include "core/homeops.h"
 #include "core/fonts.h"
+#include "core/reviewnolook.h"
 #include "core/reviewops.h"
 #include "core/spellcheck.h"
 #include "core/tableops.h"
@@ -5133,6 +5134,31 @@ private Q_SLOTS:
         QCOMPARE(rejectAll(*doc), cap);
         x = documentXml(doc->toDocx());
         QVERIFY2(!x.contains("<w:ins ") && !x.contains("deep"), "rejecting the outermost insertion takes what is inside it, the piece too");
+    }
+
+    // Reject in the words of a text box on a change of look whose earlier look the file did not keep says so at once (as it does in the text), and leaves no count to show at a later Reject.
+    void rejectingInATextBoxTellsThePersonAtOnceAndLeavesNoCountBehind()
+    {
+        const QByteArray unknown = "<w:r><w:rPr><w:b/><w:rPrChange xmlns:jol=\"https://www.jeffoffice.com/ns/old-look\"" + rev(310) + " jol:unknown=\"1\"><w:rPr><w:b/></w:rPr></w:rPrChange></w:rPr><w:t>boxed</w:t></w:r>";
+        const QByteArray body = para(run("a") + boxOf(para(unknown + inserted(311, " added"))) + run(" b") + inserted(312, " late"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        write::WriteDoc *doc = w.document();
+        QVERIFY(w.act(QStringLiteral("review.reject")));
+        int formatInBox = 0;
+        for (const StoryRevision &r : documentRevisions(*doc))
+            if (r.container.startsWith(QStringLiteral("box:")) && r.revision.kind == Revision::Format) ++formatInBox;
+        QCOMPARE(formatInBox, 1);
+        // The change in the box is the one visited (the first of the box's, by place), then Reject.
+        w.act(QStringLiteral("review.nextChange"))->trigger();
+        w.act(QStringLiteral("review.nextChange"))->trigger();
+        w.statusBar()->clearMessage();
+        w.act(QStringLiteral("review.reject"))->trigger();
+        QVERIFY2(w.statusBar()->currentMessage().contains(QStringLiteral("did not keep how some of the text looked before")), qPrintable(w.statusBar()->currentMessage()));
+        QCOMPARE(takeRejectedWithoutEarlierLook(*doc), 0);
     }
 
     void changesNestedPastTheWritersCapInATextBoxAreKeptAndTheRestResolved()

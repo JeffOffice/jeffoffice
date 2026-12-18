@@ -13,6 +13,7 @@
 #include "core/pictureops.h"
 #include "core/reviewnolook.h"
 #include "core/reviewops.h"
+#include "core/shrinkops.h"
 #include "core/rulerops.h"
 #include "flow/flowdocument.h"
 #include "core/styleops.h"
@@ -2609,6 +2610,153 @@ private Q_SLOTS:
         QVERIFY(formatOf(*again, QStringLiteral("marked")).fontItalic() == !earlier.isEmpty());
         QVERIFY(formatOf(*again, QStringLiteral("marked")).fontWeight() > 500 || !earlier.isEmpty());
         QCOMPARE(takeRejectedWithoutEarlierLook(*again) > 0, earlier.isEmpty());
+    }
+
+    // ---------------------------------------------------------------- the earlier look the file did not keep: a copy of the run's own, and an attribute in the project's own namespace
+
+    // Saved as .docx, the record's earlier properties equal the run's, the attribute is declared ignorable, and no odd language is there; opened again it is still "no earlier look".
+    void anUnknownEarlierLookSavedAsDocxIsACopyOfTheRunAndReopensAsNoEarlierLook()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        const QByteArray docx = doc->toDocx();
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        const QString x = QString::fromUtf8(pkg.part(QStringLiteral("/word/document.xml")));
+        static const QRegularExpression record(QStringLiteral("<w:rPr>((?:(?!</w:rPr>).)*)<w:rPrChange [^>]*jol:unknown=\"1\"[^>]*><w:rPr>(.*?)</w:rPr></w:rPrChange></w:rPr>"));
+        const QRegularExpressionMatch m = record.match(x);
+        QVERIFY2(m.hasMatch(), qPrintable(x));
+        QVERIFY2(!m.captured(1).isEmpty() && m.captured(1) == m.captured(2), qPrintable(m.captured(1) + QLatin1String(" / ") + m.captured(2)));
+        QVERIFY2(!x.contains(QLatin1String("x-jo-old-look")) && !x.contains(QLatin1String("w:lang")), qPrintable(x));
+        QVERIFY2(x.contains(QLatin1String("xmlns:jol=\"https://www.jeffoffice.com/ns/old-look\"")) && x.contains(QRegularExpression(QStringLiteral("mc:Ignorable=\"[^\"]*\\bjol\\b"))), qPrintable(x.left(1500)));
+        auto again = WriteDoc::fromDocx(docx, &err);
+        QVERIFY2(again, qPrintable(err));
+        QCOMPARE(rejectAll(*again), 1);
+        QVERIFY(formatOf(*again, QStringLiteral("marked")).fontWeight() > 500);
+        QVERIFY(takeRejectedWithoutEarlierLook(*again) > 0);
+    }
+
+    // The person formats the same words with Track Changes on: the record keeps the look the file had (the first change is the one kept), the attribute stays, but the run no longer equals the
+    // copy, so Reject takes the person's change back (here the italic) and says nothing about a look the file did not keep. Saved and opened as .docx the same holds.
+    void aLaterTrackedEditToTextWithNoEarlierLookIsRejectedAsAnOrdinaryChange()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(true);
+        const int at = doc->story()->toPlainText().indexOf(QStringLiteral("marked"));
+        QTextCursor c(doc->story());
+        c.setPosition(at);
+        c.setPosition(at + 6, QTextCursor::KeepAnchor);
+        toggleItalic(*doc, c);
+        QVERIFY(formatOf(*doc, QStringLiteral("marked")).fontItalic());
+        const QByteArray docx = doc->toDocx();
+        for (const bool saved : {false, true}) {
+            auto d = saved ? WriteDoc::fromDocx(docx, &err) : std::move(doc);
+            QVERIFY2(d, qPrintable(err));
+            QVERIFY(formatOf(*d, QStringLiteral("marked")).fontItalic());
+            QVERIFY(rejectAll(*d) >= 1);
+            QVERIFY2(!formatOf(*d, QStringLiteral("marked")).fontItalic(), saved ? "reopened" : "same session");
+            QVERIFY(formatOf(*d, QStringLiteral("marked")).fontWeight() > 500);
+            QCOMPARE(takeRejectedWithoutEarlierLook(*d), 0);
+        }
+    }
+
+    // The text is made smaller by Shrink by One Page: the copy and the run are scaled alike, so Reject still finds them equal and leaves the shrunk look as it is.
+    void shrinkingTextWithNoEarlierLookKeepsTheCopyEqualToTheRun()
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        const double before = formatOf(*doc, QStringLiteral("marked")).fontPointSize();
+        QVERIFY(shrinkBy(*doc, 1));
+        const double after = formatOf(*doc, QStringLiteral("marked")).fontPointSize();
+        QVERIFY2(after > 0 && (before <= 0 || after < before), qPrintable(QString::number(before) + QLatin1Char(' ') + QString::number(after)));
+        QCOMPARE(rejectAll(*doc), 1);
+        QCOMPARE(formatOf(*doc, QStringLiteral("marked")).fontPointSize(), after);
+        QVERIFY(takeRejectedWithoutEarlierLook(*doc) > 0);
+    }
+
+    // ---------------------------------------------------------------- what an .odt cannot hold of a paragraph's formatting change is said
+
+    // A paragraph's formatting change is not written as a region round the paragraph (it would read back as a change of the characters, and hide the changes inside it): it is said, and the
+    // paragraph is written as it stands.
+    void aParagraphFormattingChangeSavedAsOdtIsSaidAndNotWrittenAsAnotherKindOfChange_data()
+    {
+        QTest::addColumn<QByteArray>("body");
+        QTest::addColumn<int>("runChangesKept");
+        QTest::newRow("a paragraph change alone") << QByteArray("<text:p>Plain words here.</text:p>") << 0;
+        QTest::newRow("with a run change inside") << QByteArray("<text:p>Plain <text:change-start text:change-id=\"f1\"/><text:span text:style-name=\"T1\">marked</text:span><text:change-end text:change-id=\"f1\"/> end.</text:p>") << 1;
+        QTest::newRow("with a link") << QByteArray("<text:p>Plain <text:a xlink:type=\"simple\" xlink:href=\"http://example.com/\">linked words</text:a> end.</text:p>") << 0;
+        QTest::newRow("with a picture") << QByteArray("<text:p>Plain <draw:frame draw:name=\"P1\" text:anchor-type=\"as-char\" svg:width=\"1in\" svg:height=\"1in\"><draw:image xlink:href=\"Pictures/p.png\"/></draw:frame> end.</text:p>") << 0;
+    }
+    void aParagraphFormattingChangeSavedAsOdtIsSaidAndNotWrittenAsAnotherKindOfChange()
+    {
+        QFETCH(QByteArray, body);
+        QFETCH(int, runChangesKept);
+        const QByteArray ns = " xmlns:dc=\"http://purl.org/dc/elements/1.1/\"";
+        const QByteArray region = "<text:tracked-changes><text:changed-region text:id=\"f1\"" + ns + "><text:format-change><office:change-info><dc:creator>Ann</dc:creator></office:change-info></text:format-change></text:changed-region></text:tracked-changes>";
+        QString err;
+        auto doc = WriteDoc::fromFile(makeOdt(region + body, kAuto), &err);
+        QVERIFY2(doc, qPrintable(err));
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(true);
+        QTextCursor c(doc->story());
+        c.setPosition(2);
+        setAlignment(*doc, c, Qt::AlignHCenter);
+        QVector<Revision> before = revisionsIn(doc->story());
+        int paragraphChanges = 0, runChanges = 0;
+        for (const Revision &r : std::as_const(before)) {
+            paragraphChanges += r.kind == Revision::ParagraphFormat;
+            runChanges += r.kind == Revision::Format;
+        }
+        QCOMPARE(paragraphChanges, 1);
+        QCOMPARE(runChanges, runChangesKept);
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QVERIFY2(notes.filter(QStringLiteral("paragraph formatting")).size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+        const QString content = QString::fromUtf8(odtPart(odt, QStringLiteral("content.xml")));
+        QCOMPARE(content.count(QLatin1String("<text:format-change")), runChangesKept);
+        auto again = WriteDoc::fromFile(odt, &err);
+        QVERIFY2(again, qPrintable(err));
+        int formatChanges = 0;
+        for (const Revision &r : revisionsIn(again->story())) {
+            QVERIFY(r.kind == Revision::Format);   // (nothing reads back as another kind)
+            ++formatChanges;
+        }
+        QCOMPARE(formatChanges, runChangesKept);   // (the change inside the paragraph is not hidden)
+        const QString text = again->story()->toPlainText();
+        QVERIFY2(text.contains(QLatin1String("Plain")), qPrintable(text));
+        if (body.contains("linked")) QVERIFY2(content.contains(QLatin1String("<text:a ")) && text.contains(QLatin1String("linked words")), qPrintable(content));
+    }
+
+    // A character style that the earlier look is based on is kept when the file is saved as an .odt and opened again.
+    void anEarlierLooksCharacterStyleSurvivesSavingAsOdt()
+    {
+        const QByteArray ns = " xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"";
+        const QByteArray region = "<text:tracked-changes><text:changed-region text:id=\"f1\"" + ns + "><text:format-change loext:style-name=\"T3\"><office:change-info><dc:creator>Ann</dc:creator></office:change-info></text:format-change></text:changed-region></text:tracked-changes>";
+        const QByteArray autoStyles = kAuto + "<style:style style:name=\"T3\" style:family=\"text\" style:parent-style-name=\"Emph\"><style:text-properties fo:font-style=\"italic\"/></style:style>";
+        const QByteArray common = "<style:style style:name=\"Emph\" style:family=\"text\"><style:text-properties fo:color=\"#cc0000\"/></style:style>";
+        QString err;
+        auto doc = WriteDoc::fromFile(makeOdt(region + "<text:p>Plain <text:change-start text:change-id=\"f1\"/><text:span text:style-name=\"T1\">marked</text:span><text:change-end text:change-id=\"f1\"/> end.</text:p>", autoStyles, common), &err);
+        QVERIFY2(doc, qPrintable(err));
+        const QByteArray odt = doc->toOdt(&err);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        const QString content = QString::fromUtf8(odtPart(odt, QStringLiteral("content.xml")));
+        static const QRegularExpression re(QStringLiteral("<text:format-change loext:style-name=\"(\\w+)\">"));
+        const QRegularExpressionMatch m = re.match(content);
+        QVERIFY2(m.hasMatch(), qPrintable(content));
+        QVERIFY2(content.contains(QRegularExpression(QStringLiteral("<style:style style:name=\"%1\" style:family=\"text\" style:parent-style-name=\"\\w+\"").arg(m.captured(1)))), qPrintable(content));
+        auto again = WriteDoc::fromFile(odt, &err);
+        QVERIFY2(again, qPrintable(err));
+        const QByteArray docx = again->toDocx();
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        const QByteArray x = pkg.part(QStringLiteral("/word/document.xml"));
+        QVERIFY2(QString::fromUtf8(x).contains(QRegularExpression(QStringLiteral("<w:rPrChange [^>]*><w:rPr><w:rStyle w:val=\"[^\"]+\"/>"))), x.constData());
     }
 
     void ordinaryTrackedTextAndNoTrackingGiveNoRowOrMoveNotice()

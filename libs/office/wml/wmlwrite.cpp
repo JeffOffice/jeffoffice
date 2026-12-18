@@ -3,6 +3,7 @@
 // is whole (a field with no end, or a bookmark with no start, would make a program that opens the file complain).
 
 #include "wml/wml.h"
+#include "wml/oldlook.h"
 
 #include "office/package.h"
 #include "wml/xmltree.h"
@@ -68,6 +69,7 @@ QByteArray withW(QByteArray tag)
 const char *const kKnownPrefixes[][2] = {
     {"r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"},
     {"jwr", kTableDecorativeNamespace},
+    {kOldLookPrefix, kOldLookNamespace},
     {"wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"},
     {"a", "http://schemas.openxmlformats.org/drawingml/2006/main"},
     {"pic", "http://schemas.openxmlformats.org/drawingml/2006/picture"},
@@ -199,6 +201,7 @@ QByteArray withKnownPrefixes(QByteArray rootTag, const QVector<Block> &body, con
         if (prefix == "w14") ignorePrefix(&rootTag, "w14");
         if (prefix == "w15") ignorePrefix(&rootTag, "w15");   // (the repeating section a content control makes)
         if (prefix == "jwr") ignorePrefix(&rootTag, "jwr");     // (the mark of a decorative table)
+        if (prefix == kOldLookPrefix) ignorePrefix(&rootTag, kOldLookPrefix);   // (the mark of a change whose earlier look the file did not keep)
     }
     return rootTag;
 }

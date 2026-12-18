@@ -168,7 +168,8 @@ QTextCharFormat withFormatRecord(WriteDoc &doc, const QString &paragraphStyle, c
 QTextBlockFormat withParagraphRecord(WriteDoc &doc, const QTextBlockFormat &old, QTextBlockFormat now);
 
 // The same for a piece of XML that is kept as written (the content of a text box): its changes accepted or rejected, the XML given back (as it was when it has none or can't be read).
-QByteArray resolveChangesInXml(const QByteArray &xml, bool accept);
+// `withoutLook`, when given, is added the number of changes of looks that were left as they are because the XML did not keep the earlier look.
+QByteArray resolveChangesInXml(const QByteArray &xml, bool accept, int *withoutLook = nullptr);
 bool xmlHasChanges(const QByteArray &xml);
 // How many changes the XML holds (each element that records one: an insertion, a deletion, a move's half, a change of a run's or a paragraph's properties).
 int xmlChangeCount(const QByteArray &xml);

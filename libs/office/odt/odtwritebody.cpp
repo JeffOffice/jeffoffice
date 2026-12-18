@@ -403,17 +403,11 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
         if (openedToc || m_inToc) {
         } else return;
     }
-    // Tracked changes of the paragraph itself: a change of its format spans its content, and a paragraph mark that was inserted or deleted spans the end of it to the start of the next.
+    // (This format keeps a tracked change of a paragraph's look only as the change of a run's: a region round the whole paragraph would read back as that, and hide the changes of the runs in it.)
+    if (pPr >= 0 && t.child(pPr, "pPrChange") >= 0) left(QCoreApplication::translate("odt", "tracked changes to paragraph formatting (saved as they stand now)"));
+    // Tracked changes of the paragraph itself: a paragraph mark that was inserted or deleted spans the end of it to the start of the next.
     if (pPr >= 0 && !pc.fragments.isEmpty()) {
         QByteArray opening, closing;
-        const int formatChange = t.child(pPr, "pPrChange");
-        if (formatChange >= 0) {
-            const QByteArray id = changeRegion(t, formatChange, "format-change");
-            if (!id.isEmpty()) {
-                opening = "<text:change-start text:change-id=\"" + id + "\"/>";
-                closing = "<text:change-end text:change-id=\"" + id + "\"/>";
-            }
-        }
         const int markRPr = t.child(pPr, "rPr");
         const int markIns = markRPr >= 0 ? t.child(markRPr, "ins") : -1, markDel = markRPr >= 0 ? t.child(markRPr, "del") : -1;
         if (markIns >= 0 || markDel >= 0) {
@@ -2232,12 +2226,18 @@ QByteArray Writer::changeRegion(const T &t, int node, const char *kind, bool wit
     if (date.endsWith(QLatin1Char('Z'))) date.chop(1);
     const QByteArray k = kind;
     // A change of a run's look names the earlier look in the extension's form (an automatic text style) when it is known; the standard keeps none.
+    // (A record that says the file did not keep the earlier look, and still holds a copy of the run's own, names none.)
     QByteArray earlier;
     if (k == "format-change" && t.localName(node) == "rPrChange") {
         const int old = t.child(node, "rPr");
-        const int lang = old >= 0 ? t.child(old, "lang") : -1;
-        if (old >= 0 && !(lang >= 0 && t.attr(lang, "val") == QLatin1String(wml::kUnknownOldLookLanguage)))
-            earlier = " loext:style-name=\"" + esc(m_sink->make("T", "text", "", "<style:text-properties" + textAttrs(t, old) + "/>")) + "\"";
+        const bool unknown = wml::recordSaysOldLookUnknown(t.raw(node)) && wml::recordedLookIsCurrent(t, node);
+        if (old >= 0 && !unknown) {
+            QString parent;
+            const int rs = t.child(old, "rStyle");
+            const QString rStyle = rs >= 0 ? t.val(rs) : QString();
+            if (!rStyle.isEmpty() && m_dstyles.contains(rStyle) && rStyle != m_defaultCharStyle) parent = m_dstyles[rStyle].odfName;
+            earlier = " loext:style-name=\"" + esc(m_sink->make("T", "text", parent.isEmpty() ? QByteArray() : " style:parent-style-name=\"" + esc(parent) + "\"", "<style:text-properties" + textAttrs(t, old) + "/>")) + "\"";
+        }
     }
     m_changeRegions += "<text:changed-region xml:id=\"" + id + "\" text:id=\"" + id + "\"><text:" + k + earlier + "><office:change-info><dc:creator>" + esc(t.attr(node, "author"), false) + "</dc:creator>" +
                        (date.isEmpty() ? QByteArray() : "<dc:date>" + esc(date, false) + "</dc:date>") + "</office:change-info>" +
