@@ -1005,7 +1005,8 @@ void GridPainter::paintPane(QPainter *p, Pane which, const QRect &clip, const Pa
         }
     }
     // ---- the cells: found a row at a time, with those on either side that text may spill from
-    const bool scrollingCols = !frozenCols;
+    // (text may run into the cells beside the columns drawn, so those beside them are looked at too: in the part that scrolls, and in the frozen one when the part that scrolls begins right after it)
+    const bool scrollingCols = !frozenCols || L.frozenColsAdjoin();
     w.held.assign(R * C, Cell());
     w.leftHeld.assign(R, Cell());
     w.rightHeld.assign(R, Cell());
@@ -1138,7 +1139,7 @@ marked:
         return spillOf(sh, look, width, [&](int step) -> double {
             const qint64 col = cellCol + step;
             if (col < 0 || col >= colsAxis.count()) return -1;
-            if ((col < L.frozenCols()) != (cellCol < L.frozenCols())) return -1;   // (not across the edge of the frozen columns)
+            if ((col < L.frozenCols()) != (cellCol < L.frozenCols()) && !L.frozenColsAdjoin()) return -1;   // (not across the edge of the frozen columns, unless they are the next on the screen)
             const double w2 = colsAxis.size(col);
             if (w2 == 0) return 0;
             if (++m_stats.spillProbes > kMaxSpillProbes) return -1;
@@ -1243,6 +1244,19 @@ marked:
                 }
             }
         }
+        // the gridlines between the cells a text runs over (columns `first` to `last`) are under it: they are not drawn (those of cells with a fill are covered already), down to where the row's own
+        // gridline begins, as it is drawn; the edge of the last column drawn is one of them when the text runs on past it (into the next part, which draws the rest)
+        auto eraseSpill = [&](size_t row, qint64 first, qint64 last) {
+            const Span &rs2 = w.rows[row];
+            auto plain = [&](size_t k) { return !w.looks[row * C + k] || !w.looks[row * C + k]->hasFill(); };
+            const qreal top = rs2.start, bottom = lineAcross(p, rs2.start + rs2.size, -1, 1, false).first;
+            for (size_t k = 0; k + 1 < C; ++k) {
+                const Span &col = w.cols[k];
+                if (col.ring || col.index < first || w.cols[k + 1].index > last || !plain(k) || !plain(k + 1)) continue;
+                const QPair<qreal, qreal> across = lineAcross(p, col.start + col.size, -1, 1, true);
+                fillPaper(QRectF(across.first, top, across.second - across.first, bottom - top));
+            }
+        };
         // the text of this row; then that of the cell beside the columns drawn whose text runs into them
         for (size_t j = c0; j < c1 && textBudget > 0; ++j) {
             const Cell *cell = w.cells[i * C + j];
@@ -1262,20 +1276,7 @@ marked:
             m_iconInset = icon ? iconSize + 4 : 0;
             const Spill sp = spillOfCell(w.cols[j].index, *cell, look, sh, rs.index);
             QRect box(w.cols[j].start, rs.start, w.cols[j].size, rs.size);
-            if (o.gridlines && sp.left + sp.right > 0) {
-                // the gridlines between the cells the text runs over are under it: they are not drawn (those of cells with a fill are covered already)
-                // (down to where the row's own gridline begins, as it is drawn)
-                auto plain = [&](size_t k) { return !w.looks[i * C + k] || !w.looks[i * C + k]->hasFill(); };
-                const qreal top = rs.start, bottom = lineAcross(p, rs.start + rs.size, -1, 1, false).first;
-                auto erase = [&](const Span &col) {
-                    const QPair<qreal, qreal> across = lineAcross(p, col.start + col.size, -1, 1, true);
-                    fillPaper(QRectF(across.first, top, across.second - across.first, bottom - top));
-                };
-                for (size_t k = j; k + 1 < c1 && sp.right > 0 && w.cols[k + 1].index <= w.cols[j].index + sp.right; ++k)
-                    if (plain(k) && plain(k + 1)) erase(w.cols[k]);
-                for (size_t k = j; k > c0 && sp.left > 0 && w.cols[k - 1].index >= w.cols[j].index - sp.left; --k)
-                    if (plain(k) && plain(k - 1)) erase(w.cols[k - 1]);
-            }
+            if (o.gridlines && sp.left + sp.right > 0) eraseSpill(i, w.cols[j].index - sp.left, w.cols[j].index + sp.right);
             if (sp.left + sp.right > 0) {
                 const int x0 = L.xEdge(w.cols[j].index - sp.left, frozenCols), x1 = L.xEdge(w.cols[j].index + sp.right + 1, frozenCols);
                 box = QRect(x0, rs.start, x1 - x0, rs.size);
@@ -1302,6 +1303,7 @@ marked:
             const int x0 = L.xEdge(candCol - sp.left, frozenCols), x1 = L.xEdge(candCol + sp.right + 1, frozenCols);
             const QRect box(x0, rs.start, x1 - x0, rs.size);
             if (!box.intersects(area)) continue;
+            if (o.gridlines) eraseSpill(i, candCol - sp.left, candCol + sp.right);
             if (o.textBox) o.textBox(rs.index, candCol, which, QRect(cx0, rs.start, cx1 - cx0, rs.size), box);
             drawText(p, QRect(cx0, rs.start, cx1 - cx0, rs.size), box, area, look, sh, o);
             --textBudget;

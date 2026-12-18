@@ -58,6 +58,9 @@ public:
     void setFrozen(qint64 rows, qint64 cols);
     qint64 frozenRows() const { return m_frozenRows; }
     qint64 frozenCols() const { return m_frozenCols; }
+    // The column after the frozen ones is the next one on the screen (the part that scrolls is not scrolled, and no column is skipped or split off): text may run from one side of the edge to the
+    // other, each part drawing its share. False with no frozen columns, as soon as the part that scrolls moves, and for a split.
+    bool frozenColsAdjoin() const { return m_frozenCols > 0 && m_splitW <= 0 && m_scrollX == 0 && cols.skipped() == 0; }
     // The first rows and columns that are out of sight above and to the left of a frozen part that does not begin at the first row or column (a view scrolled down a sheet, and then
     // frozen, has the rows it scrolled past out of sight until it is unfrozen). frozenRows() and frozenCols() are then where the frozen part ends, counted from the first of the sheet:
     // the frozen part is the rows from skippedRows() to frozenRows(). The axes do not find the rows that are skipped.
