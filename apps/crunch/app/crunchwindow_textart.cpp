@@ -365,7 +365,8 @@ bool CrunchWindow::setShapeTextEffects(const std::function<void(TextEffects &)> 
             insertProperty(look, made);
             changed = true;
         };
-        // (A shape from a file may have no words and no place for them yet: it is given an empty paragraph, as a shape made here has, that holds the effects for the words typed in it.)
+        // (A shape from a file may have no words and no place for them yet: it is given an empty paragraph, as a shape made here has, that holds the effects for the words typed in it. Its mark
+        // has the size a shape made here gives its words: with none, the words typed would be set at the file format's larger default size.)
         QDomElement body = childNamed(el, QStringLiteral("txBody"));
         if (paragraphsOf(body).isEmpty()) {
             if (body.isNull()) {
@@ -375,7 +376,10 @@ bool CrunchWindow::setShapeTextEffects(const std::function<void(TextEffects &)> 
                 el.appendChild(body);
             }
             QDomElement para = d.createElementNS(kA, QStringLiteral("a:p"));
-            para.appendChild(d.createElementNS(kA, QStringLiteral("a:endParaRPr")));
+            QDomElement mark = d.createElementNS(kA, QStringLiteral("a:endParaRPr"));
+            mark.setAttribute(QStringLiteral("lang"), QStringLiteral("en-US"));
+            mark.setAttribute(QStringLiteral("sz"), QStringLiteral("1100"));
+            para.appendChild(mark);
             body.appendChild(para);
         }
         for (const QDomElement &p : paragraphsOf(body))
