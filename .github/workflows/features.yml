@@ -55,7 +55,7 @@ jobs:
           if [ "$rc" = 2 ]; then echo "::error::The service refused ANTHROPIC_API_KEY: replace the secret."; exit 1; fi
           if [ "$rc" != 0 ]; then echo "::error::The tool stopped (exit $rc); see the log."; exit 1; fi
 
-      # Main takes changes only through a pull request, so this keeps ONE fixed branch, replaced each run, and the lead opens the pull request from it.
+      # Main takes changes only through a pull request, so this keeps ONE fixed branch, replaced each run, and a maintainer opens the pull request from it.
       # A branch update made with this workflow's own token starts no checks (GitHub's rule), which is why the branch is only updated here.
       - name: Update the branch for the pull request
         if: steps.key.outputs.have == 'yes'
@@ -72,4 +72,4 @@ jobs:
             echo "The branch $BRANCH already holds this text."; exit 0
           fi
           git push -q --force origin "HEAD:refs/heads/$BRANCH"
-          echo "Updated $BRANCH; the lead opens or refreshes its pull request (lead/automerge.sh)."
+          echo "Updated $BRANCH; a maintainer opens or refreshes its pull request."

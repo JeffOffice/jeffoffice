@@ -4,7 +4,7 @@ name: Translate
 # (lupdate), translate what is new or changed into every language with
 # Claude (tools/translate/translate.py), and put the result on the branch
 # auto/translations as JeffOffice LLC (main takes it through a pull request
-# from that branch, which the lead opens). Without the ANTHROPIC_API_KEY secret it does nothing, except
+# from that branch, which a maintainer opens). Without the ANTHROPIC_API_KEY secret it does nothing, except
 # the variants job below (English and Spanish for Spain), which needs no key.
 
 on:
@@ -136,7 +136,7 @@ jobs:
              && [ "$(git rev-parse 'origin/auto/translations^{tree}')" = "$(git rev-parse 'HEAD^{tree}')" ]; then
             echo "The branch auto/translations already holds these translations."; exit 0
           fi
-          # A branch update made with this workflow's own token starts no checks; the lead opens or refreshes the pull request (lead/automerge.sh).
+          # A branch update made with this workflow's own token starts no checks; a maintainer opens or refreshes the pull request.
           git push -q --force origin HEAD:refs/heads/auto/translations
           echo "Updated auto/translations."
 
