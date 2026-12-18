@@ -1422,6 +1422,37 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     // Document protection and "do not check spelling" have no place in an .odt.
     if (m_settings && m_settings->child(m_settings->root(), "documentProtection") >= 0)
         left(QCoreApplication::translate("odt", "document protection (restricted editing and its password)"));
+    // Drop caps and paragraphs set in a frame by their properties have no place yet: the text stays, as paragraphs of the page.
+    bool dropCap = false, frame = false;
+    for (int i = 0; i < m_doc->count() && !(dropCap && frame); ++i)
+        if (m_doc->is(i, "framePr") && m_doc->parent(i) >= 0 && m_doc->is(m_doc->parent(i), "pPr")) {
+            const QString kind = m_doc->attr(i, "dropCap");
+            if (kind == QLatin1String("drop") || kind == QLatin1String("margin")) dropCap = true;
+            else if (kind.isEmpty() || kind == QLatin1String("none")) frame = frame || m_doc->has(i, "w") || m_doc->has(i, "h") || m_doc->has(i, "x") || m_doc->has(i, "y") || m_doc->has(i, "xAlign") || m_doc->has(i, "yAlign");
+        }
+    if (dropCap) left(QCoreApplication::translate("odt", "drop caps (the first letters are saved as a paragraph of their own)"));
+    if (frame) left(QCoreApplication::translate("odt", "text frames set by paragraph properties (the text is saved as ordinary paragraphs)"));
+    // Replies to comments and the marks of resolved ones: each comment is a note of its own, with no thread and no mark.
+    if (m_comments) {
+        const auto extended = m_pkg.relationshipsOfType(m_main, QStringLiteral("/commentsExtended"));
+        if (!extended.isEmpty() && m_pkg.hasPart(extended.first().target)) {
+            QSet<QString> held;
+            for (int i = 0; i < m_comments->count(); ++i)
+                if (m_comments->is(i, "p") && !m_comments->attrAny(i, "paraId").isEmpty()) held.insert(m_comments->attrAny(i, "paraId"));
+            T ext;
+            if (ext.parse(m_pkg.part(extended.first().target), nullptr)) {
+                bool replies = false, resolved = false;
+                for (int c = ext.firstChild(ext.root()); c >= 0; c = ext.next(c)) {
+                    if (ext.localName(c) != "commentEx" || !held.contains(ext.attrAny(c, "paraId"))) continue;
+                    const QString done = ext.attrAny(c, "done");
+                    replies = replies || !ext.attrAny(c, "paraIdParent").isEmpty();
+                    resolved = resolved || done == QLatin1String("1") || done == QLatin1String("true");
+                }
+                if (replies) left(QCoreApplication::translate("odt", "replies to comments (saved as comments of their own, not as a thread)"));
+                if (resolved) left(QCoreApplication::translate("odt", "which comments are resolved (saved as comments that are not)"));
+            }
+        }
+    }
     for (int i = 0; i < m_doc->count(); ++i) {
         const QByteArray local = m_doc->localName(i);
         if (local == "noProof") left(QCoreApplication::translate("odt", "\"do not check spelling\" marks"));
