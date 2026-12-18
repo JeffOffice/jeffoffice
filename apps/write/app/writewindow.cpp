@@ -733,15 +733,20 @@ void WriteWindow::createViewActions()
 void WriteWindow::showFontDialog()
 {
     if (!m_doc) return;
-    write::fontDialog(this, m_doc.get(), &m_view->cursor());
+    write::fontDialog(this, m_doc.get(), &m_view->cursor(), eachRange());
     m_view->setFocus(Qt::OtherFocusReason);
 }
 
 void WriteWindow::showParagraphDialog()
 {
     if (!m_doc) return;
-    write::paragraphDialog(this, m_doc.get(), &m_view->cursor());
+    write::paragraphDialog(this, m_doc.get(), &m_view->cursor(), eachRange());
     m_view->setFocus(Qt::OtherFocusReason);
+}
+
+std::function<void(const std::function<void(QTextCursor &)> &)> WriteWindow::eachRange() const
+{
+    return [v = m_view](const std::function<void(QTextCursor &)> &fn) { v->forEachRange(fn); };
 }
 
 void WriteWindow::showZoomDialog()

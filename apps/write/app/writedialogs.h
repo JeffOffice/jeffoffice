@@ -5,6 +5,7 @@
 #include <QSizeF>
 #include <QString>
 #include <QVector>
+#include <functional>
 
 class QTextCursor;
 class QWidget;
@@ -15,15 +16,17 @@ class PageView;
 class WriteDoc;
 struct Source;
 
+// Runs a change on every range selected as one step (PageView::forEachRange). The boxes below give what is chosen to each range through it, when they are given one; else to the cursor.
+using EachRange = std::function<void(const std::function<void(QTextCursor &)> &)>;
 // The font, style, size, color, underline (its style and color), and effects of the characters the cursor selects (of the text typed next, with none
 // selected). What the person changed is given to the characters as one step that undoes; what they left alone stays as it was in each of them.
-void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor);
+void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each = {});
 // Tabs: the tab stops of the paragraph the cursor is in (position, alignment, and leader; Set, Clear, and Clear All), given to the paragraphs the cursor selects when OK is clicked.
-void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor);
+void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each = {});
 // Alignment, indents, spacing, and line spacing of the paragraphs the cursor selects (those it changes, and only those the person changed).
-void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor);
+void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each = {});
 // Borders and Shading of paragraphs: which sides have a line, its style, width, color, and distance from the text, and the fill; false when canceled. One step of the history.
-bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor);
+bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each = {});
 // The Page Setup dialog for the section `section`: margins and gutter, orientation, paper size, and layout (how the section starts, a different first page, different odd and even
 // pages, and the header and footer distances), applied to the section or to the whole document when it is accepted, as one step that undoes. Only what the person changed is applied.
 // With a cursor the choice "This point forward" is offered too (a continuous section break goes in at the cursor). Returns whether anything was applied.

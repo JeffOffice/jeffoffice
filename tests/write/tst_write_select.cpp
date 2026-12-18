@@ -470,6 +470,9 @@ private:
                  QVERIFY(found > 0);
              }, [&](Words &x, const char *w) { return boxOf(x, w).fill == QColor(200, 0, 0); }},
             {"Bottom Border", {}, [&](Words &x) { trigger(x, "para.border.bottom"); }, [&](Words &x, const char *w) { return !boxOf(x, w).bottom.style.isEmpty(); }},
+            {"Borders and Shading", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "para.bordersShading"); }, QStringLiteral("paragraphBordersDialog"), [](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("top"))->setChecked(true); });
+             }, [&](Words &x, const char *w) { return !boxOf(x, w).top.style.isEmpty(); }},
             {"Heading 1", {}, [&](Words &x) { trigger(x, "style.heading1"); }, [&](Words &x, const char *w) { return styleOf(x, w) == QStringLiteral("Heading1"); }},
             {"Normal", [](Words &x) {
                  for (const char *word : {"alpha", "echo", "india"}) {
@@ -486,6 +489,21 @@ private:
                      }
                  QCOMPARE(found, 1);
              }, [&](Words &x, const char *w) { return styleOf(x, w) == QStringLiteral("Heading2"); }},
+            {"Paragraph", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "para.dialog"); }, QStringLiteral("paragraphDialog"), [](QDialog *d) { d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->setValue(36); });
+             }, [](Words &x, const char *w) { return qFuzzyCompare(blockOf(x, w).blockFormat().leftMargin(), 36.0); }},
+            {"Tabs", {}, [&](Words &x) {
+                 // (Tabs is a box of the Paragraph box's own: its stops are set when it closes, and the Paragraph box is then canceled.)
+                 onDialog([&] { trigger(x, "para.dialog"); }, QStringLiteral("paragraphDialog"), [](QDialog *d) {
+                     onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), [](QDialog *t) {
+                         t->findChild<QDoubleSpinBox *>(QStringLiteral("tabPosition"))->setValue(72.0);
+                         t->findChild<QPushButton *>(QStringLiteral("tabSet"))->click();
+                     });
+                 }, false);
+             }, [](Words &x, const char *w) { return write::tabStopsOf(blockOf(x, w).blockFormat()).size() == 1; }},
+            {"Font", {}, [&](Words &x) {
+                 onDialog([&] { trigger(x, "fmt.fontDialog"); }, QStringLiteral("fontDialog"), [](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("strikethrough"))->setChecked(true); });
+             }, [](Words &x, const char *w) { QTextCursor c(x.w.document()->story()); c.setPosition(x.at(w) + 1); return c.charFormat().fontStrikeOut(); }},
         };
     }
 
