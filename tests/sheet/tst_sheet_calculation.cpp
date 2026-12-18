@@ -1970,6 +1970,32 @@ private Q_SLOTS:
         QCOMPARE(cut.at("C1"), whole.at("C1"));
     }
 
+    // A formula that the cancel flag stopped in the middle is worked out again, and the count of formulas worked out has it once, not once for each try. The flag is set from the hook
+    // that is called as the formula reads its first block of cells, so the stop is certainly inside the formula (the blocks are long enough that it looks at the flag again after that).
+    void aFormulaStoppedInTheMiddleIsCountedOnce()
+    {
+        QString rows;
+        for (int r = 1; r <= 5000; ++r) rows += rowXml(r, constant(QStringLiteral("A%1").arg(r), QString::number(r)) + (r == 1 ? cellXml(QStringLiteral("C1"), QStringLiteral("SUMPRODUCT((A1:A5000+1)*(A1:A5000+2))")) : QString()));
+        const QByteArray zip = buildXlsx({worksheet(rows)});
+        Book whole;
+        QVERIFY(whole.open(zip));
+        QVERIFY(whole.calc->recalculate().finished);
+        Book b;
+        QVERIFY(b.open(zip));
+        std::atomic<bool> stop{false};
+        b.calc->setCancel(&stop);
+        b.calc->setVisitHook([&] { stop = true; });
+        const qint64 evaluated = b.calc->evaluations();
+        QVERIFY(b.calc->recalculate(0, nullptr).cancelled);
+        QVERIFY(b.calc->isDirty());
+        QCOMPARE(b.calc->evaluations() - evaluated, qint64(0));   // (stopped: not worked out yet)
+        b.calc->setVisitHook(nullptr);
+        stop = false;
+        QVERIFY(b.calc->recalculate().finished);
+        QCOMPARE(b.calc->evaluations() - evaluated, qint64(1));
+        QCOMPARE(b.at("C1"), whole.at("C1"));
+    }
+
     // With formulas kept apart (the file's results are what is shown for those the engine cannot work out), a formula that the file stored no result for is kept apart too, unless it
     // is asked to be worked out: a workbook that another program wrote has no results, and a window has nothing else to show.
     void aFormulaWithNoStoredResultIsWorkedOutWhenAskedTo()
