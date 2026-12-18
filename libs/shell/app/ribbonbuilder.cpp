@@ -1,6 +1,7 @@
 #include "app/ribbonbuilder.h"
 
 #include "app/icons.h"
+#include "app/plaintext.h"
 #include "app/ribbon.h"
 
 #include <QAction>
@@ -511,6 +512,30 @@ private:
 
 // A control with no name of its own for screen readers (a spin box, an
 // icon-only dropdown) takes its tooltip's, without the shortcut.
+// Two buttons of one tab that read the same ("Line" of the charts and "Line" of the sparklines, the two "Mark Entry" of References, the two galleries' "Previous row") are given their group's
+// name after their own, so that a screen reader user can tell them apart. (Groups that are folded to one button are named by their caption.)
+static void tellSameNamesApart(QWidget *root)
+{
+    QList<RibbonTab *> tabs = root->findChildren<RibbonTab *>();
+    if (auto *tab = qobject_cast<RibbonTab *>(root)) tabs.prepend(tab);
+    for (RibbonTab *tab : std::as_const(tabs)) {
+        QHash<QString, QList<QToolButton *>> byName;
+        for (QToolButton *b : tab->findChildren<QToolButton *>()) {
+            if (b->objectName() == QLatin1String("launcher") || b->property("ribbonCollapsedGroup").toBool()) continue;
+            const QString name = (b->accessibleName().isEmpty() ? withoutMnemonic(b->text()) : b->accessibleName()).simplified();
+            if (!name.isEmpty()) byName[name] << b;
+        }
+        for (auto it = byName.constBegin(); it != byName.constEnd(); ++it) {
+            if (it.value().size() < 2) continue;
+            for (QToolButton *b : it.value()) {
+                const RibbonGroup *g = nullptr;
+                for (QWidget *a = b->parentWidget(); a && !g; a = a->parentWidget()) g = qobject_cast<RibbonGroup *>(a);
+                if (g && !g->title().isEmpty()) b->setAccessibleName(QCoreApplication::translate("Ribbon", "%1, %2").arg(it.key(), g->title()));
+            }
+        }
+    }
+}
+
 static void nameUnnamedControls(QWidget *r)
 {
     static const QRegularExpression shortcut(QStringLiteral("\\s*\\([^()]*\\)$"));
@@ -519,8 +544,9 @@ static void nameUnnamedControls(QWidget *r)
         auto *b = qobject_cast<QAbstractButton *>(w);
         if (b && !b->text().isEmpty()) continue;
         if (!b && !qobject_cast<QAbstractSpinBox *>(w) && !qobject_cast<QComboBox *>(w)) continue;
-        w->setAccessibleName(w->toolTip().remove(shortcut).remove(QLatin1Char('&')));
+        w->setAccessibleName(withoutMnemonic(w->toolTip().remove(shortcut)));
     }
+    tellSameNamesApart(r);
     describeForScreenReaders(r);
 }
 
