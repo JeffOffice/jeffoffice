@@ -1146,6 +1146,36 @@ private Q_SLOTS:
         QCOMPARE(w.circularNotices(), 2);
     }
 
+    // The command to see the circles is on only while there are some: an edit, a move of the selection, or a change of sheet is no reason to turn it on.
+    void theCircularReferencesCommandStaysOffWhileThereAreNoCircles()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookOfSheets({{"A1=1", "B1==A1*2", "D1=7"}})));
+        CrunchWindow &w = e.win.w;
+        w.setLocale(kEnglish);
+        QVERIFY(e.settle());
+        QCOMPARE(w.circularCount(), qint64(0));
+        QAction *circular = w.act(QStringLiteral("formulas.circular"));
+        QVERIFY(!circular->isEnabled());
+        for (const char *cell : {"B1", "D1", "A1"}) {
+            e.select(QString::fromLatin1(cell));
+            QVERIFY(!circular->isEnabled());   // (read at once: the answer of the next calculation is not what keeps it off)
+        }
+        QVERIFY(w.session()->type(0, 0, 3, QStringLiteral("8")).ok);
+        QVERIFY(!circular->isEnabled());
+        QVERIFY(e.settle());
+        QVERIFY(!circular->isEnabled());
+        // and a circle turns it on, and its going turns it off, as before
+        QVERIFY(w.session()->type(0, 0, 0, QStringLiteral("=B1+1")).ok);
+        QVERIFY(e.settle());
+        QTRY_VERIFY(circular->isEnabled());
+        QVERIFY(w.session()->type(0, 0, 0, QStringLiteral("5")).ok);
+        QVERIFY(e.settle());
+        QTRY_VERIFY(!circular->isEnabled());
+        QVERIFY(w.session()->type(0, 0, 3, QStringLiteral("9")).ok);
+        QVERIFY(!circular->isEnabled());
+    }
+
     void goingRoundACircleIsAnOptionAndEndsTheNotice()
     {
         EditWindow e;
