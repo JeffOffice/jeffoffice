@@ -28,7 +28,13 @@ private:
     }
 
     // The whole document as an undo step keeps it: equal before and after an undo when the undo took everything back.
-    static QByteArray documentJson(const Editor *ed) { return QJsonDocument(ed->doc()->toJson()).toJson(QJsonDocument::Compact); }
+    // (a paragraph's list is numbered by the order the lists were made in, which a document read again has not kept: the same list, so the number is not told)
+    static QByteArray documentJson(const Editor *ed)
+    {
+        QString json = QString::fromUtf8(QJsonDocument(ed->doc()->toJson()).toJson(QJsonDocument::Compact));
+        json.replace(QRegularExpression(QStringLiteral(R"("f":\{"0":\["i",[0-9]+\])")), QStringLiteral(R"("f":{"0":["i",0])"));
+        return json.toUtf8();
+    }
 
     static PictureItem *thePicture(Editor *ed)
     {

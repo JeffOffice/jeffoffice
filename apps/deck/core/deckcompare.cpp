@@ -124,6 +124,7 @@ bool storySignature(const Document &d, const Item &it, qint64 &runs, qint64 limi
         if (!sd) continue;
         QHash<int, QByteArray> formats;   // by the format's place in the document's collection
         QHash<const QTextList *, QByteArray> lists;
+        QHash<int, QByteArray> blocks;   // the paragraphs' formats, by their place in the collection
         auto cached = [&](int index, const QTextFormat &f) -> const QByteArray & {
             auto at = formats.find(index);
             if (at == formats.end()) at = formats.insert(index, json(f));
@@ -132,9 +133,17 @@ bool storySignature(const Document &d, const Item &it, qint64 &runs, qint64 limi
         for (QTextBlock b = sd->begin(); b.isValid() && mine < kMaxSigRuns && chars < kMaxItemText; b = b.next()) {
             ++mine;
             hash.addData(QByteArrayView("\x1e"));
-            hash.addData(cached(b.blockFormatIndex(), b.blockFormat()));
+            // (the list a paragraph is in is told below by what it says; its number in the document depends on the order the lists were made in, and differs between two readings)
+            auto own = blocks.find(b.blockFormatIndex());
+            if (own == blocks.end()) {
+                QTextBlockFormat bf = b.blockFormat();
+                bf.clearProperty(QTextFormat::ObjectIndex);
+                own = blocks.insert(b.blockFormatIndex(), json(bf));
+            }
+            hash.addData(own.value());
             hash.addData(cached(b.charFormatIndex(), b.charFormat()));
-            if (QTextList *l = b.textList()) {
+            // (an empty text is no list: a bullet on a place with nothing in it comes from its layout, and an open presentation has it where one read for the comparison has not)
+            if (QTextList *l = b.textList(); l && !sd->isEmpty()) {
                 auto at = lists.find(l);
                 if (at == lists.end()) at = lists.insert(l, json(l->format()));
                 hash.addData(at.value());
