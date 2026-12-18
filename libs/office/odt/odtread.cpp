@@ -74,6 +74,16 @@ void Reader::left(const QString &what)
     m_notes->push_back(what);
 }
 
+void Reader::sayChangeMarksLeftOut()
+{
+    // Real files with tracked changes hold some hundreds of marks; the count stops at kMostSkippedChangeMarks, so the notes stay one line each.
+    auto many = [](int n) { return n >= kMostSkippedChangeMarks ? QCoreApplication::translate("odt", "at least %1").arg(n) : QString::number(n); };
+    if (m_formatChangeMarks > 0)
+        left(QCoreApplication::translate("odt", "tracked changes to formatting (%1; the text keeps its new look, without the marks)").arg(many(m_formatChangeMarks)));
+    if (m_blockChangeMarks > 0)
+        left(QCoreApplication::translate("odt", "tracked change marks between paragraphs (%1)").arg(many(m_blockChangeMarks)));
+}
+
 bool Reader::budget()
 {
     if (m_cutShort) return false;
@@ -828,6 +838,7 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
     }
     m_owner = QStringLiteral("/word/document.xml");
     convertBody(*m_oc, body);
+    sayChangeMarksLeftOut();
 
     const QString rel = QString::fromLatin1(kRelBase), wml = QString::fromLatin1(kWml);
     const QString mainName = QStringLiteral("/word/document.xml");
