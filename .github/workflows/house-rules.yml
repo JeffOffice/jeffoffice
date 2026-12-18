@@ -1,0 +1,59 @@
+name: house rules
+
+# The rules in CLAUDE.md that a program can check, on what a pull request adds (tools/check_house_rules.py), and the quick source checks that
+# do not need a build. It runs on every pull request and on every push to main, on a hosted Linux runner, in about a minute.
+# It uses `pull_request` (never `pull_request_target`): a pull request from a copy of the repository runs with a read-only token and no secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  rules:
+    name: house rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      # The checker and its word list come from the target branch, so that a pull request cannot loosen the rules it is judged by
+      # (the first pull request that adds them has none there and uses its own copy).
+      - name: Rules for what the change adds
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP/rules/tools"; mkdir -p "$T"
+          ref=HEAD; [ "$EVENT" = pull_request ] && ref="$BASE"
+          for f in check_house_rules.py house_rules_words.txt; do
+            git show "$ref:tools/$f" > "$T/$f" 2>/dev/null || cp "tools/$f" "$T/$f"
+          done
+          if [ "$EVENT" = pull_request ]; then
+            python3 -I "$T/check_house_rules.py" --pr --base "$BASE" --head "$HEAD"
+          else
+            case "$BEFORE" in 0000000*) BEFORE="$AFTER^" ;; esac
+            python3 -I "$T/check_house_rules.py" --push --base "$BEFORE" --head "$AFTER"
+          fi
+      - name: The checker's own test
+        run: python3 -I tools/check_house_rules.py --self-test
+      # The source checks that need no build and are fast. The slower ones (plain text, threads, and the rest) run in the build workflow.
+      - name: Source checks
+        run: |
+          set -u
+          bad=0
+          for c in check_layers check_translate_calls check_third_party check_feature_counts check_suite_lists check_resource_eol check_deb_copyright; do
+            if out=$(python3 -I "tools/$c.py" 2>&1); then echo "ok   $c"; else echo "FAIL $c"; echo "$out" | head -n 20; bad=1; fi
+          done
+          exit $bad
