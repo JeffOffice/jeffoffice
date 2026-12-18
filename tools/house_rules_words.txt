@@ -1,0 +1,16 @@
+Microsoft
+Office
+Word
+Excel
+PowerPoint
+WordArt
+PivotTable
+PivotChart
+AutoSum
+AutoFit
+Format Painter
+AutoRecover
+Quick Access Toolbar
+Quick Parts
+SmartArt
+Tell Me
