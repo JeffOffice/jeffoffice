@@ -161,6 +161,42 @@ private Q_SLOTS:
         QCOMPARE(e.valueAt(QStringLiteral("F3")), QStringLiteral("s:=a1"));
         QCOMPARE(jp::office::sheet::toFileFormula(QStringLiteral("sum(tbl[col a],tbl[[#This Row],[col b]])+a1")), QStringLiteral("SUM(tbl[col a],tbl[[#This Row],[col b]])+A1"));
     }
+
+    // Three hundred formulas pasted into a workbook of two thousand names are each tidied as one typed alone is, and the names are looked at once for the paste, not once for each word of
+    // each formula (counted: the work does not grow with the formulas and their words). A name defined after that is known to the next formula typed.
+    void pastedFormulasLookTheNamesUpOnce()
+    {
+        const PinnedLocale pin;
+        constexpr int kNames = 2000, kRows = 300;
+        QString names;
+        for (int i = 1; i <= kNames; ++i) names += QStringLiteral("<definedName name=\"Name%1\">Sheet1!$C$1</definedName>").arg(i, 4, 10, QLatin1Char('0'));
+        names += QStringLiteral("<definedName name=\"Rate\">Sheet1!$C$1</definedName>");
+        EditWindow e;
+        QVERIFY(e.open(bookOfSheets({{QStringLiteral("A1=1"), QStringLiteral("C1=5")}}, {}, {}, names)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVector<QStringList> table;
+        for (int r = 0; r < kRows; ++r) table << QStringList(QStringLiteral("=name0001+NAME1000+name2000+rate*2+a1-%1").arg(r));
+        jp::office::sheet::CellRange target;
+        target.valid = true;
+        target.row1 = 0;
+        target.row2 = kRows - 1;
+        target.col1 = target.col2 = 5;
+        const qint64 looked = s->namesLookedAt();
+        QVERIFY(s->pasteText(0, target, table, {}).ok);
+        QVERIFY2(s->namesLookedAt() - looked <= 2 * (kNames + 1), qPrintable(QString::number(s->namesLookedAt() - looked)));
+        QVERIFY(e.settle());
+        for (quint32 r = 0; r < quint32(kRows); ++r) QCOMPARE(s->editText(0, r, 5), QStringLiteral("=Name0001+Name1000+Name2000+Rate*2+A1-%1").arg(r));
+        QCOMPARE(e.valueAt(QStringLiteral("F300")), QStringLiteral("n:-273"));   // (5 + 5 + 5 + 10 + 1 - 299)
+        crunch::EditSession::NameDraft fresh;
+        fresh.name = QStringLiteral("Fresh");
+        fresh.text = QStringLiteral("=Sheet1!$A$1");
+        QVERIFY(s->defineName(fresh).ok);
+        typeInto(e, 1, QStringLiteral("=fresh+rate"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 0, 5), QStringLiteral("=Fresh+Rate"));
+        QCOMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:6"));
+    }
 };
 
 JP_TEST_CLASS(CrunchEntriesTests)

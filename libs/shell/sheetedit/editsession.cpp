@@ -621,12 +621,25 @@ EntryLocale EditSession::formulaLocale() const
     EntryLocale l(m_locale);
     if (m_formulaLanguage.isEmpty() || m_entryInFileForm) return l;
     l.language = m_formulaLanguage;
-    l.definedName = [this](const QString &word) {
-        for (int i = 0; i < m_nameTable.slots(); ++i)
-            if (m_nameTable.at(i).alive && m_nameTable.at(i).name.compare(word, Qt::CaseInsensitive) == 0) return true;
-        return false;
-    };
+    l.definedName = [this](const QString &word) { return !definedNameCase(word).isEmpty(); };
     return l;
+}
+
+// A name the workbook defines (of any sheet), as it is written, for a word in any case; empty for a word that is none. The names are put in a lookup once for each change of them, not
+// looked through for each word typed: a paste of many formulas into a workbook of many names would be slow.
+QString EditSession::definedNameCase(const QString &word) const
+{
+    if (m_nameCasesOf != m_nameTable.generation()) {
+        m_nameCases.clear();
+        for (int i = 0; i < m_nameTable.slots(); ++i) {
+            ++m_namesLookedAt;
+            const NameEntry &e = m_nameTable.at(i);
+            const QString key = e.name.toCaseFolded();
+            if (e.alive && !m_nameCases.contains(key)) m_nameCases.insert(key, e.name);   // (the first of two with the same name stands, as it did)
+        }
+        m_nameCasesOf = m_nameTable.generation();
+    }
+    return m_nameCases.value(word.toCaseFolded());
 }
 
 EntryOptions EditSession::entryOptions(int, bool textFormat) const
@@ -640,11 +653,7 @@ EntryOptions EditSession::entryOptions(int, bool textFormat) const
     o.dateSystem = m_book->book->info().dateSystem;
     o.today = m_today;
     o.textFormat = textFormat;
-    o.definedNameCase = [this](const QString &word) {
-        for (int i = 0; i < m_nameTable.slots(); ++i)
-            if (m_nameTable.at(i).alive && m_nameTable.at(i).name.compare(word, Qt::CaseInsensitive) == 0) return m_nameTable.at(i).name;
-        return QString();
-    };
+    o.definedNameCase = [this](const QString &word) { return definedNameCase(word); };
     return o;
 }
 
