@@ -6,10 +6,13 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
+#include <atomic>
+#include <functional>
 
 namespace jp::write {
 
 namespace {
+std::atomic<qint64> g_lastSteps{0};
 
 // The grid columns of the grid that a record of a change of a table's grid keeps (-1: the record is not one).
 int columnsOfGridRecord(const QByteArray &record)
@@ -27,6 +30,8 @@ int oldSpanOf(const QByteArray &record)
 }
 
 } // namespace
+
+qint64 columnSettleStepsForTest() { return g_lastSteps.load(); }
 
 InsertedColumns insertedColumnsIn(const flow::TableLayout &t, const QVector<TableChange> &group)
 {
@@ -50,33 +55,55 @@ InsertedColumns insertedColumnsIn(const flow::TableLayout &t, const QVector<Tabl
             was.insert(ci, oldSpanOf(c.record));
         }
     }
-    QSet<int> candidates;
-    for (auto it = inserted.cbegin(); it != inserted.cend(); ++it) candidates.insert(it.key());
-    // A column stays a candidate while each row has, where it is, a cell put in or a cell that records how many columns it had before the columns were put in.
-    for (int pass = 0; pass <= total && !candidates.isEmpty(); ++pass) {
+    QVector<int> cand;
+    for (auto it = inserted.cbegin(); it != inserted.cend(); ++it) cand.push_back(it.key());
+    std::sort(cand.begin(), cand.end());
+    // A column stays a candidate while each row has, where it is, a cell put in or a cell that records how many columns it had before the columns were put in. Each pass drops at least one
+    // column or is the last, and all the passes together take no more steps than the table's cells allow (a table that arrives in a file may be made to need more).
+    const qint64 budget = kMostColumnSettleStepsPerCell * qint64(t.cellCount()) + kColumnSettleStepsAtLeast;
+    qint64 steps = 0;
+    for (int pass = 0; pass <= cand.size() && !cand.isEmpty(); ++pass) {
         QSet<int> dropped;
         for (int r = 0; r < t.rowCount(); ++r) {
             const flow::TableLayout::Row &row = t.row(r);
             const int before = row.data ? row.data->before : 0, after = row.data ? row.data->after : 0;
-            for (int col : candidates) {
+            for (int col : std::as_const(cand)) {
+                if (++steps > budget) {
+                    g_lastSteps = steps;
+                    none.tooMuch = true;
+                    return none;
+                }
                 if (col < before || col >= total - after) {
                     dropped.insert(col);   // (a row that leaves the place empty)
                     continue;
                 }
-                int cover = -1;
-                for (int i = row.cell0; i < row.cell0 + row.cells; ++i)
-                    if (t.cell(i).col <= col && col < t.cell(i).col + t.cell(i).span) cover = i;
-                if (cover < 0 || inserted.value(col).value(r, -1) == cover) continue;
+                // The cell of the row that the column is in: the last that begins at or before it (a row's cells are in the order of their columns).
+                int lo = row.cell0, hi = row.cell0 + row.cells;
+                while (lo < hi) {
+                    const int mid = (lo + hi) / 2;
+                    if (t.cell(mid).col <= col) lo = mid + 1;
+                    else hi = mid;
+                }
+                const int cover = lo > row.cell0 && col < t.cell(lo - 1).col + t.cell(lo - 1).span ? lo - 1 : -1;
+                if (cover < 0) {
+                    dropped.insert(col);   // (a row with no cell there: not a column)
+                    continue;
+                }
+                if (inserted.value(col).value(r, -1) == cover) continue;
                 // A cell the column is inside of: it must say it had as many columns as it has less the new ones inside it.
                 const flow::TableLayout::Cell &cell = t.cell(cover);
-                int inside = 0;
-                for (int k : candidates) inside += k >= cell.col && k < cell.col + cell.span && inserted.value(k).value(r, -1) != cover;
+                const int inside = int(std::lower_bound(cand.cbegin(), cand.cend(), cell.col + cell.span) - std::lower_bound(cand.cbegin(), cand.cend(), cell.col));
                 if (cell.span < 2 || cell.covered || cell.rows != 1 || !was.contains(cover) || was.value(cover) != cell.span - inside) dropped.insert(col);
             }
         }
         if (dropped.isEmpty()) break;
-        for (int col : dropped) candidates.remove(col);
+        QVector<int> kept;
+        for (int col : std::as_const(cand))
+            if (!dropped.contains(col)) kept.push_back(col);
+        cand = kept;
     }
+    g_lastSteps = steps;
+    QSet<int> candidates(cand.cbegin(), cand.cend());
     if (candidates.isEmpty() || total - int(candidates.size()) != gridWas) return none;
     // Each row keeps a cell, and each of the new columns has a cell in every row.
     InsertedColumns out;

@@ -14,14 +14,22 @@ class TableLayout;
 
 namespace jp::write {
 
+// The steps looking for the columns may take: this many for each cell of the table, and at least the second (a column put in by a person takes about one for each of its cells).
+constexpr qint64 kMostColumnSettleStepsPerCell = 4;
+constexpr qint64 kColumnSettleStepsAtLeast = 1000;
+
 struct InsertedColumns {
     QVector<int> columns;                    // the grid columns that were put in, from the last to the first
     QVector<int> places;                     // for each, a position in one of its cells (a cell that is one column wide, one row high)
     QVector<QVector<std::pair<int, int>>> cells;   // for each, the paragraphs of its cells: [from, to), from the first
     QVector<std::pair<int, int>> ranges;     // the paragraphs of all the cells that go, from the first
     int cellChanges = 0;                     // how many changes the cells that go (and their records of properties) hold
+    bool tooMuch = false;                    // the table has more to look at than its cells allow: nothing is taken out as a column
     bool any() const { return !columns.isEmpty(); }
 };
+
+// How many steps the last look for columns took (for tests of cost).
+qint64 columnSettleStepsForTest();
 
 // The columns of the table `t` that `group` (the changes of the table) says were put in whole, and that can be taken out. None where a cell of one is joined with others, where a
 // row would be left with no cell, where the grid does not record the columns the table has without them, or where a cell the new columns are inside of does not record its old width.

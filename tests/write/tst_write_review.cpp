@@ -32,6 +32,7 @@
 #include "core/reviewops.h"
 #include "core/spellcheck.h"
 #include "core/tableops.h"
+#include "core/tablecolumnsettle.h"
 #include "core/trackpolicy.h"
 #include "core/writedoc.h"
 #include "core/writeprops.h"
@@ -10708,6 +10709,206 @@ private Q_SLOTS:
         QVERIFY(again);
         rejectAll(*again);
         QVERIFY2(documentXml(again->toDocx()) == before, documentXml(again->toDocx()).constData());
+    }
+
+    // ---- Rejecting and accepting a column put in (review fixes)
+
+    // A table that arrives in a file with a third column: `marked[r]` says whether row r has its third cell marked as put in; the grid's record keeps `gridWas` columns; `third[r]` is the
+    // third cell's paragraph (empty: a plain one); `first[r]` is the first cell's paragraph (empty: a plain one).
+    static QByteArray arrivedColumns(const QVector<bool> &marked, int gridWas, const QVector<QByteArray> &third = {}, const QVector<QByteArray> &first = {})
+    {
+        QByteArray grid = "<w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/>", was;
+        for (int i = 0; i < gridWas; ++i) was += "<w:gridCol w:w=\"2000\"/>";
+        QByteArray out = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" + grid + "<w:tblGridChange w:id=\"50\"><w:tblGrid>" + was + "</w:tblGrid></w:tblGridChange></w:tblGrid>";
+        auto cell = [](const QByteArray &props, const QByteArray &content) { return "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/>" + props + "</w:tcPr>" + content + "</w:tc>"; };
+        for (int r = 0; r < marked.size(); ++r) {
+            const QByteArray name = QByteArray::number(r + 1);
+            out += "<w:tr>" + cell({}, r < first.size() && !first[r].isEmpty() ? first[r] : para(run(("a" + name).constData()))) + cell({}, para(run(("b" + name).constData())));
+            out += cell(marked[r] ? revTag("cellIns", 60 + r) : QByteArray(), r < third.size() && !third[r].isEmpty() ? third[r] : para(run(("c" + name).constData()))) + "</w:tr>";
+        }
+        return out + "</w:tbl>" + para(run("after"));
+    }
+    static QByteArray reopenedAfter(const QByteArray &body, bool accept, bool tracking, QString *notice = nullptr, int *revisionsLeft = nullptr)
+    {
+        auto doc = open(makeDocx(body));
+        if (!doc) return QByteArray();
+        doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        doc->setTrackChanges(tracking);
+        accept ? acceptAll(*doc) : rejectAll(*doc);
+        if (notice) *notice = doc->tableNotice;
+        if (revisionsLeft) *revisionsLeft = documentRevisionCount(*doc);
+        return documentXml(doc->toDocx());
+    }
+
+    // The trigger: a table with an inserted row and an inserted column, Track Changes on, Reject All.
+    void rejectingAColumnWithTrackingOnInATableThatAlsoHasAnInsertedRowGivesBackTheTable()
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, plainColumns(), false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        w.view()->setCursor(inParagraph(*doc, "a1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.insertBelow"))->trigger();
+        w.view()->setCursor(inParagraph(*doc, "b1"));
+        w.refreshNow();
+        w.act(QStringLiteral("table.insertRight"))->trigger();
+        const QByteArray marked = savedByWindow(w);
+        QCOMPARE(count(documentXml(marked), "<w:cellIns "), 3);
+        auto again = open(marked);
+        QVERIFY(again);
+        again->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        again->setTrackChanges(true);
+        rejectAll(*again);
+        QVERIFY2(documentXml(again->toDocx()) == before, documentXml(again->toDocx()).constData());
+    }
+
+    // A cell of the column is in a content control that is locked: the column stays, with every one of its changes in the list, and the person is told.
+    void aColumnWithALockedCellIsNotRejectedAndKeepsItsChanges()
+    {
+        const QByteArray locked = para("<w:sdt><w:sdtPr><w:lock w:val=\"sdtContentLocked\"/></w:sdtPr><w:sdtContent>" + run("L") + "</w:sdtContent></w:sdt>");
+        const QByteArray body = arrivedColumns({true, true}, 2, {QByteArray(), locked});
+        auto doc = open(makeDocx(body));
+        QVERIFY(doc);
+        const int changes = documentRevisionCount(*doc);
+        QVERIFY(changes >= 3);
+        rejectAll(*doc);
+        QVERIFY2(!doc->tableNotice.isEmpty(), "the person is told");
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(savedTables(xml)[0].columns, 3);
+        QCOMPARE(count(xml, "<w:cellIns "), 2);
+        QCOMPARE(documentRevisionCount(*doc), changes);
+    }
+
+    // A change inside a table inside the table does not stop the column from going as a column.
+    void aColumnGoesWholeInATableThatHasAChangeInATableInsideIt()
+    {
+        const QByteArray nested = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblPrChange" + rev(70) + "><w:tblPr/></w:tblPrChange></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" +
+                                  para(run("n")) + "</w:tc></w:tr></w:tbl>" + para(run("m"));
+        for (const bool middle : {true, false}) {
+            QByteArray body = arrivedColumns({true, true, true}, 2, {}, {QByteArray(), nested, QByteArray()});
+            if (!middle) body = arrivedColumns({true, true, true}, 2, {}, {QByteArray(), QByteArray(), nested});
+            const QByteArray xml = reopenedAfter(body, false, false);
+            QVERIFY2(!xml.contains("cellIns") && !xml.contains("tblGridChange") && !xml.contains("tblPrChange"), xml.constData());
+            const QVector<SavedTable> tables = savedTables(xml);
+            QVERIFY2(tables.size() == 1 && tables[0].columns == 2 && tables[0].valid(), xml.constData());
+        }
+    }
+
+    // A column of a table that arrives in a file with the most cells it can have is looked at in a few steps, and goes.
+    void aColumnOfAVeryBigTableThatArrivesInAFileGoesInFewSteps()
+    {
+        const int rows = 100, columns = 256, marked = 10;
+        QByteArray was, now;
+        for (int i = 0; i < columns; ++i) now += "<w:gridCol w:w=\"100\"/>";
+        for (int i = 0; i < columns - marked; ++i) was += "<w:gridCol w:w=\"100\"/>";
+        QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid>" + now + "<w:tblGridChange w:id=\"50\"><w:tblGrid>" + was + "</w:tblGrid></w:tblGridChange></w:tblGrid>";
+        for (int r = 0; r < rows; ++r) {
+            body += "<w:tr>";
+            for (int c = 0; c < columns; ++c)
+                body += "<w:tc><w:tcPr><w:tcW w:w=\"100\" w:type=\"dxa\"/>" + (c >= columns - marked ? revTag("cellIns", 100 + r * marked + c - (columns - marked)) : QByteArray()) + "</w:tcPr><w:p/></w:tc>";
+            body += "</w:tr>";
+        }
+        body += "</w:tbl>" + para(run("after"));
+        const QByteArray xml = reopenedAfter(body, false, false);
+        QVERIFY2(!xml.contains("cellIns") && !xml.contains("tblGridChange"), "settled");
+        const QVector<SavedTable> tables = savedTables(xml);
+        QVERIFY(tables.size() == 1 && tables[0].columns == columns - marked && tables[0].valid());
+        const qint64 steps = columnSettleStepsForTest();
+        QVERIFY2(steps > 0 && steps <= kMostColumnSettleStepsPerCell * rows * columns + kColumnSettleStepsAtLeast, qPrintable(QString::number(steps)));
+        // Every column marked in every row: not a column that can go (the grid says none were there), looked at in no more steps.
+        body.replace(">\", \"\"", ">");
+        QByteArray all = body;
+        all.replace("<w:tcPr><w:tcW w:w=\"100\" w:type=\"dxa\"/></w:tcPr>", "<w:tcPr><w:tcW w:w=\"100\" w:type=\"dxa\"/>" + revTag("cellIns", 90000) + "</w:tcPr>");
+        reopenedAfter(all, false, false);
+        QVERIFY(columnSettleStepsForTest() <= kMostColumnSettleStepsPerCell * rows * columns + kColumnSettleStepsAtLeast);
+    }
+
+    // Ann puts the column in, Bob types in one of its cells: rejecting only Ann's changes leaves the column, with Bob's words, and says why.
+    void aColumnThatHoldsAnotherPersonsChangesIsNotRejectedWithOnlyTheFirstPersonsChanges()
+    {
+        const QByteArray bob = para("<w:ins" + rev(81, "Bob") + ">" + run("bob") + "</w:ins>");
+        auto doc = open(makeDocx(arrivedColumns({true, true}, 2, {QByteArray(), bob})));
+        QVERIFY(doc);
+        QVector<Revision> hers;
+        for (const Revision &r : revisionsIn(doc->story()))
+            if (r.author == QLatin1String("Ann") || r.author.isEmpty()) hers.push_back(r);   // (the grid's record has no person)
+        QVERIFY(!hers.isEmpty());
+        resolveRevisions(*doc, doc->story(), hers, false);
+        QVERIFY2(!doc->tableNotice.isEmpty(), "the person is told");
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(savedTables(xml)[0].columns, 3);
+        QCOMPARE(count(xml, "<w:cellIns "), 2);
+        QVERIFY(xml.contains("bob"));
+        // Her cells alone (not the grid's record, which has no person): the cell with his words stays, with her mark on it.
+        {
+            auto other = open(makeDocx(arrivedColumns({true, true}, 2, {QByteArray(), bob})));
+            QVERIFY(other);
+            QVector<Revision> only;
+            for (const Revision &r : revisionsIn(other->story()))
+                if (r.author == QLatin1String("Ann")) only.push_back(r);
+            resolveRevisions(*other, other->story(), only, false);
+            const QByteArray left = documentXml(other->toDocx());
+            QVERIFY2(left.contains("bob") && count(left, "<w:cellIns ") == 1, left.constData());
+            QVERIFY(!other->tableNotice.isEmpty());
+        }
+        // Everyone's changes rejected: the column goes, with the words.
+        rejectAll(*doc);
+        QCOMPARE(savedTables(documentXml(doc->toDocx()))[0].columns, 2);
+        QVERIFY(!documentXml(doc->toDocx()).contains("bob"));
+    }
+
+    // One Undo gives back what Reject All or Accept All of a column put in did, marks and all.
+    void undoingRejectOrAcceptOfColumnsPutInIsOneStep()
+    {
+        for (const bool accept : {false, true}) {
+            WriteWindow w;
+            setUpColumnWindow(w, plainColumns(), true);
+            WriteDoc *doc = w.document();
+            w.view()->setCursor(inParagraph(*doc, "b1"));
+            w.refreshNow();
+            QTextCursor c = w.view()->cursor();
+            insertTableColumns(*doc, c, true, 3);
+            const QByteArray marked = documentXml(doc->toDocx());
+            QVERIFY(marked.contains("cellIns"));
+            QVERIFY(accept ? acceptAll(*doc) > 0 : rejectAll(*doc) > 0);
+            QVERIFY(documentXml(doc->toDocx()) != marked);
+            QVERIFY(doc->undo());
+            QVERIFY2(documentXml(doc->toDocx()) == marked, accept ? "accept" : "reject");
+            QVERIFY(doc->redo());
+            QVERIFY(doc->undo());
+            QVERIFY2(documentXml(doc->toDocx()) == marked, accept ? "accept, again" : "reject, again");
+        }
+    }
+
+    // A file with the column marked in only some rows is settled cell by cell, as before: the rows that are marked lose the cell.
+    void aColumnMarkedInOnlySomeRowsOfAFileIsSettledCellByCell()
+    {
+        const QByteArray xml = reopenedAfter(arrivedColumns({true, false}, 2), false, false);
+        const QVector<SavedTable> tables = savedTables(xml);
+        QVERIFY2(tables.size() == 1, xml.constData());
+        QCOMPARE(tables[0].rows[0], (QStringList{"a1", "b1"}));
+        QCOMPARE(tables[0].rows[1], (QStringList{"a2", "b2", "c2"}));
+        QVERIFY2(!xml.contains("cellIns"), xml.constData());
+        const QByteArray accepted = reopenedAfter(arrivedColumns({true, false}, 2), true, false);
+        QCOMPARE(savedTables(accepted)[0].rows[0], (QStringList{"a1", "b1", "c1"}));
+        QVERIFY2(!accepted.contains("cellIns"), accepted.constData());
+    }
+
+    // A grid record that holds the grid as it is now (written by an earlier build) is not read as the old grid: nothing is taken out as a column, and every row keeps its cells.
+    void aGridRecordThatHoldsTheNewGridIsSettledAsBefore()
+    {
+        const QByteArray body = arrivedColumns({true, true}, 3);
+        const QByteArray accepted = reopenedAfter(body, true, false);
+        QVERIFY2(!accepted.contains("Change") && !accepted.contains("cellIns"), accepted.constData());
+        QCOMPARE(savedTables(accepted)[0].columns, 3);
+        QVERIFY(savedTables(accepted)[0].valid());
+        const QByteArray rejected = reopenedAfter(body, false, false);
+        QVERIFY2(!rejected.contains("cellIns"), rejected.constData());
+        // (As the old meaning has it: the cells go and the column stays as room the rows leave.)
+        const QVector<SavedTable> tables = savedTables(rejected);
+        QVERIFY2(tables.size() == 1 && tables[0].columns == 3 && tables[0].valid() && tables[0].rows[0] == QStringList({"a1", "b1"}), rejected.constData());
     }
 
     void aColumnPutInWithTrackingOffRecordsNothing()
