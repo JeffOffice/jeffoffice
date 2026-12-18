@@ -205,11 +205,13 @@ void WriteWindow::stopHighlighting()
 void WriteWindow::paintFormatNow()
 {
     if (m_highlighting && m_doc && m_view->cursor().hasSelection() && !refuseIfReadOnly()) {
+        const write::WriteDoc::StepName stepName(*m_doc, tr("Highlight"));
         write::setHighlight(*m_doc, m_view->cursor(), m_highlightName);
         m_view->setFocus(Qt::OtherFocusReason);
         return;
     }
     if (m_painter == PainterMode::Off || !m_doc) return;
+    const write::WriteDoc::StepName stepName(*m_doc, tr("Paste Format"));
     write::pasteFormat(*m_doc, m_view->cursor(), m_brush);
     if (m_painter == PainterMode::Once) setPainterMode(PainterMode::Off);
     m_view->setFocus(Qt::OtherFocusReason);

@@ -258,6 +258,7 @@ bool NavigationPane::moveHeadingLevel(QTreeWidgetItem *item, int by)
     }
     if (blocks.isEmpty() || least + by < 0 || most + by > 8) return false;
     const write::WriteDoc::StepGroup group(*doc);
+    const write::WriteDoc::StepName stepName(*doc, by > 0 ? tr("Demote") : tr("Promote"));
     for (const int position : blocks) {
         QTextCursor c(doc->story());
         c.setPosition(position);
@@ -301,6 +302,7 @@ bool NavigationPane::moveSectionTo(QTreeWidgetItem *item, int before)
     if (!write::sectionAt(*doc, position, &range)) range = write::SectionRange();
     QString why;
     int movedTo = -1;
+    const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
     const bool moved = write::moveSection(*doc, position, target, &why, &movedTo);
     m_dropWork = write::moveBlocksWorkForTest();
     if (!moved) {
@@ -326,6 +328,7 @@ bool NavigationPane::moveSectionBy(QTreeWidgetItem *item, bool up)
     if (!write::sectionAt(*doc, m_positions[number], &range)) range = write::SectionRange();
     QString why;
     int movedTo = -1;
+    const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
     if (!write::moveSectionBy(*doc, m_positions[number], up, &why, &movedTo)) {
         m_dropWork = write::moveBlocksWorkForTest();
         if (!why.isEmpty()) m_win->statusBar()->showMessage(why, 6000);

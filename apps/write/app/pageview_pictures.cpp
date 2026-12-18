@@ -1007,6 +1007,9 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
     viewport()->update();
     if (!d.moved || !m_doc) return;
     const double s = scale();
+    // (The step is named for what the drag did.)
+    const WriteDoc::StepName stepName(*m_doc, d.handle == PictureHandle::Adjust ? tr("Adjust Shape") : d.handle == PictureHandle::Point ? (m_editWrap ? tr("Edit Wrap Points") : tr("Edit Points"))
+                                              : d.handle == PictureHandle::Rotate ? tr("Rotate") : d.handle == PictureHandle::Body ? tr("Move") : tr("Resize"));
     if (m_hf.active) {
         // (A header or footer picture's size, in one step; the picture stays selected.)
         selectSidePicture(d.position);
@@ -1187,6 +1190,7 @@ void PageView::endCropDrag(const QPoint &pos)
     if (!d.moved || !m_doc || d.position != selectedPicture()) return;
     const jp::CropPlan plan = jp::cropPlanOf(d.now);
     if (!plan.valid) return;
+    const WriteDoc::StepName stepName(*m_doc, tr("Crop"));
     const double s = scale();
     const bool movesLeft = d.handle == 0 || d.handle == 6 || d.handle == 7, movesTop = d.handle == 0 || d.handle == 1 || d.handle == 2;
     std::optional<QPointF> place;
@@ -1663,6 +1667,7 @@ void PageView::dropEvent(QDropEvent *e)
         m_cursor.setPosition(at);
         caretMoved();
     }
+    const WriteDoc::StepName stepName(*m_doc, tr("Picture"));
     bool any = false;
     int inserted = 0;
     for (const QUrl &u : e->mimeData()->urls()) {
@@ -1796,6 +1801,7 @@ bool PageView::endShapeTextEdit(bool keep)
         bool refused = false;
         m_doc->pictureNotice.clear();
         std::unique_ptr<QTextDocument> story = editor->snapshot();
+        const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         if (setTextBoxStory(*m_doc, position, story.get(), &refused)) {
             selectPicture(position);
             Q_EMIT contentChanged();
@@ -1826,6 +1832,7 @@ bool PageView::commitShapeText(bool close)
     bool refused = false;
     m_doc->pictureNotice.clear();
     std::unique_ptr<QTextDocument> story = m_shapeEditor->snapshot();
+    const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
     if (setTextBoxStory(*m_doc, m_shapeEditorAt, story.get(), &refused)) {
         Q_EMIT contentChanged();
     } else if (refused) {

@@ -54,6 +54,18 @@ Clip s_copied;
 QString s_copiedText;
 bool s_copiedWhole = true;   // the words last copied from here were whole words (smart paste adds spaces only for those)
 
+// Names the steps a route makes for the history lists, when the route is not a command of the window (one that is has named them already: the name is kept if it is set).
+class RouteName {
+public:
+    RouteName(WriteDoc *doc, const QString &name)
+    {
+        if (doc) m_name.emplace(*doc, name);
+    }
+
+private:
+    std::optional<WriteDoc::StepName> m_name;
+};
+
 } // namespace
 
 // ---- the editing commands
@@ -229,6 +241,7 @@ bool PageView::smartCutPaste() { return Settings::get().value(QStringLiteral("ed
 
 void PageView::cut()
 {
+    const RouteName routeName(m_doc, tr("Cut"));
     if (editsBlockedAtSelection()) return;
     if (m_shapeEditor) {
         m_shapeEditor->cut();
@@ -276,6 +289,7 @@ static qint64 sizeOfClip(const Clip &clip)
 
 void PageView::cutToSpike()
 {
+    const RouteName routeName(m_doc, tr("Cut"));
     if (!m_doc || editsBlockedAtSelection() || m_shapeEditor || !m_cursor.hasSelection()) return;
     const Clip clip = copySelection(*m_doc, m_cursor);
     sayTablesAreWords(clip);
@@ -299,6 +313,7 @@ void PageView::cutToSpike()
 
 void PageView::pasteSpike()
 {
+    const RouteName routeName(m_doc, tr("Paste"));
     if (!m_doc || editsBlockedAtSelection() || m_shapeEditor || spike().isEmpty()) return;
     const QVector<Clip> clips = spike();
     // (All or nothing: when the charts and objects of the cuts do not all fit this document, none of them is pasted, the Spike is kept, and the person is told once.)
@@ -581,6 +596,7 @@ std::function<void()> PageView::putOf(const PasteSource &src)
 // The paste and the drop both end here: smart paste, one step, the note for the Paste Options button.
 bool PageView::pasteSource(const PasteSource &src)
 {
+    const RouteName routeName(m_doc, tr("Paste"));
     const int pasteFrom = m_cursor.selectionStart(), pasteSelectionEnd = m_cursor.selectionEnd();
     const bool startedInTable = inTable(m_cursor.block()), noTableHere = !tableMayBeMadeHere();
     const std::function<void()> put = putOf(src);
@@ -596,6 +612,7 @@ bool PageView::pasteSource(const PasteSource &src)
 
 void PageView::paste()
 {
+    const RouteName routeName(m_doc, tr("Paste"));
     if (pasteIntoFormField()) return;
     if (editsBlockedAtSelection()) return;
     if (m_shapeEditor) {
@@ -746,6 +763,7 @@ bool PageView::canPasteFrom(const PasteSource &from, PasteKind kind) const
 
 void PageView::pasteAs(PasteKind kind)
 {
+    const RouteName routeName(m_doc, tr("Paste"));
     if (pasteIntoFormField()) return;
     if (editsBlockedAtSelection()) return;
     const PasteSource src = source();
@@ -1161,7 +1179,8 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         caretMoved(true);
         break;
     }
-    case Qt::Key_Backspace:
+    case Qt::Key_Backspace: {
+        const WriteDoc::StepName stepName(*m_doc, tr("Delete"));
         deleteBack(*m_doc, m_cursor, ctrl);
         write::restoreEmptyPlaceholder(*m_doc, m_cursor.position());
         if (shorten) {
@@ -1176,13 +1195,17 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         }
         caretMoved();
         break;
-    case Qt::Key_Delete:
+    }
+    case Qt::Key_Delete: {
+        const WriteDoc::StepName stepName(*m_doc, tr("Delete"));
         deleteForward(*m_doc, m_cursor, ctrl);
         write::restoreEmptyPlaceholder(*m_doc, m_cursor.position());
         caretMoved();
         break;
+    }
     case Qt::Key_Return:
-    case Qt::Key_Enter:
+    case Qt::Key_Enter: {
+        const WriteDoc::StepName stepName(*m_doc, ctrl ? tr("Page Break") : tr("Typing"));
         if (ctrl) insertPageBreak(*m_doc, m_cursor);
         else if (shift) write::insertText(*m_doc, m_cursor, QString(QChar(QChar::LineSeparator)));
         else {
@@ -1195,14 +1218,19 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         }
         caretMoved();
         break;
-    case Qt::Key_Tab:
+    }
+    case Qt::Key_Tab: {
+        const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         insertTab(*m_doc, m_cursor, false);
         caretMoved();
         break;
-    case Qt::Key_Backtab:
+    }
+    case Qt::Key_Backtab: {
+        const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         insertTab(*m_doc, m_cursor, true);
         caretMoved();
         break;
+    }
     case Qt::Key_Escape:
         if (m_hf.active) {
             leaveHeaderFooter();
@@ -1531,6 +1559,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
         viewport()->unsetCursor();
         if (e->button() == Qt::LeftButton && to >= 0) {
             m_doc->pictureNotice.clear();
+            const WriteDoc::StepName stepName(*m_doc, tr("Create Link"));
             if (linkTextBoxes(*m_doc, from, to) == PictureResult::Ok) {
                 selectPicture(from);
                 Q_EMIT contentChanged();
@@ -1886,6 +1915,7 @@ void PageView::finishShapeDraw(const QPoint &viewportPos, Qt::KeyboardModifiers 
     m_doc->pictureNotice.clear();
     // (Draw Text Box is the same drag with the Simple design's box: it is in front of the text, selected, and its words are typed at once.)
     const bool box = preset == QLatin1String("textbox");
+    const WriteDoc::StepName stepName(*m_doc, box ? tr("Text Box") : tr("Shape"));
     const PictureResult result = box ? insertTextBoxAt(*m_doc, c, d.from, to, modifiers & Qt::ShiftModifier) : insertShapeAt(*m_doc, c, preset, d.from, to, modifiers & Qt::ShiftModifier);
     if (result == PictureResult::Ok) {
         m_cursor = c;
@@ -1933,6 +1963,7 @@ void PageView::finishTableTool(const QPoint &viewportPos)
     c.setPosition(d.position);
     m_doc->tableNotice.clear();
     bool changed = false;
+    const WriteDoc::StepName stepName(*m_doc, m_tableTool == TableTool::Draw ? (inTable(c.block()) ? tr("Split Cells") : tr("Table")) : tr("Merge Cells"));
     if (m_tableTool == TableTool::Draw) {
         if (!inTable(c.block())) {
             // A rectangle drawn in the text: a table of one cell that size (as wide as drawn, at least as tall).
@@ -1996,6 +2027,7 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
             Q_EMIT notice(QCoreApplication::translate("jp::write::PageView", "Drop the table between paragraphs, not inside a table."));
             return;
         }
+        const WriteDoc::StepName stepName(*m_doc, tr("Move Table"));
         if (write::moveTable(*m_doc, c, d.position, target)) {
             m_cursor = c;
             refresh();
@@ -2016,6 +2048,7 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
         if (std::abs(width - m_columnDrag.width) >= 0.5 && at >= 0 && at < m_doc->story()->characterCount()) {
             QTextCursor c(m_doc->story());
             c.setPosition(at);
+            const WriteDoc::StepName stepName(*m_doc, whole ? tr("Table Width") : m_columnDrag.row ? tr("Row Height") : tr("Column Width"));
             if (whole) write::setTableWidth(*m_doc, c, width);
             else if (m_columnDrag.row) write::setRowHeight(*m_doc, c, width, false);
             else write::setColumnWidth(*m_doc, c, width);
@@ -2374,6 +2407,7 @@ bool PageView::clickOnAddItem(const QPoint &viewportPos)
     const QRect button(r.right() + int(3 * s), r.top(), int(kAddButtonWidth * s) + 1, std::max(r.height(), int(kAddButtonWidth * s)));
     if (!button.contains(viewportPos)) return false;
     QString why;
+    const WriteDoc::StepName stepName(*m_doc, tr("Add Item"));
     if (!write::addRepeatingItem(*m_doc, m_cursor.position(), &why) && !why.isEmpty()) Q_EMIT notice(why);
     caretMoved();
     return true;
@@ -2388,6 +2422,7 @@ bool PageView::putInPictureControl(int at, const QByteArray &bytes, const QStrin
         Q_EMIT notice(tr("The contents of this picture control can't be edited."));
         return true;
     }
+    const WriteDoc::StepName stepName(*m_doc, tr("Picture"));
     const write::PictureResult made = write::setControlPicture(*m_doc, c.start, bytes, name);
     if (made == write::PictureResult::TooLarge) Q_EMIT notice(tr("That picture is too large to put in a document."));
     else if (made != write::PictureResult::Ok) Q_EMIT notice(tr("%1 can't be opened as a picture.").arg(name.isEmpty() ? tr("The file") : name));
@@ -2402,7 +2437,10 @@ bool PageView::clickInControl(int at, const QPoint &viewportPos, const QPoint &g
     if (!c.valid() || !c.editable || (clicks > 1 && c.props.kind != write::ControlKind::CheckBox && c.props.kind != write::ControlKind::ComboBox)) return false;   // (a check box flips at each click, however quick; the others are a double click's word)
     switch (c.props.kind) {
     case write::ControlKind::CheckBox:
-        if (!c.props.lockContents) write::toggleControlCheck(*m_doc, c.start);
+        if (!c.props.lockContents) {
+            const WriteDoc::StepName stepName(*m_doc, tr("Check Box"));
+            write::toggleControlCheck(*m_doc, c.start);
+        }
         m_cursor.setPosition(std::min(write::contentControlAt(*m_doc, c.start + 1).end + 1, m_doc->story()->characterCount() - 1));
         break;
     case write::ControlKind::DropDown:
@@ -2445,6 +2483,7 @@ bool PageView::activateControlAtCaret(int key, const QPoint &globalPos)
     const write::ContentControl c = write::contentControlAt(*m_doc, m_cursor.position());
     if (!c.valid() || !c.editable || c.props.lockContents) return false;
     if (c.props.kind == write::ControlKind::CheckBox && key == Qt::Key_Space) {
+        const WriteDoc::StepName stepName(*m_doc, tr("Check Box"));
         write::toggleControlCheck(*m_doc, c.start);
         caretMoved();
         return true;
@@ -2879,6 +2918,7 @@ bool PageView::wantsTextDrop(const QMimeData *mime) const
 
 bool PageView::dropText(QDropEvent *e)
 {
+    const RouteName routeName(m_doc, tr("Drag and Drop"));
     const QMimeData *mime = e->mimeData();
     if (!wantsTextDrop(mime)) return false;
     const int at = positionAt(hitAt(e->position().toPoint()));

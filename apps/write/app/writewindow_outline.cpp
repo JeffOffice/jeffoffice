@@ -90,6 +90,7 @@ void WriteWindow::createOutlineActions()
         if (!m_doc || !m_outlineOn || !mayEdit()) return;
         const QPair<int, int> range = m_outline->selectedRange();
         int at = -1;
+        const write::WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         if (range.first < 0 || !write::outlineInsertAfter(*m_doc, range.second, &at)) return;
         outlineEdited();
         m_outline->selectParagraphAt(at);
@@ -99,6 +100,7 @@ void WriteWindow::createOutlineActions()
         if (!m_doc || !m_outlineOn || !mayEdit()) return;
         QString why;
         int at = -1;
+        const write::WriteDoc::StepName stepName(*m_doc, tr("Move Section"));
         if (write::moveSection(*m_doc, position, before, &why, &at)) {
             outlineEdited();
             m_outline->selectParagraphAt(at);
@@ -113,6 +115,7 @@ void WriteWindow::createOutlineActions()
             return;
         }
         m_outlineBusy = true;
+        const write::WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         write::outlineSetText(*m_doc, position, text);
         m_outlineBusy = false;
         // (The rows are made again once the box that took the words is closed.)

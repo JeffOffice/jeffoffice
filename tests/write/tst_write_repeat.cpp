@@ -8,6 +8,7 @@
 #include "app/theme.h"
 #include "app/undohistory.h"
 #include "app/widgets.h"
+#include "app/writefindpane.h"
 #include "app/writeinfo.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
@@ -21,6 +22,9 @@
 #include "office/package.h"
 
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPointer>
 #include <QToolButton>
@@ -429,6 +433,61 @@ private Q_SLOTS:
         win.settle();
         QVERIFY(win.ctrlY()->isEnabled());
         QVERIFY(win.boldAt(QStringLiteral("one")));
+    }
+
+    // Every step the everyday ways of changing a document make has a name of its own in the history list: none reads "Edit".
+    void noStepOfTheEverydayRoutesIsNamedEdit()
+    {
+        Win win({"one two three four", "second line here"});
+        win.w.view()->setFocus();
+        QStringList seen;
+        auto note = [&](const char *route) {
+            const QStringList names = win.w.document()->undoNames(1);
+            seen << QStringLiteral("%1=%2").arg(QLatin1String(route), names.value(0));
+            win.w.document()->startNewStep();
+        };
+        QTextCursor c(win.story());
+        c.setPosition(win.text().indexOf(QStringLiteral("two")) + 3);
+        win.w.view()->setCursor(c);
+        QTest::keyClick(win.w.view(), Qt::Key_Backspace);
+        note("Backspace");
+        QTest::keyClick(win.w.view(), Qt::Key_Delete);
+        note("Delete");
+        win.select(QStringLiteral("three"));
+        QTest::keyClick(win.w.view(), Qt::Key_Delete);
+        note("DeleteSelection");
+        QTest::keyClick(win.w.view(), Qt::Key_Return);
+        note("Enter");
+        QTest::keyClick(win.w.view(), Qt::Key_Return, Qt::ShiftModifier);
+        note("ShiftEnter");
+        QTest::keyClick(win.w.view(), Qt::Key_Tab);
+        note("Tab");
+        QTest::keyClick(win.w.view(), Qt::Key_Backspace, Qt::ControlModifier);
+        note("CtrlBackspace");
+        QTest::keyClick(win.w.view(), Qt::Key_Delete, Qt::ControlModifier);
+        note("CtrlDelete");
+        win.w.view()->insertText(QStringLiteral("zz"));
+        note("InsertText");
+        win.w.showFindPane(true);
+        win.w.view()->setFocus();
+        win.w.findPane()->findBox()->setText(QStringLiteral("line"));
+        win.w.findPane()->replaceBox()->setText(QStringLiteral("row"));
+        QVERIFY(win.w.findPane()->findNext());
+        win.w.findPane()->replaceOne();
+        QVERIFY(win.text().contains(QStringLiteral("row")));
+        note("ReplaceOne");
+        win.w.findPane()->findBox()->setText(QStringLiteral("e"));
+        win.w.findPane()->replaceAll();
+        note("ReplaceAll");
+        QApplication::clipboard()->setText(QStringLiteral("pasted"));
+        win.w.view()->paste();
+        note("PasteMethod");
+        win.w.view()->pasteAs(write::PageView::PasteKind::TextOnly);
+        note("PasteAs");
+        win.select(QStringLiteral("one"));
+        win.w.view()->cut();
+        note("CutMethod");
+        QVERIFY2(!seen.join(QLatin1Char(' ')).contains(QStringLiteral("=Edit")), qPrintable(seen.join(QLatin1Char(' '))));
     }
 
     // The lists on Undo and Redo name the steps, newest first, and a name is one Undo.
