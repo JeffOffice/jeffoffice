@@ -2552,6 +2552,65 @@ private Q_SLOTS:
         QVERIFY(takeRejectedWithoutEarlierLook(*doc) > 0);
     }
 
+    // Open, save as .odt, open again: the mark is there, with the earlier look when the file held it and without when it did not.
+    void anOdtFormatChangeSurvivesAnOpenSaveAndOpenAsAnOdt_data()
+    {
+        QTest::addColumn<QByteArray>("earlier");
+        QTest::newRow("with the earlier look") << QByteArray("T2");
+        QTest::newRow("with no earlier look") << QByteArray();
+    }
+    void anOdtFormatChangeSurvivesAnOpenSaveAndOpenAsAnOdt()
+    {
+        QFETCH(QByteArray, earlier);
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(earlier), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString content = QString::fromUtf8(odtPart(odt, QStringLiteral("content.xml")));
+        QVERIFY2(content.contains(QLatin1String("<text:format-change")), qPrintable(content));
+        QCOMPARE(content.contains(QLatin1String("loext:style-name")), !earlier.isEmpty());
+        auto again = WriteDoc::fromFile(odt, &err);
+        QVERIFY2(again, qPrintable(err));
+        const QVector<Revision> all = revisionsIn(again->story());
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all[0].kind, Revision::Format);
+        QCOMPARE(all[0].author, QStringLiteral("Ann"));
+        QCOMPARE(all[0].date.date().year(), 2024);
+        QCOMPARE(rejectAll(*again), 1);
+        QVERIFY(formatOf(*again, QStringLiteral("marked")).fontItalic() == !earlier.isEmpty());
+        QCOMPARE(takeRejectedWithoutEarlierLook(*again) > 0, earlier.isEmpty());
+    }
+
+    // Saved as .docx: an ordinary formatting change, the earlier look when it is known; when it is not, the record says so in a way the file format allows, and a reopen still gives no earlier look.
+    void anOdtFormatChangeSavedAsDocxIsAFormattingChangeAndReopensTheSame_data()
+    {
+        QTest::addColumn<QByteArray>("earlier");
+        QTest::newRow("with the earlier look") << QByteArray("T2");
+        QTest::newRow("with no earlier look") << QByteArray();
+    }
+    void anOdtFormatChangeSavedAsDocxIsAFormattingChangeAndReopensTheSame()
+    {
+        QFETCH(QByteArray, earlier);
+        QString err;
+        auto doc = WriteDoc::fromFile(formatChangeOdt(earlier), &err);
+        QVERIFY2(doc, qPrintable(err));
+        const QByteArray docx = doc->toDocx();
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        const QByteArray x = pkg.part(QStringLiteral("/word/document.xml"));
+        QVERIFY2(x.contains("<w:rPrChange ") && x.contains("w:author=\"Ann\"") && x.contains("<w:rPr>"), x.constData());
+        auto again = WriteDoc::fromDocx(docx, &err);
+        QVERIFY2(again, qPrintable(err));
+        QCOMPARE(revisionsIn(again->story()).size(), 1);
+        QCOMPARE(rejectAll(*again), 1);
+        QVERIFY(formatOf(*again, QStringLiteral("marked")).fontItalic() == !earlier.isEmpty());
+        QVERIFY(formatOf(*again, QStringLiteral("marked")).fontWeight() > 500 || !earlier.isEmpty());
+        QCOMPARE(takeRejectedWithoutEarlierLook(*again) > 0, earlier.isEmpty());
+    }
+
     void ordinaryTrackedTextAndNoTrackingGiveNoRowOrMoveNotice()
     {
         const QByteArray attrs = kTrackedAttrs;

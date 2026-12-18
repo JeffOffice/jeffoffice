@@ -3,6 +3,7 @@
 #include "core/imgeffect.h"
 #include "office/picturefx_blip.h"
 #include "odt/odtwrite.h"
+#include "wml/oldlook.h"
 #include "office/drawingml.h"
 #include "office/bodyoptions.h"
 #include "office/drawingml_effects.h"
@@ -2230,7 +2231,15 @@ QByteArray Writer::changeRegion(const T &t, int node, const char *kind, bool wit
     QString date = t.attr(node, "date");
     if (date.endsWith(QLatin1Char('Z'))) date.chop(1);
     const QByteArray k = kind;
-    m_changeRegions += "<text:changed-region xml:id=\"" + id + "\" text:id=\"" + id + "\"><text:" + k + "><office:change-info><dc:creator>" + esc(t.attr(node, "author"), false) + "</dc:creator>" +
+    // A change of a run's look names the earlier look in the extension's form (an automatic text style) when it is known; the standard keeps none.
+    QByteArray earlier;
+    if (k == "format-change" && t.localName(node) == "rPrChange") {
+        const int old = t.child(node, "rPr");
+        const int lang = old >= 0 ? t.child(old, "lang") : -1;
+        if (old >= 0 && !(lang >= 0 && t.attr(lang, "val") == QLatin1String(wml::kUnknownOldLookLanguage)))
+            earlier = " loext:style-name=\"" + esc(m_sink->make("T", "text", "", "<style:text-properties" + textAttrs(t, old) + "/>")) + "\"";
+    }
+    m_changeRegions += "<text:changed-region xml:id=\"" + id + "\" text:id=\"" + id + "\"><text:" + k + earlier + "><office:change-info><dc:creator>" + esc(t.attr(node, "author"), false) + "</dc:creator>" +
                        (date.isEmpty() ? QByteArray() : "<dc:date>" + esc(date, false) + "</dc:date>") + "</office:change-info>" +
                        (withParagraph ? QByteArray("<text:p text:style-name=\"Standard\"/>") : QByteArray()) + "</text:" + k + "></text:changed-region>";
     return id;
