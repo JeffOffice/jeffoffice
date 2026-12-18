@@ -73,6 +73,7 @@ static void syncRibbonButtonTexts(QToolButton *b)
     if (!a || !a->text().contains(QLatin1Char('&'))) return;
     QString qtTip = a->text();
     qtTip.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026));
+    // plain: reviewed: the command's own words, as shown
     if (a->toolTip() == qtTip.trimmed()) b->setToolTip(ribbonShownText(b));
 }
 
