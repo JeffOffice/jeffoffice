@@ -1183,7 +1183,12 @@ private Q_SLOTS:
         w.show();
         QVERIFY(w.openFile(path, OpenHow::ReadOnly));
         QVERIFY(w.isReadOnly());
-        auto snapshot = [&] { return QJsonDocument(w.editor()->doc()->toJson()).toJson(QJsonDocument::Compact); };
+        // (a paragraph's list is numbered by the order the lists were made in: a list taken back and made again has another number, and is the same list)
+        auto snapshot = [&] {
+            QString json = QString::fromUtf8(QJsonDocument(w.editor()->doc()->toJson()).toJson(QJsonDocument::Compact));
+            json.replace(QRegularExpression(QStringLiteral(R"("f":\{"0":\["i",[0-9]+\])")), QStringLiteral(R"("f":{"0":["i",0])"));
+            return json.toUtf8();
+        };
         const QByteArray before = snapshot();
         const QString title = w.editor()->doc()->props.title;
         const int steps = w.editor()->undoStack()->count();
