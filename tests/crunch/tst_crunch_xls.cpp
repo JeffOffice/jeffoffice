@@ -300,13 +300,17 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 
 
 // An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
-QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString())
+QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false)
 {
     using xlstest::rec;
     using xlstest::W;
     const auto begin = [] { return rec(0x1033); };
     const auto end = [] { return rec(0x1034); };
     const QByteArray zeros(16, '\0');
+    // (the frame of the chart area or of the plot area: a line of medium weight and a solid fill, both of the color given, as 0xBBGGRR)
+    const auto frame = [&](quint32 color) {
+        return rec(0x1032, W().u16(0).u16(2)) + begin() + rec(0x1007, W().u32(color).u16(0).u16(1).u16(0).u16(0x12)) + rec(0x100A, W().u32(color).u32(0).u16(1).u16(0).u16(0).u16(0)) + end();
+    };
     const auto ai = [&](int id, int rt, const QByteArray &rgce) { return rec(0x1051, W().u8(id).u8(rt).u16(0).u16(0).u16(rgce.size()).raw(rgce)); };
     const auto ref = [&](int id, int r1, int c1, int r2, int c2) { return ai(id, 2, xlstest::tArea3d(0, r1, c1, r2, c2, false, false)); };
     const auto series = [&](int col) {
@@ -315,8 +319,9 @@ QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartShee
     };
     const QByteArray kind = groupKind == 0x1017 ? rec(0x1017, W().u16(0).u16(150).u16(0)) : rec(groupKind, W().u16(0).u16(0));
     const QByteArray group = rec(0x1014, zeros + W().u16(0).u16(0).bytes()) + begin() + kind + rec(0x1022, QByteArray(8, '\0')) + (threeD ? rec(0x103A, QByteArray(14, '\0')) : QByteArray()) + end();
-    const QByteArray axes = rec(0x1041, W().u16(0).raw(zeros)) + begin() + rec(0x104F, W().u16(2).u16(2).raw(zeros)) + rec(0x101D, W().u16(0).raw(zeros)) + begin() + end() + rec(0x101D, W().u16(1).raw(zeros)) + begin() + end() + group + end();
-    const QByteArray body = rec(0x1001, W().u16(0)) + rec(0x1002, zeros) + begin() + series(1) + series(2) + rec(0x1044, W().u16(0).u16(0)) + axes + end();
+    const QByteArray axes = rec(0x1041, W().u16(0).raw(zeros)) + begin() + rec(0x104F, W().u16(2).u16(2).raw(zeros)) + rec(0x101D, W().u16(0).raw(zeros)) + begin() + end() + rec(0x101D, W().u16(1).raw(zeros)) + begin() + end() + group
+                             + (framed ? rec(0x1035) + begin() + frame(0x0000FF) + end() : QByteArray()) + end();
+    const QByteArray body = rec(0x1001, W().u16(0)) + rec(0x1002, zeros) + begin() + series(1) + series(2) + rec(0x1044, W().u16(0).u16(0)) + axes + (framed ? frame(0x00FF00) : QByteArray()) + end();
     const QByteArray anchor = W().u16(2).u16(3).u16(512).u16(1).u16(128).u16(9).u16(0).u16(16).u16(0);
     const QByteArray sp = QByteArray(W().u32(0x400).u32(0xA00));
     const QByteArray atoms = W().u16(0x0A).u16(0xF00A).u32(sp.size()).raw(sp) + W().u16(0x0000).u16(0xF010).u32(anchor.size()).raw(anchor);
@@ -1251,6 +1256,21 @@ private Q_SLOTS:
         QVERIFY2(o.told.isEmpty(), qPrintable(o.told.join(QLatin1Char('|'))));
     }
 
+    // The frame of the chart area gives the chart its fill and border (the plot area's own frame is not taken for it), so the cells behind do not show through.
+    void theFrameOfAnOldChartIsItsBackgroundAndBorder()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), true)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        const jp::office::Chart chart = objects->chartNow(0, objects->describe(0)[0].id);
+        QCOMPARE(chart.background, QColor(0, 255, 0));
+        QVERIFY(chart.border.set && !chart.border.none);
+        QCOMPARE(chart.border.color, QColor(0, 255, 0));
+        QVERIFY(chart.border.width > 0);
+        QVERIFY(!chart.plotFill.isValid());
+    }
+
     // A chart that is a sheet of its own is shown too, and the chart of a sheet that also has a picture is shown beside it.
     void aChartSheetOfAnOldWorkbookIsShown()
     {
@@ -1353,6 +1373,58 @@ private Q_SLOTS:
         };
         QTRY_VERIFY((image = o.win.w.grab().toImage(), colored(image) > 50));
         QVERIFY(image.save(dir + QStringLiteral("/xls-charts-after.png")));
+    }
+
+    // A real workbook of the old form from a corpus on this machine (skipped when it is absent; never kept in the repository): the four charts under the table of the sheet "Graph Data
+    // Sep 04" are shown, each of its kind and with its title, and a picture of the sheet scrolled to them is kept when JO_SHOT_DIR names a folder.
+    void theChartsOfARealOldWorkbookAreShown()
+    {
+        const QString real = QStringLiteral("/home/user/jo-corpora/work/x/enron/rick_buy__32780__Summary Sep  4.xls");
+        QFile source(real);
+        if (!source.open(QIODevice::ReadOnly)) QSKIP("the corpus workbook is not on this computer");
+        const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
+        jp::applyUiTheme(1);
+        auto restore = qScopeGuard([] { jp::applyUiTheme(0); });
+        OldWindow o;
+        o.win.w.setGetDataTrustAsker([](const QStringList &, const QString &) { return false; });   // (Don't Read at the links prompt)
+        QVERIFY(o.open(source.readAll(), QStringLiteral("real.xls")));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        int sheet = -1;
+        const auto &sheets = o.win.w.loaded()->book->info().sheets;
+        for (int i = 0; i < int(sheets.size()) && sheet < 0; ++i)
+            if (sheets[size_t(i)].name == QLatin1String("Graph Data Sep 04")) sheet = i;
+        QVERIFY(sheet >= 0);
+        o.win.w.setActiveSheet(sheet);
+        QTRY_COMPARE(int(objects->describe(sheet).size()), 7);   // (the file's seven charts, two of them one over the other, as in the workbook saved by the other program)
+        QStringList seen, titles;
+        for (const auto &info : objects->describe(sheet)) {
+            QCOMPARE(int(info.kind), int(jp::office::sheet::ObjectKind::Chart));
+            const jp::office::Chart c = objects->chartNow(sheet, info.id);
+            QVERIFY(!c.plots.isEmpty());
+            QVERIFY(c.background.isValid() && c.border.set);   // (a white chart area with a border: the gridlines do not show through)
+            titles << c.title.text;
+            seen << QStringLiteral("row %1 col %2 type %3 group %4 horiz %5 series %6 title [%7] legend %8 bg %9 border %10")
+                        .arg(info.row).arg(info.col).arg(int(c.plots[0].type)).arg(int(c.plots[0].grouping)).arg(c.plots[0].horizontal).arg(c.plots[0].series.size())
+                        .arg(c.title.text).arg(c.legend.shown).arg(c.background.isValid() ? c.background.name() : QStringLiteral("none")).arg(c.border.width);
+        }
+        qInfo().noquote() << "REALCHARTS\n" + seen.join(QLatin1Char('\n'));
+        QVERIFY(titles.contains(QStringLiteral("60 Days DPR Completion Times")));
+        QVERIFY(titles.contains(QStringLiteral("Number of Days Late for DPR by Group\n(Rolling 30 Days)30 Day Rolling Late")));
+        if (dir.isEmpty()) return;
+        QTRY_VERIFY(objects->chartsDrawn() >= 7);
+        o.view()->selectCell(60, 0);
+        // (the sheet is shown when the charts in view have colored marks: the teal bars and the pink line of the two below)
+        QImage image;
+        const auto marks = [](const QImage &im) {
+            qint64 n = 0;
+            for (int y = 330; y < 560; y += 2)
+                for (int x = 40; x < 1090; x += 2)
+                    if (im.pixelColor(x, y).saturation() > 120) ++n;
+            return n;
+        };
+        QTRY_VERIFY((image = o.win.w.grab().toImage(), marks(image) > 200));
+        QVERIFY(image.save(dir + QStringLiteral("/xls-real-charts.png")));
     }
 
     // The objects that are still not read are named in the words after the open, each with how many, beside the picture that is.

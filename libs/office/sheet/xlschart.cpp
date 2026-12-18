@@ -257,6 +257,10 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
     QString legendPosition = QStringLiteral("r");
     bool titleSet = false, titleAuto = false;
     QString titleText, titleRef;
+    bool chartFrame = false;   // inside the frame of the chart area itself (not of its plot area or a text): its fill and border
+    QColor frameFill;
+    bool frameFillNone = false;
+    ChartLine frameLine;
 
     auto reference = [&](const QString &text) {
         if (text.contains(QLatin1String("#REF"))) return QString();
@@ -336,6 +340,7 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
                 case 0x1041: parentOpen = false; break;
                 case 0x101D: curAxis = -1; break;
                 case 0x1014: curGroup = -1; break;
+                case 0x1032: chartFrame = false; break;
                 default: break;
                 }
             }
@@ -580,8 +585,20 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             inFormat = curSeries >= 0 && !b.bad() && point == 0xFFFF;
             break;
         }
+        case 0x1032:   // Frame: of the chart area when it stands in the chart itself, else of the plot area or of a text
+            chartFrame = stack.isEmpty() || stack.last() == 0x1002;
+            break;
         case 0x100A:   // AreaFormat
-            if (inFormat) {
+            if (chartFrame && !stack.isEmpty() && stack.last() == 0x1032) {
+                const quint32 fore = b.u32();
+                b.u32();
+                const int fills = b.u16();
+                const int flags = b.u16();
+                if (!b.bad()) {
+                    frameFillNone = fills == 0;
+                    frameFill = (fills == 1) ? ((flags & 1) ? QColor(Qt::white) : colorOf(fore)) : QColor();
+                }
+            } else if (inFormat) {
                 const quint32 fore = b.u32();
                 b.u32();
                 const int fills = b.u16();
@@ -590,7 +607,18 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
             }
             break;
         case 0x1007:   // LineFormat
-            if (inFormat) {
+            if (chartFrame && !stack.isEmpty() && stack.last() == 0x1032) {
+                const quint32 rgb = b.u32();
+                const int style = b.u16();
+                const int weight = qint16(b.u16());
+                const int flags = b.u16();
+                if (!b.bad()) {
+                    frameLine.set = true;
+                    frameLine.none = style == 5;
+                    frameLine.color = (flags & 1) ? QColor(Qt::black) : colorOf(rgb);
+                    frameLine.width = weight < 0 ? 0.25 : 0.75 * (std::min(weight, 2) + 1);   // (hairline, thin, medium, thick)
+                }
+            } else if (inFormat) {
                 const quint32 rgb = b.u32();
                 const int style = b.u16();
                 b.u16();
@@ -825,6 +853,9 @@ XlsChartRead readXlsChart(const QByteArray &d, qsizetype from, qsizetype to, con
         c.title.text = titleAuto ? QString() : titleText;
         c.title.ref = titleRef;
     }
+    c.background = frameFill;
+    c.backgroundNone = frameFillNone;
+    c.border = frameLine;
     c.legend.shown = legendShown;
     c.legend.position = legendPosition;
     if (any3d) res.lost = true;
