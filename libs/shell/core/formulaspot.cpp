@@ -25,6 +25,7 @@ FormulaSpot spotAt(const QString &text, int cursor, QChar separator)
     if (!text.startsWith(QLatin1Char('='))) return spot;
     spot.formula = true;
     const int n = std::clamp(cursor, 0, int(text.size()));
+    if (n == 0) return spot;   // (before the "=": no word, no function, and no place for a reference)
     struct Frame {
         QString function;
         int argument = 0;
