@@ -2990,6 +2990,11 @@ private Q_SLOTS:
     void changingALayoutKeepsTheLayoutsBullets()
     {
         auto d = bulletedDeck();
+        // (Two Content has no list here: a new presentation's has one, and this is about a layout that has none)
+        for (const auto &it : const_cast<MasterPage &>(layoutOf(*d, QStringLiteral("twoObj"))).items)
+            if (it->type() == ItemType::Text)
+                for (QTextBlock b = d->storyDoc(static_cast<TextItem *>(it.get())->storyId)->begin(); b.isValid(); b = b.next())
+                    if (QTextList *own = b.textList()) own->remove(b);
         deck::addSlide(*d, layoutOf(*d, QStringLiteral("twoObj")));
         Page &slide = *d->pages[1];
         QVector<const TextItem *> bodies;
@@ -3415,7 +3420,7 @@ private Q_SLOTS:
                                     {"obj", "ph:title", 0},      {"obj", "ph:sldNum", 0}};
             for (const Where &w : places) {
                 const MasterPage &page = w.layout ? *deck::layoutOfType(*d, QString::fromLatin1(w.layout)) : *master;
-                QCOMPARE(bulleted(*d, page, QString::fromLatin1(w.role)), i == 0 ? 0 : w.want);
+                QCOMPARE(bulleted(*d, page, QString::fromLatin1(w.role)), w.want);   // (the first theme, a new presentation, has bullets of its own too)
             }
             if (i == 0) continue;
             // The levels of the slide master's body: five lists, each a level, with the same bullet in the accent color, smaller and further in.
@@ -3534,11 +3539,12 @@ private Q_SLOTS:
         QCOMPARE(after->findBlockByNumber(1).blockFormat().alignment(), Qt::AlignHCenter);
         QCOMPARE(int(after->findBlockByNumber(2).textList()->format().style()), int(QTextListFormat::ListSquare));
         QVERIFY(after->findBlockByNumber(2).textList()->format().stringProperty(tp::BulletChar).isEmpty());
-        // The first theme again, with none: the paragraphs that followed take its none.
+        // The first theme again, with its own plain bullets: the paragraphs that followed take them (the mark of the first level, a hanging indent).
         QVERIFY(deck::applyThemeToAll(*d, *deck::themePresentation(0)));
         const QTextDocument *plain = d->storyDoc(bodyOf(*d->pages[1])->storyId);
-        QVERIFY(!plain->findBlockByNumber(0).textList());
-        QCOMPARE(plain->findBlockByNumber(0).blockFormat().leftMargin(), 0.0);
+        QVERIFY(plain->findBlockByNumber(0).textList());
+        QCOMPARE(plain->findBlockByNumber(0).textList()->format().stringProperty(tp::BulletChar), QString(QChar(0x2022)));
+        QCOMPARE(plain->findBlockByNumber(0).blockFormat().leftMargin(), 18.0);
         QVERIFY(plain->findBlockByNumber(2).textList());   // the hand-made one stays
     }
 
