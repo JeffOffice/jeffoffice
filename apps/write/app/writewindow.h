@@ -741,6 +741,7 @@ private:
     void applyIndentFields();
     void showFontDialog();
     void showParagraphDialog();
+    std::function<void(const std::function<void(QTextCursor &)> &)> eachRange() const;   // what a box gives the text is given to every range selected, as one step
     void showZoomDialog();
     void showContextMenu(const QPoint &globalPos);
     // Where a PDF is to be written: asked for, or what the stand-in (tests) gives. Empty when none was chosen.

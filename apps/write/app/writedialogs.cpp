@@ -217,7 +217,14 @@ void setDefaultParagraph(WriteDoc &doc, const ParagraphDefaults &p)
 
 } // namespace
 
-void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
+// The change made to every range through `each`, or to the cursor alone.
+static void onEach(const EachRange &each, QTextCursor &cursor, const std::function<void(QTextCursor &)> &fn)
+{
+    if (each) each(fn);
+    else fn(cursor);
+}
+
+void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
 {
     if (!doc || !cursor) return;
     QTextCursor &c = *cursor;
@@ -543,97 +550,99 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     const bool scaleChanged = scaleMixed ? scaling->value() != 0 : scaling->value() != std::clamp(scale0, 1, 600);
     const bool kernChanged = kern->checkState() != Qt::PartiallyChecked && (kernMixed || (kern->checkState() == Qt::Checked) != (kern0 > 0.001) || (kern->checkState() == Qt::Checked && std::abs(kernFrom->value() - kern0) > 0.001));
     const OpenTypeBox::Change openTypeChange = openType->change();
-    c.beginEditBlock();   // (one step for all of it)
-    if (familyChanged) setFontFamily(*doc, c, chosen);
-    if (sizeChanged) setFontSize(*doc, c, size->value());
-    if (colorChanged) setTextColor(*doc, c, color->current().isNone() ? QColor() : color->current().resolve(colors));
-    changeCharFormat(*doc, c, [&](QTextCharFormat &f) {
-        if (styleChanged) {
-            f.setFontWeight(style->currentIndex() >= 2 ? QFont::Bold : QFont::Normal);
-            f.setFontItalic(style->currentIndex() % 2);
-        }
-        if (underlineChanged && underline->currentIndex() >= 0) {
-            const UnderlineChoice &u = kUnderlines[underline->currentIndex()];
-            f.setUnderlineStyle(u.style);
-            f.clearProperty(QTextFormat::FontUnderline);
-            if (u.kind) f.setProperty(tp::UnderlineKind, u.kind);
-            else f.clearProperty(tp::UnderlineKind);
-            f.clearProperty(prop::UnderlineAttrs);
-            if (u.style == QTextCharFormat::NoUnderline) f.clearProperty(QTextFormat::TextUnderlineColor);
-        }
-        if (underlineColorChanged && f.underlineStyle() != QTextCharFormat::NoUnderline) {   // (a color is for a line there is)
-            f.clearProperty(prop::UnderlineAttrs);
-            if (underlineColor->current().isNone()) f.clearProperty(QTextFormat::TextUnderlineColor);
-            else f.setUnderlineColor(underlineColor->current().resolve(colors));
-        }
-        if (strikeChange >= 0 || doubleChange >= 0) {
-            bool single = f.fontStrikeOut() && !isDouble(f), twice = isDouble(f);
-            if (strikeChange >= 0) {
-                single = strikeChange == 1;
-                if (single) twice = false;
+    onEach(each, c, [&](QTextCursor &r) {
+        r.beginEditBlock();   // (one step for all of it)
+        if (familyChanged) setFontFamily(*doc, r, chosen);
+        if (sizeChanged) setFontSize(*doc, r, size->value());
+        if (colorChanged) setTextColor(*doc, r, color->current().isNone() ? QColor() : color->current().resolve(colors));
+        changeCharFormat(*doc, r, [&](QTextCharFormat &f) {
+            if (styleChanged) {
+                f.setFontWeight(style->currentIndex() >= 2 ? QFont::Bold : QFont::Normal);
+                f.setFontItalic(style->currentIndex() % 2);
             }
-            if (doubleChange >= 0) {
-                twice = doubleChange == 1;
-                if (twice) single = false;
+            if (underlineChanged && underline->currentIndex() >= 0) {
+                const UnderlineChoice &u = kUnderlines[underline->currentIndex()];
+                f.setUnderlineStyle(u.style);
+                f.clearProperty(QTextFormat::FontUnderline);
+                if (u.kind) f.setProperty(tp::UnderlineKind, u.kind);
+                else f.clearProperty(tp::UnderlineKind);
+                f.clearProperty(prop::UnderlineAttrs);
+                if (u.style == QTextCharFormat::NoUnderline) f.clearProperty(QTextFormat::TextUnderlineColor);
             }
-            f.setFontStrikeOut(single || twice);
-            if (twice) f.setProperty(prop::DoubleStrike, true);
-            else f.clearProperty(prop::DoubleStrike);
-        }
-        if (upChange >= 0 || downChange >= 0) {
-            bool up = f.verticalAlignment() == QTextCharFormat::AlignSuperScript, down = f.verticalAlignment() == QTextCharFormat::AlignSubScript;
-            if (upChange >= 0) {
-                up = upChange == 1;
-                if (up) down = false;
+            if (underlineColorChanged && f.underlineStyle() != QTextCharFormat::NoUnderline) {   // (a color is for a line there is)
+                f.clearProperty(prop::UnderlineAttrs);
+                if (underlineColor->current().isNone()) f.clearProperty(QTextFormat::TextUnderlineColor);
+                else f.setUnderlineColor(underlineColor->current().resolve(colors));
             }
-            if (downChange >= 0) {
-                down = downChange == 1;
-                if (down) up = false;
+            if (strikeChange >= 0 || doubleChange >= 0) {
+                bool single = f.fontStrikeOut() && !isDouble(f), twice = isDouble(f);
+                if (strikeChange >= 0) {
+                    single = strikeChange == 1;
+                    if (single) twice = false;
+                }
+                if (doubleChange >= 0) {
+                    twice = doubleChange == 1;
+                    if (twice) single = false;
+                }
+                f.setFontStrikeOut(single || twice);
+                if (twice) f.setProperty(prop::DoubleStrike, true);
+                else f.clearProperty(prop::DoubleStrike);
             }
-            f.setVerticalAlignment(up ? QTextCharFormat::AlignSuperScript : down ? QTextCharFormat::AlignSubScript : QTextCharFormat::AlignNormal);
-        }
-        if (smallChange >= 0 || allChange >= 0) {
-            bool small = f.fontCapitalization() == QFont::SmallCaps, all = f.fontCapitalization() == QFont::AllUppercase;
-            if (smallChange >= 0) {
-                small = smallChange == 1;
-                if (small) all = false;
+            if (upChange >= 0 || downChange >= 0) {
+                bool up = f.verticalAlignment() == QTextCharFormat::AlignSuperScript, down = f.verticalAlignment() == QTextCharFormat::AlignSubScript;
+                if (upChange >= 0) {
+                    up = upChange == 1;
+                    if (up) down = false;
+                }
+                if (downChange >= 0) {
+                    down = downChange == 1;
+                    if (down) up = false;
+                }
+                f.setVerticalAlignment(up ? QTextCharFormat::AlignSuperScript : down ? QTextCharFormat::AlignSubScript : QTextCharFormat::AlignNormal);
             }
-            if (allChange >= 0) {
-                all = allChange == 1;
-                if (all) small = false;
+            if (smallChange >= 0 || allChange >= 0) {
+                bool small = f.fontCapitalization() == QFont::SmallCaps, all = f.fontCapitalization() == QFont::AllUppercase;
+                if (smallChange >= 0) {
+                    small = smallChange == 1;
+                    if (small) all = false;
+                }
+                if (allChange >= 0) {
+                    all = allChange == 1;
+                    if (all) small = false;
+                }
+                if (all) f.setFontCapitalization(QFont::AllUppercase);
+                else if (small) f.setFontCapitalization(QFont::SmallCaps);
+                else f.clearProperty(QTextFormat::FontCapitalization);
             }
-            if (all) f.setFontCapitalization(QFont::AllUppercase);
-            else if (small) f.setFontCapitalization(QFont::SmallCaps);
-            else f.clearProperty(QTextFormat::FontCapitalization);
-        }
-        if (hiddenChange == 1) f.setProperty(tp::HiddenText, true);
-        else if (hiddenChange == 0) f.clearProperty(tp::HiddenText);
-        if (spacingChanged) {
-            const double by = spacingKind->currentIndex() == 0 ? 0.0 : (spacingKind->currentIndex() == 1 ? 1 : -1) * spacingBy->value();
-            if (std::abs(by) < 0.001) {
-                f.clearProperty(QTextFormat::FontLetterSpacing);
-                f.clearProperty(QTextFormat::FontLetterSpacingType);
-            } else {
-                f.setFontLetterSpacingType(QFont::AbsoluteSpacing);
-                f.setFontLetterSpacing(by);
+            if (hiddenChange == 1) f.setProperty(tp::HiddenText, true);
+            else if (hiddenChange == 0) f.clearProperty(tp::HiddenText);
+            if (spacingChanged) {
+                const double by = spacingKind->currentIndex() == 0 ? 0.0 : (spacingKind->currentIndex() == 1 ? 1 : -1) * spacingBy->value();
+                if (std::abs(by) < 0.001) {
+                    f.clearProperty(QTextFormat::FontLetterSpacing);
+                    f.clearProperty(QTextFormat::FontLetterSpacingType);
+                } else {
+                    f.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+                    f.setFontLetterSpacing(by);
+                }
             }
-        }
-        if (raisedChanged) {
-            const double by = raisedKind->currentIndex() == 0 ? 0.0 : (raisedKind->currentIndex() == 1 ? 1 : -1) * raisedBy->value();
-            if (std::abs(by) < 0.001) f.clearProperty(prop::Raised);
-            else f.setProperty(prop::Raised, int(std::lround(by * 2)));
-        }
-        if (scaleChanged) {
-            if (scaling->value() == 100) f.clearProperty(QTextFormat::FontStretch);
-            else f.setFontStretch(scaling->value());
-        }
-        if (kernChanged) {
-            if (kern->checkState() == Qt::Checked) f.setProperty(tp::KernAbove, kernFrom->value());
-            else f.clearProperty(tp::KernAbove);
-        }
-        OpenTypeBox::apply(openTypeChange, &f);
+            if (raisedChanged) {
+                const double by = raisedKind->currentIndex() == 0 ? 0.0 : (raisedKind->currentIndex() == 1 ? 1 : -1) * raisedBy->value();
+                if (std::abs(by) < 0.001) f.clearProperty(prop::Raised);
+                else f.setProperty(prop::Raised, int(std::lround(by * 2)));
+            }
+            if (scaleChanged) {
+                if (scaling->value() == 100) f.clearProperty(QTextFormat::FontStretch);
+                else f.setFontStretch(scaling->value());
+            }
+            if (kernChanged) {
+                if (kern->checkState() == Qt::Checked) f.setProperty(tp::KernAbove, kernFrom->value());
+                else f.clearProperty(tp::KernAbove);
+            }
+            OpenTypeBox::apply(openTypeChange, &f);
+        });
+        r.endEditBlock();
     });
-    c.endEditBlock();
     // Set as Default: the Normal style takes the font, size, and look chosen (the characters selected took them above): the document's, or the Normal template's for all new documents.
     if (makeDefault != DefaultScope::Cancel) {
         const QString defFamily = familyChanged ? chosen : (familyMixed ? QString() : family);
@@ -646,7 +655,7 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     }
 }
 
-void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
+void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
 {
     // (A bar is a kind of stop in the box's list of kinds, though it is no kind of Qt's tab: the stop has `bar` set and the kind left.)
     constexpr int kBarKind = 100;
@@ -755,11 +764,11 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     v->addWidget(buttons);
     if (dlg.exec() != QDialog::Accepted) return;
-    if (stops != tabStopsOf(cursor->block().blockFormat())) setTabStops(*doc, *cursor, stops);
+    if (stops != tabStopsOf(cursor->block().blockFormat())) onEach(each, *cursor, [&](QTextCursor &r) { setTabStops(*doc, r, stops); });
     if (std::abs(defaultStops->value() - doc->defaultTabStop() / 20.0) > 0.01) doc->setDefaultTabStop(defaultStops->value());
 }
 
-bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
+bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
 {
     if (!doc || !cursor) return false;
     const tp::ParaBox before = paragraphBoxAt(*cursor);
@@ -891,11 +900,11 @@ bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
         parts |= boxpart::Fill;
         after.fill = fillColor.isNone() ? QColor() : fillColor.resolve(doc->flow().env.colors);
     }
-    if (parts) setParagraphBox(*doc, *cursor, after, parts);
+    if (parts) onEach(each, *cursor, [&](QTextCursor &r) { setParagraphBox(*doc, r, after, parts); });
     return true;
 }
 
-void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
+void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
 {
     if (!doc || !cursor) return;
     const QTextBlockFormat start = cursor->block().blockFormat();
@@ -1020,7 +1029,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     auto *tabs = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Tabs…"), QDialogButtonBox::ActionRole);
     tabs->setObjectName(QStringLiteral("tabsButton"));
-    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] { tabsDialog(&dlg, doc, cursor); });
+    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] { tabsDialog(&dlg, doc, cursor, each); });
     auto *setDefault = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Set as Default…"), QDialogButtonBox::ResetRole);
     setDefault->setObjectName(QStringLiteral("setAsDefault"));
     DefaultScope makeDefault = DefaultScope::Cancel;
@@ -1043,50 +1052,52 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     const bool lineChanged = k != lineKind || (k == 5 && std::abs(multiple->value() - lineValue) > 0.001) || ((k == 3 || k == 4) && std::abs(at->value() - lineValue) > 0.001);
     const Qt::Alignment chosen = Qt::Alignment(align->currentData().toInt());
     const int outlineNow = outline->currentData().toInt();
-    changeBlockFormat(*doc, *cursor, [&](QTextBlockFormat &bf) {
-        if (widow->isChecked() != widow0) {
-            if (widow->isChecked()) bf.setProperty(tp::WidowControl, true);
-            else bf.setProperty(tp::WidowControl, false);
-        }
-        if (keepNext->isChecked() != keepNext0) {
-            if (keepNext->isChecked()) bf.setProperty(tp::KeepWithNext, true);
-            else bf.clearProperty(tp::KeepWithNext);
-        }
-        if (keepLines->isChecked() != keepLines0) {
-            if (keepLines->isChecked()) bf.setProperty(tp::KeepTogether, true);
-            else bf.clearProperty(tp::KeepTogether);
-        }
-        if (pageBefore->isChecked() != pageBefore0) bf.setPageBreakPolicy(pageBefore->isChecked() ? QTextFormat::PageBreak_AlwaysBefore : QTextFormat::PageBreak_Auto);
-        if (noHyphen->isChecked() != noHyphen0) {
-            if (noHyphen->isChecked()) bf.setProperty(tp::NoAutoHyphen, true);
-            else bf.clearProperty(tp::NoAutoHyphen);
-        }
-        if (contextual->isChecked() != contextual0) {
-            if (contextual->isChecked()) bf.setProperty(tp::ContextualSpacing, true);
-            else bf.clearProperty(tp::ContextualSpacing);
-        }
-        if (noNumbers->isChecked() != noNumbers0) write::setSuppressLineNumbers(bf, noNumbers->isChecked());
-        if (outlineNow != outline0) {
-            if (outlineNow == 9) bf.clearProperty(prop::Outline);
-            else bf.setProperty(prop::Outline, outlineNow);
-        }
-        if (alignChanged) {
-            bf.setAlignment(chosen);
-            bf.clearProperty(prop::JcRaw);
-        }
-        if (leftChanged) bf.setLeftMargin(left->value());
-        if (rightChanged) bf.setRightMargin(right->value());
-        if (firstChanged) bf.setTextIndent(firstNow);
-        if (beforeChanged) write::setSpaceBefore(bf, before->value());
-        if (afterChanged) write::setSpaceAfter(bf, after->value());
-        if (lineChanged) {
-            if (k == 0) bf.setLineHeight(100, QTextBlockFormat::ProportionalHeight);
-            else if (k == 1) bf.setLineHeight(150, QTextBlockFormat::ProportionalHeight);
-            else if (k == 2) bf.setLineHeight(200, QTextBlockFormat::ProportionalHeight);
-            else if (k == 3) bf.setLineHeight(at->value(), QTextBlockFormat::MinimumHeight);
-            else if (k == 4) bf.setLineHeight(at->value(), QTextBlockFormat::FixedHeight);
-            else bf.setLineHeight(multiple->value() * 100, QTextBlockFormat::ProportionalHeight);
-        }
+    onEach(each, *cursor, [&](QTextCursor &r) {
+        changeBlockFormat(*doc, r, [&](QTextBlockFormat &bf) {
+            if (widow->isChecked() != widow0) {
+                if (widow->isChecked()) bf.setProperty(tp::WidowControl, true);
+                else bf.setProperty(tp::WidowControl, false);
+            }
+            if (keepNext->isChecked() != keepNext0) {
+                if (keepNext->isChecked()) bf.setProperty(tp::KeepWithNext, true);
+                else bf.clearProperty(tp::KeepWithNext);
+            }
+            if (keepLines->isChecked() != keepLines0) {
+                if (keepLines->isChecked()) bf.setProperty(tp::KeepTogether, true);
+                else bf.clearProperty(tp::KeepTogether);
+            }
+            if (pageBefore->isChecked() != pageBefore0) bf.setPageBreakPolicy(pageBefore->isChecked() ? QTextFormat::PageBreak_AlwaysBefore : QTextFormat::PageBreak_Auto);
+            if (noHyphen->isChecked() != noHyphen0) {
+                if (noHyphen->isChecked()) bf.setProperty(tp::NoAutoHyphen, true);
+                else bf.clearProperty(tp::NoAutoHyphen);
+            }
+            if (contextual->isChecked() != contextual0) {
+                if (contextual->isChecked()) bf.setProperty(tp::ContextualSpacing, true);
+                else bf.clearProperty(tp::ContextualSpacing);
+            }
+            if (noNumbers->isChecked() != noNumbers0) write::setSuppressLineNumbers(bf, noNumbers->isChecked());
+            if (outlineNow != outline0) {
+                if (outlineNow == 9) bf.clearProperty(prop::Outline);
+                else bf.setProperty(prop::Outline, outlineNow);
+            }
+            if (alignChanged) {
+                bf.setAlignment(chosen);
+                bf.clearProperty(prop::JcRaw);
+            }
+            if (leftChanged) bf.setLeftMargin(left->value());
+            if (rightChanged) bf.setRightMargin(right->value());
+            if (firstChanged) bf.setTextIndent(firstNow);
+            if (beforeChanged) write::setSpaceBefore(bf, before->value());
+            if (afterChanged) write::setSpaceAfter(bf, after->value());
+            if (lineChanged) {
+                if (k == 0) bf.setLineHeight(100, QTextBlockFormat::ProportionalHeight);
+                else if (k == 1) bf.setLineHeight(150, QTextBlockFormat::ProportionalHeight);
+                else if (k == 2) bf.setLineHeight(200, QTextBlockFormat::ProportionalHeight);
+                else if (k == 3) bf.setLineHeight(at->value(), QTextBlockFormat::MinimumHeight);
+                else if (k == 4) bf.setLineHeight(at->value(), QTextBlockFormat::FixedHeight);
+                else bf.setLineHeight(multiple->value() * 100, QTextBlockFormat::ProportionalHeight);
+            }
+        });
     });
     if (makeDefault != DefaultScope::Cancel) {
         ParagraphDefaults d;

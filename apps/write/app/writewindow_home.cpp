@@ -180,7 +180,7 @@ void WriteWindow::createHomeActions()
     }
     mk("para.bordersShading", tr("Borders and Shading…"), "paint-bucket", QKeySequence(), [this] {
         if (!m_doc || refuseIfReadOnly()) return;
-        write::paragraphBordersDialog(this, m_doc.get(), &m_view->cursor());
+        write::paragraphBordersDialog(this, m_doc.get(), &m_view->cursor(), eachRange());
         m_view->setFocus(Qt::OtherFocusReason);
     });
     mk("para.horizontalLine", tr("Horizontal Line"), "minus", QKeySequence(), [this] {
