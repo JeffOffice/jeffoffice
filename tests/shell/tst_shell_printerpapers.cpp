@@ -17,6 +17,7 @@
 #include <QScopeGuard>
 #include <QThread>
 #include <atomic>
+#include <memory>
 #include <QtTest>
 #include <cmath>
 #include <limits>
@@ -509,30 +510,39 @@ private Q_SLOTS:
     // time when a dialog opened. The probe counts who is inside the gate; with the gate gone from PrinterQuery (no lock) the highest count here is 2.
     void noTwoThreadsAreInsidePrinterQueriesAtOnce()
     {
-        std::atomic<int> inside{0}, most{0}, helperIn{0};
-        std::atomic<bool> mainTrying{false};
+        // (the probe runs on the lookup thread: its state is shared, so that a run that fails and returns leaves it nothing on the stack to use)
+        struct State {
+            std::atomic<int> inside{0}, most{0}, helperIn{0};
+            std::atomic<bool> mainTrying{false};
+        };
+        const auto st = std::make_shared<State>();
         QThread *const mainThread = QThread::currentThread();
-        const ScopedPrinterPaperSource system(nullptr);   // (the system's own source, with nothing kept of its answers at the end)
-        const ScopedPrinterQueryProbe probe([&] {
-            const int now = ++inside;
-            int seen = most.load();
-            while (now > seen && !most.compare_exchange_weak(seen, now)) {}
-            if (QThread::currentThread() != mainThread && !helperIn.exchange(1)) {
+        const ScopedPrinterPaperSource system(nullptr);   // (the system's own source, with nothing kept of its answers at the end; it waits for a lookup on its way)
+        const ScopedPrinterQueryProbe probe([st, mainThread] {
+            const int now = ++st->inside;
+            int seen = st->most.load();
+            while (now > seen && !st->most.compare_exchange_weak(seen, now)) {}
+            if (QThread::currentThread() != mainThread && !st->helperIn.exchange(1)) {
                 // the first question of the lookup thread stays inside until the main thread has tried to come in, and then for a while (a wait on a flag, then a bounded count)
-                for (int i = 0; i < 5000 && !mainTrying.load(); ++i) QThread::msleep(1);
-                for (int i = 0; i < 100 && inside.load() < 2; ++i) QThread::msleep(1);
+                for (int i = 0; i < 5000 && !st->mainTrying.load(); ++i) QThread::msleep(1);
+                for (int i = 0; i < 100 && st->inside.load() < 2; ++i) QThread::msleep(1);
             }
-            --inside;
+            --st->inside;
+        });
+        // (on a failing run, the lookup is let go and settles before the probe and the source go)
+        const auto settle = qScopeGuard([&] {
+            st->mainTrying = true;
+            for (int i = 0; i < 5000 && !printerPapersSettled(); ++i) QTest::qWait(1);
         });
         askPrinterPapers();
-        QTRY_VERIFY(helperIn.load() == 1);
-        mainTrying = true;
+        QTRY_VERIFY(st->helperIn.load() == 1);
+        st->mainTrying = true;
         printerNames();
         systemDefaultPrinterName();
         supportedDuplexModes(QString());
         QTRY_VERIFY(printerPapersSettled());
-        QCOMPARE(most.load(), 1);
-        QCOMPARE(inside.load(), 0);
+        QCOMPARE(st->most.load(), 1);
+        QCOMPARE(st->inside.load(), 0);
     }
 
     void samePaperIsToleranceNotEquality()
