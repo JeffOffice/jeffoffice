@@ -18,6 +18,27 @@ arch=amd64
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ld=${LINUXDEPLOY:-linuxdeploy}
+# The AppImage tool downloads its runtime file at the end of each run. APPIMAGE_RUNTIME_FILE names a kept copy of it, used instead (no download) when its SHA-256 is
+# the one in packaging/linux/appimage-runtime.sha256; a copy that is not that file, or no hash on record, stops here. Without one, a run that fails on that download
+# is tried again (APPIMAGE_TRIES tries, default 4, with a pause that doubles from APPIMAGE_PAUSE seconds, default 20).
+if [ -n "${APPIMAGE_RUNTIME_FILE:-}" ]; then
+  want=$(sed -n 's/^\([0-9a-f]\{64\}\)[[:space:]].*/\1/p' "$here/appimage-runtime.sha256" | head -n 1)
+  [ -n "$want" ] || { echo "build-packages: APPIMAGE_RUNTIME_FILE is set, but packaging/linux/appimage-runtime.sha256 holds no hash to check it against" >&2; exit 1; }
+  got=$(sha256sum "$APPIMAGE_RUNTIME_FILE" | cut -d' ' -f1)
+  [ "$got" = "$want" ] || { echo "build-packages: $APPIMAGE_RUNTIME_FILE has SHA-256 $got, expected $want" >&2; exit 1; }
+  export LDAI_RUNTIME_FILE=$APPIMAGE_RUNTIME_FILE
+fi
+# Runs linuxdeploy with the given arguments; see above for the tries.
+run_linuxdeploy() {
+  local n=1 tries=${APPIMAGE_TRIES:-4} pause=${APPIMAGE_PAUSE:-20} log
+  log=$(mktemp "$work/ld.XXXXXX")
+  while :; do
+    if "$ld" "$@" 2>&1 | tee "$log"; then rm -f "$log"; return 0; fi
+    if ! grep -q "Failed to download runtime" "$log" || [ "$n" -ge "$tries" ]; then rm -f "$log"; return 1; fi
+    echo "build-packages: the AppImage runtime could not be downloaded, try $n of $tries; again in $pause seconds" >&2
+    sleep "$pause"; pause=$((pause * 2)); n=$((n + 1))
+  done
+}
 export EXTRA_QT_MODULES="svg"
 # Wayland desktops, and offscreen for command-line export without a display.
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so;libqwayland.so"
@@ -108,7 +129,7 @@ deploy() {
   cp -r "$("$QMAKE" -query QT_INSTALL_PLUGINS)/texttospeech" "$dir/usr/plugins/"
   local lower
   lower=$(echo "$main" | tr '[:upper:]' '[:lower:]')
-  ( cd "$out" && EXTRA_QT_MODULES="$modules" LDAI_OUTPUT="$main-$ver-x86_64.AppImage" "$ld" --appdir "$dir" "${exes[@]}" \
+  ( cd "$out" && EXTRA_QT_MODULES="$modules" LDAI_OUTPUT="$main-$ver-x86_64.AppImage" run_linuxdeploy --appdir "$dir" "${exes[@]}" \
       --library "$build/_deps/pdfium/lib/libpdfium.so" --library "$build/libjeffoffice-common.so" \
       --desktop-file "$dir/usr/share/applications/$lower.desktop" \
       --icon-file "$dir/usr/share/icons/hicolor/256x256/apps/$lower.png" \
