@@ -737,6 +737,11 @@ private Q_SLOTS:
             QCOMPARE(h.grid, (QVector<int>{1500, 2500}));
             QCOMPARE(held.mid(h.gridBegin, h.gridEnd - h.gridBegin), grid);
         }
+        // A grid written as an empty element has its place too, so a later column change replaces it instead of adding a second grid.
+        const QByteArray empty = "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid/>";
+        const TableMark e = readTableMark(TableMark::Table, empty);
+        QVERIFY(e.grid.isEmpty());
+        QCOMPARE(empty.mid(e.gridBegin, e.gridEnd - e.gridBegin), QByteArray("<w:tblGrid/>"));
         const TableMark r = readTableMark(TableMark::Row, "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"600\" w:hRule=\"exact\"/><w:tblHeader/></w:trPr>");
         QCOMPARE(r.kind, TableMark::Row);
         QVERIFY(r.cantSplit && r.header);
