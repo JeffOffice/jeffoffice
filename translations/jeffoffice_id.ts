@@ -2474,6 +2474,11 @@ Berita halaman belakang	4</translation>
         <translation type="unfinished">Klik untuk menambahkan gambar</translation>
     </message>
     <message>
+        <location line="+309"/>
+        <source>The pictures and shapes on the notes page were not copied: the presentation holds more of them than it can keep.</source>
+        <translation type="unfinished">Gambar dan bentuk pada halaman catatan tidak disalin: presentasi memuat lebih banyak dari yang dapat disimpannya.</translation>
+    </message>
+    <message>
         <location filename="../apps/deck/core/sections.cpp" line="+109"/>
         <source>Untitled Section</source>
         <translation type="unfinished">Bagian Tanpa Judul</translation>
@@ -6176,7 +6181,7 @@ Berita halaman belakang	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+480"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1028"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1058"/>
         <source>Save</source>
         <translation type="unfinished">Simpan</translation>
     </message>
@@ -10362,7 +10367,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>OdpExport</name>
     <message>
-        <location filename="../apps/deck/io/odpexport.cpp" line="+450"/>
+        <location filename="../apps/deck/io/odpexport.cpp" line="+451"/>
         <location line="+9"/>
         <source>Slide Master</source>
         <translation type="unfinished">Master Slaid</translation>
@@ -10411,7 +10416,17 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">%1: tabel, bagan, atau bingkai lain yang tidak dapat dibaca tidak disertakan.</translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+20"/>
+        <source>The pictures and shapes that the notes pages of the file this came from held were not read, so they are not saved.</source>
+        <translation type="unfinished">Gambar dan bentuk yang dimuat halaman catatan dari berkas asal ini tidak dibaca, sehingga tidak disimpan.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The pictures and other shapes on notes pages are left out: this kind of file keeps only the words of the notes.</source>
+        <translation type="unfinished">Gambar dan bentuk lain pada halaman catatan tidak disertakan: jenis berkas ini hanya menyimpan teks catatan.</translation>
+    </message>
+    <message>
+        <location line="+170"/>
         <source>The presentation has no slides.</source>
         <translation type="unfinished">Presentasi tidak memiliki slaid.</translation>
     </message>
@@ -10605,7 +10620,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Tata Letak Kustom %1</translation>
     </message>
     <message>
-        <location line="+170"/>
+        <location line="+172"/>
         <source>Only the first 10,000 slides are read.</source>
         <translation type="unfinished">Hanya 10.000 slaid pertama yang dibaca.</translation>
     </message>
@@ -12255,7 +12270,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
 <context>
     <name>PptxExport</name>
     <message>
-        <location filename="../apps/deck/io/pptxexport.cpp" line="+853"/>
+        <location filename="../apps/deck/io/pptxexport.cpp" line="+855"/>
         <source>%1: a table, chart, or other frame that can&apos;t be read was left out.</source>
         <translation type="unfinished">%1: tabel, bagan, atau bingkai lain yang tidak dapat dibaca dilewati.</translation>
     </message>
@@ -12376,12 +12391,22 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">animasi</translation>
     </message>
     <message>
-        <location line="+607"/>
+        <location line="+51"/>
+        <source>Pictures and other shapes on a notes page can&apos;t be written, so they were left out.</source>
+        <translation type="unfinished">Gambar dan bentuk lain pada halaman catatan tidak dapat ditulis, sehingga dihilangkan.</translation>
+    </message>
+    <message>
+        <location line="+622"/>
         <source>The presentation has more slide masters and layouts than a file can number.</source>
         <translation type="unfinished">Presentasi memiliki lebih banyak master slaid dan tata letak daripada yang dapat dinomori oleh sebuah berkas.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+5"/>
+        <source>The pictures and shapes that the notes pages of the file this came from held were not read, so they are not saved.</source>
+        <translation type="unfinished">Gambar dan bentuk yang dimuat halaman catatan dari berkas asal ini tidak dibaca, sehingga tidak disimpan.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
         <translation type="unfinished">Poin atau angka yang lebih dari empat kali ukuran teksnya, atau kurang dari seperempat ukurannya, disimpan pada batas tersebut dalam jenis berkas ini.</translation>
     </message>
@@ -12556,12 +12581,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+22"/>
-        <location line="+459"/>
+        <location line="+466"/>
         <source>the part is missing from the file</source>
         <translation type="unfinished">bagian tersebut hilang dari berkas</translation>
     </message>
     <message>
-        <location line="-454"/>
+        <location line="-461"/>
         <location line="+25"/>
         <source>The comments of slide %1 can&apos;t be read: %2</source>
         <translation type="unfinished">Komentar slaid %1 tidak dapat dibaca: %2</translation>
@@ -12578,12 +12603,12 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+435"/>
+        <location line="+442"/>
         <source>the part is not what the file says it is</source>
         <translation type="unfinished">bagian ini tidak sesuai dengan yang tertulis dalam berkas</translation>
     </message>
     <message>
-        <location line="-425"/>
+        <location line="-432"/>
         <location line="+91"/>
         <source>Only the first %1 comments of slide %2 are read.</source>
         <translation type="unfinished">Hanya %1 komentar pertama pada slaid %2 yang dibaca.</translation>
@@ -12595,7 +12620,22 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Hanya %1 balasan pertama untuk komentar pada slaid %2 yang dibaca.</translation>
     </message>
     <message>
-        <location line="+258"/>
+        <location line="+260"/>
+        <source>%1 pictures and shapes on notes pages are left out: the file holds more of them than can be kept, or they are too large.</source>
+        <translation type="unfinished">%1 gambar dan bentuk pada halaman catatan tidak disertakan: berkas memuat lebih banyak dari yang dapat disimpan, atau ukurannya terlalu besar.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 pictures and shapes on notes pages are left out: a part they need is missing or can&apos;t be used.</source>
+        <translation type="unfinished">%1 gambar dan bentuk pada halaman catatan tidak disertakan: bagian yang dibutuhkannya hilang atau tidak dapat digunakan.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 links on notes pages are left out: they lead to other slides or parts, or outside the file.</source>
+        <translation type="unfinished">%1 tautan pada halaman catatan tidak disertakan: tautan itu mengarah ke slaid atau bagian lain, atau ke luar berkas.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>The file holds more than %1 objects in all; the rest are left out.</source>
         <translation type="unfinished">Berkas ini berisi lebih dari %1 objek secara keseluruhan; sisanya tidak disertakan.</translation>
     </message>
@@ -12775,7 +12815,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Catatan dari %1 tidak dapat dibaca: %2</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+243"/>
         <source>The file has no presentation in it: %1</source>
         <translation type="unfinished">Berkas ini tidak memiliki presentasi di dalamnya: %1</translation>
     </message>
@@ -12899,8 +12939,23 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+6"/>
-        <source>Some notes hold pictures, which are not read: the notes are words only.</source>
-        <translation type="unfinished">Beberapa catatan memuat gambar, yang tidak dibaca: catatan hanya berisi kata-kata.</translation>
+        <source>Some notes pages hold pictures or other shapes, which are not read: the notes are words only.</source>
+        <translation type="unfinished">Beberapa halaman catatan memuat gambar atau bentuk lain, yang tidak dibaca: catatannya hanya berupa teks.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as .pptx.</source>
+        <translation type="unfinished">Beberapa halaman catatan memuat gambar atau bentuk lain. Gambar dan bentuk tersebut tidak ditampilkan, tetapi tetap disimpan saat Anda menyimpan sebagai .pptx.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps none of them (%1 left out).</source>
+        <translation type="unfinished">Beberapa halaman catatan memuat gambar atau bentuk lain, yang tidak ditampilkan. Saat disimpan sebagai .pptx, berkas tidak menyimpan satu pun dari semuanya (%1 dihilangkan).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps %1 of them and leaves out %2.</source>
+        <translation type="unfinished">Beberapa halaman catatan memuat gambar atau bentuk lain, yang tidak ditampilkan. Saat disimpan sebagai .pptx, berkas menyimpan %1 di antaranya dan menghilangkan %2.</translation>
     </message>
     <message>
         <location line="+31"/>
@@ -17113,7 +17168,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location filename="../libs/page/app/textdialogs.cpp" line="-363"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+951"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+1018"/>
         <source>Line spacing amount</source>
         <translation type="unfinished">Jumlah Spasi Baris</translation>
     </message>
@@ -17129,7 +17184,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-538"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-581"/>
         <source>Tracking amount</source>
         <translation type="unfinished">Jumlah Pelacakan</translation>
     </message>
@@ -17216,7 +17271,7 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">Bandingkan sebagai</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+510"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+550"/>
         <source>Special amount</source>
         <translation type="unfinished">Jumlah Khusus</translation>
     </message>
@@ -17425,7 +17480,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
 <context>
     <name>Sheet</name>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="+248"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="+249"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="+246"/>
         <source>%1 formulas the format cannot hold (they keep the value they came to)</source>
         <translation type="unfinished">%1 formula yang tidak dapat disimpan dalam format ini (nilainya tetap seperti nilai yang dihasilkan)</translation>
@@ -17436,7 +17491,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">tabel data what-if (sel-selnya tetap menyimpan angka yang dimilikinya)</translation>
     </message>
     <message>
-        <location line="+789"/>
+        <location line="+790"/>
         <location line="+657"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
@@ -18147,7 +18202,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">objek tersemat</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1394"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1400"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+762"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">Lembar tersebut tidak ada.</translation>
@@ -18738,7 +18793,7 @@ Buka di program email Anda, tambahkan penerima, lalu kirim.</translation>
         <translation type="unfinished">bilah kesalahan bagan yang dihitung berdasarkan varians</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+83"/>
+        <location filename="../libs/office/sheet/odsdraw_write.cpp" line="+92"/>
         <source>drawing objects the file does not let be read</source>
         <translation type="unfinished">objek gambar yang tidak dapat dibaca dari berkas</translation>
     </message>
@@ -22934,8 +22989,8 @@ Penerbitan desktop</translation>
 <context>
     <name>WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+648"/>
-        <location line="+151"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+649"/>
+        <location line="+152"/>
         <source>The picture on the clipboard is too large to use.</source>
         <translation type="unfinished">Gambar pada papan klip terlalu besar untuk digunakan.</translation>
     </message>
@@ -28448,7 +28503,7 @@ Sumber: %3</translation>
         <location line="+18"/>
         <location line="+20"/>
         <location line="+34"/>
-        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+116"/>
+        <location filename="../apps/crunch/app/crunchwindow_drawings.cpp" line="+118"/>
         <location filename="../apps/crunch/app/crunchwindow_oldformat.cpp" line="+37"/>
         <location line="+10"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-296"/>
@@ -35281,17 +35336,17 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-440"/>
         <location line="+7"/>
         <location line="+320"/>
-        <location line="+314"/>
+        <location line="+319"/>
         <location filename="../apps/crunch/app/crunchwindow_quick.cpp" line="-252"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+58"/>
         <source>Pivot Table</source>
         <translation type="unfinished">Tabel Pivot</translation>
     </message>
     <message>
-        <location line="-641"/>
+        <location line="-646"/>
         <location line="+397"/>
         <location line="+22"/>
-        <location line="+160"/>
+        <location line="+165"/>
         <location line="+29"/>
         <location line="+19"/>
         <location line="+116"/>
@@ -35305,7 +35360,7 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Klik sel di tabel pivot terlebih dahulu.</translation>
     </message>
     <message>
-        <location line="-959"/>
+        <location line="-964"/>
         <location line="+9"/>
         <location line="+78"/>
         <source>Create Pivot Table</source>
@@ -35596,12 +35651,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+864"/>
+        <location line="+869"/>
         <source>Slicers</source>
         <translation type="unfinished">Slicer</translation>
     </message>
     <message>
-        <location line="-863"/>
+        <location line="-868"/>
         <source>Value Field Settings…</source>
         <translation type="unfinished">Pengaturan Bidang Nilai…</translation>
     </message>
@@ -35685,12 +35740,12 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+2"/>
         <location line="+2"/>
-        <location line="+442"/>
+        <location line="+447"/>
         <source>Show Details</source>
         <translation type="unfinished">Tampilkan Detail</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-447"/>
         <source>Click a value of a pivot table first.</source>
         <translation type="unfinished">Klik nilai di tabel pivot terlebih dahulu.</translation>
     </message>
@@ -35711,18 +35766,23 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+7"/>
+        <location line="+12"/>
         <location line="+4"/>
         <source>Move Pivot Table</source>
         <translation type="unfinished">Pindahkan Tabel Pivot</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-15"/>
         <source>Move the pivot table so that its first cell is in this cell of the same sheet:</source>
         <translation type="unfinished">Pindahkan tabel pivot sehingga sel pertamanya berada di sel ini pada lembar yang sama:</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+3"/>
+        <source>Location</source>
+        <translation type="unfinished">Lokasi</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Type a cell, for example J10.</source>
         <translation type="unfinished">Ketik sel, misalnya J10.</translation>
     </message>
@@ -36965,42 +37025,42 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+188"/>
+        <location line="+197"/>
         <source>High Point</source>
         <translation type="unfinished">Titik Tertinggi</translation>
     </message>
     <message>
-        <location line="-188"/>
-        <location line="+188"/>
+        <location line="-197"/>
+        <location line="+197"/>
         <source>Low Point</source>
         <translation type="unfinished">Titik Terendah</translation>
     </message>
     <message>
-        <location line="-187"/>
-        <location line="+186"/>
+        <location line="-196"/>
+        <location line="+195"/>
         <source>Negative Points</source>
         <translation type="unfinished">Titik Negatif</translation>
     </message>
     <message>
-        <location line="-186"/>
-        <location line="+188"/>
+        <location line="-195"/>
+        <location line="+197"/>
         <source>First Point</source>
         <translation type="unfinished">Titik Pertama</translation>
     </message>
     <message>
-        <location line="-187"/>
-        <location line="+187"/>
+        <location line="-196"/>
+        <location line="+196"/>
         <source>Last Point</source>
         <translation type="unfinished">Titik Terakhir</translation>
     </message>
     <message>
-        <location line="-187"/>
-        <location line="+185"/>
+        <location line="-196"/>
+        <location line="+194"/>
         <source>Markers</source>
         <translation type="unfinished">Penanda</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-188"/>
         <source>Show Sparkline Points</source>
         <translation type="unfinished">Tampilkan Titik Sparkline</translation>
     </message>
@@ -37069,14 +37129,14 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
     <message>
         <location line="+2"/>
         <location line="+4"/>
-        <location line="+47"/>
+        <location line="+56"/>
         <location line="+173"/>
         <location line="+11"/>
         <source>Sparkline Axis</source>
         <translation type="unfinished">Sumbu Sparkline</translation>
     </message>
     <message>
-        <location line="-233"/>
+        <location line="-242"/>
         <source>Plot Data Right to Left</source>
         <translation type="unfinished">Plot Data dari Kanan ke Kiri</translation>
     </message>
@@ -37086,20 +37146,25 @@ Berkas ini dilindungi kata sandi. Kata sandi:</translation>
         <translation type="unfinished">Sumbu Tanggal…</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <location line="+7"/>
+        <location line="+11"/>
+        <location line="+14"/>
         <location line="+6"/>
         <location line="+9"/>
         <source>Sparkline Date Axis</source>
         <translation type="unfinished">Sumbu Tanggal Sparkline</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-28"/>
         <source>Cells with the dates of the points (leave empty for an axis that spaces the points evenly):</source>
         <translation type="unfinished">Sel yang berisi tanggal titik-titik (kosongkan untuk sumbu yang membagi titik secara merata):</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+3"/>
+        <source>Date range</source>
+        <translation type="unfinished">Rentang Tanggal</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Type the cells that hold the dates, for example A1:F1.</source>
         <translation type="unfinished">Ketik sel yang berisi tanggal, misalnya A1:F1.</translation>
     </message>
@@ -38956,13 +39021,13 @@ Berkas tidak dapat dibaca.</translation>
     <message>
         <location line="+83"/>
         <location line="+22"/>
-        <location line="+94"/>
+        <location line="+98"/>
         <location line="+1"/>
         <source>Text Art Styles</source>
         <translation type="unfinished">Gaya Seni Teks</translation>
     </message>
     <message>
-        <location line="-95"/>
+        <location line="-99"/>
         <source>Text Art styles are for Text Art. Pick one first.</source>
         <translation type="unfinished">Gaya Seni Teks hanya untuk Seni Teks. Pilih satu terlebih dahulu.</translation>
     </message>
@@ -38983,7 +39048,7 @@ Berkas tidak dapat dibaca.</translation>
         <translation type="unfinished">Efek Teks</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+63"/>
         <location line="+1"/>
         <source>Text Art</source>
         <translation type="unfinished">Seni Teks</translation>
@@ -41048,23 +41113,24 @@ Berkas tidak dapat dibuka.</translation>
     <message>
         <location line="-291"/>
         <location line="+302"/>
+        <location line="+6"/>
         <source>Duplicate Slide</source>
         <translation type="unfinished">Duplikasi Slaid</translation>
     </message>
     <message>
-        <location line="-301"/>
-        <location line="+356"/>
+        <location line="-307"/>
+        <location line="+357"/>
         <source>Delete Slide</source>
         <translation type="unfinished">Hapus Slaid</translation>
     </message>
     <message>
-        <location line="-355"/>
-        <location line="+366"/>
+        <location line="-356"/>
+        <location line="+367"/>
         <source>Hide Slide</source>
         <translation type="unfinished">Sembunyikan Slaid</translation>
     </message>
     <message>
-        <location line="-365"/>
+        <location line="-366"/>
         <source>Reset</source>
         <translation type="unfinished">Atur Ulang</translation>
     </message>
@@ -41180,7 +41246,7 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished"> (Hanya Baca)</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Cut Slide</source>
         <translation type="unfinished">Potong Slaid</translation>
     </message>
@@ -41993,7 +42059,7 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Slaid %1</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-184"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-185"/>
         <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="-131"/>
         <source>View</source>
         <translation type="unfinished">Tampilan</translation>
@@ -42028,7 +42094,7 @@ Berkas tidak dapat dibuka.</translation>
         <location line="+2"/>
         <location line="+4"/>
         <location line="+251"/>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+399"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="+401"/>
         <source>Compare</source>
         <translation type="unfinished">Bandingkan</translation>
     </message>
@@ -43952,7 +44018,7 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Dari Kanan Atas</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-379"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-381"/>
         <location filename="../apps/deck/app/deckwindow_show.cpp" line="+10"/>
         <source>Objects</source>
         <translation type="unfinished">Objek</translation>
@@ -45473,12 +45539,12 @@ Berkas tidak dapat dibuka.</translation>
     </message>
     <message>
         <location line="+21"/>
-        <location line="+181"/>
+        <location line="+183"/>
         <source>Hidden slides</source>
         <translation type="unfinished">Slaid tersembunyi</translation>
     </message>
     <message>
-        <location line="-180"/>
+        <location line="-182"/>
         <source>Slides with notes</source>
         <translation type="unfinished">Slaid dengan catatan</translation>
     </message>
@@ -45528,7 +45594,12 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Presentasi dilindungi dengan kata sandi saat Anda menyimpan.</translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+27"/>
+        <source>The notes you wrote for the person who gives the talk, and any pictures and shapes on the notes pages. They are in the file, and anyone who gets it can read them.</source>
+        <translation type="unfinished">Catatan yang Anda tulis untuk pembicara, serta gambar dan bentuk pada halaman catatan. Semuanya ada dalam berkas, dan siapa pun yang menerimanya dapat membacanya.</translation>
+    </message>
+    <message>
+        <location line="+164"/>
         <location line="+12"/>
         <location line="+5"/>
         <location line="+4"/>
@@ -45543,7 +45614,7 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Beberapa versi yang disimpan sebelumnya tidak dapat diberi kata sandi baru dan tetap seperti semula.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-418"/>
+        <location filename="../apps/deck/app/deckwindow_info.cpp" line="-420"/>
         <source>Left out of %1, as this kind of file can&apos;t hold it:
 %2</source>
         <translation type="unfinished">Tidak disertakan dalam %1, karena jenis berkas ini tidak dapat menyimpannya:
@@ -45570,17 +45641,12 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Catatan Pembicara</translation>
     </message>
     <message>
-        <location line="+0"/>
-        <source>The notes you wrote for the person who gives the talk. They are in the file, and anyone who gets it can read them.</source>
-        <translation type="unfinished">Catatan yang Anda tulis untuk orang yang memberikan presentasi. Catatan ini ada di dalam berkas, dan siapa pun yang menerimanya dapat membacanya.</translation>
-    </message>
-    <message>
         <location line="+9"/>
         <source>Delete Speaker Notes</source>
         <translation type="unfinished">Hapus Catatan Pembicara</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>Document properties and personal information</source>
         <translation type="unfinished">Properti dokumen dan informasi pribadi</translation>
     </message>
@@ -45723,12 +45789,17 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Versi tersebut tidak dapat dibandingkan.</translation>
     </message>
     <message>
-        <location line="+48"/>
-        <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished">gambar pada beberapa catatan (berkas asal ini memilikinya, tetapi tidak dibaca saat dibuka)</translation>
+        <location line="+51"/>
+        <source>the pictures and other shapes on some notes pages (a presentation file keeps them, but this kind of file does not)</source>
+        <translation type="unfinished">gambar dan bentuk lain pada beberapa halaman catatan (berkas presentasi menyimpannya, tetapi jenis berkas ini tidak)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
+        <source>the pictures and shapes on some notes pages (the file this came from had them, but they were not read when it was opened)</source>
+        <translation type="unfinished">gambar dan bentuk pada beberapa halaman catatan (berkas asal memilikinya, tetapi tidak dibaca saat dibuka)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>OpenDocument presentation (.odp)</source>
         <translation type="unfinished">Presentasi OpenDocument (.odp)</translation>
     </message>
@@ -45743,7 +45814,7 @@ Berkas tidak dapat dibuka.</translation>
         <translation type="unfinished">Garis Besar Markdown (.md)</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-15"/>
         <location filename="../apps/deck/app/deckwindow_save.cpp" line="-86"/>
         <location line="+30"/>
         <source>presentation</source>
@@ -60704,7 +60775,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::PivotCreateDialog</name>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-1255"/>
+        <location filename="../apps/crunch/app/crunchwindow_pivot.cpp" line="-1260"/>
         <source>Create Pivot Table</source>
         <translation type="unfinished">Buat Tabel Pivot</translation>
     </message>
@@ -63768,12 +63839,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+4"/>
-        <location line="+217"/>
+        <location line="+218"/>
         <source>Hide Slide</source>
         <translation type="unfinished">Sembunyikan Slaid</translation>
     </message>
     <message>
-        <location line="-214"/>
+        <location line="-215"/>
         <source>Add Section</source>
         <translation type="unfinished">Tambahkan Bagian</translation>
     </message>
@@ -63813,7 +63884,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Duplikat Slaid</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Show Slide</source>
         <translation type="unfinished">Tampilkan Slaid</translation>
     </message>
@@ -68153,7 +68224,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-933"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-962"/>
         <source>Document%1</source>
         <translation type="unfinished">Dokumen%1</translation>
     </message>
@@ -68215,13 +68286,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Dokumen kini menggunakan aturan tata letak terbaru.</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <location filename="../apps/write/app/writewindow_repeat.cpp" line="+110"/>
         <source>Formatting is limited in this document. Only styles that are not locked can be used.</source>
         <translation type="unfinished">Pemformatan terbatas dalam dokumen ini. Hanya gaya yang tidak dikunci yang dapat digunakan.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+47"/>
         <source>Undo</source>
         <translation type="unfinished">Urungkan</translation>
     </message>
@@ -68257,7 +68328,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+317"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+322"/>
         <source>Extend Selection</source>
         <translation type="unfinished">Perluas Pilihan</translation>
     </message>
@@ -68385,17 +68456,17 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="+3"/>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
-        <location line="-24"/>
+        <location line="-26"/>
         <source>Heading %1</source>
         <translation type="unfinished">Judul %1</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+26"/>
         <source>Narrow</source>
         <translation type="unfinished">Sempit</translation>
     </message>
@@ -68410,7 +68481,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Lebar</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+25"/>
         <source>Portrait</source>
         <translation type="unfinished">Potret</translation>
     </message>
@@ -68560,7 +68631,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Poin dan Penomoran</translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+138"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Dokumen ini memiliki catatan terbanyak yang dapat ditampung JeffWrite (%1), sehingga tidak ada catatan lagi yang dapat ditambahkan.</translation>
     </message>
@@ -68767,13 +68838,13 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+5"/>
         <location line="+141"/>
         <location line="+55"/>
-        <location line="+449"/>
+        <location line="+451"/>
         <location filename="../apps/write/core/designops.cpp" line="+27"/>
         <source>Open</source>
         <translation type="unfinished">Buka</translation>
     </message>
     <message>
-        <location line="-644"/>
+        <location line="-646"/>
         <source>Close</source>
         <translation type="unfinished">Tutup</translation>
     </message>
@@ -68788,7 +68859,8 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <location line="+5"/>
         <location line="+12"/>
         <location line="+10"/>
-        <location line="+19"/>
+        <location line="+10"/>
+        <location line="+11"/>
         <location line="+4"/>
         <location line="+46"/>
         <location line="+12"/>
@@ -68802,7 +68874,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Simpan</translation>
     </message>
     <message>
-        <location line="-454"/>
+        <location line="-456"/>
         <location line="+242"/>
         <source>Save As</source>
         <translation type="unfinished">Simpan Sebagai</translation>
@@ -69009,7 +69081,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
     </message>
     <message>
         <location line="-3"/>
-        <location line="+123"/>
+        <location line="+125"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-317"/>
         <location line="+541"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
@@ -69018,7 +69090,7 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
 %3%4</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-120"/>
         <source>Saved &quot;%1&quot; in My Templates.</source>
         <translation type="unfinished">Disimpan &quot;%1&quot; di Templat Saya.</translation>
     </message>
@@ -69043,7 +69115,12 @@ Peramban web Anda akan membuka LibreTranslate, layanan terjemahan gratis dan ope
         <translation type="unfinished">Dokumen ini ditandai sebagai final, dan berkas .odt tidak dapat menyimpan tanda tersebut. Berkas disimpan tanpa tanda itu.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+10"/>
+        <source>This document is set to always open for reading only, and a .odt file can&apos;t hold that choice. The file is saved without it.</source>
+        <translation type="unfinished">Dokumen ini diatur agar selalu dibuka hanya untuk dibaca, dan berkas .odt tidak dapat menyimpan pilihan tersebut. Berkas disimpan tanpa pilihan itu.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <location filename="../apps/write/app/writewindow_info.cpp" line="+259"/>
         <source>This document is protected with a password, and a .rtf file can&apos;t hold one. Save it as a .docx file, or remove the password first (File &gt; Info).</source>
         <translation type="unfinished">Dokumen ini dilindungi kata sandi, dan berkas .rtf tidak dapat menyimpannya. Simpan sebagai berkas .docx, atau hapus dulu kata sandinya (Berkas &gt; Info).</translation>
@@ -69925,7 +70002,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_info.cpp" line="-125"/>
-        <location filename="../apps/write/app/writewindow_review.cpp" line="+144"/>
+        <location filename="../apps/write/app/writewindow_review.cpp" line="+145"/>
         <source>Comments</source>
         <translation>Komentar</translation>
     </message>
@@ -70257,7 +70334,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location filename="../apps/write/app/writewindow_layout.cpp" line="+109"/>
+        <location filename="../apps/write/app/writewindow_layout.cpp" line="+113"/>
         <source>Continuous</source>
         <translation type="unfinished">Berkelanjutan</translation>
     </message>
@@ -70272,12 +70349,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Halaman Ganjil</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_layout.cpp" line="-52"/>
+        <location filename="../apps/write/app/writewindow_layout.cpp" line="-55"/>
         <source>Mirrored</source>
         <translation type="unfinished">Dicerminkan</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Margin Kustom…</translation>
     </message>
@@ -70309,14 +70386,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="-79"/>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="+6"/>
         <location line="+26"/>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="+123"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="+125"/>
         <location line="+1"/>
         <source>None</source>
         <translation type="unfinished">Tidak Ada</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_layout.cpp" line="-22"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-166"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-171"/>
         <source>Automatic</source>
         <translation type="unfinished">Otomatis</translation>
     </message>
@@ -71596,7 +71673,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+13"/>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+151"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+156"/>
         <source>Track Changes</source>
         <translation type="unfinished">Lacak Perubahan</translation>
     </message>
@@ -71852,7 +71929,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lacak Perubahan tetap aktif hingga semuanya diselesaikan.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+1"/>
+        <location line="+103"/>
+        <source>The file did not keep how some of the text looked before, so Reject left that text as it is.</source>
+        <translation type="unfinished">Berkas tidak menyimpan tampilan sebagian teks sebelumnya, sehingga Tolak membiarkan teks tersebut apa adanya.</translation>
+    </message>
+    <message>
+        <location line="-83"/>
         <source>This change is in a part of the document that no page shows.</source>
         <translation type="unfinished">Perubahan ini ada di bagian dokumen yang tidak ditampilkan di halaman mana pun.</translation>
     </message>
@@ -71862,7 +71945,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Perubahan ini berada di kotak teks yang tidak dapat dibuka di sini.</translation>
     </message>
     <message>
-        <location line="+149"/>
+        <location line="+158"/>
         <source>There are no more changes.</source>
         <translation type="unfinished">Tidak ada perubahan lagi.</translation>
     </message>
@@ -71872,7 +71955,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tidak ada komentar lagi.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-191"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-196"/>
         <location line="+4"/>
         <source>Font Color</source>
         <translation type="unfinished">Warna Font</translation>
@@ -71999,7 +72082,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Gaya</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Indent left</source>
         <translation type="unfinished">Indentasi kiri</translation>
     </message>
@@ -72029,7 +72112,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Spasi</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>The caret&apos;s line on the page and its place in the line</source>
         <translation type="unfinished">Baris kursor pada halaman dan posisinya dalam baris</translation>
     </message>
@@ -73781,7 +73864,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tabel Siap Pakai</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-205"/>
+        <location filename="../apps/write/app/writewindow_ribbon.cpp" line="-210"/>
         <location line="+4"/>
         <location filename="../apps/write/app/writewindow_tables.cpp" line="+38"/>
         <source>Shading</source>
@@ -74196,12 +74279,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">MENDESAK</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_lists.cpp" line="-10"/>
+        <location filename="../apps/write/app/writewindow_lists.cpp" line="-12"/>
         <source>Select Numbers</source>
         <translation type="unfinished">Pilih Angka</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>Define New Bullet…</source>
         <translation type="unfinished">Definisikan Poin Baru…</translation>
     </message>
@@ -74216,12 +74299,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Atur Nilai Penomoran…</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+19"/>
         <source>Define New Multilevel List…</source>
         <translation type="unfinished">Definisikan Daftar Multilevel Baru…</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+24"/>
         <source>Level %1</source>
         <translation type="unfinished">Level %1</translation>
     </message>
@@ -75204,7 +75287,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Lembar ini diproteksi dan sel terkunci, sehingga tidak dapat diubah. Untuk mengubahnya, pilih Batalkan Proteksi Lembar pada tab Tinjau.</translation>
     </message>
     <message>
-        <location line="+229"/>
+        <location line="+237"/>
         <source>This sheet can&apos;t get data from the web, so %1 can&apos;t be used in it.</source>
         <translation type="unfinished">Lembar ini tidak dapat mengambil data dari web, sehingga %1 tidak dapat digunakan di dalamnya.</translation>
     </message>
@@ -75739,8 +75822,8 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+85"/>
         <location filename="../libs/shell/sheetedit/editpaste.cpp" line="-1152"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-663"/>
-        <location line="+764"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-671"/>
+        <location line="+772"/>
         <location line="+27"/>
         <location line="+128"/>
         <source>You can&apos;t change part of an array or a data table.</source>
@@ -75893,7 +75976,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+46"/>
         <location filename="../libs/shell/sheetedit/editnotes.cpp" line="+8"/>
         <location line="+177"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-936"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-944"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+404"/>
         <source>That cell is outside the sheet.</source>
         <translation type="unfinished">Sel itu berada di luar lembar.</translation>
@@ -76091,7 +76174,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+357"/>
         <location line="+117"/>
         <location filename="../libs/shell/sheetedit/editquick.cpp" line="-146"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+486"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="+494"/>
         <location line="+275"/>
         <source>That is more cells than JeffCrunch changes at once (%1). Select fewer cells.</source>
         <translation type="unfinished">Jumlah sel terlalu banyak untuk diubah sekaligus oleh JeffCrunch (%1). Pilih lebih sedikit sel.</translation>
@@ -76178,7 +76261,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-773"/>
+        <location filename="../libs/shell/sheetedit/editsession.cpp" line="-781"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-520"/>
         <location line="+84"/>
         <location line="+108"/>
@@ -84666,7 +84749,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../libs/office/office/package.cpp" line="+4"/>
         <location line="+7"/>
         <location filename="../libs/office/sheet/sheetcrypt.cpp" line="-1"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1941"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1947"/>
         <location filename="../apps/deck/io/presentationfile.cpp" line="-23"/>
         <location line="+28"/>
         <source>The file is larger than this program can open.</source>
@@ -86112,7 +86195,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+33"/>
         <location line="+102"/>
         <location line="+33"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2853"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2868"/>
         <location line="+1800"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
@@ -86167,7 +86250,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bagan lembar berubah saat buku kerja sedang disimpan.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4491"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4506"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">Bagian string bersama tidak dalam bentuk yang diubah program ini.</translation>
@@ -86178,7 +86261,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Bagian gaya tidak dalam bentuk yang diubah program ini.</translation>
     </message>
     <message>
-        <location line="+432"/>
+        <location line="+447"/>
         <location line="+145"/>
         <location line="+3225"/>
         <location line="+5"/>
@@ -86685,7 +86768,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">[Tabel: %1 baris x %2 kolom]</translation>
     </message>
     <message>
-        <location line="+595"/>
+        <location line="+600"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished">Berkas tidak memiliki dokumen di dalamnya.</translation>
     </message>
@@ -86744,7 +86827,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1051"/>
+        <location filename="../libs/office/wml/wmlwrite.cpp" line="+1054"/>
         <source>The document could not be packaged.</source>
         <translation type="unfinished">Dokumen tidak dapat dikemas.</translation>
     </message>
@@ -87741,7 +87824,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+18"/>
         <location line="+158"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-127"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-150"/>
         <source>Top</source>
         <translation>Atas</translation>
     </message>
@@ -87954,47 +88037,47 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Teks alternatif</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-728"/>
-        <location line="+800"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-769"/>
+        <location line="+865"/>
         <source>(none)</source>
         <translation type="unfinished">(tidak ada)</translation>
     </message>
     <message>
-        <location line="-799"/>
-        <location line="+819"/>
+        <location line="-864"/>
+        <location line="+886"/>
         <source>Single</source>
         <translation type="unfinished">Tunggal</translation>
     </message>
     <message>
-        <location line="-818"/>
+        <location line="-885"/>
         <source>Words only</source>
         <translation type="unfinished">Hanya kata</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+817"/>
+        <location line="+884"/>
         <source>Double</source>
         <translation type="unfinished">Ganda</translation>
     </message>
     <message>
-        <location line="-816"/>
+        <location line="-883"/>
         <source>Thick</source>
         <translation type="unfinished">Tebal</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+689"/>
+        <location line="+730"/>
         <source>Dotted</source>
         <translation type="unfinished">Titik-titik</translation>
     </message>
     <message>
-        <location line="-688"/>
-        <location line="+689"/>
+        <location line="-729"/>
+        <location line="+730"/>
         <source>Dashed</source>
         <translation type="unfinished">Garis putus-putus</translation>
     </message>
     <message>
-        <location line="-688"/>
+        <location line="-729"/>
         <source>Long dash</source>
         <translation type="unfinished">Tanda pisah panjang</translation>
     </message>
@@ -88019,7 +88102,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Gelombang ganda</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+116"/>
         <location line="+8"/>
         <source>Font</source>
         <translation>Font</translation>
@@ -88052,12 +88135,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location line="+16"/>
         <location line="+14"/>
-        <location line="+525"/>
+        <location line="+542"/>
         <source>Automatic</source>
         <translation type="unfinished">Otomatis</translation>
     </message>
     <message>
-        <location line="-501"/>
+        <location line="-518"/>
         <source>Font:</source>
         <translation type="unfinished">Font:</translation>
     </message>
@@ -88169,7 +88252,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">AaBbYyZz fi ffl 0123456789</translation>
     </message>
     <message>
-        <location line="+179"/>
+        <location line="+190"/>
         <source>Bar</source>
         <translation type="unfinished">Bar</translation>
     </message>
@@ -88195,12 +88278,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+227"/>
+        <location line="+256"/>
         <source>Alignment</source>
         <translation>Perataan</translation>
     </message>
     <message>
-        <location line="-226"/>
+        <location line="-255"/>
         <source>Leader</source>
         <translation>Pengisi Tab</translation>
     </message>
@@ -88210,12 +88293,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tab Berhenti Default</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>A paragraph keeps up to 64 bar stops.</source>
         <translation type="unfinished">Paragraf memuat hingga 64 tab berhenti bar.</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+53"/>
         <source>Borders and Shading</source>
         <translation type="unfinished">Bingkai dan Pewarnaan</translation>
     </message>
@@ -88295,7 +88378,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Pewarnaan</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+97"/>
         <source>Indentation, left</source>
         <translation>Indentasi kiri</translation>
     </message>
@@ -88310,7 +88393,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Khusus</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>Spacing, before</source>
         <translation>Spasi sebelum</translation>
     </message>
@@ -88320,23 +88403,23 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation>Spasi sesudah</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+32"/>
         <source>Line spacing</source>
         <translation>Spasi baris</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+49"/>
         <source>Outline level</source>
         <translation>Level Garis Besar</translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+129"/>
         <source>Pages across</source>
         <translation>Halaman ke samping</translation>
     </message>
     <message>
         <location filename="../apps/write/app/pagesetupdialog.cpp" line="-227"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-738"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-798"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
     </message>
@@ -88387,17 +88470,17 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     <message>
         <location filename="../apps/write/app/pagesetupdialog.cpp" line="+163"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+39"/>
-        <location line="+512"/>
+        <location line="+566"/>
         <source>Set as Default…</source>
         <translation type="unfinished">Atur sebagai Default…</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-505"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-559"/>
         <source>the font, size, and look chosen here</source>
         <translation type="unfinished">font, ukuran, dan tampilan yang dipilih di sini</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+149"/>
         <source>Tabs</source>
         <translation type="unfinished">Tab</translation>
     </message>
@@ -88405,14 +88488,14 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location filename="../apps/write/app/pagesetupdialog.cpp" line="-178"/>
         <location line="+31"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+9"/>
-        <location line="+130"/>
-        <location line="+115"/>
+        <location line="+136"/>
+        <location line="+133"/>
         <source>Left</source>
         <translation>Kiri</translation>
     </message>
     <message>
         <location line="+126"/>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-244"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-268"/>
         <source>Center</source>
         <translation type="unfinished">Tengah</translation>
     </message>
@@ -88420,24 +88503,24 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="-156"/>
         <location line="+31"/>
         <location filename="../apps/write/app/writedialogs.cpp" line="+1"/>
-        <location line="+129"/>
-        <location line="+116"/>
+        <location line="+135"/>
+        <location line="+134"/>
         <source>Right</source>
         <translation>Kanan</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-244"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-268"/>
         <source>Decimal</source>
         <translation type="unfinished">Desimal</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+128"/>
+        <location line="+134"/>
         <source>None</source>
         <translation type="unfinished">Tidak ada</translation>
     </message>
     <message>
-        <location line="-127"/>
+        <location line="-133"/>
         <source>Dots</source>
         <translation type="unfinished">Titik</translation>
     </message>
@@ -88492,7 +88575,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Hapus Semua</translation>
     </message>
     <message>
-        <location line="+200"/>
+        <location line="+224"/>
         <source>Paragraph</source>
         <translation type="unfinished">Paragraf</translation>
     </message>
@@ -88508,7 +88591,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Rata Kiri-Kanan</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="+14"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="+20"/>
         <source>First line</source>
         <translation>Baris pertama</translation>
     </message>
@@ -88518,7 +88601,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Menggantung</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>1.5 lines</source>
         <translation type="unfinished">1,5 baris</translation>
     </message>
@@ -88538,12 +88621,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Kelipatan</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>Line and page breaks</source>
         <translation type="unfinished">Pemisahan Baris dan Halaman</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+19"/>
         <source>Widow and orphan control</source>
         <translation type="unfinished">Kontrol Baris Yatim dan Janda</translation>
     </message>
@@ -88573,7 +88656,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Jangan tambahkan spasi antarparagraf dengan gaya yang sama</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Suppress line numbers</source>
         <translation type="unfinished">Sembunyikan nomor baris</translation>
     </message>
@@ -88588,7 +88671,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Level %1</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Tabs…</source>
         <translation type="unfinished">Tab…</translation>
     </message>
@@ -88598,7 +88681,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">perataan, indentasi, dan spasi yang dipilih di sini</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+88"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -90588,7 +90671,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Superskrip atau subskrip</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writedialogs.cpp" line="-708"/>
+        <location filename="../apps/write/app/writedialogs.cpp" line="-768"/>
         <location filename="../apps/write/core/styleinspect.cpp" line="+1"/>
         <source>Raised or lowered</source>
         <translation type="unfinished">Dinaikkan atau diturunkan</translation>
@@ -91737,26 +91820,26 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">+%1 lagi</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1023"/>
-        <location line="+735"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1025"/>
+        <location line="+737"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
         <translation type="unfinished">Pertahankan Format Sumber</translation>
     </message>
     <message>
-        <location line="-626"/>
+        <location line="-628"/>
         <source>The Spike is full. Paste it to empty it.</source>
         <translation type="unfinished">Spike penuh. Tempel untuk mengosongkannya.</translation>
     </message>
     <message>
         <location line="-115"/>
-        <location line="+736"/>
+        <location line="+738"/>
         <location line="+6"/>
         <source>Merge Formatting</source>
         <translation type="unfinished">Gabungkan Format</translation>
     </message>
     <message>
-        <location line="-800"/>
+        <location line="-802"/>
         <source>The notes in this selection are too long to copy or cut. Select less of the text, and try again.</source>
         <translation type="unfinished">Catatan dalam pilihan ini terlalu panjang untuk disalin atau dipotong. Pilih lebih sedikit teks, lalu coba lagi.</translation>
     </message>
@@ -91777,13 +91860,13 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+52"/>
-        <location line="+736"/>
+        <location line="+738"/>
         <location line="+7"/>
         <source>Keep Text Only</source>
         <translation type="unfinished">Pertahankan Hanya Teks</translation>
     </message>
     <message>
-        <location line="-742"/>
+        <location line="-744"/>
         <source>Pasting within the same document</source>
         <translation type="unfinished">Menempel dalam dokumen yang sama</translation>
     </message>
@@ -91807,12 +91890,12 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+24"/>
         <location line="+283"/>
         <location line="+16"/>
-        <location line="+151"/>
+        <location line="+152"/>
         <source>Paste</source>
         <translation type="unfinished">Tempel</translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+156"/>
         <source>Match Destination Table Style</source>
         <translation type="unfinished">Sesuaikan dengan Gaya Tabel Tujuan</translation>
     </message>
@@ -92264,6 +92347,11 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <source>Pasting spreadsheet cells</source>
         <translation type="unfinished">Menempel sel spreadsheet</translation>
     </message>
+    <message>
+        <location filename="../apps/write/app/pageview_multi.cpp" line="+133"/>
+        <source>Select one place to paste into.</source>
+        <translation type="unfinished">Pilih satu lokasi untuk menempel.</translation>
+    </message>
 </context>
 <context>
     <name>jp::write::Pictures</name>
@@ -92580,7 +92668,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::ReadyTables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+2622"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+2757"/>
         <source>Column 1</source>
         <translation type="unfinished">Kolom 1</translation>
     </message>
@@ -93317,7 +93405,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Tidak ada gaya yang dapat diperbarui di sini.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+1228"/>
+        <location filename="../apps/write/core/editops.cpp" line="+1243"/>
         <source>The document has too many list styles.</source>
         <translation type="unfinished">Dokumen memiliki terlalu banyak gaya daftar.</translation>
     </message>
@@ -93375,7 +93463,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Tables</name>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="-2355"/>
+        <location filename="../apps/write/core/tableops.cpp" line="-2477"/>
         <source>A table can have at most 20,000 rows.</source>
         <translation type="unfinished">Tabel dapat memiliki paling banyak 20.000 baris.</translation>
     </message>
@@ -93403,7 +93491,18 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Kolom baru tidak dapat ditempatkan di sana: sel gabungan melintang di tempat kolom itu seharusnya berada.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/tableops.cpp" line="+1760"/>
+        <location filename="../apps/write/core/tableops.cpp" line="+724"/>
+        <source>Track Changes can mark a new column in at most 5,000 rows. Turn Track Changes off to insert this column.</source>
+        <translation type="unfinished">Lacak Perubahan hanya dapat menandai kolom baru di paling banyak 5.000 baris. Matikan Lacak Perubahan untuk menyisipkan kolom ini.</translation>
+    </message>
+    <message>
+        <location line="+231"/>
+        <location line="+155"/>
+        <source>Track Changes can mark deleted cells in at most 5,000 rows. Turn Track Changes off to delete these cells.</source>
+        <translation type="unfinished">Lacak Perubahan hanya dapat menandai sel yang dihapus di paling banyak 5.000 baris. Matikan Lacak Perubahan untuk menghapus sel-sel ini.</translation>
+    </message>
+    <message>
+        <location line="+772"/>
         <location line="+68"/>
         <source>A table can only be moved in the main text.</source>
         <translation type="unfinished">Tabel hanya dapat dipindahkan di teks utama.</translation>
@@ -93552,12 +93651,57 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">Baris yang selnya tidak berada di kolom yang sama tidak dapat diurutkan.</translation>
     </message>
     <message>
-        <location line="+305"/>
+        <location line="+334"/>
         <source>This change was not made: the rows hold too many tables to mark as deleted.</source>
         <translation type="unfinished">Perubahan ini tidak dilakukan: baris berisi terlalu banyak tabel untuk ditandai sebagai dihapus.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1206"/>
+        <location line="+468"/>
+        <source>The deleted column holds changes by someone else. Settle those first, then accept the deletion.</source>
+        <translation type="unfinished">Kolom yang dihapus memuat perubahan dari orang lain. Selesaikan perubahan tersebut terlebih dahulu, lalu terima penghapusannya.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The new column holds changes by someone else. Settle those first, then reject the column.</source>
+        <translation type="unfinished">Kolom baru memuat perubahan dari orang lain. Selesaikan perubahan tersebut terlebih dahulu, lalu tolak kolomnya.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>A cell of the deleted column is locked by a content control, so the column was not deleted.</source>
+        <translation type="unfinished">Sebuah sel pada kolom yang dihapus dikunci oleh kontrol konten, sehingga kolom tidak dihapus.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A cell of the new column is locked by a content control, so the column was not rejected.</source>
+        <translation type="unfinished">Sebuah sel pada kolom baru dikunci oleh kontrol konten, sehingga kolom tidak ditolak.</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>The deleted column could not be taken out, so its changes are still waiting.</source>
+        <translation type="unfinished">Kolom yang dihapus tidak dapat dihilangkan, sehingga perubahannya masih menunggu.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The new column could not be taken out, so its changes are still waiting.</source>
+        <translation type="unfinished">Kolom baru tidak dapat dihilangkan, sehingga perubahannya masih menunggu.</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>This table is too big to take a deleted column out at once, so its deleted cells were taken out one by one.</source>
+        <translation type="unfinished">Tabel ini terlalu besar untuk menghilangkan kolom yang dihapus sekaligus, sehingga sel-sel yang dihapus dihilangkan satu per satu.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>This table is too big to take a new column out at once, so its new cells were taken out one by one.</source>
+        <translation type="unfinished">Tabel ini terlalu besar untuk menghilangkan kolom baru sekaligus, sehingga sel-sel barunya dihilangkan satu per satu.</translation>
+    </message>
+    <message>
+        <location line="+85"/>
+        <source>A new cell holds changes by someone else. Settle those first, then reject the cell.</source>
+        <translation type="unfinished">Sebuah sel baru memuat perubahan dari orang lain. Selesaikan perubahan tersebut terlebih dahulu, lalu tolak sel tersebut.</translation>
+    </message>
+    <message>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1207"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -93599,7 +93743,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>jp::write::Tracking</name>
     <message>
-        <location filename="../apps/write/core/trackpolicy.cpp" line="+105"/>
+        <location filename="../apps/write/core/trackpolicy.cpp" line="+111"/>
         <source>This change was not recorded as a tracked change.</source>
         <translation type="unfinished">Perubahan ini tidak dicatat sebagai perubahan yang dilacak.</translation>
     </message>
@@ -93644,7 +93788,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+276"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+279"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished">lebih banyak spasi daripada yang dapat dipertahankan</translation>
     </message>
@@ -93681,7 +93825,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+865"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+861"/>
         <source>charts past the %1 a document may have</source>
         <translation type="unfinished">bagan melampaui %1 yang dapat dimiliki dokumen</translation>
     </message>
@@ -93723,26 +93867,26 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+52"/>
         <location line="+83"/>
         <location line="+7"/>
-        <location line="+401"/>
-        <location line="+217"/>
+        <location line="+413"/>
+        <location line="+286"/>
         <location line="+17"/>
         <source>drawing shapes</source>
         <translation type="unfinished">bentuk gambar</translation>
     </message>
     <message>
-        <location line="-496"/>
+        <location line="-577"/>
         <source>objects such as formulas and charts</source>
         <translation type="unfinished">objek seperti rumus dan bagan</translation>
     </message>
     <message>
-        <location line="+433"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-817"/>
+        <location line="+511"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-812"/>
         <source>content nested too deeply</source>
         <translation type="unfinished">konten bersarang terlalu dalam</translation>
     </message>
     <message>
-        <location line="+344"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2230"/>
+        <location line="+349"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2239"/>
         <source>tables nested too deeply</source>
         <translation type="unfinished">tabel bersarang terlalu dalam</translation>
     </message>
@@ -93758,6 +93902,21 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location filename="../libs/office/odt/odtread.cpp" line="+82"/>
+        <source>at least %1</source>
+        <translation type="unfinished">minimal %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>tracked changes to formatting (%1; the text keeps its new look, without the marks)</source>
+        <translation type="unfinished">perubahan terlacak pada pemformatan (%1; teks mempertahankan tampilan barunya, tanpa tanda)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>tracked change marks between paragraphs (%1)</source>
+        <translation type="unfinished">tanda perubahan terlacak di antara paragraf (%1)</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>The document is longer than this program can open: the end of it was left out.</source>
         <translation type="unfinished">Dokumen lebih panjang daripada yang dapat dibuka program ini: bagian akhirnya tidak disertakan.</translation>
     </message>
@@ -93808,17 +93967,32 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">styles.xml tidak dapat dibaca: %1</translation>
     </message>
     <message>
-        <location line="+701"/>
+        <location line="+747"/>
+        <source>more than 45 columns in a section or page (opened as one column)</source>
+        <translation type="unfinished">lebih dari 45 kolom dalam satu bagian atau halaman (dibuka sebagai satu kolom)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>columns of different widths that can&apos;t be read (opened as equal ones)</source>
+        <translation type="unfinished">kolom dengan lebar berbeda yang tidak dapat dibaca (dibuka sebagai kolom sama lebar)</translation>
+    </message>
+    <message>
+        <location line="+124"/>
         <source>The file has no text in it.</source>
         <translation type="unfinished">Berkas ini tidak memiliki teks.</translation>
     </message>
     <message>
-        <location line="+201"/>
+        <location line="+137"/>
+        <source>custom properties that can&apos;t be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out</source>
+        <translation type="unfinished">properti kustom yang tidak dapat disimpan (terlalu banyak, tanpa nama, atau dengan nama atau nilai yang terlalu panjang, atau dengan nama yang disimpan sendiri oleh program ini): %1 dihilangkan</translation>
+    </message>
+    <message>
+        <location line="+96"/>
         <source>embedded objects made in another kind of file (kept as pictures)</source>
         <translation type="unfinished">objek tersemat yang dibuat dalam jenis berkas lain (disimpan sebagai gambar)</translation>
     </message>
     <message>
-        <location filename="../libs/office/odt/odtwrite.cpp" line="+70"/>
+        <location filename="../libs/office/odt/odtwrite.cpp" line="+86"/>
         <source>repeating sections (the items stay as paragraphs, without the buttons that add and remove them)</source>
         <translation type="unfinished">bagian berulang (item tetap sebagai paragraf, tanpa tombol untuk menambah dan menghapusnya)</translation>
     </message>
@@ -93854,27 +94028,32 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+231"/>
+        <location line="+238"/>
         <source>theme colors of paragraph borders and shading (saved as the colors they show)</source>
         <translation type="unfinished">Warna tema pada bingkai dan pewarnaan paragraf (disimpan sebagai warna yang ditampilkan)</translation>
     </message>
     <message>
-        <location line="-225"/>
+        <location line="-232"/>
         <source>the bar beside a paragraph (not saved)</source>
         <translation type="unfinished">Bilah di samping paragraf (tidak disimpan)</translation>
     </message>
     <message>
-        <location line="+224"/>
+        <location line="+231"/>
         <source>shading patterns (saved as a plain fill)</source>
         <translation type="unfinished">Pola pewarnaan (disimpan sebagai isian polos)</translation>
     </message>
     <message>
-        <location line="+369"/>
+        <location line="+390"/>
         <source>columns of different widths (saved as equal ones)</source>
         <translation type="unfinished">kolom dengan lebar berbeda (disimpan sebagai kolom sama lebar)</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+5"/>
+        <source>more than 45 columns in a section or page (saved as 45)</source>
+        <translation type="unfinished">lebih dari 45 kolom dalam satu bagian atau halaman (disimpan sebagai 45)</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>page borders made of pictures or of other kinds of lines (saved as plain lines)</source>
         <translation type="unfinished">bingkai halaman yang dibuat dari gambar atau jenis garis lain (disimpan sebagai garis biasa)</translation>
     </message>
@@ -93884,27 +94063,77 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">bayangan pada beberapa sisi bingkai halaman saja (disimpan pada semua sisi)</translation>
     </message>
     <message>
-        <location line="+11"/>
-        <source>line numbers</source>
-        <translation type="unfinished">nomor baris</translation>
+        <location line="+269"/>
+        <source>custom properties that can&apos;t be kept (a kind of value this format has no place for, such as a list, or more than %1): %2 left out</source>
+        <translation type="unfinished">properti kustom yang tidak dapat disimpan (jenis nilai yang tidak memiliki tempat dalam format ini, seperti daftar, atau lebih dari %1): %2 dihilangkan</translation>
     </message>
     <message>
-        <location line="+349"/>
+        <location line="+175"/>
+        <source>the number that line numbers start at (they start at 1)</source>
+        <translation type="unfinished">angka awal nomor baris (dimulai dari 1)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>line numbers that start again in each section (saved as one count through the whole document)</source>
+        <translation type="unfinished">nomor baris yang dimulai ulang di setiap bagian (disimpan sebagai satu hitungan untuk seluruh dokumen)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>line numbers that differ from one section to the next (saved with the settings of the first numbered section)</source>
+        <translation type="unfinished">nomor baris yang berbeda dari satu bagian ke bagian berikutnya (disimpan dengan pengaturan bagian bernomor pertama)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>line numbers in some sections only (saved for the whole document)</source>
+        <translation type="unfinished">nomor baris hanya pada beberapa bagian (disimpan untuk seluruh dokumen)</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>tracked table rows that were added or deleted (saved as they stand now)</source>
+        <translation type="unfinished">baris tabel terlacak yang ditambahkan atau dihapus (disimpan sebagaimana adanya sekarang)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>tracked moves of text (saved as a deletion and an insertion)</source>
+        <translation type="unfinished">pemindahan teks terlacak (disimpan sebagai penghapusan dan penyisipan)</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>the page background, when it is a picture, a pattern, an automatic color, or a theme color that can&apos;t be found (only a plain color is saved)</source>
+        <translation type="unfinished">latar halaman, jika berupa gambar, pola, warna otomatis, atau warna tema yang tidak dapat ditemukan (hanya warna polos yang disimpan)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>the hyphenation zone and the choice not to hyphenate words in capitals (not saved)</source>
+        <translation type="unfinished">zona penyambungan kata dan pilihan untuk tidak menyambung kata dalam huruf kapital (tidak disimpan)</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>drop caps (the first letters are saved as a paragraph of their own)</source>
+        <translation type="unfinished">huruf awal besar (huruf pertama disimpan sebagai paragraf tersendiri)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>text frames set by paragraph properties (the text is saved as ordinary paragraphs)</source>
+        <translation type="unfinished">bingkai teks yang diatur oleh properti paragraf (teks disimpan sebagai paragraf biasa)</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>replies to comments (saved as comments of their own, not as a thread)</source>
+        <translation type="unfinished">balasan atas komentar (disimpan sebagai komentar tersendiri, bukan sebagai utas)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>which comments are resolved (saved as comments that are not)</source>
+        <translation type="unfinished">komentar mana yang sudah diselesaikan (disimpan sebagai komentar yang belum diselesaikan)</translation>
+    </message>
+    <message>
+        <location line="-66"/>
         <source>tracked changes to tables, columns, and page setup (saved as they stand now)</source>
         <translation type="unfinished">perubahan terlacak pada tabel, kolom, dan pengaturan halaman (disimpan sebagaimana adanya saat ini)</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>the page color</source>
-        <translation type="unfinished">warna halaman</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>automatic hyphenation (the words stay as they are)</source>
-        <translation type="unfinished">penyambungan kata otomatis (kata tetap seperti semula)</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+27"/>
         <source>the mail merge settings (what the document is merged as, and where its list of recipients is; the merge fields stay)</source>
         <translation type="unfinished">pengaturan Cetak Surat Massal (dokumen digabung sebagai apa, dan di mana daftar penerimanya berada; bidang gabungan tetap)</translation>
     </message>
@@ -93914,23 +94143,23 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <translation type="unfinished">proteksi dokumen (pengeditan terbatas dan kata sandinya)</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>pair kerning from a size</source>
-        <translation type="unfinished">kerning pasangan dari ukuran tertentu</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+42"/>
         <source>&quot;do not check spelling&quot; marks</source>
         <translation type="unfinished">tanda &quot;jangan periksa ejaan&quot;</translation>
     </message>
     <message>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2207"/>
-        <location line="+2147"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2216"/>
+        <location line="+2156"/>
         <source>content controls (the text in them is kept)</source>
         <translation type="unfinished">kontrol konten (teks di dalamnya tetap disimpan)</translation>
     </message>
     <message>
-        <location line="-1514"/>
+        <location line="-1940"/>
+        <source>tracked changes to paragraph formatting (saved as they stand now)</source>
+        <translation type="unfinished">perubahan terlacak pada pemformatan paragraf (disimpan sebagaimana adanya sekarang)</translation>
+    </message>
+    <message>
+        <location line="+412"/>
         <source>form fields (kept as the text they show)</source>
         <translation type="unfinished">bidang formulir (disimpan sebagai teks yang ditampilkan)</translation>
     </message>
@@ -93981,7 +94210,7 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
     </message>
     <message>
         <location line="+18"/>
-        <location line="+96"/>
+        <location line="+110"/>
         <location line="+48"/>
         <source>tracked changes in headers, footers, and notes (saved as they stand now)</source>
         <translation type="unfinished">perubahan terlacak di header, footer, dan catatan (disimpan sebagaimana adanya saat ini)</translation>
@@ -94070,11 +94299,6 @@ Kata sandi tidak dapat diterapkan pada berkas.</translation>
         <location line="+2"/>
         <source>document protection (restricted editing and its password)</source>
         <translation type="unfinished">proteksi dokumen (pengeditan terbatas dan kata sandinya)</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>the font, size, style, and color of list numbers and bullets (they are saved with the look of their text)</source>
-        <translation type="unfinished">font, ukuran, gaya, dan warna nomor dan poin daftar (disimpan mengikuti tampilan teksnya)</translation>
     </message>
     <message>
         <location line="+1"/>
