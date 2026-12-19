@@ -124,6 +124,28 @@ rm -f count; JO_FETCH_TRIES=0 run net "$D/fakegit" x fakework; chk "tries 0: one
 rm -f count; JO_FETCH_TRIES=abc run net "$D/fakegit" x fakework; chk "tries abc: one try" "$(cat count)" 1
 rm -f count; JO_FETCH_TRIES=4 JO_FETCH_PAUSE=5 JO_FETCH_BUDGET=3 run net "$D/fakegit" x fakework; chk "budget spent: no pause, one try" "$(cat count)" 1
 rm -f count args; JO_FETCH_TRIES=1 run net "$D/fakegit" x fakework; chk "low-speed limit given to git" "$(grep -c 'http.lowSpeedTime=60' args)" 1
+# 12. the real fetch path, end to end, as a build machine runs it: a fresh empty build folder (no _deps, no kept copy), the engine's own function with nothing set but
+# what the build sets, and no policy version given (a script run with -P has none, so the old rules of CMake apply, and under them a constant such as TRUE in a
+# while() is read as the name of a variable that is not set: the loop never ran, and the next command stopped the build). Then the same under the project's
+# minimum version. The result must be the pinned commit, every submodule at the commit the tree names, and the same files as the reference.
+for mode in none 3.21; do
+  rm -rf e2e-$mode; mkdir e2e-$mode
+  if [ "$mode" = none ]; then CASE_USED=$CASE_FILE; else CASE_USED=$D/case-$mode.cmake
+    { echo "cmake_minimum_required(VERSION $mode)"; cat "$CASE_FILE"; } > "$CASE_USED"; fi
+  JO_FETCH_TRIES=1 cmake -DCASE=clone -DFILE="$FILE" -DJO_GIT=git -DJO_BERGAMOT_GIT="file://$D/engine" -DJO_BERGAMOT_COMMIT="$COMMIT" \
+    -DRAW="$D/e2e-$mode/_deps/bergamot-raw" -P "$CASE_USED" > out.txt 2>&1; echo $? > rc
+  raw=e2e-$mode/_deps/bergamot-raw
+  chk "end to end ($mode): ran, no warning" "$(cat rc) $(grep -c -i 'warning' out.txt)" "0 0"
+  chk "end to end ($mode): the pinned commit" "$(git -C $raw rev-parse HEAD 2>/dev/null)" "$COMMIT"
+  chk "end to end ($mode): the pinned tree" "$(git -C $raw rev-parse 'HEAD^{tree}' 2>/dev/null)" "$(git -C engine rev-parse "$COMMIT^{tree}")"
+  chk "end to end ($mode): every submodule at its pinned commit" "$(git -C $raw submodule status --recursive 2>/dev/null | grep -c -v '^ ')" 0
+  chk "end to end ($mode): the submodules are all there" "$(git -C $raw submodule status --recursive 2>/dev/null | grep -c '^ ')" 7
+  chk "end to end ($mode): the same files as the reference" "$(same_tree $raw ref)" same
+done
+# 13. no while() in the build's fetch code: a count of tries is a foreach over a range (a constant in a while() condition cannot be trusted under the old rules above)
+for f in "$FILE" "$here/../cmake/bergamot_step.cmake"; do
+  chk "no while() in $(basename "$f")" "$(grep -c -E '^[[:space:]]*while[[:space:]]*\(' "$f")" 0
+done
 [ -n "${KEEP:-}" ] && { trap - EXIT; echo "kept in $D"; }
 echo "bergamot_fetch tests: $ok ok, $bad failed"
 [ "$bad" -eq 0 ]
