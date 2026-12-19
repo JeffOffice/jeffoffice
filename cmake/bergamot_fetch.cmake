@@ -14,6 +14,10 @@
 # by a copy of what was fetched: only when it is absent, empty, or carries the marker file this code writes (JO_KEPT_MARKER); any other folder is left alone.
 # A lock (JO_BERGAMOT_KEPT plus ".lock", waited for at most 120 seconds) covers the read-out and the update; without it the source is fetched and the folder left.
 
+# A script run with -P has no policy version, so CMake's oldest rules would apply to everything below (under them, for one, a constant such as TRUE in a while()
+# is read as the name of a variable that is not set); the project's minimum is asked for here (the policies end with this file). No loop here is a while().
+cmake_policy(VERSION 3.21)
+
 function(jo_setting var default)
   if(DEFINED ${var} AND NOT "${${var}}" STREQUAL "")
     set(${var}_VALUE "${${var}}" PARENT_SCOPE)
@@ -72,8 +76,7 @@ function(jo_git_net dir)
   jo_setting(JO_FETCH_PAUSE 10)
   set(_pause ${JO_FETCH_PAUSE_VALUE})
   list(JOIN ARGN " " _what)
-  set(_n 1)
-  while(TRUE)
+  foreach(_n RANGE 1 ${_tries})
     execute_process(COMMAND ${JO_GIT} -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 ${ARGN} WORKING_DIRECTORY ${dir}
                     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
     if(_rc EQUAL 0)
@@ -86,8 +89,7 @@ function(jo_git_net dir)
     endif()
     message(STATUS "git ${_what}: try ${_n} of ${_tries} failed (${_rc}): ${_err}Trying again after ${_pause} seconds.")
     math(EXPR _pause "${_pause} * 2")
-    math(EXPR _n "${_n} + 1")
-  endwhile()
+  endforeach()
 endfunction()
 
 # The submodules the build needs, at the commits the pinned commit names, fetched (shallow, tried again).
