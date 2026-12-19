@@ -257,7 +257,7 @@ bool showPrinterProperties(QWidget *parent, QPrinter &p, const PrinterControls &
     if (!choice.toFile && !choice.printer.isEmpty()) {
         // (a printer kept from a job that made a file is a printer again)
         p.setOutputFileName(QString());
-        p.setOutputFormat(QPrinter::NativeFormat);
+        useNativeOutput(p);
         useNamedPrinter(p, choice.printer);
     }
     p.setCopyCount(c.copies->value());

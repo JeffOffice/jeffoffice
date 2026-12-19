@@ -220,6 +220,7 @@ bool CrunchWindow::printWith(const crunch::PrintChoices &c)
         for (int k = 0; k < std::max<int>(1, runs.size()); ++k) {
             if (k > 0 && !askToTurnStack(this)) return false;
             QPrinter &p = printer();
+            waitForPrinterLookup();   // (before the job's first call to the system)
             p.setDocName(displayName());
             if (!m_printerPreparer && !c.printer.isEmpty() && !printerExists(c.printer)) {
                 notice(tr("Print"), tr("The printer \"%1\" is not there any more. Choose another printer.").arg(c.printer));

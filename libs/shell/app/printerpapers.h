@@ -55,6 +55,7 @@ public:
 // printer (duplex, color, size, tray) take a PrinterQuery where they are called. The dialogs the system shows (QPrintDialog) ask the system themselves, outside the gate: they are made
 // and named under it, and waitForPrinterLookup runs before they open so that they do not begin with a lookup of ours still on its way.
 void useNamedPrinter(QPrinter &printer, const QString &name);   // setPrinterName, when it is not that already
+void useNativeOutput(QPrinter &printer);                       // the start of a print job: waits for a lookup of ours to end (two seconds at most), then setOutputFormat(NativeFormat)
 bool printerMakesCopies(const QPrinter &printer);              // supportsMultipleCopies
 // Waits (at most `ms`, a plain wait: no events run) until the thread of a lookup has ended. False when one still runs. The answer it found is taken in later, as always.
 bool waitForPrinterLookup(int ms = 2000);
