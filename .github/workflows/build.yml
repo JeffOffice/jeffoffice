@@ -670,6 +670,13 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'checks'
         run: python3 -I tools/test_compare_pictures.py
 
+      # What the build fetches is tried again when a download fails, and a kept copy is used without the network (tools/ci_fetch.sh, cmake/bergamot_fetch.cmake).
+      - name: Fetch retry tests
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: |
+          bash tools/test_bergamot_fetch.sh
+          bash tools/test_ci_fetch.sh
+
       # No text from a file, the clipboard, or the network is handed to a label, tip, or message box that may take it for markup (and read a picture it names).
       - name: Plain text check
         if: runner.os == 'Linux' && matrix.part == 'checks'
@@ -1093,8 +1100,9 @@ jobs:
         if: (runner.os == 'Linux' && matrix.part == 'checks') && env.CACHE_REFRESH != 'true'
         run: |
           mkdir -p tools-bin
-          curl -sSLo tools-bin/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          curl -sSLo tools-bin/linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          # (a failed download is tried again, with a growing pause: tools/ci_fetch.sh)
+          sh tools/ci_fetch.sh https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage tools-bin/linuxdeploy
+          sh tools/ci_fetch.sh https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage tools-bin/linuxdeploy-plugin-qt
           chmod +x tools-bin/*
           export PATH="$PWD/tools-bin:$PATH" QMAKE="$QT_ROOT_DIR/bin/qmake" APPIMAGE_EXTRACT_AND_RUN=1
           packaging/linux/build-packages.sh build linux-packages

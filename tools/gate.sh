@@ -34,6 +34,10 @@ fi
 if ! PICCMP=$(python3 -I tools/test_compare_pictures.py 2>&1); then
   echo "FAIL!  : test_compare_pictures: $(echo "$PICCMP" | tail -1)" >> "$L"; echo "PICTURE COMPARE TEST FAILED" >> "$L"; echo DONE >> "$L"; exit 1
 fi
+# (the retries and kept copies of what the build fetches: tested with local repositories and a fake curl, nothing reaches the network)
+if ! FETCHT=$(bash tools/test_bergamot_fetch.sh 2>&1 && bash tools/test_ci_fetch.sh 2>&1); then
+  echo "FAIL!  : fetch tests: $(echo "$FETCHT" | tail -1)" >> "$L"; echo "FETCH TESTS FAILED" >> "$L"; echo DONE >> "$L"; exit 1
+fi
 # (a test program CMake defines that the gate or a CI system does not run: a problem fails the gate at once)
 if ! SLISTS=$(python3 tools/check_suite_lists.py 2>&1); then
   echo "FAIL!  : check_suite_lists: $(echo "$SLISTS" | tail -1)" >> "$L"; echo "SUITE LISTS CHECK FAILED" >> "$L"; echo DONE >> "$L"; exit 1
