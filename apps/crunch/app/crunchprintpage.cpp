@@ -10,6 +10,7 @@
 #include "app/settings.h"
 #include "app/printpage.h"
 #include "app/printsides.h"
+#include "app/printerpapers.h"
 #include "app/previewhandles.h"
 #include "core/printjob.h"
 #include "sheet/cellref.h"
@@ -102,7 +103,7 @@ QWidget *CrunchFileScreen::buildPrint()
     for (const QString &name : printerNames()) printer->addItem(name, name);
     printer->addItem(tr("Save as PDF"), QString());
     printer->setItemData(printer->count() - 1, true, Qt::UserRole + 1);
-    const int wanted = choices.toFile ? printer->count() - 1 : printer->findData(choices.printer.isEmpty() ? QPrinterInfo::defaultPrinter().printerName() : choices.printer);
+    const int wanted = choices.toFile ? printer->count() - 1 : printer->findData(choices.printer.isEmpty() ? systemDefaultPrinterName() : choices.printer);
     printer->setCurrentIndex(wanted >= 0 ? wanted : printer->count() - 1);
     followPrinterChoice(printer);
     QPushButton *settings = makePrinterPropertiesButton(w);

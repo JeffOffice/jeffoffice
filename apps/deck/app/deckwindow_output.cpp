@@ -3,6 +3,7 @@
 // screen's Print page asks for (it chooses what to print, and previews it).
 
 #include "app/grayboxes.h"
+#include "app/printerpapers.h"
 #include "app/deckwindow.h"
 #include "app/uistyle.h"
 #include "app/pdfproperties.h"
@@ -483,7 +484,10 @@ bool paintOnPrinter(QPrinter *printer, const Document &doc, LayoutCache *cache, 
 
 QPrinter &DeckWindow::printer()
 {
-    if (!m_printer) m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    if (!m_printer) {
+        const PrinterQuery gate;   // (making a printer asks the system's printer)
+        m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    }
     return *m_printer;
 }
 

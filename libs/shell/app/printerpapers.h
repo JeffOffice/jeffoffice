@@ -39,6 +39,29 @@ public:
     virtual QStringList printers() const { return {}; }
 };
 
+// Every question the program puts to the operating system's printers (the list of printers, a printer's sizes, sides, or trays, making a QPrinter) goes through this gate, so that no
+// two threads are ever inside the system's printer calls at once (a printer driver does not stand that). Hold one for the length of the question only, never while waiting for anything
+// else, and never inside another one (it does not nest). The main thread waits at most for the question another thread is in the middle of.
+class PrinterQuery {
+public:
+    PrinterQuery();
+    ~PrinterQuery();
+    PrinterQuery(const PrinterQuery &) = delete;
+    PrinterQuery &operator=(const PrinterQuery &) = delete;
+};
+
+// The name of the computer's default printer (empty for none), asked through the gate.
+QString systemDefaultPrinterName();
+
+// A test's look inside the gate: `f` is called by each question once it holds the gate and before it asks the system (so that a test can count who is inside). Gone when the object ends.
+class ScopedPrinterQueryProbe {
+public:
+    explicit ScopedPrinterQueryProbe(const std::function<void()> &f);
+    ~ScopedPrinterQueryProbe();
+    ScopedPrinterQueryProbe(const ScopedPrinterQueryProbe &) = delete;
+    ScopedPrinterQueryProbe &operator=(const ScopedPrinterQueryProbe &) = delete;
+};
+
 // The printer a Print page last chose in this run (empty: the computer's default one). The Print pages tell it here; the menus follow. Telling it asks the printer again (unless `askAgain` is false: a Print page that has just been made tells its first choice without asking, as it is the menus and lists that ask when they show).
 // selectedPrinter is the one chosen, or the default one as it was when last asked (empty until the first answer comes); a chosen printer that the computer no longer has gives the default one.
 void setSelectedPrinter(const QString &name, bool askAgain = true);

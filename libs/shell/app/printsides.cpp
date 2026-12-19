@@ -1,5 +1,6 @@
 #include "app/printsides.h"
 #include "app/plaintext.h"
+#include "app/printerpapers.h"
 
 #include <QComboBox>
 #include <QGuiApplication>
@@ -26,6 +27,7 @@ void setDuplexSupportStandIn(const std::function<QList<QPrinter::DuplexMode>(con
 QList<QPrinter::DuplexMode> supportedDuplexModes(const QString &printer)
 {
     if (g_duplexStandIn) return g_duplexStandIn(printer);
+    const PrinterQuery gate;
     const QPrinterInfo info = printer.isEmpty() ? QPrinterInfo::defaultPrinter() : QPrinterInfo::printerInfo(printer);
     return info.isNull() ? QList<QPrinter::DuplexMode>() : info.supportedDuplexModes();
 }

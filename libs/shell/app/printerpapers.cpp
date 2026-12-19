@@ -21,12 +21,21 @@ namespace jp {
 
 namespace {
 
+std::function<void()> g_probe;   // a test's look inside the gate (set and cleared while no question is on its way)
+
+QMutex &queryGate()
+{
+    static QMutex *m = new QMutex;   // (kept to the end of the program: a thread that is still asking then finds it)
+    return *m;
+}
+
 class SystemSource : public PrinterPaperSource {
 public:
     QList<PrinterPaper> papers(const QString &printer) const override
     {
         QList<PrinterPaper> out;
         if (printer.isEmpty()) return out;
+        const PrinterQuery gate;
         const QPrinterInfo info = QPrinterInfo::printerInfo(printer);
         if (info.isNull()) return out;
         const QList<QPageSize> sizes = info.supportedPageSizes();
@@ -39,10 +48,13 @@ public:
     }
     QString defaultPrinter() const override
     {
-        const QPrinterInfo info = QPrinterInfo::defaultPrinter();
-        return info.isNull() ? QString() : info.printerName();
+        return systemDefaultPrinterName();
     }
-    QStringList printers() const override { return QPrinterInfo::availablePrinterNames(); }
+    QStringList printers() const override
+    {
+        const PrinterQuery gate;
+        return QPrinterInfo::availablePrinterNames();
+    }
 };
 
 PrinterPaperSource *g_source = nullptr;   // null: the system's
@@ -224,6 +236,24 @@ private:
 };
 
 } // namespace
+
+PrinterQuery::PrinterQuery()
+{
+    queryGate().lock();
+    if (g_probe) g_probe();
+}
+
+PrinterQuery::~PrinterQuery() { queryGate().unlock(); }
+
+QString systemDefaultPrinterName()
+{
+    const PrinterQuery gate;
+    const QPrinterInfo info = QPrinterInfo::defaultPrinter();
+    return info.isNull() ? QString() : info.printerName();
+}
+
+ScopedPrinterQueryProbe::ScopedPrinterQueryProbe(const std::function<void()> &f) { g_probe = f; }
+ScopedPrinterQueryProbe::~ScopedPrinterQueryProbe() { g_probe = nullptr; }
 
 void askPrinterPapers() { hub().ask(); }
 bool printerPapersSettled() { return !hub().asking; }

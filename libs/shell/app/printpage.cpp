@@ -48,6 +48,7 @@ QStringList printerNames()
 {
     if (g_printersStandIn) return g_printersStandIn();
     QStringList names;
+    const PrinterQuery gate;
     for (const QPrinterInfo &info : QPrinterInfo::availablePrinters()) names << info.printerName();
     return names;
 }
@@ -111,7 +112,7 @@ QComboBox *makePrinterBox(QWidget *parent)
     printer->setObjectName(QStringLiteral("printPrinter"));
     printer->setAccessibleName(QCoreApplication::translate("Print", "Printer"));
     const QStringList names = printerNames();
-    fillPrinterBox(printer, names, QPrinterInfo::defaultPrinter().isNull() ? QString() : QPrinterInfo::defaultPrinter().printerName());
+    fillPrinterBox(printer, names, systemDefaultPrinterName());
     followPrinterChoice(printer);
     return printer;
 }

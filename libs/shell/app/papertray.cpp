@@ -1,5 +1,6 @@
 #include "app/papertray.h"
 #include "app/plaintext.h"
+#include "app/printerpapers.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -71,6 +72,7 @@ std::optional<QList<int>> printerTrays(const QString &printer)
 {
     if (g_traysStandIn) return g_traysStandIn(printer);
 #ifdef Q_OS_WIN
+    const PrinterQuery gate;
     const QPrinterInfo info = printer.isEmpty() ? QPrinterInfo::defaultPrinter() : QPrinterInfo::printerInfo(printer);
     if (info.isNull()) return std::nullopt;
     const QPrinter probe(info);

@@ -1,4 +1,5 @@
 #include "app/backstage.h"
+#include "app/printerpapers.h"
 #include "app/uistyle.h"
 #include "app/grayboxes.h"
 #include "app/pdfprotection.h"
@@ -979,7 +980,10 @@ QWidget *Backstage::buildPrint()
     for (QCheckBox *b : plateBoxes) connect(b, &QCheckBox::toggled, w, [=] { render(); });
     QTimer::singleShot(0, w, render);
     // The printer the job is printed on, which Printer Properties configures first, so that what is chosen there (the tray, the quality) is kept.
-    auto job = std::make_shared<QPrinter>(QPrinter::HighResolution);
+    const auto job = [] {
+        const PrinterQuery gate;   // (making a printer asks the system's printer)
+        return std::make_shared<QPrinter>(QPrinter::HighResolution);
+    }();
     auto setup = [=](QPrinter &p, bool askFile) {
         const PrinterChoice chosen = printerChoice(printer);
         if (chosen.toFile) {

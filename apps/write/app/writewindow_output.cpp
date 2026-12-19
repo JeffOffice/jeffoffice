@@ -1,6 +1,7 @@
 // Printing and exporting from JeffWrite's window: Export to PDF, and the printing the File screen's Print page asks for.
 
 #include "app/grayboxes.h"
+#include "app/printerpapers.h"
 #include "app/writewindow.h"
 #include "office/macroparts.h"
 #include "app/papertray.h"
@@ -1004,7 +1005,10 @@ bool WriteWindow::shrinkByOnePage()
 
 QPrinter &WriteWindow::printer()
 {
-    if (!m_printer) m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    if (!m_printer) {
+        const PrinterQuery gate;   // (making a printer asks the system's printer)
+        m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    }
     return *m_printer;
 }
 
