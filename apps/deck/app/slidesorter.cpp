@@ -1129,8 +1129,8 @@ void SlideSorter::duplicateSelected()
     m_ed->clearSelection();
     m_ed->beginChange(from.size() == 1 ? tr("Duplicate Slide") : tr("Duplicate Slides"));
     // From the last, so the earlier slides' places stay as they were.
-    int workbooksLeft = 0;
-    for (int k = int(from.size()) - 1; k >= 0; --k) deck::duplicateSlide(*d, from[k], &workbooksLeft);
+    int workbooksLeft = 0, notesLeft = 0;
+    for (int k = int(from.size()) - 1; k >= 0; --k) deck::duplicateSlide(*d, from[k], &workbooksLeft, &notesLeft);
     QList<int> made;
     for (int k = 0; k < from.size(); ++k) made << from[k] + k + 1;
     m_sel = made;
@@ -1139,6 +1139,7 @@ void SlideSorter::duplicateSelected()
     setCurrent(made.last());
     m_ed->endChange();
     m_ed->saidWorkbooksLeft(workbooksLeft);
+    if (notesLeft > 0) Q_EMIT m_ed->status(deck::notesShapesNotCopiedSentence());
     updateAccessibleText();
     ensureVisible(made.last());
 }

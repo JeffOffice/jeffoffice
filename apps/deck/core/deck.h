@@ -95,7 +95,24 @@ bool ensureASlide(Document &d);
 int addSlide(Document &d, const MasterPage &layout, int at = -1);
 // A copy of slide `index` right after it, notes included: its objects keep
 // their shape numbers, so its animations and charts stay theirs. Returns its index.
-int duplicateSlide(Document &d, int index, int *workbooksLeft = nullptr);
+int duplicateSlide(Document &d, int index, int *workbooksLeft = nullptr, int *notesLeft = nullptr);
+
+// What the notes pages of a presentation may carry through a save untouched (the pictures and other shapes that are not shown, in each page's props under "notesKept"): the sample decks'
+// notes pages hold a handful of shapes and parts in all, so these are far above real files. They are the presentation's own budget, apart from the one that slides' tables and charts use.
+constexpr int kMaxNotesShapes = 20000, kMaxNotesParts = 5000;
+constexpr qint64 kMaxNotesBytes = 64 << 20, kMaxNotesNodes = 150000;
+// What the notes pages of `d` carry now: shapes, parts, and bytes of both.
+struct NotesKeptTotals {
+    int shapes = 0, parts = 0;
+    qint64 bytes = 0;
+};
+NotesKeptTotals notesKeptIn(const Document &d);
+NotesKeptTotals notesKeptOf(const Page &page);
+// A page that is about to join `d` (a copy, or a slide from another presentation) carries no notes shapes if they would take `d` past the budget: true if they were taken off.
+bool limitNotesKeptOn(const Document &d, Page &page);
+// What a copy that carried no notes shapes says.
+QString notesShapesNotCopiedSentence();
+
 // What the embedded objects of the presentation's slides and masters (kept in each page's "charts") come to, taken in as a budget: their packages and their pictures. `leave` is the picture
 // whose object a new one takes the place of, which is not counted. False if they are over the caps already.
 bool objectBudgetOf(const Document &d, const QString &leave, office::ole::ObjectBudget *budget);

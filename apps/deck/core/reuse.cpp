@@ -455,6 +455,7 @@ int insertSlideFrom(Document &to, int at, const Document &from, int slide, bool 
     if (lost > 0 && notes)
         *notes << QCoreApplication::translate("Reuse", "%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.", nullptr, lost);
     if (workbooksLeft) *workbooksLeft += lost;
+    if (limitNotesKeptOn(to, *page) && notes) *notes << notesShapesNotCopiedSentence();
     page->notesStoryId = src.notesStoryId.isEmpty() ? to.createStory() : carry.story(src.notesStoryId);
     to.pages.insert(index, page);
     slideInserted(to, index);

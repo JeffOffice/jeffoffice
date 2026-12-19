@@ -49,9 +49,9 @@ QStringList leftOutNotes(int pictures, int parts);
 // when the file opens, and the presentation keeps that under this key of its application data, for Check Compatibility and every save to say.
 QString notesPicturesLeftOutSentence();
 QString notesPicturesKey();
-// A notes page of a .pptx file may hold pictures and other shapes, which are not shown but are carried through a save (kept in the page's props under notesKeptKey()):
-// the reader says so with this sentence when the file opens.
-QString notesShapesKeptSentence();
+// A notes page of a .pptx file may hold pictures and other shapes, which are not shown but are carried through a save as .pptx (kept in the page's props under notesKeptKey()):
+// the reader says so with this sentence when the file opens, said for how many are kept and how many left out.
+QString notesShapesSentence(int kept, int leftOut);
 QString notesKeptKey();
 
 } // namespace jp::deck

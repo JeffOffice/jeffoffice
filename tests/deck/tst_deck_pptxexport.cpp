@@ -28,6 +28,35 @@ Parts notesPicturesPptx(int count)
     return parts;
 }
 
+
+// A notes picture shape of `name` (a number of its own) that links its picture by `embed` and holds `inside` in its properties.
+QString notesPic(int id, const QString &name, const QString &embed, const QString &inside = QString(), const QString &blipExtra = QString())
+{
+    return QStringLiteral("<p:pic><p:nvPicPr><p:cNvPr id=\"%1\" name=\"%2\">%3</p:cNvPr><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed=\"%4\"%5/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
+                          "<p:spPr>%6</p:spPr></p:pic>")
+        .arg(id).arg(name, inside, embed, blipExtra, xfrm(914400, 914400, 914400, 914400));
+}
+
+// The sample with `shapes` put on its first notes page, and `rels` after the page's own (rId3 and on; the picture of "image" is /ppt/media/notes0.png, rId3).
+Parts notesShapesPptx(const QString &shapes, const QVector<Rel> &rels = {})
+{
+    Parts parts = samplePptx();
+    QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
+    notes.replace(QStringLiteral("</p:spTree>"), shapes + QStringLiteral("</p:spTree>"));
+    parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
+    parts.data[QStringLiteral("/ppt/media/notes0.png")] = {QStringLiteral("image/png"), tinyPng() + QByteArray::number(0)};
+    parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/notes0.png"};
+    for (const Rel &r : rels) parts.rels << r;
+    return parts;
+}
+
+int partsOfType(const Exported &e, const QString &contains)
+{
+    int n = 0;
+    for (const QString &name : e.pkg.partNames()) n += e.pkg.contentType(name).contains(contains, Qt::CaseInsensitive);
+    return n;
+}
+
 // The image bytes the first slide's notes page of a saved file links to.
 QList<QByteArray> notesImages(const QByteArray &bytes, Exported *e)
 {
@@ -2291,12 +2320,19 @@ private Q_SLOTS:
         Exported e;
         QCOMPARE(notesImages(bytes, &e).size(), 1);
         QVERIFY(part(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")).value(0)).contains(QStringLiteral("New words")));
+        const QByteArray picture = tinyPng() + QByteArray::number(0);
+        auto holdsPicture = [&](const Exported &x) {
+            int n = 0;
+            for (const QString &name : x.pkg.partNames()) n += x.pkg.part(name) == picture;
+            return n;
+        };
+        QCOMPARE(holdsPicture(e), 1);   // (before the delete the part is there: this is what the next half is measured against)
         d->pages.erase(d->pages.begin());
         const QByteArray without = deck::exportPresentation(*d, &err);
         Exported gone;
         QString why;
         QVERIFY2(unpack(without, &gone, &why), qPrintable(why));
-        for (const QString &name : gone.pkg.partNames()) QVERIFY2(!name.contains(QLatin1String("/media/")) || gone.pkg.part(name) != tinyPng() + QByteArray::number(0), qPrintable(name));
+        QCOMPARE(holdsPicture(gone), 0);
         QVERIFY2(packageProblem(gone).isEmpty(), qPrintable(packageProblem(gone)));
     }
 
@@ -2306,7 +2342,7 @@ private Q_SLOTS:
         QString err;
         auto d = deck::importPresentation(pack(notesPicturesPptx(1)), &err);
         QVERIFY2(d, qPrintable(err));
-        QVERIFY2(err.contains(QStringLiteral("kept when you save as a presentation file")), qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("they are kept when you save as .pptx.")), qPrintable(err));
         QStringList skipped;
         QVERIFY(!deck::exportOdp(*d, false, &err, &skipped).isEmpty());
         QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("pictures and other shapes on notes pages are left out")), qPrintable(skipped.join(QLatin1Char('\n'))));
@@ -2325,12 +2361,228 @@ private Q_SLOTS:
         QString err;
         auto d = deck::importPresentation(pack(notesPicturesPptx(count)), &err);
         QVERIFY2(d, qPrintable(err));
-        QVERIFY2(err.contains(QStringLiteral("left out (40 in all)")), qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("40 pictures and shapes on notes pages are left out: the file holds more of them")), qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("keeps 5000 of them and leaves out 40")), qPrintable(err));
         const QByteArray bytes = deck::exportPresentation(*d, &err);
         QVERIFY2(!bytes.isEmpty(), qPrintable(err));
         Exported e;
         QCOMPARE(notesImages(bytes, &e).size(), 5000);
         QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+    }
+
+    // A link on a notes shape to a slide, the presentation, or the properties is taken off (the picture stays): no part is written twice, and the package is sound.
+    void aNotesShapeBringsNoPartButItsPicturesAndCharts()
+    {
+        Parts parts = notesShapesPptx(notesPic(20, "A", "rId3", "<a:hlinkClick r:id=\"rId4\" action=\"ppaction://hlinksldjump\"/>") + notesPic(21, "B", "rId3", "<a:hlinkClick r:id=\"rId5\"/>")
+                                          + notesPic(22, "C", "rId3", "<a:hlinkClick r:id=\"rId6\"/>"),
+                                      {Rel{"/ppt/notesSlides/notesSlide1.xml", "slide", "/ppt/slides/slide2.xml"}, Rel{"/ppt/notesSlides/notesSlide1.xml", "officeDocument", "/ppt/presentation.xml"},
+                                       Rel{"/ppt/notesSlides/notesSlide1.xml", "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "/docProps/core.xml"}});
+        parts.data["/docProps/core.xml"] = {QStringLiteral("application/vnd.openxmlformats-package.core-properties+xml"),
+                                            "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>T</dc:title></cp:coreProperties>"};
+        QString err;
+        auto base = deck::importPresentation(pack(samplePptx()), &err);
+        QVERIFY(base);
+        Exported plain;
+        QVERIFY(unpack(deck::exportPresentation(*base, &err), &plain, &err));
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("3 links on notes pages are left out")), qPrintable(err));
+        Exported e;
+        QCOMPARE(notesImages(deck::exportPresentation(*d, &err), &e).size(), 1);
+        for (const QString &kind : {QStringLiteral("slide+xml"), QStringLiteral("presentation.main+xml"), QStringLiteral("core-properties+xml")})
+            QCOMPARE(partsOfType(e, kind), partsOfType(plain, kind));
+        const QString notes = part(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")).value(0));
+        QVERIFY2(!notes.contains(QStringLiteral("hlinkClick")), qPrintable(notes));
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+    }
+
+    // Many shapes that are left out, all naming one large part, read it no more than once: if each read it, the package's whole allowance of inflated bytes would be spent and later slides would not open.
+    void shapesLeftOutNeverReadTheirPartMoreThanOnce()
+    {
+        QString shapes;
+        for (int n = 0; n < 500; ++n) shapes += notesPic(20 + n, "S", "rId3", QString(), QString()).replace(QStringLiteral("</p:pic>"), QStringLiteral("<p:style><a:fillRef r:id=\"rId99\"/></p:style></p:pic>"));
+        Parts parts = notesShapesPptx(shapes);
+        parts.data["/ppt/media/notes0.png"] = {QStringLiteral("image/png"), QByteArray(8 << 20, '\0')};
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("500 pictures and shapes on notes pages are left out: a part they need is missing")), qPrintable(err));
+        QCOMPARE(int(d->pages.size()), 2);
+        QVERIFY(deck::notesText(*d, *d->pages[0]).contains(QStringLiteral("Say hello first")));
+        QVERIFY2(!err.contains(QStringLiteral("can't be read")), qPrintable(err));
+        QVERIFY(!d->pages[0]->props.contains(deck::notesKeptKey()));
+    }
+
+    // The addresses of a linked picture and of a hyperlink are not kept (nor fetched), and the notice says so.
+    void externalAddressesOnANotesShapeAreNotKept()
+    {
+        Parts parts = notesShapesPptx(notesPic(20, "A", "rId3", "<a:hlinkClick r:id=\"rId5\"/>", " r:link=\"rId4\""),
+                                      {Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "file://host/share/x.png", true}, Rel{"/ppt/notesSlides/notesSlide1.xml", "hyperlink", "https://example.com/page", true}});
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("2 links on notes pages are left out")), qPrintable(err));
+        Exported e;
+        QCOMPARE(notesImages(deck::exportPresentation(*d, &err), &e).size(), 1);
+        for (auto it = e.zip.cbegin(); it != e.zip.cend(); ++it) QVERIFY2(!it.value().contains("host/share") && !it.value().contains("example.com"), qPrintable(it.key()));
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+    }
+
+    // Carried shapes are numbered again so that no number repeats on the page (the page's own places are 1, 2, and 3), and a connector in a group follows its shape.
+    void carriedShapesGetNumbersThatDoNotRepeat()
+    {
+        const QString group = QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"2\" name=\"G\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>") + notesPic(3, "Pic3", "rId3")
+                              + QStringLiteral("<p:cxnSp><p:nvCxnSpPr><p:cNvPr id=\"1\" name=\"Join\"/><p:cNvCxnSpPr><a:stCxn id=\"3\" idx=\"0\"/></p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr><p:spPr/></p:cxnSp></p:grpSp>");
+        QString err;
+        auto d = deck::importPresentation(pack(notesShapesPptx(group + notesPic(2, "Other", "rId3"))), &err);
+        QVERIFY2(d, qPrintable(err));
+        Exported e;
+        QCOMPARE(notesImages(deck::exportPresentation(*d, &err), &e).size(), 1);
+        const QString notes = part(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")).value(0));
+        static const QRegularExpression ids(QStringLiteral("<p:cNvPr id=\"(\\d+)\" name=\"([^\"]*)\""));
+        QSet<QString> seen;
+        QHash<QString, QString> byName;
+        int count = 0;
+        for (auto it = ids.globalMatch(notes); it.hasNext();) {
+            const auto m = it.next();
+            seen.insert(m.captured(1));
+            byName.insert(m.captured(2), m.captured(1));
+            ++count;
+        }
+        QVERIFY2(count >= 6 && seen.size() == count, qPrintable(notes));
+        static const QRegularExpression joined(QStringLiteral("<a:stCxn[^>]*\\bid=\"(\\d+)\""));
+        const auto join = joined.match(notes);
+        QVERIFY2(join.hasMatch() && join.captured(1) == byName.value(QStringLiteral("Pic3")), qPrintable(notes));
+    }
+
+    // The notes shapes' own budget: a file whose notes shapes fill it does not use up what the slides' tables and frames are kept with.
+    void notesShapesDoNotUseUpTheSlidesKeptSettings()
+    {
+        QString kids;
+        kids.reserve(1700000);
+        for (int n = 0; n < 149980; ++n) kids += QStringLiteral("<a:ext/>");
+        const QString big = QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"50\" name=\"Big\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>") + kids + QStringLiteral("</p:grpSp>");
+        Parts parts = notesShapesPptx(big);
+        // (the second slide is read after the first one's notes: its table frame is kept as written only while the slides' own settings have room)
+        QString slide2 = QString::fromUtf8(parts.data["/ppt/slides/slide2.xml"].xml);
+        slide2.replace(QStringLiteral("</p:spTree>"), unknownFrame(30) + QStringLiteral("</p:spTree>"));
+        parts.data["/ppt/slides/slide2.xml"].xml = slide2.toUtf8();
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY(d->pages[0]->props.contains(deck::notesKeptKey()));
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(bytes, &e, &why), qPrintable(why));
+        QVERIFY2(part(e, QStringLiteral("/ppt/slides/slide2.xml")).contains(QStringLiteral("urn:test:unknown-kind")), "the table frame of the slide is still kept as written");
+    }
+
+    // A copy of a slide, or a slide from another presentation, carries no notes shapes past the presentation's budget, and says so then.
+    void copiesPastTheNotesBudgetCarryNoNotesShapesAndSayIt()
+    {
+        Parts parts = notesShapesPptx(notesPic(20, "A", "rId3"));
+        parts.data["/ppt/media/notes0.png"] = {QStringLiteral("image/png"), QByteArray(40 << 20, '\0')};
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY(d->pages[0]->props.contains(deck::notesKeptKey()));
+        int workbooks = 0, notes = 0;
+        QCOMPARE(deck::duplicateSlide(*d, 0, &workbooks, &notes), 1);
+        QCOMPARE(notes, 1);
+        QVERIFY(!d->pages[1]->props.contains(deck::notesKeptKey()));
+        QVERIFY(d->pages[0]->props.contains(deck::notesKeptKey()));
+        // a slide of another presentation that holds as much
+        auto other = deck::importPresentation(pack(parts), &err);
+        QVERIFY(other);
+        QStringList told;
+        const int at = deck::insertSlideFrom(*d, 1, *other, 0, true, &told);
+        QVERIFY(at >= 0);
+        QVERIFY2(told.join(QLatin1Char('\n')).contains(deck::notesShapesNotCopiedSentence()), qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY(!d->pages[at]->props.contains(deck::notesKeptKey()));
+        // within the budget a copy keeps them, and saves them as its own
+        auto small = deck::importPresentation(pack(notesPicturesPptx(1)), &err);
+        QVERIFY(small);
+        QCOMPARE(deck::duplicateSlide(*small, 0, &workbooks, &notes), 1);
+        QVERIFY(small->pages[1]->props.contains(deck::notesKeptKey()));
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*small, &err), &e, &why), qPrintable(why));
+        const QStringList first = relationshipTargets(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")).value(0), QStringLiteral("/image"));
+        const QStringList second = relationshipTargets(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide2.xml"), QStringLiteral("/notesSlide")).value(0), QStringLiteral("/image"));
+        QVERIFY(first.size() == 1 && second.size() == 1 && first != second);
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+    }
+
+    // Slides that each have a notes picture with the same file name keep their own, under names that do not meet.
+    void severalSlidesWithNotesPicturesKeepEachOwn()
+    {
+        Parts parts = samplePptx();
+        const QString notes1 = QString::fromUtf8(parts.data["/ppt/notesSlides/notesSlide1.xml"].xml);
+        QString first = notes1, second = notes1;
+        first.replace(QStringLiteral("</p:spTree>"), notesPic(20, "One", "rId3") + QStringLiteral("</p:spTree>"));
+        second.replace(QStringLiteral("</p:spTree>"), notesPic(20, "Two", "rId3") + QStringLiteral("</p:spTree>")).replace(QStringLiteral("Say hello first"), QStringLiteral("Slide two words"));
+        parts.data["/ppt/notesSlides/notesSlide1.xml"].xml = first.toUtf8();
+        parts.data["/ppt/notesSlides/notesSlide2.xml"] = {parts.data["/ppt/notesSlides/notesSlide1.xml"].type, second.toUtf8()};
+        parts.data["/ppt/media/a/img.png"] = {QStringLiteral("image/png"), tinyPng() + "A"};
+        parts.data["/ppt/media/b/img.png"] = {QStringLiteral("image/png"), tinyPng() + "B"};
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/a/img.png"} << Rel{"/ppt/slides/slide2.xml", "notesSlide", "/ppt/notesSlides/notesSlide2.xml"}
+                   << Rel{"/ppt/notesSlides/notesSlide2.xml", "notesMaster", "/ppt/notesMasters/notesMaster1.xml"} << Rel{"/ppt/notesSlides/notesSlide2.xml", "slide", "/ppt/slides/slide2.xml"}
+                   << Rel{"/ppt/notesSlides/notesSlide2.xml", "image", "/ppt/media/b/img.png"};
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        QStringList names;
+        for (int slide = 1; slide <= 2; ++slide) {
+            const QString notesPart = relationshipTargets(e, QStringLiteral("/ppt/slides/slide%1.xml").arg(slide), QStringLiteral("/notesSlide")).value(0);
+            const QStringList images = relationshipTargets(e, notesPart, QStringLiteral("/image"));
+            QCOMPARE(images.size(), 1);
+            QCOMPARE(e.pkg.part(images[0]), tinyPng() + (slide == 1 ? "A" : "B"));
+            names << images[0];
+        }
+        QVERIFY(names[0] != names[1]);
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+    }
+
+    // Groups inside groups far past any depth a person draws, and a picture's link id that is one the writer gives to something else, are carried whole and linked right.
+    void deepGroupsAndLinkIdsTheWriterUsesAreCarried()
+    {
+        for (const int depth : {240, 300}) {
+        QString shape;
+        for (int n = 0; n < depth; ++n) shape += QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"%1\" name=\"G\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>").arg(30 + n);
+        shape += notesPic(900, "Deep", "rId1");
+        for (int n = 0; n < depth; ++n) shape += QStringLiteral("</p:grpSp>");
+        Parts parts = samplePptx();
+        QString notes = QString::fromUtf8(parts.data["/ppt/notesSlides/notesSlide1.xml"].xml);
+        notes.replace(QStringLiteral("</p:spTree>"), shape + QStringLiteral("</p:spTree>"));
+        parts.data["/ppt/notesSlides/notesSlide1.xml"].xml = notes.toUtf8();
+        parts.data["/ppt/media/notes0.png"] = {QStringLiteral("image/png"), tinyPng() + QByteArray::number(0)};
+        // (the picture is the first link of the notes part, rId1: the id the writer gives its notes master)
+        parts.rels.erase(std::remove_if(parts.rels.begin(), parts.rels.end(), [](const Rel &r) { return r.source == QLatin1String("/ppt/notesSlides/notesSlide1.xml"); }), parts.rels.end());
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/notes0.png"} << Rel{"/ppt/notesSlides/notesSlide1.xml", "notesMaster", "/ppt/notesMasters/notesMaster1.xml"}
+                   << Rel{"/ppt/notesSlides/notesSlide1.xml", "slide", "/ppt/slides/slide1.xml"};
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        // (a notes part nested past the XML reader's depth of 256 is not read at all, words and all: that is as it was)
+        QVERIFY(deck::notesText(*d, *d->pages[0]).contains(QStringLiteral("Say hello first")) == (depth == 240));
+        Exported e;
+        QCOMPARE(notesImages(deck::exportPresentation(*d, &err), &e).size(), depth == 240 ? 1 : 0);
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+        }
+    }
+
+    // When every notes shape is left out the notice says none are kept (not that they are).
+    void theOpenNoticeSaysNoneAreKeptWhenAllAreLeftOut()
+    {
+        QString err;
+        auto d = deck::importPresentation(pack(notesShapesPptx(notesPic(20, "A", "rId99"))), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("Saved as .pptx, the file keeps none of them (1 left out).")), qPrintable(err));
+        QVERIFY2(!err.contains(QStringLiteral("they are kept when you save")), qPrintable(err));
     }
 };
 

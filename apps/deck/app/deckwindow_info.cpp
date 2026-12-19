@@ -273,10 +273,10 @@ QVector<InspectItem> DeckWindow::inspectItems()
                          return n;
                      },
                      true, QString()});
-    items.push_back({tr("Speaker notes"), tr("The notes you wrote for the person who gives the talk. They are in the file, and anyone who gets it can read them."),
+    items.push_back({tr("Speaker notes"), tr("The notes you wrote for the person who gives the talk, and any pictures and shapes on the notes pages. They are in the file, and anyone who gets it can read them."),
                      [doc] {
                          int n = 0;
-                         for (const auto &page : doc()->pages) n += !deck::notesText(*doc(), *page).trimmed().isEmpty();
+                         for (const auto &page : doc()->pages) n += !deck::notesText(*doc(), *page).trimmed().isEmpty() || page->props.contains(deck::notesKeptKey());
                          return n;
                      },
                      [this, ed] {
@@ -285,8 +285,10 @@ QVector<InspectItem> DeckWindow::inspectItems()
                          ed->change(tr("Delete Speaker Notes"), [&] {
                              Document *d = ed->doc();
                              for (const auto &page : d->pages) {
-                                 if (deck::notesText(*d, *page).trimmed().isEmpty()) continue;
+                                 const bool shapes = page->props.contains(deck::notesKeptKey());
+                                 if (deck::notesText(*d, *page).trimmed().isEmpty() && !shapes) continue;
                                  if (QTextDocument *story = d->storyDoc(page->notesStoryId)) story->clear();
+                                 page->props.remove(deck::notesKeptKey());
                                  ++n;
                              }
                          });
@@ -564,7 +566,7 @@ jp::CompatHost DeckWindow::compatHost()
             for (const auto &page : m_ed->doc()->pages) kept = kept || page->props.contains(deck::notesKeptKey());
             if (kept) answer.found << tr("the pictures and other shapes on some notes pages (a presentation file keeps them, but this kind of file does not)");
             if (m_ed->doc()->appData.value(deck::notesPicturesKey()).toBool())
-                answer.found << tr("the pictures in some notes (the file this came from had them, but they were not read when it was opened)");
+                answer.found << tr("the pictures and shapes on some notes pages (the file this came from had them, but they were not read when it was opened)");
         }
         return answer;
     };

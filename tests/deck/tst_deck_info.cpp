@@ -1109,7 +1109,7 @@ private Q_SLOTS:
     // a file with none says nothing of it.
     void picturesInNotesAreToldOnOpenAndNamedByCheckCompatibility()
     {
-        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept");
+        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as .pptx.");
         const QString listed = QStringLiteral("the pictures and other shapes on some notes pages");
         auto checked = [](std::unique_ptr<Document> doc, int kind) {
             DeckWindow a;
@@ -1152,7 +1152,7 @@ private Q_SLOTS:
         QVERIFY2(!odp.isEmpty(), qPrintable(err));
         QStringList plainTold;
         QVERIFY(deck::importOdp(odp, &err, &plainTold));
-        QVERIFY2(!plainTold.join(QLatin1Char('\n')).contains(QStringLiteral("Some notes hold pictures, which are not read")), qPrintable(plainTold.join(QLatin1Char('\n'))));
+        QVERIFY2(!plainTold.join(QLatin1Char('\n')).contains(QStringLiteral("Some notes pages hold pictures or other shapes, which are not read")), qPrintable(plainTold.join(QLatin1Char('\n'))));
         office::Package pkg;
         QVERIFY(pkg.readOpenDocument(odp));
         QString content = QString::fromUtf8(pkg.part(QStringLiteral("/content.xml")));
@@ -1166,14 +1166,14 @@ private Q_SLOTS:
         QStringList told;
         auto odpWith = deck::importOdp(zip.finish(), &err, &told);
         QVERIFY2(odpWith, qPrintable(err));
-        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes hold pictures, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes pages hold pictures or other shapes, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
         QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
     }
 
     // A picture in a group in the notes page counts too, in a .pptx and in an .odp.
     void picturesInAGroupInTheNotesAreToldToo()
     {
-        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept");
+        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as .pptx.");
         Parts parts = samplePptx();
         QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
         QVERIFY(notes.contains(QStringLiteral("</p:spTree>")));
@@ -1205,8 +1205,58 @@ private Q_SLOTS:
         QStringList told;
         auto odpWith = deck::importOdp(zip.finish(), &err, &told);
         QVERIFY2(odpWith, qPrintable(err));
-        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes hold pictures, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes pages hold pictures or other shapes, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
         QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
+    }
+
+    // A shape or a table on the notes page of an .odp file (not only a picture) is named on open as not read, and the places of the page itself are not.
+    void shapesInAnOdpNotesPageAreToldOnOpen()
+    {
+        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes, which are not read");
+        QString err;
+        auto plain = deck::importPresentation(pack(samplePptx()), &err);
+        QVERIFY(plain);
+        const QByteArray odp = deck::exportOdp(*plain, false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        office::Package pkg;
+        QVERIFY(pkg.readOpenDocument(odp));
+        for (const char *shape : {"<draw:rect draw:name=\"r\" svg:width=\"1cm\" svg:height=\"1cm\"/>", "<draw:frame draw:name=\"t\" svg:width=\"1cm\" svg:height=\"1cm\"><table:table table:name=\"x\"/></draw:frame>", ""}) {
+            QString content = QString::fromUtf8(pkg.part(QStringLiteral("/content.xml")));
+            content.replace(QStringLiteral("</presentation:notes>"), QString::fromLatin1(shape) + QStringLiteral("</presentation:notes>"));
+            jp::ZipWriter zip;
+            zip.add(QStringLiteral("mimetype"), pkg.part(QStringLiteral("/mimetype")), false);
+            for (const QString &name : pkg.partNames())
+                if (name != QLatin1String("/mimetype")) zip.add(name.mid(1), name == QLatin1String("/content.xml") ? content.toUtf8() : pkg.part(name), true);
+            QStringList told;
+            auto back = deck::importOdp(zip.finish(), &err, &told);
+            QVERIFY2(back, qPrintable(err));
+            QCOMPARE(told.join(QLatin1Char('\n')).count(said), shape[0] ? 1 : 0);
+        }
+    }
+
+    // Delete Speaker Notes also takes off the pictures and shapes that notes pages carry, and counts a page that has only those.
+    void deletingSpeakerNotesAlsoDeletesCarriedNotesShapes()
+    {
+        Parts parts = samplePptx();
+        QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
+        notes.replace(QStringLiteral("</p:spTree>"), pictureShape(9, 914400, 914400).replace(QStringLiteral("rId2"), QStringLiteral("rId3")) + QStringLiteral("</p:spTree>"));
+        parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/image1.png"};
+        QString err;
+        auto d = deck::importPresentation(pack(parts), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY(d->pages[0]->props.contains(deck::notesKeptKey()));
+        d->storyDoc(d->pages[0]->notesStoryId)->clear();   // (a page with shapes and no words)
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(std::move(d));
+        const QVector<InspectItem> items = w.inspectItems();
+        QVERIFY(find(items, "Speaker notes"));
+        QVERIFY2(find(items, "Speaker notes")->detail.contains(QStringLiteral("pictures and shapes on the notes pages")), qPrintable(find(items, "Speaker notes")->detail));
+        QCOMPARE(find(items, "Speaker notes")->count(), 1);
+        QCOMPARE(find(items, "Speaker notes")->remove(), 1);
+        QVERIFY(!w.editor()->doc()->pages[0]->props.contains(deck::notesKeptKey()));
+        QCOMPARE(find(items, "Speaker notes")->count(), 0);
     }
 
     // The real box, every kind picked in it.
