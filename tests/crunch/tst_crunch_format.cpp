@@ -641,6 +641,36 @@ private Q_SLOTS:
         QVERIFY2(fontsListProblem(styles).isEmpty(), qPrintable(fontsListProblem(styles) + QLatin1Char('\n') + QString::fromUtf8(styles)));
     }
 
+    // A number format given to a cell of a workbook whose styles part lists no fonts is a cell format that names the first font: the saved part has a list with a plain font in it, so
+    // the cell format names a font that is there.
+    void aNumberFormatInAWorkbookWithNoFontsSavesAFontForIt_data()
+    {
+        QTest::addColumn<QByteArray>("fonts");
+        QTest::newRow("no list") << QByteArray();
+        QTest::newRow("empty list") << QByteArray("<fonts count=\"0\"/>");
+    }
+    void aNumberFormatInAWorkbookWithNoFontsSavesAFontForIt()
+    {
+        QFETCH(QByteArray, fonts);
+        EditWindow e;
+        QVERIFY(e.open(noFontsBook(fonts)));
+        FormatChange number;
+        number.numberFormat = QStringLiteral("0.000");
+        QVERIFY(e.win.w.session()->formatCells(0, rangeOf(QStringLiteral("B2")), number, QStringLiteral("Formatting")).ok);
+        QVERIFY(e.settle());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), qPrintable(e.win.told.join('|') + e.win.w.statusText()));
+        const QString copy = e.copyOfFile();
+        const QByteArray styles = partOf(copy, QStringLiteral("xl/styles.xml"));
+        QVERIFY2(fontsListProblem(styles).isEmpty(), qPrintable(fontsListProblem(styles) + QLatin1Char('\n') + QString::fromUtf8(styles)));
+        Window again;
+        QVERIFY(again.open(copy));
+        const grid::GridSheet &g = again.w.view()->sheet();
+        QCOMPARE(g.textOf(1, 1, *g.cellAt(1, 1)), QStringLiteral("5.000"));
+        QVERIFY(!g.looks().look(g.styleOf(1, 1, g.cellAt(1, 1))).bold);
+    }
+
     // A workbook whose styles part has no list of fills, or none of borders, is not saved with a fill or a border given to a cell: the save is refused with a message, and the file
     // is as it was (no damaged file is written).
     void aWorkbookWithoutAListItNeedsIsNotSavedDamaged_data()
