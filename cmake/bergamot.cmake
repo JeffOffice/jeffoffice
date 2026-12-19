@@ -70,6 +70,13 @@ string(REPLACE ";" "|" _joined "${_args}")
 set(_step ${CMAKE_COMMAND} -DJO_ROOT=${CMAKE_SOURCE_DIR} -DJO_BUILD=${CMAKE_BINARY_DIR} -DJO_BIN=${JO_BERGAMOT_BIN} -DJO_OVERRIDE=${FETCHCONTENT_SOURCE_DIR_BERGAMOT}
   "-DJO_GENERATOR=${CMAKE_GENERATOR}" "-DJO_ARGS=${_joined}")
 
+# A kept copy of the engine's source (a folder, cmake/bergamot_fetch.cmake) and of PCRE2's tarball (a file): from the cache variables, else the step reads the environment.
+foreach(_v JO_BERGAMOT_KEPT JO_PCRE2_KEPT)
+  if(DEFINED ${_v} AND NOT "${${_v}}" STREQUAL "")
+    list(APPEND _step -D${_v}=${${_v}})
+  endif()
+endforeach()
+
 # Where the archives are that the program links: the engine's build folder, or on a Mac the folder of the joined ones (the same tree, below each processor's folder).
 set(JO_BERGAMOT_OUT ${JO_BERGAMOT_BIN})
 if(APPLE)
