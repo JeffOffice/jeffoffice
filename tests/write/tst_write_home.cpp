@@ -7010,7 +7010,7 @@ private Q_SLOTS:
         QVERIFY(!w.document()->protection());
     }
 
-    void theOdtNoteListsProtectionKerningAndNoProofing()
+    void theOdtNoteListsProtectionAndNoProofingButNotKerning()
     {
         auto doc = open(makeDocx(para(run("kerned", "<w:kern w:val=\"28\"/>") + run(" skipped", "<w:noProof/>")), "<w:zoom w:percent=\"100\"/>"));
         doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
@@ -7018,7 +7018,8 @@ private Q_SLOTS:
         QString err;
         QVERIFY(!doc->toOdt(&err, &notes).isEmpty());
         const QString all = notes.join(QLatin1Char('\n'));
-        QVERIFY2(all.contains(QLatin1String("protection")) && all.contains(QLatin1String("kerning")) && all.contains(QLatin1String("spelling")), qPrintable(all));
+        QVERIFY2(all.contains(QLatin1String("protection")) && all.contains(QLatin1String("spelling")), qPrintable(all));
+        QVERIFY2(!all.contains(QLatin1String("kerning")), qPrintable(all));   // (kerning is saved in the file now)
     }
 
     // The pair of documents for the Compare tests below: a picture between two words that change, and a heading and a list item that are new.

@@ -1203,6 +1203,8 @@ QByteArray Writer::metaXml()
             for (const CustomProperty &c : readPackageProps({}, {}, m_pkg.part(custom.first().target)).custom) {
                 const char *kind = nullptr;
                 QString value = c.value;
+                // (The marks of ours that the document is final and that it opens for reading only are not kept: the program says so itself.)
+                if (c.name == QLatin1String(kMarkAsFinalName) || c.name == QLatin1String(kAlwaysOpenReadOnlyName)) continue;
                 if (!c.raw.isEmpty() || c.name.isEmpty()) kind = nullptr;
                 else if (c.type == QLatin1String("lpwstr")) kind = "string";
                 else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) kind = "float";

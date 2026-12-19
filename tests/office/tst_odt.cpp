@@ -4074,6 +4074,19 @@ private Q_SLOTS:
         odtOfHeld(h, &notes);
         QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
     }
+
+    // The marks of ours that the document is final and that it always opens for reading only are not written (the program names them itself), and are no notice.
+    void theFinalAndReadOnlyMarksAreNotWrittenAsProperties()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>Hello</w:t></w:r></w:p>";
+        h.custom = QByteArray("<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" name=\"") + kMarkAsFinalName + "\"><vt:bool>true</vt:bool></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"3\" name=\"" + kAlwaysOpenReadOnlyName + "\"><vt:bool>true</vt:bool></property>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY(notes.isEmpty());
+        QVERIFY(!QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).contains(QLatin1String("user-defined")));
+    }
 };
 
 QTEST_MAIN(OdtTests)
