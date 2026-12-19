@@ -62,6 +62,7 @@
 #include "app/passworddialogs.h"
 #include "io/zip.h"
 
+#include "wml/wml.h"
 #include <QAction>
 #include <QStandardItemModel>
 #include <QPrintDialog>
@@ -671,7 +672,7 @@ private Q_SLOTS:
         WriteWindow w;
         Quiet quiet(w);
         typeText(*w.document(), w.view()->cursor(), QStringLiteral("x"));
-        w.document()->setPageColor(QColor(0xFF, 0xF4, 0xD6));
+        w.document()->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));   // (a protection the format cannot hold)
         QStringList asked;
         WriteWindow::FormatChoice answer = WriteWindow::FormatChoice::Cancel;
         w.setFormatAsker([&](const QStringList &lost) {
@@ -680,7 +681,7 @@ private Q_SLOTS:
         });
         // Cancel: nothing is written, and the document is as it was
         QVERIFY(!saveInto(w, dir, QStringLiteral("a.odt")));
-        QVERIFY(asked.join(QLatin1Char(' ')).contains(QLatin1String("page color")));
+        QVERIFY(asked.join(QLatin1Char(' ')).contains(QLatin1String("protection")));
         QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("a.odt"))));
         QVERIFY(w.isModified());
         // A .docx instead: it is written beside, and the window has that file
@@ -712,7 +713,7 @@ private Q_SLOTS:
         QVERIFY(saveInto(w, dir, QStringLiteral("a.docx")));
         w.setMarkedFinal(true);
         QVERIFY(w.document()->markedAsFinal());
-        w.document()->setPageColor(QColor(0xFF, 0xF4, 0xD6));
+        w.document()->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));   // (a protection the format cannot hold)
         WriteWindow::FormatChoice answer = WriteWindow::FormatChoice::Cancel;
         w.setFormatAsker([&](const QStringList &) { return answer; });
         QVERIFY(!saveInto(w, dir, QStringLiteral("b.odt")));
