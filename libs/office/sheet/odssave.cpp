@@ -20,6 +20,7 @@
 #include "odt/odtcommon.h"
 #include "sheet/drawing.h"
 #include "sheet/entry.h"
+#include "office/theme.h"
 #include "sheet/odsdraw.h"
 #include "sheet/odsformat.h"
 #include "sheet/headerfooter.h"
@@ -184,7 +185,7 @@ const char *kNamespaces =
 
 class OdsWriter {
 public:
-    OdsWriter(const Workbook &book, CopyReport *report, const std::function<bool()> &cancelled) : m_book(book), m_report(report), m_cancelled(cancelled), m_features(book, CopyKind::Ods) {}
+    OdsWriter(const Workbook &book, CopyReport *report, const std::function<bool()> &cancelled) : m_book(book), m_theme(book.hasTheme() ? book.theme() : jp::office::Theme()), m_report(report), m_cancelled(cancelled), m_features(book, CopyKind::Ods) {}
 
     bool run(QByteArray *out, QString *error)
     {
@@ -264,6 +265,7 @@ public:
 
 private:
     const Workbook &m_book;
+    const jp::office::Theme m_theme;   // (the theme in force now, which the drawings' colors and fonts follow)
     CopyReport *m_report;
     std::function<bool()> m_cancelled;
     Spool m_body;
@@ -405,7 +407,7 @@ private:
         };
         if (!part.isEmpty()) {
             odsdraw::Written drawn;
-            odsdraw::drawingToShapes(m_book.package(), m_book.mainPart(), part, gridOf(sheet), quoteSheet(w.name), index + 1, &drawn, &m_pictureBytes, &m_objects, &m_chartNumber, &m_mathObjects, &m_mathBytes, &m_objectBudget);
+            odsdraw::drawingToShapes(m_book.package(), m_book.mainPart(), part, gridOf(sheet), quoteSheet(w.name), index + 1, &drawn, &m_pictureBytes, &m_objects, &m_chartNumber, &m_mathObjects, &m_mathBytes, &m_objectBudget, m_book.hasTheme() ? &m_theme : nullptr);
             absorb(drawn);
         }
         // (a sheet that names no object is not read through)

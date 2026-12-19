@@ -173,7 +173,7 @@ struct DrawingTarget {
 
 // The workbook: `sheets` are the sheet parts (the first has the drawing), `drawing` is the drawing part, `targets` the parts it relates to. The drawing is related to the first sheet by `<drawing r:id>`.
 inline QByteArray bookWithDrawing(QVector<QByteArray> sheets, const QByteArray &drawing, const QVector<DrawingTarget> &targets, const QStringList &sheetNames = QStringList(), const QString &definedNames = QString(),
-                                  const QByteArray &styles = QByteArray(), int onSheet = 0)
+                                  const QByteArray &styles = QByteArray(), int onSheet = 0, const QByteArray &theme = QByteArray())
 {
     sheets[onSheet].replace("</worksheet>", "<drawing r:id=\"rIdD1\"/></worksheet>");
     QVector<sheettest::ExtraPart> parts;
@@ -186,7 +186,7 @@ inline QByteArray bookWithDrawing(QVector<QByteArray> sheets, const QByteArray &
     }
     rels += QStringLiteral("</Relationships>");
     parts.append({QStringLiteral("xl/drawings/_rels/drawing1.xml.rels"), rels.toUtf8(), QString(), -1, QString(), QString(), QString()});
-    return sheettest::withParts(sheettest::buildXlsx(sheets, QByteArray(), QString(), QString(), styles, sheetNames, definedNames), parts);
+    return sheettest::withParts(sheettest::buildXlsx(sheets, QByteArray(), QString(), QString(), styles, sheetNames, definedNames, theme), parts);
 }
 
 inline DrawingTarget chartTarget(const QString &rId, int n, const QByteArray &data)

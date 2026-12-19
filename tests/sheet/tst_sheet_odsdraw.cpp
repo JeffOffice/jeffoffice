@@ -14,6 +14,7 @@
 #include "core/fonts.h"
 #include "office/drawingml.h"
 #include "office/mathobject.h"
+#include "office/theme.h"
 #include "wml/wmlmathedit.h"
 #include "wml/wmlmathpath.h"
 
@@ -278,6 +279,35 @@ private Q_SLOTS:
         QVERIFY(std::abs(square.anchor.x - 952500) <= 2);
         QVERIFY(std::abs(square.anchor.y - 1905000) <= 2);
         QVERIFY(std::abs(square.anchor.cx - 914400) <= 2);
+    }
+
+    // A theme set in the session (not yet saved) is the one a copy as .ods writes: a shape colored by a theme color, a theme font in its text, and a chart's colors come from it.
+    void aCopyUsesTheThemeInForceNotTheSavedOne()
+    {
+        const QString shape = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Themed\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"952500\" cy=\"476250\"/></a:xfrm>"
+                                             "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val=\"accent1\"/></a:solidFill></xdr:spPr>"
+                                             "<xdr:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"><a:latin typeface=\"+mn-lt\"/></a:rPr><a:t>Words</a:t></a:r></a:p></xdr:txBody></xdr:sp>");
+        Theme before = defaultTheme();
+        before.colors[Theme::Accent1] = QColor(0x11, 0x22, 0x33);
+        before.minorLatin = QStringLiteral("Oldface");
+        Theme after = before;
+        after.colors[Theme::Accent1] = QColor(0xCC, 0x44, 0x00);
+        after.minorLatin = QStringLiteral("Newface");
+        after.xml = writeTheme(after);
+        Package package;
+        Workbook wb;
+        QString why;
+        QVERIFY2(package.readLazy(bookWithDrawing({sheettest::worksheet(QString())}, drawingPart(twoCell(0, 0, 3, 3, shape)), {}, QStringList(), QString(), QByteArray(), 0, writeTheme(before)), &why), qPrintable(why));
+        QVERIFY2(wb.open(package, &why), qPrintable(why));
+        QVERIFY(wb.setTheme(after));
+        Saved s;
+        QVERIFY2(saveOds(wb, &s.ods, &s.report, &why), qPrintable(why));
+        QVERIFY(jp::readZip(s.ods, s.parts));
+        const QByteArray content = s.parts.value(QStringLiteral("content.xml")).toLower() + s.parts.value(QStringLiteral("styles.xml")).toLower();
+        QVERIFY2(content.contains("#cc4400"), "the shape does not have the color of the theme in force");
+        QVERIFY2(!content.contains("#112233"), "the shape has the color of the earlier theme");
+        QVERIFY2(content.contains("newface"), "the text does not have the font of the theme in force");
+        QVERIFY2(!content.contains("oldface"), "the text has the font of the earlier theme");
     }
 
     // A text box whose words run turned (90 degrees: the writing mode tb-rl of the standard; 270: bt-lr of the extension's namespace) comes back turned; a direction this program does not know is across.
