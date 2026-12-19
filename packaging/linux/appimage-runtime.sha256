@@ -1,4 +1,4 @@
-# The SHA-256 of the AppImage runtime file (the small program an AppImage starts with), for builds that keep a copy of it instead of downloading it:
-# set APPIMAGE_RUNTIME_FILE to the copy, and packaging/linux/build-packages.sh checks it against the hash below before it is used.
-# The line is "<64 hex digits>  runtime-x86_64". Empty until the maintainer records the hash of the runtime file they trust; while it is empty, a kept
-# copy is refused (the packages are then built with the download, as before).
+# The SHA-256 of the AppImage runtime file (the small program an AppImage starts with), for builds that keep a copy of it instead of downloading it.
+# The line to add is "<64 hex digits>  runtime-x86_64", the hash of the runtime file the maintainer trusts.
+# While no such line is here, the feature is off: APPIMAGE_RUNTIME_FILE is ignored (the build prints one line saying so) and the AppImage tool downloads its
+# runtime as it always did. With the line, packaging/linux/build-packages.sh uses the kept file named by APPIMAGE_RUNTIME_FILE only when it has this hash.
