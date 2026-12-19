@@ -1053,6 +1053,47 @@ private Q_SLOTS:
         }
     }
 
+    // One selection over two paragraphs that differ is read the same way: the Paragraph box shows the alignment and indent they do not share as blank, OK with nothing changed
+    // changes nothing, and a value chosen goes to both. A selection in one paragraph shows that paragraph's own values, as before.
+    void oneSelectionOverParagraphsThatDifferShowsThemMixed()
+    {
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        QTextCursor c = x.range("alpha");
+        write::setAlignment(*x.w.document(), c, Qt::AlignHCenter);
+        write::changeBlockFormat(*x.w.document(), c, [](QTextBlockFormat &bf) { bf.setLeftMargin(36); });
+        x.w.view()->paginateAll();
+        const auto open = [&](const std::function<void(QDialog *)> &fill) {
+            onDialog([&] { x.w.act(QStringLiteral("para.dialog"))->trigger(); }, QStringLiteral("paragraphDialog"), fill);
+        };
+        x.drag("bravo", Qt::NoModifier);   // (one paragraph)
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        open([](QDialog *d) {
+            QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("alignment"))->currentIndex(), 1);
+            QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->value(), 36.0);
+            QVERIFY(!d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->text().trimmed().isEmpty());
+        });
+        x.dragPositions(x.at("bravo"), x.at("first") + 5, Qt::NoModifier);   // (one selection, two paragraphs)
+        QVERIFY(!x.w.view()->hasMoreRanges());
+        const quint64 steps = x.w.document()->nextStepSerial();
+        open([](QDialog *d) {
+            QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("alignment"))->currentIndex(), -1);
+            QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->text().trimmed(), QString());
+        });
+        QCOMPARE(x.w.document()->nextStepSerial(), steps);
+        QCOMPARE(blockOf(x, "alpha").blockFormat().alignment() & Qt::AlignHorizontal_Mask, Qt::AlignHCenter);
+        QCOMPARE(blockOf(x, "first").blockFormat().leftMargin(), 0.0);
+        open([](QDialog *d) {
+            d->findChild<QComboBox *>(QStringLiteral("alignment"))->setCurrentIndex(2);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->setValue(18);
+        });
+        for (const char *word : {"alpha", "first"}) {
+            QVERIFY2((blockOf(x, word).blockFormat().alignment() & Qt::AlignHorizontal_Mask) == Qt::AlignRight, word);
+            QVERIFY2(qFuzzyCompare(blockOf(x, word).blockFormat().leftMargin(), 18.0), word);
+        }
+        QVERIFY(blockOf(x, "delta").blockFormat().leftMargin() < 1);   // (a paragraph outside the selection is left alone)
+    }
+
     // A range in a table's cell is changed with the others, and a paragraph whose look a locked content control keeps is not; with Track Changes on, each paragraph changed has
     // one record of its change; the step has the name the command has with one range.
     void severalRangesReachACellPassALockedParagraphAndAreRecordedOnce()
