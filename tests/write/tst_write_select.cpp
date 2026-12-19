@@ -1166,6 +1166,27 @@ private Q_SLOTS:
         }
     }
 
+    // A later range whose paragraph is a list item already keeps its own level when Numbering joins it to the first range's list; its other paragraphs take that list's level.
+    void numberingKeepsTheLevelOfAParagraphListedAlready()
+    {
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        QTextCursor c = x.range("echo");
+        write::setList(*x.w.document(), c, true, true);
+        write::setListLevel(*x.w.document(), c, 2);
+        x.w.view()->paginateAll();
+        x.drag("alpha", Qt::NoModifier);
+        x.dragPositions(x.at("echo"), x.at("second") + 6, Qt::ControlModifier);   // (a list item and the paragraph after it)
+        QCOMPARE(x.selectedWords().size(), 2);
+        x.w.act(QStringLiteral("para.numbers"))->trigger();
+        const QTextBlockFormat alpha = blockOf(x, "alpha").blockFormat(), echo = blockOf(x, "echo").blockFormat(), gap = blockOf(x, "second").blockFormat();
+        QCOMPARE(echo.intProperty(prop::NumId), alpha.intProperty(prop::NumId));
+        QCOMPARE(gap.intProperty(prop::NumId), alpha.intProperty(prop::NumId));
+        QCOMPARE(alpha.intProperty(prop::NumLevel), 0);
+        QCOMPARE(echo.intProperty(prop::NumLevel), 2);
+        QCOMPARE(gap.intProperty(prop::NumLevel), 0);
+    }
+
     // Set Numbering Value acts on the ranges that are numbered, whichever was made last, and offers to continue the list before when it can for one of them.
     void setNumberingValueActsOnTheNumberedRanges()
     {

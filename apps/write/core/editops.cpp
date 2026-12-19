@@ -3643,7 +3643,9 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
     QTextList *list = nullptr;
     for (const QTextBlock &b : blocks) {
         if (isLocked(b)) continue;
-        setBlockList(doc, b, numId, level, list);
+        // (Joined to the list of another selection, an item of this kind keeps its level.)
+        const int at = joined && listKindOf(doc, b) == want ? b.blockFormat().intProperty(prop::NumLevel) : level;
+        setBlockList(doc, b, numId, at, list);
         list = b.textList();
     }
     c.endEditBlock();
