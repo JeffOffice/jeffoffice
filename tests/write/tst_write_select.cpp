@@ -497,13 +497,13 @@ private:
                  onDialog([&] { trigger(x, "para.dialog"); }, QStringLiteral("paragraphDialog"), [](QDialog *d) { d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->setValue(36); });
              }, [](Words &x, const char *w) { return qFuzzyCompare(blockOf(x, w).blockFormat().leftMargin(), 36.0); }},
             {"Tabs", {}, [&](Words &x) {
-                 // (Tabs is a box of the Paragraph box's own: its stops are set when it closes, and the Paragraph box is then canceled.)
+                 // (Tabs is a box of the Paragraph box's own: its stops are kept until the Paragraph box is closed with OK.)
                  onDialog([&] { trigger(x, "para.dialog"); }, QStringLiteral("paragraphDialog"), [](QDialog *d) {
                      onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), [](QDialog *t) {
                          t->findChild<QDoubleSpinBox *>(QStringLiteral("tabPosition"))->setValue(72.0);
                          t->findChild<QPushButton *>(QStringLiteral("tabSet"))->click();
                      });
-                 }, false);
+                 });
              }, [](Words &x, const char *w) { return write::tabStopsOf(blockOf(x, w).blockFormat()).size() == 1; }},
             {"Font", {}, [&](Words &x) {
                  onDialog([&] { trigger(x, "fmt.fontDialog"); }, QStringLiteral("fontDialog"), [](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("strikethrough"))->setChecked(true); });
@@ -911,6 +911,50 @@ private Q_SLOTS:
         QVERIFY2(lookOf(x) == after, k.name);
     }
 
+    // The Tabs box of the Paragraph box changes nothing by itself: Cancel in the Paragraph box leaves no stop, no new default distance, and no Undo step; with OK the stops go in with the rest of
+    // the Paragraph box as one step, and the Tabs box opened again shows the stops chosen so far.
+    void theTabsOfTheParagraphBoxAreSetOnlyWithItsOk()
+    {
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.drag("alpha", Qt::NoModifier);
+        WriteDoc &doc = *x.w.document();
+        const QStringList stepsBefore = doc.undoNames(20);
+        const int defaultBefore = doc.defaultTabStop();
+        const auto setStop = [](QDialog *d, bool alsoDefault) {
+            onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), [alsoDefault](QDialog *t) {
+                t->findChild<QDoubleSpinBox *>(QStringLiteral("tabPosition"))->setValue(72.0);
+                t->findChild<QPushButton *>(QStringLiteral("tabSet"))->click();
+                if (alsoDefault) t->findChild<QDoubleSpinBox *>(QStringLiteral("defaultTabStop"))->setValue(18.0);
+            });
+        };
+        onDialog([&] { x.w.act(QStringLiteral("para.dialog"))->trigger(); }, QStringLiteral("paragraphDialog"), [&](QDialog *d) {
+            setStop(d, true);
+            QVERIFY(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).isEmpty());   // (nothing yet while the Paragraph box is open)
+        }, false);
+        QVERIFY(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).isEmpty());
+        QCOMPARE(doc.defaultTabStop(), defaultBefore);
+        QCOMPARE(doc.undoNames(20), stepsBefore);
+
+        // With OK: the stop and the indent go in together, and one Undo takes both back.
+        int listed = -1;
+        onDialog([&] { x.w.act(QStringLiteral("para.dialog"))->trigger(); }, QStringLiteral("paragraphDialog"), [&](QDialog *d) {
+            setStop(d, true);
+            onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), [&](QDialog *t) { listed = t->findChild<QListWidget *>(QStringLiteral("tabList"))->count(); });
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->setValue(36);
+        });
+        QCOMPARE(listed, 1);
+        const QTextBlockFormat after = blockOf(x, "alpha").blockFormat();
+        QCOMPARE(write::tabStopsOf(after).size(), 1);
+        QVERIFY(qFuzzyCompare(after.leftMargin(), 36.0));
+        QCOMPARE(doc.defaultTabStop(), 18 * 20);
+        QCOMPARE(doc.undoNames(20).size(), stepsBefore.size() + 1);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).isEmpty());
+        QVERIFY(qFuzzyIsNull(blockOf(x, "alpha").blockFormat().leftMargin()));
+        QCOMPARE(doc.defaultTabStop(), defaultBefore);
+    }
+
     // Bullets and Numbering decide once for all the ranges: separate paragraphs become one list, numbered through; when some have the list already, all get it; when all have it, all lose it.
     void bulletsAndNumberingMakeOneListOfSeveralRanges()
     {
@@ -1033,7 +1077,7 @@ private Q_SLOTS:
             open(x, "para.bordersShading", "paragraphBordersDialog", [](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("top"))->setCheckState(Qt::Unchecked); });
             QVERIFY(!write::paragraphBoxAt(QTextCursor(blockOf(x, "alpha"))).top.visible());
         }
-        {   // Tabs: the first has a stop, the last has none. The box lists the stops they share (none); Clear All takes the first one's away.
+        {   // Tabs: the first has a stop, the last has none. The box lists the stops they share (none); Clear All, then OK in the Paragraph box, takes the first one's away.
             Words x(gapped());
             QVERIFY(QTest::qWaitForWindowActive(&x.w));
             QTextCursor c = x.range("alpha");
@@ -1041,14 +1085,14 @@ private Q_SLOTS:
             stop.position = 72;
             write::setTabStops(*x.w.document(), c, {stop});
             selectTwo(x);
-            const auto tabs = [&](const std::function<void(QDialog *)> &fill) {
+            const auto tabs = [&](const std::function<void(QDialog *)> &fill, bool ok) {
                 onDialog([&] { x.w.act(QStringLiteral("para.dialog"))->trigger(); }, QStringLiteral("paragraphDialog"), [&](QDialog *d) {
                     onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), fill);
-                }, false);
+                }, ok);
             };
-            tabs([](QDialog *t) { QCOMPARE(t->findChild<QListWidget *>(QStringLiteral("tabList"))->count(), 0); });
+            tabs([](QDialog *t) { QCOMPARE(t->findChild<QListWidget *>(QStringLiteral("tabList"))->count(), 0); }, false);
             QCOMPARE(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).size(), 1);
-            tabs([](QDialog *t) { t->findChild<QPushButton *>(QStringLiteral("tabClearAll"))->click(); });
+            tabs([](QDialog *t) { t->findChild<QPushButton *>(QStringLiteral("tabClearAll"))->click(); }, true);
             QCOMPARE(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).size(), 0);
         }
     }

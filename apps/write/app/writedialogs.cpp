@@ -44,6 +44,7 @@
 #include <QVBoxLayout>
 #include <initializer_list>
 #include <iterator>
+#include <optional>
 #include "app/plaintext.h"
 
 namespace jp::write {
@@ -672,19 +673,43 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *v
     }
 }
 
-void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
+namespace {
+
+// What the Tabs box was closed with: the stops for every paragraph (when the list was changed) and the document's distance of the default stops (when it was changed).
+struct TabsChoice {
+    bool setStops = false;
+    QVector<TabStopEntry> stops;
+    std::optional<double> defaultStop;
+
+    // A later choice on top of this one: what it changed replaces what this one had.
+    void add(const TabsChoice &later)
+    {
+        if (later.setStops) {
+            setStops = true;
+            stops = later.stops;
+        }
+        if (later.defaultStop) defaultStop = later.defaultStop;
+    }
+};
+
+// The Tabs box, which changes nothing itself: what was chosen, or nothing when it was canceled. With `pending`, it shows that choice (one made before, not yet in the document) instead of the
+// paragraphs' own stops.
+std::optional<TabsChoice> askTabs(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view, const TabsChoice *pending = nullptr)
 {
     // (A bar is a kind of stop in the box's list of kinds, though it is no kind of Qt's tab: the stop has `bar` set and the kind left.)
     constexpr int kBarKind = 100;
-    if (!doc || !cursor) return;
     // The stops every paragraph has are listed. Where the paragraphs differ, they keep their own unless the list is changed; then each has the list.
     const QVector<QTextBlock> blocks = blocksOf(rangesOf(view, *cursor, true));
     const QVector<TabStopEntry> first = tabStopsOf(blocks.first().blockFormat());
     QVector<TabStopEntry> shared;
     bool mixed = false;
-    for (const QTextBlock &b : blocks) mixed = mixed || tabStopsOf(b.blockFormat()) != first;
-    for (const TabStopEntry &t : first)
-        if (std::all_of(blocks.cbegin(), blocks.cend(), [&](const QTextBlock &b) { return tabStopsOf(b.blockFormat()).contains(t); })) shared.push_back(t);
+    if (pending && pending->setStops) shared = pending->stops;   // (every paragraph will have these)
+    else {
+        for (const QTextBlock &b : blocks) mixed = mixed || tabStopsOf(b.blockFormat()) != first;
+        for (const TabStopEntry &t : first)
+            if (std::all_of(blocks.cbegin(), blocks.cend(), [&](const QTextBlock &b) { return tabStopsOf(b.blockFormat()).contains(t); })) shared.push_back(t);
+    }
+    const double defaultShown = pending && pending->defaultStop ? *pending->defaultStop : doc->defaultTabStop() / 20.0;
     QVector<TabStopEntry> stops = shared;
     bool edited = false;
     QDialog dlg(parent);
@@ -728,7 +753,7 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *v
     auto *defaultStops = new MeasureSpin(&dlg);
     defaultStops->setObjectName(QStringLiteral("defaultTabStop"));
     defaultStops->setRange(1, kMostTabPosition);
-    defaultStops->setPoints(doc->defaultTabStop() / 20.0);
+    defaultStops->setPoints(defaultShown);
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Default tab stops"), defaultStops);
     v->addLayout(form);
     auto *row = new QHBoxLayout;
@@ -792,9 +817,29 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *v
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     v->addWidget(buttons);
-    if (dlg.exec() != QDialog::Accepted) return;
-    if (mixed ? edited : stops != shared) onEach(view, *cursor, true, [&](QTextCursor &r) { setTabStops(*doc, r, stops); });
-    if (std::abs(defaultStops->value() - doc->defaultTabStop() / 20.0) > 0.01) doc->setDefaultTabStop(defaultStops->value());
+    if (dlg.exec() != QDialog::Accepted) return std::nullopt;
+    TabsChoice out;
+    out.setStops = mixed ? edited : stops != shared;
+    out.stops = stops;
+    if (std::abs(defaultStops->value() - defaultShown) > 0.01) out.defaultStop = defaultStops->value();
+    return out;
+}
+
+// The default stops' distance chosen, to the document.
+void applyDefaultStop(WriteDoc &doc, const TabsChoice &choice)
+{
+    if (choice.defaultStop && std::abs(*choice.defaultStop - doc.defaultTabStop() / 20.0) > 0.01) doc.setDefaultTabStop(*choice.defaultStop);
+}
+
+} // namespace
+
+void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
+{
+    if (!doc || !cursor) return;
+    const std::optional<TabsChoice> choice = askTabs(parent, doc, cursor, view);
+    if (!choice) return;
+    if (choice->setStops) onEach(view, *cursor, true, [&](QTextCursor &r) { setTabStops(*doc, r, choice->stops); });
+    applyDefaultStop(*doc, *choice);
 }
 
 bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
@@ -1098,7 +1143,11 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageVi
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     auto *tabs = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Tabs…"), QDialogButtonBox::ActionRole);
     tabs->setObjectName(QStringLiteral("tabsButton"));
-    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] { tabsDialog(&dlg, doc, cursor, view); });
+    // (The Tabs box's choice is kept until this box is closed: with OK it goes in with the rest, and Cancel drops it.)
+    TabsChoice tabsChosen;
+    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] {
+        if (const std::optional<TabsChoice> c = askTabs(&dlg, doc, cursor, view, &tabsChosen)) tabsChosen.add(*c);
+    });
     auto *setDefault = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Set as Default…"), QDialogButtonBox::ResetRole);
     setDefault->setObjectName(QStringLiteral("setAsDefault"));
     DefaultScope makeDefault = DefaultScope::Cancel;
@@ -1123,8 +1172,10 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageVi
     const Qt::Alignment chosen = Qt::Alignment(align->currentData().toInt());
     const int outlineNow = outline->currentData().toInt();
     const bool outlineChanged = outline->currentIndex() >= 0 && (outlineMixed || outlineNow != outline0);
+    const WriteDoc::StepGroup step(*doc);   // (with the default stops' distance, if the Tabs box changed it)
     onEach(view, *cursor, true, [&](QTextCursor &r) {
         changeBlockFormat(*doc, r, [&](QTextBlockFormat &bf) {
+            if (tabsChosen.setStops) setTabStopsOf(bf, tabsChosen.stops);
             if (widow.changed()) {
                 if (widow.box->isChecked()) bf.setProperty(tp::WidowControl, true);
                 else bf.setProperty(tp::WidowControl, false);
@@ -1170,6 +1221,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageVi
             }
         });
     });
+    applyDefaultStop(*doc, tabsChosen);
     if (makeDefault != DefaultScope::Cancel) {
         // (A box left blank gives what the first paragraph has.)
         const auto measure = [](MeasureSpin *box, double was) { return box->value() >= 0 ? box->value() : was; };
