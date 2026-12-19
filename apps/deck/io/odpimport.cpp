@@ -663,14 +663,16 @@ void Reader::readNotes(const QDomElement &pageElement, Page &page)
     page.notesStoryId = m_doc.createStory();
     const QDomElement notes = kid(pageElement, "presentation:notes");
     if (notes.isNull()) return;
-    // (a picture in the notes is not read: said once, when the slides are read)
-    // (a picture in a frame, or in a group of them, any depth down to 32)
-    std::function<bool(const QDomElement &, int)> holdsPicture = [&](const QDomElement &parent, int depth) {
-        for (QDomElement c = parent.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
-            if (tagOf(c) == QLatin1String("draw:image") || (depth < 32 && holdsPicture(c, depth + 1))) return true;
-        return false;
-    };
-    if (!m_notesPictures && holdsPicture(notes, 0)) m_notesPictures = true;
+    // (a picture or another shape in the notes is not read: said once, when the slides are read; a place of the notes page itself is not one)
+    if (!m_notesPictures)
+        for (QDomElement c = notes.firstChildElement(); !c.isNull() && !m_notesPictures; c = c.nextSiblingElement()) {
+            const QString tag = tagOf(c);
+            if (tag == QLatin1String("draw:page-thumbnail") || tag.startsWith(QLatin1String("office:")) || tag.startsWith(QLatin1String("anim:")) || tag.startsWith(QLatin1String("presentation:"))) continue;
+            const QString cls = Attrs(c).get("presentation:class");
+            if (tag == QLatin1String("draw:frame") && (cls == QLatin1String("notes") || cls == QLatin1String("page") || cls == QLatin1String("header") || cls == QLatin1String("footer") || cls == QLatin1String("date-time") || cls == QLatin1String("page-number")))
+                continue;
+            m_notesPictures = true;
+        }
     for (const QDomElement &frame : kids(notes, "draw:frame")) {
         const Attrs a(frame);
         if (a.get("presentation:class") != QLatin1String("notes")) continue;

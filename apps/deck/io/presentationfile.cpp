@@ -54,14 +54,16 @@ QStringList leftOutNotes(int pictures, int parts)
 
 QString notesPicturesLeftOutSentence()
 {
-    return QCoreApplication::translate("PresentationFile", "Some notes hold pictures, which are not read: the notes are words only.");
+    return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes, which are not read: the notes are words only.");
 }
 
 QString notesPicturesKey() { return QStringLiteral("notesPictures"); }
 
-QString notesShapesKeptSentence()
+QString notesShapesSentence(int kept, int leftOut)
 {
-    return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as a presentation file.");
+    if (leftOut == 0) return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as .pptx.");
+    if (kept == 0) return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps none of them (%1 left out).").arg(leftOut);
+    return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps %1 of them and leaves out %2.").arg(kept).arg(leftOut);
 }
 
 QString notesKeptKey() { return QStringLiteral("notesKept"); }

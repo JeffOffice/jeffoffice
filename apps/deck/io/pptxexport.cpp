@@ -1788,6 +1788,33 @@ void Exporter::writeSlide(int i)
     writeComments(i, part);
 }
 
+// The shapes of a notes page numbered from 4 on (the page's own places are 1, 2, and 3), each number once; a connector's ends follow the shapes they were joined to.
+QString withNotesShapeNumbers(const QString &xml)
+{
+    static const QRegularExpression named(QStringLiteral("(<\\w+:cNvPr\\b[^>]*?\\bid=\")(\\d+)(\")"));
+    QHash<QString, QString> mapped;
+    QString out;
+    qsizetype from = 0;
+    int next = 4;
+    for (auto it = named.globalMatch(xml); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        const QString fresh = QString::number(next++);
+        if (!mapped.contains(m.captured(2))) mapped.insert(m.captured(2), fresh);
+        out += xml.mid(from, m.capturedStart(2) - from) + fresh;
+        from = m.capturedEnd(2);
+    }
+    out += xml.mid(from);
+    static const QRegularExpression ends(QStringLiteral("(<\\w+:(?:stCxn|endCxn)\\b[^>]*?\\bid=\")(\\d+)(\")"));
+    QString done;
+    from = 0;
+    for (auto it = ends.globalMatch(out); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        done += out.mid(from, m.capturedStart(2) - from) + mapped.value(m.captured(2), m.captured(2));
+        from = m.capturedEnd(2);
+    }
+    return done + out.mid(from);
+}
+
 // The shapes a notes page carried when the file was read (its pictures, say), as written then, with their parts under free names and linked from the notes part in the order of their
 // ids; the shapes' ids for the links changed to the new ones. Empty if the page has none, or a part is not whole (then said).
 QString Exporter::keptNotesShapes(const Page &page, const QString &notesPart)
@@ -1809,7 +1836,12 @@ QString Exporter::keptNotesShapes(const Page &page, const QString &notesPart)
         note(QCoreApplication::translate("PptxExport", "Pictures and other shapes on a notes page can't be written, so they were left out."));
         return QString();
     }
-    const QHash<QString, QString> names = keptNames(parts, QStringLiteral("/ppt/media/"), true);
+    // (a picture goes among the pictures, anything else a chart owns among the charts' parts, whatever place the file had it in)
+    QHash<QString, QString> names;
+    for (const QString &key : parts.keys()) {
+        const bool picture = parts.value(key).toObject().value(QStringLiteral("type")).toString().startsWith(QLatin1String("image/"), Qt::CaseInsensitive);
+        names.insert(key, keptPartName(key, picture ? QStringLiteral("/ppt/media/") : QStringLiteral("/ppt/charts/"), picture));
+    }
     writeKeptParts(parts, names);
     QHash<QString, QString> renumbered;
     for (const QJsonObject &link : std::as_const(links)) {
@@ -1818,7 +1850,7 @@ QString Exporter::keptNotesShapes(const Page &page, const QString &notesPart)
         const QString id = m_pkg.addRelationship(notesPart, link.value(QStringLiteral("type")).toString(), external ? target : names.value(target), external);
         if (id != link.value(QStringLiteral("id")).toString()) renumbered.insert(link.value(QStringLiteral("id")).toString(), id);
     }
-    return withRenumberedLinks(xml, renumbered);
+    return withNotesShapeNumbers(withRenumberedLinks(xml, renumbered));
 }
 
 void Exporter::writeNotesSlide(int slide, int number)
@@ -2428,7 +2460,7 @@ QByteArray Exporter::run(QString *error)
     }
     for (int i = 0; i < int(m_masters.size()); ++i) writeMaster(i);
     for (int i = 0; i < int(m_layouts.size()); ++i) writeLayout(i);
-    if (m_doc.appData.value(notesPicturesKey()).toBool()) note(QCoreApplication::translate("PptxExport", "The pictures that the notes of the file this came from held were not read, so they are not saved."));
+    if (m_doc.appData.value(notesPicturesKey()).toBool()) note(QCoreApplication::translate("PptxExport", "The pictures and shapes that the notes pages of the file this came from held were not read, so they are not saved."));
     for (int i = 0; i < int(m_doc.pages.size()); ++i) {
         writeSlide(i);
         if (m_notesNumber[i]) writeNotesSlide(i, m_notesNumber[i]);

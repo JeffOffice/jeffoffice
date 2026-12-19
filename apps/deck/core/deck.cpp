@@ -773,7 +773,50 @@ void keepObjectsThatFit(const Document &d, const ItemList &items, QJsonArray *ch
     *charts = kept;
 }
 
-int duplicateSlide(Document &d, int index, int *workbooksLeft)
+NotesKeptTotals notesKeptOf(const Page &page)
+{
+    NotesKeptTotals t;
+    const QJsonObject kept = page.props.value(QStringLiteral("notesKept")).toObject();
+    if (kept.isEmpty()) return t;
+    for (const QJsonValue &v : kept.value(QStringLiteral("shapes")).toArray()) {
+        ++t.shapes;
+        t.bytes += v.toString().size() * 2;
+    }
+    const QJsonObject parts = kept.value(QStringLiteral("parts")).toObject();
+    for (auto it = parts.begin(); it != parts.end(); ++it) {
+        ++t.parts;
+        t.bytes += it.value().toObject().value(QStringLiteral("data")).toString().size() / 4 * 3;
+    }
+    return t;
+}
+
+NotesKeptTotals notesKeptIn(const Document &d)
+{
+    NotesKeptTotals total;
+    for (const auto &page : d.pages) {
+        const NotesKeptTotals t = notesKeptOf(*page);
+        total.shapes += t.shapes;
+        total.parts += t.parts;
+        total.bytes += t.bytes;
+    }
+    return total;
+}
+
+bool limitNotesKeptOn(const Document &d, Page &page)
+{
+    if (!page.props.contains(QStringLiteral("notesKept"))) return false;
+    const NotesKeptTotals have = notesKeptIn(d), mine = notesKeptOf(page);
+    if (have.shapes + mine.shapes <= kMaxNotesShapes && have.parts + mine.parts <= kMaxNotesParts && have.bytes + mine.bytes <= kMaxNotesBytes) return false;
+    page.props.remove(QStringLiteral("notesKept"));
+    return true;
+}
+
+QString notesShapesNotCopiedSentence()
+{
+    return QCoreApplication::translate("Deck", "The pictures and shapes on the notes page were not copied: the presentation holds more of them than it can keep.");
+}
+
+int duplicateSlide(Document &d, int index, int *workbooksLeft, int *notesLeft)
 {
     if (index < 0 || index >= d.pages.size()) return -1;
     const Page &from = *d.pages[index];
@@ -812,6 +855,7 @@ int duplicateSlide(Document &d, int index, int *workbooksLeft)
     // (a copy keeps its chart's workbook while the presentation stays within what it keeps: core/chartobject.h)
     const int lost = limitKeptWorkbooksOn(d, *slide);
     if (workbooksLeft) *workbooksLeft += lost;
+    if (limitNotesKeptOn(d, *slide) && notesLeft) ++*notesLeft;
     d.pages.insert(index + 1, slide);
     slideInserted(d, index + 1);
     return index + 1;

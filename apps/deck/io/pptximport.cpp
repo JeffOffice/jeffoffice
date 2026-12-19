@@ -97,10 +97,6 @@ constexpr qint64 kMaxThemeBytes = 256 << 10;
 
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;
-// What the notes pages of a file may carry through a save untouched (the pictures and other shapes the notes' words do not use): the sample decks'
-// notes pages hold at most a handful of shapes and parts in all, so these are far above real files (parts of the pictures count once on a page).
-constexpr int kMaxNotesShapes = 20000, kMaxNotesParts = 5000;
-constexpr qint64 kMaxNotesBytes = 64 << 20;
 // A slide may be 56 inches across at most (the standard's limit), and is a point at least.
 constexpr qint64 kMinSlideEmu = 12700, kMaxSlideEmu = 51206400;
 // A chart keeps the parts it relates to (its workbook, a drawing laid over it...), down to this depth, at most so many, of at most this much in all.
@@ -763,9 +759,10 @@ private:
     QHash<QString, int> m_slideNumbers;           // by lower-cased part name: the place in the presentation (from 1) of each slide a link may jump to
     QHash<QString, int> m_slideByPart;            // by lower-cased part name: the number of the slide that has it
     QSet<QString> m_notesParts;                   // the notes parts read, by lower-cased name
-    bool m_notesShapes = false;                   // a notes page held a shape (a picture, say) that is carried through a save but not shown
-    int m_notesShapesKept = 0, m_notesPartsKept = 0, m_notesShapesLeftOut = 0;
-    qint64 m_notesBytesKept = 0;
+    // The notes pages' shapes (pictures, say) that are carried through a save but not shown: what is kept so far (the budget of notes alone, apart from the slides' kept settings), what is left out and why.
+    int m_notesShapesKept = 0, m_notesPartsKept = 0, m_notesPastLimit = 0, m_notesUnreadable = 0, m_notesLinksLeftOut = 0;
+    qint64 m_notesBytesKept = 0, m_notesNodesKept = 0, m_notesXmlBytes = 0;
+    QSet<QString> m_notesBadParts;                // the parts that can't be kept for a notes shape (lower-cased), so each is looked at once
     QHash<QString, QDomElement> m_notesStyles;    // by notes master part
     int m_layoutCount = 0;
     bool m_footers = false;
@@ -855,9 +852,13 @@ void Importer::sayWhatRanOut()
 {
     using B = office::DrawingBudget;
     // (said once for the file, and Check Compatibility lists it again: the document remembers)
-    if (m_notesShapes) note(notesShapesKeptSentence());
-    if (m_notesShapesLeftOut > 0)
-        note(QCoreApplication::translate("PptxImport", "Some pictures and shapes on notes pages are left out (%1 in all): the file holds more of them than can be kept, or they are too large.").arg(m_notesShapesLeftOut));
+    if (m_notesShapesKept > 0 || m_notesPastLimit > 0 || m_notesUnreadable > 0) note(notesShapesSentence(m_notesShapesKept, m_notesPastLimit + m_notesUnreadable));
+    if (m_notesPastLimit > 0)
+        note(QCoreApplication::translate("PptxImport", "%1 pictures and shapes on notes pages are left out: the file holds more of them than can be kept, or they are too large.").arg(m_notesPastLimit));
+    if (m_notesUnreadable > 0)
+        note(QCoreApplication::translate("PptxImport", "%1 pictures and shapes on notes pages are left out: a part they need is missing or can't be used.").arg(m_notesUnreadable));
+    if (m_notesLinksLeftOut > 0)
+        note(QCoreApplication::translate("PptxImport", "%1 links on notes pages are left out: they lead to other slides or parts, or outside the file.").arg(m_notesLinksLeftOut));
     if (m_budget.ranOut[B::Objects]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 objects in all; the rest are left out.").arg(pptxLimits().objects));
     if (m_budget.ranOut[B::Stories]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 shapes with text in all; the text of the rest is left out.").arg(pptxLimits().stories));
     if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(pptxLimits().cells));
@@ -2091,13 +2092,33 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
     }
 }
 
+namespace {
+// What a notes shape may link to, by the last word of the relationship's type: the part's content type must say the same kind. Of a shape: a picture or a chart; of a chart: what it owns.
+const QHash<QString, QString> &notesLinkKinds()
+{
+    static const QHash<QString, QString> kinds{{QStringLiteral("image"), QStringLiteral("image/")},
+                                               {QStringLiteral("chart"), QStringLiteral("drawingml.chart+xml")},
+                                               {QStringLiteral("package"), QStringLiteral("spreadsheetml")},
+                                               {QStringLiteral("chartusershapes"), QStringLiteral("chartshapes")},
+                                               {QStringLiteral("themeoverride"), QStringLiteral("themeoverride")},
+                                               {QStringLiteral("chartstyle"), QStringLiteral("chartstyle")},
+                                               {QStringLiteral("chartcolorstyle"), QStringLiteral("chartcolorstyle")}};
+    return kinds;
+}
+QString linkWord(const QString &type) { return type.mid(type.lastIndexOf(QLatin1Char('/')) + 1).toLower(); }
+bool isLinkElement(const QDomElement &e) { return e.localName().startsWith(QLatin1String("hlink")); }
+}
+
 // The shapes of a notes page that are not its places (the slide's picture, the words, the header, footer, date, and number): pictures, shapes, tables, charts, and groups. They are not shown, and
-// they are kept as written, with the parts they link to, in the page's "notesKept", so a save writes them again; past the limits a shape is left out and counted.
+// they are kept as written, with the parts they link to, in the page's "notesKept", so a save writes them again. A shape links only to pictures and charts (and what a chart owns): a link to a
+// slide or another part, or outside the file, is taken off (a hyperlink goes; so does the address of a linked picture), and a shape that can't do without one is left out. What a shape would
+// take is checked before any part is read, a part is looked at once however many shapes name it, and what is past the budget is left out and counted.
 void Importer::keepNotesShapes(const QString &notesPart, const QDomElement &tree, Page &page)
 {
     QJsonArray shapes, links;
     QJsonObject parts;
-    QSet<QString> seen, linked;
+    QSet<QString> seen;
+    QSet<QString> linked;
     for (QDomElement shape = tree.firstChildElement(); !shape.isNull(); shape = shape.nextSiblingElement()) {
         const QString tag = shape.localName();
         if (tag == QLatin1String("nvGrpSpPr") || tag == QLatin1String("grpSpPr") || tag == QLatin1String("extLst")) continue;
@@ -2105,50 +2126,155 @@ void Importer::keepNotesShapes(const QString &notesPart, const QDomElement &tree
         if (tag == QLatin1String("sp") && placeholderOf(shape, &ph)
             && (ph.type == QLatin1String("sldImg") || ph.type == QLatin1String("body") || ph.type == QLatin1String("hdr") || ph.type == QLatin1String("ftr") || ph.type == QLatin1String("dt") || ph.type == QLatin1String("sldNum")))
             continue;
-        m_notesShapes = true;
-        // The ids it links by, each to a part of the file or an address.
-        QStringList ids;
-        QVector<QDomElement> pending{shape};
-        bool whole = true;
-        while (!pending.isEmpty()) {
+        // Its size first: so many elements, and no more in all than the notes may keep.
+        qint64 nodes = 0;
+        QVector<QDomElement> pending{shape}, all;
+        while (!pending.isEmpty() && m_notesNodesKept + nodes <= kMaxNotesNodes) {
             const QDomElement at = pending.takeLast();
+            ++nodes;
+            all.append(at);
+            for (QDomElement k = at.firstChildElement(); !k.isNull(); k = k.nextSiblingElement()) pending.append(k);
+        }
+        if (!pending.isEmpty() || m_notesShapesKept >= kMaxNotesShapes) {
+            ++m_notesPastLimit;
+            continue;
+        }
+        // Its links: each one to a picture or chart of the file stays; any other is taken off, or the shape is left out.
+        struct Use {
+            QDomElement at;
+            QString name, id;
+        };
+        QVector<Use> uses;
+        for (const QDomElement &at : std::as_const(all)) {
             const QDomNamedNodeMap attrs = at.attributes();
             for (int a = 0; a < attrs.size(); ++a) {
                 const QDomAttr attr = attrs.item(a).toAttr();
-                if (attr.namespaceURI() == QLatin1String(office::ns::R) && !ids.contains(attr.value())) ids << attr.value();
-            }
-            for (QDomElement k = at.firstChildElement(); !k.isNull(); k = k.nextSiblingElement()) pending.append(k);
-            if (ids.size() > 64) {
-                whole = false;
-                break;
+                if (attr.namespaceURI() == QLatin1String(office::ns::R)) uses.append({at, attr.localName(), attr.value()});
             }
         }
+        bool whole = uses.size() <= 256, unreadable = false;
+        QVector<QDomElement> toRemove;
+        QVector<Use> toStrip, toKeep;
+        QStringList targets;
         QJsonArray own;
-        QJsonObject added;
-        QSet<QString> ownSeen = seen;
-        qint64 bytes = 0;
-        for (const QString &id : std::as_const(ids)) {
-            const office::Relationship rel = m_pkg.relationship(notesPart, id);
-            if (rel.id.isEmpty()) {
-                whole = false;
-                break;
+        QSet<QString> ownIds;
+        int linksOff = 0;
+        for (const Use &u : std::as_const(uses)) {
+            if (!whole) break;
+            const office::Relationship rel = m_pkg.relationship(notesPart, u.id);
+            const bool ok = !rel.id.isEmpty() && !rel.external && notesLinkKinds().contains(linkWord(rel.type)) && (linkWord(rel.type) == QLatin1String("image") || linkWord(rel.type) == QLatin1String("chart"));
+            if (ok && !m_notesBadParts.contains(rel.target.toLower())) {
+                toKeep.append(u);
+                targets << rel.target;
+                if (!ownIds.contains(rel.id)) {
+                    ownIds.insert(rel.id);
+                    own.append(QJsonObject{{"id", rel.id}, {"type", rel.type}, {"target", rel.target}});
+                }
+            } else if (ok) {
+                unreadable = true;
+            } else if (isLinkElement(u.at)) {
+                toRemove.append(u.at);
+                ++linksOff;
+            } else if (u.name == QLatin1String("link")) {
+                toStrip.append(u);
+                ++linksOff;
+            } else {
+                unreadable = true;
             }
-            QJsonObject link{{"id", rel.id}, {"type", rel.type}, {"target", rel.target}};
-            if (rel.external) link.insert(QStringLiteral("external"), true);
-            else if (!keepChartParts(m_pkg, rel.target, &added, &ownSeen, &bytes, 0, ChartPartLimits{kMaxNotesParts - m_notesPartsKept + int(seen.size()), 4, kMaxNotesBytes - m_notesBytesKept})) {
-                whole = false;
-                break;
-            }
-            own.append(link);
         }
-        QString xml;
-        if (!whole || m_notesShapesKept >= kMaxNotesShapes || !keepXml(shape, &xml)) {
-            ++m_notesShapesLeftOut;
+        if (!whole || unreadable) {
+            ++m_notesUnreadable;
             continue;
         }
+        // The parts: what they come to is worked out from the package's directory and their links, and nothing is read until every one of them fits.
+        struct Wanted {
+            QString name, kind;
+            QJsonArray rels;
+            qint64 size = 0;
+        };
+        QVector<Wanted> wanted;
+        QSet<QString> ownSeen = seen;
+        qint64 bytes = 0;
+        bool fits = true, readable = true;
+        QVector<QPair<QString, int>> stack;
+        for (const QString &t : std::as_const(targets)) stack.append({t, 0});
+        const QHash<QString, QString> &kinds = notesLinkKinds();
+        while (!stack.isEmpty() && fits && readable) {
+            const auto [name, depth] = stack.takeLast();
+            if (ownSeen.contains(name.toLower())) continue;
+            if (m_notesBadParts.contains(name.toLower()) || !m_pkg.hasPart(name) || depth > 4) {
+                m_notesBadParts.insert(name.toLower());
+                readable = false;
+                break;
+            }
+            const QString type = m_pkg.contentType(name).toLower();
+            const qint64 size = m_pkg.partSize(name);
+            if (m_notesPartsKept + int(wanted.size()) >= kMaxNotesParts || m_notesBytesKept + bytes + std::max<qint64>(size, 0) > kMaxNotesBytes) {
+                fits = false;
+                break;
+            }
+            ownSeen.insert(name.toLower());
+            Wanted w;
+            w.name = name;
+            w.size = size;
+            bytes += size;
+            for (const office::Relationship &r : m_pkg.relationships(name)) {
+                const QString word = linkWord(r.type);
+                QJsonObject link{{"id", r.id}, {"type", r.type}, {"target", r.target}};
+                if (r.external) {
+                    ++m_notesLinksLeftOut;   // (the address is not kept, as for a chart)
+                    continue;
+                }
+                if (!kinds.contains(word) || word == QLatin1String("chart") || !m_pkg.hasPart(r.target) || m_pkg.contentType(r.target).toLower().indexOf(kinds.value(word)) < 0) {
+                    m_notesBadParts.insert(name.toLower());
+                    readable = false;
+                    break;
+                }
+                w.rels.append(link);
+                stack.append({r.target, depth + 1});
+            }
+            wanted.append(w);
+        }
+        // (each target's content type must say the kind its link names)
+        for (int i = 0; readable && i < toKeep.size(); ++i) {
+            const office::Relationship rel = m_pkg.relationship(notesPart, toKeep[i].id);
+            if (!m_pkg.hasPart(rel.target) || m_pkg.contentType(rel.target).toLower().indexOf(notesLinkKinds().value(linkWord(rel.type))) < 0) {
+                m_notesBadParts.insert(rel.target.toLower());
+                readable = false;
+            }
+        }
+        if (!fits) {
+            ++m_notesPastLimit;
+            continue;
+        }
+        if (!readable) {
+            ++m_notesUnreadable;
+            continue;
+        }
+        // The shape as it will be kept, with the links taken off.
+        for (QDomElement e : std::as_const(toRemove))
+            if (!e.parentNode().isNull()) e.parentNode().removeChild(e);
+        for (const Use &u : std::as_const(toStrip)) {
+            QDomElement e = u.at;
+            e.removeAttributeNS(QString(office::ns::R), u.name);
+        }
+        const QString xml = standaloneXml(shape);
+        if (m_notesXmlBytes + xml.size() * 2 > kMaxNotesBytes) {
+            ++m_notesPastLimit;
+            continue;
+        }
+        // Everything fits: the parts are read now, each once.
+        QJsonObject added;
+        for (const Wanted &w : std::as_const(wanted)) {
+            const QByteArray data = m_pkg.part(w.name);
+            added.insert(w.name, QJsonObject{{"type", m_pkg.contentType(w.name)}, {"data", QString::fromLatin1(data.toBase64())}, {"sha", QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha1).toHex())}, {"rels", w.rels}});
+        }
+        m_notesLinksLeftOut += linksOff;
         ++m_notesShapesKept;
-        m_notesPartsKept += added.size();
-        m_notesBytesKept += bytes;
+        m_notesPartsKept += int(wanted.size());
+        m_notesBytesKept += bytes + xml.size() * 2;
+        m_notesXmlBytes += xml.size() * 2;
+        m_notesNodesKept += nodes;
         seen = ownSeen;
         for (const QString &key : added.keys()) parts.insert(key, added.value(key));
         for (const QJsonValue &l : std::as_const(own))
