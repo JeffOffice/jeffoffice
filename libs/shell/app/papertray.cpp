@@ -126,6 +126,7 @@ void setPrinterTray(QPrinter *printer, std::optional<int> tray)
     if (g_recorder) g_recorder(tray);
     // (a number that is not a standard tray, or none, asks the printer to pick)
     const std::optional<QPrinter::PaperSource> source = tray ? printerSourceOf(*tray) : std::nullopt;
+    const PrinterQuery gate;
     printer->setPaperSource(source ? *source : QPrinter::Auto);
 }
 
