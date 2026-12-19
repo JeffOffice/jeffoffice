@@ -18,27 +18,22 @@ arch=amd64
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ld=${LINUXDEPLOY:-linuxdeploy}
-# The AppImage tool downloads its runtime file at the end of each run. APPIMAGE_RUNTIME_FILE names a kept copy of it, used instead (no download) when its SHA-256 is
-# the one in packaging/linux/appimage-runtime.sha256; a copy that is not that file, or no hash on record, stops here. Without one, a run that fails on that download
-# is tried again (APPIMAGE_TRIES tries, default 4, with a pause that doubles from APPIMAGE_PAUSE seconds, default 20).
+# The AppImage tool downloads its runtime file at the end of each run (a failed run is run again: linuxdeploy-run.sh). APPIMAGE_RUNTIME_FILE names a kept copy of it
+# to use instead, but only once packaging/linux/appimage-runtime.sha256 records a hash: with none, the variable is ignored (one line says so) and the tool downloads
+# as before. With a hash, a copy that does not match stops the build, and one that matches is copied here and passed to the packaging tool (LDAI_RUNTIME_FILE).
+. "$here/linuxdeploy-run.sh"
 if [ -n "${APPIMAGE_RUNTIME_FILE:-}" ]; then
   want=$(sed -n 's/^\([0-9a-f]\{64\}\)[[:space:]].*/\1/p' "$here/appimage-runtime.sha256" | head -n 1)
-  [ -n "$want" ] || { echo "build-packages: APPIMAGE_RUNTIME_FILE is set, but packaging/linux/appimage-runtime.sha256 holds no hash to check it against" >&2; exit 1; }
-  got=$(sha256sum "$APPIMAGE_RUNTIME_FILE" | cut -d' ' -f1)
-  [ "$got" = "$want" ] || { echo "build-packages: $APPIMAGE_RUNTIME_FILE has SHA-256 $got, expected $want" >&2; exit 1; }
-  export LDAI_RUNTIME_FILE=$APPIMAGE_RUNTIME_FILE
+  if [ -z "$want" ]; then
+    echo "build-packages: the kept runtime file APPIMAGE_RUNTIME_FILE was not used: no hash is recorded in packaging/linux/appimage-runtime.sha256"
+  else
+    cp "$APPIMAGE_RUNTIME_FILE" "$work/runtime"
+    got=$(sha256sum "$work/runtime" | cut -d' ' -f1)
+    [ "$got" = "$want" ] || { echo "build-packages: $APPIMAGE_RUNTIME_FILE has SHA-256 $got, expected $want" >&2; exit 1; }
+    export LDAI_RUNTIME_FILE=$work/runtime
+    echo "build-packages: the kept runtime file matches the recorded hash and is passed to the packaging tool"
+  fi
 fi
-# Runs linuxdeploy with the given arguments; see above for the tries.
-run_linuxdeploy() {
-  local n=1 tries=${APPIMAGE_TRIES:-4} pause=${APPIMAGE_PAUSE:-20} log
-  log=$(mktemp "$work/ld.XXXXXX")
-  while :; do
-    if "$ld" "$@" 2>&1 | tee "$log"; then rm -f "$log"; return 0; fi
-    if ! grep -q "Failed to download runtime" "$log" || [ "$n" -ge "$tries" ]; then rm -f "$log"; return 1; fi
-    echo "build-packages: the AppImage runtime could not be downloaded, try $n of $tries; again in $pause seconds" >&2
-    sleep "$pause"; pause=$((pause * 2)); n=$((n + 1))
-  done
-}
 export EXTRA_QT_MODULES="svg"
 # Wayland desktops, and offscreen for command-line export without a display.
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so;libqwayland.so"
