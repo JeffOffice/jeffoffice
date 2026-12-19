@@ -438,6 +438,14 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Los gráficos se guardan como imágenes: sus datos no se pueden modificar en este tipo de fichero.</translation>
     </message>
     <message>
+        <source>The pictures and shapes that the notes pages of the file this came from held were not read, so they are not saved.</source>
+        <translation type="unfinished">No se leyeron las imágenes y formas que contenían las páginas de notas del fichero de origen, por lo que no se guardan.</translation>
+    </message>
+    <message>
+        <source>The pictures and other shapes on notes pages are left out: this kind of file keeps only the words of the notes.</source>
+        <translation type="unfinished">Se omiten las imágenes y otras formas de las páginas de notas: este tipo de fichero solo conserva el texto de las notas.</translation>
+    </message>
+    <message>
         <source>The number that the first slide counts from can't be saved in this kind of file.</source>
         <translation type="unfinished">El número desde el que cuenta la primera diapositiva no se puede guardar en este tipo de fichero.</translation>
     </message>
@@ -811,6 +819,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">La presentación tiene más patrones de diapositivas y diseños de los que un fichero puede numerar.</translation>
     </message>
     <message>
+        <source>The pictures and shapes that the notes pages of the file this came from held were not read, so they are not saved.</source>
+        <translation type="unfinished">No se leyeron las imágenes y formas que contenían las páginas de notas del fichero de origen, por lo que no se guardan.</translation>
+    </message>
+    <message>
         <source>A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file.</source>
         <translation type="unfinished">Una viñeta o número más de cuatro veces mayor que su texto, o menor que una cuarta parte de su tamaño, se guarda en ese límite en este tipo de fichero.</translation>
     </message>
@@ -898,6 +910,14 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>the part is not what the file says it is</source>
         <translation type="unfinished">la parte no es lo que el fichero indica</translation>
+    </message>
+    <message>
+        <source>%1 pictures and shapes on notes pages are left out: the file holds more of them than can be kept, or they are too large.</source>
+        <translation type="unfinished">Se omiten %1 imágenes y formas de las páginas de notas: el fichero contiene más de las que se pueden conservar, o son demasiado grandes.</translation>
+    </message>
+    <message>
+        <source>%1 links on notes pages are left out: they lead to other slides or parts, or outside the file.</source>
+        <translation type="unfinished">Se omiten %1 vínculos de las páginas de notas: llevan a otras diapositivas o partes, o fuera del fichero.</translation>
     </message>
     <message>
         <source>The file holds more than %1 objects in all; the rest are left out.</source>
@@ -1004,6 +1024,14 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>%1 parts of the file have names or links that can't be used, and were left out.</source>
         <translation type="unfinished">%1 partes del fichero tienen nombres o vínculos que no se pueden usar y se han omitido.</translation>
+    </message>
+    <message>
+        <source>Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps none of them (%1 left out).</source>
+        <translation type="unfinished">Algunas páginas de notas contienen imágenes u otras formas, que no se muestran. Al guardar como .pptx, el fichero no conserva ninguna de ellas (%1 omitidas).</translation>
+    </message>
+    <message>
+        <source>Some notes pages hold pictures or other shapes, which are not shown. Saved as .pptx, the file keeps %1 of them and leaves out %2.</source>
+        <translation type="unfinished">Algunas páginas de notas contienen imágenes u otras formas, que no se muestran. Al guardar como .pptx, el fichero conserva %1 de ellas y omite %2.</translation>
     </message>
     <message>
         <source>The file can't be opened: %1</source>
@@ -2178,14 +2206,14 @@ No se puede abrir el fichero.</translation>
         <translation type="unfinished">El fichero guardado no puede contener la marca, así que la presentación no está marcada como final.</translation>
     </message>
     <message>
+        <source>The notes you wrote for the person who gives the talk, and any pictures and shapes on the notes pages. They are in the file, and anyone who gets it can read them.</source>
+        <translation type="unfinished">Las notas que escribió para la persona que presenta, y cualquier imagen y forma de las páginas de notas. Están en el fichero, y cualquiera que lo obtenga puede leerlas.</translation>
+    </message>
+    <message>
         <source>Left out of %1, as this kind of file can't hold it:
 %2</source>
         <translation type="unfinished">Omitido de %1, porque este tipo de fichero no puede contenerlo:
 %2</translation>
-    </message>
-    <message>
-        <source>The notes you wrote for the person who gives the talk. They are in the file, and anyone who gets it can read them.</source>
-        <translation type="unfinished">Las notas que escribió para la persona que hace la presentación. Están en el fichero, y cualquiera que lo reciba puede leerlas.</translation>
     </message>
     <message>
         <source>Slides that are set to be hidden: the slide show skips them, but they are in the file. Show them to see what they hold.</source>
@@ -2200,8 +2228,12 @@ No se puede abrir el fichero.</translation>
         <translation type="unfinished">Datos que otros programas agregaron al fichero. No se conservan al guardar.</translation>
     </message>
     <message>
-        <source>the pictures in some notes (the file this came from had them, but they were not read when it was opened)</source>
-        <translation type="unfinished">las imágenes de algunas notas (el fichero de origen las tenía, pero no se leyeron al abrirlo)</translation>
+        <source>the pictures and other shapes on some notes pages (a presentation file keeps them, but this kind of file does not)</source>
+        <translation type="unfinished">las imágenes y otras formas de algunas páginas de notas (un fichero de presentación las conserva, pero este tipo de fichero no)</translation>
+    </message>
+    <message>
+        <source>the pictures and shapes on some notes pages (the file this came from had them, but they were not read when it was opened)</source>
+        <translation type="unfinished">las imágenes y formas de algunas páginas de notas (el fichero de origen las tenía, pero no se leyeron al abrirlo)</translation>
     </message>
     <message>
         <source>Left out of the presentation, as this kind of file can't hold it:
@@ -2970,6 +3002,10 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
         <translation type="unfinished">Las macros de este documento no se guardan, porque un fichero %1 no puede contenerlas.</translation>
     </message>
     <message>
+        <source>This document is set to always open for reading only, and a .odt file can't hold that choice. The file is saved without it.</source>
+        <translation type="unfinished">Este documento está configurado para abrirse siempre solo para lectura, y un fichero .odt no puede conservar esa opción. El fichero se guarda sin ella.</translation>
+    </message>
+    <message>
         <source>%1 couldn't save "%2".
 The password couldn't be put on the file.</source>
         <translation type="unfinished">%1 no pudo guardar "%2".
@@ -3088,6 +3124,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>Data that other programs added to the file, which you can't see on a page.</source>
         <translation type="unfinished">Datos que otros programas añadieron al fichero, que no se ven en la página.</translation>
+    </message>
+    <message>
+        <source>The file did not keep how some of the text looked before, so Reject left that text as it is.</source>
+        <translation type="unfinished">El fichero no conservó el aspecto que tenía antes parte del texto, así que Rechazar dejó ese texto tal como está.</translation>
     </message>
     <message>
         <source>File Name</source>
