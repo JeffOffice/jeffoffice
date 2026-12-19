@@ -56,7 +56,7 @@ public:
 // and named under it, and waitForPrinterLookup runs before they open so that they do not begin with a lookup of ours still on its way.
 void useNamedPrinter(QPrinter &printer, const QString &name);   // setPrinterName, when it is not that already
 bool printerMakesCopies(const QPrinter &printer);              // supportsMultipleCopies
-// Waits (at most `ms`, with the main thread's events running, user input left alone) until no lookup is on its way. False when one still is.
+// Waits (at most `ms`, a plain wait: no events run) until the thread of a lookup has ended. False when one still runs. The answer it found is taken in later, as always.
 bool waitForPrinterLookup(int ms = 2000);
 
 // The name of the computer's default printer (empty for none), asked through the gate.
