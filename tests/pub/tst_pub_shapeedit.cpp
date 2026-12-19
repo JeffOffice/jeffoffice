@@ -1,6 +1,7 @@
 // Where a word of a shape is drawn on the page just before the words are typed in, while they are, and just after (JeffPub types in a shape through the page's own drawing, so
 // the words must not move).
 #include "../isolatesettings.h"
+#include "../shapesgallerychecks.h"
 #include "pubhelpers.h"
 #include "../shapeeditpage.h"
 
@@ -76,6 +77,14 @@ private Q_SLOTS:
         QVERIFY2(o.during < 9999, "no red word was drawn");
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    // The Insert > Shapes gallery as the ribbon opens it: one title for each category, every shape in a list, and the last row reachable when it scrolls (the checks JeffDeck and
+    // JeffWrite make of theirs).
+    void theShapesGalleryShowsEveryCategoryAndScrolls()
+    {
+        MainWindow w;
+        shapesgallery::checkTheShapesGallery(&w);
     }
 };
 
