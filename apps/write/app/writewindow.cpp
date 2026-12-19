@@ -516,12 +516,13 @@ namespace {
 struct Edit {
     WriteWindow *w;
     bool allRanges = false;   // with several selections at once the command is made to each of them (as one step); else to the first
+    bool byParagraph = false;   // (a command of paragraphs: a paragraph that holds several of them is changed once)
     void operator()(const std::function<void(write::WriteDoc &, QTextCursor &)> &fn) const
     {
         if (!w->document()) return;
         w->document()->takeFormattingRefused();
         const quint64 stepsBefore = w->document()->nextStepSerial();
-        if (allRanges) w->view()->forEachRange([&](QTextCursor &c) { fn(*w->document(), c); });
+        if (allRanges) w->view()->forEachRange([&](QTextCursor &c) { fn(*w->document(), c); }, byParagraph);
         else fn(*w->document(), w->view()->cursor());
         if (w->document()->takeFormattingRefused()) w->statusBar()->showMessage(QCoreApplication::translate("jp::WriteWindow", "Formatting is limited in this document. Only styles that are not locked can be used."), 6000);
         w->showTrackNotice(QString(), stepsBefore, false);
@@ -544,10 +545,10 @@ static void toggleLookOfRanges(const Edit &editAll, write::PageView *v, write::C
 }
 
 // Bullets and Numbering the same way: all the ranges get the list, or all lose it, and their paragraphs are one list, numbered through.
-static void toggleListOfRanges(const Edit &editAll, write::PageView *v, bool numbered)
+static void toggleListOfRanges(const Edit &editParas, write::PageView *v, bool numbered)
 {
     if (!v->hasMoreRanges()) {
-        editAll([numbered](write::WriteDoc &d, QTextCursor &c) { write::toggleList(d, c, numbered); });
+        editParas([numbered](write::WriteDoc &d, QTextCursor &c) { write::toggleList(d, c, numbered); });
         return;
     }
     const write::ListKind want = numbered ? write::ListKind::Numbers : write::ListKind::Bullets;
@@ -560,13 +561,14 @@ static void toggleListOfRanges(const Edit &editAll, write::PageView *v, bool num
         return true;
     });
     int joined = 0;
-    editAll([numbered, on, &joined](write::WriteDoc &d, QTextCursor &c) { write::setList(d, c, numbered, on, &joined); });
+    editParas([numbered, on, &joined](write::WriteDoc &d, QTextCursor &c) { write::setList(d, c, numbered, on, &joined); });
 }
 
 void WriteWindow::createFormatActions()
 {
     const Edit edit{this};
     const Edit editAll{this, true};
+    const Edit editParas{this, true, true};
     write::PageView *v = m_view;
     createRepeatActions();
     mk("edit.undo", tr("Undo"), "undo-2", QKeySequence::Undo, [v] { v->undo(); });
@@ -606,19 +608,19 @@ void WriteWindow::createFormatActions()
     mk("fmt.shrink", tr("Decrease Font Size"), "a-arrow-down", QKeySequence(Qt::CTRL | Qt::Key_BracketLeft), [editAll, v] { if (auto *typing = v->typingEditor()) typing->growFont(-1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeFontSize(d, c, -1); }); });
     mk("fmt.clear", tr("Clear All Formatting"), "remove-formatting", QKeySequence(Qt::CTRL | Qt::Key_Space), [editAll] { editAll([](write::WriteDoc &d, QTextCursor &c) { write::clearFormatting(d, c); }); });
 
-    mk("fmt.alignLeft", tr("Align Left"), "align-left", QKeySequence(Qt::CTRL | Qt::Key_L), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignLeft); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignLeft); }); }, true);
-    mk("fmt.alignCenter", tr("Center"), "align-center", QKeySequence(Qt::CTRL | Qt::Key_E), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignHCenter); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignHCenter); }); }, true);
-    mk("fmt.alignRight", tr("Align Right"), "align-right", QKeySequence(Qt::CTRL | Qt::Key_R), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignRight); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignRight); }); }, true);
-    mk("fmt.justify", tr("Justify"), "align-justify", QKeySequence(Qt::CTRL | Qt::Key_J), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignJustify); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignJustify); }); }, true);
-    mk("para.bullets", tr("Bullets"), "list", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->setBullets(!typing->hasBullets()); else toggleListOfRanges(editAll, v, false); }, true);
-    mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [editAll, v] { toggleListOfRanges(editAll, v, true); }, true);
-    mk("para.indentInc", tr("Increase Indent"), "indent-increase", QKeySequence(Qt::CTRL | Qt::Key_M), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->indent(1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, 36); }); });
-    mk("para.indentDec", tr("Decrease Indent"), "indent-decrease", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [editAll, v] { if (auto *typing = v->shapeEditor()) typing->indent(-1); else editAll([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, -36); }); });
+    mk("fmt.alignLeft", tr("Align Left"), "align-left", QKeySequence(Qt::CTRL | Qt::Key_L), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignLeft); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignLeft); }); }, true);
+    mk("fmt.alignCenter", tr("Center"), "align-center", QKeySequence(Qt::CTRL | Qt::Key_E), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignHCenter); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignHCenter); }); }, true);
+    mk("fmt.alignRight", tr("Align Right"), "align-right", QKeySequence(Qt::CTRL | Qt::Key_R), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignRight); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignRight); }); }, true);
+    mk("fmt.justify", tr("Justify"), "align-justify", QKeySequence(Qt::CTRL | Qt::Key_J), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->setAlign(Qt::AlignJustify); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::setAlignment(d, c, Qt::AlignJustify); }); }, true);
+    mk("para.bullets", tr("Bullets"), "list", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->setBullets(!typing->hasBullets()); else toggleListOfRanges(editParas, v, false); }, true);
+    mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [editParas, v] { toggleListOfRanges(editParas, v, true); }, true);
+    mk("para.indentInc", tr("Increase Indent"), "indent-increase", QKeySequence(Qt::CTRL | Qt::Key_M), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->indent(1); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, 36); }); });
+    mk("para.indentDec", tr("Decrease Indent"), "indent-decrease", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [editParas, v] { if (auto *typing = v->shapeEditor()) typing->indent(-1); else editParas([](write::WriteDoc &d, QTextCursor &c) { write::changeIndent(d, c, -36); }); });
     struct Spacing { const char *id; const char *text; double value; };
     for (const Spacing &s : {Spacing{"ls.1", "1.0", 1.0}, Spacing{"ls.1.15", "1.15", 1.15}, Spacing{"ls.1.5", "1.5", 1.5}, Spacing{"ls.2", "2.0", 2.0}, Spacing{"ls.2.5", "2.5", 2.5}, Spacing{"ls.3", "3.0", 3.0}}) {
         const double value = s.value;
-        mk(QString::fromLatin1(s.id), QString::fromLatin1(s.text), "", QKeySequence(), [editAll, value] {
-            editAll([value](write::WriteDoc &d, QTextCursor &c) { write::setLineSpacing(d, c, QTextBlockFormat::ProportionalHeight, value); });
+        mk(QString::fromLatin1(s.id), QString::fromLatin1(s.text), "", QKeySequence(), [editParas, value] {
+            editParas([value](write::WriteDoc &d, QTextCursor &c) { write::setLineSpacing(d, c, QTextBlockFormat::ProportionalHeight, value); });
         });
     }
     mk("fmt.fontDialog", tr("Font…"), "type", QKeySequence(Qt::CTRL | Qt::Key_D), [this] { showFontDialog(); });
@@ -627,10 +629,10 @@ void WriteWindow::createFormatActions()
     mk("layout.sectionBreak", tr("Section Break (Next Page)"), "section", QKeySequence(), [edit] { edit([](write::WriteDoc &d, QTextCursor &c) { write::insertSectionBreak(d, c); }); });
 
     // Styles by key: Normal, and Heading 1 to 3.
-    mk("style.normal", tr("Normal"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [editAll] { editAll([](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, d.defaultParagraphStyle()); }); });
+    mk("style.normal", tr("Normal"), "", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N), [editParas] { editParas([](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, d.defaultParagraphStyle()); }); });
     for (int level = 1; level <= 3; ++level)
-        mk(QStringLiteral("style.heading%1").arg(level), tr("Heading %1").arg(level), "", QKeySequence(Qt::CTRL | Qt::ALT | (Qt::Key_0 + level)), [editAll, level] {
-            editAll([level](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, QStringLiteral("Heading%1").arg(level)); });
+        mk(QStringLiteral("style.heading%1").arg(level), tr("Heading %1").arg(level), "", QKeySequence(Qt::CTRL | Qt::ALT | (Qt::Key_0 + level)), [editParas, level] {
+            editParas([level](write::WriteDoc &d, QTextCursor &c) { write::applyParagraphStyle(d, c, QStringLiteral("Heading%1").arg(level)); });
         });
 }
 

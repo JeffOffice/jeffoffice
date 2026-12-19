@@ -22,11 +22,15 @@
 #include "core/homeops.h"
 #include "core/rulerops.h"
 #include <QAction>
+#include <QBuffer>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDoubleSpinBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -928,6 +932,87 @@ private Q_SLOTS:
         for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(write::listKindOf(*x.w.document(), blockOf(x, word)) == write::ListKind::Bullets, word);
         x.w.act(QStringLiteral("para.bullets"))->trigger();
         for (const char *word : {"alpha", "echo", "india"}) QVERIFY2(write::listKindOf(*x.w.document(), blockOf(x, word)) == write::ListKind::None, word);
+    }
+
+    // A paragraph that holds two of the ranges (or ranges that touch or overlap) is changed once: Increase Indent moves it 36 points, and a list item one level, as with one range.
+    void aParagraphWithTwoRangesIsChangedOnce()
+    {
+        struct Pick {
+            const char *name;
+            std::function<void(Words &)> select;
+        };
+        const QVector<Pick> picks = {
+            {"two words", [](Words &x) { x.drag("alpha", Qt::NoModifier); x.drag("bravo", Qt::ControlModifier); x.drag("india", Qt::ControlModifier); }},
+            {"touching", [](Words &x) {
+                 x.dragPositions(x.at("alpha"), x.at("bravo"), Qt::NoModifier);
+                 x.dragPositions(x.at("bravo"), x.at("charlie"), Qt::ControlModifier);
+                 x.drag("india", Qt::ControlModifier);
+             }},
+            {"overlapping", [](Words &x) {
+                 x.dragPositions(x.at("alpha"), x.at("bravo") + 3, Qt::NoModifier);
+                 x.dragPositions(x.at("bravo"), x.at("charlie"), Qt::ControlModifier);
+                 x.drag("india", Qt::ControlModifier);
+             }},
+        };
+        for (const Pick &p : picks)
+            for (const bool listed : {false, true}) {
+                const QString what = QStringLiteral("%1%2").arg(QLatin1String(p.name), listed ? QStringLiteral(", list items") : QString());
+                Words x(gapped());
+                QVERIFY(QTest::qWaitForWindowActive(&x.w));
+                if (listed)
+                    for (const char *word : {"alpha", "india"}) {
+                        QTextCursor c = x.range(word);
+                        write::setList(*x.w.document(), c, true, true);
+                    }
+                x.w.view()->paginateAll();
+                p.select(x);
+                QVERIFY2(x.w.view()->hasMoreRanges(), qPrintable(what));
+                x.w.act(QStringLiteral("para.indentInc"))->trigger();
+                for (const char *word : {"alpha", "india"}) {
+                    const QTextBlockFormat bf = blockOf(x, word).blockFormat();
+                    if (listed) QVERIFY2(bf.intProperty(prop::NumLevel) == 1, qPrintable(what + QLatin1String(": ") + QLatin1String(word)));
+                    else QVERIFY2(qFuzzyCompare(bf.leftMargin(), 36.0), qPrintable(what + QLatin1String(": ") + QLatin1String(word)));
+                }
+            }
+    }
+
+    // A range in a table's cell is changed with the others, and a paragraph whose look a locked content control keeps is not; with Track Changes on, each paragraph changed has
+    // one record of its change; the step has the name the command has with one range.
+    void severalRangesReachACellPassALockedParagraphAndAreRecordedOnce()
+    {
+        QString name;
+        {
+            Words one(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&one.w));
+            one.drag("alpha", Qt::NoModifier);
+            one.w.act(QStringLiteral("fmt.alignCenter"))->trigger();
+            name = one.w.document()->undoNames(1).value(0);
+            QVERIFY(!name.isEmpty());
+        }
+        const QByteArray locked = "<w:p><w:r><w:t xml:space=\"preserve\">delta </w:t></w:r><w:sdt><w:sdtPr><w:lock w:val=\"contentLocked\"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>echo</w:t></w:r></w:sdtContent></w:sdt>"
+                                  "<w:r><w:t xml:space=\"preserve\"> foxtrot</w:t></w:r></w:p>";
+        const QByteArray cell = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>"
+                                + para("golf hotel india") + "</w:tc></w:tr></w:tbl>" + para("after");
+        Words x(para("alpha bravo charlie") + locked + cell);
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.document()->setTrackChanges(true);
+        x.drag("alpha", Qt::NoModifier);
+        x.drag("bravo", Qt::ControlModifier);
+        x.drag("echo", Qt::ControlModifier);
+        x.drag("hotel", Qt::ControlModifier);
+        QCOMPARE(x.selectedWords().size(), 4);
+        const int steps = int(x.w.document()->undoNames(100000).size());
+        x.w.act(QStringLiteral("fmt.alignCenter"))->trigger();
+        QCOMPARE(int(x.w.document()->undoNames(100000).size()), steps + 1);
+        QCOMPARE(x.w.document()->undoNames(1).value(0), name);
+        const auto alignOf = [&](const char *word) { return blockOf(x, word).blockFormat().alignment() & Qt::AlignHorizontal_Mask; };
+        QCOMPARE(alignOf("alpha"), Qt::AlignHCenter);
+        QCOMPARE(alignOf("hotel"), Qt::AlignHCenter);
+        QVERIFY(alignOf("echo") != Qt::AlignHCenter);
+        const QByteArray xml = partOf(x.w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY2(xml.count("<w:pPrChange") == 2, xml.constData());
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        QVERIFY(alignOf("alpha") != Qt::AlignHCenter && alignOf("hotel") != Qt::AlignHCenter);
     }
 
     // With several ranges selected, every way of pasting is refused: nothing changes, no step is made, and the person is told to select one place. With one range, Paste works as before.

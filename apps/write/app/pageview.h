@@ -599,8 +599,11 @@ public:
     bool hasMoreRanges() const { return !m_more.isEmpty(); }
     // Every selected range, in the order of the document, as positions (those that touch are one).
     QVector<QPair<int, int>> selectedRanges() const;
-    // Calls `fn` with a cursor on each range in turn (with the view's own cursor when there is one range); the changes it makes are one step of the history.
-    void forEachRange(const std::function<void(QTextCursor &)> &fn);
+    // Calls `fn` with a cursor on each range in turn (with the view's own cursor when there is one range); the changes it makes are one step of the history. With `byParagraph`
+    // (a command of paragraphs) the ranges that share a paragraph are one, so that each paragraph is changed once.
+    void forEachRange(const std::function<void(QTextCursor &)> &fn, bool byParagraph = false);
+    // A cursor on each range, in the order of the document (a copy of the view's own cursor when there is one range); with `byParagraph` those that share a paragraph are one.
+    QVector<QTextCursor> rangeCursors(bool byParagraph = false) const;
     // Whether `test` is true of every range.
     bool everyRange(const std::function<bool(const QTextCursor &)> &test) const;
     // True, with the person told to select one place, when several ranges are selected: a paste has no one place to go.

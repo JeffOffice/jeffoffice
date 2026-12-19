@@ -174,7 +174,7 @@ void WriteWindow::createHomeActions()
             if (!none) line = tp::BoxSide{QStringLiteral("single"), 4, 1, QColor()};
             tp::ParaBox box;
             box.top = box.left = box.bottom = box.right = line;
-            m_view->forEachRange([&](QTextCursor &c) { write::setParagraphBox(*m_doc, c, box, parts); });
+            m_view->forEachRange([&](QTextCursor &c) { write::setParagraphBox(*m_doc, c, box, parts); }, true);
             m_view->setFocus(Qt::OtherFocusReason);
         });
     }
