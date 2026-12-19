@@ -19,6 +19,10 @@ FAKE_FAILS=2 run; chk "passes on the third try" "$(cat rc) $(cat count) $(cat ou
 FAKE_FAILS=99 JO_FETCH_TRIES=4 run; chk "stops after four tries" "$(cat rc) $(cat count)" "1 4"
 chk "no file left behind" "$(ls out out.part 2>/dev/null | wc -l)" 0
 FAKE_FAILS=0 run; chk "one try when it works" "$(cat rc) $(cat count)" "0 1"
+# tools/ci_retry.sh: any command, the same tries
+printf '#!/bin/sh\nn=$(cat "$COUNT" 2>/dev/null || echo 0); echo $((n + 1)) > "$COUNT"\n[ "$n" -lt "${FAKE_FAILS:-0}" ] && exit 7\nexit 0\n' > fakecmd; chmod +x fakecmd
+rm -f count; FAKE_FAILS=1 sh "$here/ci_retry.sh" ./fakecmd > log.txt 2>&1; chk "retry: passes on the second try" "$? $(cat count)" "0 2"
+rm -f count; FAKE_FAILS=99 sh "$here/ci_retry.sh" ./fakecmd > log.txt 2>&1; chk "retry: four tries, the command's own exit status" "$? $(cat count)" "7 4"
 # the kept runtime file: checked against the hash on record before use (a copy of the script in a small tree, which stops at the first step after the check)
 mkdir -p t/packaging/linux b o; echo 'project(JeffPub VERSION 1.0 LANGUAGES CXX)' > t/CMakeLists.txt
 cp "$here/../packaging/linux/build-packages.sh" t/packaging/linux/; echo runtime > rt

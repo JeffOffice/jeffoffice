@@ -151,7 +151,7 @@ jobs:
 
       - name: Build tools (macOS)
         if: runner.os == 'macOS' && steps.cache.outputs.cache-hit != 'true'
-        run: brew list nasm >/dev/null 2>&1 || brew install nasm
+        run: brew list nasm >/dev/null 2>&1 || sh ffmpeg-src/tools/ci_retry.sh brew install nasm
 
       - name: Build FFmpeg (Linux, macOS)
         if: runner.os != 'Windows' && steps.cache.outputs.cache-hit != 'true'
@@ -170,7 +170,7 @@ jobs:
           CHERE_INVOKING: '1'
           FFMPEG_JOBS: '4'
         run: |
-          pacman -Sy --noconfirm --needed make diffutils xz mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm mingw-w64-x86_64-zlib
+          sh ffmpeg-src/tools/ci_retry.sh pacman -Sy --noconfirm --needed make diffutils xz mingw-w64-x86_64-gcc mingw-w64-x86_64-nasm mingw-w64-x86_64-zlib
           sh ffmpeg-src/tools/build_ffmpeg.sh "$PWD/ffmpeg-out/windows" "$PWD/ffmpeg-build"
 
       # (every run, a cache hit too: what is kept must be what the committed list says, with none of the banned components)
@@ -456,7 +456,7 @@ jobs:
 
       - name: Ninja (macOS)
         if: runner.os == 'macOS'
-        run: brew list ninja >/dev/null 2>&1 || brew install ninja
+        run: brew list ninja >/dev/null 2>&1 || sh tools/ci_retry.sh brew install ninja
 
       - name: MinGW on PATH (Windows)
         if: runner.os == 'Windows'
@@ -477,7 +477,7 @@ jobs:
 
       - name: ccache (macOS)
         if: runner.os == 'macOS'
-        run: brew list ccache >/dev/null 2>&1 || brew install ccache
+        run: brew list ccache >/dev/null 2>&1 || sh tools/ci_retry.sh brew install ccache
 
       - name: ccache (Windows)
         if: runner.os == 'Windows'

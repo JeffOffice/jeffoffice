@@ -48,7 +48,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          pip install -q -r tools/translate/requirements.txt
+          sh tools/ci_retry.sh pip install -q -r tools/translate/requirements.txt
           # (2: the service refused the key; anything else but 0, such as 1: some text broke the rules or the tool crashed.)
           rc=0
           python3 tools/features/public_features.py || rc=$?
