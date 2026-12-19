@@ -172,7 +172,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
             changeAndRepeat(tr("Shading"), [this, c] {
                 tp::ParaBox box;
                 box.fill = c.isNone() ? QColor() : c.resolve(m_doc->flow().env.colors);
-                m_view->forEachRange([&](QTextCursor &r) { write::setParagraphBox(*m_doc, r, box, write::boxpart::Fill); });
+                m_view->forEachRange([&](QTextCursor &r) { write::setParagraphBox(*m_doc, r, box, write::boxpart::Fill); }, true);
                 m_view->focusText();
             });
         });
@@ -242,10 +242,11 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
         g->reload();
         connect(g, &Gallery::activated, this, [this](const QString &id) {
             changeAndRepeat(tr("Style"), [this, id] {
+                const bool character = id.startsWith(QLatin1String("c:"));
                 m_view->forEachRange([&](QTextCursor &c) {
-                    if (id.startsWith(QLatin1String("c:"))) write::applyCharacterStyle(*m_doc, c, id.mid(2));
+                    if (character) write::applyCharacterStyle(*m_doc, c, id.mid(2));
                     else write::applyParagraphStyle(*m_doc, c, id.mid(2));
-                });
+                }, !character);
                 m_view->setFocus();
             });
         });
@@ -272,7 +273,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
                             else if (which == 2) write::setSpaceBefore(bf, v);
                             else write::setSpaceAfter(bf, v);
                         });
-                    });
+                    }, true);
                     m_view->setFocus();
                 });
             });

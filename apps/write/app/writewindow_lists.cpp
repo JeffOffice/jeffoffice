@@ -120,8 +120,8 @@ void WriteWindow::createListActions()
         const QTextBlock b = m_view->cursor().block();
         if (b.blockFormat().hasProperty(write::prop::NumId)) m_view->pickNumbers(m_view->cursor().position());
     });
-    // (With several ranges selected, each command is made to every one of them, as one step.)
-    auto each = [this](const std::function<void(QTextCursor &)> &fn) { m_view->forEachRange(fn); };
+    // (With several ranges selected, each command is made to every paragraph of them once, as one step.)
+    auto each = [this](const std::function<void(QTextCursor &)> &fn) { m_view->forEachRange(fn, true); };
     mk("list.bulletNone", tr("None"), "", QKeySequence(), [this, edit, each] { edit([this, each] { each([this](QTextCursor &c) { write::clearList(*m_doc, c); }); }); });
     mk("list.numberNone", tr("None"), "", QKeySequence(), [this, edit, each] { edit([this, each] { each([this](QTextCursor &c) { write::clearList(*m_doc, c); }); }); });
     mk("list.defineBullet", tr("Define New Bullet…"), "", QKeySequence(), [this, edit, each] {
@@ -239,7 +239,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
             m->clear();
             auto apply = [this](const QString &character, const QString &font) {
                 if (!m_doc || refuseIfReadOnly()) return;
-                m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::bulletLevel(character, font)); });
+                m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::bulletLevel(character, font)); }, true);
                 m_view->setFocus(Qt::OtherFocusReason);
                 m_view->viewport()->update();
             };
@@ -276,7 +276,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
         for (const write::NumberPreset &p : presets) cells.push_back({p.id, p.example});
         gridAction(m, cells, 4, [this, presets](int i) {
             if (!m_doc || refuseIfReadOnly()) return;
-            m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::numberLevel(presets[i].numFmt, presets[i].text)); });
+            m_view->forEachRange([&](QTextCursor &c) { write::applyListLevel(*m_doc, c, write::numberLevel(presets[i].numFmt, presets[i].text)); }, true);
             m_view->setFocus(Qt::OtherFocusReason);
             m_view->viewport()->update();
         });
@@ -296,7 +296,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
                 QAction *a = m->addAction(presets[i].name);
                 connect(a, &QAction::triggered, this, [this, presets, i] {
                     if (!m_doc || refuseIfReadOnly()) return;
-                    m_view->forEachRange([&](QTextCursor &c) { write::applyMultilevelList(*m_doc, c, presets[i].def); });
+                    m_view->forEachRange([&](QTextCursor &c) { write::applyMultilevelList(*m_doc, c, presets[i].def); }, true);
                     m_view->setFocus(Qt::OtherFocusReason);
                     m_view->viewport()->update();
                 });
@@ -312,7 +312,7 @@ void WriteWindow::listRibbonParts(RibbonParts &parts)
                     a->setObjectName(QStringLiteral("listStyle:") + e.id);
                     connect(a, &QAction::triggered, this, [this, id = e.id] {
                         if (!m_doc || refuseIfReadOnly()) return;
-                        m_view->forEachRange([&](QTextCursor &c) { write::applyListStyle(*m_doc, c, id); });
+                        m_view->forEachRange([&](QTextCursor &c) { write::applyListStyle(*m_doc, c, id); }, true);
                         m_view->setFocus(Qt::OtherFocusReason);
                         m_view->viewport()->update();
                     });

@@ -4,6 +4,7 @@
 #include "core/autoops.h"
 #include "core/editops.h"
 
+#include <QTextBlock>
 #include <QTextDocument>
 #include <algorithm>
 #include <utility>
@@ -82,20 +83,36 @@ void PageView::endMoreRange()
     viewport()->update();
 }
 
-void PageView::forEachRange(const std::function<void(QTextCursor &)> &fn)
+QVector<QTextCursor> PageView::rangeCursors(bool byParagraph) const
 {
     const QVector<QPair<int, int>> ranges = selectedRanges();
-    if (m_more.isEmpty() || !m_doc || ranges.size() < 2) {
-        fn(m_cursor);
-        return;
-    }
+    if (m_more.isEmpty() || ranges.size() < 2) return {m_cursor};
     QVector<QTextCursor> cursors;
+    int lastBlock = -1;
     for (const auto &r : ranges) {
         QTextCursor c(m_cursor.document());
         c.setPosition(r.first);
         c.setPosition(r.second, QTextCursor::KeepAnchor);
-        cursors.push_back(c);
+        const QVector<QTextBlock> blocks = selectedBlocks(c);
+        if (byParagraph && !cursors.isEmpty() && blocks.first().blockNumber() <= lastBlock) {
+            const int from = cursors.last().selectionStart();
+            cursors.last().setPosition(from);
+            cursors.last().setPosition(r.second, QTextCursor::KeepAnchor);
+        } else {
+            cursors.push_back(c);
+        }
+        lastBlock = std::max(lastBlock, blocks.last().blockNumber());
     }
+    return cursors;
+}
+
+void PageView::forEachRange(const std::function<void(QTextCursor &)> &fn, bool byParagraph)
+{
+    if (m_more.isEmpty() || !m_doc || selectedRanges().size() < 2) {
+        fn(m_cursor);
+        return;
+    }
+    QVector<QTextCursor> cursors = rangeCursors(byParagraph);
     const WriteDoc::StepGroup group(*m_doc);
     const bool was = std::exchange(m_multiEditing, true);
     for (QTextCursor &c : cursors) fn(c);
@@ -105,13 +122,8 @@ void PageView::forEachRange(const std::function<void(QTextCursor &)> &fn)
 
 bool PageView::everyRange(const std::function<bool(const QTextCursor &)> &test) const
 {
-    if (m_more.isEmpty()) return test(m_cursor);
-    for (const auto &r : selectedRanges()) {
-        QTextCursor c(m_cursor.document());
-        c.setPosition(r.first);
-        c.setPosition(r.second, QTextCursor::KeepAnchor);
+    for (const QTextCursor &c : rangeCursors())
         if (!test(c)) return false;
-    }
     return true;
 }
 
