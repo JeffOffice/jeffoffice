@@ -2194,6 +2194,69 @@ private Q_SLOTS:
             QVERIFY2(!tab->isCollapsed(i) || folded < full, qPrintable(QStringLiteral("\"%1\" is folded to %2 from %3 wide").arg(titles[i]).arg(folded).arg(full)));
         }
     }
+
+    // A folded group's button shows the whole of a short name and about eight letters of a long one, so that the buttons of a tab still fit a narrow window; its tip holds
+    // the whole name either way. The room is measured in the caption font the button draws with, never in pixels of one machine.
+    void aFoldedGroupShowsEightLettersOfALongNameAndTheWholeNameInItsTip()
+    {
+        QWidget host;
+        auto *lay = new QVBoxLayout(&host);
+        auto *tab = new RibbonTab(&host);
+        lay->addWidget(tab);
+        const QString longName = QStringLiteral("Page Movement And Other Long Words"), shortName = QStringLiteral("Go");
+        for (const QString &t : {longName, shortName}) {
+            RibbonGroup *g = tab->addGroup(t);
+            for (int i = 0; i < 5; ++i) {   // (enough large commands that the folded button is the narrower)
+                auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                QPixmap pix(16, 16);
+                pix.fill(Qt::darkGray);
+                a->setIcon(QIcon(pix));
+                g->addLarge(a);
+            }
+        }
+        tab->finish();
+        host.resize(40, 130);   // (far too narrow for either group)
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        QTRY_VERIFY(tab->isCollapsed(0) && tab->isCollapsed(1));
+        const QList<RibbonGroup *> groups = tab->groups();
+        QCOMPARE(groups.size(), 2);
+        // (then wide enough for both folded buttons at the width they ask for, and still too narrow for either group)
+        const int wide = tab->collapsedButton(0)->sizeHint().width() + tab->collapsedButton(1)->sizeHint().width() + 60;
+        QVERIFY(wide < groups[0]->sizeHint().width() && wide < groups[1]->sizeHint().width());
+        host.resize(wide, 130);
+        QTRY_VERIFY(tab->collapsedButton(0)->width() == tab->collapsedButton(0)->sizeHint().width() && tab->collapsedButton(1)->width() == tab->collapsedButton(1)->sizeHint().width());
+        QVERIFY(tab->isCollapsed(0) && tab->isCollapsed(1));
+        // The caption's room on the button: the card is inset 3 on each side, and the caption 9 more inside it (as the button draws it). The caption font is the one of a group's
+        // card (ribbon.cpp, groupCaptionFont): smaller, half bold, and spaced a little wider.
+        auto room = [](QToolButton *b) { return b->width() - 24; };
+        auto captionFont = [](QToolButton *b) {
+            QFont f = b->font();
+            f.setPointSizeF(f.pointSizeF() * 0.74);
+            f.setWeight(QFont::DemiBold);
+            f.setLetterSpacing(QFont::PercentageSpacing, 108);
+            return f;
+        };
+        // The long name: cut, to no more than eight average letters of the caption font (twelve were too many for a tab of folded groups to fit).
+        QToolButton *folded = tab->collapsedButton(0);
+        QTRY_VERIFY(folded->isVisible());
+        const QFontMetrics fm(captionFont(folded));
+        const QString longShown = longName.toUpper();
+        QVERIFY2(fm.horizontalAdvance(longShown) > 12 * fm.averageCharWidth(), "the long name is longer than the old limit too");
+        const int eight = std::max(8 * fm.averageCharWidth(), folded->iconSize().width());
+        QVERIFY2(room(folded) <= eight, qPrintable(QStringLiteral("the long name has %1 pixels, more than %2 (eight average letters of its font)").arg(room(folded)).arg(eight)));
+        const QString cut = fm.elidedText(longShown, Qt::ElideRight, room(folded));
+        QVERIFY2(cut != longShown && fm.horizontalAdvance(cut) <= eight, qPrintable(cut));
+        QCOMPARE(folded->toolTip(), longName);
+        // The short name: shown whole.
+        QToolButton *small = tab->collapsedButton(1);
+        QTRY_VERIFY(small->isVisible());
+        const QFontMetrics smallFm(captionFont(small));
+        const QString shortShown = shortName.toUpper();
+        QVERIFY2(room(small) >= smallFm.horizontalAdvance(shortShown), qPrintable(QStringLiteral("%1 pixels for a name %2 wide").arg(room(small)).arg(smallFm.horizontalAdvance(shortShown))));
+        QCOMPARE(smallFm.elidedText(shortShown, Qt::ElideRight, room(small)), shortShown);
+        QCOMPARE(small->toolTip(), shortName);
+    }
 };
 
 JP_TEST_CLASS(ShellRibbonTests)
