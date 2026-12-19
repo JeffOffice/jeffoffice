@@ -2,6 +2,7 @@
 
 #include "../applookguard.h"
 #include "../isolatesettings.h"
+#include "../shapesgallerychecks.h"
 #include "app/pageview.h"
 #include "app/settings.h"
 #include "app/shapetextedit.h"
@@ -665,6 +666,14 @@ private Q_SLOTS:
         // (One pixel for a line's baseline, two for the top of its letters: the editor and the page each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
         QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
         QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were put back").arg(o.after.baseline).arg(o.after.top)));
+    }
+
+    // The Insert > Shapes gallery as the ribbon opens it: one title for each category, every shape in a list, and the last row reachable when it scrolls (the checks JeffDeck and
+    // JeffPub make of theirs).
+    void theShapesGalleryShowsEveryCategoryAndScrolls()
+    {
+        WriteWindow w;
+        shapesgallery::checkTheShapesGallery(&w, QStringLiteral("Callouts"));
     }
 };
 
