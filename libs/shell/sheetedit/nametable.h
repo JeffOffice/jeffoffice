@@ -39,7 +39,13 @@ public:
     // The place of the name that is alive with this scope and name (any case); -1 for none.
     int find(int scope, const QString &name) const;
     int slots() const { return int(m_entries.size()); }
-    const NameEntry &at(int id) const { return m_entries[size_t(id)]; }
+    const NameEntry &at(int id) const
+    {
+        ++m_reads;
+        return m_entries[size_t(id)];
+    }
+    // How many times a name has been read with `at` (the only way to one), for tests that bound the work done with the names.
+    qint64 reads() const { return m_reads; }
     int aliveCount() const { return m_alive; }
     // Makes a name (at the end); its place.
     int add(const NameEntry &entry);
@@ -72,6 +78,7 @@ private:
     std::vector<NameBase> m_base;
     int m_alive = 0;
     qint64 m_generation = 0;
+    mutable qint64 m_reads = 0;
 };
 
 } // namespace jp::crunch

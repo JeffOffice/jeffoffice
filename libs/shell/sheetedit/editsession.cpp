@@ -632,7 +632,6 @@ QString EditSession::definedNameCase(const QString &word) const
     if (m_nameCasesOf != m_nameTable.generation()) {
         m_nameCases.clear();
         for (int i = 0; i < m_nameTable.slots(); ++i) {
-            ++m_namesLookedAt;
             const NameEntry &e = m_nameTable.at(i);
             const QString key = e.name.toCaseFolded();
             if (e.alive && !m_nameCases.contains(key)) m_nameCases.insert(key, e.name);   // (the first of two with the same name stands, as it did)

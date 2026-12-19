@@ -164,7 +164,8 @@ private Q_SLOTS:
     }
 
     // Three hundred formulas pasted into a workbook of two thousand names are each tidied as one typed alone is, and the names are looked at once for the paste, not once for each word of
-    // each formula (counted: the work does not grow with the formulas and their words). A name defined after that is known to the next formula typed.
+    // each formula. The count is of every look at a name (the table counts each one), so going back to looking through the names for each word fails here, however it is written. A name
+    // defined after that is known to the next formula typed.
     void pastedFormulasLookTheNamesUpOnce()
     {
         const PinnedLocale pin;
@@ -185,7 +186,7 @@ private Q_SLOTS:
         target.col1 = target.col2 = 5;
         const qint64 looked = s->namesLookedAt();
         QVERIFY(s->pasteText(0, target, table, {}).ok);
-        QVERIFY2(s->namesLookedAt() - looked <= 2 * (kNames + 1), qPrintable(QString::number(s->namesLookedAt() - looked)));
+        QVERIFY2(s->namesLookedAt() - looked <= kNames + 1, qPrintable(QString::number(s->namesLookedAt() - looked)));
         QVERIFY(e.settle());
         for (quint32 r = 0; r < quint32(kRows); ++r) QCOMPARE(s->editText(0, r, 5), QStringLiteral("=Name0001+Name1000+Name2000+Rate*2+A1-%1").arg(r));
         QCOMPARE(e.valueAt(QStringLiteral("F300")), QStringLiteral("n:-273"));   // (5 + 5 + 5 + 10 + 1 - 299)
