@@ -68,6 +68,8 @@
 #include <QTextDocument>
 #include <QXmlStreamReader>
 
+#include <cstdio>
+
 using namespace jp;
 using namespace jp::write;
 namespace wml = jp::office::wml;
@@ -7663,6 +7665,7 @@ private Q_SLOTS:
     static Ran runCommand(WriteWindow &w, const QString &id, bool tracking, int scenario, const QByteArray &docx, bool wantBefore = true, bool wantUndos = true)
     {
         Ran r;
+        announce(tracking ? "untracked-on" : "untracked-off", id, scenario);
         w.setDocument(open(docx), QString());
         WriteDoc *doc = w.document();
         doc->setTrackChanges(tracking);
@@ -7743,6 +7746,12 @@ private Q_SLOTS:
     // The walks over every command of the window are cut into chunks: a test function walks at most commandsPerChunk() of the sorted commands of one kind (the ones that are not recorded, or the ones
     // that are), so that no function does more than that share however many commands the window has, and a busy machine that runs it several times slower is still far from the test library's limit
     // for one function. The commands come sorted, so a chunk is a few neighboring groups. There are chunkCount() functions of each kind; the test that follows them fails when a kind outgrows them.
+    // Names the command about to run on the error stream, flushed at once: when a program ends in a crash, the last line says which command it was.
+    static void announce(const char *walk, const QString &id, int scenario)
+    {
+        std::fprintf(stderr, "WALK %s %s scenario %d\n", walk, qPrintable(id), scenario);
+        std::fflush(stderr);
+    }
     static int commandsPerChunk() { return 40; }
     static int chunkCount() { return 14; }       // (the commands that are not recorded: 12 chunks today)
     static int recordedChunkCount() { return 8; }   // (the commands that are recorded: 6 chunks today)
@@ -7848,6 +7857,7 @@ private Q_SLOTS:
         const QStringList ids = commandsOfKind(w, true).mid(chunk * commandsPerChunk(), commandsPerChunk());
         for (const QString &id : ids) {
             for (int scenario = 0; scenario < 2; ++scenario) {
+                announce("recorded", id, scenario);
                 w.setDocument(open(docx), QString());
                 WriteDoc *doc = w.document();
                 doc->setTrackChanges(true);
