@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QLineEdit>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -61,18 +62,51 @@ QByteArray formatBook()
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
 }
 
-// The same cells in a workbook whose styles part lists no fonts: `fonts` is the list it has (empty, or none at all), as a program may write it. Its cells have the plain look.
-QByteArray noFontsBook(const QByteArray &fonts)
+const QByteArray kPlainFills = "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>";
+const QByteArray kPlainBorders = "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>";
+
+// The same cells in a workbook whose styles part has the lists `lists` (of fonts, fills, and borders) before its cell formats, as a program may write them. Its cells have the plain look.
+QByteArray listsBook(const QByteArray &lists)
 {
-    const QByteArray styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"" + kMainNs.toUtf8() + "\">" + fonts
-                              + "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
-                                "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
-                                "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+    const QByteArray styles = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"" + kMainNs.toUtf8() + "\">" + lists
+                              + "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
                                 "<cellXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/></cellXfs>"
                                 "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
     QString rows;
     for (int r = 1; r <= 3; ++r) rows += QStringLiteral("<row r=\"%1\"><c r=\"A%1\"><v>%2</v></c><c r=\"B%1\"><v>%3</v></c><c r=\"C%1\"><v>%4</v></c></row>").arg(r).arg(r * 3 - 2).arg(r * 3 - 1).arg(r * 3);
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
+}
+
+// Those cells in a workbook whose styles part lists no fonts: `fonts` is the list it has (empty, or none at all).
+QByteArray noFontsBook(const QByteArray &fonts) { return listsBook(fonts + kPlainFills + kPlainBorders); }
+
+// What is wrong with the list of fonts of a saved styles part (empty for nothing): its count, when it has one, must be the fonts it has, and every cell format must name one of them
+// (one that names none names the first).
+QString fontsListProblem(const QByteArray &styles)
+{
+    const qsizetype list = styles.indexOf("<fonts"), end = styles.indexOf("</fonts>");
+    if (list < 0 || end < list) return QStringLiteral("no list of fonts");
+    const QString inList = QString::fromUtf8(styles.mid(list, end - list));
+    const QRegularExpressionMatch count = QRegularExpression(QStringLiteral("^<fonts[^>]*\\scount=\"(\\d+)\"")).match(inList);
+    int fonts = 0;
+    for (QRegularExpressionMatchIterator it = QRegularExpression(QStringLiteral("<font[\\s/>]")).globalMatch(inList); it.hasNext(); it.next()) ++fonts;
+    if (count.hasMatch() && count.captured(1).toInt() != fonts) return QStringLiteral("the count is not the %1 fonts").arg(fonts);
+    QRegularExpressionMatchIterator xfs = QRegularExpression(QStringLiteral("<xf[\\s/>][^>]*")).globalMatch(QString::fromUtf8(styles));
+    while (xfs.hasNext()) {
+        const QString xf = xfs.next().captured(0);
+        const QRegularExpressionMatch font = QRegularExpression(QStringLiteral("\\sfontId=\"(\\d+)\"")).match(xf);
+        if ((font.hasMatch() ? font.captured(1).toInt() : 0) >= fonts) return QStringLiteral("a cell format names a font that is not there: ") + xf;
+    }
+    return QString();
+}
+
+// The bytes of a part of a saved workbook.
+QByteArray partOf(const QString &path, const QString &part)
+{
+    QFile file(path);
+    QMap<QString, QByteArray> parts;
+    if (!file.open(QIODevice::ReadOnly) || !jp::readZip(file.readAll(), parts)) return QByteArray();
+    return parts.value(part);
 }
 
 // A workbook whose first cell holds rich text in the font "Zephyr Test", with a shape that has words in it and a chart (a title, data labels, and an axis), all set in that font.
@@ -599,15 +633,57 @@ private Q_SLOTS:
         QVERIFY2(savedOk(saved), qPrintable(e.win.told.join('|') + e.win.w.statusText()));
         const QString copy = e.copyOfFile();
         QCOMPARE(boldAgain(copy), QString());
-        QFile file(copy);
-        QVERIFY(file.open(QIODevice::ReadOnly));
-        QMap<QString, QByteArray> parts;
-        QVERIFY(jp::readZip(file.readAll(), parts));
-        const QByteArray styles = parts.value(QStringLiteral("xl/styles.xml"));
+        const QByteArray styles = partOf(copy, QStringLiteral("xl/styles.xml"));
         const qsizetype list = styles.indexOf("<fonts"), end = styles.indexOf("</fonts>");
         QVERIFY2(list >= 0 && end > list && end < styles.indexOf("<fills"), styles.constData());
         const QByteArray inList = styles.mid(list, end - list);
         QVERIFY2(inList.count("<font>") == 2 && inList.indexOf("<b/>") > inList.lastIndexOf("<font>"), styles.constData());
+        QVERIFY2(fontsListProblem(styles).isEmpty(), qPrintable(fontsListProblem(styles) + QLatin1Char('\n') + QString::fromUtf8(styles)));
+    }
+
+    // A workbook whose styles part has no list of fills, or none of borders, is not saved with a fill or a border given to a cell: the save is refused with a message, and the file
+    // is as it was (no damaged file is written).
+    void aWorkbookWithoutAListItNeedsIsNotSavedDamaged_data()
+    {
+        QTest::addColumn<QByteArray>("lists");
+        QTest::addColumn<bool>("fill");
+        const QByteArray font = "<fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>";
+        QTest::newRow("no fills, a fill given") << font + kPlainBorders << true;
+        QTest::newRow("no borders, a border given") << font + kPlainFills << false;
+    }
+    void aWorkbookWithoutAListItNeedsIsNotSavedDamaged()
+    {
+        QFETCH(QByteArray, lists);
+        QFETCH(bool, fill);
+        EditWindow e;
+        QVERIFY(e.open(listsBook(lists)));
+        QFile before(e.path);
+        QVERIFY(before.open(QIODevice::ReadOnly));
+        const QByteArray original = before.readAll();
+        before.close();
+        FormatChange change;
+        if (fill) {
+            FillSpec yellow;
+            yellow.pattern = PatternKind::Solid;
+            yellow.fg = ColorSpec::fromRgb(0xFFFF00);
+            change.fill = yellow;
+        } else {
+            jp::office::sheet::BorderSide thin;
+            thin.style = jp::office::sheet::BorderStyle::Thin;
+            change.bottom = thin;
+        }
+        QVERIFY(e.win.w.session()->formatCells(0, rangeOf(QStringLiteral("B2")), change, QStringLiteral("Formatting")).ok);
+        QVERIFY(e.settle());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        e.win.w.save();
+        QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isSaving(), 60000);
+        QVERIFY(saved.isEmpty() || !saved.last().value(1).toBool());
+        const QString told = e.win.told.join('|') + e.win.w.statusText();
+        QVERIFY2(told.contains(QStringLiteral("The styles part is not in the form this program changes.")), qPrintable(told));
+        QVERIFY(e.win.w.isModified());
+        QFile after(e.path);
+        QVERIFY(after.open(QIODevice::ReadOnly));
+        QVERIFY(after.readAll() == original);
     }
 
     // Whole columns and rows are formatted as the columns' and rows' own (empty cells there have it, and a cell typed in later takes it), the cells in them that have formats of their own are
