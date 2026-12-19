@@ -1094,10 +1094,14 @@ private Q_SLOTS:
         }
         shortTable.fields[0].items.append(total);
         QVERIFY2(computePivot(shortTable, shortChain, &grid, &w.why), qPrintable(w.why));
-#if !defined(__SANITIZE_ADDRESS__) && !(defined(__has_feature) && __has_feature(address_sanitizer))
-        // (not in an address-checked build, whose frames are several times larger, so the stack guard rightly stops the chain first)
+        // (only where the frames are those of the programs people run: an unoptimized build, or an address-checked one, has frames several times larger, so the stack guard rightly stops the
+        // chain first there, and the cell is the guard's error; never anything else)
+#if (defined(__OPTIMIZE__) || (defined(_MSC_VER) && !defined(_DEBUG))) && !defined(__SANITIZE_ADDRESS__) && !(defined(__has_feature) && __has_feature(address_sanitizer))
         QCOMPARE(grid.at(2 + 2, 1).kind, PivotCell::Number);
         QCOMPARE(grid.at(2 + 2, 1).number, 22.0 + shortChain.calcItems.size() - 1);
+#else
+        if (grid.at(2 + 2, 1).kind == PivotCell::Number) QCOMPARE(grid.at(2 + 2, 1).number, 22.0 + shortChain.calcItems.size() - 1);
+        else QCOMPARE(grid.at(2 + 2, 1).text, QStringLiteral("#REF!"));
 #endif
         // the work limit: the same table with a limit of a few names is refused, and the work it took is counted
         qint64 work = 0;
