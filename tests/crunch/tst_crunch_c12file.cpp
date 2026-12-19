@@ -19,6 +19,7 @@
 #include "sheet/sheetreader.h"
 #include "../localepin.h"
 #include "../withdialog.h"
+#include "../optionschecks.h"
 
 #include <QAction>
 #include <QApplication>
@@ -586,6 +587,15 @@ private Q_SLOTS:
         QString why;
         QVERIFY(!book.openFile(plain, &why));
         QVERIFY2(why.contains(QStringLiteral("no table")), qPrintable(why));
+    }
+
+    // Options > General: the settings use the page, not only its top third (the dialog JeffWrite, JeffDeck, and JeffPub show too).
+    void theGeneralPageOfOptionsFillsTheDialog()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        CrunchWindow &w = e.win.w;
+        withDialog([&] { w.act(QStringLiteral("file.options"))->trigger(); }, QStringLiteral("optionsDialog"), [](QDialog *d) { optionschecks::checkTheGeneralPageFillsTheDialog(d); }, false);
     }
 
     // Options: Editing has "edit directly in cells" (off: the entry goes to the formula bar), Display has the gridline color, the zoom of a new workbook, and the standard width of the sheet's columns,

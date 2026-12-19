@@ -23,6 +23,7 @@
 #include <QCheckBox>
 #include <QScopeGuard>
 #include "../withdialog.h"
+#include "../optionschecks.h"
 #include "app/theme.h"
 #include "../timing.h"
 #include "../withdialog.h"
@@ -4582,6 +4583,13 @@ private Q_SLOTS:
         QVERIFY(!ed->overtype());
         QVERIFY(indicator()->isHidden());
         ed->endTextEdit();
+    }
+
+    // Options > General: the settings use the page, not only its top third (the dialog JeffWrite, JeffDeck, and JeffCrunch show too).
+    void theGeneralPageOfOptionsFillsTheDialog()
+    {
+        jp::MainWindow w;
+        withDialog([&] { w.act(QStringLiteral("file.options"))->trigger(); }, QStringLiteral("optionsDialog"), [](QDialog *d) { optionschecks::checkTheGeneralPageFillsTheDialog(d); }, false);
     }
 
     // Overtype takes whole characters and leaves objects, an input method's text goes over the letters too, and the mode in the status bar stays when a message comes.
