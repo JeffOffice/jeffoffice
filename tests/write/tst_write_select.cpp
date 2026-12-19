@@ -976,6 +976,83 @@ private Q_SLOTS:
             }
     }
 
+    // A box opened on ranges that differ shows the value they do not share as blank (or partly checked): OK with nothing changed changes nothing, and a value chosen goes to every range,
+    // the one made last too, though it had that value already.
+    void theBoxesShowWhatTheRangesDoNotShareAsMixed()
+    {
+        const auto selectTwo = [](Words &x) {
+            x.w.view()->paginateAll();   // (the words are where the change put them)
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("india", Qt::ControlModifier);
+            QCOMPARE(x.selectedWords().size(), 2);
+        };
+        const auto open = [](Words &x, const char *id, const char *box, const std::function<void(QDialog *)> &fill) {
+            onDialog([&] { x.w.act(QString::fromLatin1(id))->trigger(); }, QString::fromLatin1(box), fill);
+        };
+        {   // Paragraph: the first is centered and indented, the last is not.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            write::setAlignment(*x.w.document(), c, Qt::AlignHCenter);
+            write::changeBlockFormat(*x.w.document(), c, [](QTextBlockFormat &bf) { bf.setLeftMargin(36); });
+            selectTwo(x);
+            const quint64 steps = x.w.document()->nextStepSerial();
+            open(x, "para.dialog", "paragraphDialog", [](QDialog *d) {
+                QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("alignment"))->currentIndex(), -1);
+                QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->text().trimmed(), QString());
+            });
+            QCOMPARE(x.w.document()->nextStepSerial(), steps);
+            QCOMPARE(blockOf(x, "alpha").blockFormat().alignment() & Qt::AlignHorizontal_Mask, Qt::AlignHCenter);
+            open(x, "para.dialog", "paragraphDialog", [](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("alignment"))->setCurrentIndex(0); });
+            for (const char *word : {"alpha", "india"}) QVERIFY2((blockOf(x, word).blockFormat().alignment() & Qt::AlignHorizontal_Mask) == Qt::AlignLeft, word);
+            QCOMPARE(blockOf(x, "alpha").blockFormat().leftMargin(), 36.0);   // (a box left blank changes nothing)
+            QCOMPARE(blockOf(x, "india").blockFormat().leftMargin(), 0.0);
+        }
+        {   // Font: the first is bold, the last is not.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            write::setCharToggle(*x.w.document(), c, write::CharToggle::Bold, true);
+            selectTwo(x);
+            open(x, "fmt.fontDialog", "fontDialog", [](QDialog *d) { QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("fontStyle"))->currentIndex(), -1); });
+            QVERIFY(x.bold("alpha"));
+            open(x, "fmt.fontDialog", "fontDialog", [](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("fontStyle"))->setCurrentIndex(0); });
+            QVERIFY(!x.bold("alpha"));
+            QVERIFY(!x.bold("india"));
+        }
+        {   // Borders and Shading: the first has a top border, the last has none.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            tp::ParaBox box;
+            box.top = tp::BoxSide{QStringLiteral("single"), 4, 1, QColor()};
+            write::setParagraphBox(*x.w.document(), c, box, write::boxpart::Top);
+            selectTwo(x);
+            open(x, "para.bordersShading", "paragraphBordersDialog", [](QDialog *d) { QCOMPARE(d->findChild<QCheckBox *>(QStringLiteral("top"))->checkState(), Qt::PartiallyChecked); });
+            QVERIFY(write::paragraphBoxAt(QTextCursor(blockOf(x, "alpha"))).top.visible());
+            open(x, "para.bordersShading", "paragraphBordersDialog", [](QDialog *d) { d->findChild<QCheckBox *>(QStringLiteral("top"))->setCheckState(Qt::Unchecked); });
+            QVERIFY(!write::paragraphBoxAt(QTextCursor(blockOf(x, "alpha"))).top.visible());
+        }
+        {   // Tabs: the first has a stop, the last has none. The box lists the stops they share (none); Clear All takes the first one's away.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            write::TabStopEntry stop;
+            stop.position = 72;
+            write::setTabStops(*x.w.document(), c, {stop});
+            selectTwo(x);
+            const auto tabs = [&](const std::function<void(QDialog *)> &fill) {
+                onDialog([&] { x.w.act(QStringLiteral("para.dialog"))->trigger(); }, QStringLiteral("paragraphDialog"), [&](QDialog *d) {
+                    onDialog([d] { d->findChild<QPushButton *>(QStringLiteral("tabsButton"))->click(); }, QStringLiteral("tabsDialog"), fill);
+                }, false);
+            };
+            tabs([](QDialog *t) { QCOMPARE(t->findChild<QListWidget *>(QStringLiteral("tabList"))->count(), 0); });
+            QCOMPARE(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).size(), 1);
+            tabs([](QDialog *t) { t->findChild<QPushButton *>(QStringLiteral("tabClearAll"))->click(); });
+            QCOMPARE(write::tabStopsOf(blockOf(x, "alpha").blockFormat()).size(), 0);
+        }
+    }
+
     // A range in a table's cell is changed with the others, and a paragraph whose look a locked content control keeps is not; with Track Changes on, each paragraph changed has
     // one record of its change; the step has the name the command has with one range.
     void severalRangesReachACellPassALockedParagraphAndAreRecordedOnce()
