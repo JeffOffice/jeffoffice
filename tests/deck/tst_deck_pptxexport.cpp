@@ -10,6 +10,36 @@
 #include "app/listmenus.h"
 #include "core/picturestyles.h"
 
+namespace {
+// A presentation whose first slide's notes page holds `count` pictures, each its own image part (the bytes of the n-th end with n), and the notes words "Say hello first".
+Parts notesPicturesPptx(int count)
+{
+    Parts parts = samplePptx();
+    QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
+    QString shapes;
+    for (int n = 0; n < count; ++n) {
+        const QString name = QStringLiteral("/ppt/media/notes%1.png").arg(n);
+        shapes += pictureShape(20 + n, 914400, 914400).replace(QStringLiteral("rId2"), QStringLiteral("rId%1").arg(3 + n));
+        parts.data[name] = {QStringLiteral("image/png"), tinyPng() + QByteArray::number(n)};
+        parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", name};
+    }
+    notes.replace(QStringLiteral("</p:spTree>"), shapes + QStringLiteral("</p:spTree>"));
+    parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
+    return parts;
+}
+
+// The image bytes the first slide's notes page of a saved file links to.
+QList<QByteArray> notesImages(const QByteArray &bytes, Exported *e)
+{
+    QList<QByteArray> out;
+    QString why;
+    if (!unpack(bytes, e, &why)) return out;
+    for (const QString &notes : relationshipTargets(*e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")))
+        for (const QString &image : relationshipTargets(*e, notes, QStringLiteral("/image"))) out << e->pkg.part(image);
+    return out;
+}
+}
+
 class DeckPptxExportTests : public QObject {
     Q_OBJECT
 
@@ -2227,6 +2257,80 @@ private Q_SLOTS:
             QVERIFY2(triggers == want, qPrintable(mode + QLatin1String(": triggers")));
             QCOMPARE(slide.props.value(QStringLiteral("timingXml")).toString(), before);   // the document itself is as it was
         }
+    }
+
+    // Pictures on a notes page are carried through open and save untouched, with their parts and links.
+    void picturesOnANotesPageSurviveASavedPptx()
+    {
+        QString err;
+        auto d = deck::importPresentation(pack(notesPicturesPptx(2)), &err);
+        QVERIFY2(d, qPrintable(err));
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        Exported e;
+        const QList<QByteArray> images = notesImages(bytes, &e);
+        QCOMPARE(images.size(), 2);
+        QVERIFY(images.contains(tinyPng() + QByteArray::number(0)) && images.contains(tinyPng() + QByteArray::number(1)));
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+        // and the next save of that file still has them, with the words
+        auto again = deck::importPresentation(bytes, &err);
+        QVERIFY2(again, qPrintable(err));
+        QVERIFY(deck::notesText(*again, *again->pages[0]).contains(QStringLiteral("Say hello first")));
+        Exported e2;
+        QCOMPARE(notesImages(deck::exportPresentation(*again, &err), &e2).size(), 2);
+    }
+
+    // Changing the notes' words leaves the pictures; a slide that is deleted takes its notes pictures with it, and no part is left behind.
+    void editedNotesKeepTheirPicturesAndADeletedSlideTakesThem()
+    {
+        QString err;
+        auto d = deck::importPresentation(pack(notesPicturesPptx(1)), &err);
+        QVERIFY2(d, qPrintable(err));
+        d->storyDoc(d->pages[0]->notesStoryId)->setPlainText(QStringLiteral("New words"));
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        Exported e;
+        QCOMPARE(notesImages(bytes, &e).size(), 1);
+        QVERIFY(part(e, relationshipTargets(e, QStringLiteral("/ppt/slides/slide1.xml"), QStringLiteral("/notesSlide")).value(0)).contains(QStringLiteral("New words")));
+        d->pages.erase(d->pages.begin());
+        const QByteArray without = deck::exportPresentation(*d, &err);
+        Exported gone;
+        QString why;
+        QVERIFY2(unpack(without, &gone, &why), qPrintable(why));
+        for (const QString &name : gone.pkg.partNames()) QVERIFY2(!name.contains(QLatin1String("/media/")) || gone.pkg.part(name) != tinyPng() + QByteArray::number(0), qPrintable(name));
+        QVERIFY2(packageProblem(gone).isEmpty(), qPrintable(packageProblem(gone)));
+    }
+
+    // An .odp has no place the notes' pictures are written to here, so its save names them (and the open notice says they are kept, not shown).
+    void anOdpSaveNamesThePicturesOnANotesPage()
+    {
+        QString err;
+        auto d = deck::importPresentation(pack(notesPicturesPptx(1)), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("kept when you save as a presentation file")), qPrintable(err));
+        QStringList skipped;
+        QVERIFY(!deck::exportOdp(*d, false, &err, &skipped).isEmpty());
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QStringLiteral("pictures and other shapes on notes pages are left out")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        QStringList clean;
+        auto plain = deck::importPresentation(pack(samplePptx()), &err);
+        QVERIFY(plain);
+        QVERIFY(!err.contains(QStringLiteral("kept when you save")));
+        QVERIFY(!deck::exportOdp(*plain, false, &err, &clean).isEmpty());
+        QVERIFY2(!clean.join(QLatin1Char('\n')).contains(QStringLiteral("notes pages")), qPrintable(clean.join(QLatin1Char('\n'))));
+    }
+
+    // A file with more pictures on its notes pages than are kept keeps the first ones and says the rest are left out; the save is still a sound file.
+    void hostileNotesPicturesStayWithinTheBoundsAndSayAMore()
+    {
+        const int count = 5000 + 40;
+        QString err;
+        auto d = deck::importPresentation(pack(notesPicturesPptx(count)), &err);
+        QVERIFY2(d, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("left out (40 in all)")), qPrintable(err));
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        Exported e;
+        QCOMPARE(notesImages(bytes, &e).size(), 5000);
+        QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
     }
 };
 

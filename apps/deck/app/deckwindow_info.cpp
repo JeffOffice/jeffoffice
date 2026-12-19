@@ -556,10 +556,16 @@ jp::CompatHost DeckWindow::compatHost()
     host.markedFinal = [this] { return markedAsFinal(); };
     host.alwaysReadOnly = [this] { return alwaysOpensReadOnly(); };
     const QString what = tr("presentation");
-    // Notes are words only: pictures that the file the presentation came from had in its notes were not read, and no kind has them (the notes' pictures are said last).
+    // Pictures and shapes on notes pages are kept in presentation files only: the pictures that an .odp file had in its notes were not read, and those of a presentation file are
+    // carried through a save of that kind (the notes' pictures are said last).
     auto withNotesPictures = [this](CompatAnswer answer) {
-        if (m_ed->doc()->appData.value(deck::notesPicturesKey()).toBool() && answer.couldNot.isEmpty())
-            answer.found << tr("the pictures in some notes (the file this came from had them, but they were not read when it was opened)");
+        if (answer.couldNot.isEmpty()) {
+            bool kept = false;
+            for (const auto &page : m_ed->doc()->pages) kept = kept || page->props.contains(deck::notesKeptKey());
+            if (kept) answer.found << tr("the pictures and other shapes on some notes pages (a presentation file keeps them, but this kind of file does not)");
+            if (m_ed->doc()->appData.value(deck::notesPicturesKey()).toBool())
+                answer.found << tr("the pictures in some notes (the file this came from had them, but they were not read when it was opened)");
+        }
         return answer;
     };
     host.formats.push_back({tr("OpenDocument presentation (.odp)"), QStringLiteral(".odp"), QStringLiteral(".pptx"), what, [this, withNotesPictures](const CompatDone &done) { done(withNotesPictures(odpFound(false))); }});

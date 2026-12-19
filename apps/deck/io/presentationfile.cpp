@@ -59,6 +59,13 @@ QString notesPicturesLeftOutSentence()
 
 QString notesPicturesKey() { return QStringLiteral("notesPictures"); }
 
+QString notesShapesKeptSentence()
+{
+    return QCoreApplication::translate("PresentationFile", "Some notes pages hold pictures or other shapes. They are not shown, but they are kept when you save as a presentation file.");
+}
+
+QString notesKeptKey() { return QStringLiteral("notesKept"); }
+
 std::unique_ptr<Document> importAnyPresentationBytes(const QByteArray &bytes, QString *error)
 {
     if (bytes.size() > office::kMaxOpenFileBytes) {

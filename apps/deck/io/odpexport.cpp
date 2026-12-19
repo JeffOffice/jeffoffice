@@ -5,6 +5,7 @@
 #include "core/blipeffects.h"
 
 #include "io/odpexport_p.h"
+#include "io/presentationfile.h"
 #include "io/pptxreview.h"
 
 #include "core/comments.h"
@@ -990,6 +991,8 @@ void Exporter::writeNotes(X &x, int index)
 {
     const Page &page = *m_doc.pages[index];
     const MasterOut &master = pageOf(page);
+    if (m_doc.appData.value(notesPicturesKey()).toBool()) sayOnce(QStringLiteral("notesRead"), QCoreApplication::translate("OdpExport", "The pictures that the notes of the file this came from held were not read, so they are not saved."));
+    if (page.props.contains(notesKeptKey())) sayOnce(QStringLiteral("notesKept"), QCoreApplication::translate("OdpExport", "The pictures and other shapes on notes pages are left out: this kind of file keeps only the words of the notes."));
     const QTextDocument *story = m_doc.storyDoc(page.notesStoryId);
     const bool empty = !story || story->isEmpty() || story->toPlainText().trimmed().isEmpty();
     const double sx = m_notesSize.width() / 540.0, sy = m_notesSize.height() / 720.0;
