@@ -300,7 +300,7 @@ struct ListJoin {
     int level = 0;
 };
 // Sets the list the paragraphs selected have: with `on` true they all have it, false they have none of this kind; unset is a toggle. With `joined` (several selections made one
-// list) a list it names is the one they join, at its level, and the list they are in (or are put in) is told there.
+// list) a list it names is the one they join, at its level (an item of this kind already keeps its own), and the list they are in (or are put in) is told there.
 void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, ListJoin *joined = nullptr);
 // Puts a paragraph in the list of the numbering `numId` at `level` (the list before it that is the same, else a new one), or takes it out of its list, as the list commands do. The caller
 // holds an EditScope, which numbers the items again. False where the document has no such numbering.
