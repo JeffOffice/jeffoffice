@@ -238,6 +238,7 @@ QByteArray odtOfBodyWithSettings(const QByteArray &bodyXml, const QByteArray &se
 // A .docx with these parts (the document's own children before the body, the body, the settings, the comments, the extended comments, and the custom properties; an empty one is left out), written as an .odt.
 struct DocxHeld {
     QByteArray beforeBody, body, settings, comments, commentsExtended, custom;
+    QByteArray header, footer, footnotes, endnotes, theme;   // (the inner XML of each part)
 };
 QByteArray odtOfHeld(const DocxHeld &h, QStringList *notes = nullptr)
 {
@@ -258,6 +259,21 @@ QByteArray odtOfHeld(const DocxHeld &h, QStringList *notes = nullptr)
     if (!h.commentsExtended.isEmpty()) {
         w.addPart(QStringLiteral("/word/commentsExtended.xml"), "<w15:commentsEx " + ns + ">" + h.commentsExtended + "</w15:commentsEx>", QStringLiteral("application/xml"));
         w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId6"), QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/commentsExtended"), QStringLiteral("/word/commentsExtended.xml"));
+    }
+    const struct {
+        const QByteArray *inner;
+        const char *file, *root, *type, *id;
+    } more[] = {{&h.header, "header1.xml", "hdr", "header", "rId11"},       {&h.footer, "footer1.xml", "ftr", "footer", "rId12"},
+                {&h.footnotes, "footnotes.xml", "footnotes", "footnotes", "rId13"}, {&h.endnotes, "endnotes.xml", "endnotes", "endnotes", "rId14"}};
+    for (const auto &m : more) {
+        if (m.inner->isEmpty()) continue;
+        const QString name = QStringLiteral("/word/") + QLatin1String(m.file);
+        w.addPart(name, "<w:" + QByteArray(m.root) + " " + ns + ">" + *m.inner + "</w:" + m.root + ">", QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QLatin1String(m.id), rel + QLatin1String(m.type), name);
+    }
+    if (!h.theme.isEmpty()) {
+        w.addPart(QStringLiteral("/word/theme/theme1.xml"), h.theme, QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId15"), rel + QStringLiteral("theme"), QStringLiteral("/word/theme/theme1.xml"));
     }
     if (!h.custom.isEmpty()) {
         w.addPart(QStringLiteral("/docProps/custom.xml"),
@@ -3836,23 +3852,166 @@ private Q_SLOTS:
         QVERIFY(notes.isEmpty());
     }
 
-    // A file's own user-defined properties are read in bounded numbers, with a value that is no number or date taken as text.
+    // A file's own user-defined properties are read in bounded numbers (a count, a length of name, a length of value), what is past a bound is named with its count, and a value that is no number or date is taken as text.
     void userDefinedPropertiesAreReadWithinBounds()
     {
         Made m;
         m.body = "<text:p>x</text:p>";
         QByteArray meta = "<meta:user-defined meta:name=\"N\" meta:value-type=\"float\">3.5</meta:user-defined><meta:user-defined meta:name=\"Bad\" meta:value-type=\"float\">lots</meta:user-defined>"
                           "<meta:user-defined meta:name=\"T\" meta:value-type=\"time\">PT1H</meta:user-defined><meta:user-defined meta:value-type=\"string\">nameless</meta:user-defined>";
-        for (int i = 0; i < 6000; ++i) meta += "<meta:user-defined meta:name=\"p" + QByteArray::number(i) + "\" meta:value-type=\"string\">v</meta:user-defined>";
+        for (int i = 0; i < kMostCustomProperties + 50; ++i) meta += "<meta:user-defined meta:name=\"p" + QByteArray::number(i) + "\" meta:value-type=\"string\">v</meta:user-defined>";
         m.meta = meta;
+        QStringList notes;
         Package pkg;
-        QVERIFY(pkg.read(docxOf(m.build())));
+        QVERIFY(pkg.read(docxOf(m.build(), &notes)));
         const QVector<CustomProperty> back = readPackageProps(pkg).custom;
-        QCOMPARE(back.size(), 5000);   // (the most the properties reader keeps)
+        QCOMPARE(back.size(), int(kMostCustomProperties));   // (fewer than the properties reader's own 5000)
         QCOMPARE(back.at(0).name, QString("N"));
         QCOMPARE(back.at(0).type, QString("r8"));
         QCOMPARE(back.at(1).type, QString("lpwstr"));   // "lots" is no number
         QCOMPARE(back.at(2).value, QString("PT1H"));
+        // the 53 past the count, and the one with no name
+        QCOMPARE(notes.size(), 1);
+        QVERIFY2(notes.first().contains(QLatin1String("54 left out")), qPrintable(notes.first()));
+        // one under the count: nothing said
+        Made few;
+        few.body = "<text:p>x</text:p>";
+        for (int i = 0; i < kMostCustomProperties; ++i) few.meta += "<meta:user-defined meta:name=\"p" + QByteArray::number(i) + "\" meta:value-type=\"string\">v</meta:user-defined>";
+        notes.clear();
+        QVERIFY(pkg.read(docxOf(few.build(), &notes)));
+        QCOMPARE(readPackageProps(pkg).custom.size(), int(kMostCustomProperties));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // a name and a value longer than are kept: each property is left out, whole, and counted
+        Made longer;
+        longer.body = "<text:p>x</text:p>";
+        longer.meta = "<meta:user-defined meta:name=\"" + QByteArray(kLongestPropertyName + 1, 'n') + "\" meta:value-type=\"string\">v</meta:user-defined>"
+                      "<meta:user-defined meta:name=\"" + QByteArray(kLongestPropertyName, 'k') + "\" meta:value-type=\"string\">v</meta:user-defined>"
+                      "<meta:user-defined meta:name=\"Long\" meta:value-type=\"string\">" + QByteArray(kLongestPropertyValue + 1, 'x') + "</meta:user-defined>"
+                      "<meta:user-defined meta:name=\"Longest\" meta:value-type=\"string\">" + QByteArray(kLongestPropertyValue, 'x') + "</meta:user-defined>";
+        notes.clear();
+        QVERIFY(pkg.read(docxOf(longer.build(), &notes)));
+        const QVector<CustomProperty> kept = readPackageProps(pkg).custom;
+        QCOMPARE(kept.size(), 2);
+        QCOMPARE(kept.at(1).value.size(), int(kLongestPropertyValue));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("2 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // More properties than the format's writer keeps, names and values past the lengths read back, and a part longer than the properties reader reads: each is counted in the notice (and what is kept is whole).
+    void customPropertiesPastTheBoundsAreCountedOnSave()
+    {
+        const QByteArray fmt = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+        auto property = [&](int pid, const QByteArray &name, const QByteArray &value) { return "<property fmtid=\"" + fmt + "\" pid=\"" + QByteArray::number(pid) + "\" name=\"" + name + "\"><vt:lpwstr>" + value + "</vt:lpwstr></property>"; };
+        // 1200 of them: 1000 are written
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        for (int i = 0; i < kMostCustomProperties + 200; ++i) h.custom += property(i + 2, "p" + QByteArray::number(i), "v");
+        QStringList notes;
+        QByteArray odt = odtOfHeld(h, &notes);
+        QCOMPARE(QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).count(QLatin1String("<meta:user-defined ")), int(kMostCustomProperties));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("200 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+        // exactly the most: nothing said
+        h.custom.clear();
+        for (int i = 0; i < kMostCustomProperties; ++i) h.custom += property(i + 2, "p" + QByteArray::number(i), "v");
+        notes.clear();
+        odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // more than the properties reader reads (5000): the rest is counted, whatever it holds
+        h.custom.clear();
+        for (int i = 0; i < 6000; ++i) h.custom += property(i + 2, "p" + QByteArray::number(i), "v");
+        notes.clear();
+        odt = odtOfHeld(h, &notes);
+        QCOMPARE(QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).count(QLatin1String("<meta:user-defined ")), int(kMostCustomProperties));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("5000 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+        // a name or a value past what is read back: left out here, not written to be lost later
+        h.custom = property(2, QByteArray(kLongestPropertyName + 1, 'n'), "v") + property(3, "Long", QByteArray(kLongestPropertyValue + 1, 'x')) + property(4, "Fine", "v") + property(5, QByteArray(kLongestPropertyName, 'k'), QByteArray(kLongestPropertyValue, 'x'));
+        notes.clear();
+        odt = odtOfHeld(h, &notes);
+        QCOMPARE(QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).count(QLatin1String("<meta:user-defined ")), 2);
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("2 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+        // the whole of it comes back through the reader with nothing more said
+        QStringList back;
+        docxOf(odt, &back);
+        QVERIFY2(back.isEmpty(), qPrintable(back.join(QLatin1Char('|'))));
+    }
+
+    // A true or false property holding 1 or 0 is written as the format spells it (true, false), and comes back a true or false; what is neither is left out and counted.
+    void trueFalsePropertiesAreWrittenInTheFormatsOwnSpelling()
+    {
+        const QByteArray fmt = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        h.custom = "<property fmtid=\"" + fmt + "\" pid=\"2\" name=\"One\"><vt:bool>1</vt:bool></property><property fmtid=\"" + fmt + "\" pid=\"3\" name=\"Zero\"><vt:bool>0</vt:bool></property>"
+                   "<property fmtid=\"" + fmt + "\" pid=\"4\" name=\"Spelled\"><vt:bool>True</vt:bool></property><property fmtid=\"" + fmt + "\" pid=\"5\" name=\"Odd\"><vt:bool>maybe</vt:bool></property>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        const QString meta = QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml")));
+        QVERIFY2(meta.contains(QLatin1String("meta:name=\"One\" meta:value-type=\"boolean\">true<")), qPrintable(meta));
+        QVERIFY(meta.contains(QLatin1String("meta:name=\"Zero\" meta:value-type=\"boolean\">false<")));
+        QVERIFY(meta.contains(QLatin1String("meta:name=\"Spelled\" meta:value-type=\"boolean\">true<")));
+        QVERIFY(!meta.contains(QLatin1String("\"Odd\"")));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("1 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+        mustBeValid(odt, "true and false properties");
+        Package pkg;
+        QVERIFY(pkg.read(docxOf(odt)));
+        const QVector<CustomProperty> back = readPackageProps(pkg).custom;
+        QCOMPARE(back.size(), 3);
+        for (const CustomProperty &c : back) {
+            QCOMPARE(c.type, QString("bool"));
+            QCOMPARE(c.value, c.name == QLatin1String("Zero") ? QString("false") : QString("true"));
+        }
+    }
+
+    // A date is the time it says, in UTC when it names no zone, whatever time zone or daylight saving rule this computer has (the times here are ones that a zone with daylight saving skips or repeats).
+    void datesAreTheTimeTheySayInAnyTimeZone()
+    {
+        auto read = [&](const QByteArray &text) {
+            Made m;
+            m.body = "<text:p>x</text:p>";
+            m.meta = "<meta:user-defined meta:name=\"D\" meta:value-type=\"date\">" + text + "</meta:user-defined>";
+            Package pkg;
+            if (!pkg.read(docxOf(m.build()))) return QStringLiteral("(no file)");
+            const QVector<CustomProperty> c = readPackageProps(pkg).custom;
+            return c.size() == 1 ? c.first().type + QLatin1Char(' ') + c.first().value : QStringLiteral("(none)");
+        };
+        QCOMPARE(read("2026-03-04T05:06:07"), QString("filetime 2026-03-04T05:06:07Z"));
+        QCOMPARE(read("2026-03-08T02:30:00"), QString("filetime 2026-03-08T02:30:00Z"));   // (skipped by clocks that spring forward that day)
+        QCOMPARE(read("2026-11-01T01:30:00"), QString("filetime 2026-11-01T01:30:00Z"));   // (repeated by clocks that fall back that day)
+        QCOMPARE(read("2026-03-04T05:06:07Z"), QString("filetime 2026-03-04T05:06:07Z"));
+        QCOMPARE(read("2026-03-04T05:06:07+02:00"), QString("filetime 2026-03-04T03:06:07Z"));
+        QCOMPARE(read("2026-03-04T05:06:07-05:30"), QString("filetime 2026-03-04T10:36:07Z"));
+        QCOMPARE(read("2026-03-04T05:06:07.250"), QString("filetime 2026-03-04T05:06:07Z"));
+        QCOMPARE(read("2026-03-04"), QString("filetime 2026-03-04T00:00:00Z"));
+        QCOMPARE(read("2026-02-30"), QString("lpwstr 2026-02-30"));   // (no such day: text)
+        QCOMPARE(read("yesterday"), QString("lpwstr yesterday"));
+        // written: the time as it is, with no zone and no shift
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        h.custom = "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"2\" name=\"Gap\"><vt:filetime>2026-03-08T02:30:00Z</vt:filetime></property>"
+                   "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"3\" name=\"Bad\"><vt:filetime>sometime</vt:filetime></property>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        const QString meta = QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml")));
+        QVERIFY2(meta.contains(QLatin1String("meta:name=\"Gap\" meta:value-type=\"date\">2026-03-08T02:30:00<")), qPrintable(meta));
+        QVERIFY(!meta.contains(QLatin1String("\"Bad\"")));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("1 left out")), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // The marks of ours (final, always open for reading only) are not read from a file: a property of a file from elsewhere with one of those names does not set them; it is left out and counted.
+    void marksOfOursAreNotReadFromAFile()
+    {
+        Made m;
+        m.body = "<text:p>x</text:p>";
+        m.meta = "<meta:user-defined meta:name=\"" + QByteArray(kMarkAsFinalName) + "\" meta:value-type=\"boolean\">true</meta:user-defined>"
+                 "<meta:user-defined meta:name=\"" + QByteArray(kAlwaysOpenReadOnlyName) + "\" meta:value-type=\"boolean\">true</meta:user-defined>"
+                 "<meta:user-defined meta:name=\"Plain\" meta:value-type=\"string\">v</meta:user-defined>";
+        QStringList notes;
+        Package pkg;
+        QVERIFY(pkg.read(docxOf(m.build(), &notes)));
+        const PackageProps props = readPackageProps(pkg);
+        QCOMPARE(props.custom.size(), 1);
+        QVERIFY(!isMarkedFinal(props.custom));
+        QVERIFY(!isAlwaysOpenReadOnly(props.custom));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("2 left out")), qPrintable(notes.join(QLatin1Char('|'))));
     }
 
     // The page color goes to the page layout (fo:background-color, section 17.1), and comes back as the document's background, shown.
@@ -3961,11 +4120,12 @@ private Q_SLOTS:
         const QByteArray none = odtOfHeld(h);
         QVERIFY(!QString::fromUtf8(filesOf(none).value(QStringLiteral("styles.xml"))).contains(QLatin1String("linenumbering")));
         QVERIFY(!part(docxOf(none), QStringLiteral("/word/document.xml")).contains(QLatin1String("lnNumType")));
-        // what has no place is named: a start other than one, a restart in each section, numbers in one section and not the other
+        // what has no place is named: a start other than one, numbers in one section and not the other
         notes.clear();
         h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:lnNumType w:start=\"7\" w:restart=\"newSection\"/></w:sectPr>";
         odtOfHeld(h, &notes);
-        QCOMPARE(notes.size(), 2);
+        QCOMPARE(notes.size(), 1);   // (a restart in each section of one section loses nothing)
+        QVERIFY(notes.first().contains(QLatin1String("start at")));
         notes.clear();
         h.body = "<w:p><w:pPr><w:sectPr>" + page + "<w:lnNumType/></w:sectPr></w:pPr><w:r><w:t>x</w:t></w:r></w:p><w:p><w:r><w:t>y</w:t></w:r></w:p><w:sectPr>" + page + "</w:sectPr>";
         odtOfHeld(h, &notes);
@@ -4015,13 +4175,98 @@ private Q_SLOTS:
         // 1 : 3 of a text 9360 wide: 2340 and 7020 over the gap of 720 (360 on each side)
         const QString d = colsOf("<style:column style:rel-width=\"1*\" fo:start-indent=\"0in\" fo:end-indent=\"0.25in\"/><style:column style:rel-width=\"3*\" fo:start-indent=\"0.25in\" fo:end-indent=\"0in\"/>", 2);
         QVERIFY2(d.contains(QLatin1String("<w:cols w:num=\"2\" w:space=\"720\" w:equalWidth=\"0\"><w:col w:w=\"1980\" w:space=\"720\"/><w:col w:w=\"6660\"/></w:cols>")), qPrintable(d));
-        QByteArray many;
-        for (int i = 0; i < 60; ++i) many += "<style:column style:rel-width=\"1*\"/>";
-        const QString big = colsOf(many, 60);
-        QVERIFY(!big.contains(QLatin1String("<w:col ")));
-        QVERIFY(!colsOf("<style:column style:rel-width=\"lots*\"/><style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));
-        QVERIFY(!colsOf("<style:column style:rel-width=\"-1*\"/><style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));
         QVERIFY(!colsOf("<style:column style:rel-width=\"1*\"/>", 2).contains(QLatin1String("<w:col ")));   // (one column named, two counted)
+    }
+
+    // The most columns kept: at the most the columns are read, with their widths; one over is one column, with a line that says so; and a spec that can't be read is equal columns, with a line that says so.
+    void columnsOfAFileAreReadAtTheMostAndSaidPast()
+    {
+        auto colsOf = [&](const QByteArray &columns, int count, QStringList *notes) {
+            Made m;
+            m.layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin-left=\"1in\" fo:margin-right=\"1in\" fo:margin-top=\"1in\" fo:margin-bottom=\"1in\">"
+                        "<style:columns fo:column-count=\"" + QByteArray::number(count) + "\" fo:column-gap=\"0.5in\">" + columns + "</style:columns></style:page-layout-properties></style:page-layout>";
+            m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/>";
+            m.body = "<text:p>x</text:p>";
+            return document(m, notes);
+        };
+        auto specs = [&](int n) {
+            QByteArray list;
+            for (int i = 0; i < n; ++i) list += "<style:column style:rel-width=\"" + QByteArray::number(i + 1) + "*\"/>";
+            return list;
+        };
+        QStringList notes;
+        QString d = colsOf(specs(45), 45, &notes);   // (the most)
+        QCOMPARE(d.count(QLatin1String("<w:col ")), 45);
+        QVERIFY(d.contains(QLatin1String("<w:cols w:num=\"45\"")));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        d = colsOf(specs(46), 46, &notes);   // (one over)
+        QVERIFY(!d.contains(QLatin1String("<w:cols")));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("more than 45 columns")), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        d = colsOf(QByteArray(), 46, &notes);   // (equal ones, with no widths: the same)
+        QVERIFY(!d.contains(QLatin1String("<w:cols")));
+        QVERIFY(notes.size() == 1 && notes.first().contains(QLatin1String("more than 45 columns")));
+        // a spec that can't be read: equal columns, and a line (a spec with no widths at all is no spec)
+        for (const QByteArray &bad : {QByteArray("<style:column style:rel-width=\"lots*\"/><style:column style:rel-width=\"1*\"/>"), QByteArray("<style:column style:rel-width=\"-1*\"/><style:column style:rel-width=\"1*\"/>"),
+                                       QByteArray("<style:column style:rel-width=\"0*\"/><style:column style:rel-width=\"1*\"/>"), QByteArray("<style:column style:rel-width=\"1*\"/>"), specs(3)}) {
+            notes.clear();
+            d = colsOf(bad, 2, &notes);
+            QVERIFY(d.contains(QLatin1String("<w:cols w:num=\"2\" w:space=\"720\"/>")));
+            QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("can't be read")), qPrintable(bad + notes.join(QLatin1Char('|'))));
+        }
+        notes.clear();
+        colsOf(QByteArray(), 2, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // The writer's own bound: at the most 45 columns are written, and a count over it is named.
+    void columnsOfADocumentAreWrittenAtTheMostAndSaidPast()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        auto run = [&](int n, QStringList *notes) {
+            DocxHeld h;
+            h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:cols w:num=\"" + QByteArray::number(n) + "\" w:space=\"100\"/></w:sectPr>";
+            return QString::fromUtf8(filesOf(odtOfHeld(h, notes)).value(QStringLiteral("styles.xml")));
+        };
+        QStringList notes;
+        QVERIFY(run(45, &notes).contains(QLatin1String("fo:column-count=\"45\"")));
+        QVERIFY(notes.isEmpty());
+        const QString over = run(46, &notes);
+        QVERIFY2(over.contains(QLatin1String("fo:column-count=\"45\"")) && !over.contains(QLatin1String("fo:column-count=\"46\"")), qPrintable(over));
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("saved as 45")), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // Columns of unequal widths: saved, reopened, and saved again, the widths do not move (the widths of a file that do not add up to the text are scaled to it once, to the twip).
+    void columnWidthsDoNotDriftOnRepeatedSaves()
+    {
+        // a text 9361 wide (12241 less two inches of margin) split 1:1:1 and 1:2:4:7 cannot be split in whole twips: the leftover goes to a column
+        for (const QByteArray &rel : {QByteArray("1,1,1"), QByteArray("1,2,4,7"), QByteArray("3,5,7,11,13")}) {
+            QByteArray columns;
+            const QList<QByteArray> parts = rel.split(',');
+            for (int i = 0; i < parts.size(); ++i)
+                columns += "<style:column style:rel-width=\"" + parts[i] + "*\" fo:start-indent=\"" + QByteArray(i > 0 ? "0.1in" : "0in") + "\" fo:end-indent=\"" + QByteArray(i < parts.size() - 1 ? "0.1in" : "0in") + "\"/>";
+            Made m;
+            m.layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5007in\" fo:page-height=\"11in\" fo:margin-left=\"1in\" fo:margin-right=\"1in\" fo:margin-top=\"1in\" fo:margin-bottom=\"1in\">"
+                        "<style:columns fo:column-count=\"" + QByteArray::number(parts.size()) + "\" fo:column-gap=\"0.2in\">" + columns + "</style:columns></style:page-layout-properties></style:page-layout>";
+            m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/>";
+            m.body = "<text:p>x</text:p>";
+            QByteArray docx = docxOf(m.build());
+            const QRegularExpression colsElement(QStringLiteral("<w:cols .*?</w:cols>"));
+            const QString first = colsElement.match(part(docx, QStringLiteral("/word/document.xml"))).captured(0);
+            QVERIFY2(!first.isEmpty(), qPrintable(rel));
+            // the widths and the spaces add up to the text
+            qint64 sum = 0;
+            for (auto it = QRegularExpression(QStringLiteral("w:(?:w|space)=\"(\\d+)\"")).globalMatch(first.mid(first.indexOf(QLatin1String("<w:col ")))); it.hasNext();) sum += it.next().captured(1).toLongLong();
+            const QRegularExpressionMatch pg = QRegularExpression(QStringLiteral("<w:pgSz w:w=\"(\\d+)\"")).match(part(docx, QStringLiteral("/word/document.xml")));
+            QVERIFY(pg.hasMatch());
+            QVERIFY2(sum == pg.captured(1).toLongLong() - 2880, qPrintable(rel + " " + first));
+            for (int pass = 0; pass < 4; ++pass) {
+                const QByteArray odt = fromDocxPackage(docx);
+                docx = docxOf(odt);
+                QCOMPARE(colsElement.match(part(docx, QStringLiteral("/word/document.xml"))).captured(0), first);
+            }
+        }
     }
 
     // Comment replies and resolved comments have no place in the standard's comment (it is one note with an author, a date, and text): both are written as the comments they are, and the notice names what the thread and the mark lose.
@@ -4087,6 +4332,127 @@ private Q_SLOTS:
         QVERIFY(notes.isEmpty());
         QVERIFY(!QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).contains(QLatin1String("user-defined")));
     }
+
+    // A drop cap, and a paragraph set in a frame, are named wherever the file holds one: the body, a text box, a header, a footer, a footnote, an endnote, or a comment.
+    void dropCapsAndFramesInEveryPartAreNamed()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        const QByteArray cap = "<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>";
+        const QByteArray frame = "<w:p><w:pPr><w:framePr w:w=\"2880\" w:h=\"1440\" w:hRule=\"exact\" w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"1440\" w:y=\"2880\"/></w:pPr><w:r><w:t>In a frame</w:t></w:r></w:p>";
+        const QByteArray plain = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        const QStringList where = {"body", "text box", "header", "footer", "footnote", "endnote", "comment"};
+        auto held = [&](const QString &w, const QByteArray &p) {
+            DocxHeld h;
+            h.body = plain + "<w:sectPr>" + page + "</w:sectPr>";
+            if (w == QLatin1String("body")) h.body = p + h.body;
+            else if (w == QLatin1String("text box")) h.body = "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"t1\" style=\"position:absolute;margin-left:0pt;margin-top:0pt;width:100pt;height:50pt\"><v:textbox><w:txbxContent>" + p + "</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>" + h.body;
+            else if (w == QLatin1String("header")) h.header = p, h.body = plain + "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId11\"/>" + page + "</w:sectPr>";
+            else if (w == QLatin1String("footer")) h.footer = p, h.body = plain + "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rId12\"/>" + page + "</w:sectPr>";
+            else if (w == QLatin1String("footnote")) h.footnotes = "<w:footnote w:id=\"2\">" + p + "</w:footnote>", h.body = "<w:p><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>" + h.body;
+            else if (w == QLatin1String("endnote")) h.endnotes = "<w:endnote w:id=\"2\">" + p + "</w:endnote>", h.body = "<w:p><w:r><w:endnoteReference w:id=\"2\"/></w:r></w:p>" + h.body;
+            else if (w == QLatin1String("comment")) {
+                h.comments = "<w:comment w:id=\"0\" w:author=\"A\">" + p + "</w:comment>";
+                h.body = "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>x</w:t></w:r><w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r></w:p>" + h.body;
+            }
+            return h;
+        };
+        for (const QString &w : where) {
+            QStringList notes;
+            odtOfHeld(held(w, cap), &notes);
+            QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("drop caps")), qPrintable(w + ": " + notes.join(QLatin1Char('|'))));
+            notes.clear();
+            odtOfHeld(held(w, frame), &notes);
+            QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("frames")), qPrintable(w + ": " + notes.join(QLatin1Char('|'))));
+            notes.clear();
+            odtOfHeld(held(w, plain), &notes);   // (no cap, no line)
+            QVERIFY2(notes.isEmpty(), qPrintable(w + ": " + notes.join(QLatin1Char('|'))));
+        }
+    }
+
+    // The line number notices say what was written: "start again in each section" is written as one count (the format has a restart for each page, or none), and it is told only when more than one section is numbered; settings that differ between sections are named, and the first numbered section's are written.
+    void lineNumberNoticesSayWhatWasWritten()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        auto two = [&](const QByteArray &first, const QByteArray &second, QStringList *notes) {
+            DocxHeld h;
+            h.body = "<w:p><w:pPr><w:sectPr>" + page + first + "</w:sectPr></w:pPr><w:r><w:t>x</w:t></w:r></w:p><w:p><w:r><w:t>y</w:t></w:r></w:p><w:sectPr>" + page + second + "</w:sectPr>";
+            return odtOfHeld(h, notes);
+        };
+        auto config = [&](const QByteArray &odt) {
+            return QRegularExpression(QStringLiteral("<text:linenumbering-configuration [^>]*>")).match(QString::fromUtf8(filesOf(odt).value(QStringLiteral("styles.xml")))).captured(0);
+        };
+        QStringList notes;
+        // one section, a restart in each section: nothing is lost, and nothing is said
+        DocxHeld one;
+        one.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "<w:lnNumType w:restart=\"newSection\"/></w:sectPr>";
+        const QByteArray single = odtOfHeld(one, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        QVERIFY(config(single).contains(QLatin1String("text:restart-on-page=\"false\"")));
+        // two numbered sections that each restart: the numbers run on, and it is said
+        const QByteArray each = two("<w:lnNumType w:restart=\"newSection\"/>", "<w:lnNumType w:restart=\"newSection\"/>", &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY2(notes.first().contains(QLatin1String("start again in each section")) && notes.first().contains(QLatin1String("one count")), qPrintable(notes.first()));
+        QVERIFY(config(each).contains(QLatin1String("text:restart-on-page=\"false\"")));
+        QVERIFY(!config(each).contains(QLatin1String("restart-on-page=\"true\"")));
+        mustBeValid(each, "line numbers restarting in each section");
+        // the same in both: nothing is said
+        notes.clear();
+        two("<w:lnNumType w:countBy=\"5\"/>", "<w:lnNumType w:countBy=\"5\" w:restart=\"newPage\"/>", &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // a count that differs, a distance that differs, a restart that differs: named, and the first section's are written
+        notes.clear();
+        const QByteArray countBy = two("<w:lnNumType w:countBy=\"5\"/>", "<w:lnNumType w:countBy=\"1\"/>", &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY2(notes.first().contains(QLatin1String("differ from one section to the next")) && notes.first().contains(QLatin1String("first")), qPrintable(notes.first()));
+        QVERIFY(config(countBy).contains(QLatin1String("text:increment=\"5\"")));
+        notes.clear();
+        two("<w:lnNumType w:distance=\"360\"/>", "<w:lnNumType w:distance=\"720\"/>", &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY(notes.first().contains(QLatin1String("differ")));
+        notes.clear();
+        two("<w:lnNumType w:restart=\"continuous\"/>", "<w:lnNumType w:restart=\"newPage\"/>", &notes);
+        QCOMPARE(notes.size(), 1);
+        QVERIFY(notes.first().contains(QLatin1String("differ")));
+        // the first numbered section is the one written, though the first section has none
+        notes.clear();
+        const QByteArray later = two(QByteArray(), "<w:lnNumType w:countBy=\"3\"/>", &notes);
+        QVERIFY(config(later).contains(QLatin1String("text:increment=\"3\"")));
+        QVERIFY(notes.size() == 1 && notes.first().contains(QLatin1String("some sections only")));
+    }
+
+    // A page background the writer does not write is named: an automatic color, a theme color it cannot find, a picture or pattern; a plain color, and a theme color that the theme gives, are written.
+    void pageBackgroundsThatAreNotWrittenAreNamed()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        const QByteArray theme = "<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:themeElements><a:clrScheme name=\"t\"><a:dk1><a:srgbClr val=\"000000\"/></a:dk1><a:lt1><a:srgbClr val=\"FFFFFF\"/></a:lt1>"
+                                 "<a:dk2><a:srgbClr val=\"44546A\"/></a:dk2><a:lt2><a:srgbClr val=\"E7E6E6\"/></a:lt2><a:accent1><a:srgbClr val=\"4472C4\"/></a:accent1></a:clrScheme></a:themeElements></a:theme>";
+        auto run = [&](const QByteArray &background, bool withTheme, QString *color) {
+            DocxHeld h;
+            h.beforeBody = background;
+            h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "</w:sectPr>";
+            if (withTheme) h.theme = theme;
+            QStringList notes;
+            const QByteArray odt = odtOfHeld(h, &notes);
+            *color = QRegularExpression(QStringLiteral("<style:page-layout-properties [^>]*fo:background-color=\"(#[0-9a-f]{6})\"")).match(QString::fromUtf8(filesOf(odt).value(QStringLiteral("styles.xml")))).captured(1);
+            return notes;
+        };
+        QString color;
+        QStringList notes = run("<w:background w:color=\"FFFF99\"/>", false, &color);
+        QVERIFY2(notes.isEmpty() && color == QLatin1String("#ffff99"), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"auto\"/>", false, &color);
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("page background")) && color.isEmpty(), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"4472C4\" w:themeColor=\"accent1\"/>", true, &color);   // (the theme's color is the page's)
+        QVERIFY2(notes.isEmpty() && color == QLatin1String("#4472c4"), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"auto\" w:themeColor=\"background2\"/>", true, &color);
+        QVERIFY2(notes.isEmpty() && color == QLatin1String("#e7e6e6"), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"auto\" w:themeColor=\"accent1\"/>", false, &color);   // (no theme to look in)
+        QVERIFY2(notes.size() == 1 && color.isEmpty(), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"auto\" w:themeColor=\"accent1\" w:themeTint=\"66\"/>", true, &color);   // (a tint of it: not worked out)
+        QVERIFY2(notes.size() == 1 && color.isEmpty(), qPrintable(notes.join(QLatin1Char('|')) + color));
+        notes = run("<w:background w:color=\"FFFFFF\"><v:background xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"b\"><v:fill r:id=\"rId1\" type=\"frame\"/></v:background></w:background>", false, &color);
+        QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("page background")), qPrintable(notes.join(QLatin1Char('|')) + color));
+    }
+
 };
 
 QTEST_MAIN(OdtTests)

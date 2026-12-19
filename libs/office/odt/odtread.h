@@ -65,6 +65,7 @@ struct SectionState {
     qint64 columnGap = 720;
     bool separator = false;
     bool continuous = false;   // starts on the same page as the one before
+    bool colBad = false;       // widths of columns that can't be used (the columns are equal)
     QString colSpec;           // columns of unequal widths: "relative width,start indent,end indent" in twips, each ended by a semicolon (empty: equal ones)
     QByteArray extra;          // the header and footer references and the page's own properties, as <w:sectPr> children
 };

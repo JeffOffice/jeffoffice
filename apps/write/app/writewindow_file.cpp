@@ -439,6 +439,8 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
             unmarkedForSave = true;
         }
     }
+    // The choice to always open for reading only is not kept either: said too.
+    if (odt && alwaysOpensReadOnly()) notice(tr("Save"), tr("This document is set to always open for reading only, and a .odt file can't hold that choice. The file is saved without it."));
     // (the mark comes back if the save is given up or fails: the window and the file still agree)
     auto restoreMark = [&] {
         if (!unmarkedForSave) return;

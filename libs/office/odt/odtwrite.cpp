@@ -2,6 +2,7 @@
 
 #include "odt/odtwrite.h"
 
+#include "core/syslocale.h"
 #include "io/zip.h"
 #include "odt/odtread.h"
 #include "office/packageprops.h"
@@ -24,6 +25,17 @@ namespace {
 
 // The most columns of unequal widths kept for a section (real files hold up to six; the reader keeps 45).
 constexpr int kMostColumns = 45;
+
+// Whether a part holds a drop cap, or a paragraph set in a frame by its properties.
+void scanFrames(const wml::XmlTree &t, bool *dropCap, bool *frame)
+{
+    for (int i = 0; i < t.count() && !(*dropCap && *frame); ++i)
+        if (t.is(i, "framePr") && t.parent(i) >= 0 && t.is(t.parent(i), "pPr")) {
+            const QString kind = t.attr(i, "dropCap");
+            if (kind == QLatin1String("drop") || kind == QLatin1String("margin")) *dropCap = true;
+            else if (kind.isEmpty() || kind == QLatin1String("none")) *frame = *frame || t.has(i, "w") || t.has(i, "h") || t.has(i, "x") || t.has(i, "y") || t.has(i, "xAlign") || t.has(i, "yAlign");
+        }
+}
 
 const char kOdfNamespaces[] =
     " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\""
@@ -927,6 +939,10 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
                     left(QCoreApplication::translate("odt", "columns of different widths (saved as equal ones)"));
                 }
             }
+            if (s.columns > kMostColumns) {
+                s.columns = kMostColumns;
+                left(QCoreApplication::translate("odt", "more than 45 columns in a section or page (saved as 45)"));
+            }
         } else if (name == "paperSrc") {
             for (const char *which : {"first", "other"}) {
                 bool ok = false;
@@ -977,7 +993,7 @@ SectionInfo Writer::sectionOf(const T &t, int sectPr)
             s.lineNumbers = true;
             s.lnCountBy = std::clamp(t.attr(c, "countBy").toInt(), 1, 1000);
             s.lnDistance = std::clamp<qint64>(t.attr(c, "distance").toLongLong(), 0, 31680);
-            s.lnRestart = t.attr(c, "restart");
+            s.lnRestart = t.attr(c, "restart") == QLatin1String("continuous") || t.attr(c, "restart") == QLatin1String("newSection") ? t.attr(c, "restart") : QStringLiteral("newPage");   // (the usual: each page)
             s.lnStart = t.has(c, "start") ? t.attr(c, "start").toInt() : 1;
         } else if (name == "pgNumType") {
             if (t.has(c, "start")) s.pageStart = t.attr(c, "start").toInt();
@@ -1029,7 +1045,7 @@ QByteArray Writer::lineNumberingXml() const
         }
     }
     if (!some) return QByteArray();
-    return "<text:linenumbering-configuration text:number-lines=\"true\" text:count-empty-lines=\"true\" text:count-in-text-boxes=\"false\" text:restart-on-page=\"" + QByteArray(first->lnRestart == QLatin1String("continuous") ? "false" : "true") +
+    return "<text:linenumbering-configuration text:number-lines=\"true\" text:count-empty-lines=\"true\" text:count-in-text-boxes=\"false\" text:restart-on-page=\"" + QByteArray(first->lnRestart == QLatin1String("newPage") ? "true" : "false") +
            "\" text:increment=\"" + num(first->lnCountBy) + "\" text:offset=\"" + inchesFromTwips(double(first->lnDistance)).toUtf8() + "\" text:number-position=\"left\"/>";
 }
 
@@ -1195,31 +1211,44 @@ QByteArray Writer::metaXml()
             if (!modified.isEmpty()) x += "<dc:date>" + modified.chopped(modified.endsWith('Z') ? 1 : 0) + "</dc:date>";
         }
     }
-    // The properties of the person's own: a name, a kind of value the format has (text, number, true or false, date), and the value. A kind it has not (a list, say) is named in the notice.
+    // The properties of the person's own: a name, a kind of value the format has (text, number, true or false, date), and the value. What the format has no place for (a kind of value it lacks, such as a list; a name or value longer than is read back; a number or date that is not one; more than are kept) is counted and named.
     {
         const auto custom = m_pkg.relationshipsOfType(QStringLiteral("/"), QStringLiteral("/custom-properties"));
         if (!custom.isEmpty() && m_pkg.hasPart(custom.first().target)) {
-            bool unkept = false;
-            for (const CustomProperty &c : readPackageProps({}, {}, m_pkg.part(custom.first().target)).custom) {
+            const QByteArray bytes = m_pkg.part(custom.first().target);
+            const PackageProps read = readPackageProps({}, {}, bytes);
+            int written = 0, leftOut = 0;
+            for (const CustomProperty &c : read.custom) {
                 const char *kind = nullptr;
                 QString value = c.value;
                 // (The marks of ours that the document is final and that it opens for reading only are not kept: the program says so itself.)
                 if (c.name == QLatin1String(kMarkAsFinalName) || c.name == QLatin1String(kAlwaysOpenReadOnlyName)) continue;
-                if (!c.raw.isEmpty() || c.name.isEmpty()) kind = nullptr;
+                bool ok = false;
+                if (!c.raw.isEmpty() || c.name.isEmpty() || c.name.size() > kLongestPropertyName || c.value.size() > kLongestPropertyValue) kind = nullptr;
                 else if (c.type == QLatin1String("lpwstr")) kind = "string";
-                else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) kind = "float";
-                else if (c.type == QLatin1String("bool")) kind = "boolean";
-                else if (c.type == QLatin1String("filetime")) {
-                    kind = "date";
-                    if (value.endsWith(QLatin1Char('Z'))) value.chop(1);
+                else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) {
+                    const double d = c.value.trimmed().toDouble(&ok);
+                    if (ok && std::isfinite(d)) kind = "float", value = c.value.trimmed();
+                } else if (c.type == QLatin1String("bool")) {
+                    // (the schema's true and false, or its 1 and 0: the format's own spelling is the first pair)
+                    const QString v = c.value.trimmed().toLower();
+                    if (v == QLatin1String("true") || v == QLatin1String("1")) kind = "boolean", value = QStringLiteral("true");
+                    else if (v == QLatin1String("false") || v == QLatin1String("0")) kind = "boolean", value = QStringLiteral("false");
+                } else if (c.type == QLatin1String("filetime")) {
+                    const QDateTime when = odfDateTime(c.value);
+                    if (when.isValid()) kind = "date", value = jp::fixedText(when, QStringLiteral("yyyy-MM-ddTHH:mm:ss"));
                 }
-                if (!kind) {
-                    unkept = true;
+                if (!kind || written >= kMostCustomProperties) {
+                    ++leftOut;
                     continue;
                 }
+                ++written;
                 x += "<meta:user-defined meta:name=\"" + esc(c.name) + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
             }
-            if (unkept) left(QCoreApplication::translate("odt", "custom properties of a kind this format has no place for, such as lists (left out)"));
+            // (a part too long to read through: the count of the rest is of its properties, not an exact one)
+            if (read.truncated) leftOut += std::max<int>(1, int(bytes.count("<property ")) - int(read.custom.size()));
+            if (leftOut > 0)
+                left(QCoreApplication::translate("odt", "custom properties that can't be kept (a kind of value this format has no place for, such as a list, or more than %1): %2 left out").arg(kMostCustomProperties).arg(leftOut));
         }
     }
     return x + "</office:meta></office:document-meta>";
@@ -1381,20 +1410,23 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     collectNumbering();
     if (m_settings) m_evenOdd = m_settings->child(m_settings->root(), "evenAndOddHeaders") >= 0;
     collectSections();
-    // What a line numbering setting for the whole document cannot say: where the count starts, a restart in each section, and numbers in some sections only.
+    // What a line numbering setting for the whole document cannot say: where the count starts, a restart in each section (written as one count, the format having a restart for each page or none), and settings that are not the same in every numbered section (the first one's are written).
     {
-        bool some = false, all = true, start = false, perSection = false;
+        const SectionInfo *first = nullptr;
+        int numbered = 0, sections = 0;
+        bool start = false, differ = false;
         for (const SectionInfo &sec : std::as_const(m_sections)) {
-            if (!sec.lineNumbers) all = false;
-            else {
-                some = true;
-                start = start || (sec.lnStart != 0 && sec.lnStart != 1);
-                perSection = perSection || sec.lnRestart == QLatin1String("newSection");
-            }
+            ++sections;
+            if (!sec.lineNumbers) continue;
+            ++numbered;
+            start = start || (sec.lnStart != 0 && sec.lnStart != 1);
+            if (!first) first = &sec;
+            else differ = differ || sec.lnCountBy != first->lnCountBy || sec.lnDistance != first->lnDistance || sec.lnRestart != first->lnRestart;
         }
         if (start) left(QCoreApplication::translate("odt", "the number that line numbers start at (they start at 1)"));
-        if (perSection) left(QCoreApplication::translate("odt", "line numbers that start again in each section (saved as continuing)"));
-        if (some && !all) left(QCoreApplication::translate("odt", "line numbers in some sections only (saved for the whole document)"));
+        if (first && first->lnRestart == QLatin1String("newSection") && numbered > 1) left(QCoreApplication::translate("odt", "line numbers that start again in each section (saved as one count through the whole document)"));
+        if (differ) left(QCoreApplication::translate("odt", "line numbers that differ from one section to the next (saved with the settings of the first numbered section)"));
+        if (first && numbered < sections) left(QCoreApplication::translate("odt", "line numbers in some sections only (saved for the whole document)"));
     }
     // Tracked changes that an .odt has no place for stay as they stand now.
     {
@@ -1414,7 +1446,21 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     // The page's color is the page layout's. The hyphenation zone and the choice not to hyphenate words in capitals have no place in an .odt.
     if (const int bg = m_doc->child(m_doc->root(), "background"); bg >= 0) {
         static const QRegularExpression hex(QStringLiteral("^[0-9A-Fa-f]{6}$"));
-        if (hex.match(m_doc->attr(bg, "color")).hasMatch()) m_pageColor = m_doc->attr(bg, "color").toLower();
+        // (A color of the theme is the color the theme gives, unless it is a tint or a shade of it: the plain color the file also holds is then the page's.)
+        const QString themed = m_doc->attr(bg, "themeColor");
+        QString color;
+        const bool shaded = m_doc->has(bg, "themeTint") || m_doc->has(bg, "themeShade");
+        if (!themed.isEmpty() && !shaded) {
+            static const QHash<QString, QString> names = {{QStringLiteral("dark1"), QStringLiteral("dk1")},   {QStringLiteral("light1"), QStringLiteral("lt1")},    {QStringLiteral("dark2"), QStringLiteral("dk2")},
+                                                          {QStringLiteral("light2"), QStringLiteral("lt2")},  {QStringLiteral("text1"), QStringLiteral("dk1")},     {QStringLiteral("background1"), QStringLiteral("lt1")},
+                                                          {QStringLiteral("text2"), QStringLiteral("dk2")},   {QStringLiteral("background2"), QStringLiteral("lt2")}, {QStringLiteral("hyperlink"), QStringLiteral("hlink")},
+                                                          {QStringLiteral("followedHyperlink"), QStringLiteral("folHlink")}};
+            color = themeColor(names.value(themed, themed));
+        }
+        if (color.isEmpty() && hex.match(m_doc->attr(bg, "color")).hasMatch()) color = m_doc->attr(bg, "color");
+        if (!color.isEmpty()) m_pageColor = color.toLower();
+        // What is not a color (a picture, a pattern, a gradient) is not written; nor is a color that is automatic, or a theme's that is not found.
+        if (m_pageColor.isEmpty() || m_doc->firstChild(bg) >= 0) left(QCoreApplication::translate("odt", "the page background, when it is a picture, a pattern, an automatic color, or a theme color that can't be found (only a plain color is saved)"));
     }
     if (m_settings && (m_settings->child(m_settings->root(), "hyphenationZone") >= 0 || m_settings->child(m_settings->root(), "doNotHyphenateCaps") >= 0))
         left(QCoreApplication::translate("odt", "the hyphenation zone and the choice not to hyphenate words in capitals (not saved)"));
@@ -1424,16 +1470,24 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     // Document protection and "do not check spelling" have no place in an .odt.
     if (m_settings && m_settings->child(m_settings->root(), "documentProtection") >= 0)
         left(QCoreApplication::translate("odt", "document protection (restricted editing and its password)"));
-    // Drop caps and paragraphs set in a frame by their properties have no place yet: the text stays, as paragraphs of the page.
-    bool dropCap = false, frame = false;
-    for (int i = 0; i < m_doc->count() && !(dropCap && frame); ++i)
-        if (m_doc->is(i, "framePr") && m_doc->parent(i) >= 0 && m_doc->is(m_doc->parent(i), "pPr")) {
-            const QString kind = m_doc->attr(i, "dropCap");
-            if (kind == QLatin1String("drop") || kind == QLatin1String("margin")) dropCap = true;
-            else if (kind.isEmpty() || kind == QLatin1String("none")) frame = frame || m_doc->has(i, "w") || m_doc->has(i, "h") || m_doc->has(i, "x") || m_doc->has(i, "y") || m_doc->has(i, "xAlign") || m_doc->has(i, "yAlign");
-        }
-    if (dropCap) left(QCoreApplication::translate("odt", "drop caps (the first letters are saved as a paragraph of their own)"));
-    if (frame) left(QCoreApplication::translate("odt", "text frames set by paragraph properties (the text is saved as ordinary paragraphs)"));
+    // Drop caps and paragraphs set in a frame by their properties have no place yet: the text stays, as paragraphs of the page. Every part that is saved is looked through: the body (text boxes are in it), the notes, the comments, and the headers and footers the sections use.
+    {
+        bool dropCap = false, frame = false;
+        for (const T *tree : {m_doc, m_footnotes, m_endnotes, m_comments})
+            if (tree) scanFrames(*tree, &dropCap, &frame);
+        QSet<QString> seen;
+        for (const SectionInfo &sec : std::as_const(m_sections))
+            for (int i = 0; i < 3; ++i)
+                for (const QString &rid : {sec.headerRef[i], sec.footerRef[i]}) {
+                    const QString name = rid.isEmpty() ? QString() : partOf(rid);   // (the section's references are the main part's)
+                    if (name.isEmpty() || seen.contains(name) || !m_pkg.hasPart(name)) continue;
+                    seen.insert(name);
+                    T tree;
+                    if (tree.parse(m_pkg.part(name), nullptr)) scanFrames(tree, &dropCap, &frame);
+                }
+        if (dropCap) left(QCoreApplication::translate("odt", "drop caps (the first letters are saved as a paragraph of their own)"));
+        if (frame) left(QCoreApplication::translate("odt", "text frames set by paragraph properties (the text is saved as ordinary paragraphs)"));
+    }
     // Replies to comments and the marks of resolved ones: each comment is a note of its own, with no thread and no mark.
     if (m_comments) {
         const auto extended = m_pkg.relationshipsOfType(m_main, QStringLiteral("/commentsExtended"));

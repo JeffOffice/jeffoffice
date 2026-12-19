@@ -14,6 +14,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTimeZone>
 #include <algorithm>
 #include <limits>
 #include <cmath>
@@ -240,29 +241,37 @@ namespace {
 // The most columns of unequal widths read (as many as the columns a section makes).
 constexpr int kMostColumnSpecs = 45;
 
-// The widths of columns of unequal widths: "relative width,start indent,end indent;" in twips for each, or nothing for a file with no widths, a count of them that is not the columns', or a width that is no positive number.
-QString columnSpec(const Odf &o, int node, int count)
+// The widths of columns of unequal widths: "relative width,start indent,end indent;" in twips for each, or nothing for a file with no widths. `bad` says a file that has widths that can't be used: more of them than are kept, a count that is not the columns', or a width that is no positive number.
+QString columnSpec(const Odf &o, int node, int count, bool *bad)
 {
     const wml::XmlTree &t = o.tree();
     QString spec;
     int n = 0;
+    *bad = false;
     for (int c = t.firstChild(node); c >= 0; c = t.next(c)) {
         if (!o.is(c, "style:column")) continue;
-        if (++n > kMostColumnSpecs) return QString();
+        if (++n > kMostColumnSpecs) {
+            *bad = true;
+            return QString();
+        }
         QString w = o.at(c, "style:rel-width").trimmed();
         if (w.endsWith(QLatin1Char('*'))) w.chop(1);
         bool ok = false;
         const double rel = w.toDouble(&ok);
-        if (!ok || !(rel > 0) || rel > 1e9) return QString();
+        if (!ok || !(rel > 0) || rel > 1e9) {
+            *bad = true;
+            return QString();
+        }
         bool okStart = false, okEnd = false;
         const qint64 start = lengthToTwips(o.at(c, "fo:start-indent"), &okStart), end = lengthToTwips(o.at(c, "fo:end-indent"), &okEnd);
-        spec += QString::number(rel, 'f', 3) + QLatin1Char(',') + QString::number(okStart ? std::clamp<qint64>(start, 0, 31680) : 0) + QLatin1Char(',') + QString::number(okEnd ? std::clamp<qint64>(end, 0, 31680) : 0) + QLatin1Char(';');
+        spec += QString::number(rel, 'g', 12) + QLatin1Char(',') + QString::number(okStart ? std::clamp<qint64>(start, 0, 31680) : 0) + QLatin1Char(',') + QString::number(okEnd ? std::clamp<qint64>(end, 0, 31680) : 0) + QLatin1Char(';');
     }
+    if (n > 0 && n != count) *bad = true;
     return n == count && n > 1 ? spec : QString();
 }
 
-// The columns element of a section or page: equal ones, or (with their spec, and the width of the text) each one's width and the space after it.
-QByteArray columnsXml(int cols, qint64 gap, bool sep, const QString &spec, qint64 textWidth)
+// The columns element of a section or page: equal ones, or (with their spec, and the width of the text) each one's width and the space after it. `unusable` says a spec that could not be used (the columns are equal then). The widths of the text's columns add up to the text, to the twip: what is left over by the rounding goes to the columns with the most of it, so that a save, a reopen, and a save again write the same widths.
+QByteArray columnsXml(int cols, qint64 gap, bool sep, const QString &spec, qint64 textWidth, bool *unusable)
 {
     QByteArray x = "<w:cols w:num=\"" + QByteArray::number(cols) + "\" w:space=\"" + QByteArray::number(gap) + "\"" + (sep ? " w:sep=\"1\"" : "");
     struct Col {
@@ -276,11 +285,29 @@ QByteArray columnsXml(int cols, qint64 gap, bool sep, const QString &spec, qint6
     }
     double sum = 0;
     for (const Col &c : std::as_const(list)) sum += c.rel;
-    if (list.size() != cols || !(sum > 0) || textWidth <= 0) return x + "/>";
+    if (list.size() != cols || !(sum > 0) || textWidth <= 0) {
+        if (!spec.isEmpty() && unusable) *unusable = true;
+        return x + "/>";
+    }
+    QVector<qint64> full(cols);
+    QVector<double> fraction(cols);
+    qint64 given = 0;
+    for (int i = 0; i < cols; ++i) {
+        const double exact = list[i].rel * double(textWidth) / sum;
+        full[i] = qint64(std::floor(exact + 1e-9));
+        fraction[i] = exact - double(full[i]);
+        given += full[i];
+    }
+    for (qint64 left = textWidth - given; left > 0; --left) {
+        int best = 0;
+        for (int i = 1; i < cols; ++i)
+            if (fraction[i] > fraction[best]) best = i;
+        ++full[best];
+        fraction[best] = -1;
+    }
     x += " w:equalWidth=\"0\">";
     for (int i = 0; i < cols; ++i) {
-        const qint64 full = std::llround(list[i].rel * double(textWidth) / sum);
-        const qint64 width = std::clamp<qint64>(full - list[i].start - list[i].end, 1, 31680);
+        const qint64 width = std::clamp<qint64>(full[i] - list[i].start - list[i].end, 1, 31680);
         x += "<w:col w:w=\"" + QByteArray::number(width) + "\"";
         if (i < cols - 1) x += " w:space=\"" + QByteArray::number(list[i].end + list[i + 1].start) + "\"";
         x += "/>";
@@ -331,7 +358,9 @@ void Reader::collectStyle(const Odf &o, int node, bool automatic)
                 d.props.insert(QStringLiteral("sect:count"), o.at(cols, "fo:column-count"));
                 d.props.insert(QStringLiteral("sect:gap"), o.at(cols, "fo:column-gap"));
                 if (o.child(cols, "style:column-sep") >= 0) d.props.insert(QStringLiteral("sect:sep"), QStringLiteral("1"));
-                d.props.insert(QStringLiteral("sect:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt()));
+                bool bad = false;
+                d.props.insert(QStringLiteral("sect:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt(), &bad));
+                if (bad) d.props.insert(QStringLiteral("sect:colsBad"), QStringLiteral("1"));
             }
         }
     }
@@ -454,7 +483,9 @@ void Reader::collectPageLayout(const Odf &o, int node)
                 d.props.insert(QStringLiteral("page:count"), o.at(cols, "fo:column-count"));
                 d.props.insert(QStringLiteral("page:gap"), o.at(cols, "fo:column-gap"));
                 if (o.child(cols, "style:column-sep") >= 0) d.props.insert(QStringLiteral("page:sep"), QStringLiteral("1"));
-                d.props.insert(QStringLiteral("page:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt()));
+                bool bad = false;
+                d.props.insert(QStringLiteral("page:cols"), columnSpec(o, cols, o.at(cols, "fo:column-count").toInt(), &bad));
+                if (bad) d.props.insert(QStringLiteral("page:colsBad"), QStringLiteral("1"));
             }
         } else if (o.is(c, "style:header-style") || o.is(c, "style:footer-style")) {
             const bool header = o.is(c, "style:header-style");
@@ -843,6 +874,7 @@ QByteArray Reader::sectPrXml(const SectionState &s)
     qint64 gap = s.columnGap;
     bool sep = s.separator;
     QString spec = s.colSpec;
+    bool specBad = s.colBad;
     if (cols <= 1 && layout.props.contains(QStringLiteral("page:count"))) {
         cols = layout.props.value(QStringLiteral("page:count")).toInt();
         bool ok = false;
@@ -850,8 +882,14 @@ QByteArray Reader::sectPrXml(const SectionState &s)
         gap = ok ? g : 720;
         sep = layout.props.contains(QStringLiteral("page:sep"));
         spec = layout.props.value(QStringLiteral("page:cols"));
+        specBad = layout.props.contains(QStringLiteral("page:colsBad"));
     }
-    if (cols > 1 && cols <= 45) x += columnsXml(cols, gap, sep, spec, w - left - right - (gutter > 0 && !gutterTop ? gutter : 0));
+    if (cols > 45) this->left(QCoreApplication::translate("odt", "more than 45 columns in a section or page (opened as one column)"));
+    if (cols > 1 && cols <= 45) {
+        bool unusable = specBad;
+        x += columnsXml(cols, gap, sep, spec, w - left - right - (gutter > 0 && !gutterTop ? gutter : 0), &unusable);
+        if (unusable) this->left(QCoreApplication::translate("odt", "columns of different widths that can't be read (opened as equal ones)"));
+    }
     if (titlePg) x += "<w:titlePg/>";
     if (gutter > 0 && gutterRight) x += "<w:rtlGutter/>";
     return x;
@@ -900,21 +938,35 @@ void Reader::convertBody(const Odf &o, int body)
     m_finalSect = "<w:sectPr>" + sectPrXml(m_sect) + "</w:sectPr>";
 }
 
+QDateTime odfDateTime(const QString &text)
+{
+    static const QRegularExpression form(QStringLiteral("^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?$"));
+    const QRegularExpressionMatch m = form.match(text.trimmed());
+    if (!m.hasMatch()) return QDateTime();
+    const QDate date(m.captured(1).toInt(), m.captured(2).toInt(), m.captured(3).toInt());
+    const QTime time = m.captured(4).isEmpty() ? QTime(0, 0, 0) : QTime(m.captured(4).toInt(), m.captured(5).toInt(), m.captured(6).toInt());
+    if (!date.isValid() || !time.isValid()) return QDateTime();
+    int offset = 0;
+    const QString zone = m.captured(7);
+    if (zone.size() == 6) {
+        const int hours = zone.mid(1, 2).toInt(), minutes = zone.mid(4, 2).toInt();
+        if (hours > 14 || minutes > 59) return QDateTime();
+        offset = (hours * 3600 + minutes * 60) * (zone.startsWith(QLatin1Char('-')) ? -1 : 1);
+    }
+    return QDateTime(date, time, QTimeZone::UTC).addSecs(-offset);   // (the time as written, less how far ahead of UTC it says it is)
+}
+
 namespace {
 
-// The most user-defined properties kept from one file (real files hold a handful), and the longest name and value kept.
-constexpr int kMostUserDefined = 5000;
-constexpr int kLongestPropertyName = 255;
-constexpr int kLongestPropertyValue = 32768;
-
-// A meta:user-defined element as a custom property (no name when it has none or is too long): a number is a number, a date a date, true or false so, and the rest text.
+// A meta:user-defined element as a custom property (no name when it has none, or one that is too long or that is for the program's own use, or a value that is too long): a number is a number, a date a date, true or false so, and the rest text.
 CustomProperty userDefinedProperty(const Odf &o, int node)
 {
     CustomProperty p;
     const QString name = o.at(node, "meta:name");
-    if (name.isEmpty() || name.size() > kLongestPropertyName) return p;
+    // (the marks that a document is final and that it always opens for reading only are the program's own: a file from elsewhere does not set them)
+    if (name.isEmpty() || name.size() > kLongestPropertyName || name == QLatin1String(kMarkAsFinalName) || name == QLatin1String(kAlwaysOpenReadOnlyName)) return p;
     QString value = o.tree().text(node);
-    if (value.size() > kLongestPropertyValue) value.truncate(kLongestPropertyValue);
+    if (value.size() > kLongestPropertyValue) return p;
     const QString kind = o.at(node, "meta:value-type");
     p.name = name;
     p.type = QStringLiteral("lpwstr");
@@ -935,7 +987,7 @@ CustomProperty userDefinedProperty(const Odf &o, int node)
             p.value = v;
         }
     } else if (kind == QLatin1String("date")) {
-        const QDateTime dt = QDateTime::fromString(value.trimmed().left(19), Qt::ISODate);
+        const QDateTime dt = odfDateTime(value);
         if (dt.isValid()) {
             p.type = QStringLiteral("filetime");
             p.value = jp::fixedText(dt, QStringLiteral("yyyy-MM-ddTHH:mm:ssZ"));
@@ -1061,13 +1113,13 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         const int meta = m_om->child(root, "office:meta");
         QString title, subject, creator, last, keywords, description, created, modified;
         QVector<CustomProperty> custom;
+        int customLeftOut = 0;
         if (meta >= 0)
             for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
                 if (m_om->is(c, "meta:user-defined")) {
-                    if (custom.size() < kMostUserDefined) {
-                        const CustomProperty p = userDefinedProperty(*m_om, c);
-                        if (!p.name.isEmpty()) custom.push_back(p);
-                    }
+                    const CustomProperty p = custom.size() < kMostCustomProperties ? userDefinedProperty(*m_om, c) : CustomProperty();
+                    if (!p.name.isEmpty()) custom.push_back(p);
+                    else ++customLeftOut;
                     continue;
                 }
                 if (m_om->is(c, "dc:title")) title = t.text(c);
@@ -1097,6 +1149,7 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         core += "</cp:coreProperties>";
         m_out.addPart(QStringLiteral("/docProps/core.xml"), core, QStringLiteral("application/vnd.openxmlformats-package.core-properties+xml"));
         m_out.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"), QStringLiteral("/docProps/core.xml"));
+        if (customLeftOut > 0) left(QCoreApplication::translate("odt", "custom properties that can't be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out").arg(customLeftOut));
         if (!custom.isEmpty()) {
             PackageProps props;
             props.custom = custom;
