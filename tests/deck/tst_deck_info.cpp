@@ -1105,12 +1105,12 @@ private Q_SLOTS:
         QVERIFY2(kinds[0].contains(QLatin1String(".odp")) && kinds[1].contains(QLatin1String(".otp")), qPrintable(kinds.join(QLatin1Char('|'))));
     }
 
-    // Pictures in a notes page are not read (the notes are words only): the open message says so, once, and Check Compatibility lists them for every kind;
+    // Pictures in a notes page are kept but not shown: the open message says so, once, and Check Compatibility lists them for every kind;
     // a file with none says nothing of it.
     void picturesInNotesAreToldOnOpenAndNamedByCheckCompatibility()
     {
-        const QString said = QStringLiteral("Some notes hold pictures, which are not read");
-        const QString listed = QStringLiteral("the pictures in some notes");
+        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept");
+        const QString listed = QStringLiteral("the pictures and other shapes on some notes pages");
         auto checked = [](std::unique_ptr<Document> doc, int kind) {
             DeckWindow a;
             Quiet quiet(a);
@@ -1123,21 +1123,21 @@ private Q_SLOTS:
         Parts parts = samplePptx();
         QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
         QVERIFY(notes.contains(QStringLiteral("</p:spTree>")));
-        notes.replace(QStringLiteral("</p:spTree>"), pictureShape(9, 914400, 914400) + QStringLiteral("</p:spTree>"));
+        notes.replace(QStringLiteral("</p:spTree>"), pictureShape(9, 914400, 914400).replace(QStringLiteral("rId2"), QStringLiteral("rId3")) + QStringLiteral("</p:spTree>"));
         parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
         parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/image1.png"};
         QString err;
         auto with = deck::importPresentation(pack(parts), &err);
         QVERIFY2(with, qPrintable(err));
         QVERIFY2(err.count(said) == 1, qPrintable(err));
-        QVERIFY(with->appData.value(deck::notesPicturesKey()).toBool());
+        QVERIFY(with->pages[0]->props.contains(deck::notesKeptKey()));
         QVERIFY2(deck::notesText(*with, *with->pages[0]).contains(QStringLiteral("Say hello first")), "the words of the notes are still read");
         // One without.
         QString plainErr;
         auto without = deck::importPresentation(pack(samplePptx()), &plainErr);
         QVERIFY2(without, qPrintable(plainErr));
         QVERIFY2(!plainErr.contains(said), qPrintable(plainErr));
-        QVERIFY(!without->appData.contains(deck::notesPicturesKey()));
+        QVERIFY(!without->pages[0]->props.contains(deck::notesKeptKey()));
         // Check Compatibility: each kind lists them, and none lists them for the file without.
         for (int kind = 0; kind < 3; ++kind) {
             auto again = deck::importPresentation(pack(parts), &err);
@@ -1152,7 +1152,7 @@ private Q_SLOTS:
         QVERIFY2(!odp.isEmpty(), qPrintable(err));
         QStringList plainTold;
         QVERIFY(deck::importOdp(odp, &err, &plainTold));
-        QVERIFY2(!plainTold.join(QLatin1Char('\n')).contains(said), qPrintable(plainTold.join(QLatin1Char('\n'))));
+        QVERIFY2(!plainTold.join(QLatin1Char('\n')).contains(QStringLiteral("Some notes hold pictures, which are not read")), qPrintable(plainTold.join(QLatin1Char('\n'))));
         office::Package pkg;
         QVERIFY(pkg.readOpenDocument(odp));
         QString content = QString::fromUtf8(pkg.part(QStringLiteral("/content.xml")));
@@ -1166,19 +1166,19 @@ private Q_SLOTS:
         QStringList told;
         auto odpWith = deck::importOdp(zip.finish(), &err, &told);
         QVERIFY2(odpWith, qPrintable(err));
-        QVERIFY2(told.join(QLatin1Char('\n')).count(said) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes hold pictures, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
         QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
     }
 
     // A picture in a group in the notes page counts too, in a .pptx and in an .odp.
     void picturesInAGroupInTheNotesAreToldToo()
     {
-        const QString said = QStringLiteral("Some notes hold pictures, which are not read");
+        const QString said = QStringLiteral("Some notes pages hold pictures or other shapes. They are not shown, but they are kept");
         Parts parts = samplePptx();
         QString notes = QString::fromUtf8(parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml);
         QVERIFY(notes.contains(QStringLiteral("</p:spTree>")));
         notes.replace(QStringLiteral("</p:spTree>"),
-                      QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"30\" name=\"Group 30\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>") + pictureShape(9, 914400, 914400)
+                      QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"30\" name=\"Group 30\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>") + pictureShape(9, 914400, 914400).replace(QStringLiteral("rId2"), QStringLiteral("rId3"))
                           + QStringLiteral("</p:grpSp></p:spTree>"));
         parts.data[QStringLiteral("/ppt/notesSlides/notesSlide1.xml")].xml = notes.toUtf8();
         parts.rels << Rel{"/ppt/notesSlides/notesSlide1.xml", "image", "/ppt/media/image1.png"};
@@ -1186,7 +1186,7 @@ private Q_SLOTS:
         auto with = deck::importPresentation(pack(parts), &err);
         QVERIFY2(with, qPrintable(err));
         QVERIFY2(err.count(said) == 1, qPrintable(err));
-        QVERIFY(with->appData.value(deck::notesPicturesKey()).toBool());
+        QVERIFY(with->pages[0]->props.contains(deck::notesKeptKey()));
         // The same in an .odp: the picture is in a group of the notes page.
         auto plain = deck::importPresentation(pack(samplePptx()), &err);
         QVERIFY(plain);
@@ -1205,7 +1205,7 @@ private Q_SLOTS:
         QStringList told;
         auto odpWith = deck::importOdp(zip.finish(), &err, &told);
         QVERIFY2(odpWith, qPrintable(err));
-        QVERIFY2(told.join(QLatin1Char('\n')).count(said) == 1, qPrintable(told.join(QLatin1Char('\n'))));
+        QVERIFY2(told.join(QLatin1Char('\n')).count(QStringLiteral("Some notes hold pictures, which are not read")) == 1, qPrintable(told.join(QLatin1Char('\n'))));
         QVERIFY(odpWith->appData.value(deck::notesPicturesKey()).toBool());
     }
 

@@ -97,6 +97,10 @@ constexpr qint64 kMaxThemeBytes = 256 << 10;
 
 // The notes said of a file: more than this are counted, not listed.
 constexpr int kMaxNotes = 20;
+// What the notes pages of a file may carry through a save untouched (the pictures and other shapes the notes' words do not use): the sample decks'
+// notes pages hold at most a handful of shapes and parts in all, so these are far above real files (parts of the pictures count once on a page).
+constexpr int kMaxNotesShapes = 20000, kMaxNotesParts = 5000;
+constexpr qint64 kMaxNotesBytes = 64 << 20;
 // A slide may be 56 inches across at most (the standard's limit), and is a point at least.
 constexpr qint64 kMinSlideEmu = 12700, kMaxSlideEmu = 51206400;
 // A chart keeps the parts it relates to (its workbook, a drawing laid over it...), down to this depth, at most so many, of at most this much in all.
@@ -684,6 +688,7 @@ private:
     LayoutCtx *readLayout(const QString &part, MasterCtx &master);
     bool readSlide(int number, const QString &part);
     void readNotes(const QString &slidePart, Page &page, const MasterCtx &master);
+    void keepNotesShapes(const QString &notesPart, const QDomElement &tree, Page &page);
     void readComments(const QString &slidePart, int number, Page &page);
 
     PhList placeholdersIn(const QDomElement &tree);
@@ -758,7 +763,9 @@ private:
     QHash<QString, int> m_slideNumbers;           // by lower-cased part name: the place in the presentation (from 1) of each slide a link may jump to
     QHash<QString, int> m_slideByPart;            // by lower-cased part name: the number of the slide that has it
     QSet<QString> m_notesParts;                   // the notes parts read, by lower-cased name
-    bool m_notesPictures = false;                 // a notes page held a picture, which is not read
+    bool m_notesShapes = false;                   // a notes page held a shape (a picture, say) that is carried through a save but not shown
+    int m_notesShapesKept = 0, m_notesPartsKept = 0, m_notesShapesLeftOut = 0;
+    qint64 m_notesBytesKept = 0;
     QHash<QString, QDomElement> m_notesStyles;    // by notes master part
     int m_layoutCount = 0;
     bool m_footers = false;
@@ -848,10 +855,9 @@ void Importer::sayWhatRanOut()
 {
     using B = office::DrawingBudget;
     // (said once for the file, and Check Compatibility lists it again: the document remembers)
-    if (m_notesPictures) {
-        note(notesPicturesLeftOutSentence());
-        m_doc.appData[notesPicturesKey()] = true;
-    }
+    if (m_notesShapes) note(notesShapesKeptSentence());
+    if (m_notesShapesLeftOut > 0)
+        note(QCoreApplication::translate("PptxImport", "Some pictures and shapes on notes pages are left out (%1 in all): the file holds more of them than can be kept, or they are too large.").arg(m_notesShapesLeftOut));
     if (m_budget.ranOut[B::Objects]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 objects in all; the rest are left out.").arg(pptxLimits().objects));
     if (m_budget.ranOut[B::Stories]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 shapes with text in all; the text of the rest is left out.").arg(pptxLimits().stories));
     if (m_budget.ranOut[B::Cells]) note(QCoreApplication::translate("PptxImport", "The file holds more than %1 table cells in all; the tables past them are kept as written, not shown.").arg(pptxLimits().cells));
@@ -2072,8 +2078,7 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
         if (const QDomElement style = m_notesStyles.value(key); !style.isNull()) styles << style;
     }
     const QDomElement tree = pChild(pChild(root, "cSld"), "spTree");
-    // (a picture anywhere in the notes' shapes: in a group or a frame too)
-    if (!m_notesPictures && !tree.elementsByTagNameNS(QString(office::ns::P), QStringLiteral("pic")).isEmpty()) m_notesPictures = true;
+    keepNotesShapes(part, tree, page);
     for (const QDomElement &sp : office::children(tree, office::ns::P, QStringLiteral("sp"))) {
         PhRef ph;
         if (!placeholderOf(sp, &ph) || ph.type != QLatin1String("body")) continue;
@@ -2084,6 +2089,76 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
         office::readTextBody(body, story, contextFor(master, master.colors, part), styles);
         break;
     }
+}
+
+// The shapes of a notes page that are not its places (the slide's picture, the words, the header, footer, date, and number): pictures, shapes, tables, charts, and groups. They are not shown, and
+// they are kept as written, with the parts they link to, in the page's "notesKept", so a save writes them again; past the limits a shape is left out and counted.
+void Importer::keepNotesShapes(const QString &notesPart, const QDomElement &tree, Page &page)
+{
+    QJsonArray shapes, links;
+    QJsonObject parts;
+    QSet<QString> seen, linked;
+    for (QDomElement shape = tree.firstChildElement(); !shape.isNull(); shape = shape.nextSiblingElement()) {
+        const QString tag = shape.localName();
+        if (tag == QLatin1String("nvGrpSpPr") || tag == QLatin1String("grpSpPr") || tag == QLatin1String("extLst")) continue;
+        PhRef ph;
+        if (tag == QLatin1String("sp") && placeholderOf(shape, &ph)
+            && (ph.type == QLatin1String("sldImg") || ph.type == QLatin1String("body") || ph.type == QLatin1String("hdr") || ph.type == QLatin1String("ftr") || ph.type == QLatin1String("dt") || ph.type == QLatin1String("sldNum")))
+            continue;
+        m_notesShapes = true;
+        // The ids it links by, each to a part of the file or an address.
+        QStringList ids;
+        QVector<QDomElement> pending{shape};
+        bool whole = true;
+        while (!pending.isEmpty()) {
+            const QDomElement at = pending.takeLast();
+            const QDomNamedNodeMap attrs = at.attributes();
+            for (int a = 0; a < attrs.size(); ++a) {
+                const QDomAttr attr = attrs.item(a).toAttr();
+                if (attr.namespaceURI() == QLatin1String(office::ns::R) && !ids.contains(attr.value())) ids << attr.value();
+            }
+            for (QDomElement k = at.firstChildElement(); !k.isNull(); k = k.nextSiblingElement()) pending.append(k);
+            if (ids.size() > 64) {
+                whole = false;
+                break;
+            }
+        }
+        QJsonArray own;
+        QJsonObject added;
+        QSet<QString> ownSeen = seen;
+        qint64 bytes = 0;
+        for (const QString &id : std::as_const(ids)) {
+            const office::Relationship rel = m_pkg.relationship(notesPart, id);
+            if (rel.id.isEmpty()) {
+                whole = false;
+                break;
+            }
+            QJsonObject link{{"id", rel.id}, {"type", rel.type}, {"target", rel.target}};
+            if (rel.external) link.insert(QStringLiteral("external"), true);
+            else if (!keepChartParts(m_pkg, rel.target, &added, &ownSeen, &bytes, 0, ChartPartLimits{kMaxNotesParts - m_notesPartsKept + int(seen.size()), 4, kMaxNotesBytes - m_notesBytesKept})) {
+                whole = false;
+                break;
+            }
+            own.append(link);
+        }
+        QString xml;
+        if (!whole || m_notesShapesKept >= kMaxNotesShapes || !keepXml(shape, &xml)) {
+            ++m_notesShapesLeftOut;
+            continue;
+        }
+        ++m_notesShapesKept;
+        m_notesPartsKept += added.size();
+        m_notesBytesKept += bytes;
+        seen = ownSeen;
+        for (const QString &key : added.keys()) parts.insert(key, added.value(key));
+        for (const QJsonValue &l : std::as_const(own))
+            if (!linked.contains(l.toObject().value(QStringLiteral("id")).toString())) {
+                linked.insert(l.toObject().value(QStringLiteral("id")).toString());
+                links.append(l);
+            }
+        shapes.append(xml);
+    }
+    if (!shapes.isEmpty()) page.props[notesKeptKey()] = QJsonObject{{"shapes", shapes}, {"links", links}, {"parts", parts}};
 }
 
 void Importer::readComments(const QString &slidePart, int number, Page &page)
