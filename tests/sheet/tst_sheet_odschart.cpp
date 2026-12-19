@@ -8,6 +8,7 @@
 #include "office/chart.h"
 #include "office/chart_write.h"
 #include "office/package.h"
+#include "office/theme.h"
 #include "sheet/chartedit.h"
 #include "sheet/drawing.h"
 #include "sheet/odschart.h"
@@ -171,6 +172,32 @@ class SheetOdsChartTests : public QObject {
 
 private Q_SLOTS:
     void aColumnChartSurvivesSaveAsOds() { roundTrip(QStringLiteral("barChart"), QStringLiteral("Sales by quarter")); }
+    // A theme set in the session is the one a copy as .ods draws the chart's own colors from, not the one the package has from the last save.
+    void aChartInACopyUsesTheThemeInForce()
+    {
+        jp::office::Theme before = jp::office::defaultTheme();
+        before.colors[jp::office::Theme::Accent1] = QColor(0x11, 0x22, 0x33);
+        jp::office::Theme after = before;
+        after.colors[jp::office::Theme::Accent1] = QColor(0xCC, 0x44, 0x00);
+        after.xml = jp::office::writeTheme(after);
+        const QString anchors = twoCell(1, 5, 6, 20, chartFrame(2, QStringLiteral("rId1"), QStringLiteral("Sales")));
+        const QByteArray xlsx = bookWithDrawing({dataSheet()}, drawingPart(anchors), {chartTarget(QStringLiteral("rId1"), 1, chartPart(QStringLiteral("barChart"), twoSeries(), QStringLiteral("T")))}, QStringList(), QString(), QByteArray(), 0,
+                                                jp::office::writeTheme(before));
+        Package package;
+        Workbook wb;
+        QString why;
+        QVERIFY2(package.readLazy(xlsx, &why) && wb.open(package, &why), qPrintable(why));
+        QVERIFY(wb.setTheme(after));
+        Saved s;
+        QVERIFY2(saveOds(wb, &s.ods, &s.report, &why), qPrintable(why));
+        QVERIFY(jp::readZip(s.ods, s.parts));
+        QByteArray chart;
+        for (auto it = s.parts.cbegin(); it != s.parts.cend(); ++it)
+            if (it.key().endsWith(QLatin1String("/content.xml")) && it.key().startsWith(QLatin1String("Object"))) chart += it.value().toLower();
+        QVERIFY2(!chart.isEmpty(), "no chart document");
+        QVERIFY2(chart.contains("#cc4400"), "the chart does not have the color of the theme in force");
+        QVERIFY2(!chart.contains("#112233"), "the chart has the color of the earlier theme");
+    }
     // Our extension attributes have one namespace: the chart part declares the prefix with the same URI as the content part does.
     void theChartPartAndTheContentPartDeclareOneExtensionNamespace()
     {

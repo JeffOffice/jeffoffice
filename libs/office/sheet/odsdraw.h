@@ -32,6 +32,7 @@ class QXmlStreamReader;
 
 namespace jp::office {
 class Package;
+struct Theme;
 }
 
 namespace jp::office::sheet::odsdraw {
@@ -166,8 +167,9 @@ struct Written {
 // `sheetRef` is the sheet's name as an address in the file writes it (quoted if it needs); `objects` counts the objects the workbook's earlier sheets have written.
 // `formulas` and `formulaBytes` count the equations (formula objects) and the bytes of their documents the workbook's earlier sheets have written (office/mathobject.h has the limits); without
 // them an equation is written as its picture.
+// `theme` is the workbook's theme as it is now (Workbook::theme()); without it the theme part of `package` is the one used, which is the earlier one when the theme was changed since the package was saved.
 void drawingToShapes(const Package &package, const QString &mainPart, const QString &drawingPart, const Grid &grid, const QString &sheetRef, int sheetNumber, Written *out, qint64 *pictureBytes,
-                     qint64 *objects, int *chartNumber, qint64 *formulas = nullptr, qint64 *formulaBytes = nullptr, ole::ObjectBudget *objectBudget = nullptr);
+                     qint64 *objects, int *chartNumber, qint64 *formulas = nullptr, qint64 *formulaBytes = nullptr, ole::ObjectBudget *objectBudget = nullptr, const Theme *theme = nullptr);
 
 // The same for the embedded objects a sheet names in its own XML (`oleObjects`, read by readSheetOleObjects): each is a frame with its picture, and its package is written beside it. The objects
 // count against `objects` and `objectBudget` as the others do.

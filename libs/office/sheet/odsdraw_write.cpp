@@ -47,24 +47,33 @@ QString decimal(double v) { return QString::number(v, 'g', 10); }
 class Writer {
 public:
     Writer(const Package &package, const QString &mainPart, const QString &drawingPart, const Grid &grid, const QString &sheetRef, int sheetNumber, Written *out, qint64 *pictureBytes, qint64 *objects,
-           int *chartNumber)
+           int *chartNumber, const Theme *theme)
         : m_package(package), m_drawingPart(drawingPart), m_grid(grid), m_sheetRef(sheetRef), m_number(sheetNumber), m_out(out), m_pictureBytes(pictureBytes), m_objects(objects), m_chartNumber(chartNumber)
     {
         m_scheme = builtinColorSchemes().value(0);
         m_theme = defaultTheme();
-        for (const Relationship &rel : package.relationshipsOfType(mainPart, QStringLiteral("/theme"))) {
-            if (rel.external || !package.hasPart(rel.target)) continue;
-            const QByteArray xml = package.part(rel.target);
-            Theme t;
-            if (!readTheme(xml, &t)) break;
-            m_theme = t;
-            if (parseXml(xml, &m_themeDoc)) {
-                for (QDomElement e = m_themeDoc.documentElement().firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
-                    if (e.localName() == QLatin1String("themeElements"))
-                        for (QDomElement f = e.firstChildElement(); !f.isNull(); f = f.nextSiblingElement())
-                            if (f.localName() == QLatin1String("fmtScheme")) m_formats = f;
+        // (the theme in force when the copy is made: a theme set in the session is not in the package until a save, so the package's part is the earlier one)
+        QByteArray xml;
+        if (theme && !theme->xml.isEmpty() && readTheme(theme->xml, &m_theme)) {
+            xml = theme->xml;
+            m_theme.majorLatin = theme->majorLatin;
+            m_theme.minorLatin = theme->minorLatin;
+        } else {
+            for (const Relationship &rel : package.relationshipsOfType(mainPart, QStringLiteral("/theme"))) {
+                if (rel.external || !package.hasPart(rel.target)) continue;
+                Theme t;
+                const QByteArray part = package.part(rel.target);
+                if (!readTheme(part, &t)) break;
+                m_theme = t;
+                xml = part;
+                break;
             }
-            break;
+        }
+        if (!xml.isEmpty() && parseXml(xml, &m_themeDoc)) {
+            for (QDomElement e = m_themeDoc.documentElement().firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+                if (e.localName() == QLatin1String("themeElements"))
+                    for (QDomElement f = e.firstChildElement(); !f.isNull(); f = f.nextSiblingElement())
+                        if (f.localName() == QLatin1String("fmtScheme")) m_formats = f;
         }
         using B = DrawingBudget;
         m_budget.left[B::Objects] = kMaxWorkbookObjects;
@@ -849,9 +858,9 @@ private:
 } // namespace
 
 void drawingToShapes(const Package &package, const QString &mainPart, const QString &drawingPart, const Grid &grid, const QString &sheetRef, int sheetNumber, Written *out, qint64 *pictureBytes, qint64 *objects,
-                     int *chartNumber, qint64 *formulas, qint64 *formulaBytes, ole::ObjectBudget *objectBudget)
+                     int *chartNumber, qint64 *formulas, qint64 *formulaBytes, ole::ObjectBudget *objectBudget, const Theme *theme)
 {
-    Writer w(package, mainPart, drawingPart, grid, sheetRef, sheetNumber, out, pictureBytes, objects, chartNumber);
+    Writer w(package, mainPart, drawingPart, grid, sheetRef, sheetNumber, out, pictureBytes, objects, chartNumber, theme);
     w.m_formulas = formulas;
     w.m_formulaBytes = formulaBytes;
     w.m_objectBudget = objectBudget;
@@ -861,7 +870,7 @@ void drawingToShapes(const Package &package, const QString &mainPart, const QStr
 void oleObjectsToShapes(const Package &package, const QString &mainPart, const std::vector<SheetOleObject> &objects, const Grid &grid, const QString &sheetRef, int sheetNumber, Written *out,
                         qint64 *pictureBytes, qint64 *objectCount, int *chartNumber, ole::ObjectBudget *objectBudget)
 {
-    Writer w(package, mainPart, QString(), grid, sheetRef, sheetNumber, out, pictureBytes, objectCount, chartNumber);
+    Writer w(package, mainPart, QString(), grid, sheetRef, sheetNumber, out, pictureBytes, objectCount, chartNumber, nullptr);
     w.m_objectBudget = objectBudget;
     w.runOle(objects);
 }
