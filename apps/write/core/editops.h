@@ -294,9 +294,14 @@ QTextCharFormat numbersLook(const WriteDoc &doc);
 // Gives the numbers selected the look that `change` makes of theirs: the level's own run properties, for the whole list, as one step of the history.
 void changeNumbersLook(WriteDoc &doc, const std::function<void(QTextCharFormat &)> &change, bool clear = false);   // clear: the level's own look is taken away (change is not used)
 void toggleList(WriteDoc &doc, QTextCursor &c, bool numbered);
+// The list that several selections are made one list in: its numbering and level, from the first of them (none until then).
+struct ListJoin {
+    int numId = 0;
+    int level = 0;
+};
 // Sets the list the paragraphs selected have: with `on` true they all have it, false they have none of this kind; unset is a toggle. With `joined` (several selections made one
-// list) a list it names is the one they join, and the list they are put in is told there.
-void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, int *joined = nullptr);
+// list) a list it names is the one they join, at its level, and the list they are in (or are put in) is told there.
+void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, ListJoin *joined = nullptr);
 // Puts a paragraph in the list of the numbering `numId` at `level` (the list before it that is the same, else a new one), or takes it out of its list, as the list commands do. The caller
 // holds an EditScope, which numbers the items again. False where the document has no such numbering.
 bool putBlockInList(WriteDoc &doc, QTextBlock block, int numId, int level);

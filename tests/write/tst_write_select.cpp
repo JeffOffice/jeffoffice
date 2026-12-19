@@ -1092,6 +1092,102 @@ private Q_SLOTS:
         QVERIFY(alignOf("alpha") != Qt::AlignHCenter && alignOf("hotel") != Qt::AlignHCenter);
     }
 
+    // Numbering with several ranges numbers them through when the first is a list item already, at the level the first one has.
+    void numberingRunsThroughRangesThatAreListedAlready()
+    {
+        {
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            write::setList(*x.w.document(), c, true, true);
+            x.w.view()->paginateAll();
+            selectThree(x);
+            x.w.act(QStringLiteral("para.numbers"))->trigger();
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "alpha")), QStringLiteral("1"));
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "echo")), QStringLiteral("2"));
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "india")), QStringLiteral("3"));
+        }
+        {   // The first range joins the list just before it, at its level: the others join it there too.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("first");
+            write::setList(*x.w.document(), c, true, true);
+            write::setListLevel(*x.w.document(), c, 1);
+            x.w.view()->paginateAll();
+            x.drag("echo", Qt::NoModifier);
+            x.drag("india", Qt::ControlModifier);
+            x.w.act(QStringLiteral("para.numbers"))->trigger();
+            const QTextBlockFormat gap = blockOf(x, "first").blockFormat(), echo = blockOf(x, "echo").blockFormat(), india = blockOf(x, "india").blockFormat();
+            QCOMPARE(echo.intProperty(prop::NumId), gap.intProperty(prop::NumId));
+            QCOMPARE(india.intProperty(prop::NumId), gap.intProperty(prop::NumId));
+            QCOMPARE(echo.intProperty(prop::NumLevel), 1);
+            QCOMPARE(india.intProperty(prop::NumLevel), 1);
+        }
+    }
+
+    // Set Numbering Value acts on the ranges that are numbered, whichever was made last, and offers to continue the list before when it can for one of them.
+    void setNumberingValueActsOnTheNumberedRanges()
+    {
+        {
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            QTextCursor c = x.range("alpha");
+            write::setList(*x.w.document(), c, true, true);
+            x.w.view()->paginateAll();
+            x.drag("alpha", Qt::NoModifier);
+            x.drag("india", Qt::ControlModifier);   // (the range made last is not numbered)
+            x.w.refreshNow();
+            QTRY_VERIFY(x.w.act(QStringLiteral("list.setValue"))->isEnabled());
+            onDialog([&] { x.w.act(QStringLiteral("list.setValue"))->trigger(); }, QStringLiteral("setNumberingValueDialog"), [](QDialog *d) {
+                d->findChild<QCheckBox *>(QStringLiteral("setValue"))->setChecked(true);
+                d->findChild<QSpinBox *>(QStringLiteral("numberValue"))->setValue(9);
+            });
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "alpha")), QStringLiteral("9"));
+            QVERIFY(write::listKindOf(*x.w.document(), blockOf(x, "india")) == write::ListKind::None);
+        }
+        {   // Two lists of one kind: the second can continue the first, though the range made last (in the first) cannot.
+            Words x(gapped());
+            QVERIFY(QTest::qWaitForWindowActive(&x.w));
+            for (const char *word : {"alpha", "echo"}) {
+                QTextCursor c = x.range(word);
+                write::setList(*x.w.document(), c, true, true);
+            }
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "echo")), QStringLiteral("1"));
+            x.w.view()->paginateAll();
+            x.drag("echo", Qt::NoModifier);
+            x.drag("alpha", Qt::ControlModifier);
+            x.w.refreshNow();
+            QTRY_VERIFY(x.w.act(QStringLiteral("list.setValue"))->isEnabled());
+            bool offered = false;
+            onDialog([&] { x.w.act(QStringLiteral("list.setValue"))->trigger(); }, QStringLiteral("setNumberingValueDialog"), [&](QDialog *d) {
+                auto *again = d->findChild<QRadioButton *>(QStringLiteral("continuePreviousList"));
+                offered = again->isEnabled();
+                again->setChecked(true);
+                d->findChild<QCheckBox *>(QStringLiteral("setValue"))->setChecked(false);
+            });
+            QVERIFY(offered);
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "alpha")), QStringLiteral("1"));
+            QCOMPARE(write::paragraphNumberOf(blockOf(x, "echo")), QStringLiteral("2"));
+        }
+    }
+
+    // A picture bullet is kept in the document's numbering, not its text: making it leaves the ranges selected, so a picture chosen in Define New Bullet goes to all of them.
+    void aPictureBulletLeavesTheRangesSelected()
+    {
+        Words x(gapped());
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        selectThree(x);
+        QImage dot(8, 8, QImage::Format_ARGB32);
+        dot.fill(Qt::red);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        dot.save(&buffer, "PNG");
+        QVERIFY(x.w.document()->addPictureBullet(png) >= 0);
+        QVERIFY(x.w.view()->hasMoreRanges());
+        QCOMPARE(x.selectedWords().size(), 3);
+    }
+
     // With several ranges selected, every way of pasting is refused: nothing changes, no step is made, and the person is told to select one place. With one range, Paste works as before.
     void pasteIsRefusedWithSeveralRanges()
     {

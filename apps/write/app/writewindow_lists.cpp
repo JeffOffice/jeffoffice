@@ -162,14 +162,18 @@ void WriteWindow::createListActions()
     });
     mk("list.setValue", tr("Set Numbering Value…"), "", QKeySequence(), [this, edit, each] {
         edit([this, each] {
-            const QTextBlock block = m_view->cursor().block();
-            if (write::listKindOf(*m_doc, block) != write::ListKind::Numbers) return;
-            // A list of the same definition above is what can be continued.
-            const int definition = m_doc->numbering().definitionOf(block.blockFormat().intProperty(write::prop::NumId));
-            bool canContinue = false;
-            for (QTextBlock p = block.previous(); p.isValid() && !canContinue; p = p.previous())
-                canContinue = p.blockFormat().hasProperty(write::prop::NumId) && p.blockFormat().intProperty(write::prop::NumId) != block.blockFormat().intProperty(write::prop::NumId)
-                              && m_doc->numbering().definitionOf(p.blockFormat().intProperty(write::prop::NumId)) == definition;
+            // The ranges whose first paragraph is a numbered item are what it is for (with none, nothing is asked); a list of the same definition above one of them is what can be continued.
+            bool numbered = false, canContinue = false;
+            for (const QTextCursor &c : m_view->rangeCursors(true)) {
+                const QTextBlock block = write::selectedBlocks(c).first();
+                if (write::listKindOf(*m_doc, block) != write::ListKind::Numbers) continue;
+                numbered = true;
+                const int numId = block.blockFormat().intProperty(write::prop::NumId), definition = m_doc->numbering().definitionOf(numId);
+                for (QTextBlock p = block.previous(); p.isValid() && !canContinue; p = p.previous())
+                    canContinue = p.blockFormat().hasProperty(write::prop::NumId) && p.blockFormat().intProperty(write::prop::NumId) != numId
+                                  && m_doc->numbering().definitionOf(p.blockFormat().intProperty(write::prop::NumId)) == definition;
+            }
+            if (!numbered) return;
             NumberingValueChoice choice;
             if (!setNumberingValueDialog(this, canContinue, &choice)) return;
             each([&](QTextCursor &c) { write::setNumberingValue(*m_doc, c, choice.continuePrevious, choice.setValue ? std::optional<int>(choice.value) : std::nullopt); });
