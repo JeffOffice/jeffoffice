@@ -327,6 +327,7 @@ private Q_SLOTS:
     void thePictureButtonsOfTheHeaderEditor();
     void aHeaderPictureAddedThroughPageSetupSavesAndComesOut();
     void thePrintPageIsInFourGroupsOfTwoFieldsToARow();
+    void thePrintPaperGroupIsNotSqueezed();
     void theCloseBoxAsksToSaveChanges();
     void aHeaderPictureSurvivesRowsBeingInserted();
     void aCopyOfASheetWithHeaderPicturesHasThemToo();

@@ -1,5 +1,6 @@
 // JeffPub's tests of PDF output, printing, and the print shop's files.
 #include "pubhelpers.h"
+#include "../printpaperchecks.h"
 #include "app/filedialogs.h"
 #include "app/printpage.h"
 #include "app/printsides.h"
@@ -191,6 +192,18 @@ private Q_SLOTS:
         QTRY_VERIFY(!at("printPlates")->isVisible());
         QVERIFY(pos("printColor").y() < pos("printPageSetup").y());
         QVERIFY(pos("printPrinter").y() < pos("printRange").y() && pos("printReverse").y() < pos("printLayout").y() && pos("printLayout").y() < pos("printPaper").y());
+    }
+
+    // The Paper group of the Print page: its note is on the heading's line in one line, not a narrow wrapped column beside the heading.
+    void printPagePaperNoteIsOnOneLine()
+    {
+        jp::MainWindow w;
+        w.editor()->setDocument(jp::Document::blank(QSizeF(396, 612)));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.resize(1300, 1100);
+        w.showBackstage(QStringLiteral("print"));
+        printpaper::checkTheNoteIsOnTheHeadingsLine(&w, QStringLiteral("(as the publication says unless changed)"));
     }
 
     // The Sides choice says what the other apps' Print pages say.
