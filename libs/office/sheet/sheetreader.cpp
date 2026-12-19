@@ -3947,6 +3947,12 @@ quint32 Workbook::findOrAddFormat(quint32 base, const CellFormat &format)
         m_formatLimitHit = true;
         return base;
     }
+    // (a list of fonts with nothing in it is read as the plain font at 0, which the new format names if it names none of its own: that font is made, so that it is written)
+    if (m_styles.fonts.isEmpty()) {
+        m_styles.fonts.append(FontSpec());
+        m_fontsAdded.append(FontSpec());
+        m_fontIndex.emplace(hashOf(FontSpec()), 0u);
+    }
     m_styles.formats.append(format);
     m_styles.cellXfs.append(format.numFmtId);
     m_formatsAdded.append({base, format});
