@@ -2,6 +2,7 @@
 // JeffDeck's tests of the file screen, saving from the window, and reusing slides.
 #include "../cmdsearchcheck.h"
 #include "../withdialog.h"
+#include "../optionschecks.h"
 #include "../templatequestion.h"
 #include "../aboutchecks.h"
 #include "../recoverygate.h"
@@ -322,6 +323,13 @@ private Q_SLOTS:
         QVERIFY(at("printHeaderFooter")->property("link").toBool());
         QVERIFY(pos("printColor").y() < pos("printHeaderFooter").y());
         QVERIFY(pos("printPrinter").y() < pos("printWhat").y() && pos("printHidden").y() < pos("printScaleToFit").y() && pos("printFrame").y() < pos("printPaper").y());
+    }
+
+    // Options > General: the settings use the page, not only its top third (the dialog JeffWrite, JeffCrunch, and JeffPub show too).
+    void theGeneralPageOfOptionsFillsTheDialog()
+    {
+        DeckWindow w;
+        withDialog([&] { w.act(QStringLiteral("file.options"))->trigger(); }, QStringLiteral("optionsDialog"), [](QDialog *d) { optionschecks::checkTheGeneralPageFillsTheDialog(d); }, false);
     }
 
     // The words on each page of a PDF.
