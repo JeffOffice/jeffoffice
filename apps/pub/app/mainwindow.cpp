@@ -1,4 +1,5 @@
 #include "core/chartobject.h"
+#include "app/printerpapers.h"
 #include <QScopeGuard>
 #include "app/objectmenu.h"
 #include "app/commandsearch.h"
@@ -2073,7 +2074,11 @@ void MainWindow::printPublication()
 {
     m_ed->endTextEdit();
     if (m_ed->doc()->previewLinkCount() > 0) statusBar()->showMessage(tr("Some linked pictures were not updated, so their previews are printed. Use Update Link first for the whole pictures."), 12000);
-    QPrinter printer(QPrinter::HighResolution);
+    const auto printerOwner = [] {
+        const PrinterQuery gate;   // (making a printer asks the system's printer)
+        return std::make_unique<QPrinter>(QPrinter::HighResolution);
+    }();
+    QPrinter &printer = *printerOwner;
     printer.setDocName(m_ed->displayName());
     printer.setPageSize(QPageSize(m_ed->doc()->setup.sheet, QPageSize::Point));
     printer.setFullPage(true);

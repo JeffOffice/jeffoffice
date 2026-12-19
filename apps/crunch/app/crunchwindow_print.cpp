@@ -2,6 +2,7 @@
 // Setup dialog is in their own files.
 
 #include "app/settings.h"
+#include "app/printerpapers.h"
 #include "app/crunchwindow.h"
 #include "app/grayboxes.h"
 #include "app/pdfproperties.h"
@@ -117,7 +118,10 @@ bool CrunchWindow::exportPdfTo(const QString &path, crunch::PrintJobOptions opti
 
 QPrinter &CrunchWindow::printer()
 {
-    if (!m_printer) m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    if (!m_printer) {
+        const PrinterQuery gate;   // (making a printer asks the system's printer)
+        m_printer = std::make_unique<QPrinter>(QPrinter::HighResolution);
+    }
     return *m_printer;
 }
 
