@@ -4,6 +4,7 @@
 #include "../isolatesettings.h"
 #include "app/printerpapers.h"
 #include "app/printpage.h"
+#include "app/printsides.h"
 #include "app/settings.h"
 
 #include <QAction>
@@ -14,6 +15,8 @@
 #include <QTemporaryDir>
 #include <QFile>
 #include <QScopeGuard>
+#include <QThread>
+#include <atomic>
 #include <QtTest>
 #include <cmath>
 #include <limits>
@@ -500,6 +503,36 @@ private Q_SLOTS:
             }
         }
         qInfo("asked %d printers 50 times each: %d sizes in all", int(names.size()), sizes);
+    }
+
+    // The lookup thread (askPrinterPapers) and the main thread (the Print page's list of printers, its default one, the Sides box) were inside the system's printer calls at the same
+    // time when a dialog opened. The probe counts who is inside the gate; with the gate gone from PrinterQuery (no lock) the highest count here is 2.
+    void noTwoThreadsAreInsidePrinterQueriesAtOnce()
+    {
+        std::atomic<int> inside{0}, most{0}, helperIn{0};
+        std::atomic<bool> mainTrying{false};
+        QThread *const mainThread = QThread::currentThread();
+        const ScopedPrinterPaperSource system(nullptr);   // (the system's own source, with nothing kept of its answers at the end)
+        const ScopedPrinterQueryProbe probe([&] {
+            const int now = ++inside;
+            int seen = most.load();
+            while (now > seen && !most.compare_exchange_weak(seen, now)) {}
+            if (QThread::currentThread() != mainThread && !helperIn.exchange(1)) {
+                // the first question of the lookup thread stays inside until the main thread has tried to come in, and then for a while (a wait on a flag, then a bounded count)
+                for (int i = 0; i < 5000 && !mainTrying.load(); ++i) QThread::msleep(1);
+                for (int i = 0; i < 100 && inside.load() < 2; ++i) QThread::msleep(1);
+            }
+            --inside;
+        });
+        askPrinterPapers();
+        QTRY_VERIFY(helperIn.load() == 1);
+        mainTrying = true;
+        printerNames();
+        systemDefaultPrinterName();
+        supportedDuplexModes(QString());
+        QTRY_VERIFY(printerPapersSettled());
+        QCOMPARE(most.load(), 1);
+        QCOMPARE(inside.load(), 0);
     }
 
     void samePaperIsToleranceNotEquality()
