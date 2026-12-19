@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QLineEdit>
 #include <QSignalSpy>
+#include <QUndoStack>
 
 #include "../testrunner.h"
 
@@ -196,6 +197,58 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QCOMPARE(s->editText(0, 0, 5), QStringLiteral("=Fresh+Rate"));
         QCOMPARE(e.valueAt(QStringLiteral("F1")), QStringLiteral("n:6"));
+    }
+
+    // A formula typed after the names change writes each name as it is now: after a rename the new name, after a delete the word as typed (it is no name), after Undo the name as it was
+    // again. A name of one sheet spelled like the workbook's in other capitals does not change how the workbook's is written on another sheet.
+    void typedNamesFollowTheNamesAsTheyChange()
+    {
+        const PinnedLocale pin;
+        EditWindow e;
+        QVERIFY(e.open(entriesBook()));
+        crunch::EditSession *s = e.win.w.session();
+        QUndoStack *u = e.win.w.undoStack();
+        typeInto(e, 1, QStringLiteral("=rate*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 0, 5), QStringLiteral("=Rate*2"));
+        const int rate = s->names().find(-1, QStringLiteral("Rate"));
+        QVERIFY(rate >= 0);
+        crunch::EditSession::NameDraft tax;
+        tax.name = QStringLiteral("Tax");
+        tax.text = QStringLiteral("=Sheet1!$C$1");
+        QVERIFY(s->changeName(rate, tax).ok);
+        typeInto(e, 2, QStringLiteral("=tax*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 1, 5), QStringLiteral("=Tax*2"));
+        QCOMPARE(e.valueAt(QStringLiteral("F2")), QStringLiteral("n:10"));
+        QVERIFY(s->removeName(rate).ok);
+        typeInto(e, 3, QStringLiteral("=tax*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 2, 5), QStringLiteral("=tax*2"));
+        u->undo();   // the entry
+        u->undo();   // the delete
+        typeInto(e, 3, QStringLiteral("=TAX*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 2, 5), QStringLiteral("=Tax*2"));
+        QCOMPARE(e.valueAt(QStringLiteral("F3")), QStringLiteral("n:10"));
+        u->undo();   // the entry in F3
+        u->undo();   // the entry in F2
+        u->undo();   // the rename
+        typeInto(e, 4, QStringLiteral("=RATE*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 3, 5), QStringLiteral("=Rate*2"));
+        typeInto(e, 5, QStringLiteral("=tax*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 4, 5), QStringLiteral("=tax*2"));
+        crunch::EditSession::NameDraft own;
+        own.name = QStringLiteral("RATE");
+        own.scope = 1;
+        own.text = QStringLiteral("='my sheet'!$A$1");
+        QVERIFY(s->defineName(own).ok);
+        typeInto(e, 6, QStringLiteral("=rate*2"));
+        QVERIFY(e.settle());
+        QCOMPARE(s->editText(0, 5, 5), QStringLiteral("=Rate*2"));
+        QCOMPARE(e.valueAt(QStringLiteral("F6")), QStringLiteral("n:10"));
     }
 };
 
