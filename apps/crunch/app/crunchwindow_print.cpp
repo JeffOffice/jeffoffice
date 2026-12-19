@@ -225,14 +225,17 @@ bool CrunchWindow::printWith(const crunch::PrintChoices &c)
                 notice(tr("Print"), tr("The printer \"%1\" is not there any more. Choose another printer.").arg(c.printer));
                 return false;
             }
-            if (!c.printer.isEmpty() && p.printerName() != c.printer) p.setPrinterName(c.printer);
+            useNamedPrinter(p, c.printer);
             setPrinterDuplex(&p, c.duplex);
             p.setCopyCount(std::max(1, c.copies));
             p.setCollateCopies(c.collate);
-            p.setColorMode(c.job.grayscale ? QPrinter::GrayScale : QPrinter::Color);
+            {
+                const PrinterQuery gate;
+                p.setColorMode(c.job.grayscale ? QPrinter::GrayScale : QPrinter::Color);
+            }
             if (m_printerPreparer) m_printerPreparer(p);
             // a printer that can't make copies is sent the pages again, in the order the copies are to come out
-            const bool again = !p.supportsMultipleCopies();
+            const bool again = !printerMakesCopies(p);
             // (the pages are cut into sheets first, and it is the sheets that are put last first; with both sides of the paper, a front stays with its back, and each copy
             // that is sent again begins on a new sheet)
             QVector<QVector<int>> sequence;

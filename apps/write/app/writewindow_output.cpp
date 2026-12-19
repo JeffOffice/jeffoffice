@@ -1078,15 +1078,18 @@ bool WriteWindow::printOutput(const WriteOutputOptions &options, bool asked)
         // (the printer is kept from job to job: one that made a file before is not told to again)
         printer.setOutputFileName(QString());
         printer.setOutputFormat(QPrinter::NativeFormat);
-        if (!options.printer.isEmpty() && printer.printerName() != options.printer) printer.setPrinterName(options.printer);
+        useNamedPrinter(printer, options.printer);
     }
     if (!options.toFile) setPrinterDuplex(&printer, options.duplex);
     printer.setCopyCount(std::max(1, options.copies));
     printer.setCollateCopies(options.collate);
-    printer.setColorMode(options.grayscale ? QPrinter::GrayScale : QPrinter::Color);
+    {
+        const PrinterQuery gate;
+        printer.setColorMode(options.grayscale ? QPrinter::GrayScale : QPrinter::Color);
+    }
     if (m_printerPreparer) m_printerPreparer(printer);
     // A printer that can't make copies is sent the pages again, in the order the copies are to come out.
-    const bool again = !options.toFile && !printer.supportsMultipleCopies();
+    const bool again = !options.toFile && !printerMakesCopies(printer);
     const int sent = again ? std::max(1, options.copies) : 1;
     const QSize grid = write::sheetGrid(options.perSheet);
     const int per = grid.width() * grid.height();

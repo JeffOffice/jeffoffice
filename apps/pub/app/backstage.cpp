@@ -996,18 +996,24 @@ QWidget *Backstage::buildPrint()
             }
         } else {
             p.setOutputFormat(QPrinter::NativeFormat);
-            if (!chosen.printer.isEmpty() && p.printerName() != chosen.printer) p.setPrinterName(chosen.printer);
+            useNamedPrinter(p, chosen.printer);
         }
         p.setCopyCount(copies->value());
         p.setCollateCopies(collate->isChecked());
         const int pp = paper->currentIndex();   // Letter, Legal, Tabloid, A4, A3, Same as publication
-        if (pp == 5) p.setPageSize(QPageSize(d->pageSize(), QPageSize::Point));
-        else p.setPageSize(QPageSize(pp == 0 ? QPageSize::Letter : pp == 1 ? QPageSize::Legal : pp == 2 ? QPageSize::Tabloid : pp == 3 ? QPageSize::A4 : QPageSize::A3));
         const bool wide = d->pageSize().width() > d->pageSize().height();
-        p.setPageOrientation(layout->currentIndex() == 3 ? QPageLayout::Landscape : layout->currentIndex() == 4 ? QPageLayout::Portrait
-                             : wide ? QPageLayout::Landscape : QPageLayout::Portrait);
-        setPrinterDuplex(&p, sidesDuplex(sides));
-        p.setColorMode(color->currentIndex() == 1 ? QPrinter::GrayScale : QPrinter::Color);
+        {
+            const PrinterQuery gate;   // (the Qt calls to the printer only)
+            if (pp == 5) p.setPageSize(QPageSize(d->pageSize(), QPageSize::Point));
+            else p.setPageSize(QPageSize(pp == 0 ? QPageSize::Letter : pp == 1 ? QPageSize::Legal : pp == 2 ? QPageSize::Tabloid : pp == 3 ? QPageSize::A4 : QPageSize::A3));
+            p.setPageOrientation(layout->currentIndex() == 3 ? QPageLayout::Landscape : layout->currentIndex() == 4 ? QPageLayout::Portrait
+                                 : wide ? QPageLayout::Landscape : QPageLayout::Portrait);
+        }
+        setPrinterDuplex(&p, sidesDuplex(sides));   // (takes the gate itself)
+        {
+            const PrinterQuery gate;
+            p.setColorMode(color->currentIndex() == 1 ? QPrinter::GrayScale : QPrinter::Color);
+        }
         p.setFullPage(true);
         if (range->currentIndex() == 1 || range->currentIndex() == 2) p.setPrintRange(QPrinter::CurrentPage);
         else if (range->currentIndex() == 3) {
@@ -1029,7 +1035,11 @@ QWidget *Backstage::buildPrint()
         QPrinter &p = *job;
         if (!setup(p, false)) return;
         const QString before = p.printerName();
-        QPrintDialog dlg(&p, this);
+        const auto made = [&] {
+            const PrinterQuery gate;
+            return std::make_unique<QPrintDialog>(&p, this);
+        }();
+        QPrintDialog &dlg = *made;
         if (execPrintDialog(dlg) != QDialog::Accepted) return;
         // what the window changed that the page also has comes back to it (a printer only when it was changed: a PDF file keeps its place)
         const int at = p.printerName() != before ? printer->findData(p.printerName(), Qt::UserRole) : -1;
@@ -1055,7 +1065,7 @@ QWidget *Backstage::buildPrint()
         if (range->currentIndex() == 3) opts["pages"] = pages->text();
         if (range->currentIndex() == 2) opts["selection"] = QJsonArray::fromStringList(ed->selection());
         // A printer that can't make copies is sent the sheets again (the copies of a PDF file are not made).
-        opts["copies"] = !printerChoice(printer).toFile && !p.supportsMultipleCopies() ? copies->value() : 1;
+        opts["copies"] = !printerChoice(printer).toFile && !printerMakesCopies(p) ? copies->value() : 1;
         opts["collate"] = collate->isChecked();
         opts["duplex"] = !printerChoice(printer).toFile && sidesDuplex(sides) != QPrinter::DuplexNone;
         opts["reverse"] = reverse->isChecked() && !sidesByHand(sides);

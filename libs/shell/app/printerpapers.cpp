@@ -13,6 +13,9 @@
 #include <QMutex>
 #include <QPointer>
 #include <QWaitCondition>
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QPrinter>
 #include <QPrinterInfo>
 #include <algorithm>
 #include <cmath>
@@ -21,7 +24,12 @@ namespace jp {
 
 namespace {
 
-std::function<void()> g_probe;   // a test's look inside the gate (set and cleared while no question is on its way)
+// A test's look inside the gate (set and cleared while no question is on its way). Kept to the end of the program, like the gate: a thread that is still asking then finds it.
+std::function<void()> &probe()
+{
+    static auto *f = new std::function<void()>;
+    return *f;
+}
 
 QMutex &queryGate()
 {
@@ -89,8 +97,8 @@ public:
 };
 
 // The one thing the thread of an answer shares with the rest: whether it still runs (a test that gives its own source waits for it to end before the source goes).
-QMutex g_running;
-QWaitCondition g_ended;
+QMutex &running() { static QMutex *m = new QMutex; return *m; }   // (kept to the end of the program, as the thread of an answer may end after it)
+QWaitCondition &ended() { static QWaitCondition *c = new QWaitCondition; return *c; }
 int g_threads = 0;
 
 Hub &hub()
@@ -101,8 +109,8 @@ Hub &hub()
 
 const PrinterPaperSource &source()
 {
-    static const SystemSource system;
-    const PrinterPaperSource &own = system;
+    static const SystemSource *system = new SystemSource;   // (kept to the end of the program: a lookup that is still on its way then finds it)
+    const PrinterPaperSource &own = *system;
     return g_source ? static_cast<const PrinterPaperSource &>(*g_source) : own;
 }
 
@@ -117,7 +125,7 @@ void Hub::ask()
     const QString chosen = g_selected;
     const quint64 gen = generation;
     {
-        const QMutexLocker lock(&g_running);
+        const QMutexLocker lock(&running());
         ++g_threads;
     }
     jp::runDetached([this, src, chosen, gen] {
@@ -127,9 +135,9 @@ void Hub::ask()
         const QString printer = chosen.isEmpty() || gone ? def : chosen;
         const QList<PrinterPaper> list = printer.isEmpty() ? QList<PrinterPaper>() : src->papers(printer);
         QMetaObject::invokeMethod(this, [this, gen, def, names, printer, list] { deliver(gen, def, names, printer, list); }, Qt::QueuedConnection);
-        const QMutexLocker lock(&g_running);
+        const QMutexLocker lock(&running());
         --g_threads;
-        g_ended.wakeAll();
+        ended().wakeAll();
     });
 }
 
@@ -240,7 +248,7 @@ private:
 PrinterQuery::PrinterQuery()
 {
     queryGate().lock();
-    if (g_probe) g_probe();
+    if (probe()) probe()();
 }
 
 PrinterQuery::~PrinterQuery() { queryGate().unlock(); }
@@ -252,8 +260,29 @@ QString systemDefaultPrinterName()
     return info.isNull() ? QString() : info.printerName();
 }
 
-ScopedPrinterQueryProbe::ScopedPrinterQueryProbe(const std::function<void()> &f) { g_probe = f; }
-ScopedPrinterQueryProbe::~ScopedPrinterQueryProbe() { g_probe = nullptr; }
+ScopedPrinterQueryProbe::ScopedPrinterQueryProbe(const std::function<void()> &f) { probe() = f; }
+ScopedPrinterQueryProbe::~ScopedPrinterQueryProbe() { probe() = nullptr; }
+
+void useNamedPrinter(QPrinter &printer, const QString &name)
+{
+    if (name.isEmpty() || printer.printerName() == name) return;
+    const PrinterQuery gate;
+    printer.setPrinterName(name);
+}
+
+bool printerMakesCopies(const QPrinter &printer)
+{
+    const PrinterQuery gate;
+    return printer.supportsMultipleCopies();
+}
+
+bool waitForPrinterLookup(int ms)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (!printerPapersSettled() && clock.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents, 20);
+    return printerPapersSettled();
+}
 
 void askPrinterPapers() { hub().ask(); }
 bool printerPapersSettled() { return !hub().asking; }
@@ -283,8 +312,8 @@ namespace {
 void forgetAnswers()
 {
     {
-        QMutexLocker lock(&g_running);
-        while (g_threads > 0) g_ended.wait(&g_running);
+        QMutexLocker lock(&running());
+        while (g_threads > 0) ended().wait(&running());
     }
     Hub &h = hub();
     ++h.generation;
