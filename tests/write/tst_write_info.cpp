@@ -1317,6 +1317,32 @@ private Q_SLOTS:
         QVERIFY(!b.alwaysOpensReadOnly());
     }
 
+    // A save to .odt names each mark the document holds, and only those it holds: that it is final, and that it always opens for reading only.
+    void anOdtSaveNamesEachMarkTheDocumentHolds()
+    {
+        auto saidOnSaving = [&](bool final, bool readOnlyChoice) {
+            QTemporaryDir dir;
+            WriteWindow a;
+            Quiet quiet(a);
+            typeText(*a.document(), a.view()->cursor(), QStringLiteral("Marked words"));
+            if (!saveInto(a, dir, QStringLiteral("m.docx"))) return QStringLiteral("(not saved)");
+            if (readOnlyChoice) a.setAlwaysOpenReadOnly(true);
+            if (final) a.setMarkedFinal(true);
+            a.setReadOnly(false);
+            quiet.said.clear();
+            const bool saved = saveInto(a, dir, QStringLiteral("m.odt"));
+            return saved ? quiet.said.join(QLatin1Char('\n')) : QStringLiteral("(not saved)");
+        };
+        const QString none = saidOnSaving(false, false);
+        QVERIFY2(!none.contains(QLatin1String("final")) && !none.contains(QLatin1String("reading only")) && !none.contains(QLatin1String("not saved")), qPrintable(none));
+        const QString readOnly = saidOnSaving(false, true);
+        QVERIFY2(readOnly.contains(QLatin1String("always open for reading only")) && !readOnly.contains(QLatin1String("marked as final")), qPrintable(readOnly));
+        const QString final = saidOnSaving(true, false);
+        QVERIFY2(final.contains(QLatin1String("marked as final")) && !final.contains(QLatin1String("always open for reading only")), qPrintable(final));
+        const QString both = saidOnSaving(true, true);
+        QVERIFY2(both.contains(QLatin1String("marked as final")) && both.contains(QLatin1String("always open for reading only")), qPrintable(both));
+    }
+
     // The real box, every kind picked in it.
     void everyKindCanBePickedInTheRealBox()
     {

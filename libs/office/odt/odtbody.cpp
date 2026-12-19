@@ -1741,6 +1741,7 @@ void Reader::convertSection(const Odf &o, int n, QVector<Block> *out, int depth,
         next.columnGap = ok ? gap : 720;
         next.separator = sp.contains(QStringLiteral("sect:sep"));
         next.colSpec = sp.value(QStringLiteral("sect:cols"));
+        next.colBad = sp.contains(QStringLiteral("sect:colsBad"));
         next.continuous = true;
         endSection(out, next);
     }

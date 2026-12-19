@@ -5,6 +5,7 @@
 #include "wml/xmltree.h"
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QHash>
 #include <QString>
 
@@ -70,5 +71,13 @@ QString sniffExtension(const QByteArray &bytes);
 
 // Text or an attribute value written into XML: what XML has no place for is left out, and & < > (and the quotes of an attribute) are escaped. For both directions.
 QByteArray esc(const QString &text, bool attribute = true);
+
+// The person's own properties of a document (meta:user-defined): the most kept (real files hold a handful), and the longest name and value kept. Both directions use them, so that what is written is read back whole.
+constexpr int kMostCustomProperties = 1000;
+constexpr int kLongestPropertyName = 255;
+constexpr int kLongestPropertyValue = 32768;
+
+// A date or date and time as the standard writes them (xsd:date, or xsd:dateTime with or without a zone): in UTC, a time with no zone taken as UTC, so that no time zone or daylight saving rule of this computer changes it. Invalid for what is neither.
+QDateTime odfDateTime(const QString &text);
 
 } // namespace jp::office::odt
