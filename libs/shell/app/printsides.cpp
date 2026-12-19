@@ -91,6 +91,7 @@ void setDuplexRecorder(const std::function<void(QPrinter::DuplexMode)> &recorder
 void setPrinterDuplex(QPrinter *printer, QPrinter::DuplexMode mode)
 {
     if (g_duplexRecorder) g_duplexRecorder(mode);
+    const PrinterQuery gate;
     printer->setDuplex(mode);
 }
 

@@ -17,6 +17,7 @@ class QAction;
 class QObject;
 class QComboBox;
 class QMenu;
+class QPrinter;
 
 namespace jp {
 
@@ -49,6 +50,14 @@ public:
     PrinterQuery(const PrinterQuery &) = delete;
     PrinterQuery &operator=(const PrinterQuery &) = delete;
 };
+
+// What the print code does to a QPrinter that the system answers (naming the printer, its copies): the same gate, held for the one call. The setters that are only a Qt call on a
+// printer (duplex, color, size, tray) take a PrinterQuery where they are called. The dialogs the system shows (QPrintDialog) ask the system themselves, outside the gate: they are made
+// and named under it, and waitForPrinterLookup runs before they open so that they do not begin with a lookup of ours still on its way.
+void useNamedPrinter(QPrinter &printer, const QString &name);   // setPrinterName, when it is not that already
+bool printerMakesCopies(const QPrinter &printer);              // supportsMultipleCopies
+// Waits (at most `ms`, with the main thread's events running, user input left alone) until no lookup is on its way. False when one still is.
+bool waitForPrinterLookup(int ms = 2000);
 
 // The name of the computer's default printer (empty for none), asked through the gate.
 QString systemDefaultPrinterName();

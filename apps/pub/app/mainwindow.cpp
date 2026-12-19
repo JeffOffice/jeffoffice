@@ -2080,10 +2080,17 @@ void MainWindow::printPublication()
     }();
     QPrinter &printer = *printerOwner;
     printer.setDocName(m_ed->displayName());
-    printer.setPageSize(QPageSize(m_ed->doc()->setup.sheet, QPageSize::Point));
-    printer.setFullPage(true);
+    {
+        const PrinterQuery gate;
+        printer.setPageSize(QPageSize(m_ed->doc()->setup.sheet, QPageSize::Point));
+        printer.setFullPage(true);
+    }
     printer.setFromTo(1, m_ed->doc()->pages.size());
-    QPrintDialog dlg(&printer, this);
+    const auto made = [&] {
+        const PrinterQuery gate;
+        return std::make_unique<QPrintDialog>(&printer, this);
+    }();
+    QPrintDialog &dlg = *made;
     dlg.setOption(QAbstractPrintDialog::PrintPageRange);
     dlg.setOption(QAbstractPrintDialog::PrintCurrentPage);
     if (execPrintDialog(dlg) != QDialog::Accepted) return;

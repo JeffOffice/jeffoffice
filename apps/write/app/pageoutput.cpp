@@ -1,4 +1,5 @@
 #include "app/pageoutput.h"
+#include "app/printerpapers.h"
 #include "app/papertray.h"
 #include "core/items.h"
 
@@ -27,6 +28,7 @@ namespace {
 void setSheet(QPagedPaintDevice *device, const QSizeF &points)
 {
     if (dynamic_cast<QPrinter *>(device)) {
+        const PrinterQuery gate;   // (only the Qt calls below)
         const bool wide = points.width() > points.height();
         const QSizeF upright = wide ? QSizeF(points.height(), points.width()) : points;
         device->setPageSize(QPageSize(upright, QPageSize::Point, QString(), QPageSize::FuzzyMatch));

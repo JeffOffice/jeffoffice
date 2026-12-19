@@ -431,6 +431,7 @@ void setUpPrinter(QPrinter *printer, const Document &doc, const deck::OutputOpti
     const QSizeF slide = doc.pageSize();
     // (a handout lies across when its master says so)
     const bool wide = (options.layout == deck::PrintLayout::Slides && slide.width() > slide.height()) || (deck::slidesPerPage(options.layout) && deck::handoutMasterOf(doc, deck::localePaper()).landscape && deck::hasHandoutMaster(doc));
+    const PrinterQuery gate;
     printer->setPageSize(QPageSize(options.paper.isEmpty() ? deck::localePaper() : options.paper, QPageSize::Point, QString(), QPageSize::FuzzyMatch));
     printer->setPageOrientation(wide ? QPageLayout::Landscape : QPageLayout::Portrait);
     printer->setColorMode(options.grayscale ? QPrinter::GrayScale : QPrinter::Color);
@@ -526,7 +527,7 @@ bool DeckWindow::printOutput(const deck::OutputOptions &optionsIn, QPrinter::Dup
         // (the printer is kept from job to job: one that made a file before is not told to again)
         printer.setOutputFileName(QString());
         printer.setOutputFormat(QPrinter::NativeFormat);
-        if (!options.printer.isEmpty() && printer.printerName() != options.printer) printer.setPrinterName(options.printer);
+        useNamedPrinter(printer, options.printer);
     }
     setUpPrinter(&printer, doc, options);
     // (a PDF file has no sides)
@@ -542,7 +543,7 @@ bool DeckWindow::printOutput(const deck::OutputOptions &optionsIn, QPrinter::Dup
         return false;
     };
     // A printer that can't make copies is sent the pages again, in the order the copies are to come out (a PDF file is made once).
-    auto again = [&] { return !options.toFile && !printer.supportsMultipleCopies(); };
+    auto again = [&] { return !options.toFile && !printerMakesCopies(printer); };
     const bool bothSides = !options.toFile && duplex != QPrinter::DuplexNone;
     QString why;
     // Both sides by hand (a file has no sides): the first, third, ... pages, the stack turned over, then the others last first.
