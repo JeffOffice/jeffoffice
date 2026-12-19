@@ -14,7 +14,6 @@
 #include <QPointer>
 #include <QWaitCondition>
 #include <QElapsedTimer>
-#include <QEventLoop>
 #include <QPrinter>
 #include <QPrinterInfo>
 #include <algorithm>
@@ -278,10 +277,16 @@ bool printerMakesCopies(const QPrinter &printer)
 
 bool waitForPrinterLookup(int ms)
 {
+    // (the end of the lookup's thread is told through the lock, not through the main thread's events: nothing else runs while this waits, and no window is closed under the caller)
     QElapsedTimer clock;
     clock.start();
-    while (!printerPapersSettled() && clock.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents, 20);
-    return printerPapersSettled();
+    QMutexLocker lock(&running());
+    while (g_threads > 0) {
+        const qint64 left = ms - clock.elapsed();
+        if (left <= 0) return false;
+        ended().wait(&running(), left);
+    }
+    return true;
 }
 
 void askPrinterPapers() { hub().ask(); }

@@ -545,6 +545,25 @@ private Q_SLOTS:
         QCOMPARE(st->inside.load(), 0);
     }
 
+    // The wait before a print dialog or job is for the lookup's thread to end, and has a limit of its own.
+    void waitForPrinterLookupEndsWithTheThreadOrAtItsLimit()
+    {
+        FakePaperSource fake;
+        const ScopedPrinterPaperSource scope(&fake);
+        QVERIFY(waitForPrinterLookup(0));   // (nothing is on its way)
+        fake.hold();
+        const auto letGo = qScopeGuard([&] {
+            fake.release();
+            for (int i = 0; i < 5000 && !printerPapersSettled(); ++i) QTest::qWait(1);
+        });
+        askPrinterPapers();
+        QTRY_VERIFY(fake.waiting() > 0);
+        QVERIFY(!waitForPrinterLookup(30));   // (held: it returns by itself at the limit)
+        fake.release();
+        QVERIFY(waitForPrinterLookup(10000));   // (let go: it returns when the thread has ended)
+        QTRY_VERIFY(printerPapersSettled());
+    }
+
     void samePaperIsToleranceNotEquality()
     {
         QVERIFY(samePaper(QSizeF(612, 792), QSizeF(792, 612)));
