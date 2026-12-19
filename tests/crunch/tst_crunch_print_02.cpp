@@ -5,6 +5,7 @@
 #include "tst_crunch_print.h"
 #include "app/theme.h"
 #include "../withdialog.h"
+#include "../printpaperchecks.h"
 
 
 // Where the view is scrolled to and where the cursor is are taken when the file is saved, not when the panes were frozen: a sheet frozen and then scrolled and moved on is saved so; and a sheet
@@ -1503,6 +1504,20 @@ void CrunchPrintTests::thePrintPageIsInFourGroupsOfTwoFieldsToARow()
     QVERIFY(pos("printGray").y() < pos("printPageSetup").y());
     QVERIFY(at("printPageSetup")->property("link").toBool());
     QVERIFY(pos("printPrinter").y() < pos("printWhat").y() && pos("printReverse").y() < pos("printPerSheet").y() && pos("printScaleToPaper").y() < pos("printOrientation").y());
+}
+
+// The Paper group of the Print page: its note is on the heading's line in one line (not a narrow wrapped column), and the paper is a box the height and the row of the Turned
+// box that holds its whole words.
+void CrunchPrintTests::thePrintPaperGroupIsNotSqueezed()
+{
+    EditWindow e;
+    QVERIFY(e.open(budgetWorkbook()));
+    CrunchWindow &w = e.win.w;
+    w.resize(1300, 1100);
+    w.showFileScreen(QStringLiteral("print"));
+    printpaper::checkTheNoteIsOnTheHeadingsLine(&w, QStringLiteral("(as each sheet says unless changed)"));
+    if (QTest::currentTestFailed()) return;
+    printpaper::checkThePaperIsABoxBesideTurned(&w);
 }
 
 // Closing a window with changes asks with the shared box; Cancel keeps the window.

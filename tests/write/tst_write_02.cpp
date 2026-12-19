@@ -1,4 +1,5 @@
 #include "../withdialog.h"
+#include "../printpaperchecks.h"
 #include "core/booklet.h"
 #include "core/datafolder.h"
 #include "tst_write.h"
@@ -98,23 +99,10 @@ void WriteTests::theWritePrintPaperGroupIsNotSqueezed()
     w.resize(1300, 1100);
     w.show();
     w.act("file.print")->trigger();
-    auto *turned = w.findChild<QComboBox *>(QStringLiteral("printOrientation"));
-    auto *paper = w.findChild<QLabel *>(QStringLiteral("printPaper"));
-    QVERIFY(turned && paper);
-    QTRY_VERIFY(paper->isVisible() && !paper->text().isEmpty());
-    QLabel *heading = nullptr, *note = nullptr;
-    for (QLabel *l : w.findChildren<QLabel *>()) {
-        if (l->property("sectionHeading").toBool() && l->text() == QStringLiteral("PAPER")) heading = l;
-        if (l->property("note").toBool() && l->text().startsWith(QStringLiteral("(as each section says"))) note = l;
-    }
-    QVERIFY(heading && note);
-    QVERIFY2(note->width() >= note->fontMetrics().horizontalAdvance(note->text()), "the note has the width its words need");
-    QVERIFY2(note->height() <= note->fontMetrics().lineSpacing() + 4, "the note is one line");
-    QCOMPARE(note->mapTo(&w, QPoint(0, 0)).y() - heading->mapTo(&w, QPoint(0, 0)).y() < heading->height(), true);
-    QVERIFY2(paper->frameShape() != QFrame::NoFrame, "the paper is shown in a box like the boxes beside it");
-    QCOMPARE(paper->height(), turned->height());
-    QCOMPARE(paper->mapTo(&w, QPoint(0, 0)).y(), turned->mapTo(&w, QPoint(0, 0)).y());
-    QVERIFY2(paper->width() >= paper->fontMetrics().horizontalAdvance(paper->text()), "the box holds the whole of the paper's words");
+    printpaper::checkTheNoteIsOnTheHeadingsLine(&w, QStringLiteral("(as each section says unless changed)"));
+    if (QTest::currentTestFailed()) return;
+    printpaper::checkThePaperIsABoxBesideTurned(&w);
+    if (QTest::currentTestFailed()) return;
     if (qEnvironmentVariable("JO_SHOT_DIR").isEmpty()) return;
     QTRY_VERIFY(w.findChild<QWidget *>(QStringLiteral("printGray"))->isVisible());
     QTRY_VERIFY(!w.findChild<QLabel *>(QStringLiteral("printPreview"))->pixmap().isNull());
