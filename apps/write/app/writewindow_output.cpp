@@ -1077,7 +1077,7 @@ bool WriteWindow::printOutput(const WriteOutputOptions &options, bool asked)
     } else {
         // (the printer is kept from job to job: one that made a file before is not told to again)
         printer.setOutputFileName(QString());
-        printer.setOutputFormat(QPrinter::NativeFormat);
+        useNativeOutput(printer);
         useNamedPrinter(printer, options.printer);
     }
     if (!options.toFile) setPrinterDuplex(&printer, options.duplex);

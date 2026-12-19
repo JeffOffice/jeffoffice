@@ -269,6 +269,13 @@ void useNamedPrinter(QPrinter &printer, const QString &name)
     printer.setPrinterName(name);
 }
 
+void useNativeOutput(QPrinter &printer)
+{
+    waitForPrinterLookup();   // (before the job's first call to the system; the gate is not held across the job itself)
+    const PrinterQuery gate;
+    printer.setOutputFormat(QPrinter::NativeFormat);
+}
+
 bool printerMakesCopies(const QPrinter &printer)
 {
     const PrinterQuery gate;

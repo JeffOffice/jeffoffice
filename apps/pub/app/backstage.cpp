@@ -995,7 +995,7 @@ QWidget *Backstage::buildPrint()
                 p.setOutputFileName(f);
             }
         } else {
-            p.setOutputFormat(QPrinter::NativeFormat);
+            useNativeOutput(p);
             useNamedPrinter(p, chosen.printer);
         }
         p.setCopyCount(copies->value());

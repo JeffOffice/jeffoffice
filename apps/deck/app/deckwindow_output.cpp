@@ -526,7 +526,7 @@ bool DeckWindow::printOutput(const deck::OutputOptions &optionsIn, QPrinter::Dup
     } else {
         // (the printer is kept from job to job: one that made a file before is not told to again)
         printer.setOutputFileName(QString());
-        printer.setOutputFormat(QPrinter::NativeFormat);
+        useNativeOutput(printer);
         useNamedPrinter(printer, options.printer);
     }
     setUpPrinter(&printer, doc, options);
