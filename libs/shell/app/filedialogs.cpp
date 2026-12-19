@@ -8,6 +8,7 @@
 // blocks the real save, the save reports it with a way out.
 
 #include "app/filedialogs.h"
+#include "app/printerpapers.h"
 #include "app/settings.h"
 #include "core/appinfo.h"
 
@@ -44,6 +45,7 @@ int execPrintDialog(QPrintDialog &dialog)
 {
     if (g_printStandIn) return g_printStandIn(dialog);
     if (QGuiApplication::platformName() == QLatin1String("offscreen")) return QDialog::Rejected;
+    waitForPrinterLookup();   // (the dialog's own questions to the system are outside the gate, so it does not open while a lookup of ours is in one)
     return dialog.exec();
 }
 

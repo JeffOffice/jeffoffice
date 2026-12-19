@@ -258,16 +258,24 @@ bool showPrinterProperties(QWidget *parent, QPrinter &p, const PrinterControls &
         // (a printer kept from a job that made a file is a printer again)
         p.setOutputFileName(QString());
         p.setOutputFormat(QPrinter::NativeFormat);
-        p.setPrinterName(choice.printer);
+        useNamedPrinter(p, choice.printer);
     }
     p.setCopyCount(c.copies->value());
     p.setCollateCopies(c.collate->isChecked());
     const bool grayWanted = c.color ? c.color->currentData().toInt() != int(PrintColor::Color) : c.gray && c.gray->isChecked();
-    p.setColorMode(grayWanted ? QPrinter::GrayScale : QPrinter::Color);
+    {
+        const PrinterQuery gate;
+        p.setColorMode(grayWanted ? QPrinter::GrayScale : QPrinter::Color);
+    }
     const QString before = p.printerName();
     const QPageSize sizeBefore = p.pageLayout().pageSize();
     const QPageLayout::Orientation turnBefore = p.pageLayout().orientation();
-    QPrintDialog dialog(&p, parent);
+    // (the dialog asks the system for its printers itself, outside the gate: it is made under it, and execPrintDialog lets a lookup of ours end before it opens)
+    const auto made = [&] {
+        const PrinterQuery gate;
+        return std::make_unique<QPrintDialog>(&p, parent);
+    }();
+    QPrintDialog &dialog = *made;
     if (execPrintDialog(dialog) != QDialog::Accepted) return false;
     const int at = p.printerName() != before ? c.printer->findData(p.printerName(), Qt::UserRole) : -1;
     if (at >= 0 && !p.printerName().isEmpty()) c.printer->setCurrentIndex(at);
