@@ -217,19 +217,36 @@ void setDefaultParagraph(WriteDoc &doc, const ParagraphDefaults &p)
 
 } // namespace
 
-// The change made to every range through `each`, or to the cursor alone.
-static void onEach(const EachRange &each, QTextCursor &cursor, const std::function<void(QTextCursor &)> &fn)
+// The ranges a box is for: every range selected in the view (those that share a paragraph as one, for a box of paragraphs), else the cursor's selection.
+static QVector<QTextCursor> rangesOf(PageView *view, const QTextCursor &cursor, bool byParagraph)
 {
-    if (each) each(fn);
+    return view ? view->rangeCursors(byParagraph) : QVector<QTextCursor>{cursor};
+}
+
+// The change made to every range of the view as one step, or to the cursor alone.
+static void onEach(PageView *view, QTextCursor &cursor, bool byParagraph, const std::function<void(QTextCursor &)> &fn)
+{
+    if (view) view->forEachRange(fn, byParagraph);
     else fn(cursor);
 }
 
-void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
+// The paragraphs of the ranges (made one where they share a paragraph), each once.
+static QVector<QTextBlock> blocksOf(const QVector<QTextCursor> &ranges)
+{
+    QVector<QTextBlock> out;
+    for (const QTextCursor &c : ranges) out += selectedBlocks(c);
+    return out;
+}
+
+void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
 {
     if (!doc || !cursor) return;
     QTextCursor &c = *cursor;
-    // (With the numbers of a list picked out, the box is for them: how they look now, and what is set goes to them.)
-    const QVector<QTextCharFormat> formats = !numberedParagraphs(*doc).isEmpty() ? QVector<QTextCharFormat>{numbersLook(*doc)} : selectedFormats(c);
+    // (With the numbers of a list picked out, the box is for them: how they look now, and what is set goes to them. Else it is for the characters of every range.)
+    QVector<QTextCharFormat> formats;
+    if (!numberedParagraphs(*doc).isEmpty()) formats = {numbersLook(*doc)};
+    else
+        for (const QTextCursor &r : rangesOf(view, c, false)) formats += selectedFormats(r);
     const QTextCharFormat first = formats.first();
     const FontScheme &fonts = doc->flow().env.fonts;
     const ColorScheme &colors = doc->flow().env.colors;
@@ -550,7 +567,7 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachR
     const bool scaleChanged = scaleMixed ? scaling->value() != 0 : scaling->value() != std::clamp(scale0, 1, 600);
     const bool kernChanged = kern->checkState() != Qt::PartiallyChecked && (kernMixed || (kern->checkState() == Qt::Checked) != (kern0 > 0.001) || (kern->checkState() == Qt::Checked && std::abs(kernFrom->value() - kern0) > 0.001));
     const OpenTypeBox::Change openTypeChange = openType->change();
-    onEach(each, c, [&](QTextCursor &r) {
+    onEach(view, c, false, [&](QTextCursor &r) {
         r.beginEditBlock();   // (one step for all of it)
         if (familyChanged) setFontFamily(*doc, r, chosen);
         if (sizeChanged) setFontSize(*doc, r, size->value());
@@ -655,12 +672,21 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachR
     }
 }
 
-void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
+void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
 {
     // (A bar is a kind of stop in the box's list of kinds, though it is no kind of Qt's tab: the stop has `bar` set and the kind left.)
     constexpr int kBarKind = 100;
     if (!doc || !cursor) return;
-    QVector<TabStopEntry> stops = tabStopsOf(cursor->block().blockFormat());
+    // The stops every paragraph has are listed. Where the paragraphs differ, they keep their own unless the list is changed; then each has the list.
+    const QVector<QTextBlock> blocks = blocksOf(rangesOf(view, *cursor, true));
+    const QVector<TabStopEntry> first = tabStopsOf(blocks.first().blockFormat());
+    QVector<TabStopEntry> shared;
+    bool mixed = false;
+    for (const QTextBlock &b : blocks) mixed = mixed || tabStopsOf(b.blockFormat()) != first;
+    for (const TabStopEntry &t : first)
+        if (std::all_of(blocks.cbegin(), blocks.cend(), [&](const QTextBlock &b) { return tabStopsOf(b.blockFormat()).contains(t); })) shared.push_back(t);
+    QVector<TabStopEntry> stops = shared;
+    bool edited = false;
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("tabsDialog"));
     dlg.setWindowTitle(QCoreApplication::translate("jp::write::Dialogs", "Tabs"));
@@ -724,6 +750,7 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachR
     v->addWidget(note);
     QObject::connect(set, &QPushButton::clicked, &dlg, [&] {
         note->clear();
+        edited = true;
         TabStopEntry t;
         t.position = position->value();
         t.bar = type->currentData().toInt() == kBarKind;
@@ -745,11 +772,13 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachR
         refill();
     });
     QObject::connect(clear, &QPushButton::clicked, &dlg, [&] {
+        edited = true;
         const int i = list->currentRow();
         if (i >= 0 && i < stops.size()) stops.removeAt(i);
         refill();
     });
     QObject::connect(clearAll, &QPushButton::clicked, &dlg, [&] {
+        edited = true;
         stops.clear();
         refill();
     });
@@ -764,17 +793,20 @@ void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachR
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     v->addWidget(buttons);
     if (dlg.exec() != QDialog::Accepted) return;
-    if (stops != tabStopsOf(cursor->block().blockFormat())) onEach(each, *cursor, [&](QTextCursor &r) { setTabStops(*doc, r, stops); });
+    if (mixed ? edited : stops != shared) onEach(view, *cursor, true, [&](QTextCursor &r) { setTabStops(*doc, r, stops); });
     if (std::abs(defaultStops->value() - doc->defaultTabStop() / 20.0) > 0.01) doc->setDefaultTabStop(defaultStops->value());
 }
 
-bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
+bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
 {
     if (!doc || !cursor) return false;
-    const tp::ParaBox before = paragraphBoxAt(*cursor);
-    // A side or the fill that the selected paragraphs do not all have the same is mixed: shown as partly ticked, and left as it is unless the person sets it.
+    const QVector<QTextCursor> ranges = rangesOf(view, *cursor, true);
+    const tp::ParaBox before = paragraphBoxAt(ranges.first());
+    // A side or the fill that the selected paragraphs (of every range) do not all have the same is mixed: shown as partly ticked, and left as it is unless the person sets it.
+    QVector<tp::ParaBox> boxes;
+    for (const QTextCursor &r : ranges) boxes += paragraphBoxesOf(r);
     int mixed = 0;
-    for (const tp::ParaBox &b : paragraphBoxesOf(*cursor)) {
+    for (const tp::ParaBox &b : std::as_const(boxes)) {
         if (!(b.top == before.top)) mixed |= boxpart::Top;
         if (!(b.left == before.left)) mixed |= boxpart::Left;
         if (!(b.bottom == before.bottom)) mixed |= boxpart::Bottom;
@@ -900,14 +932,32 @@ bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor,
         parts |= boxpart::Fill;
         after.fill = fillColor.isNone() ? QColor() : fillColor.resolve(doc->flow().env.colors);
     }
-    if (parts) onEach(each, *cursor, [&](QTextCursor &r) { setParagraphBox(*doc, r, after, parts); });
+    if (parts) onEach(view, *cursor, true, [&](QTextCursor &r) { setParagraphBox(*doc, r, after, parts); });
     return true;
 }
 
-void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const EachRange &each)
+void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view)
 {
     if (!doc || !cursor) return;
-    const QTextBlockFormat start = cursor->block().blockFormat();
+    // The paragraphs of every range. Where they differ, a box shows nothing (a check box is partly checked), and left so changes nothing; what the person sets goes to all of them.
+    const QVector<QTextBlock> blocks = blocksOf(rangesOf(view, *cursor, true));
+    const QTextBlockFormat start = blocks.first().blockFormat();
+    const auto mixedIn = [&](const std::function<QVariant(const QTextBlockFormat &)> &key) {
+        const QVariant first = key(start);
+        return std::any_of(blocks.cbegin(), blocks.cend(), [&](const QTextBlock &b) { return key(b.blockFormat()) != first; });
+    };
+    const auto points = [](double v) { return QVariant(qRound64(v * 1000)); };
+    // (A measure that differs shows the box's least value as nothing.)
+    const auto showMeasure = [](MeasureSpin *box, bool mixed, double value) {
+        if (!mixed) {
+            box->setPoints(value);
+            return;
+        }
+        box->setMinimum(-1);
+        box->setSpecialValueText(QStringLiteral(" "));
+        box->setValue(-1);
+    };
+    const auto measureChanged = [](MeasureSpin *box, bool mixed, double was) { return mixed ? box->value() >= 0 : std::abs(box->value() - was) > 0.001; };
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("paragraphDialog"));
     dlg.setWindowTitle(QCoreApplication::translate("jp::write::Dialogs", "Paragraph"));
@@ -921,8 +971,13 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     align->addItem(QCoreApplication::translate("jp::write::Dialogs", "Centered"), int(Qt::AlignHCenter));
     align->addItem(QCoreApplication::translate("jp::write::Dialogs", "Right"), int(Qt::AlignRight));
     align->addItem(QCoreApplication::translate("jp::write::Dialogs", "Justified"), int(Qt::AlignJustify));
-    const Qt::Alignment al = start.alignment() & Qt::AlignHorizontal_Mask;
-    align->setCurrentIndex(al == Qt::AlignHCenter ? 1 : (al == Qt::AlignRight || al == Qt::AlignTrailing) ? 2 : al == Qt::AlignJustify ? 3 : 0);
+    const auto alignOf = [](const QTextBlockFormat &bf) {
+        const Qt::Alignment al = bf.alignment() & Qt::AlignHorizontal_Mask;
+        return al == Qt::AlignHCenter ? 1 : (al == Qt::AlignRight || al == Qt::AlignTrailing) ? 2 : al == Qt::AlignJustify ? 3 : 0;
+    };
+    const int align0 = alignOf(start);
+    const bool alignMixed = mixedIn([&](const QTextBlockFormat &bf) { return QVariant(alignOf(bf)); });
+    align->setCurrentIndex(alignMixed ? -1 : align0);
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Alignment"), align);
 
     auto *left = new MeasureSpin(&dlg), *right = new MeasureSpin(&dlg), *by = new MeasureSpin(&dlg);
@@ -930,13 +985,15 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     right->setObjectName(QStringLiteral("right"));
     by->setObjectName(QStringLiteral("by"));
     by->setAccessibleName(QCoreApplication::translate("ScreenReader", "Special amount"));
-    left->setPoints(start.leftMargin());
-    right->setPoints(start.rightMargin());
+    const bool leftMixed = mixedIn([&](const QTextBlockFormat &bf) { return points(bf.leftMargin()); }), rightMixed = mixedIn([&](const QTextBlockFormat &bf) { return points(bf.rightMargin()); });
+    showMeasure(left, leftMixed, start.leftMargin());
+    showMeasure(right, rightMixed, start.rightMargin());
     auto *special = new QComboBox(&dlg);
     special->setObjectName(QStringLiteral("special"));
     special->addItems({QCoreApplication::translate("jp::write::Dialogs", "(none)"), QCoreApplication::translate("jp::write::Dialogs", "First line"), QCoreApplication::translate("jp::write::Dialogs", "Hanging")});
-    special->setCurrentIndex(start.textIndent() > 0.01 ? 1 : start.textIndent() < -0.01 ? 2 : 0);
-    by->setPoints(std::abs(start.textIndent()));
+    const bool firstMixed = mixedIn([&](const QTextBlockFormat &bf) { return points(bf.textIndent()); });
+    special->setCurrentIndex(firstMixed ? -1 : start.textIndent() > 0.01 ? 1 : start.textIndent() < -0.01 ? 2 : 0);
+    showMeasure(by, firstMixed, std::abs(start.textIndent()));
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Indentation, left"), left);
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Indentation, right"), right);
     auto *row = new QHBoxLayout;
@@ -948,8 +1005,9 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     before->setObjectName(QStringLiteral("before"));
     after->setObjectName(QStringLiteral("after"));
     at->setObjectName(QStringLiteral("at"));
-    before->setPoints(start.topMargin());
-    after->setPoints(start.bottomMargin());
+    const bool beforeMixed = mixedIn([&](const QTextBlockFormat &bf) { return points(bf.topMargin()); }), afterMixed = mixedIn([&](const QTextBlockFormat &bf) { return points(bf.bottomMargin()); });
+    showMeasure(before, beforeMixed, start.topMargin());
+    showMeasure(after, afterMixed, start.bottomMargin());
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Spacing, before"), before);
     form->addRow(QCoreApplication::translate("jp::write::Dialogs", "Spacing, after"), after);
     auto *lineType = new QComboBox(&dlg);
@@ -961,20 +1019,22 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     multiple->setRange(0.1, 20);
     multiple->setDecimals(2);
     multiple->setSingleStep(0.05);
-    int lineKind = 0;
-    double lineValue = 1;
-    if (start.lineHeightType() == QTextBlockFormat::FixedHeight) {
-        lineKind = 4;
-        lineValue = start.lineHeight();
-    } else if (start.lineHeightType() == QTextBlockFormat::MinimumHeight) {
-        lineKind = 3;
-        lineValue = start.lineHeight();
-    } else if (start.lineHeightType() == QTextBlockFormat::ProportionalHeight) {
-        const double m = start.lineHeight() / 100.0;
-        lineValue = m;
-        lineKind = std::abs(m - 1) < 0.01 ? 0 : std::abs(m - 1.5) < 0.01 ? 1 : std::abs(m - 2) < 0.01 ? 2 : 5;
-    }
-    lineType->setCurrentIndex(lineKind);
+    // The line spacing's kind (the box's index) and its value: the "at" points, or the multiple.
+    const auto lineOf = [](const QTextBlockFormat &bf) -> std::pair<int, double> {
+        if (bf.lineHeightType() == QTextBlockFormat::FixedHeight) return {4, bf.lineHeight()};
+        if (bf.lineHeightType() == QTextBlockFormat::MinimumHeight) return {3, bf.lineHeight()};
+        if (bf.lineHeightType() == QTextBlockFormat::ProportionalHeight) {
+            const double m = bf.lineHeight() / 100.0;
+            return {std::abs(m - 1) < 0.01 ? 0 : std::abs(m - 1.5) < 0.01 ? 1 : std::abs(m - 2) < 0.01 ? 2 : 5, m};
+        }
+        return {0, 1.0};
+    };
+    const auto [lineKind, lineValue] = lineOf(start);
+    const bool lineMixed = mixedIn([&](const QTextBlockFormat &bf) {
+        const auto [kind, value] = lineOf(bf);
+        return QVariant(QStringLiteral("%1 %2").arg(kind).arg(qRound64(value * 1000)));
+    });
+    lineType->setCurrentIndex(lineMixed ? -1 : lineKind);
     multiple->setValue(lineKind >= 3 && lineKind < 5 ? 1.0 : lineValue);
     at->setPoints(lineKind == 3 || lineKind == 4 ? lineValue : 12);
     auto *lineRow = new QHBoxLayout;
@@ -986,7 +1046,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
         const int k = lineType->currentIndex();
         at->setVisible(k == 3 || k == 4);
         multiple->setVisible(k == 5);
-        by->setEnabled(special->currentIndex() != 0);
+        by->setEnabled(special->currentIndex() > 0);
     };
     show();
     QObject::connect(lineType, &QComboBox::currentIndexChanged, &dlg, show);
@@ -995,31 +1055,40 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     // Line and page breaks.
     auto *breaks = new jp::Section(QCoreApplication::translate("jp::write::Dialogs", "Line and page breaks"), &dlg);
     auto *bg = new QGridLayout(breaks);
-    auto flag = [&](const char *name, const QString &text, bool on, int row, int column) {
-        auto *box = new QCheckBox(text, breaks);
-        box->setObjectName(QString::fromLatin1(name));
-        box->setChecked(on);
-        bg->addWidget(box, row, column);
-        return box;
+    struct Flag {
+        QCheckBox *box = nullptr;
+        bool was = false, mixed = false;
+        // Whether the person set it: to checked or clear, from partly or from what all had.
+        bool changed() const { return box->checkState() != Qt::PartiallyChecked && (mixed || box->isChecked() != was); }
     };
-    const bool widow0 = start.boolProperty(tp::WidowControl), keepNext0 = start.boolProperty(tp::KeepWithNext), keepLines0 = start.boolProperty(tp::KeepTogether);
-    const bool pageBefore0 = (start.pageBreakPolicy() & QTextFormat::PageBreak_AlwaysBefore) != 0, noHyphen0 = start.boolProperty(tp::NoAutoHyphen), contextual0 = start.boolProperty(tp::ContextualSpacing);
-    auto *widow = flag("widowControl", QCoreApplication::translate("jp::write::Dialogs", "Widow and orphan control"), widow0, 0, 0);
-    auto *keepNext = flag("keepWithNext", QCoreApplication::translate("jp::write::Dialogs", "Keep with next"), keepNext0, 0, 1);
-    auto *keepLines = flag("keepLinesTogether", QCoreApplication::translate("jp::write::Dialogs", "Keep lines together"), keepLines0, 1, 0);
-    auto *pageBefore = flag("pageBreakBefore", QCoreApplication::translate("jp::write::Dialogs", "Page break before"), pageBefore0, 1, 1);
-    auto *noHyphen = flag("dontHyphenate", QCoreApplication::translate("jp::write::Dialogs", "Don't hyphenate"), noHyphen0, 2, 0);
-    auto *contextual = flag("contextualSpacing", QCoreApplication::translate("jp::write::Dialogs", "Don't add space between paragraphs of the same style"), contextual0, 3, 0);
-    bg->addWidget(contextual, 3, 0, 1, 2);
-    const bool noNumbers0 = start.boolProperty(flow::fp::SuppressLineNumbers);
-    auto *noNumbers = flag("suppressLineNumbers", QCoreApplication::translate("jp::write::Dialogs", "Suppress line numbers"), noNumbers0, 4, 0);
-    bg->addWidget(noNumbers, 4, 0, 1, 2);
+    auto flag = [&](const char *name, const QString &text, const std::function<bool(const QTextBlockFormat &)> &has, int row, int column) {
+        Flag f;
+        f.box = new QCheckBox(text, breaks);
+        f.box->setObjectName(QString::fromLatin1(name));
+        f.was = has(start);
+        f.mixed = mixedIn([&](const QTextBlockFormat &bf) { return QVariant(has(bf)); });
+        f.box->setTristate(f.mixed);
+        f.box->setCheckState(f.mixed ? Qt::PartiallyChecked : f.was ? Qt::Checked : Qt::Unchecked);
+        bg->addWidget(f.box, row, column);
+        return f;
+    };
+    const Flag widow = flag("widowControl", QCoreApplication::translate("jp::write::Dialogs", "Widow and orphan control"), [](const QTextBlockFormat &bf) { return bf.boolProperty(tp::WidowControl); }, 0, 0);
+    const Flag keepNext = flag("keepWithNext", QCoreApplication::translate("jp::write::Dialogs", "Keep with next"), [](const QTextBlockFormat &bf) { return bf.boolProperty(tp::KeepWithNext); }, 0, 1);
+    const Flag keepLines = flag("keepLinesTogether", QCoreApplication::translate("jp::write::Dialogs", "Keep lines together"), [](const QTextBlockFormat &bf) { return bf.boolProperty(tp::KeepTogether); }, 1, 0);
+    const Flag pageBefore = flag("pageBreakBefore", QCoreApplication::translate("jp::write::Dialogs", "Page break before"), [](const QTextBlockFormat &bf) { return (bf.pageBreakPolicy() & QTextFormat::PageBreak_AlwaysBefore) != 0; }, 1, 1);
+    const Flag noHyphen = flag("dontHyphenate", QCoreApplication::translate("jp::write::Dialogs", "Don't hyphenate"), [](const QTextBlockFormat &bf) { return bf.boolProperty(tp::NoAutoHyphen); }, 2, 0);
+    const Flag contextual = flag("contextualSpacing", QCoreApplication::translate("jp::write::Dialogs", "Don't add space between paragraphs of the same style"), [](const QTextBlockFormat &bf) { return bf.boolProperty(tp::ContextualSpacing); }, 3, 0);
+    bg->addWidget(contextual.box, 3, 0, 1, 2);
+    const Flag noNumbers = flag("suppressLineNumbers", QCoreApplication::translate("jp::write::Dialogs", "Suppress line numbers"), [](const QTextBlockFormat &bf) { return bf.boolProperty(flow::fp::SuppressLineNumbers); }, 4, 0);
+    bg->addWidget(noNumbers.box, 4, 0, 1, 2);
     auto *outline = new QComboBox(breaks);
     outline->setObjectName(QStringLiteral("outlineLevel"));
     outline->addItem(QCoreApplication::translate("jp::write::Dialogs", "Body text"), 9);
     for (int level = 1; level <= 9; ++level) outline->addItem(QCoreApplication::translate("jp::write::Dialogs", "Level %1").arg(level), level - 1);
-    const int outline0 = start.hasProperty(prop::Outline) ? start.intProperty(prop::Outline) : 9;
-    outline->setCurrentIndex(std::clamp(outline0 == 9 ? 0 : outline0 + 1, 0, 9));
+    const auto outlineOf = [](const QTextBlockFormat &bf) { return bf.hasProperty(prop::Outline) ? bf.intProperty(prop::Outline) : 9; };
+    const int outline0 = outlineOf(start);
+    const bool outlineMixed = mixedIn([&](const QTextBlockFormat &bf) { return QVariant(outlineOf(bf)); });
+    outline->setCurrentIndex(outlineMixed ? -1 : std::clamp(outline0 == 9 ? 0 : outline0 + 1, 0, 9));
     auto *outlineRow = new QHBoxLayout;
     outlineRow->addWidget(plainLabel(new QLabel(QCoreApplication::translate("jp::write::Dialogs", "Outline level"), breaks)));
     outlineRow->addWidget(outline, 1);
@@ -1029,7 +1098,7 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     auto *tabs = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Tabs…"), QDialogButtonBox::ActionRole);
     tabs->setObjectName(QStringLiteral("tabsButton"));
-    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] { tabsDialog(&dlg, doc, cursor, each); });
+    QObject::connect(tabs, &QPushButton::clicked, &dlg, [&] { tabsDialog(&dlg, doc, cursor, view); });
     auto *setDefault = buttons->addButton(QCoreApplication::translate("jp::write::Dialogs", "Set as Default…"), QDialogButtonBox::ResetRole);
     setDefault->setObjectName(QStringLiteral("setAsDefault"));
     DefaultScope makeDefault = DefaultScope::Cancel;
@@ -1043,40 +1112,42 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
     if (dlg.exec() != QDialog::Accepted) return;
 
     // Only what the person changed goes to the paragraphs.
-    const double firstNow = special->currentIndex() == 0 ? 0 : special->currentIndex() == 1 ? by->value() : -by->value();
-    const bool alignChanged = align->currentIndex() != (al == Qt::AlignHCenter ? 1 : (al == Qt::AlignRight || al == Qt::AlignTrailing) ? 2 : al == Qt::AlignJustify ? 3 : 0);
-    const bool leftChanged = std::abs(left->value() - start.leftMargin()) > 0.001, rightChanged = std::abs(right->value() - start.rightMargin()) > 0.001;
-    const bool firstChanged = std::abs(firstNow - start.textIndent()) > 0.001;
-    const bool beforeChanged = std::abs(before->value() - start.topMargin()) > 0.001, afterChanged = std::abs(after->value() - start.bottomMargin()) > 0.001;
+    const double byNow = std::max(0.0, by->value());
+    const double firstNow = special->currentIndex() <= 0 ? 0 : special->currentIndex() == 1 ? byNow : -byNow;
+    const bool alignChanged = align->currentIndex() >= 0 && (alignMixed || align->currentIndex() != align0);
+    const bool leftChanged = measureChanged(left, leftMixed, start.leftMargin()), rightChanged = measureChanged(right, rightMixed, start.rightMargin());
+    const bool firstChanged = firstMixed ? special->currentIndex() >= 0 : std::abs(firstNow - start.textIndent()) > 0.001;
+    const bool beforeChanged = measureChanged(before, beforeMixed, start.topMargin()), afterChanged = measureChanged(after, afterMixed, start.bottomMargin());
     const int k = lineType->currentIndex();
-    const bool lineChanged = k != lineKind || (k == 5 && std::abs(multiple->value() - lineValue) > 0.001) || ((k == 3 || k == 4) && std::abs(at->value() - lineValue) > 0.001);
+    const bool lineChanged = k >= 0 && (lineMixed || k != lineKind || (k == 5 && std::abs(multiple->value() - lineValue) > 0.001) || ((k == 3 || k == 4) && std::abs(at->value() - lineValue) > 0.001));
     const Qt::Alignment chosen = Qt::Alignment(align->currentData().toInt());
     const int outlineNow = outline->currentData().toInt();
-    onEach(each, *cursor, [&](QTextCursor &r) {
+    const bool outlineChanged = outline->currentIndex() >= 0 && (outlineMixed || outlineNow != outline0);
+    onEach(view, *cursor, true, [&](QTextCursor &r) {
         changeBlockFormat(*doc, r, [&](QTextBlockFormat &bf) {
-            if (widow->isChecked() != widow0) {
-                if (widow->isChecked()) bf.setProperty(tp::WidowControl, true);
+            if (widow.changed()) {
+                if (widow.box->isChecked()) bf.setProperty(tp::WidowControl, true);
                 else bf.setProperty(tp::WidowControl, false);
             }
-            if (keepNext->isChecked() != keepNext0) {
-                if (keepNext->isChecked()) bf.setProperty(tp::KeepWithNext, true);
+            if (keepNext.changed()) {
+                if (keepNext.box->isChecked()) bf.setProperty(tp::KeepWithNext, true);
                 else bf.clearProperty(tp::KeepWithNext);
             }
-            if (keepLines->isChecked() != keepLines0) {
-                if (keepLines->isChecked()) bf.setProperty(tp::KeepTogether, true);
+            if (keepLines.changed()) {
+                if (keepLines.box->isChecked()) bf.setProperty(tp::KeepTogether, true);
                 else bf.clearProperty(tp::KeepTogether);
             }
-            if (pageBefore->isChecked() != pageBefore0) bf.setPageBreakPolicy(pageBefore->isChecked() ? QTextFormat::PageBreak_AlwaysBefore : QTextFormat::PageBreak_Auto);
-            if (noHyphen->isChecked() != noHyphen0) {
-                if (noHyphen->isChecked()) bf.setProperty(tp::NoAutoHyphen, true);
+            if (pageBefore.changed()) bf.setPageBreakPolicy(pageBefore.box->isChecked() ? QTextFormat::PageBreak_AlwaysBefore : QTextFormat::PageBreak_Auto);
+            if (noHyphen.changed()) {
+                if (noHyphen.box->isChecked()) bf.setProperty(tp::NoAutoHyphen, true);
                 else bf.clearProperty(tp::NoAutoHyphen);
             }
-            if (contextual->isChecked() != contextual0) {
-                if (contextual->isChecked()) bf.setProperty(tp::ContextualSpacing, true);
+            if (contextual.changed()) {
+                if (contextual.box->isChecked()) bf.setProperty(tp::ContextualSpacing, true);
                 else bf.clearProperty(tp::ContextualSpacing);
             }
-            if (noNumbers->isChecked() != noNumbers0) write::setSuppressLineNumbers(bf, noNumbers->isChecked());
-            if (outlineNow != outline0) {
+            if (noNumbers.changed()) write::setSuppressLineNumbers(bf, noNumbers.box->isChecked());
+            if (outlineChanged) {
                 if (outlineNow == 9) bf.clearProperty(prop::Outline);
                 else bf.setProperty(prop::Outline, outlineNow);
             }
@@ -1100,15 +1171,17 @@ void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, const 
         });
     });
     if (makeDefault != DefaultScope::Cancel) {
+        // (A box left blank gives what the first paragraph has.)
+        const auto measure = [](MeasureSpin *box, double was) { return box->value() >= 0 ? box->value() : was; };
         ParagraphDefaults d;
-        d.align = align->currentIndex();
-        d.left = left->value();
-        d.right = right->value();
-        d.first = firstNow;
-        d.before = before->value();
-        d.after = after->value();
-        d.lineKind = k;
-        d.lineValue = k == 5 ? multiple->value() : at->value();
+        d.align = align->currentIndex() >= 0 ? align->currentIndex() : align0;
+        d.left = measure(left, start.leftMargin());
+        d.right = measure(right, start.rightMargin());
+        d.first = special->currentIndex() >= 0 ? firstNow : start.textIndent();
+        d.before = measure(before, start.topMargin());
+        d.after = measure(after, start.bottomMargin());
+        d.lineKind = k >= 0 ? k : lineKind;
+        d.lineValue = k < 0 ? lineValue : k == 5 ? multiple->value() : at->value();
         if (makeDefault == DefaultScope::AllNew) setNormalTemplate(&dlg, [d](WriteDoc &target) { setDefaultParagraph(target, d); });
         else setDefaultParagraph(*doc, d);
     }
