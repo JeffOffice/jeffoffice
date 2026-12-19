@@ -3585,7 +3585,7 @@ void toggleList(WriteDoc &doc, QTextCursor &c, bool numbered)
     setList(doc, c, numbered, std::nullopt);
 }
 
-void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, int *joined)
+void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, ListJoin *joined)
 {
     const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
     const NoteScopeGuard scopeGuard(doc, c);
@@ -3600,7 +3600,16 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
         all = all && listKindOf(doc, b) == want;
     }
     if (!any) return;
-    if (on && *on && all) return;   // (already as asked)
+    if (on && *on && all) {   // (already as asked: the selections after it join its list)
+        if (joined && joined->numId == 0)
+            for (const QTextBlock &b : blocks)
+                if (!isLocked(b)) {
+                    joined->numId = b.blockFormat().intProperty(prop::NumId);
+                    joined->level = b.blockFormat().intProperty(prop::NumLevel);
+                    break;
+                }
+        return;
+    }
     if (on && !*on) {   // (taken off: the paragraphs that have this kind of list lose it, and no other does)
         bool some = false;
         for (const QTextBlock &b : blocks) some = some || (!isLocked(b) && listKindOf(doc, b) == want);
@@ -3621,15 +3630,16 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
     // Joins the list just before, if it is of this kind; else starts one.
     int numId = 0, level = 0;
     const QTextBlock before = blocks.first().previous();
-    if (joined && *joined > 0) {
-        numId = *joined;
+    if (joined && joined->numId > 0) {
+        numId = joined->numId;
+        level = joined->level;
     } else if (before.isValid() && listKindOf(doc, before) == want) {
         numId = before.blockFormat().intProperty(prop::NumId);
         level = before.blockFormat().intProperty(prop::NumLevel);
     } else {
         numId = doc.newListInstance(numbered);
     }
-    if (joined) *joined = numId;
+    if (joined && joined->numId == 0) *joined = ListJoin{numId, level};
     QTextList *list = nullptr;
     for (const QTextBlock &b : blocks) {
         if (isLocked(b)) continue;
