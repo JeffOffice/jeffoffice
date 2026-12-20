@@ -1,5 +1,6 @@
 // JeffDeck's tests of spelling, comments, the options, and telemetry.
 #include "../plainprobe.h"
+#include <QAccessible>
 #include "app/infopage.h"
 #include "app/reviewpane_deck.h"
 #include "app/settings.h"
@@ -268,6 +269,31 @@ private Q_SLOTS:
         QCOMPARE(shownIn(ed, boxId), QStringLiteral("1"));
         ed->movePage(0, 2);
         QCOMPARE(shownIn(ed, boxId), QStringLiteral("3"));
+    }
+
+    // A screen reader hears a box's slide number as the number the slide shows, not as the field's stand-in character (U+FFFC), which most screen readers skip.
+    void aSlideNumberFieldIsReadAsItsNumber()
+    {
+        DeckWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        w.newSlide();
+        w.newSlide();
+        ed->setCurrentPage(1);
+        const QString boxId = ed->doc()->pages[1]->items[0]->id;
+        ed->select(boxId);
+        ed->beginTextEdit(boxId, 0);
+        ed->insertText(QStringLiteral("Slide "));
+        w.act(QStringLiteral("insert.slideNumberField"))->trigger();
+        ed->endTextEdit();
+        QAccessibleInterface *page = QAccessible::queryAccessibleInterface(w.canvas());
+        QVERIFY(page);
+        QStringList names;
+        for (int i = 0; i < page->childCount(); ++i)
+            if (QAccessibleInterface *c = page->child(i); c && c->object() == nullptr) names << c->text(QAccessible::Name);
+        QVERIFY2(names.contains(QStringLiteral("Text box: Slide 2")), qPrintable(names.join(QLatin1Char('\n'))));
+        for (const QString &n : names) QVERIFY2(!n.contains(QChar::ObjectReplacementCharacter), qPrintable(n));
     }
 
     // The fields of a slide's first box, in order, for a presentation that has the box.
