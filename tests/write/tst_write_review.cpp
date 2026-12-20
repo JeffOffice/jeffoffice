@@ -8586,6 +8586,24 @@ private Q_SLOTS:
                          lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {same, same}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // Borders on a cell: the cell's four sides, and the side of each neighbor that touches it (a neighbor in the row below is a row the selection does not have: it records too).
+        auto side = [](const char *name) { return QByteArray("<w:") + name + " w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>"; };
+        auto borders = [&](const QByteArray &sides) { return "<w:tcBorders>" + sides + "</w:tcBorders>" + lookShd(); };
+        const LookCell all4{borders(side("top") + side("left") + side("bottom") + side("right")), plain}, onRight{borders(side("left")), plain}, below{borders(side("top")), plain};
+        cases.push_back({"cell borders", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); flow::TableLine line; line.style = flow::TableLine::Style::Single; line.width = 0.5; setBorders(*w.document(), c, BorderSide::Outside, line); },
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {all4, onRight}}, {{}, true, {}, {below, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {{all4.now, {}}, {onRight.now, {}}}}, {{}, true, {}, {{below.now, {}}, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // The place of the text in a cell, down the cell.
+        const LookCell low{lookShd() + "<w:vAlign w:val=\"bottom\"/>", plain};
+        cases.push_back({"cell alignment", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellAlignment(*w.document(), c, Qt::AlignLeft, flow::CellAlign::Bottom); },
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {low, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {{low.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // The direction of the text in a cell.
+        const LookCell turned{lookShd() + "<w:textDirection w:val=\"tbRl\"/>", plain};
+        cases.push_back({"cell text direction", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellTextDirection(*w.document(), c, flow::CellDirection::TopToBottom); },
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {turned, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookPlain(lookTblPr(), 2, {{{}, true, {}, {{turned.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         return cases;
     }
     static QByteArray lookStart(WriteWindow &w, bool tracking)
@@ -8619,6 +8637,7 @@ private Q_SLOTS:
                 const QByteArray xml = documentXml(saved);
                 if (!tracking) {
                     QVERIFY2(!xml.contains("Change"), k.name);
+                    QVERIFY2(lookShape(xml) == lookShape(k.accepted), qPrintable(QString::fromLatin1(k.name) + QStringLiteral("\n") + QString::fromUtf8(lookShape(xml))));   // (the change itself, as it always was)
                     continue;
                 }
                 QVERIFY2(xml != before, k.name);
@@ -8783,6 +8802,44 @@ private Q_SLOTS:
                 QCOMPARE(documentRevisionCount(*doc), 0);
             }
         }
+    }
+
+    // A file whose records hold odd old properties (a huge list, none at all, an empty one) is changed again and settled without a crash or a hang: the record the file has is the one that stays.
+    void aTableLookRecordWithOddOldPropertiesIsSettledWithoutHarm()
+    {
+        QByteArray huge = "<w:tcPrChange" + rev(40) + "><w:tcPr>";
+        for (int i = 0; i < 20000; ++i) huge += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>";
+        huge += "</w:tcPr></w:tcPrChange>";
+        const QByteArray none = "<w:tcPrChange" + rev(41) + "/>", empty = "<w:tcPrChange" + rev(42) + "><w:tcPr/></w:tcPrChange>";
+        auto cell = [](const char *text, const QByteArray &record) { return "<w:tc><w:tcPr><w:tcW w:w=\"4680\" w:type=\"dxa\"/>" + record + "</w:tcPr>" + para(run(text)) + "</w:tc>"; };
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4680\"/><w:gridCol w:w=\"4680\"/></w:tblGrid><w:tr>" + cell("R1C1", huge) + cell("R1C2", none) +
+                                "</w:tr><w:tr>" + cell("R2C1", empty) + cell("R2C2", QByteArray()) + "</w:tr></w:tbl>" + para(run("after"));
+        QElapsedTimer t;
+        t.start();
+        for (const bool accept : {true, false}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(body)), QString());
+            WriteDoc *doc = w.document();
+            doc->setReviewer(QStringLiteral("Bob"), QStringLiteral("B"));
+            doc->setTrackChanges(true);
+            QTextCursor c = inParagraph(*doc, "R1C1");
+            c.setPosition(inParagraph(*doc, "R2C2").block().position() + 1, QTextCursor::KeepAnchor);
+            setCellTextDirection(*doc, c, flow::CellDirection::TopToBottom);
+            const QByteArray saved = savedByWindow(w);
+            QVERIFY(documentXml(saved).contains("<w:textDirection"));
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            again.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+            const QByteArray xml = documentXml(savedByWindow(again));
+            QVERIFY2(!xml.contains("Change"), accept ? "accepted" : "rejected");
+            QCOMPARE(count(xml, "<w:textDirection"), accept ? 4 : 0);
+            QCOMPARE(documentRevisionCount(*again.document()), 0);
+        }
+        QVERIFY2(t.elapsed() < 60000 * std::max(1, qEnvironmentVariableIntValue("JP_TEST_TIME_SCALE")), "settling takes too long");
     }
 
     // The ids of a look change run on above the records of a table in a footnote (one counter for the whole file, the footnotes' part included), and each is its own.

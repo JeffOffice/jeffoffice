@@ -305,7 +305,7 @@ void markParagraphs(WriteDoc &doc, const QVector<int> &blocks, const char *tag, 
 
 // The look of a table as it is before a command that records a change of it, and putting the records on the table once the command is done. (Defined after the table's parts.)
 struct LookChange;
-std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows);
+std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows, int depth = -1);
 void endLookChange(WriteDoc &doc, QTextCursor &c, const std::shared_ptr<LookChange> &look, int insertedColumn = -1);
 
 // The rows and columns of the cells a selection is in (grid columns, so a cell that spans columns has all of them).
@@ -1901,12 +1901,13 @@ struct LookChange {
     bool on = false;
     XTable was;
     int r0 = 0, r1 = -1;   // the rows the command touches
+    int depth = -1;        // how many cells deep the table is (-1: the innermost one at the cursor)
 
     // `all`: every row is touched (the table's own look, a column); else the rows of the selection.
-    LookChange(WriteDoc &doc, const QTextCursor &c, bool all)
+    LookChange(WriteDoc &doc, const QTextCursor &c, bool all, int depthGiven = -1) : depth(depthGiven)
     {
         if (!doc.trackChanges() || untrackedEditActive() || !trackedMarksCanBeResolved(doc)) return;
-        const auto v = viewAt(doc, c.selectionStart());
+        const auto v = viewAt(doc, c.selectionStart(), depth);
         if (!v) return;
         const Area area = areaOf(*v, c);
         was = modelOf(*v);
@@ -2046,9 +2047,16 @@ struct LookChange {
             if (!x.open.contains("<w:tblPrChange"))
                 x.open = patchPr(x.open, kTbl, {{"tblPrChange", record(doc, "tblPrChange", "tblPr", kidsOf(was.open, kTbl, "tblPr"))}});
             x.open = withGridRecord(doc, x.open, was.open);
-            for (int r = std::max(r0, 0); r <= r1 && r < x.rows.size(); ++r) {
+            for (int r = 0; r < x.rows.size(); ++r) {
                 XRow &row = x.rows[r];
                 const XRow &old = was.rows[r];
+                // (A row outside the ones the command touches that it changed all the same, a cell beside the selection or one that starts above it, records the cells it changed.)
+                const bool inRange = r >= std::max(r0, 0) && r <= r1;
+                if (!inRange) {
+                    bool differs = row.open != old.open || row.cells.size() != old.cells.size();
+                    for (int i = 0; i < row.cells.size() && !differs; ++i) differs = row.cells[i].open != old.cells[i].open;
+                    if (!differs) continue;
+                }
                 row.open = withExceptionRecord(doc, row.open, old.open);
                 // (A touched row that had properties besides the conditional-format mark gets a record of them as they were, even where they did not change, as the other program's samples do; a row with only the mark gets none.)
                 const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
@@ -2064,19 +2072,20 @@ struct LookChange {
                     // (A column put in is a cell put in, in every row; the new cell has none of its neighbor's records.)
                     if (i == added) cell.open = patchPr(cell.open, kCell, {{"cellIns", cellInsertedMark(doc)}, {"cellDel", QByteArray()}, {"cellMerge", QByteArray()}, {"tcPrChange", QByteArray()}});
                     if (cell.open.contains("<w:tcPrChange")) continue;
+                    if (!inRange && (row.cells.size() != old.cells.size() || cell.open == old.cells[i].open)) continue;
                     const int was_ = row.cells.size() == old.cells.size() ? i : added >= 0 ? (i == added ? -1 : i < added ? i : i - 1) : -2;
                     const QByteArray before = was_ >= 0 ? kidsOf(old.cells[was_].open, kCell, "tcPr") : kidsOf(cell.open, kCell, "tcPr");   // (a cell that is new says it was as it is)
                     cell.open = patchPr(cell.open, kCell, {{"tcPrChange", record(doc, "tcPrChange", "tcPr", before)}});
                 }
             }
             return true;
-        });
+        }, depth);
     }
 };
 
-std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows)
+std::shared_ptr<LookChange> beginLookChange(WriteDoc &doc, const QTextCursor &c, bool allRows, int depth)
 {
-    auto look = std::make_shared<LookChange>(doc, c, allRows);
+    auto look = std::make_shared<LookChange>(doc, c, allRows, depth);
     return look->on ? look : nullptr;
 }
 
@@ -2170,7 +2179,9 @@ void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 
 void setBorders(WriteDoc &doc, QTextCursor &c, int sides, const flow::TableLine &line)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, false);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         const flow::TableLayout &t = *v.layout;
         auto edge = [&](const char *side, bool on) { return on ? borderXml(side, line) : QByteArray(); };
@@ -2196,6 +2207,8 @@ void setBorders(WriteDoc &doc, QTextCursor &c, int sides, const flow::TableLine 
             }
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 bool moveTable(WriteDoc &doc, QTextCursor &c, int tablePosition, int to)
@@ -2339,10 +2352,12 @@ bool moveTableByParagraph(WriteDoc &doc, QTextCursor &c, bool up)
 bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flow::TableLine &line, int depth)
 {
     if (edges.isEmpty()) return false;
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     QTextCursor at(tableStory(doc));
     at.setPosition(std::clamp(edges.first().cell, 0, std::max(0, tableStory(doc)->characterCount() - 1)));
+    const auto look = beginLookChange(doc, at, false, depth);
     bool changed = false;
+    at.beginEditBlock();
     editTable(doc, at, [&](XTable &x, const View &v, const Area &) {
         QHash<int, int> sides;   // the cells' first places and the sides asked for
         for (const BorderEdge &e : edges) sides[e.cell] |= e.side;
@@ -2360,15 +2375,18 @@ bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flo
             }
         return changed;
     }, depth);
+    if (changed) endLookChange(doc, at, look);
+    at.endEditBlock();
     return changed;
 }
 
 void setCellAlignment(WriteDoc &doc, QTextCursor &c, Qt::Alignment across, flow::CellAlign down)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded; the paragraphs' own alignment is recorded as any other)
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
     const Area area = areaOf(*v, c);
+    const auto look = beginLookChange(doc, c, false);
     QVector<std::pair<int, int>> ranges;
     for (int i = 0; i < v->layout->cellCount(); ++i)
         if (hits(v->layout->cell(i), area) && !v->layout->cell(i).covered) ranges.push_back({v->layout->cell(i).from, v->layout->cell(i).to});
@@ -2385,6 +2403,7 @@ void setCellAlignment(WriteDoc &doc, QTextCursor &c, Qt::Alignment across, flow:
         cc.setPosition(std::max(range.first, range.second - 1), QTextCursor::KeepAnchor);
         setAlignment(doc, cc, across, &locked);
     }
+    endLookChange(doc, c, look);
     c.endEditBlock();
 }
 
@@ -2400,7 +2419,9 @@ bool hasTurnedText(WriteDoc &doc, const QTextCursor &c)
 
 void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection direction)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, false);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &w, const Area &a) {
         const QByteArray element = direction == flow::CellDirection::TopToBottom ? QByteArray("<w:textDirection w:val=\"tbRl\"/>")
                                    : direction == flow::CellDirection::BottomToTop ? QByteArray("<w:textDirection w:val=\"btLr\"/>") : QByteArray();
@@ -2412,6 +2433,8 @@ void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection dir
         });
         return changed;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 // ---- size
