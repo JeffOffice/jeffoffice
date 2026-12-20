@@ -8093,8 +8093,8 @@ private Q_SLOTS:
         }
     }
 
-    // Merge Cells across and down, and Split Cells of the window, with Track Changes on: each is made as it is with Track Changes off (no mark, the same file), and the status bar says
-    // it was not recorded (the other program records none of them either).
+    // Merge Cells across, and Split Cells into more columns than the cell takes, of the window, with Track Changes on: each is made as it is with Track Changes off (no mark, the same file), and the
+    // status bar says it was not recorded. (Cells joined down and cells split back into rows are recorded: see cellsJoinedDownWithTrackingOnAreRecordedAndRejectGivesTheTableBack.)
     void columnDeleteMergeAndSplitOfTheWindowWorkWithTrackingOnAndSaySo()
     {
         struct Case {
@@ -8105,7 +8105,6 @@ private Q_SLOTS:
             const char *work;   // what the saved file has more of after it (fewer for a cell, which is taken away)
         };
         const Case cases[] = {{"merge across", "table.merge", "b1", "b2", "<w:gridSpan w:val=\"2\"/>"},
-                              {"merge down", "table.merge", "a1", "b1", "<w:vMerge"},
                               {"split", "table.split", "b1", "", "<w:gridSpan"}};
         for (const Case &k : cases) {
             QByteArray result[2];
@@ -8139,6 +8138,103 @@ private Q_SLOTS:
             }
             QVERIFY2(result[0] == result[1], k.name);
         }
+    }
+
+    // ---- cells joined and split by a person with Track Changes on
+
+    static int mergedCells(WriteDoc &doc)
+    {
+        int n = 0;
+        for (const Revision &r : revisionsIn(doc.story())) n += r.kind == Revision::CellMerged;
+        return n;
+    }
+    // Runs a command that joins or splits cells (`id`, the split of `splitColumns` by `splitRows` when it is the split) on the cells from `from` to `to` ("" for the one cell) with Track Changes on, and
+    // checks: it is recorded (the notice that says it was not is not shown), the file saved has `marks` of `mark` and the table as the rows `now` say, one Undo takes it back, and the saved file read
+    // again gives the bytes back on Reject All and, on Accept All, no mark and the rows `after`.
+    void joinChecks(const QByteArray &body, const char *from, const char *to, const char *id, int splitColumns, int splitRows, const char *mark, int marks, const QVector<QStringList> &now, const QVector<QStringList> &after)
+    {
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, from);
+        if (*to) c.setPosition(inParagraph(*doc, to).block().position() + 1, QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+        w.refreshNow();
+        QVERIFY(w.act(QString::fromLatin1(id))->isEnabled());
+        w.statusBar()->clearMessage();
+        if (splitColumns > 0)
+            withDialog([&] { w.act(QString::fromLatin1(id))->trigger(); }, QStringLiteral("splitCellsDialog"), [&](QDialog *d) {
+                d->findChild<QSpinBox *>(QStringLiteral("columns"))->setValue(splitColumns);
+                d->findChild<QSpinBox *>(QStringLiteral("rows"))->setValue(splitRows);
+            });
+        else
+            w.act(QString::fromLatin1(id))->trigger();
+        QVERIFY2(doc->tableNotice.isEmpty(), qPrintable(doc->tableNotice));
+        QVERIFY2(w.statusBar()->currentMessage() != untrackedNoticeText(), "it was recorded");
+        const QByteArray saved = savedByWindow(w);
+        const QByteArray xml = documentXml(saved);
+        QCOMPARE(count(xml, mark), marks);
+        QCOMPARE(mergedCells(*doc), xml.contains("<w:cellMerge ") ? count(xml, "<w:cellMerge ") : 0);
+        const SavedTable table = savedTables(xml)[0];
+        QVERIFY2(table.valid(), xml.constData());
+        QCOMPARE(table.rows, now);
+        QVERIFY(doc->undo());
+        QVERIFY2(documentXml(doc->toDocx()) == before && !doc->canUndo(), documentXml(doc->toDocx()).constData());
+        {
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            QCOMPARE(documentRevisionCount(*again.document()) > 0, true);   // (the marks are in the saved file)
+            again.act(QStringLiteral("review.rejectAll"))->trigger();
+            const QByteArray rejected = documentXml(savedByWindow(again));
+            QVERIFY2(rejected == before, qPrintable(QString::fromUtf8(rejected) + "\n\n" + QString::fromUtf8(before)));
+        }
+        {
+            WriteWindow again;
+            again.setNotifier([](const QString &, const QString &) {});
+            again.show();
+            again.setDocument(open(saved), QString());
+            again.act(QStringLiteral("review.acceptAll"))->trigger();
+            const QByteArray accepted = documentXml(savedByWindow(again));
+            QVERIFY2(!accepted.contains("Change") && !accepted.contains("<w:cell") && !accepted.contains("<w:ins ") && !accepted.contains("<w:del "), accepted.constData());
+            const SavedTable settled = savedTables(accepted)[0];
+            QVERIFY2(settled.valid(), accepted.constData());
+            QCOMPARE(settled.rows, after);
+        }
+    }
+
+    void cellsJoinedDownWithTrackingOnAreRecordedAndRejectGivesTheTableBack()
+    {
+        // The two cells of the second column: the second one's words go into the first as an insertion, and stay where they were as a deletion.
+        joinChecks(plainColumns(), "b1", "b2", "table.merge", 0, 0, "<w:cellMerge ", 2, {{"a1", "b1b2", "c1"}, {"a2", "b2", "c2"}}, {{"a1", "b1b2", "c1"}, {"a2", "", "c2"}});
+    }
+
+    void aCellJoinedDownSplitWithTrackingOnIsRecordedAndRejectJoinsItAgain()
+    {
+        joinChecks(downColumns(), "a1", "", "table.split", 1, 2, "<w:cellMerge ", 2, {{"a1", "b1", "c1"}, {"", "b2", "c2"}}, {{"a1", "b1", "c1"}, {"", "b2", "c2"}});
+    }
+
+    // A join that would put a record on more than 5,000 rows is not made: the person is told, and the document is as it was.
+    void cellsJoinedDownOverTooManyRowsAreNotJoinedWithTrackingOn()
+    {
+        QByteArray rows;
+        for (int i = 0; i < 5001; ++i) rows += "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run(i == 0 ? "first" : i == 5000 ? "last" : "x")) + "</w:tc></w:tr>";
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid>" + rows + "</w:tbl>" + para(run("after"));
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "first");
+        c.setPosition(inParagraph(*doc, "last").block().position() + 1, QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+        w.refreshNow();
+        w.act(QStringLiteral("table.merge"))->trigger();
+        QVERIFY2(doc->tableNotice.contains(QStringLiteral("5,000 rows")), qPrintable(doc->tableNotice));
+        QVERIFY(documentXml(doc->toDocx()) == before && !doc->canUndo());
     }
 
     // ---- a change of a table's look, made with Track Changes on

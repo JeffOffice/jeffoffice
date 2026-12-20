@@ -259,6 +259,10 @@ bool refuse(WriteDoc &doc, const QString &why)
 bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name, bool byReviewer);
 // Whether the start of a cell says it is a cell put in ("cellIns") or a cell taken out ("cellDel"), by the reviewer or by anyone. (Defined with the tracked changes.)
 bool cellSays(WriteDoc &doc, const flow::TableLayout::Cell &cell, const char *name, bool byReviewer);
+// Whether the cell has a record of a tracked change of its own (put in, deleted, joined, or a change of its look). (Defined with the tracked changes.)
+bool cellHasRecords(const flow::TableLayout::Cell &cell);
+// The record of a change of a cell: `name` is "cellIns", "cellDel", or "cellMerge", `attributes` what more it says (each cell has an id of its own). (Defined with the tracked changes.)
+QByteArray cellMark(WriteDoc &doc, const char *name, const QByteArray &attributes = QByteArray());
 // Puts the mark of a deleted cell on each of the cells `cells` (their places in the layout of the table the cursor is in) that has none. (Defined with the tracked changes.)
 bool markCellsDeleted(WriteDoc &doc, QTextCursor &c, const QVector<int> &cells);
 // Whether any of the paragraphs in `ranges` (from the first) holds a change by someone who is not one of `authors`. (Defined with the settling of changes.)
@@ -2962,6 +2966,114 @@ QByteArray cellWith(const QByteArray &open, const QVector<double> &columns, int 
                     {"vMerge", vmerge == QLatin1String("restart") ? QByteArray("<w:vMerge w:val=\"restart\"/>") : vmerge == QLatin1String("continue") ? QByteArray("<w:vMerge/>") : QByteArray()}});
 }
 
+// With Track Changes on, cells are joined where they stand and the join is recorded: the first cell of each row of the area goes down through the rows (a merge record each), what the other cells hold
+// is put after what the first holds as an insertion and is marked deleted where it was. A merge that can't be recorded (a cell joined already, a cell with a change of its own, a table in a cell)
+// is not handled here: the answer is empty, and the cells are joined as with Track Changes off.
+std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, const Area &a, const QVector<QVector<int>> &inRow)
+{
+    if (!doc.trackChanges() || untrackedEditActive() || !trackedMarksCanBeResolved(doc)) return std::nullopt;
+    const flow::TableLayout &t = *v.layout;
+    QTextDocument *d = tableStory(doc);
+    for (const QVector<int> &mine : inRow)
+        for (const int li : mine) {
+            const flow::TableLayout::Cell &lc = t.cell(li);
+            if (lc.covered || lc.rows > 1 || lc.rec->cell.vmerge != flow::CellData::VMerge::None || cellHasRecords(lc)) return std::nullopt;
+            for (QTextBlock b = d->findBlock(lc.from); b.isValid() && b.position() < lc.to; b = b.next())
+                if (cellKeyOf(b) != lc.rec->key) return std::nullopt;   // (a table in the cell)
+            if (!revisionsIn(d, lc.from, lc.to).isEmpty()) return std::nullopt;
+        }
+    if (a.r1 - a.r0 + 1 > kMostTrackedColumnRows)
+        return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Track Changes can mark merged cells in at most 5,000 rows. Turn Track Changes off to merge these cells.")));
+    const int topLeft = inRow[0].first();
+    struct Carried {
+        QTextDocumentFragment words;
+        QTextBlockFormat block;
+        QTextCharFormat mark;
+    };
+    QVector<Carried> carry;
+    QVector<std::pair<int, int>> goes;   // the words of the other cells, which are marked as deleted
+    for (const QVector<int> &mine : inRow)
+        for (const int li : mine) {
+            const flow::TableLayout::Cell &lc = t.cell(li);
+            if (li == topLeft || cellIsEmpty(d, lc.from, lc.to, lc.rec->key)) continue;
+            QTextCursor sel(d);
+            sel.setPosition(lc.from);
+            sel.setPosition(lc.to - 1, QTextCursor::KeepAnchor);
+            const QTextBlock first = d->findBlock(lc.from);
+            carry.push_back({sel.selection(), first.blockFormat(), first.charFormat()});
+            if (lc.to - 1 > lc.from) goes.push_back({lc.from, lc.to - 1});
+        }
+    const flow::TableLayout::Cell top = t.cell(topLeft);
+    c.beginEditBlock();
+    // (Later places first: marking a deletion puts pieces in the text. The first cell is before every other one.)
+    std::sort(goes.begin(), goes.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
+    for (const auto &g : std::as_const(goes)) trackRangeDeleted(doc, d, g.first, g.second);
+    if (!carry.isEmpty()) {
+        const QTextBlock last = d->findBlock(top.to - 1);
+        const QTextBlockFormat bf = last.blockFormat();
+        const QTextCharFormat cf = last.charFormat();
+        const bool onlyEmpty = cellIsEmpty(d, top.from, top.to, top.rec->key);
+        QTextCursor put(d);
+        const int from = onlyEmpty ? last.position() : last.position() + last.length() - 1;
+        put.setPosition(from);
+        if (!onlyEmpty) put.insertBlock(bf, cf);
+        for (qsizetype i = 0; i < carry.size(); ++i) {
+            if (i > 0) put.insertBlock(bf, cf);
+            const int at = put.position();
+            put.insertFragment(carry[i].words);
+            if (i > 0 || !onlyEmpty) {
+                QTextBlockFormat own = carry[i].block;
+                own.setProperty(flow::fp::Cell, top.rec->key);
+                QTextCursor first(d->findBlock(at));
+                first.setBlockFormat(own);
+                first.setBlockCharFormat(carry[i].mark);
+            }
+        }
+        // (The paragraphs of the other cells' words are the first cell's paragraphs now.)
+        for (QTextBlock b = d->findBlock(from); b.isValid() && b.position() <= put.position(); b = b.next())
+            if (cellKeyOf(b) != top.rec->key) {
+                QTextBlockFormat f = b.blockFormat();
+                f.setProperty(flow::fp::Cell, top.rec->key);
+                QTextCursor(b).setBlockFormat(f);
+            }
+        int to = put.position();
+        trackRangeInserted(doc, d, from, &to);
+    }
+    const int rows = a.r1 - a.r0 + 1;
+    QTextCursor at(d);
+    at.setPosition(top.from);
+    editTable(doc, at, [&](XTable &x, const View &w, const Area &) {
+        for (int r = a.r0; r <= a.r1 && r < x.rows.size(); ++r) {
+            bool first = true;
+            for (XCell &cell : x.rows[r].cells) {
+                if (cell.li < 0 || cell.li >= w.layout->cellCount()) continue;
+                const flow::TableLayout::Cell &lc = w.layout->cell(cell.li);
+                if (lc.col < a.c0 || lc.col > a.c1) continue;
+                if (!first) {
+                    cell.open = patchPr(cell.open, kCell, {{"cellDel", cellMark(doc, "cellDel")}});
+                    continue;
+                }
+                first = false;
+                const QByteArray was = cell.open;
+                const QString joined = rows > 1 ? (r == a.r0 ? QStringLiteral("restart") : QStringLiteral("continue")) : QString();
+                QVector<Patch> marks;
+                if (a.c1 > a.c0) {
+                    cell.open = cellWith(was, x.columns, a.c0, a.c1 - a.c0 + 1, joined);
+                    marks.push_back({"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(was, kCell, "tcPr"))});
+                } else if (rows > 1) {
+                    cell.open = patchPr(was, kCell, {{"vMerge", joined == QLatin1String("restart") ? QByteArray("<w:vMerge w:val=\"restart\"/>") : QByteArray("<w:vMerge/>")}});
+                }
+                if (rows > 1) marks.push_back({"cellMerge", cellMark(doc, "cellMerge", r == a.r0 ? " w:vMerge=\"rest\"" : " w:vMerge=\"cont\"")});
+                if (!marks.isEmpty()) cell.open = patchPr(cell.open, kCell, marks);
+            }
+        }
+        return true;
+    });
+    c.setPosition(top.from);
+    c.endEditBlock();
+    return true;
+}
+
 } // namespace
 
 bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
@@ -2979,7 +3091,7 @@ bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
 bool mergeCells(WriteDoc &doc, QTextCursor &c)
 {
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a merge is recorded where it can be)
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     if (takesTrackedRow(doc, *v)) return false;
@@ -2995,6 +3107,9 @@ bool mergeCells(WriteDoc &doc, QTextCursor &c)
         inRow[lc.row - a.r0].push_back(i);
     });
     if (real < 2 || !areaIsFilled(*v, a)) return false;
+    if (a.c0 == a.c1)   // (one column: the cells are joined down)
+        if (const std::optional<bool> done = trackedMerge(doc, c, *v, a, inRow)) return *done;
+    command.declineTracking();
     retireRange(doc, t.cell(inRow[0].first()).from, t.cell(inRow.last().last()).to);
     const int topLeft = inRow[0].first();
     // What the other cells hold, to be put after what the first has: the cells with something in them, in reading order.
@@ -3139,7 +3254,7 @@ bool canSplitCell(WriteDoc &doc, const QTextCursor &c)
 bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
 {
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a split is recorded where it can be)
     if (columns < 1 || rows < 1 || columns * rows < 2) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell is split into at least two cells.")));
     if (columns > 63) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell can be split into at most 63 columns.")));
     if (rows > 500) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell can be split into at most 500 rows.")));
@@ -3158,6 +3273,33 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
         if (pastTheLimits(doc, t.rowCount() + moreRows, columnCountOf(t) + moreColumns,
                           qint64(t.cellCount()) + qint64(R) * (n - 1) + qint64(moreRows) * (t.row(L.row).cells + n - 1)))
             return false;
+    }
+    if (doc.trackChanges() && !untrackedEditActive() && trackedMarksCanBeResolved(doc)) {
+        // A cell joined down that is split into the rows it joins stays as the cells it is: each row's cell says it was joined (what it held stays in the first).
+        bool clean = R > 1 && m == R && n == 1 && L.rec->cell.vmerge == flow::CellData::VMerge::Restart;
+        for (int r = L.row; clean && r < L.row + R && r < t.rowCount(); ++r)
+            for (int i = t.row(r).cell0; i < t.row(r).cell0 + t.row(r).cells; ++i)
+                if (t.cell(i).col == L.col && t.cell(i).span == L.span && cellHasRecords(t.cell(i))) clean = false;
+        if (clean) {
+            QTextCursor at(tableStory(doc));
+            at.setPosition(L.from);
+            c.beginEditBlock();
+            const bool done = editTable(doc, at, [&](XTable &x, const View &w, const Area &) {
+                for (int r = L.row; r < L.row + R && r < x.rows.size(); ++r)
+                    for (XCell &cell : x.rows[r].cells) {
+                        if (cell.li < 0 || cell.li >= w.layout->cellCount()) continue;
+                        const flow::TableLayout::Cell &lc = w.layout->cell(cell.li);
+                        if (lc.col != L.col || lc.span != L.span) continue;
+                        const char *was = lc.rec->cell.vmerge == flow::CellData::VMerge::Restart ? " w:vMergeOrig=\"rest\"" : lc.rec->cell.vmerge == flow::CellData::VMerge::Continue ? " w:vMergeOrig=\"cont\"" : "";
+                        cell.open = patchPr(cell.open, kCell, {{"vMerge", QByteArray()}, {"cellMerge", cellMark(doc, "cellMerge", was)}});
+                    }
+                return true;
+            });
+            c.setPosition(L.from);
+            c.endEditBlock();
+            return done;
+        }
+        command.declineTracking();
     }
     QTextDocument *d = tableStory(doc);
     XTable x = modelOf(*v);
@@ -4152,6 +4294,19 @@ bool cellSays(WriteDoc &doc, const flow::TableLayout::Cell &cell, const char *na
         for (const Record &r : recordsOf(cp->open, kCell))
             if (r.name == name && (!byReviewer || revisionAuthorOf(r.xml) == doc.reviewer())) return true;
     return false;
+}
+
+bool cellHasRecords(const flow::TableLayout::Cell &cell)
+{
+    const CellPart *cp = static_cast<const CellPart *>(cell.rec->cell.app.get());
+    return cp && !recordsOf(cp->open, kCell).isEmpty();
+}
+
+QByteArray cellMark(WriteDoc &doc, const char *name, const QByteArray &attributes)
+{
+    QByteArray mark = revisionStartTag(doc, QString::fromLatin1(name));
+    mark.chop(1);
+    return mark + attributes + "/>";
 }
 
 bool markCellsDeleted(WriteDoc &doc, QTextCursor &c, const QVector<int> &cells)
