@@ -68,7 +68,7 @@ QString wordsOf(const WriteDoc &doc, int number)
 
 // Makes the tracked deletion (or insertion) that the reviewer just made of the whole of the paragraph at `blockPos` into one half of the move `name`: its marks become w:moveFrom (w:moveTo), the paragraph's mark too, and
 // the two marks of the range of the move are put round its text. `markPos` is the start of the paragraph whose mark was made deleted (inserted) with the text: the paragraph's own, or the one before it.
-void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, bool from)
+void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, bool from, bool withStart, bool withEnd, QString *rangeId)
 {
     const UntrackedEdit untracked;
     QTextDocument *story = out.story();
@@ -115,29 +115,37 @@ void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, boo
                 markParagraphMark(out, markBlock, newTag.toLatin1().constData());
                 break;
             }
-    // The marks of the range that name the move.
+    // The marks of the range that name the move (the end of the range has the Id of its start).
     const QString range = from ? QStringLiteral("moveFromRange") : QStringLiteral("moveToRange");
-    // (The end of the range has the Id of its start.)
-    QByteArray startRaw = revisionStartTag(out, range + QStringLiteral("Start"));
-    startRaw.chop(1);
-    startRaw += " w:name=\"" + name.toLatin1() + "\"/>";
-    const QString rangeId = idOfTag(startRaw);
+    QString id = rangeId ? *rangeId : QString();
+    QByteArray startRaw;
+    if (withStart) {
+        startRaw = revisionStartTag(out, range + QStringLiteral("Start"));
+        startRaw.chop(1);
+        startRaw += " w:name=\"" + name.toLatin1() + "\"/>";
+        id = idOfTag(startRaw);
+        if (rangeId) *rangeId = id;
+    }
     auto rangeMark = [&](const QString &tag, const QByteArray &raw) {
         office::wml::Inline a;
         a.kind = office::wml::Inline::ParaAtom;
         a.role = office::wml::Inline::Single;
         a.tag = tag;
-        a.key = rangeId;
+        a.key = id;
         a.raw = raw;
         QTextCharFormat f = like;
         setStored(f, prop::Atom, packAtom(a));
         return f;
     };
     blk = story->findBlock(blockPos);
-    t.setPosition(blk.position() + blk.length() - 1);
-    t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("End"), "<w:" + (range + QStringLiteral("End")).toLatin1() + " w:id=\"" + rangeId.toLatin1() + "\"/>"));
-    t.setPosition(blk.position());
-    t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("Start"), startRaw));
+    if (withEnd && !id.isEmpty()) {
+        t.setPosition(blk.position() + blk.length() - 1);
+        t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("End"), "<w:" + (range + QStringLiteral("End")).toLatin1() + " w:id=\"" + id.toLatin1() + "\"/>"));
+    }
+    if (withStart) {
+        t.setPosition(blk.position());
+        t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("Start"), startRaw));
+    }
     refreshRevisionLook(out, story->findBlock(blockPos));
 }
 
@@ -185,14 +193,17 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
     for (int i = 0; i < gone.size(); ++i)
         if (wordsOf(doc, gone.at(i)) != wordsOf(doc, put.at(i))) return false;
     QTextDocument *story = doc.story();
+    // (One name for the lot, and one range on each side: its start in the first paragraph, its end in the last.)
     QSet<QString> used = moveNamesIn(doc);
+    const QString name = newMoveName(doc, used);
+    QString fromRange, toRange;
     // (The numbers of the paragraphs stay as the marks are put in them, where their places would not.)
     for (int i = 0; i < gone.size(); ++i) {
-        const QString name = newMoveName(doc, used);
+        const bool first = i == 0, last = i == gone.size() - 1;
         const int from = story->findBlockByNumber(gone.at(i)).position();
-        makeMove(doc, from, from, name, true);
+        makeMove(doc, from, from, name, true, first, last, &fromRange);
         const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
-        makeMove(doc, to, to, name, false);
+        makeMove(doc, to, to, name, false, first, last, &toRange);
     }
     return true;
 }
