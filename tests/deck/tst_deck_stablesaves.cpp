@@ -51,6 +51,15 @@ private Q_SLOTS:
 
     // Qt picks its hash seed anew for each process, and the DOM keeps attributes in a hash: what is kept as markup is saved in a fixed order, or two saves differ.
     void aPresentationIsSavedAsTheSameBytesInEachProcess() { JP_VERIFY_SAME_SAVES("savesTheRichPresentation"); }
+    // The processes may run on either side of midnight: the sample's first slide shows a date field, which its thumbnail draws. Two processes whose clocks are a day
+    // apart (time zones 25 hours apart) still save the same file, because every process shows the moment the test gave them all.
+    void aPresentationIsSavedAsTheSameBytesOnEitherSideOfMidnight()
+    {
+        const QString d = stable::differenceBetweenProcesses(QStringLiteral("savesTheRichPresentation"), 2, QString(), 300000, [](int run, QProcessEnvironment &env) {
+            env.insert(QStringLiteral("TZ"), run == 0 ? QStringLiteral("Pacific/Kiritimati") : QStringLiteral("Pacific/Pago_Pago"));
+        });
+        QVERIFY2(d.isEmpty(), qPrintable(QStringLiteral("saved differently on either side of midnight: ") + d));
+    }
 
     // A presentation opened and saved twice through the window, with nothing edited between: the two files are the same bytes in every part (only the modified time may differ), and a
     // third saved after opening the second is the same again. `ending` picks the format.
