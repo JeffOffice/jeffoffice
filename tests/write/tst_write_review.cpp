@@ -13268,6 +13268,46 @@ private Q_SLOTS:
         acceptAll(*m.doc);
         QCOMPARE(bodyTexts(*m.doc), QStringList({QStringLiteral("P0 words"), QStringLiteral("P2 words"), QStringLiteral("P1 words"), QStringLiteral("P3 words"), QStringLiteral("P4 words")}));
     }
+
+    // Dragging whole paragraphs to another place in the same document is the same move, made by the same code; dragging a copy (Control held) is only an insertion. (The drag is made through the call the
+    // page's drop makes, which the drag tests of the text use too: a real drag holds the program in the system's drag loop.)
+    void draggingWholeParagraphsIsRecordedAsAMove()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.select(1, 3);
+        QTextCursor c = m.w.view()->cursor();
+        QVERIFY(moveSelectedText(*m.doc, c, m.start(4), false));
+        QCOMPARE(m.count(Revision::MovedFrom), 2);
+        QCOMPARE(m.count(Revision::MovedTo), 2);
+        QCOMPARE(m.count(Revision::Deletion), 0);
+        QCOMPARE(m.count(Revision::Insertion), 0);
+        const QByteArray xml = documentXml(savedByWindow(m.w));
+        QCOMPARE(xml.count("<w:moveFromRangeStart"), 2);
+        QCOMPARE(xml.count("<w:moveToRangeStart"), 2);
+        const QVector<Revision::Kind> moved = m.kinds();
+        QVERIFY(m.doc->undo());   // (one step)
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+        QCOMPARE(bodyTexts(*m.doc), before);
+        QVERIFY(m.doc->redo());
+        QCOMPARE(m.kinds(), moved);
+        auto rejected = open(savedByWindow(m.w));
+        rejectAll(*rejected);
+        QCOMPARE(bodyTexts(*rejected), before);
+        acceptAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P4 words")}));
+    }
+
+    void draggingACopyOfWholeParagraphsIsNotAMove()
+    {
+        MoveWindow m;
+        m.select(1, 3);
+        QTextCursor c = m.w.view()->cursor();
+        QVERIFY(moveSelectedText(*m.doc, c, m.start(4), true));
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QCOMPARE(m.count(Revision::Insertion), 2);
+        QCOMPARE(m.count(Revision::Deletion), 0);
+    }
 };
 
 QTEST_MAIN(ReviewTests)
