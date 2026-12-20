@@ -1023,14 +1023,19 @@ struct ManyNotesWindow {
 struct MoveWindow {
     WriteWindow w;
     WriteDoc *doc = nullptr;
-    explicit MoveWindow(int paragraphs = 5, bool tracking = true)
+    explicit MoveWindow(int paragraphs = 5, bool tracking = true) : MoveWindow(makeDocx(bodyOf(paragraphs)), tracking) {}
+    static QByteArray bodyOf(int paragraphs)
     {
         QByteArray body;
         for (int i = 0; i < paragraphs; ++i) body += para(run(("P" + QByteArray::number(i) + " words").constData()));
+        return body;
+    }
+    explicit MoveWindow(const QByteArray &docx, bool tracking = true)
+    {
         w.setNotifier([](const QString &, const QString &) {});
         w.resize(900, 700);
         w.show();
-        w.setDocument(open(makeDocx(body)), QString());
+        w.setDocument(open(docx), QString());
         doc = w.document();
         doc->setReviewer(QStringLiteral("Zed"), QString());
         doc->setTrackChanges(tracking);
@@ -13427,6 +13432,40 @@ private Q_SLOTS:
         QCOMPARE(m.count(Revision::MovedFrom), n);
         QCOMPARE(m.count(Revision::MovedTo), n);
         QCOMPARE(m.count(Revision::Deletion) + m.count(Revision::Insertion), 0);
+    }
+
+    // Whole paragraphs cut in a footer are not the body's: the footer's places are no places of the body, even where the body holds a deletion of the reviewer's at the same offsets.
+    void aCutInAFooterIsNeverTheSourceOfABodyMove()
+    {
+        // (The footer's first paragraph is as long as the body's deleted one, with its two marks and its end, so that the same offsets are whole paragraphs of the body.)
+        StoryParts parts;
+        parts.body = MoveWindow::bodyOf(5);
+        parts.footer = para(run("F0 words..")) + para(run("F1 words"));
+        MoveWindow m(makeDocxWithStories(parts));
+        // The reviewer has deleted the body's first paragraph.
+        m.select(0, 1);
+        QTextCursor gone = m.w.view()->cursor();
+        removeSelection(*m.doc, gone);
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        // The first footer paragraph is cut, and pasted into the body.
+        m.w.view()->paginateAll();
+        QVERIFY(m.w.view()->enterHeaderFooter(0, true));
+        QTextCursor f = m.w.view()->cursor();
+        QVERIFY(f.document() != m.doc->story());
+        f.setPosition(0);
+        f.setPosition(f.document()->findBlockByNumber(1).position(), QTextCursor::KeepAnchor);
+        QCOMPARE(f.selectionEnd(), m.start(1));
+        m.w.view()->setCursor(f);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        QVERIFY(m.w.act("hf.close")->isEnabled());
+        m.w.act("hf.close")->trigger();
+        m.caretAtStartOf(3);
+        QTRY_VERIFY(m.w.act("edit.paste")->isEnabled());
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        QVERIFY(m.count(Revision::Insertion) > 0);
     }
 
     // Saved as .odt, which can hold no move: the move is an insertion and a deletion there, and the save names it.
