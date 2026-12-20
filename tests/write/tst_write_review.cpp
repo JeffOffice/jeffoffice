@@ -13222,7 +13222,8 @@ private Q_SLOTS:
         QVERIFY(again);
         QVERIFY(!revisionsIn(again->story()).isEmpty());
         QCOMPARE(int(revisionCount(again->story())), int(revisionCount(m.doc->story())));
-        QVERIFY(std::any_of(revisionsIn(again->story()).cbegin(), revisionsIn(again->story()).cend(), [](const Revision &r) { return r.kind == Revision::MovedFrom; }));
+        const QVector<Revision> reopenedRevisions = revisionsIn(again->story());
+        QVERIFY(std::any_of(reopenedRevisions.cbegin(), reopenedRevisions.cend(), [](const Revision &r) { return r.kind == Revision::MovedFrom; }));
         auto kept = open(saved);
         acceptAll(*kept);
         QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P4 words")}));
