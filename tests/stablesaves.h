@@ -9,6 +9,7 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QMap>
@@ -18,15 +19,21 @@
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <functional>
 
 #include "childreport.h"
 #include "io/zip.h"
+#include "text/textengine.h"
 
 namespace stable {
 
+// In a child: where to save, and (the first time) the moment its date and time fields show, the one the test gave every child as a local wall-clock time. The processes
+// may run on either side of midnight, or in other time zones: each shows the same date and time, and a date drawn into a picture (a thumbnail) is the same too.
 inline bool childOutput(QString *path)
 {
     *path = qEnvironmentVariable("JP_STABLE_SAVE_OUT");
+    if (const QString now = qEnvironmentVariable("JP_STABLE_SAVE_NOW"); !path->isEmpty() && !now.isEmpty())
+        jp::setFieldClock(QDateTime::fromString(now, Qt::ISODate));
     return !path->isEmpty();
 }
 
@@ -68,11 +75,14 @@ inline QString firstDifference(const QList<QByteArray> &files)
 // Runs the test function `slot` of this program in `runs` processes of their own, each saving to a file, and says which part differs ("" if none; a message starting "child" if one did
 // not run, which says why: it did not start, it did not end in the time (`endTimeoutMs`), or it ended with an error, and what it printed: tests/childreport.h). `program` is the
 // program to start (this one when empty; the tests of this header name another).
-inline QString differenceBetweenProcesses(const QString &slot, int runs = 4, const QString &program = QString(), int endTimeoutMs = 300000)
+// `more` may add to each run's environment (the run's number from 0, and its environment).
+inline QString differenceBetweenProcesses(const QString &slot, int runs = 4, const QString &program = QString(), int endTimeoutMs = 300000,
+                                          const std::function<void(int, QProcessEnvironment &)> &more = {})
 {
     QTemporaryDir dir;
     if (!dir.isValid()) return QStringLiteral("child: no temporary folder");
     QList<QByteArray> files;
+    const QString now = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-ddTHH:mm:ss"));   // (no zone: each child reads it as its own local time)
     for (int i = 0; i < runs; ++i) {
         const QString out = dir.filePath(QStringLiteral("run%1/saved").arg(i));   // (the same name in each: a saved file may carry its own)
         QDir().mkpath(QFileInfo(out).path());
@@ -80,7 +90,9 @@ inline QString differenceBetweenProcesses(const QString &slot, int runs = 4, con
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("JP_STABLE_SAVE_OUT"), out);
         env.insert(QStringLiteral("JP_NO_TELEMETRY"), QStringLiteral("1"));
+        env.insert(QStringLiteral("JP_STABLE_SAVE_NOW"), now);
         if (!env.contains(QStringLiteral("QT_QPA_PLATFORM"))) env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+        if (more) more(i, env);
         p.setProcessEnvironment(env);
         p.setProcessChannelMode(QProcess::MergedChannels);
         const QString why = childreport::runToEnd(p, program.isEmpty() ? QCoreApplication::applicationFilePath() : program, {slot}, endTimeoutMs);
