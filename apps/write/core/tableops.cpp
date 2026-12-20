@@ -2062,9 +2062,8 @@ struct LookChange {
                 row.open = withExceptionRecord(doc, row.open, old.open);
                 // (A touched row that had properties besides the conditional-format mark gets a record of them as they were, even where they did not change, as the other program's samples do; a row with only the mark gets none.)
                 const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
-                // (A row that had none, and now has a mark or a choice besides a height, records that it had none, so that Reject takes the new ones away; a height has its own way back.)
-                static const QRegularExpression height(QStringLiteral("<w:trHeight\\b[^>]*/>"));
-                const bool newOnes = !withoutMark(oldRow).isEmpty() ? false : !QString::fromUtf8(withoutMark(kidsOf(row.open, kRow, "trPr"))).remove(height).isEmpty();
+                // (A row that had none, and now has a mark or a choice or a height, records that it had none, so that Reject takes the new ones away.)
+                const bool newOnes = withoutMark(oldRow).isEmpty() && !withoutMark(kidsOf(row.open, kRow, "trPr")).isEmpty();
                 if (!row.open.contains("<w:trPrChange") && (!withoutMark(oldRow).isEmpty() || newOnes))
                     row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
                 // The cell each one was: the same place in the row, less the one a new column put in.
