@@ -1510,6 +1510,8 @@ bool ObjectLayer::key(QKeyEvent *event)
         QString typed;
         if (keyOnSelectedShape(event, &typed) != SelectedShapeKey::None && m_textEditHook(m_selected, typed)) return true;
     }
+    // Typing that no text of the object takes (a chart, a picture) types nothing and keeps the object picked: let go, it would write over the active cell, often one hidden under the object.
+    if (keyOnSelectedShape(event, nullptr) == SelectedShapeKey::BeginTyped) return true;
     select(-1);   // (any other key goes to the cells, and the object is let go)
     return false;
 }

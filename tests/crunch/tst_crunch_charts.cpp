@@ -354,6 +354,7 @@ private Q_SLOTS:
         QCOMPARE(seriesOf(o->chartNow(0, 0))[0].values, (QVector<double>{10, 20, 30}));
         // saved again with nothing changed: nothing changes
         const QByteArray first = parts.value(QStringLiteral("xl/charts/chart1.xml"));
+        QTest::keyClick(e.view(), Qt::Key_Escape);   // (the picked object is let go first: typing with it picked types nothing)
         e.select(QStringLiteral("E5"));
         e.enter(QStringLiteral("7"));
         QVERIFY(e.settle());
@@ -390,6 +391,7 @@ private Q_SLOTS:
             QCOMPARE(int(kindOfChart(o->chartNow(0, 0))), int(look.kind));
             QCOMPARE(seriesOf(o->chartNow(0, 0))[0].values, (QVector<double>{10, 20, 30}));
             // saved again with nothing changed but a cell elsewhere: the part is as it was
+            QTest::keyClick(e.view(), Qt::Key_Escape);   // (the picked object is let go first: typing with it picked types nothing)
             e.select(QStringLiteral("E5"));
             e.enter(QStringLiteral("7"));
             QVERIFY(e.settle());

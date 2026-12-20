@@ -622,6 +622,36 @@ private Q_SLOTS:
         QVERIFY(!o->layer()->deviceRect(1, grid::Pane::Body).isEmpty());
     }
 
+    // Typing with a chart or a picture picked types nothing: the object stays picked, and the active cell, often hidden under the object, is not written over.
+    void typingWithAChartOrPicturePickedTypesNothing()
+    {
+        EditWindow e;
+        QVERIFY(e.open(drawingBook()));
+        QTRY_VERIFY(shown(e, 5));
+        crunch::SheetObjects *o = e.win.w.objects();
+        o->layer()->prepareAll();
+        const grid::GridLayout &L = e.view()->sheet().layout();
+        for (const QRect &box : {L.rangeRect(2, 5, 10, 9), L.rangeRect(6, 0, 8, 1)}) {   // (the chart, then the picture)
+            QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, box.center());
+            const int picked = o->layer()->selectedId();
+            QVERIFY(picked >= 0);
+            QTest::keyClicks(e.view(), QStringLiteral("999"));
+            QCOMPARE(o->layer()->selectedId(), picked);
+            QVERIFY(!e.win.w.isEditing());
+            QTest::keyClick(e.view(), Qt::Key_Return);
+            QVERIFY(!e.win.w.isModified());
+            QTest::keyClick(e.view(), Qt::Key_Escape);
+            QCOMPARE(o->layer()->selectedId(), -1);
+        }
+        // Go To lets go of the object, as a click on a cell does, so what is typed goes to the cell gone to
+        QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, L.rangeRect(2, 5, 10, 9).center());
+        QVERIFY(o->layer()->selectedId() >= 0);
+        QVERIFY(e.win.w.goToReference(QStringLiteral("A20")));
+        QCOMPARE(o->layer()->selectedId(), -1);
+        e.enter(QStringLiteral("7"));
+        QCOMPARE(e.valueAt(QStringLiteral("A20")), QStringLiteral("n:7"));
+    }
+
     // Delete with an object picked takes it away as a step Undo gives back; it is saved without it, and with the numbers of a chart whose cells changed; what was not touched is the old
     // file's to the byte.
     void anObjectIsDeletedUndoneAndSaved()
@@ -2183,6 +2213,7 @@ private Q_SLOTS:
         QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, box.center());
         QCOMPARE(o->layer()->selectedId(), 0);
         // a cell is typed over and the file saved: every part of the diagram is as it was
+        QTest::keyClick(e.view(), Qt::Key_Escape);   // (the picked object is let go first: typing with it picked types nothing)
         e.select(QStringLiteral("B3"));
         e.enter(QStringLiteral("55"));
         QVERIFY(e.settle());

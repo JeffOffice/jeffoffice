@@ -6,6 +6,7 @@
 
 #include "app/crunchinfo.h"
 #include "app/finddialog.h"
+#include "core/sheetobjects.h"
 #include "app/formatdialog.h"
 #include "sheetedit/formatfind.h"
 #include "sheet/cellref.h"
@@ -191,6 +192,7 @@ void CrunchWindow::goToFound(int sheet, quint32 row, quint32 col)
         setActiveSheet(sheet);
         if (m_sheet != sheet) return;
     }
+    if (m_objects) m_objects->layer()->select(-1);   // (going to cells lets go of a picked object, as a click on a cell does: what is typed next goes to them)
     m_view->selectCell(row, col);
     m_view->ensureVisible(row, col);
 }
@@ -444,6 +446,7 @@ bool CrunchWindow::goToReference(const QString &text)
 {
     if (!m_session || !m_loaded) return false;
     if (!commitEdit()) return false;
+    if (m_objects) m_objects->layer()->select(-1);   // (going to cells lets go of a picked object, as a click on a cell does: what is typed next goes to them)
     // (several references with commas between them, "A1:B2,D4", select all of them)
     {
         QStringList parts;
@@ -632,6 +635,7 @@ bool CrunchWindow::goToSpecial(const crunch::SpecialOptions &options)
     if (!m_session || !m_loaded) return false;
     if (!commitEdit()) return false;
     if (refuseSeveralRanges(tr("Select by Kind"))) return false;
+    if (m_objects) m_objects->layer()->select(-1);   // (going to cells lets go of a picked object, as a click on a cell does: what is typed next goes to them)
     const grid::Selection &sel = m_view->selection();
     const grid::GridRange r = sel.range;
     CellRange selection = selectedRange();
