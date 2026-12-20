@@ -221,6 +221,14 @@ QString listOf(const QString &paragraph)
     return m.hasMatch() ? m.captured(2) + QLatin1Char('/') + m.captured(1) : QStringLiteral("-");
 }
 
+// What one paragraph command made of a document in a window: the document's file before and after, what the window saved, the status bar's words, and whether one Undo took it all back.
+struct ParagraphRun {
+    QByteArray before, after, saved;
+    QString notice;
+    int marks = 0;
+    bool oneUndo = false;
+};
+
 // What the window's own save writes (a copy of the document), as the package's bytes.
 QByteArray savedByWindow(WriteWindow &w)
 {
@@ -7693,7 +7701,7 @@ private Q_SLOTS:
 
     void aCommandWhoseChangeIsNotRecordedWorksAsWithTrackingOffAndTheStatusBarSaysSo()
     {
-        for (const char *id : {"para.bullets", "para.numbers", "para.indentInc", "insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
+        for (const char *id : {"para.bullets", "para.numbers", "insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
             w.show();
@@ -10363,6 +10371,92 @@ private Q_SLOTS:
         for (const char *id : {"insert.header", "insert.footer"}) QCOMPARE(trackPolicyOf(QString::fromLatin1(id)), TrackPolicy::Neutral);
     }
 
+    static ParagraphRun runParagraphCommand(const QString &id, const QByteArray &body, const char *at, bool tracking, const char *to = nullptr)
+    {
+        ParagraphRun r;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocxNumbered(body)), QString());
+        WriteDoc *doc = w.document();
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(tracking);
+        QTextCursor c = inParagraph(*doc, at);
+        if (to) c.setPosition(inParagraph(*doc, to).block().position() + 1, QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+        w.refreshNow();
+        r.before = documentXml(doc->toDocx());
+        w.statusBar()->clearMessage();
+        w.act(id)->trigger();
+        r.notice = w.statusBar()->currentMessage();
+        r.after = documentXml(doc->toDocx());
+        r.saved = savedByWindow(w);
+        r.marks = count(r.after, "<w:pPrChange ");
+        r.oneUndo = doc->undo() && documentXml(doc->toDocx()) == r.before && !doc->canUndo();
+        return r;
+    }
+
+    // The five claims of a paragraph change that is recorded: the record is made and the status bar does not say it was not; one Undo takes the change and its record together; the saved .docx
+    // keeps it; Reject All gives the bytes from before; Accept All leaves no marks (and keeps the change).
+    static void checkRecordedParagraphChange(const ParagraphRun &r, int paragraphs, const char *what)
+    {
+        QVERIFY2(r.after != r.before, what);
+        QVERIFY2(r.notice != untrackedNoticeText(), what);
+        QCOMPARE(r.marks, paragraphs);
+        QVERIFY2(r.oneUndo, what);
+        auto kept = open(r.saved);
+        QVERIFY2(kept, what);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(revisionCount(kept->story()), paragraphs);
+        QCOMPARE(revisionsIn(kept->story()).value(0).kind, Revision::ParagraphFormat);
+        QCOMPARE(rejectAll(*kept), paragraphs);
+        QVERIFY2(documentXml(kept->toDocx()) == r.before, qPrintable(QString::fromUtf8(documentXml(kept->toDocx()))));
+        auto accepted = open(r.saved);
+        QVERIFY2(accepted, what);
+        QCOMPARE(acceptAll(*accepted), paragraphs);
+        const QByteArray x = documentXml(accepted->toDocx());
+        QVERIFY2(!x.contains("pPrChange") && x == [&] { auto again = open(r.saved); acceptAll(*again); return documentXml(again->toDocx()); }() && x != r.before, what);
+    }
+
+    void increaseAndDecreaseIndentWithTrackingAreRecordedAndSettleAsOneChange()
+    {
+        const QByteArray plain = para(run("alpha")) + para(run("beta"));
+        const QByteArray indented = para(run("alpha"), "<w:ind w:left=\"1440\"/>") + para(run("beta"));
+        const ParagraphRun more = runParagraphCommand(QStringLiteral("para.indentInc"), plain, "alpha", true);
+        checkRecordedParagraphChange(more, 1, "increase");
+        const ParagraphRun less = runParagraphCommand(QStringLiteral("para.indentDec"), indented, "alpha", true);
+        checkRecordedParagraphChange(less, 1, "decrease");
+        // Two paragraphs selected: a record each, and one Undo.
+        const ParagraphRun two = runParagraphCommand(QStringLiteral("para.indentInc"), plain, "alpha", true, "beta");
+        checkRecordedParagraphChange(two, 2, "two paragraphs");
+    }
+
+    void indentWithTrackingOffRecordsNothingAndSaysNothing()
+    {
+        for (const char *id : {"para.indentInc", "para.indentDec"}) {
+            const ParagraphRun r = runParagraphCommand(QString::fromLatin1(id), para(run("alpha"), "<w:ind w:left=\"1440\"/>"), "alpha", false);
+            QVERIFY2(r.after != r.before && marksIn(r.after) == 0 && r.notice != untrackedNoticeText() && r.oneUndo, id);
+        }
+    }
+
+    // The ruler, the Paragraph box, and the fields of Layout > Paragraph set the indents through the paragraph-format command, which records them (the window's Increase and Decrease Indent are the
+    // ones that did not).
+    void indentsSetThroughTheParagraphCommandAreRecordedToo()
+    {
+        auto doc = open(makeDocx(para(run("alpha"))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "alpha");
+        QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+        setIndents(*doc, c, 36, 18, -18);
+        QCOMPARE(said.count(), 0);
+        QCOMPARE(count(documentXml(doc->toDocx()), "<w:pPrChange "), 1);
+        QCOMPARE(rejectAll(*doc), 1);
+        QVERIFY(documentXml(doc->toDocx()) == before);
+    }
+
     void numberingAndIndentCommandsWorkWithTrackingOnAndSaySo()
     {
         QByteArray results[2];
@@ -10375,8 +10469,6 @@ private Q_SLOTS:
             QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
             toggleList(*doc, c, true);
             QCOMPARE(said.count(), tracking ? 1 : 0);
-            changeIndent(*doc, c, 36);
-            QCOMPARE(said.count(), tracking ? 2 : 0);
             results[tracking ? 0 : 1] = documentXml(doc->toDocx());
             QVERIFY(results[tracking ? 0 : 1] != saved);
             QCOMPARE(marksIn(results[tracking ? 0 : 1]), marksIn(saved));

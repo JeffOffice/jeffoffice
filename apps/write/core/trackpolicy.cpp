@@ -41,7 +41,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
                                                 // the properties of a section that a person changes: page setup, margins, size, orientation, columns, line numbers, and page borders (core/sectionrecord.cpp)
                                                 QStringLiteral("layout.margins."), QStringLiteral("layout.size."), QStringLiteral("layout.columns."), QStringLiteral("layout.lineNumbers.")};
     static const QSet<QString> tracked = setOf({"review.thesaurus", "edit.cut", "edit.paste", "edit.pasteMerge", "edit.pasteText", "edit.pasteSpecial", "edit.pasteFormat", "edit.pasteListContinue", "edit.pasteListMerge",
-        "edit.pasteListNew", "insert.pageBreak", "insert.blankPage", "insert.symbol", "layout.columnBreak", "para.horizontalLine", "para.bordersShading", "para.dialog", "style.normal",
+        "edit.pasteListNew", "insert.pageBreak", "insert.blankPage", "insert.symbol", "layout.columnBreak", "para.horizontalLine", "para.bordersShading", "para.dialog", "para.indentInc", "para.indentDec", "style.normal",
         "refs.footnote", "refs.endnote", "refs.addText.1", "refs.addText.2", "refs.addText.3", "refs.addText.none", "insert.cover.band", "insert.cover.classic", "insert.cover.plain", "review.noProof", "review.language",
         "insert.table", "insert.convertTextToTable", "layout.pageSetup", "layout.customMargins", "layout.moreSizes", "layout.landscape", "layout.portrait", "design.pageBorders", "outline.moveUp", "outline.moveDown", "outline.promote", "outline.demote", "outline.toHeading1", "outline.toBody",
         // drawings put in (a picture, an icon, a barcode, a canvas, a worksheet or other object): one inserted change, as a chart is
@@ -63,7 +63,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
         "mail.highlight", "mail.first", "mail.last", "mail.next", "mail.prev", "mail.find", "mail.check", "mail.editList", "mail.matchFields", "picture.lockAspect", "shape.createLink",
         "shape.breakLink"});
     // Changes that are not recorded yet, each made as it is with Track Changes off, with a notice (see DESIGN: the slices that record them are listed there): the properties of sections that are left (a watermark, page numbering; page setup,
-    // margins, size, orientation, columns, line numbers, and page borders are recorded by core/sectionrecord.cpp), numbering and indents, generated tables and indexes, fields and links, content controls, what is put in a header or footer
+    // margins, size, orientation, columns, line numbers, and page borders are recorded by core/sectionrecord.cpp), numbering (the indents are recorded), generated tables and indexes, fields and links, content controls, what is put in a header or footer
     // other than words (a page number, a field), the
     // drawn objects and pictures and their properties, and what is made of the merge.
     static const QStringList untrackedPrefixes = {QStringLiteral("layout."), QStringLiteral("design."), QStringLiteral("list."), QStringLiteral("refs."), QStringLiteral("insert.control."),
