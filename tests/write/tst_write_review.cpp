@@ -8580,7 +8580,7 @@ private Q_SLOTS:
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{red.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // A row's height: no record of the row's own properties (it had none), the same records as the others.
         cases.push_back({"row height", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setRowHeight(*w.document(), c, 60, false); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {same, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {same, same}, true}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // Borders on a cell: the cell's four sides, and the side of each neighbor that touches it (a neighbor in the row below is a row the selection does not have: it records too).
@@ -8903,6 +8903,39 @@ private Q_SLOTS:
             QCOMPARE(documentRevisionCount(*again.document()), 0);
         }
         QVERIFY2(t.elapsed() < 60000 * std::max(1, qEnvironmentVariableIntValue("JP_TEST_TIME_SCALE")), "settling takes too long");
+    }
+
+    // A row with no properties is given a height, and then a header mark (or the choice not to break): Reject All gives back the row with no properties, and Accept All keeps both.
+    void aRowGivenAHeightAndThenAnotherChoiceIsRejectedBackToNoProperties()
+    {
+        for (const bool headerRow : {true, false}) {
+            WriteWindow w;
+            const QByteArray before = lookStart(w, true);
+            WriteDoc *doc = w.document();
+            QTextCursor c = inParagraph(*doc, "R1C1");
+            setRowHeight(*doc, c, 60, false);
+            const TableProps was = tablePropsAt(*doc, c);
+            TableProps now = was;
+            if (headerRow) now.header = true;
+            else now.cantSplit = true;
+            setTableProps(*doc, c, was, now);
+            const QByteArray saved = savedByWindow(w);
+            for (const bool accept : {false, true}) {
+                WriteWindow again;
+                again.setNotifier([](const QString &, const QString &) {});
+                again.show();
+                again.setDocument(open(saved), QString());
+                again.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+                const QByteArray xml = documentXml(savedByWindow(again));
+                QVERIFY2(!xml.contains("Change"), headerRow ? "header row" : "no break");
+                if (accept) {
+                    QVERIFY2(xml.contains("<w:trHeight") && xml.contains(headerRow ? "<w:tblHeader/>" : "<w:cantSplit/>"), headerRow ? "header row" : "no break");
+                } else {
+                    QVERIFY2(!xml.contains("<w:trHeight") && !xml.contains("<w:tblHeader") && !xml.contains("<w:cantSplit"), headerRow ? "header row" : "no break");
+                    QVERIFY2(lookShape(xml) == lookShape(before), qPrintable(QString::fromUtf8(lookShape(xml))));
+                }
+            }
+        }
     }
 
     // A cell's look is changed, and then the cell is joined or split: the record of the first change stays, so Reject All gives back the cell as it was.
