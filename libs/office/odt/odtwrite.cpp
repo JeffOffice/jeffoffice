@@ -1439,7 +1439,7 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
             else if ((m_doc->is(i, "ins") || m_doc->is(i, "del")) && m_doc->parent(i) >= 0 && m_doc->is(m_doc->parent(i), "trPr")) rowMark = true;
             else if (m_doc->is(i, "moveFrom") || m_doc->is(i, "moveTo")) move = true;   // (not a drawing path's moveTo)
         }
-        if (tableChange) left(QCoreApplication::translate("odt", "tracked changes to tables, columns, and page setup (saved as they stand now)"));
+        if (tableChange) left(QCoreApplication::translate("odt", "tracked changes to tables, joined and split cells, columns, and page setup (saved as they stand now)"));
         if (rowMark) left(QCoreApplication::translate("odt", "tracked table rows that were added or deleted (saved as they stand now)"));
         if (move) left(QCoreApplication::translate("odt", "tracked moves of text (saved as a deletion and an insertion)"));
     }

@@ -2400,6 +2400,26 @@ void collectSdtChildren(const wml::XmlTree &t, int parent, const char *local, QV
     }
 }
 
+// Whether a cell holds words, or anything else a person sees, that are not marked deleted.
+bool holdsLiveContent(const wml::XmlTree &t, int tc)
+{
+    QVector<int> todo;
+    todo.push_back(tc);
+    while (!todo.isEmpty()) {
+        const int n = todo.takeLast();
+        for (int c = t.firstChild(n); c >= 0; c = t.next(c)) {
+            if (t.is(c, "del") || t.is(c, "moveFrom") || t.is(c, "rPr") || t.is(c, "pPr") || t.is(c, "tcPr") || t.is(c, "delText")) continue;
+            if (t.is(c, "t")) {
+                if (!t.text(c).isEmpty()) return true;
+                continue;
+            }
+            if (t.is(c, "tab") || t.is(c, "br") || t.is(c, "drawing") || t.is(c, "pict") || t.is(c, "object") || t.is(c, "sym")) return true;
+            todo.push_back(c);
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool body)
@@ -2432,11 +2452,32 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
         }
         QVector<int> cellList;
         collectSdtChildren(t, row, "tc", &cellList, 0);
+        // How far the row's own cells reach past the grid: while a join of cells waits to be settled, the cells it took out are still in the row after the cell they were joined into.
+        int excess = 0;
+        if (!cols.isEmpty()) {
+            int reach = col;
+            for (const int tc : std::as_const(cellList)) {
+                const int tp = t.child(tc, "tcPr");
+                const int gs = tp >= 0 ? t.child(tp, "gridSpan") : -1;
+                reach = std::min(reach + (gs >= 0 ? std::max(1, std::min(t.val(gs).toInt(), kMaxColumns)) : 1), 2 * kMaxColumns);
+            }
+            excess = std::max(0, reach - int(cols.size()));
+        }
         for (const int tc : std::as_const(cellList)) {
             Cell cell;
             cell.node = tc;
             cell.col = col;
             const int tcPr = t.child(tc, "tcPr");
+            // A cell that a tracked join took out (cellDel, its words carried into the joined cell or marked deleted) is left out, as far as the row reaches past the grid: an .odt has the
+            // table as it is once the join is made. Such a cell that still holds words that are not deleted is written.
+            if (tcPr >= 0 && excess > 0 && t.child(tcPr, "cellDel") >= 0 && !holdsLiveContent(t, tc)) {
+                const int gs = t.child(tcPr, "gridSpan");
+                const int span = gs >= 0 ? std::max(1, std::min(t.val(gs).toInt(), kMaxColumns)) : 1;
+                if (span <= excess) {
+                    excess -= span;
+                    continue;
+                }
+            }
             if (tcPr >= 0) {
                 const int gs = t.child(tcPr, "gridSpan");
                 if (gs >= 0) cell.span = std::max(1, std::min(t.val(gs).toInt(), kMaxColumns));

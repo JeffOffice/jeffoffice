@@ -8226,6 +8226,137 @@ private Q_SLOTS:
         joinChecks(acrossColumns(), "b1", "", "table.split", 2, 1, "<w:cellIns ", 1, {{"a1", "b1", ""}, {"a2", "b2", "c2"}}, {{"a1", "b1", ""}, {"a2", "b2", "c2"}});
     }
 
+    // Cells that a person joined with Track Changes on have no place in an .odt: the person is told with the other tracked changes, and the table is saved as it is once the join is made (the joined
+    // cell across its columns, and no cell that the join took out).
+    void aTrackedJoinSavedAsAnOdtIsNamedAndSavedAsJoined()
+    {
+        struct Case {
+            const char *from, *to;
+            int columns, cells, covered, rows;   // what the saved table has: grid columns, cells, covered cells, and rows
+        };
+        for (const Case k : {Case{"b1", "c1", 3, 5, 1, 2}, Case{"b1", "b2", 3, 5, 1, 2}}) {
+            QTemporaryDir dir;
+            WriteWindow w;
+            setUpColumnWindow(w, plainColumns(), false);
+            WriteDoc *doc = w.document();
+            doc->setTrackChanges(true);
+            QTextCursor c = inParagraph(*doc, k.from);
+            c.setPosition(inParagraph(*doc, k.to).block().position() + 1, QTextCursor::KeepAnchor);
+            w.view()->setCursor(c);
+            w.refreshNow();
+            w.act(QStringLiteral("table.merge"))->trigger();
+            QVERIFY2(count(documentXml(doc->toDocx()), "<w:cellDel ") + count(documentXml(doc->toDocx()), "<w:cellMerge ") > 0, k.from);
+            QStringList asked;
+            w.setFormatAsker([&](const QStringList &lost) {
+                asked = lost;
+                return WriteWindow::FormatChoice::Keep;
+            });
+            const QString path = dir.filePath(QStringLiteral("joined.odt"));
+            QVERIFY(w.saveTo(path, true));
+            QVERIFY2(asked.filter(QStringLiteral("joined and split cells")).size() == 1, qPrintable(asked.join(QLatin1Char('|'))));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(f.readAll(), parts));
+            const QByteArray content = parts.value(QStringLiteral("content.xml"));
+            QCOMPARE(count(content, "<table:table-column "), k.columns);
+            QCOMPARE(count(content, "<table:table-cell"), k.cells);
+            QCOMPARE(count(content, "<table:covered-table-cell"), k.covered);
+            QCOMPARE(count(content, "<table:table-row"), k.rows);
+        }
+    }
+
+    // The cells of the rows of the table in an .odt's content ("~" for a covered cell), and its columns.
+    static QVector<QStringList> odtRows(const QByteArray &content, int *columns)
+    {
+        QVector<QStringList> rows;
+        *columns = 0;
+        QXmlStreamReader r(content);
+        QString text;
+        bool inCell = false;
+        while (!r.atEnd()) {
+            r.readNext();
+            const QString n = r.name().toString();
+            if (r.isStartElement()) {
+                if (n == QLatin1String("table-column")) *columns += std::max(1, r.attributes().value(QStringLiteral("table:number-columns-repeated")).toInt());
+                else if (n == QLatin1String("table-row")) rows.push_back({});
+                else if (n == QLatin1String("covered-table-cell")) rows.last().push_back(QStringLiteral("~"));
+                else if (n == QLatin1String("table-cell")) {
+                    inCell = true;
+                    text.clear();
+                }
+            } else if (inCell && r.isCharacters()) {
+                text += r.text();
+            } else if (r.isEndElement() && n == QLatin1String("table-cell")) {
+                rows.last().push_back(text);
+                inCell = false;
+            }
+        }
+        return rows;
+    }
+    static QByteArray cellXml(const char *words, const QByteArray &props = QByteArray())
+    {
+        return "<w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/>" + props + "</w:tcPr>" + para(run(words)) + "</w:tc>";
+    }
+    static QByteArray odtOfWindow(WriteWindow &w, const QTemporaryDir &dir)
+    {
+        w.setFormatAsker([](const QStringList &) { return WriteWindow::FormatChoice::Keep; });
+        const QString path = dir.filePath(QStringLiteral("saved.odt"));
+        if (!w.saveTo(path, true)) return {};
+        QFile f(path);
+        QMap<QString, QByteArray> parts;
+        if (!f.open(QIODevice::ReadOnly) || !jp::readZip(f.readAll(), parts)) return {};
+        return parts.value(QStringLiteral("content.xml"));
+    }
+
+    // A tracked join of the first two cells of a row, and of two cells in the middle of a row, saved as an .odt: the table keeps its columns, and every cell's words are in the column they are in.
+    void aTrackedJoinAnywhereInARowSavedAsAnOdtKeepsColumnsAndWords()
+    {
+        struct Case {
+            const char *from, *to;
+            QStringList row;
+        };
+        const QByteArray grid = "<w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/></w:tblGrid>";
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr>" + grid + "<w:tr>" + cellXml("p1") + cellXml("p2") + cellXml("p3") + cellXml("p4") + "</w:tr></w:tbl>" + para(run("after"));
+        for (const Case &k : {Case{"p1", "p2", {"p1p2", "~", "p3", "p4"}}, Case{"p2", "p3", {"p1", "p2p3", "~", "p4"}}}) {
+            QTemporaryDir dir;
+            WriteWindow w;
+            setUpColumnWindow(w, body, false);
+            WriteDoc *doc = w.document();
+            doc->setTrackChanges(true);
+            QTextCursor c = inParagraph(*doc, k.from);
+            c.setPosition(inParagraph(*doc, k.to).block().position() + 1, QTextCursor::KeepAnchor);
+            w.view()->setCursor(c);
+            w.refreshNow();
+            w.act(QStringLiteral("table.merge"))->trigger();
+            QVERIFY2(count(documentXml(doc->toDocx()), "<w:cellDel ") == 1, k.from);
+            const QByteArray content = odtOfWindow(w, dir);
+            QVERIFY(!content.isEmpty());
+            int columns = 0;
+            const QVector<QStringList> rows = odtRows(content, &columns);
+            QCOMPARE(columns, 4);
+            QCOMPARE(rows.size(), 1);
+            QVERIFY2(rows[0] == k.row, content.constData());
+        }
+    }
+
+    // A file whose row is wider than its grid, with words that are not deleted in the extra cell (marked as taken out), loses none of them in an .odt.
+    void aCellMarkedDeletedThatStillHoldsWordsIsKeptInAnOdt()
+    {
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr>" + cellXml("p1") + cellXml("p2") +
+                                cellXml("p3", "<w:cellDel w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/>") + "</w:tr></w:tbl>" + para(run("after"));
+        QTemporaryDir dir;
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        const QByteArray content = odtOfWindow(w, dir);
+        QVERIFY(!content.isEmpty());
+        int columns = 0;
+        const QVector<QStringList> rows = odtRows(content, &columns);
+        QCOMPARE(columns, 3);
+        QCOMPARE(rows.size(), 1);
+        QCOMPARE(rows[0], (QStringList{"p1", "p2", "p3"}));
+    }
+
     // A join that would put a record on more than 5,000 rows is not made: the person is told, and the document is as it was.
     void cellsJoinedDownOverTooManyRowsAreNotJoinedWithTrackingOn()
     {
