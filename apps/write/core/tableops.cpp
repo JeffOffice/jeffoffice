@@ -1373,7 +1373,7 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
     flow::TableLayout &t = *v->layout;
     const Area area = areaOf(*v, c);
     QVector<double> columns = columnWidthsOf(t);
-    const bool settling = true;   // (cells taken out as a change is accepted or rejected: a grid that rows were wider than is the grid it was)
+    const bool settling = untrackedEditActive();   // (cells taken out as a change is accepted or rejected: a grid that rows were wider than is the grid it was)
     struct Cut {
         int from, to;
     };

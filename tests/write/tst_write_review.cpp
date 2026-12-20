@@ -8358,6 +8358,68 @@ private Q_SLOTS:
         QCOMPARE(rows[0], (QStringList{"p1", "p2", "p3"}));
     }
 
+    // A join of cells that can't be recorded (a cell that holds a record of its own, or a cell joined already) is made as with Track Changes off: no record, and the notice is shown.
+    void aJoinThatCannotBeRecordedIsMadeWithoutARecordAndSaysSo()
+    {
+        const QByteArray withRecord = tableOf({{{}, {cellOf({}, para(run("a1"))), cellOf(revTag("cellIns", 5), para(inserted(91, "b1")))}}, {{}, {cellOf({}, para(run("a2"))), cellOf({}, para(run("b2")))}}}, 2);
+        {
+            WriteWindow w;
+            setUpColumnWindow(w, withRecord);
+            WriteDoc *doc = w.document();
+            QTextCursor c = inParagraph(*doc, "b1");
+            c.setPosition(inParagraph(*doc, "b2").block().position() + 1, QTextCursor::KeepAnchor);
+            w.view()->setCursor(c);
+            w.refreshNow();
+            QVERIFY(w.act(QStringLiteral("table.merge"))->isEnabled());
+            w.statusBar()->clearMessage();
+            w.act(QStringLiteral("table.merge"))->trigger();
+            const QByteArray xml = documentXml(doc->toDocx());
+            QVERIFY2(w.statusBar()->currentMessage() == untrackedNoticeText(), "the person is told it was not recorded");
+            QCOMPARE(count(xml, "<w:cellMerge "), 0);
+            QVERIFY2(xml.contains("<w:vMerge"), xml.constData());   // (the cells are joined)
+        }
+        {
+            WriteWindow w;
+            setUpColumnWindow(w, plainColumns());
+            WriteDoc *doc = w.document();
+            QTextCursor c = inParagraph(*doc, "b1");
+            c.setPosition(inParagraph(*doc, "b2").block().position() + 1, QTextCursor::KeepAnchor);
+            w.view()->setCursor(c);
+            w.refreshNow();
+            w.act(QStringLiteral("table.merge"))->trigger();   // (recorded)
+            QCOMPARE(mergedCells(*doc), 2);
+            c = inParagraph(*doc, "a1");
+            c.setPosition(inParagraph(*doc, "b1").block().position() + 1, QTextCursor::KeepAnchor);
+            w.view()->setCursor(c);
+            w.refreshNow();
+            QVERIFY(w.act(QStringLiteral("table.merge"))->isEnabled());
+            w.statusBar()->clearMessage();
+            w.act(QStringLiteral("table.merge"))->trigger();
+            QVERIFY2(w.statusBar()->currentMessage() == untrackedNoticeText(), "the person is told it was not recorded");
+            const QByteArray xml = documentXml(doc->toDocx());
+            QVERIFY2(xml.contains("<w:gridSpan w:val=\"2\"/>"), xml.constData());   // (the cells are joined across, with no record of it)
+            QCOMPARE(count(xml, "<w:cellDel "), 0);
+        }
+    }
+
+    // With Track Changes off, Delete Cells on a table whose rows are wider than its grid keeps the widest row's columns (the grid is not made narrower).
+    void deletingCellsOfRowsWiderThanTheGridWithTrackingOffKeepsTheWidestRow()
+    {
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/></w:tblGrid>"
+                                "<w:tr>" + cellXml("p1") + cellXml("p2") + cellXml("p3") + "</w:tr><w:tr>" + cellXml("q1") + cellXml("q2") + cellXml("q3") + "</w:tr></w:tbl>" + para(run("after"));
+        WriteWindow w;
+        setUpColumnWindow(w, body, false);
+        WriteDoc *doc = w.document();
+        QTextCursor c = inParagraph(*doc, "p3");
+        w.view()->setCursor(c);
+        w.refreshNow();
+        QVERIFY(w.act(QStringLiteral("table.deleteCells"))->isEnabled());
+        w.act(QStringLiteral("table.deleteCells"))->trigger();
+        const QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY2(!xml.contains("p3") && xml.contains("q3"), xml.constData());
+        QCOMPARE(count(xml, "<w:gridCol "), 3);   // (as before: the columns of the widest row)
+    }
+
     // Accept All over a very long run of joined cells takes work in step with the rows, not the square of them.
     void acceptingAVeryLongRunOfTakenOutCellsIsFast()
     {
