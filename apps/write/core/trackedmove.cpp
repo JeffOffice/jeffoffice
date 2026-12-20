@@ -56,6 +56,14 @@ bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion)
     return true;
 }
 
+// The words of the paragraph with that number, without the marks of changes and objects in it.
+QString wordsOf(const WriteDoc &doc, int number)
+{
+    QString text = doc.story()->findBlockByNumber(number).text();
+    text.remove(QChar::ObjectReplacementCharacter);
+    return text;
+}
+
 } // namespace
 
 // Makes the tracked deletion (or insertion) that the reviewer just made of the whole of the paragraph at `blockPos` into one half of the move `name`: its marks become w:moveFrom (w:moveTo), the paragraph's mark too, and
@@ -145,6 +153,9 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
     QVector<int> gone, put;
     if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
     if (!allTheirs(doc, gone, true) || !allTheirs(doc, put, false)) return false;
+    // (The places are the cut's only while they hold what was cut: a paragraph rejected, reworded, and deleted again is another one.)
+    for (int i = 0; i < gone.size(); ++i)
+        if (wordsOf(doc, gone.at(i)) != wordsOf(doc, put.at(i))) return false;
     QTextDocument *story = doc.story();
     // (The numbers of the paragraphs stay as the marks are put in them, where their places would not.)
     for (int i = 0; i < gone.size(); ++i) {

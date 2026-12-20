@@ -13468,6 +13468,54 @@ private Q_SLOTS:
         QVERIFY(m.count(Revision::Insertion) > 0);
     }
 
+    // The move is of the words that were cut: paragraphs that were cut, rejected, reworded, and deleted again are not what the clipboard holds.
+    void aCutWhoseWordsChangedBeforeThePasteIsNotAMove()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.select(1, 2);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        rejectAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), before);
+        {   // (new words of the same length, put in without tracking: the places of the cut stay where they were)
+            m.doc->setTrackChanges(false);
+            QTextCursor c(m.doc->story());
+            c.setPosition(m.start(1) + 3);
+            c.setPosition(m.start(1) + 8, QTextCursor::KeepAnchor);
+            c.insertText(QStringLiteral("other"));
+            m.doc->setTrackChanges(true);
+        }
+        QCOMPARE(bodyTexts(*m.doc).at(1), QStringLiteral("P1 other"));
+        m.select(1, 2);
+        QTextCursor again = m.w.view()->cursor();
+        removeSelection(*m.doc, again);
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        m.caretAtStartOf(4);
+        QTRY_VERIFY(m.w.act("edit.paste")->isEnabled());
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        QVERIFY(m.count(Revision::Insertion) > 0);
+    }
+
+    // A cut is one move: pasted at a place that makes it a copy, the same copy pasted again is not a move either.
+    void aCutIsPastedAsAMoveOnlyOnce()
+    {
+        MoveWindow m;
+        m.select(1, 2);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        QTextCursor mid(m.doc->story());   // (in the middle of a paragraph: a copy)
+        mid.setPosition(m.start(3) + 2);
+        m.w.view()->setCursor(mid);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        m.caretAtStartOf(5);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+    }
+
     // Saved as .odt, which can hold no move: the move is an insertion and a deletion there, and the save names it.
     void aMoveSavedAsOdtIsAnInsertionAndADeletionAndTheSaveSaysSo()
     {
