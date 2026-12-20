@@ -690,24 +690,31 @@ bool recordsParagraphs(const WriteDoc &doc, const QTextCursor &c)
     return tracking(doc, c) && c.document() == doc.story();
 }
 
-// The paragraphs a list or indent command changes, as they were: finish() gives each one that changed the record of its old properties (the old list and indents too), in the command's own step.
+// The paragraphs a list or indent command changes, as they were: when it goes out of scope each one that changed is given the record of its old properties (the old list and indents too), in the
+// command's own step (it holds an edit block of the document open until then, so the change and its record are one Undo).
 class ParagraphRecord {
 public:
-    ParagraphRecord(WriteDoc &doc, const QTextCursor &c) : m_doc(doc), m_on(recordsParagraphs(doc, c)) {}
-    void before(const QTextBlock &b)
+    ParagraphRecord(WriteDoc &doc, const QTextCursor &c, bool applies = true) : m_doc(doc), m_on(applies && recordsParagraphs(doc, c)), m_edit(c.document())
     {
-        if (m_on) m_was.push_back({b, b.blockFormat()});
+        if (m_on) m_edit.beginEditBlock();
     }
+    ~ParagraphRecord() { finish(); }
+    // The records are made and the step is closed (once).
     void finish()
     {
         if (!m_on) return;
+        m_on = false;
         for (const auto &was : std::as_const(m_was)) {
             const QTextBlockFormat now = was.first.blockFormat();
             if (now == was.second) continue;
             const QTextBlockFormat recorded = withParagraphRecord(m_doc, was.second, now);
             if (recorded != now) setBlockFormatKeepingList(was.first, recorded);
         }
-        m_was.clear();
+        m_edit.endEditBlock();
+    }
+    void before(const QTextBlock &b)
+    {
+        if (m_on) m_was.push_back({b, b.blockFormat()});
     }
     ParagraphRecord(const ParagraphRecord &) = delete;
     ParagraphRecord &operator=(const ParagraphRecord &) = delete;
@@ -715,6 +722,7 @@ public:
 private:
     WriteDoc &m_doc;
     bool m_on;
+    QTextCursor m_edit;
     QVector<std::pair<QTextBlock, QTextBlockFormat>> m_was;
 };
 
@@ -3403,7 +3411,6 @@ void changeIndent(WriteDoc &doc, QTextCursor &c, double points)
         nf.setLeftMargin(std::max(0.0, bf.leftMargin() + points));
         if (nf != bf) QTextCursor(b).setBlockFormat(nf);
     }
-    record.finish();
     c.endEditBlock();
 }
 
@@ -3625,10 +3632,11 @@ void toggleList(WriteDoc &doc, QTextCursor &c, bool numbered)
 
 void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> on, ListJoin *joined)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     const QVector<QTextBlock> blocks = selectedBlocks(c);
     const ListKind want = numbered ? ListKind::Numbers : ListKind::Bullets;
     bool all = true, any = false;
@@ -3654,14 +3662,20 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
         if (!some) return;
         c.beginEditBlock();
         for (const QTextBlock &b : blocks)
-            if (!isLocked(b) && listKindOf(doc, b) == want) removeFromList(doc, b);
+            if (!isLocked(b) && listKindOf(doc, b) == want) {
+                record.before(b);
+                removeFromList(doc, b);
+            }
         c.endEditBlock();
         return;
     }
     c.beginEditBlock();
     if (all) {
         for (const QTextBlock &b : blocks)
-            if (!isLocked(b)) removeFromList(doc, b);
+            if (!isLocked(b)) {
+                record.before(b);
+                removeFromList(doc, b);
+            }
         c.endEditBlock();
         return;
     }
@@ -3683,6 +3697,7 @@ void setList(WriteDoc &doc, QTextCursor &c, bool numbered, std::optional<bool> o
         if (isLocked(b)) continue;
         // (Joined to the list of another selection, an item of this kind keeps its level.)
         const int at = joined && listKindOf(doc, b) == want ? b.blockFormat().intProperty(prop::NumLevel) : level;
+        record.before(b);
         setBlockList(doc, b, numId, at, list);
         list = b.textList();
     }
@@ -3719,19 +3734,23 @@ AbstractNum listDefinitionAt(const WriteDoc &doc, const QTextBlock &block, bool 
 
 void clearList(WriteDoc &doc, QTextCursor &c)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     c.beginEditBlock();
     for (const QTextBlock &b : selectedBlocks(c))
-        if (!isLocked(b) && b.blockFormat().hasProperty(prop::NumId)) removeFromList(doc, b);
+        if (!isLocked(b) && b.blockFormat().hasProperty(prop::NumId)) {
+            record.before(b);
+            removeFromList(doc, b);
+        }
     c.endEditBlock();
 }
 
 void applyListLevel(WriteDoc &doc, QTextCursor &c, const Level &spec)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     QVector<QTextBlock> blocks;
@@ -3739,6 +3758,7 @@ void applyListLevel(WriteDoc &doc, QTextCursor &c, const Level &spec)
         if (!isLocked(b)) blocks.push_back(b);
     if (blocks.isEmpty()) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     const bool numbered = spec.numFmt != QLatin1String("bullet") && spec.numFmt != QLatin1String("none");
     c.beginEditBlock();
     const QTextBlock before = blocks.first().previous();
@@ -3766,6 +3786,7 @@ void applyListLevel(WriteDoc &doc, QTextCursor &c, const Level &spec)
             }
             made.insert(key, numId);
         }
+        record.before(b);
         setBlockList(doc, b, numId, level, nullptr);
     }
     c.endEditBlock();
@@ -3773,7 +3794,10 @@ void applyListLevel(WriteDoc &doc, QTextCursor &c, const Level &spec)
 
 void applyMultilevelList(WriteDoc &doc, QTextCursor &c, const AbstractNum &def)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    // (A level that is linked to a style changes that style, which is not recorded: such a list is made as it is with Track Changes off, and says so.)
+    bool linkedStyle = false;
+    for (const Level &l : def.levels) linkedStyle = linkedStyle || !l.pStyle.isEmpty();
+    const UntrackedNote untrackedNote(doc, linkedStyle || !recordsParagraphs(doc, c));
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     QVector<QTextBlock> blocks;
@@ -3781,6 +3805,7 @@ void applyMultilevelList(WriteDoc &doc, QTextCursor &c, const AbstractNum &def)
         if (!isLocked(b)) blocks.push_back(b);
     if (blocks.isEmpty()) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c, !linkedStyle);
     c.beginEditBlock();
     int numId = 0;
     const QTextBlock before = blocks.first().previous();
@@ -3802,6 +3827,7 @@ void applyMultilevelList(WriteDoc &doc, QTextCursor &c, const AbstractNum &def)
     }
     for (const QTextBlock &b : std::as_const(blocks)) {
         const int own = inListNow(doc, b) ? std::clamp(b.blockFormat().intProperty(prop::NumLevel), 0, 8) : 0;
+        record.before(b);
         setBlockList(doc, b, numId, linked.value(styleOf(b.blockFormat()), own), nullptr);
     }
     if (!linked.isEmpty()) {
@@ -3922,6 +3948,7 @@ bool applyListStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
         if (e.id == styleId) styleAbstract = e.abstractId;
     if (styleAbstract < 0) return false;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     c.beginEditBlock();
     int numId = 0;
     const QTextBlock before = blocks.first().previous();
@@ -3930,10 +3957,12 @@ bool applyListStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
     if (!numId) numId = doc.numberingIdForListStyle(styleId, true);
     for (const QTextBlock &b : std::as_const(blocks)) {
         const int own = inListNow(doc, b) ? std::clamp(b.blockFormat().intProperty(prop::NumLevel), 0, 8) : 0;
+        record.before(b);
         setBlockList(doc, b, numId, own, nullptr);
     }
     doc.markStyleStep();
     c.endEditBlock();
+    record.finish();
     doc.settleStyleEdit();
     return true;
 }
@@ -3996,13 +4025,15 @@ bool deleteListStyle(WriteDoc &doc, const QString &styleId)
 
 void setListLevel(WriteDoc &doc, QTextCursor &c, int level)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     c.beginEditBlock();
     for (const QTextBlock &b : selectedBlocks(c)) {
         if (isLocked(b) || !inListNow(doc, b)) continue;
+        record.before(b);
         setBlockList(doc, b, b.blockFormat().intProperty(prop::NumId), std::clamp(level, 0, 8), nullptr);
     }
     c.endEditBlock();
@@ -4010,7 +4041,7 @@ void setListLevel(WriteDoc &doc, QTextCursor &c, int level)
 
 bool setNumberingValue(WriteDoc &doc, QTextCursor &c, bool continuePrevious, std::optional<int> value)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return false;
     const QTextBlock first = selectedBlocks(c).first();
@@ -4025,10 +4056,14 @@ bool setNumberingValue(WriteDoc &doc, QTextCursor &c, bool continuePrevious, std
         if (!numId) return false;
     }
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     c.beginEditBlock();
     if (!numId) numId = doc.addNumberingId(definition, level, value.value_or(1));
     for (QTextBlock b = first; b.isValid(); b = b.next())
-        if (!isLocked(b) && inListNow(doc, b) && b.blockFormat().intProperty(prop::NumId) == oldId) setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
+        if (!isLocked(b) && inListNow(doc, b) && b.blockFormat().intProperty(prop::NumId) == oldId) {
+            record.before(b);
+            setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
+        }
     c.endEditBlock();
     return true;
 }
