@@ -85,10 +85,10 @@ What JeffMail offers that the original doesn't, then the plans that go past it.
 ## Accounts and sign-in
 
 ### Adding an account
-- [ ] **first release** Add an account from an email address: JeffMail finds the servers by its own list of providers, then the domain's published settings file (the Mozilla autoconfig format), then DNS service records for mail submission and IMAP, then Microsoft's autodiscover for the domain, then a guess from the domain's mail servers; if all fail, it asks for the settings *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
+- [ ] **first release** Add an account from an email address: JeffMail finds the servers by its own list of providers, then the domain's published settings file (the Mozilla autoconfig format), then DNS service records for mail submission and IMAP, then the vendor's autodiscover for the domain, then a guess from the domain's mail servers; if all fail, it asks for the settings *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
 - [ ] **first release** Manual setup: incoming and outgoing server names, ports, connection security (encrypted from the start, or upgraded with STARTTLS), user name, and sign-in method, with separate sign-in for outgoing mail if the server needs it *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
 - [ ] **first release** Test the settings: tries to connect, sign in, and send to the account's own address, and says in plain words which step failed and why (wrong password, certificate problem, port blocked, IMAP turned off by an administrator) *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
-- [ ] **first release** Provider presets that need no technical settings: Gmail, Outlook.com and Microsoft 365, Yahoo, iCloud, Fastmail, AOL, GMX and mail.com, Zoho, mailbox.org, Posteo, and Proton Mail (a starting list; more are added from the open provider database) *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
+- [ ] **first release** Provider presets that need no technical settings: Gmail, Outlook.com and the vendor's 365 mail, Yahoo, iCloud, Fastmail, AOL, GMX and mail.com, Zoho, mailbox.org, Posteo, and Proton Mail (a starting list; more are added from the open provider database) *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
 - [ ] **first release** The same step finds the account's calendars and address books on the open standards (a well-known address or DNS records for CalDAV and CardDAV) and offers to add them *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 - [ ] **first release** Several accounts, each with its own name and color; several identities per account (aliases, with their own names and signatures); a default account for new messages; replies go out from the address the message was sent to *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
 - [ ] **first release** Remove an account: asks whether to keep the local copy, and deletes the saved passwords and tokens *(tracked in [#322](https://github.com/JeffOffice/jeffoffice/issues/322))*
@@ -97,13 +97,13 @@ What JeffMail offers that the original doesn't, then the plans that go past it.
 - [ ] **later** Bring accounts in from other mail programs: servers, names, and signatures from Thunderbird and from the original program on Windows (passwords are never copied; each is asked for once) *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
 
 ### Signing in
-- [ ] **first release** OAuth 2.0 sign-in in the person's own web browser (loopback address and PKCE, as RFC 8252 describes), never an embedded browser, for providers that offer it: Google, Microsoft, Yahoo, and AOL to start; the resulting token signs in to IMAP and SMTP *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
-- [ ] **first release** Outlook.com and Microsoft 365 mail over IMAP and SMTP with Microsoft's OAuth sign-in, with a clear message when a Microsoft 365 organization has turned IMAP off or wants its administrator to approve the sign-in *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
+- [ ] **first release** OAuth 2.0 sign-in in the person's own web browser (loopback address and PKCE, as RFC 8252 describes), never an embedded browser, for providers that offer it: Google, the Outlook.com provider, Yahoo, and AOL to start; the resulting token signs in to IMAP and SMTP *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
+- [ ] **first release** Outlook.com and the vendor's 365 mail over IMAP and SMTP with the vendor's OAuth sign-in, with a clear message when a 365 organization has turned IMAP off or wants its administrator to approve the sign-in *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **first release** App passwords where a provider requires them (iCloud, Fastmail, and any account with two-step verification): the setup page says in plain words where to create one for this provider *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **first release** Password sign-in for ordinary servers over an encrypted connection, with the strongest method the server offers negotiated automatically *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **first release** Passwords and tokens are kept in the system's secret store (Windows Credential Manager, macOS Keychain, or the Secret Service on Linux), never in a plain file; tokens refresh without asking, and a sign-in that has expired or been revoked asks again at once and says so *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **first release** A certificate the system doesn't trust (self-signed or expired) shows its details and fingerprint, and the person may trust that exact certificate for that exact server; nothing is ever trusted silently *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
-- [ ] **first release** The app registrations at Google and at Microsoft that OAuth sign-in needs (publisher verification, and Google's review for mail access) *(outside the program; see the open questions)* *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
+- [ ] **first release** The app registrations at Google and at the Outlook.com provider that OAuth sign-in needs (publisher verification, and Google's review for mail access) *(outside the program; see the open questions)* *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **1.0** Sign in with a client certificate for company servers *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **later** Kerberos and NTLM sign-in (GSSAPI) for company servers *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 
@@ -114,8 +114,8 @@ What JeffMail offers that the original doesn't, then the plans that go past it.
 - [ ] **first release** Proton Mail through Proton Mail Bridge (Proton's own local IMAP and SMTP program, on paid plans): the "Proton Mail" preset looks for Bridge on this computer, asks for Bridge's own user name and password (not the Proton password), trusts Bridge's local certificate for this computer only, and explains in plain words when Bridge isn't running or isn't installed *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **first release** Proton calendars and contacts can't be synced (Proton offers no open standard for them), and the preset says so; a one-time import of the `.ics` and `.vcf` files Proton exports is offered instead. JeffMail never uses Proton's unofficial API *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
 - [ ] **1.0** POP3, with options to leave messages on the server for a number of days or until deleted here, for older providers and archive accounts *(tracked in [#323](https://github.com/JeffOffice/jeffoffice/issues/323))*
-- [ ] **later** Microsoft Graph, the only way to reach Outlook.com and Microsoft 365 calendars, contacts, and tasks: after JeffOffice's app registration and publisher verification (details under Calendar, People, and Tasks) *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
-- [ ] **later** Exchange Web Services, for Exchange servers a company runs itself (Microsoft has announced its retirement from Exchange Online, so it would serve only those) *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
+- [ ] **later** The vendor's Graph service, the only way to reach Outlook.com and the vendor's 365 calendars, contacts, and tasks: after JeffOffice's app registration and publisher verification (details under Calendar, People, and Tasks) *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
+- [ ] **later** Exchange Web Services, for Exchange servers a company runs itself (the vendor has announced its retirement from Exchange Online, so it would serve only those) *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 - [ ] **later** LDAP directories, for looking up addresses in a company's address book *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 - [ ] **later** ManageSieve, to read and edit a server's own mail filters (details under Rules, filters, and junk mail) *(tracked in [#341](https://github.com/JeffOffice/jeffoffice/issues/341))*
 
@@ -221,8 +221,8 @@ The main window, then reading a message, then writing one. Everything that file,
 - [~] **1.0** Tables: insert, draw, quick tables, and convert text to a table, in a form other mail programs show *(shared: the table engine)* *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
 - [~] **1.0** **(alt)** Online Pictures from Openverse and Wikimedia Commons, keeping the credit, in place of Bing *(shared: JeffPub's online pictures)* *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
 - [~] **1.0** Icons from the suite's open icon set *(shared: JeffPub's icon picker)* *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
-- [ ] **1.0** Quick Parts and AutoText: reusable pieces of text and layout, saved from a selection *(shared: the building-blocks gallery, to be built once)* *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
-- [ ] **1.0** Strip location and camera data from attached pictures, and hidden data from attached Office files, before sending, after asking *(tracked in [#327](https://github.com/JeffOffice/jeffoffice/issues/327))*
+- [ ] **1.0** Building blocks: reusable pieces of text and layout, saved from a selection *(shared: the building-blocks gallery, to be built once)* *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
+- [ ] **1.0** Strip location and camera data from attached pictures, and hidden data from attached word-processing, spreadsheet, and presentation files, before sending, after asking *(tracked in [#327](https://github.com/JeffOffice/jeffoffice/issues/327))*
 - [ ] **later** Shapes, charts, diagrams, equations, and 3-D models are inserted as pictures that look the same everywhere, not as live objects *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
 - [ ] **later** Screenshot and Screen Clipping, where the system allows the program to capture the screen *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
 - [ ] **later** Text boxes inserted as a bordered table cell, which is how other mail programs show them *(tracked in [#326](https://github.com/JeffOffice/jeffoffice/issues/326))*
@@ -275,7 +275,7 @@ Calendars come from CalDAV accounts, from files, from internet addresses, and fr
 - [ ] **first release** Recurrence: daily, weekly, monthly (a date or the nth weekday), and yearly, every so many, ending after a count, by a date, or never; change just one occurrence or the whole series, delete one occurrence, and open either from a right-click; patterns and exceptions from other programs are kept exactly *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
 - [ ] **first release** Reminders as alarms at a set time before: a window or notification, a sound, snooze for 5 minutes to several days, and dismiss; the alarm travels with the event on CalDAV *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
 - [ ] **first release** Time zones done correctly: the standard time-zone database inside the program (and updated with it), the zone names from files made on Windows understood, and events keep their meaning across daylight saving changes and travel *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
-- [ ] **first release** Subscribe to an internet calendar by its address (`webcal:` or `https:` `.ics`), read-only, refreshed on a schedule you set, including the published address that Outlook.com and Microsoft 365 calendars can offer *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
+- [ ] **first release** Subscribe to an internet calendar by its address (`webcal:` or `https:` `.ics`), read-only, refreshed on a schedule you set, including the published address that Outlook.com and the vendor's 365 calendars can offer *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
 - [ ] **first release** Import and export `.ics` files, and open one from an email to add it *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
 - [ ] **first release** CalDAV calendars: add, discover, sync, create, edit, and delete, with offline changes queued and conflicts shown (details under Accounts and sign-in) *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 - [ ] **1.0** Attachments to an event, kept with it where the server supports it *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
@@ -301,7 +301,7 @@ Calendars come from CalDAV accounts, from files, from internet addresses, and fr
 ### Sharing and other services
 - [ ] **later** Share a calendar with other people and set their permissions, where the CalDAV server offers sharing (each server does this its own way) *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
 - [ ] **later** Publish a calendar as a read-only `.ics` address on a WebDAV or CalDAV server you control *(tracked in [#333](https://github.com/JeffOffice/jeffoffice/issues/333))*
-- [ ] **later** Microsoft calendars for Outlook.com and Microsoft 365 through Microsoft Graph, after JeffOffice's app registration and publisher verification *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
+- [ ] **later** Calendars for Outlook.com and the vendor's 365 through the vendor's Graph service, after JeffOffice's app registration and publisher verification *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 
 ## People (contacts)
 
@@ -335,7 +335,7 @@ Calendars come from CalDAV accounts, from files, from internet addresses, and fr
 - [ ] **later** LDAP directory lookup (company address books) in completion and the Address Book *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 - [ ] **later** Link contacts: show two entries from different address books as one person *(tracked in [#344](https://github.com/JeffOffice/jeffoffice/issues/344))*
 - [ ] **later** Print contacts as cards, booklets, or a phone directory *(tracked in [#344](https://github.com/JeffOffice/jeffoffice/issues/344))*
-- [ ] **later** Microsoft contacts for Outlook.com and Microsoft 365 through Microsoft Graph *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
+- [ ] **later** Contacts for Outlook.com and the vendor's 365 through the vendor's Graph service *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 
 ## Tasks and To Do
 
@@ -351,7 +351,7 @@ Calendars come from CalDAV accounts, from files, from internet addresses, and fr
 - [ ] **1.0** Task details: total work, actual work, mileage, billing information, and companies, which the original keeps and some people use *(tracked in [#335](https://github.com/JeffOffice/jeffoffice/issues/335))*
 - [ ] **later** Several task lists on a server, and sub-tasks under a task *(beyond the original)* *(tracked in [#335](https://github.com/JeffOffice/jeffoffice/issues/335))*
 - [ ] **later** Assign a task to another person and track its status reports, as the original does with task requests; works only where both ends support it *(tracked in [#335](https://github.com/JeffOffice/jeffoffice/issues/335))*
-- [ ] **later** Microsoft To Do and Microsoft 365 tasks through Microsoft Graph *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
+- [ ] **later** the vendor's To Do and 365 tasks through the vendor's Graph service *(decided; see Decided)* *(tracked in [#324](https://github.com/JeffOffice/jeffoffice/issues/324))*
 
 ### Notes
 - [ ] **later** Notes: short colored notes with categories, kept on this computer and, if the person chooses, in a Notes folder on the mail server as the other programs do *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
@@ -364,7 +364,7 @@ JeffMail has one tab that appears only while something is selected: Attachments,
 ### Attachments tab (a message with an attachment selected)
 - [ ] **first release** Open, Save As, Save All Attachments, Select All, and Copy *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
 - [~] **first release** Preview in place: pictures, PDF files, and plain text, shown by the suite's own readers within memory and time limits *(shared: libs/base PDF and picture readers)* *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
-- [~] **1.0** Preview Word, Excel, and PowerPoint files and the suite's own files in place, by the suite's own readers *(shared: libs/office and the apps' file readers)* *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
+- [~] **1.0** Preview word-processing, spreadsheet, and presentation files and the suite's own files in place, by the suite's own readers *(shared: libs/office and the apps' file readers)* *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
 - [ ] **1.0** Quick Print of an attachment, and Remove Attachment, which writes the message again without the file to free space after a confirmation that says it changes the server's copy *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
 - [ ] **1.0** Show Message returns to the message the attachment came from *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
 - [ ] **1.0** Open an attachment in the matching JeffOffice app when there is one, from a private temporary copy that is deleted when the app closes *(tracked in [#329](https://github.com/JeffOffice/jeffoffice/issues/329))*
@@ -389,7 +389,7 @@ What a right-click offers depends on what is under the pointer; the commands are
 - [ ] **first release** Search words that narrow a search: `from:`, `to:`, `cc:`, `subject:`, `body:`, `hasattachments:`, `category:`, `received:`, `size:`, `unread:`, and `flagged:`, with AND, OR, NOT, quoted phrases, and a `*` wildcard *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
 - [ ] **first release** The Search tab while a search is active: refine by sender, subject, attachments, categories, date (today through this year, or a range), unread, flagged, important, and sent to me or copied to me; More for any field; Recent Searches; and Close Search *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
 - [ ] **1.0** Matches highlighted in the list and in the open message *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
-- [ ] **1.0** Search the text inside attachments (PDF files, Office files, and plain text) by the suite's readers within limits *(shared: libs/office and libs/base readers)* *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
+- [ ] **1.0** Search the text inside attachments (PDF files, word-processing, spreadsheet, and presentation files, and plain text) by the suite's readers within limits *(shared: libs/office and libs/base readers)* *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
 - [ ] **1.0** Search the server for messages not downloaded (IMAP search, and Gmail's own search syntax), with those results labeled and merged with the local ones *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
 - [ ] **1.0** Search Folders: saved searches shown as folders that follow their rule (Unread, Flagged, Large Mail, Important, Categorized, Mail from a person, and your own), kept on this computer and never changing the server *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
 - [ ] **1.0** Advanced Find (Ctrl+Shift+F): build a query on any field across item types, with saved queries *(tracked in [#338](https://github.com/JeffOffice/jeffoffice/issues/338))*
@@ -473,7 +473,7 @@ The three rules decided for the whole suite apply here first: nothing in a messa
 - [ ] **first release** A read receipt is never sent, and an automatic reply never goes out, without the person's choice *(tracked in [#342](https://github.com/JeffOffice/jeffoffice/issues/342))*
 - [ ] **1.0** The tracker bar names the trackers it recognized, using an open list shipped with the program and updated with it, and explains what each would have learned *(tracked in [#342](https://github.com/JeffOffice/jeffoffice/issues/342))*
 - [ ] **1.0** Links can have common tracking parameters removed as they open, if the person turns that on *(tracked in [#342](https://github.com/JeffOffice/jeffoffice/issues/342))*
-- [ ] **1.0** Optional: strip location and camera data from attached pictures and hidden data from attached Office files (details under Writing a message) *(tracked in [#327](https://github.com/JeffOffice/jeffoffice/issues/327))*
+- [ ] **1.0** Optional: strip location and camera data from attached pictures and hidden data from attached word-processing, spreadsheet, and presentation files (details under Writing a message) *(tracked in [#327](https://github.com/JeffOffice/jeffoffice/issues/327))*
 
 ### Attachments never run
 - [ ] **first release** JeffMail never starts a program, script, installer, shortcut, or macro from an attachment, and offers no way to. A type that can run code can only be saved to disk, after a warning, and never opened from JeffMail *(tracked in [#342](https://github.com/JeffOffice/jeffoffice/issues/342))*
@@ -524,7 +524,7 @@ The three rules decided for the whole suite apply here first: nothing in a messa
 - [ ] **later** HTML single-file save of a message *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
 
 ### Calendars and contacts
-- [ ] **first release** iCalendar (`.ics`, RFC 5545) read and written for events, to-dos, time zones, alarms, recurrences, exceptions, attendees, and attachments; unknown properties kept unchanged; the Microsoft extensions read (Windows time-zone names, busy status, and the formatted description) *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
+- [ ] **first release** iCalendar (`.ics`, RFC 5545) read and written for events, to-dos, time zones, alarms, recurrences, exceptions, attendees, and attachments; unknown properties kept unchanged; the vendor's extensions read (Windows time-zone names, busy status, and the formatted description) *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
 - [ ] **first release** Invitation messages (the iCalendar methods request, reply, cancel, counter, and refresh, carried in mail) read and written so that Outlook, Google Calendar, Apple Calendar, and Thunderbird accept them *(tracked in [#337](https://github.com/JeffOffice/jeffoffice/issues/337))*
 - [~] **first release** vCard `.vcf` (2.1, 3.0, and 4.0) read, and 3.0 and 4.0 written *(shared: JeffPub's vCard reader)* *(tracked in [#344](https://github.com/JeffOffice/jeffoffice/issues/344))*
 - [ ] **1.0** `.csv` contacts import and export with the original's column set *(tracked in [#344](https://github.com/JeffOffice/jeffoffice/issues/344))*
@@ -545,7 +545,7 @@ What JeffMail builds on, and the pieces it should build so that JeffWrite, JeffC
 ### Already there
 - [~] **first release** libs/shell: the window, ribbon, KeyTips, file pages, Help, translations, automatic recovery, settings, spelling, updates, statistics, and crash reports *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [~] **first release** libs/text and libs/page: the text engine and editor that JeffWrite's flowing editor grows from, and the one JeffMail's composer uses *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
-- [~] **first release** libs/office: Open XML packages and readers, used for attachment previews of Word, Excel, and PowerPoint files *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
+- [~] **first release** libs/office: Open XML packages and readers, used for attachment previews of word-processing, spreadsheet, and presentation files *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [~] **first release** libs/base: zip and compound files (`.msg`), PDF reading and writing, fonts, barcodes, and the 12-language dictionaries *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [~] **first release** JeffPub's earlier mail pieces: a simple `.eml` writer, a vCard reader, mail merge, email-as-attachment sharing, online pictures, the icon picker, and the thesaurus *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [~] **first release** Qt Network and its TLS support are already linked (the update check and statistics use them); mail needs sockets, IMAP, SMTP, and WebDAV on top *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
@@ -563,7 +563,7 @@ What JeffMail builds on, and the pieces it should build so that JeffWrite, JeffC
 - [ ] **1.0** Date, time, recurrence, reminder, and time-zone controls, with the time-zone database, for events, tasks, and also date cells and fields *(needed by: JeffMail, JeffCrunch, JeffBase)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [ ] **1.0** A secret store and OAuth sign-in service (the system keychain, and the browser sign-in with a loopback address), in case another app ever reads an online source *(needed by: JeffMail, JeffCrunch)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [ ] **1.0** A table engine with merged cells and styles *(needed by: JeffWrite, JeffMail, JeffCrunch)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
-- [ ] **1.0** Building blocks in one format and gallery (Quick Parts, signatures, page parts) *(needed by: all)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
+- [ ] **1.0** Building blocks in one format and gallery (text building blocks, signatures, page parts) *(needed by: all)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [ ] **1.0** An accessibility checker and its pane *(needed by: JeffWrite, JeffDeck, JeffCrunch, JeffMail)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [ ] **later** Text to speech for Read Aloud *(needed by: JeffWrite, JeffDeck, JeffMail)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*
 - [ ] **later** An ink layer (pens, highlighter, eraser) *(needed by: JeffWrite, JeffDeck, JeffMail)* *(tracked in [#345](https://github.com/JeffOffice/jeffoffice/issues/345))*

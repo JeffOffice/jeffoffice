@@ -41,7 +41,7 @@ What JeffBase offers that Access doesn't, then the plans that go past Access.
 - [ ] **first release** SQL you can see and edit: every query has a SQL view that stays in step with the designer, and a pane shows the exact SQL that ran for any filter, sort, or query *(tracked in [#355](https://github.com/JeffOffice/jeffoffice/issues/355))*
 - [ ] **1.0** Open any SQLite file from another program (a phone app's data, a browser's history, a mapping tool, a game's save) and work on it as a database: tables, views, indexes, and foreign keys (shown as relationships) appear, and anything JeffBase can't edit is kept and written back as it was *(tracked in [#347](https://github.com/JeffOffice/jeffoffice/issues/347))*
 - [ ] **1.0** Search everywhere: one search box over all the text in all tables, fast because it uses SQLite's full-text index (Access searches one table at a time) *(tracked in [#350](https://github.com/JeffOffice/jeffoffice/issues/350))*
-- [ ] **1.0** **(alt)** Starter databases that come with the program and need no online store (Access downloads its templates from Microsoft's servers) *(tracked in [#348](https://github.com/JeffOffice/jeffoffice/issues/348))*
+- [ ] **1.0** **(alt)** Starter databases that come with the program and need no online store (Access downloads its templates from the vendor's servers) *(tracked in [#348](https://github.com/JeffOffice/jeffoffice/issues/348))*
 - [ ] **1.0** `jbasetool`, a command-line tool that converts between formats, runs a query and writes the answer as CSV, dumps a file's design as SQL, checks a file's round trip, and runs the fidelity tests, as `jpubtool` and `jdecktool` do for the other apps *(shared: the pattern of those tools)* *(tracked in [#368](https://github.com/JeffOffice/jeffoffice/issues/368))*
 - [ ] **later** Compare two databases: the tables, fields, indexes, relationships, and queries that differ, and the rows that differ in a chosen table *(tracked in [#370](https://github.com/JeffOffice/jeffoffice/issues/370))*
 - [ ] **later** Undo across records: a list of the edits made since the file was opened, undone one at a time (Access can undo only the record being edited) *(tracked in [#370](https://github.com/JeffOffice/jeffoffice/issues/370))*
@@ -160,14 +160,14 @@ What JeffBase offers that Access doesn't, then the plans that go past Access.
 
 The commands only; what each import and export does is under Import, export, and linking.
 
-- [ ] **first release** New Data Source > From File: Excel workbook, Text File (CSV, tab, or other delimiters, or fixed width), and XML; each can import into a new table, append to a table, or link *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
+- [ ] **first release** New Data Source > From File: spreadsheet workbook, Text File (CSV, tab, or other delimiters, or fixed width), and XML; each can import into a new table, append to a table, or link *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **1.0** New Data Source > From File: HTML document (a table in a web page), and JSON *(shared: JeffCrunch's data-source layer)* *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **first release** New Data Source > From Database: another JeffBase or SQLite database, and Access (`.accdb` and `.mdb`) *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **later** New Data Source > From Database: dBASE files, and ODBC databases (see Import, export, and linking) *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **1.0** Saved Imports and Saved Exports: steps saved by name and run again, with the file path and the settings kept *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **1.0** Linked Table Manager: lists every linked table, shows whether each link works, refreshes it, and relinks it to a new place *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
-- [ ] **first release** Export > Excel, Text File, XML, PDF, and another JeffBase, SQLite, or Access `.accdb` database *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
-- [ ] **1.0** Export > Email (as an attachment), Word Merge (Merge to JeffWrite), and More: a document with the data (`.docx`, `.rtf`), HTML, and dBASE *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
+- [ ] **first release** Export > spreadsheet (.xlsx), Text File, XML, PDF, and another JeffBase, SQLite, or Access `.accdb` database *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
+- [ ] **1.0** Export > Email (as an attachment), word-processor merge (Merge to JeffWrite), and More: a document with the data (`.docx`, `.rtf`), HTML, and dBASE *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
 
 ## Database Tools tab
 
@@ -229,7 +229,7 @@ The tabs that appear only while an object is open or selected: a table in the da
 - [ ] **first release** Design tab, Grouping & Totals: Group & Sort (the pane at the foot), Totals (Sum, Average, Count Records, Count Values, Maximum, Minimum, Standard Deviation, Variance), and Hide Details *(tracked in [#357](https://github.com/JeffOffice/jeffoffice/issues/357))*
 - [ ] **1.0** Arrange and Format tabs: the same as a form's (layouts, merge and split, position, size, order, fonts, colors, shape styles, and conditional formatting) *(tracked in [#357](https://github.com/JeffOffice/jeffoffice/issues/357))*
 - [ ] **first release** Page Setup tab: page size, margins (Normal, Wide, Narrow, and custom), Show Margins, Print Data Only, Portrait and Landscape, Columns, and the Page Setup dialog *(shared: JeffPub's page setup)* *(tracked in [#357](https://github.com/JeffOffice/jeffoffice/issues/357))*
-- [~] **first release** Print Preview tab: Print, page size and margins, orientation, Columns, zoom (a percent, One Page, Two Pages, and More Pages), refresh, export to Excel, text, PDF, and email, and Close Print Preview *(shared: JeffPub's print preview)* *(tracked in [#359](https://github.com/JeffOffice/jeffoffice/issues/359))*
+- [~] **first release** Print Preview tab: Print, page size and margins, orientation, Columns, zoom (a percent, One Page, Two Pages, and More Pages), refresh, export to a spreadsheet, text, PDF, and email, and Close Print Preview *(shared: JeffPub's print preview)* *(tracked in [#359](https://github.com/JeffOffice/jeffoffice/issues/359))*
 
 ### Relationship Design tab
 
@@ -412,7 +412,7 @@ A report lays the rows of a table or query out on pages, in groups, with totals.
 - [ ] **first release** Page Setup for a report: page size, margins, orientation, columns, Show Margins, and Print Data Only (no labels or lines) *(shared: JeffPub's page setup)* *(tracked in [#359](https://github.com/JeffOffice/jeffoffice/issues/359))*
 - [~] **first release** Print and print preview of a report with page navigation, zoom, and many pages at once *(shared: JeffPub's print preview)* *(tracked in [#359](https://github.com/JeffOffice/jeffoffice/issues/359))*
 - [ ] **first release** Save a report as a PDF (with bookmarks from the groups, and PDF/A) *(shared: JeffPub's PDF export)* *(tracked in [#359](https://github.com/JeffOffice/jeffoffice/issues/359))*
-- [ ] **1.0** Export a report as a JeffWrite document (`.docx`), HTML, or plain text with the page boundaries marked **(alt)** (Access exports to Word's RTF) *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
+- [ ] **1.0** Export a report as a JeffWrite document (`.docx`), HTML, or plain text with the page boundaries marked **(alt)** (Access exports to a word processor's RTF) *(tracked in [#362](https://github.com/JeffOffice/jeffoffice/issues/362))*
 
 ## Under the ribbon: macros and code
 
@@ -427,7 +427,7 @@ Access databases often hold macros (saved steps) and VBA (programs). They can do
 - [ ] **later** Run Access's macro actions after the person allows them: the builder's actions (open or close a form or report, run a query, set a value, go to a record, show a message, run another macro), conditions, sub-macros, and error handling; JeffBase's own interpreter runs them, not Windows (see the open questions) *(tracked in [#367](https://github.com/JeffOffice/jeffoffice/issues/367))*
 - [ ] **later** Data macros (table events) as SQLite triggers where the logic is plain: before change, after insert, after update, and after delete, with named macros called from them *(tracked in [#367](https://github.com/JeffOffice/jeffoffice/issues/367))*
 - [ ] **later** An open scripting language for people who want to automate JeffBase, in place of VBA (see the open questions) *(tracked in [#367](https://github.com/JeffOffice/jeffoffice/issues/367))*
-- [ ] **later** VBA is not run: no VBA engine is planned, since VBA depends on Microsoft's runtime and Windows libraries; a database that needs VBA to work shows what stopped and keeps the code for Access *(tracked in [#367](https://github.com/JeffOffice/jeffoffice/issues/367))*
+- [ ] **later** VBA is not run: no VBA engine is planned, since VBA depends on the vendor's runtime and Windows libraries; a database that needs VBA to work shows what stopped and keeps the code for Access *(tracked in [#367](https://github.com/JeffOffice/jeffoffice/issues/367))*
 
 ## Under the ribbon: import, export, and linking
 
@@ -437,7 +437,7 @@ Three different things: **import** copies data into a table, **link** leaves the
 - [ ] **first release** Text and CSV import wizard: choose the file; delimited by comma, tab, semicolon, space, or another character, or fixed width with column lines dragged on a preview; text qualifier; first row as field names; the file's encoding (UTF-8, UTF-16, and the Windows and ISO code pages) detected and changeable; a preview of the first rows *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **first release** Per-column choices on import: field name, data type (guessed from the first rows and changeable), indexed or not, and skip; a choice of primary key (let JeffBase add one, use a column, or none); and a table that collects the rows that didn't fit (type errors) with the row numbers *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **first release** Import into a new table, or append to an existing one with fields matched by name or by position; a dry run reports how many rows would go in and which would fail *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
-- [~] **first release** Excel and spreadsheet import: a sheet or a named range from `.xlsx`, `.xls`, and `.ods`, with the first row as names and cell types read as they are (dates stay dates) *(shared: JeffCrunch's readers, which JeffPub's merge-source reader gives way to)* *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
+- [~] **first release** Spreadsheet import: a sheet or a named range from `.xlsx`, `.xls`, and `.ods`, with the first row as names and cell types read as they are (dates stay dates) *(shared: JeffCrunch's readers, which JeffPub's merge-source reader gives way to)* *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **first release** Import tables, queries, and relationships from another JeffBase, SQLite, `.accdb`, or `.mdb` file; choose which objects, and whether to bring the data *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **1.0** Import XML (with the shape it finds shown and the structure choosable), HTML tables from a saved page, and JSON *(shared: the data-source layer JeffCrunch plans)* *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
 - [ ] **1.0** Saved Imports: the steps (file, options, and mapping) saved by name and run again, as often as needed *(tracked in [#361](https://github.com/JeffOffice/jeffoffice/issues/361))*
@@ -458,7 +458,7 @@ Three different things: **import** copies data into a table, **link** leaves the
 - [ ] **1.0** A link to a file on a network share or any other computer is treated as a remote link: it is not followed until the person allows it *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
 - [ ] **later** Link to `.accdb` and `.mdb` tables, read-only first *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
 - [ ] **later** ODBC linked tables for database servers (PostgreSQL, MySQL, MariaDB, SQL Server): a saved connection with no password in the file unless chosen, refresh, and read and write with the key the server shows; always allowed per file, never on open *(shared: the data-source layer JeffCrunch plans)* *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
-- [ ] **later** Linked tables from SharePoint lists and Microsoft online services: not offered (see Left out on purpose) *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
+- [ ] **later** Linked tables from SharePoint lists and the vendor's online services: not offered (see Left out on purpose) *(tracked in [#363](https://github.com/JeffOffice/jeffoffice/issues/363))*
 
 ## Fidelity and testing
 
@@ -503,7 +503,7 @@ What each format needs, to open, to save, and to come back unchanged. "Round tri
 - [ ] **1.0** Save As `.accdb` with queries: select queries and the action queries, parameter prompts, and crosstabs, as Access reads them, with the same answers on the sample databases *(tracked in [#365](https://github.com/JeffOffice/jeffoffice/issues/365))*
 - [ ] **1.0** Round trip keeps what JeffBase doesn't edit: forms, reports, macros, modules, system tables, and unknown properties, written back as they were from a file that came from Access *(approach: see Decided)* *(tracked in [#365](https://github.com/JeffOffice/jeffoffice/issues/365))*
 - [ ] **1.0** Complex columns (attachments, multi-value fields, and version-history memo fields), Large Number, and Date/Time Extended fields edited and written back to `.accdb` *(tracked in [#365](https://github.com/JeffOffice/jeffoffice/issues/365))*
-- [ ] **1.0** Open encrypted `.accdb` (the Office encryption Access applies when a password is set), asking for the password; save with a password follows once saving without one is solid *(tracked in [#366](https://github.com/JeffOffice/jeffoffice/issues/366))*
+- [ ] **1.0** Open encrypted `.accdb` (the document encryption Access applies when a password is set), asking for the password; save with a password follows once saving without one is solid *(tracked in [#366](https://github.com/JeffOffice/jeffoffice/issues/366))*
 - [ ] **later** Forms and reports saved in `.accdb`: only when the way Access stores them is understood well enough that Access opens them and draws them as designed (see Decided) *(tracked in [#365](https://github.com/JeffOffice/jeffoffice/issues/365))*
 - [ ] **1.0** `.accde` and `.mde` (the compiled copies Access makes) opened for their data and queries; their forms and code stay as they are and can't be edited *(tracked in [#366](https://github.com/JeffOffice/jeffoffice/issues/366))*
 - [ ] **later** `.accdr` (a copy that opens in runtime mode), `.accdt` (templates), and add-in files (`.accda`): not offered *(tracked in [#366](https://github.com/JeffOffice/jeffoffice/issues/366))*
