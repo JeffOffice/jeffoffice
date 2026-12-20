@@ -4041,7 +4041,7 @@ void setListLevel(WriteDoc &doc, QTextCursor &c, int level)
 
 bool setNumberingValue(WriteDoc &doc, QTextCursor &c, bool continuePrevious, std::optional<int> value)
 {
-    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
+    const UntrackedNote untrackedNote(doc);   // (every later item of the list moves to the new numbering: rejecting one record could only split the list, so none is made, and the document says so)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return false;
     const QTextBlock first = selectedBlocks(c).first();
@@ -4056,14 +4056,10 @@ bool setNumberingValue(WriteDoc &doc, QTextCursor &c, bool continuePrevious, std
         if (!numId) return false;
     }
     NumberGuard numbers(doc, c.document());
-    ParagraphRecord record(doc, c);
     c.beginEditBlock();
     if (!numId) numId = doc.addNumberingId(definition, level, value.value_or(1));
     for (QTextBlock b = first; b.isValid(); b = b.next())
-        if (!isLocked(b) && inListNow(doc, b) && b.blockFormat().intProperty(prop::NumId) == oldId) {
-            record.before(b);
-            setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
-        }
+        if (!isLocked(b) && inListNow(doc, b) && b.blockFormat().intProperty(prop::NumId) == oldId) setBlockList(doc, b, numId, b.blockFormat().intProperty(prop::NumLevel), nullptr);
     c.endEditBlock();
     return true;
 }
