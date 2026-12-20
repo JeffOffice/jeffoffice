@@ -626,6 +626,7 @@ bool PageView::pasteSource(const PasteSource &src)
     std::function<void()> put = putOf(src);
     if (!put) return false;
     // (Whole paragraphs cut here and pasted here are one move: the paste makes the two halves of it as part of its own step.)
+    const bool ofTheCut = !m_cutMove.token.isEmpty() && src.ours() && src.mime->data(QString::fromLatin1(kCutTokenMime)) == m_cutMove.token;
     if (pasteIsAMove(src)) {
         const QTextCursor cutFrom = m_cutMove.from, cutTo = m_cutMove.to;
         put = [this, put, cutFrom, cutTo] {
@@ -636,6 +637,7 @@ bool PageView::pasteSource(const PasteSource &src)
     }
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());
     const bool ours = src.ours();
+    if (ofTheCut) m_cutMove = CutMove();   // (a cut is pasted as a move once: a later paste of the same copy is a copy)
     runPaste(smartCutPaste() && (!ours || src.clipWhole), put, pasteFrom);
     if (!noTableHere && !startedInTable && !ours && !src.fetched->tableLeftOut.isEmpty() && (tableRouteFor(src, true) || src.fetched->tableTooLarge)) Q_EMIT notice(src.fetched->tableLeftOut);
     notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable, false, noTableHere);
