@@ -1373,6 +1373,7 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
     flow::TableLayout &t = *v->layout;
     const Area area = areaOf(*v, c);
     QVector<double> columns = columnWidthsOf(t);
+    const bool settling = true;   // (cells taken out as a change is accepted or rejected: a grid that rows were wider than is the grid it was)
     struct Cut {
         int from, to;
     };
@@ -1404,16 +1405,19 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
         for (int i = row.cell0; i < row.cell0 + row.cells; ++i) kept += t.cell(i).span;
         leftOf.push_back({row.data, kept, row.data->after + span});
     }
-    // A grid that rows were wider than, as while a join of cells waits to be settled, is the grid it was once the cells are out and the rows fit it again.
+    // A grid that rows were wider than, as while a join of cells waits to be settled, is the grid it was once the cells are out and the rows fit it again (only when settling: a person's own
+    // command keeps the widest row's columns).
     const int own = int(t.data().columns.size());
-    const bool wider = own > 0 && int(columns.size()) > own;
+    const bool wider = settling && own > 0 && int(columns.size()) > own;
     if (wider) {
+        QSet<const flow::RowData *> inArea;
         int widest = own;
-        for (const Left &row : std::as_const(leftOf)) widest = std::max(widest, row.kept);
+        for (const Left &row : std::as_const(leftOf)) {
+            inArea.insert(row.data);
+            widest = std::max(widest, row.kept);
+        }
         for (int r = 0; r < t.rowCount(); ++r) {
-            bool inArea = false;
-            for (const Left &row : std::as_const(leftOf)) inArea = inArea || row.data == t.row(r).data;
-            if (inArea) continue;
+            if (inArea.contains(t.row(r).data)) continue;
             int width = t.row(r).data->before + t.row(r).data->after;
             for (int i = t.row(r).cell0; i < t.row(r).cell0 + t.row(r).cells; ++i) width += t.cell(i).span;
             widest = std::max(widest, width);
@@ -3027,6 +3031,7 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
             if (lc.to - 1 > lc.from) goes.push_back({lc.from, lc.to - 1});
         }
     const flow::TableLayout::Cell top = t.cell(topLeft);
+    if (!viewAt(doc, top.from)) return false;   // (the table is read back there once the words are moved: if it can't be, nothing is changed)
     c.beginEditBlock();
     // (Later places first: marking a deletion puts pieces in the text. The first cell is before every other one.)
     std::sort(goes.begin(), goes.end(), [](const auto &x, const auto &y) { return x.first > y.first; });
@@ -3065,7 +3070,7 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
     const int rows = a.r1 - a.r0 + 1;
     QTextCursor at(d);
     at.setPosition(top.from);
-    editTable(doc, at, [&](XTable &x, const View &w, const Area &) {
+    const bool marked = editTable(doc, at, [&](XTable &x, const View &w, const Area &) {
         for (int r = a.r0; r <= a.r1 && r < x.rows.size(); ++r) {
             bool first = true;
             for (XCell &cell : x.rows[r].cells) {
@@ -3094,6 +3099,10 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
     });
     c.setPosition(top.from);
     c.endEditBlock();
+    if (!marked) {
+        doc.undo();   // (the words were moved and marked with no cell marks: the document goes back as it was)
+        return false;
+    }
     return true;
 }
 
