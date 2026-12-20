@@ -2060,7 +2060,10 @@ struct LookChange {
                 row.open = withExceptionRecord(doc, row.open, old.open);
                 // (A touched row that had properties besides the conditional-format mark gets a record of them as they were, even where they did not change, as the other program's samples do; a row with only the mark gets none.)
                 const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
-                if (!row.open.contains("<w:trPrChange") && !withoutMark(oldRow).isEmpty())
+                // (A row that had none, and now has a mark or a choice besides a height, records that it had none, so that Reject takes the new ones away; a height has its own way back.)
+                static const QRegularExpression height(QStringLiteral("<w:trHeight\\b[^>]*/>"));
+                const bool newOnes = !withoutMark(oldRow).isEmpty() ? false : !QString::fromUtf8(withoutMark(kidsOf(row.open, kRow, "trPr"))).remove(height).isEmpty();
+                if (!row.open.contains("<w:trPrChange") && (!withoutMark(oldRow).isEmpty() || newOnes))
                     row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
                 // The cell each one was: the same place in the row, less the one a new column put in.
                 int added = -1;
@@ -2441,7 +2444,9 @@ void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection dir
 
 void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         QVector<double> columns = x.columns;
         for (int col = a.c0; col <= a.c1 && col < columns.size(); ++col) columns[col] = std::max(1.0, points);
@@ -2451,11 +2456,15 @@ void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
         });
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &) {
         QVector<double> columns = x.columns;
         double sum = 0;
@@ -2466,6 +2475,8 @@ void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
         setColumns(x, v, columns);
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
@@ -2484,7 +2495,9 @@ void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 
 void distributeColumns(WriteDoc &doc, QTextCursor &c)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         QVector<double> columns = x.columns;
         int c0 = a.c0, c1 = std::min<int>(a.c1, int(columns.size()) - 1);
@@ -2498,11 +2511,15 @@ void distributeColumns(WriteDoc &doc, QTextCursor &c)
         setColumns(x, v, columns);
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void distributeRows(WriteDoc &doc, QTextCursor &c)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         int r0 = a.r0, r1 = std::min<int>(a.r1, int(x.rows.size()) - 1);
         if (r0 >= r1) {
@@ -2515,6 +2532,8 @@ void distributeRows(WriteDoc &doc, QTextCursor &c)
         for (int r = r0; r <= r1; ++r) x.rows[r].open = patchPr(x.rows[r].open, kRow, {{"trHeight", "<w:trHeight w:val=\"" + twipsText(each) + "\" w:hRule=\"atLeast\"/>"}});
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 double textWidthAt(WriteDoc &doc, int position)
@@ -2528,8 +2547,10 @@ double textWidthAt(WriteDoc &doc, int position)
 
 void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const double room = textWidthAt(doc, c.selectionStart());
+    const auto look = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &) {
         const flow::TableLayout &t = *v.layout;
         QVector<double> columns = x.columns;
@@ -2568,6 +2589,8 @@ void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit)
         setColumns(x, v, columns);
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 
@@ -2659,8 +2682,10 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
 
 void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const TableProps &now)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto look = beginLookChange(doc, c, false);
     if (!now.style.isEmpty() && now.style != was.style) doc.ensureTableStyle(now.style);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &v, const Area &a) {
         QVector<Patch> table;
         if (now.align != was.align)
@@ -2716,6 +2741,8 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
         }
         return true;
     });
+    endLookChange(doc, c, look);
+    c.endEditBlock();
 }
 
 void setTableStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
@@ -2769,13 +2796,17 @@ void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
 
 void setTableLook(WriteDoc &doc, QTextCursor &c, int mask, bool on)
 {
-    TableCommand command(doc);
+    TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
+    const auto lookRecord = beginLookChange(doc, c, true);
+    c.beginEditBlock();
     editTable(doc, c, [&](XTable &x, const View &, const Area &) {
         int look = readTableMark(TableMark::Table, x.open).look;
         look = on ? (look | mask) : (look & ~mask);
         x.open = patchPr(x.open, kTbl, {{"tblLook", lookXml(look)}});
         return true;
     });
+    endLookChange(doc, c, lookRecord);
+    c.endEditBlock();
 }
 
 // ---- a new table
