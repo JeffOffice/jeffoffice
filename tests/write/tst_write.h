@@ -1923,7 +1923,7 @@ private Q_SLOTS:
     void draggingTheBorderPainterAlongALinePutsTheBorderOnBothSides();
     void theBorderPainterWithNoBorderAsItsStyleErasesTheLinesItIsDraggedAlong();
     void paintedBordersSurviveSaveAndOpenInEveryFormat();
-    void paintingBordersWithTrackChangesOnIsNotRecordedAsTheOtherBorderCommandsAreNot();
+    void paintingBordersWithTrackChangesOnIsRecordedAsTheOtherBorderCommandsAre();
     void theBorderPainterIsInTheTableDesignTabAndTheCellMenu();
     void aTableHandleAtTheCornerMovesTheTableWhenPulledAndSelectsItWhenClicked();
     void movingATableKeepsItsCellsAndBordersThroughEveryFormat();

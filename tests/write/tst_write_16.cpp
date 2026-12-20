@@ -360,7 +360,7 @@ void WriteTests::paintedBordersSurviveSaveAndOpenInEveryFormat()
     }
 }
 
-void WriteTests::paintingBordersWithTrackChangesOnIsNotRecordedAsTheOtherBorderCommandsAreNot()
+void WriteTests::paintingBordersWithTrackChangesOnIsRecordedAsTheOtherBorderCommandsAre()
 {
     auto viaCommand = open(makeDocx(tableBody()));
     auto viaPainter = open(makeDocx(tableBody()));
@@ -371,13 +371,13 @@ void WriteTests::paintingBordersWithTrackChangesOnIsNotRecordedAsTheOtherBorderC
     setBorders(*viaCommand, c, BorderSide::Right, flow::TableLine{flow::TableLine::Style::Single, 0.5, QColor()});
     QVERIFY(paintBorderEdges(*viaPainter, {{positionOf(*viaPainter, QStringLiteral("a")), BorderSide::Right}}, flow::TableLine{flow::TableLine::Style::Single, 0.5, QColor()}));
     const QByteArray one = documentXml(viaCommand->toDocx()), two = documentXml(viaPainter->toDocx());
-    // Neither records the change (the same as each other), and the painted one has its line.
-    QCOMPARE(one.contains("tcPrChange"), two.contains("tcPrChange"));
+    // Both record the change as a change of the cell's properties (the same as each other), and the painted one has its line.
+    QVERIFY(one.contains("<w:tcPrChange") && two.contains("<w:tcPrChange"));
     QVERIFY(!two.contains("<w:ins ") && !two.contains("<w:del "));
     QVERIFY(bordersOf(two, "a").contains("<w:right w:val=\"single\""));
-    // Each says it was not recorded as a tracked change.
-    QCOMPARE(viaCommand->trackNotice, untrackedNoticeText());
-    QCOMPARE(viaPainter->trackNotice, untrackedNoticeText());
+    // Neither says it was not recorded.
+    QVERIFY(viaCommand->trackNotice.isEmpty());
+    QVERIFY(viaPainter->trackNotice.isEmpty());
 }
 
 void WriteTests::theBorderPainterIsInTheTableDesignTabAndTheCellMenu()
