@@ -256,7 +256,7 @@ void PageView::cut()
     // (Whole paragraphs cut with changes tracked may be pasted as a move: the copy carries a token, and the paragraphs' places are kept.)
     const bool several = hasMoreRanges() && selectedRanges().size() > 1;
     const int from = m_cursor.selectionStart(), end = m_cursor.selectionEnd();
-    const bool whole = !several && m_doc->trackChanges() && wholeParagraphs(*m_doc, from, end);
+    const bool whole = !several && m_doc->trackChanges() && m_cursor.document() == m_doc->story() && !m_hf.active && !m_note.active && wholeParagraphs(*m_doc, from, end);   // (a header, a footer, or a note's offsets are not the body's)
     const QByteArray token = whole ? QUuid::createUuid().toByteArray() : QByteArray();
     if (!copyToClipboard(token)) return;   // (the words are not cut when they could not be kept)
     if (replaceRanges(QString())) return;   // (several ranges: all are taken out, as one step)
