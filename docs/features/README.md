@@ -32,3 +32,5 @@ An item is ranked by how many real documents use it, where we have the counts. T
 Each list says near its top when it was last reviewed. When a feature lands, change its box in that list and move the date, and update the counts in the table above, so that a list never claims more or less than the app does.
 
 Which parts are built once and shared, where each lives, which app builds it first, and which apps use it: [shared.md](shared.md). Where an app's list disagrees with it, the map holds.
+
+Every line tiered **1.0** that is not yet `[x]` ends with a "tracked in" note naming the issue that tracks what is missing, so the list and the issue tracker say the same thing. A line without one is waiting for a maintainer to confirm whether anything is still missing.
