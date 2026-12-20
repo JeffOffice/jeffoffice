@@ -8063,12 +8063,7 @@ private Q_SLOTS:
             {"fit", [](WriteDoc &d, QTextCursor &c) { fitTable(d, c, TableFit::Window); }},
             {"split table", [](WriteDoc &d, QTextCursor &c) { splitTable(d, c); }},
             {"table to text", [](WriteDoc &d, QTextCursor &c) { convertTableToText(d, c, TextSeparator::Tabs, QChar()); }},
-            {"merge cells", [](WriteDoc &d, QTextCursor &c) {
-                 c.setPosition(c.block().position());
-                 c.setPosition(c.block().next().position() + 1, QTextCursor::KeepAnchor);
-                 mergeCells(d, c);
-             }},
-            {"split cells", [](WriteDoc &d, QTextCursor &c) { splitCells(d, c, 2, 1); }},
+            {"split cells", [](WriteDoc &d, QTextCursor &c) { splitCells(d, c, 2, 1); }},   // (into more columns than the cell has)
             {"borders", [](WriteDoc &d, QTextCursor &c) { setBorders(d, c, 0xF, flow::TableLine()); }},
         };
         for (const auto &command : commands) {
@@ -8093,8 +8088,8 @@ private Q_SLOTS:
         }
     }
 
-    // Merge Cells across, and Split Cells into more columns than the cell takes, of the window, with Track Changes on: each is made as it is with Track Changes off (no mark, the same file), and the
-    // status bar says it was not recorded. (Cells joined down and cells split back into rows are recorded: see cellsJoinedDownWithTrackingOnAreRecordedAndRejectGivesTheTableBack.)
+    // Split Cells into more columns than the cell takes, of the window, with Track Changes on: it is made as it is with Track Changes off (no mark, the same file), and the status bar says it was not
+    // recorded. (Cells joined and cells split within their columns or rows are recorded: see cellsJoinedDownWithTrackingOnAreRecordedAndRejectGivesTheTableBack.)
     void columnDeleteMergeAndSplitOfTheWindowWorkWithTrackingOnAndSaySo()
     {
         struct Case {
@@ -8104,8 +8099,7 @@ private Q_SLOTS:
             const char *to;     // the paragraph it ends in ("" for none)
             const char *work;   // what the saved file has more of after it (fewer for a cell, which is taken away)
         };
-        const Case cases[] = {{"merge across", "table.merge", "b1", "b2", "<w:gridSpan w:val=\"2\"/>"},
-                              {"split", "table.split", "b1", "", "<w:gridSpan"}};
+        const Case cases[] = {{"split", "table.split", "b1", "", "<w:gridSpan"}};
         for (const Case &k : cases) {
             QByteArray result[2];
             for (const bool tracking : {true, false}) {
@@ -8151,7 +8145,7 @@ private Q_SLOTS:
     // Runs a command that joins or splits cells (`id`, the split of `splitColumns` by `splitRows` when it is the split) on the cells from `from` to `to` ("" for the one cell) with Track Changes on, and
     // checks: it is recorded (the notice that says it was not is not shown), the file saved has `marks` of `mark` and the table as the rows `now` say, one Undo takes it back, and the saved file read
     // again gives the bytes back on Reject All and, on Accept All, no mark and the rows `after`.
-    void joinChecks(const QByteArray &body, const char *from, const char *to, const char *id, int splitColumns, int splitRows, const char *mark, int marks, const QVector<QStringList> &now, const QVector<QStringList> &after)
+    void joinChecks(const QByteArray &body, const char *from, const char *to, const char *id, int splitColumns, int splitRows, const char *mark, int marks, const QVector<QStringList> &now, const QVector<QStringList> &after, bool wider = false)
     {
         WriteWindow w;
         setUpColumnWindow(w, body, false);
@@ -8178,7 +8172,8 @@ private Q_SLOTS:
         QCOMPARE(count(xml, mark), marks);
         QCOMPARE(mergedCells(*doc), xml.contains("<w:cellMerge ") ? count(xml, "<w:cellMerge ") : 0);
         const SavedTable table = savedTables(xml)[0];
-        QVERIFY2(table.valid(), xml.constData());
+        // (Cells joined across wait with the cells that go still in their rows: each row is wider than the grid by those cells.)
+        QVERIFY2(wider ? !table.valid() : table.valid(), xml.constData());
         QCOMPARE(table.rows, now);
         QVERIFY(doc->undo());
         QVERIFY2(documentXml(doc->toDocx()) == before && !doc->canUndo(), documentXml(doc->toDocx()).constData());
@@ -8201,7 +8196,7 @@ private Q_SLOTS:
             const QByteArray accepted = documentXml(savedByWindow(again));
             QVERIFY2(!accepted.contains("Change") && !accepted.contains("<w:cell") && !accepted.contains("<w:ins ") && !accepted.contains("<w:del "), accepted.constData());
             const SavedTable settled = savedTables(accepted)[0];
-            QVERIFY2(settled.valid(), accepted.constData());
+            QVERIFY2(wider || settled.valid(), accepted.constData());
             QCOMPARE(settled.rows, after);
         }
     }
@@ -8215,6 +8210,20 @@ private Q_SLOTS:
     void aCellJoinedDownSplitWithTrackingOnIsRecordedAndRejectJoinsItAgain()
     {
         joinChecks(downColumns(), "a1", "", "table.split", 1, 2, "<w:cellMerge ", 2, {{"a1", "b1", "c1"}, {"", "b2", "c2"}}, {{"a1", "b1", "c1"}, {"", "b2", "c2"}});
+    }
+
+    void cellsJoinedAcrossWithTrackingOnAreRecordedAndRejectGivesTheTableBack()
+    {
+        // The second and third cells of a row: the second is as wide as both (a record of its old width and span), the third stays in the row as a deleted cell, and its words go into the second.
+        joinChecks(plainColumns(), "b1", "c1", "table.merge", 0, 0, "<w:cellDel ", 1, {{"a1", "b1c1", "c1"}, {"a2", "b2", "c2"}}, {{"a1", "b1c1"}, {"a2", "b2", "c2"}}, true);
+        // Two rows of two cells: each row's first cell goes across and down, each second cell is a deleted cell.
+        joinChecks(plainColumns(), "b1", "c2", "table.merge", 0, 0, "<w:cellDel ", 2, {{"a1", "b1c1b2c2", "c1"}, {"a2", "b2", "c2"}}, {{"a1", "b1c1b2c2"}, {"a2", ""}}, true);
+    }
+
+    void aCellSplitWithinItsColumnsWithTrackingOnIsRecordedAndRejectJoinsItAgain()
+    {
+        // The cell across two columns split in two: the first keeps one column (a record of its old span), the other is a new cell.
+        joinChecks(acrossColumns(), "b1", "", "table.split", 2, 1, "<w:cellIns ", 1, {{"a1", "b1", ""}, {"a2", "b2", "c2"}}, {{"a1", "b1", ""}, {"a2", "b2", "c2"}});
     }
 
     // A join that would put a record on more than 5,000 rows is not made: the person is told, and the document is as it was.
@@ -8235,6 +8244,15 @@ private Q_SLOTS:
         w.act(QStringLiteral("table.merge"))->trigger();
         QVERIFY2(doc->tableNotice.contains(QStringLiteral("5,000 rows")), qPrintable(doc->tableNotice));
         QVERIFY(documentXml(doc->toDocx()) == before && !doc->canUndo());
+    }
+
+    // A file may say any shape of join: a cell across five columns of a grid that has two. Joining such cells down, with Track Changes on, stays inside the table the file has, and records the join.
+    void cellsOfAnOddFileAreJoinedWithinTheTable()
+    {
+        const QByteArray odd = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"1000\"/></w:tblGrid>"
+                               "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run("p1")) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/><w:gridSpan w:val=\"5\"/></w:tcPr>" + para(run("p2")) + "</w:tc></w:tr>"
+                               "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"1000\" w:type=\"dxa\"/></w:tcPr>" + para(run("q1")) + "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/><w:gridSpan w:val=\"5\"/></w:tcPr>" + para(run("q2")) + "</w:tc></w:tr></w:tbl>" + para(run("after"));
+        joinChecks(odd, "p2", "q2", "table.merge", 0, 0, "<w:cellMerge ", 2, {{"p1", "p2q2"}, {"q1", "q2"}}, {{"p1", "p2q2"}, {"q1", ""}}, true);
     }
 
     // ---- a change of a table's look, made with Track Changes on
