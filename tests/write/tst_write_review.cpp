@@ -10527,7 +10527,35 @@ private Q_SLOTS:
         QVERIFY2(documentXml(kept->toDocx()) == before, qPrintable(QString::fromUtf8(documentXml(kept->toDocx()))));
     }
 
-    // The same commands of the core, and the ones the window gives no name: a bullet from the gallery, a new numbering start, and a multilevel list with no style in it. A multilevel list that is linked
+    // Set Numbering Value changes every later item of the list at once: the old state of each could only be given back one paragraph at a time, which would split the list, so it is made as it is with
+    // Track Changes off and says so: no record on any item, however many follow, and nothing for Reject or Accept to do.
+    void setNumberingValueWithTrackingIsMadeUnrecordedAndSaysSoForAListOfManyItems()
+    {
+        QByteArray body;
+        for (int i = 0; i < 250; ++i) body += para(run("item " + QByteArray::number(i)), numPr(1, 0));
+        auto doc = open(makeDocxNumbered(body));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "item 2");
+        QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+        QVERIFY(setNumberingValue(*doc, c, false, 5));
+        QCOMPARE(said.count(), 1);
+        const QByteArray after = documentXml(doc->toDocx());
+        QVERIFY(after != before);
+        QCOMPARE(count(after, "<w:pPrChange "), 0);
+        auto kept = open(doc->toDocx());
+        QVERIFY(kept);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(rejectAll(*kept), 0);
+        QVERIFY(documentXml(kept->toDocx()) == after);
+        QCOMPARE(acceptAll(*kept), 0);
+        QVERIFY(documentXml(kept->toDocx()) == after);
+        QVERIFY(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo());
+    }
+
+    // The same commands of the core, and the ones the window gives no name: a bullet from the gallery and a multilevel list with no style in it. A multilevel list that is linked
     // to a style changes the style, which is not recorded: it is made as it is with Track Changes off, and says so.
     void listGalleryAndNumberingStartWithTrackingAreRecordedAndALinkedMultilevelListSaysItIsNot()
     {
@@ -10536,8 +10564,6 @@ private Q_SLOTS:
         const QVector<std::pair<const char *, Command>> commands = {
             {"bullet", [](WriteDoc &d, QTextCursor &c) { applyListLevel(d, c, bulletLevel(QStringLiteral("*"), QString())); }},
             {"number format", [](WriteDoc &d, QTextCursor &c) { applyListLevel(d, c, numberLevel(QStringLiteral("upperRoman"), QStringLiteral("%1."))); }},
-            {"restart", [](WriteDoc &d, QTextCursor &c) { setNumberingValue(d, c, false, std::nullopt); }},
-            {"start at 5", [](WriteDoc &d, QTextCursor &c) { setNumberingValue(d, c, false, 5); }},
             {"multilevel", [](WriteDoc &d, QTextCursor &c) { applyMultilevelList(d, c, multilevelPresets().value(0).def); }},
         };
         for (const auto &command : commands) {
