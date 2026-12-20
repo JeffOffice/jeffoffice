@@ -1,0 +1,160 @@
+#include "core/trackedmove.h"
+
+#include "core/editops.h"
+#include "core/reviewops.h"
+#include "core/tableops.h"
+#include "core/writeprops.h"
+#include "text/textprops.h"
+#include "wml/wml.h"
+
+#include <QSet>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+
+namespace jp::write {
+
+namespace {
+
+// The Id a start tag gives.
+QString idOfTag(const QByteArray &tag)
+{
+    const int at = tag.indexOf("w:id=\"");
+    if (at < 0) return QString();
+    const int end = tag.indexOf('"', at + 6);
+    return end < 0 ? QString() : QString::fromLatin1(tag.mid(at + 6, end - at - 6));
+}
+
+// The numbers of the paragraphs of [from, to) when they are whole paragraphs of the body, as wholeParagraphs says.
+bool paragraphsOf(const WriteDoc &doc, int from, int to, QVector<int> *numbers)
+{
+    QTextDocument *story = doc.story();
+    if (!story || from < 0 || to <= from || to > story->characterCount()) return false;
+    QTextBlock b = story->findBlock(from);
+    if (!b.isValid() || b.position() != from) return false;
+    for (; b.isValid() && b.position() < to; b = b.next()) {
+        if (numbers->size() >= kMostMovedParagraphs || inTable(b) || isLocked(b) || b.blockFormat().hasProperty(flow::fp::SectionBreakAfter)) return false;
+        numbers->push_back(b.blockNumber());
+    }
+    return b.isValid() && b.position() == to && !numbers->isEmpty();
+}
+
+// Whether every paragraph of `numbers` is wholly the reviewer's deletion (or insertion): its words, and its mark.
+bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion)
+{
+    QTextDocument *story = doc.story();
+    for (const int n : numbers) {
+        const QTextBlock b = story->findBlockByNumber(n);
+        bool text = false, mark = false;
+        for (const Revision &r : revisionsIn(story, b.position(), b.position() + b.length())) {
+            if (r.block != n || r.author != doc.reviewer()) continue;
+            text = text || r.kind == (deletion ? Revision::Deletion : Revision::Insertion);
+            mark = mark || r.kind == (deletion ? Revision::MarkDeleted : Revision::MarkInserted);
+        }
+        if (!text || !mark) return false;
+    }
+    return true;
+}
+
+} // namespace
+
+// Makes the tracked deletion (or insertion) that the reviewer just made of the whole of the paragraph at `blockPos` into one half of the move `name`: its marks become w:moveFrom (w:moveTo), the paragraph's mark too, and
+// the two marks of the range of the move are put round its text. `markPos` is the start of the paragraph whose mark was made deleted (inserted) with the text: the paragraph's own, or the one before it.
+void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, bool from)
+{
+    const UntrackedEdit untracked;
+    QTextDocument *story = out.story();
+    QTextBlock blk = story->findBlock(blockPos);
+    const QString oldTag = from ? QStringLiteral("del") : QStringLiteral("ins"), newTag = from ? QStringLiteral("moveFrom") : QStringLiteral("moveTo");
+    QSet<QString> mine;
+    for (QTextBlock::iterator it = blk.begin(); !it.atEnd(); ++it) {
+        const QTextCharFormat cf = it.fragment().charFormat();
+        if (!cf.hasProperty(prop::Atom)) continue;
+        const office::wml::Inline a = unpackAtom(storedBytes(cf, prop::Atom));
+        if (a.kind == office::wml::Inline::ParaAtom && a.role == office::wml::Inline::Open && a.tag == oldTag && revisionAuthorOf(a.raw) == out.reviewer()) mine.insert(a.key);
+    }
+    struct Change {
+        int from, to;
+        QTextCharFormat format;
+    };
+    QVector<Change> changes;
+    QTextCharFormat like;
+    for (QTextBlock::iterator it = blk.begin(); !it.atEnd(); ++it) {
+        const QTextFragment f = it.fragment();
+        QTextCharFormat cf = f.charFormat();
+        if (!cf.hasProperty(prop::Atom)) continue;
+        office::wml::Inline a = unpackAtom(storedBytes(cf, prop::Atom));
+        if (a.kind != office::wml::Inline::ParaAtom || a.tag != oldTag || a.role == office::wml::Inline::Single || !mine.contains(a.key)) continue;
+        a.tag = newTag;
+        if (a.role == office::wml::Inline::Open) a.raw.replace("<w:" + oldTag.toLatin1(), "<w:" + newTag.toLatin1());
+        else a.raw = "</w:" + newTag.toLatin1() + ">";
+        setStored(cf, prop::Atom, packAtom(a));
+        if (like == QTextCharFormat()) like = cf;
+        changes.push_back({f.position(), f.position() + int(f.length()), cf});
+    }
+    if (changes.isEmpty()) return;
+    QTextCursor t(story);
+    for (const Change &c : std::as_const(changes)) {
+        t.setPosition(c.from);
+        t.setPosition(c.to, QTextCursor::KeepAnchor);
+        t.setCharFormat(c.format);
+    }
+    // The mark of the paragraph, where it was made deleted (or inserted) too.
+    const QTextBlock markBlock = story->findBlock(markPos);
+    if (markBlock.isValid())
+        for (const Revision &r : revisionsIn(story, markBlock.position() + markBlock.length() - 1, markBlock.position() + markBlock.length()))
+            if (r.block == markBlock.blockNumber() && r.author == out.reviewer() && (from ? r.kind == Revision::MarkDeleted : r.kind == Revision::MarkInserted)) {
+                markParagraphMark(out, markBlock, newTag.toLatin1().constData());
+                break;
+            }
+    // The marks of the range that name the move.
+    const QString range = from ? QStringLiteral("moveFromRange") : QStringLiteral("moveToRange");
+    // (The end of the range has the Id of its start.)
+    QByteArray startRaw = revisionStartTag(out, range + QStringLiteral("Start"));
+    startRaw.chop(1);
+    startRaw += " w:name=\"" + name.toLatin1() + "\"/>";
+    const QString rangeId = idOfTag(startRaw);
+    auto rangeMark = [&](const QString &tag, const QByteArray &raw) {
+        office::wml::Inline a;
+        a.kind = office::wml::Inline::ParaAtom;
+        a.role = office::wml::Inline::Single;
+        a.tag = tag;
+        a.key = rangeId;
+        a.raw = raw;
+        QTextCharFormat f = like;
+        setStored(f, prop::Atom, packAtom(a));
+        return f;
+    };
+    blk = story->findBlock(blockPos);
+    t.setPosition(blk.position() + blk.length() - 1);
+    t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("End"), "<w:" + (range + QStringLiteral("End")).toLatin1() + " w:id=\"" + rangeId.toLatin1() + "\"/>"));
+    t.setPosition(blk.position());
+    t.insertText(QString(QChar::ObjectReplacementCharacter), rangeMark(range + QStringLiteral("Start"), startRaw));
+    refreshRevisionLook(out, story->findBlock(blockPos));
+}
+
+bool wholeParagraphs(const WriteDoc &doc, int from, int to)
+{
+    QVector<int> numbers;
+    return paragraphsOf(doc, from, to, &numbers);
+}
+
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo)
+{
+    if (!doc.trackChanges() || (insertedFrom < deletedTo && deletedFrom < insertedTo)) return false;
+    QVector<int> gone, put;
+    if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
+    if (!allTheirs(doc, gone, true) || !allTheirs(doc, put, false)) return false;
+    QTextDocument *story = doc.story();
+    // (The numbers of the paragraphs stay as the marks are put in them, where their places would not.)
+    for (int i = 0; i < gone.size(); ++i) {
+        const QString name = QStringLiteral("move%1").arg(doc.nextRevisionId());
+        const int from = story->findBlockByNumber(gone.at(i)).position();
+        makeMove(doc, from, from, name, true);
+        const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
+        makeMove(doc, to, to, name, false);
+    }
+    return true;
+}
+
+} // namespace jp::write

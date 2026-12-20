@@ -1,0 +1,27 @@
+#pragma once
+// A person's move of whole paragraphs (a cut and a paste in the same document, or a drag) recorded as a tracked move, not as a deletion and an insertion: the paragraphs taken out are
+// w:moveFrom, the ones put in are w:moveTo, and the two halves of each paragraph share a name (the marks of the ranges that w:moveFromRangeStart and w:moveToRangeStart start). Compare makes the same pairs.
+
+#include "core/writedoc.h"
+
+#include <QString>
+
+namespace jp::write {
+
+// The most paragraphs recorded as one move; a move of more is recorded as a deletion and an insertion. (A real move is a few paragraphs, or a section of a few hundred.)
+constexpr int kMostMovedParagraphs = 2000;
+
+// Makes the tracked deletion (or insertion) that the reviewer just made of the whole of the paragraph at `blockPos` into one half of the move `name`: its marks become w:moveFrom (w:moveTo), the paragraph's mark
+// too, and the two marks of the range of the move are put round its text. `markPos` is the start of the paragraph whose mark was made deleted (inserted) with the text: the paragraph's own, or the one before it.
+void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, bool from);
+
+// Whether [from, to) of the body is whole paragraphs (it begins where one does and ends where the one after the last does), none of them in a table, locked, or ending a section, and at most
+// kMostMovedParagraphs of them.
+bool wholeParagraphs(const WriteDoc &doc, int from, int to);
+
+// The paragraphs of [deletedFrom, deletedTo), which the reviewer has just deleted as tracked changes, and the ones of [insertedFrom, insertedTo), which the reviewer has just put in as tracked changes, are one
+// move: each deleted paragraph and the inserted one in the same place of the order are the two halves of one named move. All or nothing: false, with nothing changed, unless both are whole paragraphs
+// in the same number (at most kMostMovedParagraphs), do not touch, and each paragraph is wholly the reviewer's deletion (insertion), its mark too. The caller has the edit open as one step of the history.
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo);
+
+} // namespace jp::write
