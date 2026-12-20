@@ -8564,23 +8564,22 @@ private Q_SLOTS:
     static QVector<LookCase> lookCases()
     {
         const QByteArray plain = lookWidth() + lookShd();
-        const LookCell same{lookShd(), plain};      // a cell that is as it was, with its record
         const LookCell bare{lookShd(), QByteArray()};
         QVector<LookCase> cases;
         // (A column put in is not one of these: it is a cell put in, in every row, besides the look; see the tests of a column put in, below.)
         // A table style.
         cases.push_back({"table style", [](WriteWindow &w) { w.act(QStringLiteral("table.style.clear"))->trigger(); },
-                         lookTable("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, true, {}, {same, same}}}),
+                         lookTable("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), lookTblPr(), 2, {{{}, false, {}, {bare, bare}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain("<w:tblStyle w:val=\"TableNormal\"/>" + lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // A cell's shading: the rows of the cell record (its neighbor's record says nothing changed), the other rows do not.
         const LookCell red{"<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FF0000\"/>", plain};
         cases.push_back({"cell shaded", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setShading(*w.document(), c, QColor(255, 0, 0)); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {red, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, false, {}, {red, bare}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{red.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // A row's height: no record of the row's own properties (it had none), the same records as the others.
         cases.push_back({"row height", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setRowHeight(*w.document(), c, 60, false); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {same, same}, true}, {{}, false, {}, {bare, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {bare, bare}, true}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{"<w:trHeight w:val=\"1200\" w:hRule=\"atLeast\"/>", true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // Borders on a cell: the cell's four sides, and the side of each neighbor that touches it (a neighbor in the row below is a row the selection does not have: it records too).
@@ -8588,20 +8587,20 @@ private Q_SLOTS:
         auto borders = [&](const QByteArray &sides) { return "<w:tcBorders>" + sides + "</w:tcBorders>" + lookShd(); };
         const LookCell all4{borders(side("top") + side("left") + side("bottom") + side("right")), plain}, onRight{borders(side("left")), plain}, below{borders(side("top")), plain};
         cases.push_back({"cell borders", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); flow::TableLine line; line.style = flow::TableLine::Style::Single; line.width = 0.5; setBorders(*w.document(), c, BorderSide::Outside, line); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {all4, onRight}}, {{}, true, {}, {below, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, false, {}, {all4, onRight}}, {{}, false, {}, {below, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{all4.now, {}}, {onRight.now, {}}}}, {{}, true, {}, {{below.now, {}}, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // The place of the text in a cell, down the cell.
         const LookCell low{lookShd() + "<w:vAlign w:val=\"bottom\"/>", plain};
         cases.push_back({"cell alignment", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellAlignment(*w.document(), c, Qt::AlignLeft, flow::CellAlign::Bottom); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {low, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, false, {}, {low, bare}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{low.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         // The direction of the text in a cell.
         const LookCell turned{lookShd() + "<w:textDirection w:val=\"tbRl\"/>", plain};
         cases.push_back({"cell text direction", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellTextDirection(*w.document(), c, flow::CellDirection::TopToBottom); },
-                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {turned, same}}, {{}, false, {}, {bare, bare}}}),
+                         lookTable(lookTblPr(), lookTblPr(), 2, {{{}, false, {}, {turned, bare}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{turned.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
-        // The table's own properties by the Table Properties command: alignment, indent, a row's header mark and its choice not to break across pages (only the touched rows record).
+        // The table's own properties by the Table Properties command: alignment, indent, a row's header mark and its choice not to break across pages (only what the command changed records).
         auto viaProps = [](std::function<void(TableProps &)> edit) {
             return [edit](WriteWindow &w) {
                 QTextCursor c = inParagraph(*w.document(), "R1C1");
@@ -8612,13 +8611,13 @@ private Q_SLOTS:
             };
         };
         auto tableCase = [&](const char *name, std::function<void(TableProps &)> edit, const QByteArray &tblNow) {
-            cases.push_back({name, viaProps(edit), lookTable(tblNow, lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, false, {}, {bare, bare}}}),
+            cases.push_back({name, viaProps(edit), lookTable(tblNow, lookTblPr(), 2, {{{}, false, {}, {bare, bare}}, {{}, false, {}, {bare, bare}}}),
                              lookPlain(tblNow, 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         };
         tableCase("table alignment", [](TableProps &p) { p.align = flow::TableData::Align::Center; }, "<w:tblW w:w=\"0\" w:type=\"auto\"/><w:jc w:val=\"center\"/><w:tblLayout w:type=\"fixed\"/>");
         tableCase("table indent", [](TableProps &p) { p.indent = 36; }, "<w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblInd w:w=\"720\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>");
         auto rowCase = [&](const char *name, std::function<void(TableProps &)> edit, const QByteArray &rowNow) {
-            cases.push_back({name, viaProps(edit), lookTable(lookTblPr(), lookTblPr(), 2, {{rowNow, true, {}, {same, same}, true}, {{}, false, {}, {bare, bare}}}),
+            cases.push_back({name, viaProps(edit), lookTable(lookTblPr(), lookTblPr(), 2, {{rowNow, true, {}, {bare, bare}, true}, {{}, false, {}, {bare, bare}}}),
                              lookPlain(lookTblPr(), 2, {{rowNow, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         };
         rowCase("header row", [](TableProps &p) { p.header = true; }, "<w:tblHeader/>");
@@ -8626,7 +8625,7 @@ private Q_SLOTS:
         // The options of the table's style (the header row is the first of them): the table and every row.
         const QByteArray lookNow = lookTblPr() + "<w:tblLook w:val=\"0480\" w:firstRow=\"0\" w:lastRow=\"0\" w:firstColumn=\"1\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/>";
         cases.push_back({"style options", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setTableLook(*w.document(), c, 0x20, false); },
-                         lookTable(lookNow, lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, true, {}, {same, same}}}),
+                         lookTable(lookNow, lookTblPr(), 2, {{{}, false, {}, {bare, bare}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookNow, 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         return cases;
     }
@@ -8732,12 +8731,12 @@ private Q_SLOTS:
         }
     }
 
-    // A table look change touches rows that have a height: each touched row records its height as it was, though the change did not change it (the reference's samples), so no way of settling the change
-    // takes the height away. Shading touches the row of its cell; a table style and a column touch every row.
+    // A table look change on rows that have a height: a row the change did not change has no record (a column put in records every row it touches, the height as it was), and no way of settling the
+    // change takes the height away.
     void aTableLookChangeOnRowsWithHeightsRecordsAndKeepsEveryTouchedHeight()
     {
         struct Kind { const char *name; const char *id; int touched; };
-        const Kind kinds[] = {{"shading", nullptr, 1}, {"table style", "table.style.clear", 2}, {"column", "table.insertRight", 2}};
+        const Kind kinds[] = {{"shading", nullptr, 0}, {"table style", "table.style.clear", 0}, {"column", "table.insertRight", 2}};
         QByteArray body = lookBase();
         body.replace("</w:tblPrEx>", "</w:tblPrEx><w:trPr><w:trHeight w:val=\"720\"/></w:trPr>");   // (both rows are 36 points)
         for (const Kind &k : kinds) {
@@ -8785,13 +8784,14 @@ private Q_SLOTS:
         made.setDocument(open(makeDocx(body)), QString());
         made.document()->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
         made.document()->setTrackChanges(true);
-        QTextCursor c = inParagraph(*made.document(), "R1C1");
-        setShading(*made.document(), c, QColor(255, 0, 0));
+        made.view()->setCursor(inParagraph(*made.document(), "R1C1"));
+        made.refreshNow();
+        made.act(QStringLiteral("table.insertRight"))->trigger();
         const QByteArray xml = documentXml(savedByWindow(made));
         QString table = QString::fromUtf8(xml.mid(xml.indexOf("<w:tbl>")));
         table.truncate(table.indexOf(QStringLiteral("</w:tbl>")) + 8);
         static const QRegularExpression record(QStringLiteral("<w:trPrChange\\b.*?</w:trPrChange>"));
-        QCOMPARE(table.count(record), 1);
+        QCOMPARE(table.count(record), 2);
         table.remove(record);
         WriteWindow w;
         w.setNotifier([](const QString &, const QString &) {});
@@ -8800,7 +8800,7 @@ private Q_SLOTS:
         w.act(QStringLiteral("review.rejectAll"))->trigger();
         const QByteArray result = documentXml(savedByWindow(w));
         QVERIFY2(!result.contains("Change"), result.constData());
-        QCOMPARE(count(result, "<w:trHeight w:val=\"720\"/>"), 1);   // (row 1 lost its height, row 2 was not touched)
+        QCOMPARE(count(result, "<w:trHeight w:val=\"720\"/>"), 0);   // (both rows lost their height)
     }
 
     // Accepting or rejecting a table look change is one step: Undo brings the records back as they were saved, and Redo settles them again as the first time did.
@@ -8938,6 +8938,87 @@ private Q_SLOTS:
         }
     }
 
+    // Two commands on the same cell, row, or table: the record of the first stays, so Reject All gives back what the part was before both, and Accept All the state the two left. The same on a part that
+    // has a record from a file (the file's record is the first one), where Reject All gives what that record says.
+    void twoLookCommandsOnOnePartAreRejectedBackAndAcceptedAsOne()
+    {
+        using Command = std::function<void(WriteWindow &)>;
+        auto props = [](const char *cell, std::function<void(TableProps &)> edit) -> Command {
+            return [cell, edit](WriteWindow &w) {
+                QTextCursor c = inParagraph(*w.document(), cell);
+                const TableProps was = tablePropsAt(*w.document(), c);
+                TableProps now = was;
+                edit(now);
+                setTableProps(*w.document(), c, was, now);
+            };
+        };
+        const Command shade = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setShading(*w.document(), c, QColor(255, 0, 0)); };
+        const Command border = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); flow::TableLine line; line.style = flow::TableLine::Style::Single; line.width = 0.5; setBorders(*w.document(), c, BorderSide::Outside, line); };
+        const Command turn = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellTextDirection(*w.document(), c, flow::CellDirection::TopToBottom); };
+        const Command low = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellAlignment(*w.document(), c, Qt::AlignLeft, flow::CellAlign::Bottom); };
+        const Command turnNext = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C2"); setCellTextDirection(*w.document(), c, flow::CellDirection::TopToBottom); };
+        const Command height = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setRowHeight(*w.document(), c, 60, false); };
+        const Command header = props("R1C1", [](TableProps &p) { p.header = true; });
+        const Command noBreak = props("R1C1", [](TableProps &p) { p.cantSplit = true; });
+        const Command center = props("R1C1", [](TableProps &p) { p.align = flow::TableData::Align::Center; });
+        const Command indent = props("R1C1", [](TableProps &p) { p.indent = 36; });
+        const Command options = [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setTableLook(*w.document(), c, 0x20, false); };
+        const Command clearStyle = [](WriteWindow &w) { w.act(QStringLiteral("table.style.clear"))->trigger(); };
+        struct Pair { const char *name; Command first, second; };
+        const QVector<Pair> pairs = {
+            {"cell: shading, border", shade, border}, {"cell: border, direction", border, turn}, {"cell: direction, alignment", turn, low}, {"cell: border, shading", border, shade},
+            {"row: height, header row", height, header}, {"row: height, no break", height, noBreak}, {"row: header row, height", header, height}, {"row: header row, no break", header, noBreak},
+            {"row: shading, next cell direction", shade, turnNext},
+            {"table: alignment, indent", center, indent}, {"table: style options, alignment", options, center}, {"table: clear style, indent", clearStyle, indent}, {"table: indent, style options", indent, options},
+        };
+        // The table with a record from a file on its table, its row, and its cell.
+        QByteArray withRecords = lookBase();
+        withRecords.replace("<w:tblPr>" + lookTblPr() + "</w:tblPr>", "<w:tblPr>" + lookTblPr() + "<w:tblPrChange" + rev(201, "Bob") + "><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr></w:tblPrChange></w:tblPr>");
+        withRecords.replace("</w:tblPrEx><w:tc>", "</w:tblPrEx><w:trPr><w:trHeight w:val=\"600\" w:hRule=\"atLeast\"/><w:trPrChange" + rev(202, "Bob") + "><w:trPr/></w:trPrChange></w:trPr><w:tc>");
+        withRecords.replace("<w:tcPr>" + lookWidth() + lookShd() + "</w:tcPr>", "<w:tcPr>" + lookWidth() + lookShd() + "<w:tcPrChange" + rev(203, "Bob") + "><w:tcPr>" + lookWidth() + "</w:tcPr></w:tcPrChange></w:tcPr>");
+        QVERIFY(withRecords.contains("<w:tblPrChange") && withRecords.contains("<w:trPrChange") && withRecords.contains("<w:tcPrChange"));
+        auto settled = [&](const QByteArray &saved, bool accept) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(saved), QString());
+            w.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+            return documentXml(savedByWindow(w));
+        };
+        for (const QByteArray &base : {lookBase(), withRecords}) {
+            const bool fromFile = base == withRecords;
+            const QByteArray madeBase = makeDocx(base);
+            const QByteArray rejectWant = lookShape(settled(madeBase, false));
+            for (const Pair &pair : pairs) {
+                const QByteArray tag = QByteArray(pair.name) + (fromFile ? " (file's record)" : "");
+                // The two commands with Track Changes off, then Accept All: what the document should be once accepted.
+                WriteWindow plain;
+                plain.setNotifier([](const QString &, const QString &) {});
+                plain.show();
+                plain.setDocument(open(madeBase), QString());
+                plain.document()->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+                plain.view()->setCursor(inParagraph(*plain.document(), "R1C1"));
+                pair.first(plain);
+                pair.second(plain);
+                const QByteArray acceptWant = lookShape(settled(savedByWindow(plain), true));
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(madeBase), QString());
+                w.document()->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+                w.document()->setTrackChanges(true);
+                w.view()->setCursor(inParagraph(*w.document(), "R1C1"));
+                pair.first(w);
+                pair.second(w);
+                const QByteArray saved = savedByWindow(w);
+                QVERIFY2(documentXml(saved).contains("Change"), tag.constData());
+                const QByteArray rejected = lookShape(settled(saved, false)), accepted = lookShape(settled(saved, true));
+                QVERIFY2(rejected == rejectWant, qPrintable(QString::fromLatin1(tag) + QStringLiteral(" rejected\n") + QString::fromUtf8(rejected) + QStringLiteral("\nwanted\n") + QString::fromUtf8(rejectWant)));
+                QVERIFY2(accepted == acceptWant, qPrintable(QString::fromLatin1(tag) + QStringLiteral(" accepted\n") + QString::fromUtf8(accepted) + QStringLiteral("\nwanted\n") + QString::fromUtf8(acceptWant)));
+            }
+        }
+    }
+
     // A cell's look is changed, and then the cell is joined or split: the record of the first change stays, so Reject All gives back the cell as it was.
     void aCellChangedThenJoinedOrSplitIsRejectedBackToTheOriginalCell()
     {
@@ -9015,7 +9096,7 @@ private Q_SLOTS:
             ids.insert(id);
             ++made;
         }
-        QCOMPARE(made, 5);   // (the table, its grid, a row, and two cells)
+        QCOMPARE(made, 3);   // (the table, its grid, and the cell)
     }
 
     // The ids of the records a table look change makes are above every id the file has, the table records of other tables included, and each is its own.
@@ -9050,7 +9131,7 @@ private Q_SLOTS:
             }
         }
         QCOMPARE(fromFile, 5);   // (the other table's own: its table, grid, row, and two cells' records)
-        QCOMPARE(made, 5);       // (the table, its grid, a row, and two cells)
+        QCOMPARE(made, 3);       // (the table, its grid, and the cell)
         QVERIFY2(leastMade > mostOfFile, qPrintable(QString::number(leastMade) + " " + QString::number(mostOfFile)));
     }
 

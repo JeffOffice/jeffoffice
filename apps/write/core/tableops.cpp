@@ -2052,20 +2052,21 @@ struct LookChange {
             for (int r = 0; r < x.rows.size(); ++r) {
                 XRow &row = x.rows[r];
                 const XRow &old = was.rows[r];
-                // (A row outside the ones the command touches that it changed all the same, a cell beside the selection or one that starts above it, records the cells it changed.)
+                // (A command records the rows and cells it changed, and the table; a column put in is a cell put in in every row, and records every cell of the rows it touches.)
+                const bool everyCell = inserted >= 0;
                 const bool inRange = r >= std::max(r0, 0) && r <= r1;
-                if (!inRange) {
-                    bool differs = row.open != old.open || row.cells.size() != old.cells.size();
-                    for (int i = 0; i < row.cells.size() && !differs; ++i) differs = row.cells[i].open != old.cells[i].open;
-                    if (!differs) continue;
+                bool differs = row.open != old.open || row.cells.size() != old.cells.size();
+                for (int i = 0; i < row.cells.size() && !differs && row.cells.size() == old.cells.size(); ++i) differs = row.cells[i].open != old.cells[i].open;
+                if (everyCell ? !inRange && !differs : !differs) continue;
+                if (everyCell || row.open != old.open || row.cells.size() != old.cells.size()) {
+                    row.open = withExceptionRecord(doc, row.open, old.open);
+                    // (A row that had properties besides the conditional-format mark gets a record of them as they were; a row with only the mark gets none.)
+                    const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
+                    // (A row that had none, and now has a mark or a choice or a height, records that it had none, so that Reject takes the new ones away.)
+                    const bool newOnes = withoutMark(oldRow).isEmpty() && !withoutMark(kidsOf(row.open, kRow, "trPr")).isEmpty();
+                    if (!row.open.contains("<w:trPrChange") && (!withoutMark(oldRow).isEmpty() || newOnes))
+                        row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
                 }
-                row.open = withExceptionRecord(doc, row.open, old.open);
-                // (A touched row that had properties besides the conditional-format mark gets a record of them as they were, even where they did not change, as the other program's samples do; a row with only the mark gets none.)
-                const QByteArray oldRow = kidsOf(old.open, kRow, "trPr");
-                // (A row that had none, and now has a mark or a choice or a height, records that it had none, so that Reject takes the new ones away.)
-                const bool newOnes = withoutMark(oldRow).isEmpty() && !withoutMark(kidsOf(row.open, kRow, "trPr")).isEmpty();
-                if (!row.open.contains("<w:trPrChange") && (!withoutMark(oldRow).isEmpty() || newOnes))
-                    row.open = patchPr(row.open, kRow, {{"trPrChange", record(doc, "trPrChange", "trPr", oldRow)}});
                 // The cell each one was: the same place in the row, less the one a new column put in.
                 int added = -1;
                 if (inserted >= 0 && row.cells.size() == old.cells.size() + 1)
@@ -2076,8 +2077,9 @@ struct LookChange {
                     // (A column put in is a cell put in, in every row; the new cell has none of its neighbor's records.)
                     if (i == added) cell.open = patchPr(cell.open, kCell, {{"cellIns", cellInsertedMark(doc)}, {"cellDel", QByteArray()}, {"cellMerge", QByteArray()}, {"tcPrChange", QByteArray()}});
                     if (cell.open.contains("<w:tcPrChange")) continue;
-                    if (!inRange && (row.cells.size() != old.cells.size() || cell.open == old.cells[i].open)) continue;
                     const int was_ = row.cells.size() == old.cells.size() ? i : added >= 0 ? (i == added ? -1 : i < added ? i : i - 1) : -2;
+                    if (!everyCell && (was_ < 0 || cell.open == old.cells[was_].open)) continue;   // (a cell that is as it was has no record)
+                    if (everyCell && !inRange && (row.cells.size() != old.cells.size() || cell.open == old.cells[i].open)) continue;
                     const QByteArray before = was_ >= 0 ? kidsOf(old.cells[was_].open, kCell, "tcPr") : kidsOf(cell.open, kCell, "tcPr");   // (a cell that is new says it was as it is)
                     cell.open = patchPr(cell.open, kCell, {{"tcPrChange", record(doc, "tcPrChange", "tcPr", before)}});
                 }
