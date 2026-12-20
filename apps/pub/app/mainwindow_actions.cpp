@@ -982,7 +982,7 @@ void MainWindow::createActions()
         if (currentTaskPane() == "graphics") hideTaskPane(); else showTaskPane("graphics");
     }, true);
     mk("view.fullScreen", tr("Full Screen"), "maximize", QKeySequence(Qt::Key_F11), [this] { toggleFullScreen(); }, true);
-    mk("view.measurement", tr("Measurement"), "ruler-dimension-line", QKeySequence(), [this] { measurementWindow(this, m_ed); });
+    mk("view.measurement", tr("Measurement"), "pencil-ruler", QKeySequence(), [this] { measurementWindow(this, m_ed); });
     mk("zoom.100", QStringLiteral("100%"), "scan", QKeySequence(Qt::Key_F9), [this] {
         if (std::abs(m_canvas->zoom() - 1.0) < 0.01) m_canvas->zoomToFit(Canvas::Fit::WholePage);
         else { m_canvas->zoomToFit(Canvas::Fit::None); m_canvas->setZoom(1.0); }

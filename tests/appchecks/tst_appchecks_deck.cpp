@@ -637,6 +637,13 @@ private Q_SLOTS:
         QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
     }
 
+    // Every command's picture draws something: a command named for a picture the program does not have shows only its word.
+    void everyCommandPictureDraws()
+    {
+        const QStringList fails = checkCommandIcons(m_app);
+        QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
+    }
+
     // ---- 3. every command
     void everyCommandOnABlankDocument()
     {
