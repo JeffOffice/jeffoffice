@@ -1920,6 +1920,28 @@ private Q_SLOTS:
         QCOMPARE(s->condRules(0).size(), qsizetype(0));
         delete menu;
     }
+
+    // The choices that open a window (a value to type, a look to pick, a rule to make) show nothing when the pointer is on them, and a look at the choice before is taken back.
+    void aChoiceThatOpensAWindowIsNotShown()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        selectRange(e, QStringLiteral("A1:A5"));
+        QMenu *menu = openGallery(e, 0);
+        QVERIFY(menu->actions().contains(e.win.w.act(QStringLiteral("cond.new"))));
+        for (const char *id : {"cond.new", "cond.manage", "cond.greater", "cond.less", "cond.between", "cond.equal", "cond.contains", "cond.duplicate", "cond.top", "cond.bottom", "cond.topPercent",
+                               "cond.bottomPercent", "cond.date", "cond.above", "cond.below"}) {
+            menu->setActiveAction(e.win.w.act(QStringLiteral("cond.bar.0.gradient")));
+            QVERIFY(s->condPreviewShown());
+            Q_EMIT menu->hovered(e.win.w.act(QString::fromLatin1(id)));
+            QVERIFY2(!s->condPreviewShown(), id);
+            QCOMPARE(s->condRules(0).size(), qsizetype(0));
+        }
+        menu->close();
+        delete menu;
+    }
 };
 
 JP_TEST_CLASS(CrunchCondFormatTests)
