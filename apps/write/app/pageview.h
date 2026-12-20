@@ -702,7 +702,14 @@ protected:
 
 private:
     void sayTablesAreWords(const Clip &clip);
-    bool copyToClipboard();   // Copy; false when nothing was copied because the notes of the selection are too long (said)
+    bool copyToClipboard(const QByteArray &cutToken = QByteArray());   // Copy; false when nothing was copied because the notes of the selection are too long (said). A cut's token is kept with the copy, so a paste can tell it from the same words copied again
+    // A cut of whole paragraphs with changes tracked: where the paragraphs are (as tracked deletions), and the token its copy carries. A paste of that copy in the same place in the same document is a move.
+    struct CutMove {
+        QByteArray token;
+        quint64 docId = 0;
+        QTextCursor from, to;
+    };
+    CutMove m_cutMove;
     struct Rendered;
     struct Hit {
         int page = -1;
@@ -1084,6 +1091,7 @@ private:
     const QString &textOf(const PasteSource &from) const;
     // What puts the source in, by the order: this program's own copy, spreadsheet cells as their words, RTF, HTML, the words; empty when there is nothing usable.
     std::function<void()> putOf(const PasteSource &from);
+    bool pasteIsAMove(const PasteSource &src) const;
     bool pasteSource(const PasteSource &from);   // (the one path of a paste and a drop)
     PasteSource sourceOfDrop(const QMimeData *mime) const;
     bool canPasteFrom(const PasteSource &from, PasteKind kind) const;

@@ -25,6 +25,7 @@
 #include <QToolButton>
 #include "core/refops.h"
 #include "core/tableops.h"
+#include "core/trackedmove.h"
 #include "core/textboxops.h"
 #include "core/writeprops.h"
 #include "wml/htmlguard.h"
@@ -38,6 +39,7 @@
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMimeData>
+#include <QUuid>
 #include <QPointer>
 #include <QScrollBar>
 #include <QTextBlock>
@@ -52,6 +54,7 @@ namespace {
 // The copy made in this program (from any of its documents): pasting it again keeps every format, and carries pictures and hyperlinks over.
 Clip s_copied;
 QString s_copiedText;
+const char kCutTokenMime[] = "application/x-jeffwrite-cut";   // (the token of a cut of whole paragraphs, on the clipboard with it)
 bool s_copiedWhole = true;   // the words last copied from here were whole words (smart paste adds spaces only for those)
 
 // Names the steps a route makes for the history lists, when the route is not a command of the window (one that is has named them already: the name is kept if it is set).
@@ -138,8 +141,9 @@ void PageView::sayTablesAreWords(const Clip &clip)
 
 void PageView::copy() { copyToClipboard(); }
 
-bool PageView::copyToClipboard()
+bool PageView::copyToClipboard(const QByteArray &cutToken)
 {
+    m_cutMove = CutMove();   // (a copy or a cut of anything else: the last cut is no longer what the clipboard holds)
     if (m_shapeEditor) {
         m_shapeEditor->copy();
         return true;
@@ -164,6 +168,7 @@ bool PageView::copyToClipboard()
     mime->setText(text);
     mime->setHtml(f.toHtml());
     mime->setData(QStringLiteral("application/x-jeffwrite-fragment"), text.toUtf8());
+    if (!cutToken.isEmpty()) mime->setData(QString::fromLatin1(kCutTokenMime), cutToken);
     stampPasteOrigin(mime, m_originId);
     // (one object of ours selected goes to the other apps as the object it is: they put it in with their From Clipboard and As Object)
     if (!several && std::abs(m_cursor.position() - m_cursor.anchor()) == 1) {
@@ -248,10 +253,21 @@ void PageView::cut()
         return;
     }
     if (!m_doc || !m_cursor.hasSelection()) return;
-    if (!copyToClipboard()) return;   // (the words are not cut when they could not be kept)
+    // (Whole paragraphs cut with changes tracked may be pasted as a move: the copy carries a token, and the paragraphs' places are kept.)
+    const bool several = hasMoreRanges() && selectedRanges().size() > 1;
+    const int from = m_cursor.selectionStart(), end = m_cursor.selectionEnd();
+    const bool whole = !several && m_doc->trackChanges() && wholeParagraphs(*m_doc, from, end);
+    const QByteArray token = whole ? QUuid::createUuid().toByteArray() : QByteArray();
+    if (!copyToClipboard(token)) return;   // (the words are not cut when they could not be kept)
     if (replaceRanges(QString())) return;   // (several ranges: all are taken out, as one step)
+    QTextCursor cutFrom(m_doc->story()), cutTo(m_doc->story());
+    cutFrom.setPosition(from);
+    cutTo.setPosition(end);
+    cutFrom.setKeepPositionOnInsert(true);   // (the marks of a deletion are put where the paragraphs begin and end: the places stay outside what is put in at them)
+    cutTo.setKeepPositionOnInsert(true);
     if (smartCutPaste()) smartRemoveSelection(*m_doc, m_cursor);
     else removeSelection(*m_doc, m_cursor);
+    if (whole) m_cutMove = CutMove{token, m_doc->id(), cutFrom, cutTo};
     caretMoved();
 }
 
@@ -593,14 +609,31 @@ std::function<void()> PageView::putOf(const PasteSource &src)
     return {};
 }
 
+// Whether this paste is of the whole paragraphs that were just cut in this document, put at the start of a paragraph of it with changes tracked: the one copy on the clipboard, and no selection to replace.
+bool PageView::pasteIsAMove(const PasteSource &src) const
+{
+    if (m_cutMove.token.isEmpty() || !m_doc || m_cutMove.docId != m_doc->id() || !m_doc->trackChanges() || m_cursor.hasSelection() || m_cursor.document() != m_doc->story()) return false;
+    if (m_cutMove.from.document() != m_doc->story() || !src.ours() || !src.mime->hasFormat(QString::fromLatin1(kCutTokenMime))) return false;
+    return src.mime->data(QString::fromLatin1(kCutTokenMime)) == m_cutMove.token;
+}
+
 // The paste and the drop both end here: smart paste, one step, the note for the Paste Options button.
 bool PageView::pasteSource(const PasteSource &src)
 {
     const RouteName routeName(m_doc, tr("Paste"));
     const int pasteFrom = m_cursor.selectionStart(), pasteSelectionEnd = m_cursor.selectionEnd();
     const bool startedInTable = inTable(m_cursor.block()), noTableHere = !tableMayBeMadeHere();
-    const std::function<void()> put = putOf(src);
+    std::function<void()> put = putOf(src);
     if (!put) return false;
+    // (Whole paragraphs cut here and pasted here are one move: the paste makes the two halves of it as part of its own step.)
+    if (pasteIsAMove(src)) {
+        const QTextCursor cutFrom = m_cutMove.from, cutTo = m_cutMove.to;
+        put = [this, put, cutFrom, cutTo] {
+            const int at = m_cursor.position();
+            put();
+            recordParagraphMove(*m_doc, cutFrom.position(), cutTo.position(), at, m_cursor.position());
+        };
+    }
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());
     const bool ours = src.ours();
     runPaste(smartCutPaste() && (!ours || src.clipWhole), put, pasteFrom);

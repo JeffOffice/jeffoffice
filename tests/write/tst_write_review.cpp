@@ -1017,6 +1017,58 @@ struct ManyNotesWindow {
     }
 };
 
+// A window over paragraphs "P0 words", "P1 words", ... with Track Changes on, for the cut, paste, and drag of whole paragraphs. The clipboard is the program's own one in the test run
+// (the tests of cut and paste here use it too); it is cleared when the window goes, so nothing of it is left to a test after this one.
+struct MoveWindow {
+    WriteWindow w;
+    WriteDoc *doc = nullptr;
+    explicit MoveWindow(int paragraphs = 5, bool tracking = true)
+    {
+        QByteArray body;
+        for (int i = 0; i < paragraphs; ++i) body += para(run(("P" + QByteArray::number(i) + " words").constData()));
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        doc = w.document();
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(tracking);
+        QApplication::clipboard()->clear();
+    }
+    ~MoveWindow() { QApplication::clipboard()->clear(); }
+    int start(int block) const { return doc->story()->findBlockByNumber(block).position(); }
+    // Paragraphs [first, last) selected whole: from the start of the first to the start of the one after the last.
+    void select(int first, int last)
+    {
+        QTextCursor c(doc->story());
+        c.setPosition(start(first));
+        c.setPosition(start(last), QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+    }
+    void caretAtStartOf(int block)
+    {
+        QTextCursor c(doc->story());
+        c.setPosition(start(block));
+        w.view()->setCursor(c);
+    }
+    void cutAndPasteBefore(int first, int last, int block)
+    {
+        select(first, last);
+        QTRY_VERIFY(w.act("edit.cut")->isEnabled());
+        w.act("edit.cut")->trigger();
+        caretAtStartOf(block);
+        QTRY_VERIFY(w.act("edit.paste")->isEnabled());
+        w.act("edit.paste")->trigger();
+    }
+    QVector<Revision::Kind> kinds() const
+    {
+        QVector<Revision::Kind> out;
+        for (const Revision &r : revisionsIn(doc->story())) out.push_back(r.kind);
+        return out;
+    }
+    int count(Revision::Kind kind) const { return int(kinds().count(kind)); }
+};
+
 class ReviewTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -13136,6 +13188,85 @@ private Q_SLOTS:
         const QByteArray xml = documentXml(doc->toDocx());
         QCOMPARE(savedTables(xml)[0].columns, 3);
         QVERIFY2(xml.contains(">bob<"), xml.constData());
+    }
+
+    // ---------------------------------------------------------------- a person's move of whole paragraphs
+    // Whole paragraphs cut and pasted elsewhere in the same document, with Track Changes on, are one move (each paragraph's two halves share a name), not a deletion and an insertion. Accept keeps the new
+    // place, Reject puts the words back where they were, Undo and Redo take the move away and bring it back, and a saved .docx keeps the pair and its name.
+    void wholeParagraphsCutAndPastedAreRecordedAsAMove()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.cutAndPasteBefore(1, 3, 4);   // P1 and P2 go before P4
+        QCOMPARE(m.count(Revision::MovedFrom), 2);
+        QCOMPARE(m.count(Revision::MovedTo), 2);
+        QCOMPARE(m.count(Revision::Deletion), 0);
+        QCOMPARE(m.count(Revision::Insertion), 0);
+        // The two halves of each paragraph share one name, and the two paragraphs have two names.
+        const QByteArray saved = savedByWindow(m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        const QByteArray xml = documentXml(saved);
+        QCOMPARE(xml.count("<w:moveFromRangeStart"), 2);
+        QCOMPARE(xml.count("<w:moveToRangeStart"), 2);
+        static const QRegularExpression fromNames(QStringLiteral("<w:moveFromRangeStart[^>]*w:name=\"([^\"]+)\"")), toNames(QStringLiteral("<w:moveToRangeStart[^>]*w:name=\"([^\"]+)\""));
+        QStringList from, to;
+        for (auto it = fromNames.globalMatch(QString::fromUtf8(xml)); it.hasNext();) from << it.next().captured(1);
+        for (auto it = toNames.globalMatch(QString::fromUtf8(xml)); it.hasNext();) to << it.next().captured(1);
+        from.sort();
+        to.sort();
+        QCOMPARE(from, to);
+        QCOMPARE(from.removeDuplicates(), 0);
+        // The saved file opened again still has the pairs, and they settle there.
+        auto again = open(saved);
+        QVERIFY(again);
+        QVERIFY(!revisionsIn(again->story()).isEmpty());
+        QCOMPARE(int(revisionCount(again->story())), int(revisionCount(m.doc->story())));
+        QVERIFY(std::any_of(revisionsIn(again->story()).cbegin(), revisionsIn(again->story()).cend(), [](const Revision &r) { return r.kind == Revision::MovedFrom; }));
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P4 words")}));
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        // Accept and Reject in the window.
+        acceptAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P4 words")}));
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+    }
+
+    void aMoveCutAndPastedIsRejectedBackToWhereItWas()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.cutAndPasteBefore(3, 4, 1);   // P3 goes up before P1
+        QCOMPARE(m.count(Revision::MovedFrom), 1);
+        QCOMPARE(m.count(Revision::MovedTo), 1);
+        rejectAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), before);
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+    }
+
+    void undoAndRedoTakeAMoveAwayAndBringItBack()
+    {
+        MoveWindow m;
+        m.select(1, 2);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        const QVector<Revision::Kind> cutOnly = m.kinds();
+        m.caretAtStartOf(3);
+        QTRY_VERIFY(m.w.act("edit.paste")->isEnabled());
+        m.w.act("edit.paste")->trigger();
+        const QVector<Revision::Kind> moved = m.kinds();
+        QCOMPARE(m.count(Revision::MovedFrom), 1);
+        QCOMPARE(m.count(Revision::MovedTo), 1);
+        QVERIFY(m.doc->undo());   // (the paste, with both halves of the move: back to the plain deletion)
+        QCOMPARE(m.kinds(), cutOnly);
+        QCOMPARE(m.count(Revision::MovedFrom), 0);
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        QVERIFY(m.doc->redo());
+        QCOMPARE(m.kinds(), moved);
+        acceptAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), QStringList({QStringLiteral("P0 words"), QStringLiteral("P2 words"), QStringLiteral("P1 words"), QStringLiteral("P3 words"), QStringLiteral("P4 words")}));
     }
 };
 
