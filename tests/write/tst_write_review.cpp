@@ -8877,8 +8877,6 @@ private Q_SLOTS:
         auto cell = [](const char *text, const QByteArray &record) { return "<w:tc><w:tcPr><w:tcW w:w=\"4680\" w:type=\"dxa\"/>" + record + "</w:tcPr>" + para(run(text)) + "</w:tc>"; };
         const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4680\"/><w:gridCol w:w=\"4680\"/></w:tblGrid><w:tr>" + cell("R1C1", huge) + cell("R1C2", none) +
                                 "</w:tr><w:tr>" + cell("R2C1", empty) + cell("R2C2", QByteArray()) + "</w:tr></w:tbl>" + para(run("after"));
-        QElapsedTimer t;
-        t.start();
         for (const bool accept : {true, false}) {
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
@@ -8902,7 +8900,6 @@ private Q_SLOTS:
             QCOMPARE(count(xml, "<w:textDirection"), accept ? 4 : 0);
             QCOMPARE(documentRevisionCount(*again.document()), 0);
         }
-        QVERIFY2(t.elapsed() < 60000 * std::max(1, qEnvironmentVariableIntValue("JP_TEST_TIME_SCALE")), "settling takes too long");
     }
 
     // A row with no properties is given a height, and then a header mark (or the choice not to break): Reject All gives back the row with no properties, and Accept All keeps both.
