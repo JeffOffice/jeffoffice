@@ -365,9 +365,12 @@ private Q_SLOTS:
                  auto *w = asDeck(aw);
                  QByteArray wav("RIFF");
                  auto le = [&](quint32 v, int n) { for (int i = 0; i < n; ++i) wav.append(char((v >> (8 * i)) & 0xff)); };
-                 le(36 + 200, 4); wav += "WAVEfmt "; le(16, 4); le(1, 2); le(1, 2); le(8000, 4); le(16000, 4); le(2, 2); le(16, 2); wav += "data"; le(200, 4); wav += QByteArray(200, '\0');
+                 // (ten seconds of silence, as long as its timing says: Play shows Pause only while the sound plays, and a sound of a few
+                 // milliseconds was over on a machine with a sound device before the check looked)
+                 constexpr quint32 bytes = 10 * 16000;
+                 le(36 + bytes, 4); wav += "WAVEfmt "; le(16, 4); le(1, 2); le(1, 2); le(8000, 4); le(16000, 4); le(2, 2); le(16, 2); wav += "data"; le(bytes, 4); wav += QByteArray(bytes, '\0');
                  Document *d = w->editor()->doc();
-                 auto pic = deck::newMediaPicture(*d, *d->pages[w->editor()->currentPage()], wav, QStringLiteral("tone.wav"), QImage(), 1000);
+                 auto pic = deck::newMediaPicture(*d, *d->pages[w->editor()->currentPage()], wav, QStringLiteral("tone.wav"), QImage(), 10000);
                  if (pic) {
                      w->editor()->surfaceItems().push_back(pic);
                      w->editor()->select(pic->id);
