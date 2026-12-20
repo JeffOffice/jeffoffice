@@ -703,6 +703,33 @@ QByteArray differentialFormatXml(const DifferentialFormat &d, int numberFormatId
     return one + "</dxf>";
 }
 
+// The items added to the list `name` of a styles part (fonts, fills, or borders). A part with no such list has one made, in the place the format has it: after the lists before it and
+// before what follows. (What a new list must begin with, the plain font, the plain border, or the two fills the format keeps for itself, is among the items: the workbook made them first.)
+static bool appendOrMakeList(QByteArray *result, const Tag &root, const QByteArray &p, const char *name, const QByteArray &items, qsizetype count)
+{
+    Tag list;
+    if (findStart(*result, name, &list, root.end)) return appendToList(result, name, items, count);
+    static const char *const order[] = {"numFmts", "fonts", "fills", "borders", "cellStyleXfs", "cellXfs", "cellStyles", "dxfs", "tableStyles", "colors", "extLst"};
+    qsizetype insertAt = -1;
+    bool after = false;
+    for (const char *other : order) {
+        if (qstrcmp(other, name) == 0) {
+            after = true;
+            continue;
+        }
+        Tag at;
+        if (after && findStart(*result, other, &at, root.end)) insertAt = insertAt < 0 ? at.start : std::min<qsizetype>(insertAt, at.start);
+    }
+    if (insertAt < 0) {
+        Tag close;
+        if (!findEnd(*result, root, &close)) return false;
+        insertAt = close.start;
+    }
+    const QByteArray n(name);
+    *result = result->left(insertAt) + "<" + p + n + " count=\"" + QByteArray::number(count) + "\">" + items + "</" + p + n + ">" + result->mid(insertAt);
+    return true;
+}
+
 bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *out, QString *error)
 {
     auto bad = [&] {
@@ -841,12 +868,12 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
     if (!changes.newBorders.isEmpty()) {
         QByteArray items;
         for (const BorderSpec &b : changes.newBorders) items += prefixed(borderXml(b), p);
-        if (!appendToList(&result, "borders", items, changes.newBorders.size())) return bad();
+        if (!appendOrMakeList(&result, root, p, "borders", items, changes.newBorders.size())) return bad();
     }
     if (!changes.newFills.isEmpty()) {
         QByteArray items;
         for (const FillSpec &f : changes.newFills) items += prefixed(fillXml(f), p);
-        if (!appendToList(&result, "fills", items, changes.newFills.size())) return bad();
+        if (!appendOrMakeList(&result, root, p, "fills", items, changes.newFills.size())) return bad();
     }
     if (!changes.renamedFonts.empty()) {
         // (in place: the nth font of the list keeps everything it says but its name)
@@ -899,22 +926,7 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
     if (!changes.newFonts.isEmpty()) {
         QByteArray items;
         for (const FontSpec &f : changes.newFonts) items += prefixed(fontXml(f), p);
-        Tag fontsTag;
-        if (findStart(result, "fonts", &fontsTag, root.end)) {
-            if (!appendToList(&result, "fonts", items, changes.newFonts.size())) return bad();
-        } else {
-            // (a part with no list of them: made, in the place the format has it, after the number formats and before what follows; the plain font made with the first is first)
-            Tag at;
-            qsizetype insertAt = -1;
-            for (const char *after : {"fills", "borders", "cellStyleXfs", "cellXfs", "cellStyles", "dxfs", "tableStyles", "colors", "extLst"})
-                if (findStart(result, after, &at, root.end)) insertAt = insertAt < 0 ? at.start : std::min<qsizetype>(insertAt, at.start);
-            if (insertAt < 0) {
-                Tag close;
-                if (!findEnd(result, root, &close)) return bad();
-                insertAt = close.start;
-            }
-            result = result.left(insertAt) + "<" + p + "fonts count=\"" + QByteArray::number(changes.newFonts.size()) + "\">" + items + "</" + p + "fonts>" + result.mid(insertAt);
-        }
+        if (!appendOrMakeList(&result, root, p, "fonts", items, changes.newFonts.size())) return bad();
     }
     if (!changes.newDxfs.isEmpty()) {
         QByteArray items;

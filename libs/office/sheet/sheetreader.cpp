@@ -3898,9 +3898,16 @@ quint32 Workbook::fillPlace(const FillSpec &fill)
         return 0;
     }
     if (m_styles.fills.isEmpty()) {
+        // (a list with nothing in it: the two fills the format keeps for itself are made first, none and the gray pattern, which other programs read at the second place whatever it holds)
+        FillSpec reserved;
+        reserved.pattern = PatternKind::Gray125;
         m_styles.fills.append(FillSpec());
         m_fillsAdded.append(FillSpec());
         m_fillIndex.emplace(hashOf(FillSpec()), 0u);
+        m_styles.fills.append(reserved);
+        m_fillsAdded.append(reserved);
+        m_fillIndex.emplace(hashOf(reserved), 1u);
+        if (fill == reserved) return 1;
     }
     m_styles.fills.append(fill);
     m_fillsAdded.append(fill);
