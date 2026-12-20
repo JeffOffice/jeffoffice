@@ -13468,6 +13468,38 @@ private Q_SLOTS:
         QVERIFY(m.count(Revision::Insertion) > 0);
     }
 
+    // The same view shown another document after the cut: the cut's places are those of the first document, even where the second holds a deletion of the reviewer's at the same offsets.
+    void paragraphsPastedIntoAnotherDocumentOfTheSameViewAreAnInsertionNotAMove()
+    {
+        MoveWindow m;
+        auto other = open(makeDocx(MoveWindow::bodyOf(5)));
+        QVERIFY(other);
+        other->setReviewer(QStringLiteral("Zed"), QString());
+        other->setTrackChanges(true);
+        {   // (the reviewer has deleted the second paragraph there)
+            QTextCursor c(other->story());
+            c.setPosition(other->story()->findBlockByNumber(1).position());
+            c.setPosition(other->story()->findBlockByNumber(2).position(), QTextCursor::KeepAnchor);
+            removeSelection(*other, c);
+        }
+        m.select(1, 2);
+        m.w.view()->cut();
+        QCOMPARE(m.count(Revision::Deletion), 1);
+        m.w.view()->setDocument(other.get());
+        QTextCursor at(other->story());
+        at.setPosition(other->story()->findBlockByNumber(4).position());
+        m.w.view()->setCursor(at);
+        m.w.view()->paste();
+        int moved = 0, inserted = 0;
+        for (const Revision &r : revisionsIn(other->story())) {
+            moved += r.kind == Revision::MovedFrom || r.kind == Revision::MovedTo;
+            inserted += r.kind == Revision::Insertion;
+        }
+        m.w.view()->setDocument(m.doc);   // (the window's own again, before it goes)
+        QCOMPARE(moved, 0);
+        QVERIFY(inserted > 0);
+    }
+
     // The move is of the words that were cut: paragraphs that were cut, rejected, reworded, and deleted again are not what the clipboard holds.
     void aCutWhoseWordsChangedBeforeThePasteIsNotAMove()
     {
