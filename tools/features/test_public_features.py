@@ -250,6 +250,20 @@ class Overrides(unittest.TestCase):
                 self.assertNotIn("original", o.get(k, "").lower())
                 self.assertEqual(pf.violations(o.get(k, "") if o.get(k) != "drop" else ""), [], o)
 
+    def test_the_shipped_overrides_pass_the_rules_for_their_own_line(self):
+        # (an override's English is used as it stands, so a promise or another app's name in it would stop the build on every run)
+        flat = {"id": 0, "works_drop": False, "en": "x", "es": "x", "fr": "x", "soon_drop": False, "soon_en": "x", "soon_es": "x", "soon_fr": "x"}
+        for o in pf.load_overrides():
+            r = pf.normalize(flat, "partial", pf.find_override([o], o["app"], o["source_startswith"]))
+            self.assertEqual(pf.scope_problems(r, {"app": o["app"], "text": o["source_startswith"], "note": ""}), [], o)
+
+    def test_the_jeffwrite_equation_line_has_its_own_wording(self):
+        # (its note says what the line "will read as", and the reworded English kept the promise twice, Dec 20)
+        tabs = pf.parse_list(os.path.join(pf.FEATURES_DIR, "jeffwrite.md"))
+        lines = [text for t in tabs for (_, text, _) in t["direct"] + [i for g in t["groups"] for i in g["items"]] if text.startswith("Insert Equation (Alt+=)")]
+        self.assertEqual(len(lines), 1)
+        self.assertIsNotNone(pf.find_override(pf.load_overrides(), "jeffwrite", lines[0]))
+
 
 class NewBannedWords(unittest.TestCase):
     def test_words(self):
