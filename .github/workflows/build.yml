@@ -9,6 +9,8 @@ on:
       - 'tools/features/**'
       - '.github/workflows/features.yml'
   pull_request:
+  # The merge queue builds and tests each pull request on top of main and the ones ahead of it, as a pull request is built.
+  merge_group:
   # Four times a day main is built and tested whole if it has changed since the last such run: a push of a commit that a branch's run already passed
   # is not built again (the "passed" job below), so these runs are what keeps GitHub's compiler caches of main fresh for the next branch, and they say
   # so when a test on main fails only some of the time.
@@ -65,6 +67,8 @@ jobs:
           case "${{ github.event_name }}" in
             push) kind=workflow_dispatch ;;
             schedule) kind=schedule ;;
+            # (the merge queue's commit is new: always built and tested)
+            merge_group) kind="" ;;
             *) kind="" ;;
           esac
           run=""
@@ -708,8 +712,8 @@ jobs:
           if command -v ccache >/dev/null 2>&1; then LAUNCH="-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache"; else echo "ccache is missing: building without it"; fi
           # Link-time optimization and dead-code removal of the shared library (JO_SLIM_RELEASE, on by default in a Release build) only where
           # the apps are packaged for keeping (the checks job that packages: Linux's, and the first half on Windows and macOS) and not for a
-          # pull request; every other build keeps the quick link. A package also needs its translations: no Linguist tools stops the configure.
-          if [ "${{ matrix.part }}" != checks ] || { [ "$RUNNER_OS" != Linux ] && [ "${{ matrix.shard }}" != 1 ]; } || [ "${{ github.event_name }}" = pull_request ]; then EXTRA="$EXTRA -DJO_SLIM_RELEASE=OFF"; fi
+          # pull request or the merge queue; every other build keeps the quick link. A package also needs its translations: no Linguist tools stops the configure.
+          if [ "${{ matrix.part }}" != checks ] || { [ "$RUNNER_OS" != Linux ] && [ "${{ matrix.shard }}" != 1 ]; } || [ "${{ github.event_name }}" = pull_request ] || [ "${{ github.event_name }}" = merge_group ]; then EXTRA="$EXTRA -DJO_SLIM_RELEASE=OFF"; fi
           EXTRA="$EXTRA -DJO_REQUIRE_I18N=ON -DJO_REQUIRE_TTS=ON"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX $LAUNCH $EXTRA
 
