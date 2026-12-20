@@ -37,6 +37,7 @@
 #include "core/spellcheck.h"
 #include "core/tableops.h"
 #include "core/tablecolumnsettle.h"
+#include "core/trackedmove.h"
 #include "core/trackpolicy.h"
 #include "core/writedoc.h"
 #include "core/writeprops.h"
@@ -13307,6 +13308,161 @@ private Q_SLOTS:
         QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
         QCOMPARE(m.count(Revision::Insertion), 2);
         QCOMPARE(m.count(Revision::Deletion), 0);
+    }
+
+    // What is not a move of whole paragraphs stays a deletion and an insertion.
+    void partOfAParagraphCutAndPastedIsNotAMove()
+    {
+        MoveWindow m;
+        QTextCursor c(m.doc->story());
+        c.setPosition(m.start(1));
+        c.setPosition(m.start(1) + 2, QTextCursor::KeepAnchor);   // "P1"
+        m.w.view()->setCursor(c);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        m.caretAtStartOf(3);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QVERIFY(m.count(Revision::Deletion) > 0);
+        QVERIFY(m.count(Revision::Insertion) > 0);
+        // (A paragraph's words without its mark are not whole paragraphs either.)
+        MoveWindow words;
+        QTextCursor d(words.doc->story());
+        d.setPosition(words.start(1));
+        d.setPosition(words.start(2) - 1, QTextCursor::KeepAnchor);
+        words.w.view()->setCursor(d);
+        QTRY_VERIFY(words.w.act("edit.cut")->isEnabled());
+        words.w.act("edit.cut")->trigger();
+        words.caretAtStartOf(3);
+        words.w.act("edit.paste")->trigger();
+        QCOMPARE(words.count(Revision::MovedFrom) + words.count(Revision::MovedTo), 0);
+        QVERIFY(words.count(Revision::Insertion) > 0);
+    }
+
+    void paragraphsPastedIntoAnotherDocumentAreAnInsertionNotAMove()
+    {
+        MoveWindow from, into;
+        from.select(1, 3);
+        QTRY_VERIFY(from.w.act("edit.cut")->isEnabled());
+        from.w.act("edit.cut")->trigger();
+        into.caretAtStartOf(2);
+        QTRY_VERIFY(into.w.act("edit.paste")->isEnabled());
+        into.w.act("edit.paste")->trigger();
+        QCOMPARE(into.count(Revision::MovedTo) + into.count(Revision::MovedFrom), 0);
+        QVERIFY(into.count(Revision::Insertion) > 0);
+        QCOMPARE(from.count(Revision::MovedFrom) + from.count(Revision::MovedTo), 0);
+        QVERIFY(from.count(Revision::Deletion) > 0);
+        // (And pasted back into the document it was cut from, it is a move after all: the other window did not take the cut away.)
+        from.caretAtStartOf(4);
+        from.w.act("edit.paste")->trigger();
+        QCOMPARE(from.count(Revision::MovedFrom), 2);
+    }
+
+    void aCutThatIsNoLongerOnTheClipboardIsNotAMove()
+    {
+        {   // Something else copied between the cut and the paste.
+            MoveWindow m;
+            m.select(1, 2);
+            QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+            m.w.act("edit.cut")->trigger();
+            m.select(3, 4);
+            m.w.act("edit.copy")->trigger();
+            m.caretAtStartOf(4);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+            QCOMPARE(m.count(Revision::Deletion), 1);
+            QVERIFY(m.count(Revision::Insertion) > 0);
+        }
+        {   // Another program put its own words on the clipboard.
+            MoveWindow m;
+            m.select(1, 2);
+            QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+            m.w.act("edit.cut")->trigger();
+            QApplication::clipboard()->setText(QStringLiteral("P1 words\n"));
+            m.caretAtStartOf(4);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+            QVERIFY(m.count(Revision::Insertion) > 0);
+        }
+        {   // A second cut: only that one is a move.
+            MoveWindow m;
+            m.select(1, 2);
+            QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+            m.w.act("edit.cut")->trigger();
+            m.select(2, 3);
+            m.w.act("edit.cut")->trigger();
+            m.caretAtStartOf(4);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedFrom), 1);
+            QCOMPARE(m.count(Revision::MovedTo), 1);
+            QCOMPARE(m.count(Revision::Deletion), 1);
+            // Pasted a second time, the same words are a copy: an insertion.
+            m.caretAtStartOf(5);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedTo), 1);
+            QVERIFY(m.count(Revision::Insertion) > 0);
+        }
+    }
+
+    // A move of more than 2,000 paragraphs is a deletion and an insertion, whole (not refused, not half done); the most is still a move.
+    void aMoveOfTooManyParagraphsIsADeletionAndAnInsertion()
+    {
+        const int n = 2001;   // (the design's figure, one past: written out, so that a change of the limit shows here)
+        MoveWindow m(n + 2);
+        m.cutAndPasteBefore(1, 1 + n, n + 1);
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QVERIFY(m.count(Revision::Deletion) > 0);
+        QVERIFY(m.count(Revision::Insertion) > 0);
+        QCOMPARE(int(bodyTexts(*m.doc).size()), 2 * n + 2);
+        rejectAll(*m.doc);
+        QCOMPARE(int(bodyTexts(*m.doc).size()), n + 2);
+    }
+
+    void theMostParagraphsAreStillOneMove()
+    {
+        const int n = 2000;
+        MoveWindow m(n + 2);
+        m.cutAndPasteBefore(1, 1 + n, n + 1);
+        QCOMPARE(m.count(Revision::MovedFrom), n);
+        QCOMPARE(m.count(Revision::MovedTo), n);
+        QCOMPARE(m.count(Revision::Deletion) + m.count(Revision::Insertion), 0);
+    }
+
+    // Saved as .odt, which can hold no move: the move is an insertion and a deletion there, and the save names it.
+    void aMoveSavedAsOdtIsAnInsertionAndADeletionAndTheSaveSaysSo()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.cutAndPasteBefore(1, 3, 4);
+        QCOMPARE(m.count(Revision::MovedFrom), 2);
+        QStringList said;
+        m.w.setNotifier([&said](const QString &, const QString &text) { said << text; });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("moved.odt"));
+        QVERIFY(m.w.saveTo(path, true));
+        m.w.setNotifier([](const QString &, const QString &) {});
+        QVERIFY2(said.filter(QStringLiteral("tracked moves of text (saved as a deletion and an insertion)")).size() == 1, qPrintable(said.join(QLatin1Char('|'))));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray odt = f.readAll();
+        f.close();
+        QString err;
+        auto back = WriteDoc::fromFile(odt, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVector<Revision::Kind> kinds;
+        for (const Revision &r : revisionsIn(back->story())) kinds.push_back(r.kind);
+        QVERIFY(kinds.contains(Revision::Insertion));
+        QVERIFY(kinds.contains(Revision::Deletion));
+        QVERIFY(!kinds.contains(Revision::MovedFrom) && !kinds.contains(Revision::MovedTo));
+        auto nonEmpty = [](QStringList texts) {
+            texts.removeAll(QString());
+            return texts;
+        };
+        auto accepted = WriteDoc::fromFile(odt, &err);
+        acceptAll(*accepted);
+        QCOMPARE(nonEmpty(bodyTexts(*accepted)), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P4 words")}));
+        rejectAll(*back);
+        QCOMPARE(nonEmpty(bodyTexts(*back)), before);
     }
 };
 
