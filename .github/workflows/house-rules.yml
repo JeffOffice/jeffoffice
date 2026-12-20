@@ -9,6 +9,8 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
+  # The merge queue: its commits are checked as a push to main is (GitHub commits them), with the rules from main.
+  merge_group:
 
 permissions:
   contents: read
@@ -28,8 +30,8 @@ jobs:
       - name: Rules for what the change adds
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -38,12 +40,14 @@ jobs:
         run: |
           set -euo pipefail
           T="$RUNNER_TEMP/rules/tools"; mkdir -p "$T"
-          ref=HEAD; [ "$EVENT" = pull_request ] && ref="$BASE"
+          ref=HEAD; case "$EVENT" in pull_request|merge_group) ref="$BASE" ;; esac
           for f in check_house_rules.py house_rules_words.txt; do
             git show "$ref:tools/$f" > "$T/$f" 2>/dev/null || cp "tools/$f" "$T/$f"
           done
           if [ "$EVENT" = pull_request ]; then
             python3 -I "$T/check_house_rules.py" --pr --base "$BASE" --head "$HEAD"
+          elif [ "$EVENT" = merge_group ]; then
+            python3 -I "$T/check_house_rules.py" --push --base "$BASE" --head "$HEAD"
           else
             case "$BEFORE" in 0000000*) BEFORE="$AFTER^" ;; esac
             python3 -I "$T/check_house_rules.py" --push --base "$BEFORE" --head "$AFTER"

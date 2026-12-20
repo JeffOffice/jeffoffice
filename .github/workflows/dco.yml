@@ -1,7 +1,10 @@
 name: dco
 
 # Every commit in a pull request needs a Signed-off-by line (the Developer Certificate of Origin, CONTRIBUTING.md).
-on: pull_request
+on:
+  pull_request:
+  # The merge queue's commits are checked too, from main's tip to the queue's commit.
+  merge_group:
 
 permissions:
   contents: read
@@ -15,8 +18,8 @@ jobs:
           fetch-depth: 0
       - name: Check each commit's sign-off
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           missing=0
