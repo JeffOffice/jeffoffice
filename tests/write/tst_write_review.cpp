@@ -10500,6 +10500,33 @@ private Q_SLOTS:
         }
     }
 
+    // The list a numbers-look change made is kept by the save while a paragraph's record names it as the old list: after the save and a reopen, Reject gives the paragraph that list back.
+    void aLookMadeListNamedOnlyByARecordIsKeptBySaveSoRejectGivesItBack()
+    {
+        auto doc = open(makeDocxNumbered(para(run("alpha"), numPr(1, 0))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        const QTextBlock first = doc->story()->begin();
+        doc->selectNumbers(first.blockFormat().intProperty(prop::NumId), 0);
+        changeNumbersLook(*doc, [](QTextCharFormat &f) { f.setFontWeight(QFont::Bold); });
+        doc->clearNumberSelection();
+        const QString looked = listOf(savedParagraphs(*doc)[0]);
+        QVERIFY2(looked != QStringLiteral("1/0") && looked != QStringLiteral("-"), qPrintable(looked));
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "alpha");
+        clearList(*doc, c);
+        QCOMPARE(count(documentXml(doc->toDocx()), "<w:pPrChange "), 1);
+        QCOMPARE(listOf(savedParagraphs(*doc)[0].section(QStringLiteral("<w:pPrChange "), 0, 0)), QStringLiteral("-"));
+        auto kept = open(doc->toDocx());
+        QVERIFY(kept);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(rejectAll(*kept), 1);
+        QCOMPARE(listOf(savedParagraphs(*kept)[0]), looked);
+        QVERIFY(kept->story()->begin().textList());
+        QVERIFY2(documentXml(kept->toDocx()) == before, qPrintable(QString::fromUtf8(documentXml(kept->toDocx()))));
+    }
+
     // The same commands of the core, and the ones the window gives no name: a bullet from the gallery, a new numbering start, and a multilevel list with no style in it. A multilevel list that is linked
     // to a style changes the style, which is not recorded: it is made as it is with Track Changes off, and says so.
     void listGalleryAndNumberingStartWithTrackingAreRecordedAndALinkedMultilevelListSaysItIsNot()
