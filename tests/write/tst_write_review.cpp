@@ -675,6 +675,7 @@ struct LookRow {
     bool record = true;    // the record of the row's old exceptions
     QByteArray rowWas;     // the old properties of the row, when it records them
     QVector<LookCell> cells;
+    bool noneWas = false;  // the row records that it had no properties
 };
 
 struct LookCase {
@@ -8069,13 +8070,9 @@ private Q_SLOTS:
         using Command = std::function<void(WriteDoc &, QTextCursor &)>;
         const QVector<std::pair<const char *, Command>> commands = {
             {"delete cells up", [](WriteDoc &d, QTextCursor &c) { deleteTableCellsShiftUp(d, c); }},
-            {"column width", [](WriteDoc &d, QTextCursor &c) { setColumnWidth(d, c, 90); }},
-            {"distribute rows", [](WriteDoc &d, QTextCursor &c) { distributeRows(d, c); }},
-            {"fit", [](WriteDoc &d, QTextCursor &c) { fitTable(d, c, TableFit::Window); }},
             {"split table", [](WriteDoc &d, QTextCursor &c) { splitTable(d, c); }},
             {"table to text", [](WriteDoc &d, QTextCursor &c) { convertTableToText(d, c, TextSeparator::Tabs, QChar()); }},
             {"split cells", [](WriteDoc &d, QTextCursor &c) { splitCells(d, c, 2, 1); }},   // (into more columns than the cell has)
-            {"borders", [](WriteDoc &d, QTextCursor &c) { setBorders(d, c, 0xF, flow::TableLine()); }},
         };
         for (const auto &command : commands) {
             QByteArray result[2];
@@ -8507,7 +8504,7 @@ private Q_SLOTS:
             out += "</w:tblPrEx>";
             if (!r.props.isEmpty()) {
                 out += "<w:trPr>" + r.props;
-                if (!r.rowWas.isEmpty()) out += rec("trPrChange") + "<w:trPr>" + r.rowWas + "</w:trPr></w:trPrChange>";
+                if (!r.rowWas.isEmpty() || r.noneWas) out += rec("trPrChange") + "<w:trPr>" + r.rowWas + "</w:trPr></w:trPrChange>";
                 out += "</w:trPr>";
             }
             for (const LookCell &c : r.cells) {
@@ -8604,6 +8601,33 @@ private Q_SLOTS:
         cases.push_back({"cell text direction", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setCellTextDirection(*w.document(), c, flow::CellDirection::TopToBottom); },
                          lookTable(lookTblPr(), lookTblPr(), 2, {{{}, true, {}, {turned, same}}, {{}, false, {}, {bare, bare}}}),
                          lookPlain(lookTblPr(), 2, {{{}, true, {}, {{turned.now, {}}, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        // The table's own properties by the Table Properties command: alignment, indent, a row's header mark and its choice not to break across pages (only the touched rows record).
+        auto viaProps = [](std::function<void(TableProps &)> edit) {
+            return [edit](WriteWindow &w) {
+                QTextCursor c = inParagraph(*w.document(), "R1C1");
+                const TableProps was = tablePropsAt(*w.document(), c);
+                TableProps now = was;
+                edit(now);
+                setTableProps(*w.document(), c, was, now);
+            };
+        };
+        auto tableCase = [&](const char *name, std::function<void(TableProps &)> edit, const QByteArray &tblNow) {
+            cases.push_back({name, viaProps(edit), lookTable(tblNow, lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, false, {}, {bare, bare}}}),
+                             lookPlain(tblNow, 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        };
+        tableCase("table alignment", [](TableProps &p) { p.align = flow::TableData::Align::Center; }, "<w:tblW w:w=\"0\" w:type=\"auto\"/><w:jc w:val=\"center\"/><w:tblLayout w:type=\"fixed\"/>");
+        tableCase("table indent", [](TableProps &p) { p.indent = 36; }, "<w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblInd w:w=\"720\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>");
+        auto rowCase = [&](const char *name, std::function<void(TableProps &)> edit, const QByteArray &rowNow) {
+            cases.push_back({name, viaProps(edit), lookTable(lookTblPr(), lookTblPr(), 2, {{rowNow, true, {}, {same, same}, true}, {{}, false, {}, {bare, bare}}}),
+                             lookPlain(lookTblPr(), 2, {{rowNow, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
+        };
+        rowCase("header row", [](TableProps &p) { p.header = true; }, "<w:tblHeader/>");
+        rowCase("row may not break", [](TableProps &p) { p.cantSplit = true; }, "<w:cantSplit/>");
+        // The options of the table's style (the header row is the first of them): the table and every row.
+        const QByteArray lookNow = lookTblPr() + "<w:tblLook w:val=\"0480\" w:firstRow=\"0\" w:lastRow=\"0\" w:firstColumn=\"1\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/>";
+        cases.push_back({"style options", [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setTableLook(*w.document(), c, 0x20, false); },
+                         lookTable(lookNow, lookTblPr(), 2, {{{}, true, {}, {same, same}}, {{}, true, {}, {same, same}}}),
+                         lookPlain(lookNow, 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}}), lookPlain(lookTblPr(), 2, {{{}, true, {}, {bare, bare}}, {{}, true, {}, {bare, bare}}})});
         return cases;
     }
     static QByteArray lookStart(WriteWindow &w, bool tracking)
@@ -8800,6 +8824,45 @@ private Q_SLOTS:
                 QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before, k.name);
                 QVERIFY2(doc->canRedo() && doc->redo() && documentXml(doc->toDocx()) == settled && !doc->canRedo(), k.name);
                 QCOMPARE(documentRevisionCount(*doc), 0);
+            }
+        }
+    }
+
+    // A width changed by a command (a column's, the table's, or the fit to the window) with Track Changes on records the grid, the table, and the cells it moved: one Undo takes it all away,
+    // the file keeps it, Reject All gives the bytes from before, and Accept All leaves no marks. With Track Changes off nothing is recorded.
+    void aWidthChangedByACommandIsRecordedAndSettledLikeAnyOtherLookChange()
+    {
+        const std::function<void(WriteWindow &)> commands[] = {
+            [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setColumnWidth(*w.document(), c, 100); },
+            [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); setTableWidth(*w.document(), c, 300); },
+            [](WriteWindow &w) { QTextCursor c = inParagraph(*w.document(), "R1C1"); fitTable(*w.document(), c, TableFit::Window); }};
+        for (int which = 0; which < 3; ++which) {
+            const QByteArray tag = QByteArray::number(which);
+            WriteWindow off;
+            const QByteArray offBefore = lookStart(off, false);
+            commands[which](off);
+            QVERIFY2(!documentXml(savedByWindow(off)).contains("Change") && documentXml(savedByWindow(off)) != offBefore, tag.constData());
+            WriteWindow w;
+            const QByteArray before = lookStart(w, true);
+            WriteDoc *doc = w.document();
+            QSignalSpy said(doc, &WriteDoc::untrackedChange);
+            commands[which](w);
+            QVERIFY2(said.count() == 0 && doc->trackNotice.isEmpty(), tag.constData());
+            const QByteArray saved = savedByWindow(w);
+            const QByteArray xml = documentXml(saved);
+            QVERIFY2(xml.contains("<w:tblGridChange") && xml.contains("<w:tblPrChange") && xml.contains("<w:tcPrChange"), tag.constData());
+            QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo(), tag.constData());
+            for (const bool accept : {true, false}) {
+                WriteWindow again;
+                again.setNotifier([](const QString &, const QString &) {});
+                again.show();
+                again.setDocument(open(saved), QString());
+                QCOMPARE(documentRevisionCount(*again.document()), 1);
+                again.act(QString::fromLatin1(accept ? "review.acceptAll" : "review.rejectAll"))->trigger();
+                const QByteArray result = documentXml(savedByWindow(again));
+                QVERIFY2(!result.contains("Change"), tag.constData());
+                if (accept) QVERIFY2(result != before, tag.constData());
+                else QVERIFY2(result == before, qPrintable(QString::fromLatin1(tag) + QStringLiteral("\n") + QString::fromUtf8(lookShape(result)) + QStringLiteral("\n") + QString::fromUtf8(lookShape(before))));
             }
         }
     }
