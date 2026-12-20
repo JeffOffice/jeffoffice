@@ -10542,6 +10542,32 @@ private Q_SLOTS:
         QCOMPARE(count(documentXml(doc->toDocx()), "<w:pPrChange "), 0);
     }
 
+    // Saved as .odt, which keeps a change of a paragraph's formatting only as it stands now: the indent and the list that a person's commands recorded are written in their new state, no change is
+    // written for them, and the save names the change that can no longer be rejected (the note is the .odt writer's own, proved for any record of a paragraph's properties in tst_write_odt.cpp).
+    void indentAndListRecordsSavedAsOdtAreAppliedAndNamed()
+    {
+        auto doc = open(makeDocxNumbered(para(run("alpha")) + para(run("beta")) + para(run("gamma"))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "alpha");
+        changeIndent(*doc, c, 36);
+        c = inParagraph(*doc, "beta");
+        toggleList(*doc, c, true);
+        QCOMPARE(count(documentXml(doc->toDocx()), "<w:pPrChange "), 2);
+        QString err;
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QVERIFY2(notes.filter(QStringLiteral("tracked changes to paragraph formatting (saved as they stand now)")).size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+        auto back = WriteDoc::fromFile(odt, &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(revisionCount(back->story()), 0);
+        QVERIFY(back->story()->findBlockByNumber(0).blockFormat().leftMargin() > 0);
+        QVERIFY(back->story()->findBlockByNumber(1).textList());
+        QVERIFY(!back->story()->findBlockByNumber(2).textList());
+    }
+
     // Typed "1. " at the start of a paragraph makes a list as it does with Track Changes off (the "1." taken out is a tracked deletion), and the list is recorded as a change of the paragraph's properties.
     void aListMadeByTypingWithTrackingOnIsMadeAndRecorded()
     {
