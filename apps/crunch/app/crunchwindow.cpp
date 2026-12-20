@@ -485,6 +485,7 @@ void CrunchWindow::buildCentral()
     v->addWidget(m_sheetTabRow);
     setCentralWidget(central);
     connect(m_nameBox, &QLineEdit::returnPressed, this, &CrunchWindow::goToName);
+    m_nameBox->installEventFilter(this);   // (one click selects the address, to type over)
     m_formulaBar->installEventFilter(this);
     m_cellEditor->installEventFilter(this);   // (the keys of pointing)
     m_view->installEventFilter(this);   // (Tab and Enter on the grid)
@@ -1263,6 +1264,9 @@ void CrunchWindow::resizeEvent(QResizeEvent *e)
 bool CrunchWindow::eventFilter(QObject *o, QEvent *e)
 {
     if (m_drawBorder && m_view && drawBorderEvent(o, e)) return true;
+    // A click that brings the cursor into the name box selects all of it once the click has placed the cursor, so a typed address replaces the old one (and is not run into it).
+    if (o == m_nameBox && e->type() == QEvent::FocusIn && static_cast<QFocusEvent *>(e)->reason() == Qt::MouseFocusReason)
+        QTimer::singleShot(0, m_nameBox, &QLineEdit::selectAll);
     if (o == m_calcMode && e->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent *>(e)->button() == Qt::LeftButton && m_calcDue && m_session
         && m_session->calcSettings().mode == jp::office::sheet::CalcMode::Manual) {
         calculateAllWorkbooks();
