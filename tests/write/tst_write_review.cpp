@@ -67,6 +67,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextList>
 #include <QElapsedTimer>
 #include <QXmlStreamReader>
 
@@ -10553,6 +10554,143 @@ private Q_SLOTS:
         QCOMPARE(acceptAll(*kept), 0);
         QVERIFY(documentXml(kept->toDocx()) == after);
         QVERIFY(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo());
+    }
+
+    // What each item of the body's lists shows (its number or bullet; empty for a paragraph that is in no list).
+    static QStringList shownNumbers(WriteDoc &doc)
+    {
+        QStringList out;
+        for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+            out << (b.textList() ? (b.blockFormat().stringProperty(tp::BulletChar).isEmpty() ? b.textList()->itemText(b) : b.blockFormat().stringProperty(tp::BulletChar)) : QString());
+        return out;
+    }
+
+    // Paragraphs of a selection that had different lists (a numbered one, a bulleted one, none): Reject gives each its own back, and the bytes of the file from before.
+    void aSelectionOfParagraphsWithDifferentOldListsRejectsToEachOwnList()
+    {
+        const QByteArray body = para(run("alpha"), numPr(1, 0)) + para(run("beta"), numPr(2, 0)) + para(run("gamma"));
+        const ParagraphRun r = runParagraphCommand(QStringLiteral("para.numbers"), body, "alpha", true, "gamma");
+        QVERIFY(r.after != r.before);
+        QVERIFY(r.marks >= 2);
+        QVERIFY(r.notice != untrackedNoticeText());
+        auto kept = open(r.saved);
+        QVERIFY(kept);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(rejectAll(*kept), r.marks);
+        const QStringList paragraphs = savedParagraphs(*kept);
+        QCOMPARE(paragraphs.size(), 3);
+        QCOMPARE(listOf(paragraphs[0]), QStringLiteral("1/0"));
+        QCOMPARE(listOf(paragraphs[1]), QStringLiteral("2/0"));
+        QCOMPARE(listOf(paragraphs[2]), QStringLiteral("-"));
+        QVERIFY(documentXml(kept->toDocx()) == r.before);
+    }
+
+    // A paragraph that already holds a record keeps the old properties of the first change: a second command adds no record, and Reject goes back to the state from before the first.
+    void aSecondListOrIndentChangeOfARecordedParagraphRejectsToTheFirstState()
+    {
+        auto doc = open(makeDocxNumbered(para(run("alpha")) + para(run("beta"))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "alpha");
+        QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+        toggleList(*doc, c, true);
+        const QByteArray middle = documentXml(doc->toDocx());
+        QCOMPARE(count(middle, "<w:pPrChange "), 1);
+        changeIndent(*doc, c, 36);
+        setListLevel(*doc, c, 2);
+        const QByteArray last = documentXml(doc->toDocx());
+        QVERIFY(last != middle);
+        QCOMPARE(count(last, "<w:pPrChange "), 1);
+        QCOMPARE(said.count(), 0);
+        auto kept = open(doc->toDocx());
+        QVERIFY(kept);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(rejectAll(*kept), 1);
+        QVERIFY2(documentXml(kept->toDocx()) == before, qPrintable(QString::fromUtf8(documentXml(kept->toDocx()))));
+    }
+
+    // A paragraph holding another person's tracked insertion gets its record beside the insertion: Reject All takes both back, Accept All keeps the words and the list with no mark left.
+    void aListMadeOverAnotherPersonsInsertionKeepsBothRecords()
+    {
+        auto doc = open(makeDocxNumbered(para(run("keep ") + inserted(30, "new ")) + para(run("beta"))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "keep");
+        toggleList(*doc, c, true);
+        const QByteArray after = documentXml(doc->toDocx());
+        QCOMPARE(count(after, "<w:pPrChange "), 1);
+        QCOMPARE(count(after, "<w:ins "), 1);
+        auto rejected = open(doc->toDocx());
+        auto accepted = open(doc->toDocx());
+        QVERIFY(rejected && accepted);
+        QVERIFY(rejectAll(*rejected) >= 2);
+        const QByteArray gone = documentXml(rejected->toDocx());
+        QVERIFY2(!gone.contains("pPrChange") && !gone.contains("<w:ins ") && !gone.contains("new ") && !gone.contains("<w:numPr>"), gone.constData());
+        QVERIFY(acceptAll(*accepted) >= 2);
+        const QByteArray kept = documentXml(accepted->toDocx());
+        QVERIFY2(!kept.contains("pPrChange") && !kept.contains("<w:ins ") && kept.contains("new ") && kept.contains("<w:numPr>"), kept.constData());
+    }
+
+    // The numbers the items after a changed one show: taking one item out of a list shifts the rest up, and Reject gives every number back (in the file saved and reopened too).
+    void theNumbersOfTheItemsAfterAChangedOneComeBackWithReject()
+    {
+        auto doc = open(makeDocxNumbered(para(run("alpha"), numPr(1, 0)) + para(run("beta"), numPr(1, 0)) + para(run("gamma"), numPr(1, 0)) + para(run("delta"), numPr(1, 0))));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Zed"), QString());
+        const QStringList was = shownNumbers(*doc);
+        QCOMPARE(was.size(), 4);
+        QVERIFY(!was[1].isEmpty() && was[2] != was[3]);
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "beta");
+        clearList(*doc, c);
+        const QStringList during = shownNumbers(*doc);
+        QVERIFY(during[1].isEmpty());
+        QCOMPARE(during[2], was[1]);
+        QCOMPARE(during[3], was[2]);
+        auto kept = open(doc->toDocx());
+        QVERIFY(kept);
+        kept->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QCOMPARE(shownNumbers(*kept), during);
+        QCOMPARE(rejectAll(*kept), 1);
+        QCOMPARE(shownNumbers(*kept), was);
+        QCOMPARE(rejectAll(*doc), 1);
+        QCOMPARE(shownNumbers(*doc), was);
+    }
+
+    // In a header, a footer, or a note a list or an indent command is made as it is with Track Changes off, with no record, and the document says so (the list style too).
+    void listAndIndentCommandsInAHeaderMakeNoRecordAndSaySo()
+    {
+        for (int which = 0; which < 4; ++which) {
+            StoryParts p;
+            p.body = para(run("body"));
+            p.header = para(run("head"));
+            auto doc = open(makeDocxWithStories(p));
+            QVERIFY(doc);
+            doc->setReviewer(QStringLiteral("Zed"), QString());
+            QString style;
+            if (which == 3) {
+                style = saveListStyle(*doc, QStringLiteral("my list"), multilevelPresets().at(0).def);
+                QVERIFY(!style.isEmpty());
+            }
+            const QByteArray before = partXml(doc->toDocx(), "/word/header1.xml");
+            doc->setTrackChanges(true);
+            QTextDocument *header = doc->editableHeaderFooter(0, false, 0);
+            QVERIFY(header);
+            QTextCursor c(header);
+            c.setPosition(1);
+            QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+            if (which == 0) changeIndent(*doc, c, 36);
+            else if (which == 1) toggleList(*doc, c, true);
+            else if (which == 2) applyListLevel(*doc, c, numberLevel(QStringLiteral("decimal"), QStringLiteral("%1.")));
+            else QVERIFY(applyListStyle(*doc, c, style));
+            const QByteArray after = partXml(doc->toDocx(), "/word/header1.xml");
+            QVERIFY2(after != before, qPrintable(QString::number(which)));
+            QCOMPARE(count(after, "<w:pPrChange "), 0);
+            QVERIFY2(said.count() == 1, qPrintable(QStringLiteral("command %1 said %2 times").arg(which).arg(said.count())));
+        }
     }
 
     // The same commands of the core, and the ones the window gives no name: a bullet from the gallery and a multilevel list with no style in it. A multilevel list that is linked

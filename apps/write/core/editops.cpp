@@ -3938,6 +3938,7 @@ QString saveListStyle(WriteDoc &doc, const QString &name, const AbstractNum &def
 bool applyListStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
 {
     if (!listStyleCanApply(doc, c)) return false;
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return false;
     QVector<QTextBlock> blocks;
