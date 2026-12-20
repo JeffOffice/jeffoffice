@@ -5,6 +5,8 @@
 #include "canvas/canvas.h"
 #include "core/items.h"
 #include "render/shapes.h"
+#include "text/textengine.h"
+#include "text/textprops.h"
 
 #include <QAbstractScrollArea>
 #include <QScrollBar>
@@ -72,7 +74,7 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
         const QString alt = it->altText.simplified();
         switch (it->type()) {
         case ItemType::Text: {
-            const QString s = shortText(plainText());
+            const QString s = shortText(shownText());
             return s.isEmpty() ? QCoreApplication::translate("Canvas", "Empty text box") : QCoreApplication::translate("Canvas", "Text box: %1").arg(s);
         }
         case ItemType::Picture:
@@ -81,7 +83,7 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
         case ItemType::Shape: {
             const ShapeDef *def = shapeDef(static_cast<const ShapeItem *>(it)->shape);
             const QString kind = def && !def->name.isEmpty() ? def->name : QCoreApplication::translate("Canvas", "Shape");   // the library's names are translated
-            const QString s = shortText(plainText());
+            const QString s = shortText(shownText());
             if (!alt.isEmpty()) return QCoreApplication::translate("Canvas", "%1: %2").arg(kind, alt);
             return s.isEmpty() ? kind : QCoreApplication::translate("Canvas", "%1: %2").arg(kind, s);
         }
@@ -176,6 +178,40 @@ QString PageObjectAccessible::plainText() const
     if (sid.isEmpty()) return QString();
     QTextDocument *d = ed->doc()->storyDoc(sid);
     return d ? d->toPlainText() : QString();
+}
+
+// A field (business information, a page number, a date) is one mark in the story, U+FFFC, which most screen readers skip: the name says the words the
+// page draws in its place. (The text a screen reader reads while typing keeps the marks, one character for each position of the cursor.)
+QString PageObjectAccessible::shownText() const
+{
+    if (!m_canvas) return QString();
+    Editor *ed = m_canvas->editor();
+    const Item *it = item();
+    const QString sid = it ? storyOf(it) : QString();
+    const Document *doc = ed->doc();
+    const QTextDocument *d = editing() ? ed->editDoc() : (sid.isEmpty() ? nullptr : doc->storyDoc(sid));
+    if (!d) return QString();
+    FieldContext ctx;
+    ctx.doc = doc;
+    const auto loc = doc->find(m_id);
+    ctx.pageNumber = loc.page >= 0 ? loc.page + 1 : 1;
+    ctx.pageCount = int(doc->pages.size());
+    ctx.mergeRecord = ed->mergeRecord();
+    QString out;
+    for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+        if (b != d->begin()) out += QLatin1Char('\n');
+        for (auto f = b.begin(); !f.atEnd(); ++f) {
+            const QTextFragment part = f.fragment();
+            const QString code = part.charFormat().stringProperty(tp::Field);
+            if (code.isEmpty()) {
+                out += part.text();
+                continue;
+            }
+            const QString words = ctx.resolve(code);
+            for (const QChar c : part.text()) out += c == QChar::ObjectReplacementCharacter ? words : QString(c);
+        }
+    }
+    return out;
 }
 
 void PageObjectAccessible::selection(int selectionIndex, int *startOffset, int *endOffset) const

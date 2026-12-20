@@ -1,4 +1,5 @@
 #include "../cmdsearchcheck.h"
+#include "templates/templates.h"
 #include "../clipboardpanechecks.h"
 #include "../shell/shapetexttest.h"
 #include "io/jpubfile.h"
@@ -1347,6 +1348,25 @@ private Q_SLOTS:
         for (int i = 0; i < page->childCount(); ++i)
             if (QAccessibleInterface *c = page->child(i); c && c->object() == nullptr) names << c->text(QAccessible::Name);
         QCOMPARE(names.size(), 3);
+    }
+
+    // A Business Information field in a text box is read as the words it shows, as the page draws them: the Event Flyer's "{biz:name} presents" is
+    // "Text box: Riverbend Community Arts presents", never the field's stand-in character (U+FFFC), which most screen readers skip.
+    void businessInformationIsReadAsItsWords()
+    {
+        jp::MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowActive(&w));
+        w.editor()->setDocument(jp::findTemplate(QStringLiteral("flyer-event"))->build(jp::TemplateOptions()));
+        QAccessibleInterface *page = QAccessible::queryAccessibleInterface(w.canvas());
+        QVERIFY(page);
+        QStringList names;
+        for (int i = 0; i < page->childCount(); ++i)
+            if (QAccessibleInterface *c = page->child(i); c && c->object() == nullptr) names << c->text(QAccessible::Name);
+        QVERIFY2(names.contains(QStringLiteral("Text box: Riverbend Community Arts presents")), qPrintable(names.join(QLatin1Char('\n'))));
+        QVERIFY2(names.contains(QStringLiteral("Text box: Riverbend Community Arts (269) 555-0142 · riverbendarts.org")), qPrintable(names.join(QLatin1Char('\n'))));
+        for (const QString &n : names) QVERIFY2(!n.contains(QChar::ObjectReplacementCharacter), qPrintable(n));
     }
 
     // A screen reader walks the page child by child; the page's list of

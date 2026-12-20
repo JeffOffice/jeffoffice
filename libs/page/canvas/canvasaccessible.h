@@ -61,6 +61,7 @@ private:
     Item *item() const;
     bool editing() const;          // the text cursor is in it
     QString plainText() const;
+    QString shownText() const;     // the text as the page shows it: each field's words in place of its mark (for the name)
     QPointer<Canvas> m_canvas;
     QString m_id;
 };
