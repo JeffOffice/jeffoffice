@@ -10,6 +10,7 @@
 
 #include "core/pictureops.h"
 #include "core/tableops.h"
+#include "core/trackedmove.h"
 #include "core/wordformat.h"
 #include "core/writeprops.h"
 #include "text/textprops.h"
@@ -4206,6 +4207,13 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     // (The place follows the cut by being a cursor: what is taken out is not always the length of the selection, when it holds a deleted paragraph, a note's mark, or the like.)
     QTextCursor drop(doc.story());
     drop.setPosition(to);
+    // (Whole paragraphs dragged with changes tracked are a move: the places of the two halves are kept as cursors, since the cut and the paste shift them.)
+    const bool wholeMove = !copy && doc.trackChanges() && untrackedDepth() == 0 && wholeParagraphs(doc, from, end);
+    QTextCursor cutFrom(doc.story()), cutTo(doc.story());
+    cutFrom.setPosition(from);
+    cutTo.setPosition(end);
+    cutFrom.setKeepPositionOnInsert(true);   // (the marks of a deletion are put where the paragraphs begin and end: the places stay outside what is put in at them)
+    cutTo.setKeepPositionOnInsert(true);
     if (!copy) {
         QTextCursor cut(doc.story());
         cut.setPosition(from);
@@ -4216,6 +4224,7 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     QTextCursor dest(doc.story());
     dest.setPosition(at);
     pasteClip(doc, dest, clip);
+    if (wholeMove) recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position());
     edit.endEditBlock();
     c.setPosition(std::min(at, dest.position()));
     c.setPosition(dest.position(), QTextCursor::KeepAnchor);
