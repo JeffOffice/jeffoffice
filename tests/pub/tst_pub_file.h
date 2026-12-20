@@ -116,6 +116,7 @@ private Q_SLOTS:
     void aDamagedTextFileOrListIsTakenInOrRefusedWithAReason();
     void changeTemplateGallery();
     void templatesFitTheirText();
+    void templateShapesWithWordsCoverNoTextAndStayInsideTheMargins();
     void pubTextIndexChains();
     void pub2000ScratchIsNotAPage();
     void pubAutofitSetting();

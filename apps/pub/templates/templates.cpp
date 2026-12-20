@@ -529,7 +529,8 @@ std::unique_ptr<Document> flyerEvent(const TemplateOptions &o)
     auto body = b.text(QRectF(72, ps.height() * 0.53 + 110, ps.width() - 144, 150), {P(lorem1(), "Body Text"), P(lorem3(), "Body Text")});
     body->columns = 2;
     body->columnGap = 22;
-    b.shapeText("irregularSeal1", QRectF(ps.width() - 200, ps.height() * 0.39, 170, 170), Fill::solid(ColorRef::scheme(Accent1)),
+    // (the starburst sits in the sky at the right margin, its points clear of the date lines below it)
+    b.shapeText("irregularSeal1", QRectF(ps.width() - 36 - 150, ps.height() * 0.53 - 160, 150, 150), Fill::solid(ColorRef::scheme(Accent1)),
                 {W(QCoreApplication::translate("Templates", "FREE"), 22, 1, true), W(QCoreApplication::translate("Templates", "all ages"), 11)});
     b.shape("rect", QRectF(0, ps.height() - 72, ps.width(), 72), Fill::solid(ColorRef::scheme(Main)));
     b.text(QRectF(40, ps.height() - 64, ps.width() - 80, 56), {W(QStringLiteral("{biz:name}"), 13, 1, true, 700), W(QStringLiteral("{biz:phone}  ·  {biz:web}"), 11)}, VAlign::Middle);

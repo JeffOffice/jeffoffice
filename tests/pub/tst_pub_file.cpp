@@ -15,6 +15,7 @@
 #include <QBuffer>
 #include <QDir>
 #include <QImage>
+#include <QPainter>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -1918,6 +1919,62 @@ void PubFileTests::templatesFitTheirText()
     QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
 }
 
+
+// A shape that carries words (a starburst, a badge, a button) is placed on purpose: in every built-in template it stays inside the page's margin guides, and no
+// word of a text box is drawn inside its box. The words are found by drawing the page's text boxes alone, so a text box whose frame overlaps the shape but whose
+// words stay clear of it is fine. (The Event Flyer's "FREE" starburst once covered the end of its date lines and ran past the right margin.)
+void PubFileTests::templateShapesWithWordsCoverNoTextAndStayInsideTheMargins()
+{
+    // (Email Promo's "Shop now" button covers its address line: #194)
+    const QStringList knownToCover{QStringLiteral("email-promo")};
+    QStringList problems;
+    for (const jp::TemplateInfo &t : jp::templates()) {
+        std::unique_ptr<jp::Document> doc = t.build(jp::TemplateOptions());
+        QVERIFY2(doc && !doc->pages.isEmpty(), qPrintable(t.id));
+        const QRectF inside = QRectF(QPointF(), doc->pageSize()).marginsRemoved(doc->setup.margins);
+        for (int pi = 0; pi < doc->pages.size(); ++pi) {
+            QVector<const jp::ShapeItem *> shapes;
+            for (const auto &it : doc->pages[pi]->items)
+                if (auto *sh = dynamic_cast<const jp::ShapeItem *>(it.get()))
+                    if (!sh->storyId.isEmpty() && !doc->storyDoc(sh->storyId)->toPlainText().trimmed().isEmpty()) shapes << sh;
+            if (shapes.isEmpty()) continue;
+            // The page's text boxes alone, on a clear page: whatever is drawn is their words.
+            const auto all = doc->pages[pi]->items;
+            decltype(doc->pages[pi]->items) texts;
+            for (const auto &it : all)
+                if (it->type() == jp::ItemType::Text) texts.push_back(it);
+            doc->pages[pi]->items = texts;
+            constexpr double scale = 2;
+            QImage words((doc->pageSize() * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
+            words.fill(Qt::transparent);
+            {
+                jp::LayoutCache cache;
+                jp::PaintContext ctx;
+                ctx.doc = doc.get();
+                ctx.cache = &cache;
+                ctx.opt.output = true;
+                ctx.pageNumber = pi + 1;
+                ctx.pageCount = int(doc->pages.size());
+                QPainter p(&words);
+                p.scale(scale, scale);
+                jp::Renderer::paintPage(&p, ctx, pi);
+            }
+            doc->pages[pi]->items = all;
+            for (const jp::ShapeItem *sh : shapes) {
+                const QString what = QStringLiteral("%1 p%2 shape %3 \"%4\"").arg(t.id).arg(pi + 1).arg(sh->shape, doc->storyDoc(sh->storyId)->toPlainText().simplified().left(20));
+                if (!inside.contains(sh->rect))
+                    problems << what + QStringLiteral(" runs past the margins (%1,%2 %3x%4)").arg(sh->rect.x()).arg(sh->rect.y()).arg(sh->rect.width()).arg(sh->rect.height());
+                if (knownToCover.contains(t.id)) continue;
+                const QRect area = QRectF(sh->rect.topLeft() * scale, sh->rect.size() * scale).toAlignedRect().intersected(words.rect());
+                int drawn = 0;
+                for (int y = area.top(); y <= area.bottom(); ++y)
+                    for (int x = area.left(); x <= area.right(); ++x) drawn += qAlpha(words.pixel(x, y)) > 64;
+                if (drawn > 0) problems << what + QStringLiteral(" covers words of a text box (%1 dots)").arg(drawn);
+            }
+        }
+    }
+    QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
+}
 
 // A .pub with many formatting pages: the text stream's index of
 // sections goes on in chained 512-byte blocks, as Publisher writes it
