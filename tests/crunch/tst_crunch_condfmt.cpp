@@ -1942,6 +1942,144 @@ private Q_SLOTS:
         menu->close();
         delete menu;
     }
+
+    // A look at a choice is not in a saved file, and Undo while looking takes the look off and leaves it out of the steps.
+    void aLookAtAChoiceIsNotSavedAndIsNoStepOfUndo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->type(0, 8, 8, QStringLiteral("1")).ok);   // (the workbook has a change to save)
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:A5"));
+        const int steps = e.win.w.undoStack()->count();
+        QMenu *menu = openGallery(e, 1);
+        menu->setActiveAction(e.win.w.act(QStringLiteral("cond.scale.0")));
+        QVERIFY(s->condPreviewShown());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        QVERIFY(!s->condPreviewShown());
+        Window again;
+        QVERIFY(again.open(e.copyOfFile()));
+        QVERIFY(again.w.session()->condRules(0).isEmpty());
+        menu->popup(QPoint(10, 10));   // (a second window took the focus: the menu is shown again)
+        menu->setActiveAction(e.win.w.act(QStringLiteral("cond.scale.1")));
+        QVERIFY(s->condPreviewShown());
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        e.win.w.undoStack()->undo();   // (the step before: the look is no step of its own)
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QCOMPARE(e.win.w.undoStack()->index(), steps - 1);
+        menu->close();
+        QVERIFY(!s->condPreviewShown());
+        QCOMPARE(s->condRules(0).size(), qsizetype(0));
+        delete menu;
+    }
+
+    // Cells past the limit (the cells Quick Analysis looks at), such as a whole column or sheet, show no look, so that the pointer never waits on a bar or a scale of a million cells.
+    void aLargeSelectionShowsNoLook()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        const qint64 most = crunch::EditSession::kQuickScan;
+        QMenu *menu = openGallery(e, 0);
+        QAction *bar = e.win.w.act(QStringLiteral("cond.bar.0.gradient"));
+        auto looked = [&] {
+            Q_EMIT menu->hovered(nullptr);
+            Q_EMIT menu->hovered(bar);
+            const bool shown = s->condPreviewShown();
+            Q_EMIT menu->hovered(nullptr);
+            return shown;
+        };
+        e.view()->selectRange(0, 0, most - 1, 0);   // (the most cells)
+        QVERIFY(looked());
+        e.view()->selectRange(0, 0, most / 2, 1);   // (two more than the most)
+        QVERIFY(!looked());
+        e.view()->selectColumns(0, 0);
+        QVERIFY(!looked());
+        e.view()->selectRows(0, 0);
+        QVERIFY(looked());   // (a whole row is 16,384 cells: within the limit)
+        e.view()->selectAll();
+        QVERIFY(!looked());
+        QCOMPARE(s->condRules(0).size(), qsizetype(0));
+        menu->close();
+        delete menu;
+    }
+
+    // A protected sheet that does not let cells be formatted, and a workbook open for reading only, show no look the choice could not make; a sheet that lets cells be formatted shows it.
+    void noLookIsShownWhereTheChoiceCouldNotBeMade()
+    {
+        {
+            EditWindow e;
+            QVERIFY(e.open(condBook(QStringLiteral("<sheetProtection sheet=\"1\"/>"))));
+            QVERIFY(e.settle());
+            selectRange(e, QStringLiteral("A1:A5"));
+            QMenu *menu = openGallery(e, 0);
+            QAction *bar = e.win.w.act(QStringLiteral("cond.bar.0.gradient"));
+            Q_EMIT menu->hovered(bar);
+            QVERIFY(!e.win.w.session()->condPreviewShown());
+            QCOMPARE(e.win.w.session()->condRules(0).size(), qsizetype(0));
+            menu->close();
+            delete menu;
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(condBook()));
+            QVERIFY(e.settle());
+            selectRange(e, QStringLiteral("A1:A5"));
+            e.win.w.setReadOnly(true);
+            QMenu *menu = openGallery(e, 0);
+            QAction *bar = e.win.w.act(QStringLiteral("cond.bar.0.gradient"));
+            bar->setEnabled(true);   // (forced)
+            Q_EMIT menu->hovered(bar);
+            QVERIFY(!e.win.w.session()->condPreviewShown());
+            QCOMPARE(e.win.w.session()->condRules(0).size(), qsizetype(0));
+            menu->close();
+            delete menu;
+            e.win.w.setReadOnly(false);
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(condBook(QStringLiteral("<sheetProtection sheet=\"1\" formatCells=\"0\"/>"))));
+            QVERIFY(e.settle());
+            selectRange(e, QStringLiteral("A1:A5"));
+            QMenu *menu = openGallery(e, 0);
+            menu->setActiveAction(e.win.w.act(QStringLiteral("cond.bar.0.gradient")));
+            QVERIFY(e.win.w.session()->condPreviewShown());
+            menu->close();
+            QVERIFY(!e.win.w.session()->condPreviewShown());
+            delete menu;
+        }
+    }
+
+    // Cells that already hold rules (here the nine of a file, on A1:A5) come back exactly as they were, rule for rule and style for style, after a look at each kind of choice.
+    void cellsWithRulesComeBackExactlyAfterALook()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook(nineRulesTail())));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        selectRange(e, QStringLiteral("A1:A5"));
+        const QString before = rulesSignature(s->condRules(0));
+        const qsizetype styles = e.win.w.loaded()->book->addedDxfs().size();
+        QVERIFY(!s->condRules(0).isEmpty());
+        const QVector<QPair<int, QString>> picks = {{0, QStringLiteral("cond.bar.2.solid")}, {1, QStringLiteral("cond.scale.3")}, {2, QStringLiteral("cond.icons.") + firstIconSet()}};
+        for (const auto &pick : picks) {
+            QMenu *menu = openGallery(e, pick.first);
+            menu->setActiveAction(e.win.w.act(pick.second));
+            QVERIFY2(s->condPreviewShown(), qPrintable(pick.second));
+            QVERIFY(rulesSignature(s->condRules(0)) != before);
+            menu->close();
+            QVERIFY(!s->condPreviewShown());
+            QCOMPARE(rulesSignature(s->condRules(0)), before);
+            QCOMPARE(e.win.w.loaded()->book->addedDxfs().size(), styles);
+            delete menu;
+        }
+        QVERIFY(!s->isModified());
+    }
 };
 
 JP_TEST_CLASS(CrunchCondFormatTests)
