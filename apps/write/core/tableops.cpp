@@ -261,6 +261,8 @@ bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name,
 bool cellSays(WriteDoc &doc, const flow::TableLayout::Cell &cell, const char *name, bool byReviewer);
 // Whether the cell has a record of a tracked change of its own (put in, deleted, joined, or a change of its look). (Defined with the tracked changes.)
 bool cellHasRecords(const flow::TableLayout::Cell &cell);
+// Whether a cell has a record of a change that is not one of its properties (put in, taken out, or joined). (Defined with the tracked changes.)
+bool cellHasMarks(const flow::TableLayout::Cell &cell);
 // The record of a change of a cell: `name` is "cellIns", "cellDel", or "cellMerge", `attributes` what more it says (each cell has an id of its own). (Defined with the tracked changes.)
 QByteArray cellMark(WriteDoc &doc, const char *name, const QByteArray &attributes = QByteArray());
 // Puts the mark of a deleted cell on each of the cells `cells` (their places in the layout of the table the cursor is in) that has none. (Defined with the tracked changes.)
@@ -3058,10 +3060,11 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
     for (const QVector<int> &mine : inRow)
         for (const int li : mine) {
             const flow::TableLayout::Cell &lc = t.cell(li);
-            if (lc.covered || lc.rows > 1 || lc.rec->cell.vmerge != flow::CellData::VMerge::None || cellHasRecords(lc)) return std::nullopt;
+            if (lc.covered || lc.rows > 1 || lc.rec->cell.vmerge != flow::CellData::VMerge::None || cellHasMarks(lc)) return std::nullopt;   // (a record of the cell's look stays: the first one is the one that gives it back)
             for (QTextBlock b = d->findBlock(lc.from); b.isValid() && b.position() < lc.to; b = b.next())
                 if (cellKeyOf(b) != lc.rec->key) return std::nullopt;   // (a table in the cell)
-            if (!revisionsIn(d, lc.from, lc.to).isEmpty()) return std::nullopt;
+            for (const Revision &rev : revisionsIn(d, lc.from, lc.to))
+                if (rev.kind != Revision::CellFormat && rev.kind != Revision::RowFormat && rev.kind != Revision::TableFormat) return std::nullopt;   // (the records of a look are not changes of the words)
         }
     if (a.r1 - a.r0 + 1 > kMostTrackedColumnRows)
         return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Track Changes can mark merged cells in at most 5,000 rows. Turn Track Changes off to merge these cells.")));
@@ -3141,7 +3144,7 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
                 QVector<Patch> marks;
                 if (a.c1 > a.c0) {
                     cell.open = cellWith(was, x.columns, a.c0, a.c1 - a.c0 + 1, joined);
-                    marks.push_back({"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(was, kCell, "tcPr"))});
+                    if (!was.contains("<w:tcPrChange")) marks.push_back({"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(was, kCell, "tcPr"))});   // (a record the cell has is the first, and stays)
                 } else if (rows > 1) {
                     cell.open = patchPr(was, kCell, {{"vMerge", joined == QLatin1String("restart") ? QByteArray("<w:vMerge w:val=\"restart\"/>") : QByteArray("<w:vMerge/>")}});
                 }
@@ -3386,7 +3389,7 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
             return done;
         }
         // A cell split into columns it already has stays as the first of them, narrower (a record of its old width and span), with the others put in as cells that are new.
-        trackedAcross = R == 1 && m == 1 && n > 1 && n <= L.span && L.rec->cell.vmerge == flow::CellData::VMerge::None && !cellHasRecords(L);
+        trackedAcross = R == 1 && m == 1 && n > 1 && n <= L.span && L.rec->cell.vmerge == flow::CellData::VMerge::None && !cellHasMarks(L);
         if (!trackedAcross) command.declineTracking();
     }
     QTextDocument *d = tableStory(doc);
@@ -3460,8 +3463,10 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
             cell.li = k == 0 ? base.li : -1;
             if (k > 0) cell.part.reset();
             cell.open = cellWith(base.open, grid, col, spans[k], vmerge);
-            if (trackedAcross)
-                cell.open = patchPr(cell.open, kCell, {k == 0 ? Patch{"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(base.open, kCell, "tcPr"))} : Patch{"cellIns", cellMark(doc, "cellIns")}});
+            if (trackedAcross && k > 0)
+                cell.open = patchPr(cell.open, kCell, {{"cellIns", cellMark(doc, "cellIns")}, {"tcPrChange", QByteArray()}});
+            else if (trackedAcross && !base.open.contains("<w:tcPrChange"))   // (a record the cell has is the first, and stays)
+                cell.open = patchPr(cell.open, kCell, {{"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(base.open, kCell, "tcPr"))}});
             col += spans[k];
             row.cells.insert(at + k, cell);
             if (k > 0) g.cells.push_back({rowIndex, at + k});
@@ -4390,6 +4395,15 @@ bool cellHasRecords(const flow::TableLayout::Cell &cell)
 {
     const CellPart *cp = static_cast<const CellPart *>(cell.rec->cell.app.get());
     return cp && !recordsOf(cp->open, kCell).isEmpty();
+}
+
+bool cellHasMarks(const flow::TableLayout::Cell &cell)
+{
+    const CellPart *cp = static_cast<const CellPart *>(cell.rec->cell.app.get());
+    if (!cp) return false;
+    for (const Record &r : recordsOf(cp->open, kCell))
+        if (r.name != "tcPrChange") return true;
+    return false;
 }
 
 QByteArray cellMark(WriteDoc &doc, const char *name, const QByteArray &attributes)

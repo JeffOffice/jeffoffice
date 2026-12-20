@@ -8905,6 +8905,58 @@ private Q_SLOTS:
         QVERIFY2(t.elapsed() < 60000 * std::max(1, qEnvironmentVariableIntValue("JP_TEST_TIME_SCALE")), "settling takes too long");
     }
 
+    // A cell's look is changed, and then the cell is joined or split: the record of the first change stays, so Reject All gives back the cell as it was.
+    void aCellChangedThenJoinedOrSplitIsRejectedBackToTheOriginalCell()
+    {
+        auto wide = [] {
+            const QByteArray pr = "<w:tblPr>" + lookTblPr() + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"4680\"/><w:gridCol w:w=\"4680\"/></w:tblGrid>";
+            return "<w:tbl>" + pr + "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"9360\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>" + lookShd() + "</w:tcPr>" + para(run("R1C1")) + "</w:tc></w:tr><w:tr><w:tc><w:tcPr>" + lookWidth() + lookShd() + "</w:tcPr>" +
+                   para(run("R2C1")) + "</w:tc><w:tc><w:tcPr>" + lookWidth() + lookShd() + "</w:tcPr>" + para(run("R2C2")) + "</w:tc></w:tr></w:tbl>" + para(run("after"));
+        };
+        struct Step { const char *name; QByteArray body; std::function<void(WriteDoc &)> run; };
+        const QVector<Step> steps = {
+            {"join", lookBase(), [](WriteDoc &d) {
+                 QTextCursor c = inParagraph(d, "R1C1");
+                 c.setPosition(inParagraph(d, "R1C2").block().position() + 1, QTextCursor::KeepAnchor);
+                 QVERIFY(mergeCells(d, c));
+             }},
+            {"split", wide(), [](WriteDoc &d) {
+                 QTextCursor c = inParagraph(d, "R1C1");
+                 QVERIFY(splitCells(d, c, 2, 1));
+             }},
+        };
+        for (const Step &step : steps) {
+            for (const bool bordered : {false, true}) {
+                WriteWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                w.show();
+                w.setDocument(open(makeDocx(step.body)), QString());
+                WriteDoc *doc = w.document();
+                doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+                const QByteArray before = documentXml(doc->toDocx());
+                doc->setTrackChanges(true);
+                if (bordered) {
+                    QTextCursor c = inParagraph(*doc, "R1C1");
+                    flow::TableLine line;
+                    line.style = flow::TableLine::Style::Single;
+                    line.width = 0.5;
+                    setBorders(*doc, c, BorderSide::Outside, line);
+                }
+                step.run(*doc);
+                const QByteArray saved = savedByWindow(w);
+                QVERIFY2(documentXml(saved).contains("<w:tcPrChange"), step.name);   // (the change was recorded, not made without a record)
+                WriteWindow again;
+                again.setNotifier([](const QString &, const QString &) {});
+                again.show();
+                again.setDocument(open(saved), QString());
+                again.act(QStringLiteral("review.rejectAll"))->trigger();
+                const QByteArray xml = documentXml(savedByWindow(again));
+                QVERIFY2(!xml.contains("Change"), step.name);
+                QVERIFY2(lookShape(xml) == lookShape(before), qPrintable(QString::fromLatin1(step.name) + (bordered ? " bordered" : " plain") + QStringLiteral("\n") + QString::fromUtf8(lookShape(xml))));
+            }
+        }
+    }
+
     // The ids of a look change run on above the records of a table in a footnote (one counter for the whole file, the footnotes' part included), and each is its own.
     void theRecordsOfATableLookChangeTakeIdsAboveThoseOfATableInAFootnote()
     {
