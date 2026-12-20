@@ -1414,8 +1414,9 @@ std::unique_ptr<Document> emailPromo(const TemplateOptions &o)
                               {C(QCoreApplication::translate("Templates", "Use code"), 11, Main, 1), C(QCoreApplication::translate("Templates", "WEEKEND20"), 24, Accent1, 1, true, 700)});
     coupon->stroke = Stroke::line(ColorRef::scheme(Accent1), 2);
     coupon->stroke.dash = Stroke::DashLine;
-    b.text(QRectF(c.left(), 650, c.width(), 120), {P(lorem3(), "Body Text")});
-    b.shapeText("roundRect", QRectF(ps.width() / 2 - 100, 780, 200, 44), Fill::solid(ColorRef::scheme(Accent1)), {W(QCoreApplication::translate("Templates", "Shop now"), 14, 1, true, 700)});
+    b.text(QRectF(c.left(), 650, c.width(), 100), {P(lorem3(), "Body Text")});
+    // (the button ends well above the address line at the foot of the page)
+    b.shapeText("roundRect", QRectF(ps.width() / 2 - 100, 764, 200, 44), Fill::solid(ColorRef::scheme(Accent1)), {W(QCoreApplication::translate("Templates", "Shop now"), 14, 1, true, 700)});
     b.text(QRectF(c.left(), ps.height() - 70, c.width(), 40), {C(QStringLiteral("{biz:address:oneline} · {biz:web}"), 8.5, Accent4, 1)}, VAlign::Bottom);
     return d;
 }
