@@ -1231,9 +1231,13 @@ static QVector<Revision> withMovePairs(const QTextDocument *story, const QVector
         }
         if (groupsDone.contains(name)) continue;
         groupsDone.insert(name);
+        // (The lists show the first piece of what was taken out for the whole move: the pieces of the other paragraphs, and every piece of what was put in, are its partners.)
+        const QVector<int> &fromRanges = isFrom ? ownNamed : otherNamed;
+        const QVector<Revision> firstRange = piecesIn(fromHalves, ranges.from[fromRanges.first()]);
+        const int firstPiece = firstRange.isEmpty() ? -1 : firstRange.first().from;
         auto addPiece = [&](const Revision &piece) {
             addHalf(piece);
-            if (secondary && piece.kind == Revision::MovedTo) secondary->insert(qint64(piece.kind) << 40 | piece.from);
+            if (secondary && (piece.kind == Revision::MovedTo || piece.from != firstPiece)) secondary->insert(qint64(piece.kind) << 40 | piece.from);
         };
         for (int index : ownNamed) {
             markRange(mine, index);

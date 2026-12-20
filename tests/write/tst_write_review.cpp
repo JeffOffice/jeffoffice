@@ -13197,7 +13197,7 @@ private Q_SLOTS:
     }
 
     // ---------------------------------------------------------------- a person's move of whole paragraphs
-    // Whole paragraphs cut and pasted elsewhere in the same document, with Track Changes on, are one move (each paragraph's two halves share a name), not a deletion and an insertion. Accept keeps the new
+    // Whole paragraphs cut and pasted elsewhere in the same document, with Track Changes on, are one move (the two halves share one name), not a deletion and an insertion. Accept keeps the new
     // place, Reject puts the words back where they were, Undo and Redo take the move away and bring it back, and a saved .docx keeps the pair and its name.
     void wholeParagraphsCutAndPastedAreRecordedAsAMove()
     {
@@ -13208,20 +13208,20 @@ private Q_SLOTS:
         QCOMPARE(m.count(Revision::MovedTo), 2);
         QCOMPARE(m.count(Revision::Deletion), 0);
         QCOMPARE(m.count(Revision::Insertion), 0);
-        // The two halves of each paragraph share one name, and the two paragraphs have two names.
+        // The two halves share one name, with one range on each side for the two paragraphs.
         const QByteArray saved = savedByWindow(m.w);
         QCOMPARE(packageProblem(saved), QString());
         const QByteArray xml = documentXml(saved);
-        QCOMPARE(xml.count("<w:moveFromRangeStart"), 2);
-        QCOMPARE(xml.count("<w:moveToRangeStart"), 2);
+        QCOMPARE(xml.count("<w:moveFromRangeStart"), 1);
+        QCOMPARE(xml.count("<w:moveToRangeStart"), 1);
+        QCOMPARE(xml.count("<w:moveFromRangeEnd"), 1);
+        QCOMPARE(xml.count("<w:moveToRangeEnd"), 1);
         static const QRegularExpression fromNames(QStringLiteral("<w:moveFromRangeStart[^>]*w:name=\"([^\"]+)\"")), toNames(QStringLiteral("<w:moveToRangeStart[^>]*w:name=\"([^\"]+)\""));
         QStringList from, to;
         for (auto it = fromNames.globalMatch(QString::fromUtf8(xml)); it.hasNext();) from << it.next().captured(1);
         for (auto it = toNames.globalMatch(QString::fromUtf8(xml)); it.hasNext();) to << it.next().captured(1);
-        from.sort();
-        to.sort();
+        QCOMPARE(from.size(), 1);
         QCOMPARE(from, to);
-        QCOMPARE(from.removeDuplicates(), 0);
         // The saved file opened again still has the pairs, and they settle there.
         auto again = open(saved);
         QVERIFY(again);
@@ -13290,8 +13290,8 @@ private Q_SLOTS:
         QCOMPARE(m.count(Revision::Deletion), 0);
         QCOMPARE(m.count(Revision::Insertion), 0);
         const QByteArray xml = documentXml(savedByWindow(m.w));
-        QCOMPARE(xml.count("<w:moveFromRangeStart"), 2);
-        QCOMPARE(xml.count("<w:moveToRangeStart"), 2);
+        QCOMPARE(xml.count("<w:moveFromRangeStart"), 1);
+        QCOMPARE(xml.count("<w:moveToRangeStart"), 1);
         const QVector<Revision::Kind> moved = m.kinds();
         QVERIFY(m.doc->undo());   // (one step)
         QCOMPARE(revisionCount(m.doc->story()), 0);
@@ -13498,6 +13498,69 @@ private Q_SLOTS:
         m.w.view()->setDocument(m.doc);   // (the window's own again, before it goes)
         QCOMPARE(moved, 0);
         QVERIFY(inserted > 0);
+    }
+
+    // The paragraphs of one cut are one move: one name, one range on each side (its start in the first paragraph and its end in the last), one entry in the list of changes, and one Accept or Reject for
+    // all of them.
+    void threeParagraphsCutAndPastedAreOneMoveWithOneName()
+    {
+        auto entries = [](WriteDoc &doc) {
+            QVector<Revision> out;
+            for (const StoryRevision &r : documentRevisions(doc))
+                if (!r.revision.partner && (r.revision.kind == Revision::MovedFrom || r.revision.kind == Revision::MovedTo)) out << r.revision;
+            return out;
+        };
+        MoveWindow m(7);
+        const QStringList before = bodyTexts(*m.doc);
+        m.cutAndPasteBefore(1, 4, 6);   // P1, P2, and P3 go before P6
+        QCOMPARE(m.count(Revision::MovedFrom), 3);
+        QCOMPARE(m.count(Revision::MovedTo), 3);
+        QCOMPARE(m.count(Revision::Deletion) + m.count(Revision::Insertion), 0);
+        QCOMPARE(int(entries(*m.doc).size()), 1);
+        const QByteArray saved = savedByWindow(m.w);
+        const QByteArray xml = documentXml(saved);
+        for (const char *tag : {"<w:moveFromRangeStart", "<w:moveToRangeStart", "<w:moveFromRangeEnd", "<w:moveToRangeEnd"}) QCOMPARE(xml.count(tag), 1);
+        static const QRegularExpression named(QStringLiteral("w:name=\"([^\"]+)\""));
+        QStringList names;
+        for (auto it = named.globalMatch(QString::fromUtf8(xml)); it.hasNext();) names << it.next().captured(1);
+        QCOMPARE(int(names.size()), 2);
+        QCOMPARE(names.at(0), names.at(1));
+        // The start of each range is in the first paragraph of its half, and the end in the last.
+        for (const char *side : {"moveFrom", "moveTo"}) {
+            const QByteArray start = QByteArray("<w:") + side + "RangeStart", end = QByteArray("<w:") + side + "RangeEnd";
+            const bool from = QByteArray(side) == "moveFrom";
+            const qsizetype s0 = xml.indexOf(start), e0 = xml.indexOf(end);
+            QVERIFY(s0 >= 0 && e0 > s0);
+            const QByteArray inside = xml.mid(s0, e0 - s0);
+            for (const char *words : {"P1 words", "P2 words", "P3 words"}) QVERIFY2(inside.contains(words), qPrintable(QString::fromLatin1(side)));
+            QVERIFY(from || !inside.contains("P4"));
+        }
+        // The saved file opened again has the one name and the one entry.
+        auto again = open(saved);
+        QVERIFY(again);
+        QCOMPARE(int(entries(*again).size()), 1);
+        // One Accept settles the three paragraphs of both halves, and so does one Reject.
+        auto accepted = open(saved);
+        QCOMPARE(resolveRevisions(*accepted, accepted->story(), entries(*accepted), true) > 0, true);
+        QCOMPARE(revisionCount(accepted->story()), 0);
+        QCOMPARE(bodyTexts(*accepted), QStringList({QStringLiteral("P0 words"), QStringLiteral("P4 words"), QStringLiteral("P5 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words"), QStringLiteral("P3 words"), QStringLiteral("P6 words")}));
+        auto rejected = open(saved);
+        QCOMPARE(resolveRevisions(*rejected, rejected->story(), entries(*rejected), false) > 0, true);
+        QCOMPARE(revisionCount(rejected->story()), 0);
+        QCOMPARE(bodyTexts(*rejected), before);
+        // The same in the window, from the entry it lists: Accept, then Undo and Redo.
+        const QVector<Revision::Kind> moved = m.kinds();
+        QCOMPARE(resolveRevisions(*m.doc, m.doc->story(), entries(*m.doc), true) > 0, true);
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+        QVERIFY(m.doc->undo());
+        QCOMPARE(m.kinds(), moved);
+        QVERIFY(m.doc->undo());   // (the paste: back to the plain cut)
+        QCOMPARE(m.count(Revision::MovedFrom), 0);
+        QCOMPARE(m.count(Revision::Deletion), 3);
+        QVERIFY(m.doc->redo());
+        QCOMPARE(m.kinds(), moved);
+        QCOMPARE(resolveRevisions(*m.doc, m.doc->story(), entries(*m.doc), false) > 0, true);
+        QCOMPARE(bodyTexts(*m.doc), before);
     }
 
     // The move is of the words that were cut: paragraphs that were cut, rejected, reworded, and deleted again are not what the clipboard holds.
