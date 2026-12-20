@@ -683,6 +683,41 @@ private:
     bool m_on;
 };
 
+// Whether a command on the body's paragraphs is recorded as a change of their properties (the old indents and list kept in each paragraph's record): the text, with Track Changes on. The paragraphs
+// of a header, a footer, a note, or a text box are made as they are with Track Changes off, and the document says so.
+bool recordsParagraphs(const WriteDoc &doc, const QTextCursor &c)
+{
+    return tracking(doc, c) && c.document() == doc.story();
+}
+
+// The paragraphs a list or indent command changes, as they were: finish() gives each one that changed the record of its old properties (the old list and indents too), in the command's own step.
+class ParagraphRecord {
+public:
+    ParagraphRecord(WriteDoc &doc, const QTextCursor &c) : m_doc(doc), m_on(recordsParagraphs(doc, c)) {}
+    void before(const QTextBlock &b)
+    {
+        if (m_on) m_was.push_back({b, b.blockFormat()});
+    }
+    void finish()
+    {
+        if (!m_on) return;
+        for (const auto &was : std::as_const(m_was)) {
+            const QTextBlockFormat now = was.first.blockFormat();
+            if (now == was.second) continue;
+            const QTextBlockFormat recorded = withParagraphRecord(m_doc, was.second, now);
+            if (recorded != now) setBlockFormatKeepingList(was.first, recorded);
+        }
+        m_was.clear();
+    }
+    ParagraphRecord(const ParagraphRecord &) = delete;
+    ParagraphRecord &operator=(const ParagraphRecord &) = delete;
+
+private:
+    WriteDoc &m_doc;
+    bool m_on;
+    QVector<std::pair<QTextBlock, QTextBlockFormat>> m_was;
+};
+
 // The look of text the reviewer inserted.
 QTextCharFormat insertedLook(WriteDoc &doc, const QTextCharFormat &f) { return withRevisionLook(f, false, 1, doc.reviewerIndex(doc.reviewer())); }
 
@@ -3348,14 +3383,16 @@ static void setBlockList(WriteDoc &doc, QTextBlock block, int numId, int level, 
 
 void changeIndent(WriteDoc &doc, QTextCursor &c, double points)
 {
-    const UntrackedNote untrackedNote(doc);   // (numbering and indents are not recorded as tracked changes yet)
+    const UntrackedNote untrackedNote(doc, !recordsParagraphs(doc, c));   // (a paragraph of a header, a footer, or a note is not recorded)
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return;
     NumberGuard numbers(doc, c.document());
+    ParagraphRecord record(doc, c);
     const QVector<std::pair<int, int>> kept = lockedContentRanges(c.document(), false);
     c.beginEditBlock();
     for (const QTextBlock &b : selectedBlocks(c)) {
         if (isLocked(b) || paragraphKept(kept, b)) continue;
+        record.before(b);
         const QTextBlockFormat bf = b.blockFormat();
         if (bf.hasProperty(prop::NumId)) {
             const int level = std::clamp(bf.intProperty(prop::NumLevel) + (points > 0 ? 1 : -1), 0, 8);
@@ -3366,6 +3403,7 @@ void changeIndent(WriteDoc &doc, QTextCursor &c, double points)
         nf.setLeftMargin(std::max(0.0, bf.leftMargin() + points));
         if (nf != bf) QTextCursor(b).setBlockFormat(nf);
     }
+    record.finish();
     c.endEditBlock();
 }
 
