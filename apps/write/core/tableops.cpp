@@ -1372,14 +1372,18 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
     if (!v) return false;
     flow::TableLayout &t = *v->layout;
     const Area area = areaOf(*v, c);
-    const QVector<double> columns = columnWidthsOf(t);
+    QVector<double> columns = columnWidthsOf(t);
     struct Cut {
         int from, to;
     };
     QVector<Cut> cuts;
     QVector<int> hitCells;
     bool wholeColumns = area.r0 <= 0 && area.r1 >= t.rowCount() - 1;   // (the cells are all of the columns: each row loses the same columns)
-    QHash<const flow::RowData *, std::shared_ptr<flow::RowData>> newRows;
+    struct Left {
+        const flow::RowData *data;
+        int kept, after;   // (the grid columns its cells and gap before keep, and the gap after it has now that the cells are out)
+    };
+    QVector<Left> leftOf;
     for (int r = area.r0; r <= area.r1 && r < t.rowCount(); ++r) {
         const flow::TableLayout::Row &row = t.row(r);
         int hit = 0, span = 0;
@@ -1396,9 +1400,28 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
         }
         if (hit == 0 || hit >= row.cells) return false;   // (a row with no cell left is a row to delete)
         wholeColumns = wholeColumns && span == area.c1 - area.c0 + 1;
-        const flow::RowData &rd = *row.data;
-        newRows.insert(row.data, rowWithGaps(rd, rd.before, rd.after + span, columns));
+        int kept = row.data->before - span;
+        for (int i = row.cell0; i < row.cell0 + row.cells; ++i) kept += t.cell(i).span;
+        leftOf.push_back({row.data, kept, row.data->after + span});
     }
+    // A grid that rows were wider than, as while a join of cells waits to be settled, is the grid it was once the cells are out and the rows fit it again.
+    const int own = int(t.data().columns.size());
+    const bool wider = own > 0 && int(columns.size()) > own;
+    if (wider) {
+        int widest = own;
+        for (const Left &row : std::as_const(leftOf)) widest = std::max(widest, row.kept);
+        for (int r = 0; r < t.rowCount(); ++r) {
+            bool inArea = false;
+            for (const Left &row : std::as_const(leftOf)) inArea = inArea || row.data == t.row(r).data;
+            if (inArea) continue;
+            int width = t.row(r).data->before + t.row(r).data->after;
+            for (int i = t.row(r).cell0; i < t.row(r).cell0 + t.row(r).cells; ++i) width += t.cell(i).span;
+            widest = std::max(widest, width);
+        }
+        if (widest < int(columns.size())) columns.resize(widest);
+    }
+    QHash<const flow::RowData *, std::shared_ptr<flow::RowData>> newRows;
+    for (const Left &row : std::as_const(leftOf)) newRows.insert(row.data, rowWithGaps(*row.data, row.data->before, wider ? std::max(0, int(columns.size()) - row.kept) : row.after, columns));
     if (cuts.isEmpty()) return false;
     if (!apply) return true;
     std::optional<UntrackedEdit> plain;
@@ -3107,8 +3130,7 @@ bool mergeCells(WriteDoc &doc, QTextCursor &c)
         inRow[lc.row - a.r0].push_back(i);
     });
     if (real < 2 || !areaIsFilled(*v, a)) return false;
-    if (a.c0 == a.c1)   // (one column: the cells are joined down)
-        if (const std::optional<bool> done = trackedMerge(doc, c, *v, a, inRow)) return *done;
+    if (const std::optional<bool> done = trackedMerge(doc, c, *v, a, inRow)) return *done;
     command.declineTracking();
     retireRange(doc, t.cell(inRow[0].first()).from, t.cell(inRow.last().last()).to);
     const int topLeft = inRow[0].first();
@@ -3274,6 +3296,7 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
                           qint64(t.cellCount()) + qint64(R) * (n - 1) + qint64(moreRows) * (t.row(L.row).cells + n - 1)))
             return false;
     }
+    bool trackedAcross = false;
     if (doc.trackChanges() && !untrackedEditActive() && trackedMarksCanBeResolved(doc)) {
         // A cell joined down that is split into the rows it joins stays as the cells it is: each row's cell says it was joined (what it held stays in the first).
         bool clean = R > 1 && m == R && n == 1 && L.rec->cell.vmerge == flow::CellData::VMerge::Restart;
@@ -3299,7 +3322,9 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
             c.endEditBlock();
             return done;
         }
-        command.declineTracking();
+        // A cell split into columns it already has stays as the first of them, narrower (a record of its old width and span), with the others put in as cells that are new.
+        trackedAcross = R == 1 && m == 1 && n > 1 && n <= L.span && L.rec->cell.vmerge == flow::CellData::VMerge::None && !cellHasRecords(L);
+        if (!trackedAcross) command.declineTracking();
     }
     QTextDocument *d = tableStory(doc);
     XTable x = modelOf(*v);
@@ -3372,6 +3397,8 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
             cell.li = k == 0 ? base.li : -1;
             if (k > 0) cell.part.reset();
             cell.open = cellWith(base.open, grid, col, spans[k], vmerge);
+            if (trackedAcross)
+                cell.open = patchPr(cell.open, kCell, {k == 0 ? Patch{"tcPrChange", LookChange::record(doc, "tcPrChange", "tcPr", LookChange::kidsOf(base.open, kCell, "tcPr"))} : Patch{"cellIns", cellMark(doc, "cellIns")}});
             col += spans[k];
             row.cells.insert(at + k, cell);
             if (k > 0) g.cells.push_back({rowIndex, at + k});
