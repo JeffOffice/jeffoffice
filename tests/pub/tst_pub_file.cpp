@@ -1925,8 +1925,6 @@ void PubFileTests::templatesFitTheirText()
 // words stay clear of it is fine. (The Event Flyer's "FREE" starburst once covered the end of its date lines and ran past the right margin.)
 void PubFileTests::templateShapesWithWordsCoverNoTextAndStayInsideTheMargins()
 {
-    // (Email Promo's "Shop now" button covers its address line: #194)
-    const QStringList knownToCover{QStringLiteral("email-promo")};
     QStringList problems;
     for (const jp::TemplateInfo &t : jp::templates()) {
         std::unique_ptr<jp::Document> doc = t.build(jp::TemplateOptions());
@@ -1964,7 +1962,6 @@ void PubFileTests::templateShapesWithWordsCoverNoTextAndStayInsideTheMargins()
                 const QString what = QStringLiteral("%1 p%2 shape %3 \"%4\"").arg(t.id).arg(pi + 1).arg(sh->shape, doc->storyDoc(sh->storyId)->toPlainText().simplified().left(20));
                 if (!inside.contains(sh->rect))
                     problems << what + QStringLiteral(" runs past the margins (%1,%2 %3x%4)").arg(sh->rect.x()).arg(sh->rect.y()).arg(sh->rect.width()).arg(sh->rect.height());
-                if (knownToCover.contains(t.id)) continue;
                 const QRect area = QRectF(sh->rect.topLeft() * scale, sh->rect.size() * scale).toAlignedRect().intersected(words.rect());
                 int drawn = 0;
                 for (int y = area.top(); y <= area.bottom(); ++y)
