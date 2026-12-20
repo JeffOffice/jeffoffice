@@ -477,6 +477,9 @@ void WriteDoc::pruneLookNumbering(office::wml::Document *out) const
     for (const office::wml::Block &b : std::as_const(out->body)) {
         scan(b.raw);
         if (!b.isRaw)
+            for (const office::wml::RawChild &c : std::as_const(b.para.props.extra))   // (the old list a paragraph's record of its changed properties keeps)
+                scan(c.xml);
+        if (!b.isRaw)
             for (const office::wml::Inline &in : b.para.content)   // (the words of a text box are inside its drawing)
                 if (in.kind == office::wml::Inline::RunAtom && in.raw.contains("numId")) scan(in.raw);
     }
