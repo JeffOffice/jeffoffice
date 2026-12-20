@@ -551,5 +551,11 @@
   "source_startswith": "Print preview with page navigation, zoom, one or many pages",
   "works": "Print preview shows each page as it prints, with page arrows, one, two, or four pages at once, gray for grayscale printing, the turned sheet when the paper is turned, and zoom to 150, 200, or 300 percent, and Shrink by One Page makes the text a little smaller until the document is a page shorter.",
   "soon": "drop"
+ },
+ {
+  "app": "jeffwrite",
+  "source_startswith": "Insert Equation (Alt+=)",
+  "works": "Insert > Equation (Alt+=) puts in an equation typed in one line and shows how it reads first: a:b for a fraction, x^2, x_i, sqrt(x), and `\\alpha` and about 70 other names that turn into symbols. Insert > Built-In Equations adds one of twelve well-known equations, and an equation next to the cursor opens in its line to change. Equations are saved in the file's own math format.",
+  "soon": "Saving your own equations to the gallery"
  }
 ]
