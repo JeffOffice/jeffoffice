@@ -920,6 +920,13 @@ private Q_SLOTS:
         QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
     }
 
+    // Every command's picture draws something: a command named for a picture the program does not have shows only its word.
+    void everyCommandPictureDraws()
+    {
+        const QStringList fails = checkCommandIcons(m_app);
+        QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
+    }
+
     // A place made for a check is handed over with the window's own work done: the worker idle, and no page lines, scan, or row heights waiting on a timer.
     void placesAreHandedOverSettled()
     {

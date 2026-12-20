@@ -1431,6 +1431,28 @@ QStringList checkLazyRibbon(Adapter &app)
     return fails;
 }
 
+QStringList checkCommandIcons(Adapter &app)
+{
+    QStringList fails;
+    std::unique_ptr<jp::AppWindow> w(app.launch());
+    if (!w) return {app.name + QLatin1String(": no window")};
+    if (app.settle) app.settle(w.get());
+    QStringList seen;
+    for (QAction *a : w->findChildren<QAction *>()) {
+        const QString id = a->objectName();
+        if (id.isEmpty() || a->icon().isNull() || seen.contains(id)) continue;
+        seen << id;
+        const QImage drawn = a->icon().pixmap(QSize(32, 32), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+        bool any = false;
+        for (int y = 0; y < drawn.height() && !any; ++y)
+            for (int x = 0; x < drawn.width() && !any; ++x) any = qAlpha(drawn.pixel(x, y)) > 0;
+        if (!any) fails << app.name + QLatin1String(" / ") + id + QLatin1String(": its picture draws nothing");
+    }
+    if (seen.isEmpty()) fails << app.name + QLatin1String(": no command with a picture was found");
+    w.reset();
+    return fails;
+}
+
 QStringList checkRibbonLayout(Adapter &app)
 {
     QStringList fails;

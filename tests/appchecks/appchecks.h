@@ -214,6 +214,9 @@ QStringList checkRibbonLayout(Adapter &app);
 QStringList checkAccessibleNames(Adapter &app, int *total = nullptr, int cap = 200);
 // The window's ribbon with its tabs made as they are first shown looks and holds what it does when all are made at once (see jp::setLazyRibbonTabs).
 QStringList checkLazyRibbon(Adapter &app);
+// Every command of a new window that has a picture draws one: a picture named for a file the program does not have draws nothing, and the button shows only its word.
+// Returns the commands whose picture is empty, as lines app / command.
+QStringList checkCommandIcons(Adapter &app);
 
 // Shared by the first-five-minutes tests: a window that was closed, and whether it asked.
 struct CloseResult {
