@@ -160,6 +160,27 @@ void run(EditWindow &e, const char *action)
     a->trigger();
 }
 
+// The gallery menus of Conditional Formatting (0 data bars, 1 color scales, 2 icon sets): the menu is shown, and the pointer is put on a choice, as the ribbon's menu is looked at.
+QString firstIconSet() { return condpresets::iconGroups().first().sets.first(); }
+
+QMenu *openGallery(EditWindow &e, int which)
+{
+    QMenu *menu = e.win.w.condGalleryMenu(which, &e.win.w);
+    menu->popup(QPoint(10, 10));
+    return menu;
+}
+
+// A short account of a sheet's rules: what a look at a choice must give back exactly.
+QString rulesSignature(const QVector<CondRule> &rules)
+{
+    QString out;
+    for (const CondRule &r : rules) {
+        out += QStringLiteral("%1/%2/%3/%4/%5/%6/%7/%8;").arg(int(r.type)).arg(r.priority).arg(r.uid).arg(r.dxf).arg(r.ranges.size()).arg(r.formula1, r.iconSet).arg(r.values.size());
+        for (const CellRange &c : r.ranges) out += QStringLiteral("%1:%2:%3:%4,").arg(c.row1).arg(c.col1).arg(c.row2).arg(c.col2);
+    }
+    return out;
+}
+
 // ---- a file with nine rules, for the tests of Manage Rules: seven are in the main list (one has pivot="1", the data bar has a 2010 entry that says its negative border is not the positive one's), and
 // two live only in the 2010 block (a custom icon set each, at priorities 1 and 6, which Manage Rules does not list).
 const char *kGt = "<cfRule type=\"cellIs\" priority=\"2\" operator=\"greaterThan\"><formula>3</formula></cfRule>";
@@ -1832,6 +1853,72 @@ private Q_SLOTS:
         };
         QVERIFY2(near(0xFF555A) > 20, "no bar on the printed page");
         QVERIFY2(near(0x63BE7B) > 20, "no scale color on the printed page");
+    }
+    // The data bar, color scale, and icon set galleries show a choice on the selected cells while the pointer is on it, and take it back when the menu closes (Esc included) or the pointer leaves:
+    // no step of Undo, and the workbook is not marked changed.
+    void aGalleryChoiceIsShownWhileLookedAtAndLeavesNoTrace()
+    {
+        struct Case { int which; QString id; };
+        const QVector<Case> cases = {{0, QStringLiteral("cond.bar.0.gradient")}, {0, QStringLiteral("cond.bar.1.solid")}, {1, QStringLiteral("cond.scale.0")}, {2, QStringLiteral("cond.icons.") + firstIconSet()}};
+        for (const Case &c : cases) {
+            for (const int leave : {0, 1, 2}) {   // the menu closes, Esc, the pointer leaves
+                EditWindow e;
+                QVERIFY(e.open(condBook()));
+                QVERIFY(e.settle());
+                crunch::EditSession *s = e.win.w.session();
+                selectRange(e, QStringLiteral("A1:A5"));
+                const int steps = e.win.w.undoStack()->count(), index = e.win.w.undoStack()->index();
+                const bool modified = s->isModified();
+                const QString before = rulesSignature(s->condRules(0));
+                QMenu *menu = openGallery(e, c.which);
+                QSignalSpy drawn(s, &crunch::EditSession::conditionalFormatsChanged);
+                menu->setActiveAction(e.win.w.act(c.id));
+                QVERIFY2(s->condPreviewShown(), qPrintable(c.id));
+                QVERIFY(drawn.count() >= 1);
+                QCOMPARE(s->condRules(0).size(), qsizetype(1));   // (the sheet shows the rule)
+                QCOMPARE(s->condRules(0).first().ranges.first(), rangeOf(QStringLiteral("A1:A5")));
+                QCOMPARE(e.win.w.undoStack()->count(), steps);
+                QCOMPARE(e.win.w.undoStack()->index(), index);
+                QCOMPARE(s->isModified(), modified);
+                if (leave == 0) menu->close();
+                else if (leave == 1) QTest::keyClick(menu, Qt::Key_Escape);
+                else {
+                    QEvent out(QEvent::Leave);
+                    QCoreApplication::sendEvent(menu, &out);
+                }
+                QVERIFY2(!s->condPreviewShown(), qPrintable(c.id));
+                QCOMPARE(rulesSignature(s->condRules(0)), before);
+                QCOMPARE(e.win.w.undoStack()->count(), steps);
+                QCOMPARE(s->isModified(), modified);
+                menu->close();
+                delete menu;
+            }
+        }
+    }
+
+    // Moving from one choice to the next shows only the one under the pointer; a click makes the rule as one step of Undo, with no second copy of what was shown.
+    void movingBetweenChoicesShowsOneAndAClickMakesOneRule()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        selectRange(e, QStringLiteral("A1:A5"));
+        const int steps = e.win.w.undoStack()->count();
+        QMenu *menu = openGallery(e, 1);
+        menu->setActiveAction(e.win.w.act(QStringLiteral("cond.scale.0")));
+        menu->setActiveAction(e.win.w.act(QStringLiteral("cond.scale.1")));
+        QCOMPARE(s->condRules(0).size(), qsizetype(1));
+        QVERIFY(s->condPreviewShown());
+        e.win.w.act(QStringLiteral("cond.scale.1"))->trigger();
+        menu->close();
+        QVERIFY(!s->condPreviewShown());
+        QCOMPARE(s->condRules(0).size(), qsizetype(1));
+        QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+        QVERIFY(s->isModified());
+        e.win.w.undoStack()->undo();
+        QCOMPARE(s->condRules(0).size(), qsizetype(0));
+        delete menu;
     }
 };
 
