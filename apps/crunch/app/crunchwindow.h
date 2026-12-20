@@ -302,6 +302,9 @@ public:
     // How many rules the last change of the selection looked at for the choices of Clear Rules.
     qint64 condRulesScanned() const { return m_condScanned; }
     void setCondAsker(const std::function<bool(CondAnswer *)> &asker) { m_condAsker = asker; }
+    // The menu of one gallery of Conditional Formatting (0 data bars, 1 color scales, 2 icon sets): a choice the pointer rests on is shown on the selected cells without a trace (the session's
+    // previewCondRule, as Quick Analysis shows one), and is taken back when the pointer leaves or the menu closes.
+    QMenu *condGalleryMenu(int which, QWidget *owner) { return buildCondGalleryMenu(which, owner); }
     // New Rule and Edit Rule ask for the whole rule (a test answers in place of the window); `editing` is true for a rule that exists.
     // The look of a rule is asked for in the Format Cells box limited to what a rule carries (a test answers in place of it): the look it starts from, and the look made.
     void setCondLookAsker(const std::function<bool(const jp::office::sheet::DifferentialFormat &, jp::office::sheet::DifferentialFormat *)> &asker) { m_condLookAsker = asker; }
@@ -1478,6 +1481,9 @@ private:
     bool askCondSpec(CondSpec *spec, bool editing);
     void manageCondRules();
     QMenu *buildCondGalleryMenu(int which, QWidget *owner);
+    void condGalleryLook(QAction *choice);
+    void condGalleryLookEnd();
+    QHash<QString, std::function<CondSpec()>> m_condGallery;   // the rule each choice of the galleries makes, by the choice's id
     void createCondActions();
     bool askCondRule(CondAnswer *answer);
     void makeCondRule(CondAnswer::Kind kind);

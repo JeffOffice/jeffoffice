@@ -20,6 +20,7 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QTimer>
 #include <QDate>
 #include <QLocale>
 #include <QVBoxLayout>
@@ -33,6 +34,28 @@ using jp::office::sheet::CondValue;
 using jp::office::sheet::DifferentialFormat;
 
 namespace {
+
+// Tells a gallery menu's owner when the pointer has left the menu (a choice looked at is then taken back).
+class GalleryLeave : public QObject {
+public:
+    GalleryLeave(QMenu *menu, std::function<void()> left) : QObject(menu), m_menu(menu), m_left(std::move(left)) {}
+
+protected:
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() == QEvent::Leave) m_left();
+        // (a pointer on a heading or the space between the choices rests on none: the menu has no choice lit once it has seen the move)
+        else if (event->type() == QEvent::MouseMove) QTimer::singleShot(0, this, [this] { if (!m_menu->activeAction()) m_left(); });
+        return false;
+    }
+
+private:
+    QMenu *m_menu;
+    std::function<void()> m_left;
+};
+
+// The most cells a gallery shows a look on: the same as the cells Quick Analysis looks at, so that a whole column or sheet, or a very large block, shows nothing and the pointer never waits.
+constexpr qint64 kMostLookCells = crunch::EditSession::kQuickScan;
 
 // Whether every sheet a parsed formula names is in the workbook (a name the formula gives to a sheet that is not there would be an error in every cell of the rule).
 bool sheetsAreThere(const jp::calc::ParseResult &parsed, const jp::office::sheet::Calculation *calc)
@@ -110,6 +133,7 @@ void CrunchWindow::createCondActions()
     rule("cond.below", tr("Below Average…"), Kind::Below);
     // the galleries: Data Bars, Color Scales, and Icon Sets, each choice one step that puts the rule on the selected cells
     auto gallery = [this](const QString &id, const QString &text, const QPixmap &picture, const std::function<CondSpec()> &make) {
+        m_condGallery.insert(id, make);
         QAction *a = mk(id, text, QString(), QKeySequence(), [this, make] { addCondRuleFromSpec(make()); });
         a->setIcon(QIcon(picture));
         m_opsActions << id;
@@ -173,7 +197,31 @@ QMenu *CrunchWindow::buildCondGalleryMenu(int which, QWidget *owner)
     }
     menu->addSeparator();
     menu->addAction(act(QStringLiteral("cond.new")));
+    // (a choice the pointer or the arrow keys rest on is shown, and taken back when the pointer leaves, another thing is looked at, or the menu closes)
+    connect(menu, &QMenu::hovered, this, [this](QAction *choice) { condGalleryLook(choice); });
+    connect(menu, &QMenu::aboutToHide, this, [this] { condGalleryLookEnd(); });
+    menu->installEventFilter(new GalleryLeave(menu, [this] { condGalleryLookEnd(); }));
     return menu;
+}
+
+// Shows the choice on the selected cells, with no step of Undo and no mark of a change; nothing is shown for a choice that opens a window, for cells past the limit, or where the rule could not be made.
+void CrunchWindow::condGalleryLook(QAction *choice)
+{
+    condGalleryLookEnd();
+    if (!choice || !choice->isEnabled() || !m_session || m_sheet < 0 || m_edit.active || isReadOnly()) return;
+    const auto make = m_condGallery.constFind(choice->objectName());
+    if (make == m_condGallery.constEnd()) return;
+    if (selectedRange().cellCount() > kMostLookCells) return;
+    CondRule rule;
+    DifferentialFormat look;
+    QString why;
+    if (!condRuleOf(make.value()(), &rule, &look, &why)) return;
+    m_session->previewCondRule(m_sheet, rule, look);
+}
+
+void CrunchWindow::condGalleryLookEnd()
+{
+    if (m_session) m_session->endCondPreview();
 }
 
 // Asks how the rule is to be: the number or text it compares with, and how the cells look. False when it is given up.
@@ -405,6 +453,11 @@ void CrunchWindow::makeCondRule(CondAnswer::Kind kind)
 // Puts the rule the answers describe on the selected cells, in front of the others, as one step of Undo.
 void CrunchWindow::addCondRuleFromSpec(const CondSpec &spec)
 {
+    condGalleryLookEnd();   // (a choice looked at is not part of the rules the new one is put in front of)
+    if (m_session && m_session->condPreviewShown()) {
+        notice(tr("Conditional Formatting"), tr("The workbook is busy. Try again in a moment."));
+        return;
+    }
     const jp::office::sheet::CellRange range = selectedRange();
     const grid::Selection &sel = m_view->selection();
     const int dRow = int(range.row1) - int(std::max<qint64>(0, sel.activeRow)), dCol = int(range.col1) - int(std::max<qint64>(0, sel.activeCol));
