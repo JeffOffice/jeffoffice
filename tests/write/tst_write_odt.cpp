@@ -2775,6 +2775,55 @@ private Q_SLOTS:
         QVERIFY(tableChange.first().contains(QStringLiteral("tracked changes to tables")));
     }
 
+    // The formatting of a table, a row, and a cell that a person changes with Track Changes on is recorded in the .docx; an .odt has no place for it, so it is saved as it now stands and the
+    // save says so (once, naming tracked changes to tables).
+    void tableFormattingChangesMadeByAPersonAreSavedAsTheyStandAndNamed()
+    {
+        auto cell = [](const char *text) { return QByteArray("<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>") + text + "</w:t></w:r></w:p></w:tc>"; };
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + cell("one") + cell("two") + "</w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(trackedDocx(body), &err);
+        QVERIFY2(doc, qPrintable(err));
+        doc->setReviewer(QStringLiteral("Ann"), QStringLiteral("A"));
+        QStringList plain;
+        doc->toOdt(&err, &plain);
+        QVERIFY2(plain.isEmpty(), qPrintable(plain.join(QLatin1Char('|'))));   // (nothing tracked yet: nothing said)
+        doc->setTrackChanges(true);
+        auto inCell = [&](const char *text) {
+            QTextCursor c(doc->story());
+            for (QTextBlock b = doc->story()->begin(); b.isValid(); b = b.next())
+                if (b.text() == QLatin1String(text)) c.setPosition(b.position());
+            return c;
+        };
+        QTextCursor c = inCell("one");
+        setShading(*doc, c, QColor(255, 0, 0));
+        flow::TableLine line;
+        line.style = flow::TableLine::Style::Single;
+        line.width = 0.5;
+        setBorders(*doc, c, BorderSide::Outside, line);
+        setCellTextDirection(*doc, c, flow::CellDirection::TopToBottom);
+        TableProps was = tablePropsAt(*doc, c), now = was;
+        now.header = true;
+        now.align = flow::TableData::Align::Center;
+        setTableProps(*doc, c, was, now);
+        const QByteArray docx = doc->toDocx();
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        const QString x = QString::fromUtf8(pkg.part(QStringLiteral("/word/document.xml")));
+        QVERIFY2(x.contains(QLatin1String("<w:tcPrChange")) && x.contains(QLatin1String("<w:tblPrChange")), qPrintable(x));
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QStringList named;
+        for (const QString &n : std::as_const(notes))
+            if (n.contains(QStringLiteral("tracked changes to tables"))) named << n;
+        QVERIFY2(named.size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+        QVERIFY2(named.first().contains(QStringLiteral("saved as they stand now")), qPrintable(named.first()));
+        // The new state is what is saved: the shading is there, and no change region is.
+        const QString content = QString::fromUtf8(odtPart(odt, QStringLiteral("content.xml")));
+        QVERIFY2(content.contains(QStringLiteral("#ff0000"), Qt::CaseInsensitive) && !content.contains(QStringLiteral("changed-region")), qPrintable(content.left(3000)));
+    }
+
     // The file is the same bytes each time it is saved, in whatever process.
     void aSavedOdtIsTheSameBytesInEachProcess() { JP_VERIFY_SAME_SAVES("savesAnOdtForTheChecks"); }
 };
