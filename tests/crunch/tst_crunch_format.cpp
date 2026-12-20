@@ -671,26 +671,25 @@ private Q_SLOTS:
         QVERIFY(!g.looks().look(g.styleOf(1, 1, g.cellAt(1, 1))).bold);
     }
 
-    // A workbook whose styles part has no list of fills, or none of borders, is not saved with a fill or a border given to a cell: the save is refused with a message, and the file
-    // is as it was (no damaged file is written).
-    void aWorkbookWithoutAListItNeedsIsNotSavedDamaged_data()
+    // A workbook whose styles part has no list of fills, or none of borders (or an empty one), is saved with a fill or a border given to a cell: the list is made in its place in the
+    // part, a new list of fills begins with the two fills the format keeps for itself (none, and the gray pattern, which other programs read at the second place whatever it holds),
+    // and the workbook and a copy saved as .ods have the fill or border on that cell only when they are opened again.
+    void aWorkbookWithoutAListItNeedsIsSavedWithTheList_data()
     {
         QTest::addColumn<QByteArray>("lists");
         QTest::addColumn<bool>("fill");
         const QByteArray font = "<fonts count=\"1\"><font><sz val=\"11\"/></font></fonts>";
         QTest::newRow("no fills, a fill given") << font + kPlainBorders << true;
+        QTest::newRow("empty fills, a fill given") << font + "<fills count=\"0\"/>" + kPlainBorders << true;
         QTest::newRow("no borders, a border given") << font + kPlainFills << false;
+        QTest::newRow("empty borders, a border given") << font + kPlainFills + "<borders count=\"0\"/>" << false;
     }
-    void aWorkbookWithoutAListItNeedsIsNotSavedDamaged()
+    void aWorkbookWithoutAListItNeedsIsSavedWithTheList()
     {
         QFETCH(QByteArray, lists);
         QFETCH(bool, fill);
         EditWindow e;
         QVERIFY(e.open(listsBook(lists)));
-        QFile before(e.path);
-        QVERIFY(before.open(QIODevice::ReadOnly));
-        const QByteArray original = before.readAll();
-        before.close();
         FormatChange change;
         if (fill) {
             FillSpec yellow;
@@ -704,16 +703,42 @@ private Q_SLOTS:
         }
         QVERIFY(e.win.w.session()->formatCells(0, rangeOf(QStringLiteral("B2")), change, QStringLiteral("Formatting")).ok);
         QVERIFY(e.settle());
-        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
-        e.win.w.save();
+        // (B2 has the fill or the border; A1 and C3, plain cells, have neither)
+        auto onB2Only = [fill](const QString &path) {
+            Window again;
+            if (!again.open(path)) return QStringLiteral("not opened");
+            const grid::GridSheet &g = again.w.view()->sheet();
+            auto has = [&](int r, int c) {
+                const auto look = g.looks().look(g.styleOf(r, c, g.cellAt(r, c)));
+                return fill ? look.pattern == PatternKind::Solid && look.fg == QRgb(0xFFFFFF00) : look.bottom.style == jp::office::sheet::BorderStyle::Thin;
+            };
+            if (!has(1, 1)) return QStringLiteral("B2 does not have it");
+            if (has(0, 0) || has(2, 2)) return QStringLiteral("a plain cell has it");
+            return QString();
+        };
+        const QString ods = e.folder.dir.filePath(QStringLiteral("copy.ods"));
+        QVERIFY(e.win.w.saveAs(ods, true));
         QTRY_VERIFY_WITH_TIMEOUT(!e.win.w.isSaving(), 60000);
-        QVERIFY(saved.isEmpty() || !saved.last().value(1).toBool());
-        const QString told = e.win.told.join('|') + e.win.w.statusText();
-        QVERIFY2(told.contains(QStringLiteral("The styles part is not in the form this program changes.")), qPrintable(told));
-        QVERIFY(e.win.w.isModified());
-        QFile after(e.path);
-        QVERIFY(after.open(QIODevice::ReadOnly));
-        QVERIFY(after.readAll() == original);
+        QVERIFY2(QFileInfo::exists(ods), qPrintable(e.win.told.join('|') + e.win.w.statusText()));
+        QCOMPARE(onB2Only(ods), QString());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), qPrintable(e.win.told.join('|') + e.win.w.statusText()));
+        const QString copy = e.copyOfFile();
+        QCOMPARE(onB2Only(copy), QString());
+        const QByteArray styles = partOf(copy, QStringLiteral("xl/styles.xml"));
+        // (the lists in the format's order: fonts, fills, borders, then the cell formats)
+        const qsizetype fonts = styles.indexOf("<fonts"), fills = styles.indexOf("<fills"), borders = styles.indexOf("<borders"), formats = styles.indexOf("<cellStyleXfs");
+        QVERIFY2(fonts >= 0 && fonts < fills && fills < borders && borders < formats, styles.constData());
+        if (fill) {
+            const QByteArray list = styles.mid(fills, styles.indexOf("</fills>") - fills);
+            QVERIFY2(list.count("<fill>") == 3, styles.constData());
+            QVERIFY2(list.indexOf("patternType=\"none\"") < list.indexOf("patternType=\"gray125\"") && list.indexOf("patternType=\"gray125\"") < list.indexOf("patternType=\"solid\""), styles.constData());
+            QVERIFY2(list.startsWith("<fills count=\"3\""), styles.constData());
+        } else {
+            const QByteArray list = styles.mid(borders, styles.indexOf("</borders>") - borders);
+            QVERIFY2(list.count("<border>") == 2 && list.startsWith("<borders count=\"2\""), styles.constData());
+        }
     }
 
     // Whole columns and rows are formatted as the columns' and rows' own (empty cells there have it, and a cell typed in later takes it), the cells in them that have formats of their own are
