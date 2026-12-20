@@ -4,12 +4,19 @@
 
 #include "core/writedoc.h"
 
+#include <QSet>
 #include <QString>
 
 namespace jp::write {
 
 // The most paragraphs recorded as one move; a move of more is recorded as a deletion and an insertion. (A real move is a few paragraphs, or a section of a few hundred.)
 constexpr int kMostMovedParagraphs = 2000;
+
+// The names of the move ranges the text already holds.
+QSet<QString> moveNamesIn(const WriteDoc &doc);
+
+// A new name for a move, "move" and the number the document counts changes by next, but not one of `used` (the names that ranges of the document hold, and the ones given since); it is added to `used`.
+QString newMoveName(WriteDoc &doc, QSet<QString> &used);
 
 // Makes the tracked deletion (or insertion) that the reviewer just made of the whole of the paragraph at `blockPos` into one half of the move `name`: its marks become w:moveFrom (w:moveTo), the paragraph's mark
 // too, and the two marks of the range of the move are put round its text. `markPos` is the start of the paragraph whose mark was made deleted (inserted) with the text: the paragraph's own, or the one before it.

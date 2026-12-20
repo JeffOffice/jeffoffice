@@ -13516,6 +13516,42 @@ private Q_SLOTS:
         QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
     }
 
+    // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).
+    void aNewMoveDoesNotTakeTheNameOfAMoveTheDocumentHas()
+    {
+        // One move made in a document that has one: the names of every move range in the saved text, and the words with every move rejected.
+        QStringList before;
+        auto moveOnce = [&](const char *oldName, QStringList *rejected) {
+            const QByteArray body = para(moveFromOf(oldName, 4, "old")) + para(moveToOf(oldName, 2, "old")) + MoveWindow::bodyOf(5);
+            MoveWindow m(makeDocx(body));
+            auto untouched = open(makeDocx(body));
+            rejectAll(*untouched);
+            before = bodyTexts(*untouched);
+            m.cutAndPasteBefore(3, 4, 6);   // P1 goes before P4
+            const QByteArray saved = savedByWindow(m.w);
+            auto again = open(saved);
+            rejectAll(*again);
+            *rejected = bodyTexts(*again);
+            static const QRegularExpression names(QStringLiteral("<w:move(?:From|To)RangeStart[^>]*w:name=\"([^\"]+)\""));
+            QStringList all;
+            const QString xml = QString::fromUtf8(documentXml(saved));
+            for (auto it = names.globalMatch(xml); it.hasNext();) all << it.next().captured(1);
+            return all;
+        };
+        QStringList rejected;
+        // The first time, the name the new move takes is learned (the document's own is another one, and its numbers are the same either way).
+        QStringList first = moveOnce("old", &rejected);
+        first.removeAll(QStringLiteral("old"));
+        QCOMPARE(int(first.size()), 2);
+        const QString taken = first.at(0);
+        QCOMPARE(first.at(1), taken);
+        // The second time the document holds a move of that name, and the new move takes another.
+        const QStringList second = moveOnce(taken.toUtf8().constData(), &rejected);
+        QCOMPARE(int(second.size()), 4);
+        QCOMPARE(int(second.count(taken)), 2);
+        QCOMPARE(rejected, before);
+    }
+
     // Saved as .odt, which can hold no move: the move is an insertion and a deletion there, and the save names it.
     void aMoveSavedAsOdtIsAnInsertionAndADeletionAndTheSaveSaysSo()
     {

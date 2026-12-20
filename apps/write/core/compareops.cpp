@@ -1298,11 +1298,12 @@ Outcome compareStory(CompareContext &context, WriteDoc *out, QTextDocument *stor
     if (options.detectMoves && isBody) {
         bool skipped = false;
         const QVector<QPair<int, int>> moves = findMoves(a, b, ka, kb, gapA, gapB, matchedA, matchedB, options, context, &skipped);
+        QSet<QString> usedNames = moveNamesIn(*out);
         for (const auto &m : moves) {
             // (A paragraph just after a table is deleted with the mark before it, which is a cell's: it is not made a move.)
             if (m.first > 0 && tablesA.tableOfBlock.value(m.first - 1, -1) >= 0) continue;
             movedA[m.first] = movedB[m.second] = int(moveNames.size());
-            moveNames << QStringLiteral("move%1").arg(out->nextRevisionId());
+            moveNames << newMoveName(*out, usedNames);
             QVector<TextEdit> edits;
             const Para &pa = a.at(m.first), &pb = b.at(m.second);
             if (pa.text != pb.text) {

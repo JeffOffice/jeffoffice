@@ -141,6 +141,34 @@ void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, boo
     refreshRevisionLook(out, story->findBlock(blockPos));
 }
 
+QSet<QString> moveNamesIn(const WriteDoc &doc)
+{
+    QSet<QString> names;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (!cf.hasProperty(prop::Atom)) continue;
+            const office::wml::Inline a = unpackAtom(storedBytes(cf, prop::Atom));
+            if (a.kind != office::wml::Inline::ParaAtom || (a.tag != QLatin1String("moveFromRangeStart") && a.tag != QLatin1String("moveToRangeStart"))) continue;
+            const int at = a.raw.indexOf("w:name=\"");
+            const int end = at < 0 ? -1 : a.raw.indexOf('"', at + 8);
+            if (end >= 0) names.insert(QString::fromUtf8(a.raw.mid(at + 8, end - at - 8)));
+        }
+    return names;
+}
+
+QString newMoveName(WriteDoc &doc, QSet<QString> &used)
+{
+    // (Each number is tried once, and every one that fails is a name in `used`: at most one more tries than there are names.)
+    QString name;
+    for (qsizetype tries = 0; tries <= used.size(); ++tries) {
+        name = QStringLiteral("move%1").arg(doc.nextRevisionId());
+        if (!used.contains(name)) break;
+    }
+    used.insert(name);
+    return name;
+}
+
 bool wholeParagraphs(const WriteDoc &doc, int from, int to)
 {
     QVector<int> numbers;
@@ -157,9 +185,10 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
     for (int i = 0; i < gone.size(); ++i)
         if (wordsOf(doc, gone.at(i)) != wordsOf(doc, put.at(i))) return false;
     QTextDocument *story = doc.story();
+    QSet<QString> used = moveNamesIn(doc);
     // (The numbers of the paragraphs stay as the marks are put in them, where their places would not.)
     for (int i = 0; i < gone.size(); ++i) {
-        const QString name = QStringLiteral("move%1").arg(doc.nextRevisionId());
+        const QString name = newMoveName(doc, used);
         const int from = story->findBlockByNumber(gone.at(i)).position();
         makeMove(doc, from, from, name, true);
         const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
