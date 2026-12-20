@@ -4,10 +4,10 @@ JeffOffice is an independent project. Each app aims to work with Office files an
 
 | App | What it does | State | Done | Partly | Not yet | List |
 |---|---|---|---:|---:|---:|---|
-| JeffPub | Desktop publishing for flyers, newsletters, brochures, cards, and other print pieces; opens and saves Publisher's `.pub` files | beta (0.61.0) | 262 | 15 | 47 | [jeffpub.md](jeffpub.md) |
-| JeffDeck | Presentations and slide shows; saves `.pptx` and `.odp`, and opens `.ppt` too | beta (0.61.0) | 331 | 44 | 134 | [jeffdeck.md](jeffdeck.md) |
-| JeffWrite | Documents and reports; saves `.docx` and `.rtf`, and opens `.doc` and `.odt` too | beta (0.61.0) | 220 | 132 | 90 | [jeffwrite.md](jeffwrite.md) |
-| JeffCrunch | Spreadsheets and calculation; saves `.xlsx` (and `.xls` and `.ods` copies), and opens `.xls`, `.ods`, and `.csv` | beta (0.61.0) | 283 | 150 | 91 | [jeffcrunch.md](jeffcrunch.md) |
+| JeffPub | Desktop publishing for flyers, newsletters, brochures, cards, and other print pieces; opens and saves Publisher's `.pub` files | beta (0.61.0) | 263 | 14 | 47 | [jeffpub.md](jeffpub.md) |
+| JeffDeck | Presentations and slide shows; saves `.pptx` and `.odp`, and opens `.ppt` too | beta (0.61.0) | 342 | 38 | 127 | [jeffdeck.md](jeffdeck.md) |
+| JeffWrite | Documents and reports; saves `.docx` and `.rtf`, and opens `.doc` and `.odt` too | beta (0.61.0) | 222 | 131 | 89 | [jeffwrite.md](jeffwrite.md) |
+| JeffCrunch | Spreadsheets and calculation; saves `.xlsx` (and `.xls` and `.ods` copies), and opens `.xls`, `.ods`, and `.csv` | beta (0.61.0) | 294 | 139 | 91 | [jeffcrunch.md](jeffcrunch.md) |
 | JeffMail | Email, calendars, contacts, and tasks, kept where the provider keeps them | not built yet | 2 | 31 | 374 | [jeffmail.md](jeffmail.md) |
 | JeffBase | Databases for lists and records; keeps its data in SQLite, and opens `.accdb` and `.mdb` | not built yet | 2 | 31 | 299 | [jeffbase.md](jeffbase.md) |
 
@@ -33,4 +33,4 @@ Each list says near its top when it was last reviewed. When a feature lands, cha
 
 Which parts are built once and shared, where each lives, which app builds it first, and which apps use it: [shared.md](shared.md). Where an app's list disagrees with it, the map holds.
 
-Every line tiered **1.0** that is not yet `[x]` ends with a "tracked in" note naming the issue that tracks what is missing, so the list and the issue tracker say the same thing. A line without one is waiting for a maintainer to confirm whether anything is still missing.
+Every line tiered **1.0** that is not yet `[x]` ends with a "tracked in" note naming the issue that tracks what is missing, so the list and the issue tracker say the same thing. A line without one is waiting for a maintainer to confirm whether anything is still missing. A line tiered **later** that is not yet `[x]`, and every unfinished line of an app that is not built yet, ends with the same note naming the issue for its area: one issue groups the lines of one subject, and a line gets an issue of its own when it is scheduled.
