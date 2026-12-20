@@ -27,6 +27,7 @@
 #include "core/compareops.h"
 #include "app/shapetextedit.h"
 #include "core/editops.h"
+#include "core/listpresets.h"
 #include "core/homeops.h"
 #include "core/fonts.h"
 #include "core/reviewnolook.h"
@@ -7701,7 +7702,7 @@ private Q_SLOTS:
 
     void aCommandWhoseChangeIsNotRecordedWorksAsWithTrackingOffAndTheStatusBarSaysSo()
     {
-        for (const char *id : {"para.bullets", "para.numbers", "insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
+        for (const char *id : {"insert.control.text", "design.watermark.1", "insert.equation.design.0"}) {
             WriteWindow w;
             w.setNotifier([](const QString &, const QString &) {});
             w.show();
@@ -10457,27 +10458,92 @@ private Q_SLOTS:
         QVERIFY(documentXml(doc->toDocx()) == before);
     }
 
-    void numberingAndIndentCommandsWorkWithTrackingOnAndSaySo()
+    // Bullets and Numbering turn a list on over plain paragraphs and off over its own; None takes the list away; Level changes the level: each is recorded with the old list in the paragraph's record,
+    // so Reject gives the paragraph its old list (and its place in the numbers) back, byte for byte.
+    void listCommandsWithTrackingAreRecordedWithTheOldList()
     {
-        QByteArray results[2];
-        for (const bool tracking : {true, false}) {
-            auto doc = open(makeDocx(para(run("alpha")) + para(run("beta"))));
-            QVERIFY(doc);
-            const QByteArray saved = documentXml(doc->toDocx());
-            doc->setTrackChanges(tracking);
-            QTextCursor c = inParagraph(*doc, "alpha");
-            QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
-            toggleList(*doc, c, true);
-            QCOMPARE(said.count(), tracking ? 1 : 0);
-            results[tracking ? 0 : 1] = documentXml(doc->toDocx());
-            QVERIFY(results[tracking ? 0 : 1] != saved);
-            QCOMPARE(marksIn(results[tracking ? 0 : 1]), marksIn(saved));
+        const QByteArray plain = para(run("alpha")) + para(run("beta"));
+        const QByteArray numbered = para(run("alpha"), numPr(1, 0)) + para(run("beta"), numPr(1, 0));
+        struct Case {
+            const char *id, *name;
+            QByteArray body;
+            const char *to;
+            int marks;
+        };
+        const QVector<Case> cases = {{"para.bullets", "bullets on", plain, nullptr, 1},
+                                     {"para.numbers", "numbering on", plain, "beta", 2},
+                                     {"para.numbers", "numbering off", numbered, nullptr, 1},
+                                     {"para.bullets", "numbered to bulleted", numbered, nullptr, 1},
+                                     {"list.numberNone", "numbers none", numbered, "beta", 2},
+                                     {"list.level.2", "level two", numbered, nullptr, 1},
+                                     {"para.indentInc", "promote", numbered, nullptr, 1},
+                                     {"para.indentDec", "demote", para(run("alpha"), numPr(1, 1)) + para(run("beta")), nullptr, 1}};
+        for (const Case &k : cases) {
+            const ParagraphRun r = runParagraphCommand(QString::fromLatin1(k.id), k.body, "alpha", true, k.to);
+            checkRecordedParagraphChange(r, k.marks, k.name);
         }
-        QCOMPARE(results[0], results[1]);
+        // The old list comes back: the first paragraph is in list 1 at level 0 again after Reject, whatever it was made.
+        const ParagraphRun r = runParagraphCommand(QStringLiteral("para.bullets"), numbered, "alpha", true);
+        auto kept = open(r.saved);
+        QVERIFY(kept);
+        QVERIFY(listOf(savedParagraphs(*kept)[0]) != QStringLiteral("1/0"));
+        rejectAll(*kept);
+        QCOMPARE(listOf(savedParagraphs(*kept)[0]), QStringLiteral("1/0"));
+        QVERIFY(kept->story()->begin().textList());
     }
 
-    // Typed "1. " at the start of a paragraph makes a list as it does with Track Changes off (the "1." taken out is a tracked deletion), and says the numbering was not recorded.
-    void aListMadeByTypingWithTrackingOnIsMadeAndSaysSo()
+    void listCommandsWithTrackingOffRecordNothingAndSayNothing()
+    {
+        for (const char *id : {"para.bullets", "para.numbers", "list.level.2", "list.bulletNone"}) {
+            const ParagraphRun r = runParagraphCommand(QString::fromLatin1(id), para(run("alpha"), numPr(1, 0)) + para(run("beta")), "alpha", false);
+            QVERIFY2(r.after != r.before && marksIn(r.after) == 0 && r.notice != untrackedNoticeText() && r.oneUndo, id);
+        }
+    }
+
+    // The same commands of the core, and the ones the window gives no name: a bullet from the gallery, a new numbering start, and a multilevel list with no style in it. A multilevel list that is linked
+    // to a style changes the style, which is not recorded: it is made as it is with Track Changes off, and says so.
+    void listGalleryAndNumberingStartWithTrackingAreRecordedAndALinkedMultilevelListSaysItIsNot()
+    {
+        const QByteArray numbered = para(run("alpha"), numPr(1, 0)) + para(run("beta"), numPr(1, 0)) + para(run("gamma"));
+        using Command = std::function<void(WriteDoc &, QTextCursor &)>;
+        const QVector<std::pair<const char *, Command>> commands = {
+            {"bullet", [](WriteDoc &d, QTextCursor &c) { applyListLevel(d, c, bulletLevel(QStringLiteral("*"), QString())); }},
+            {"number format", [](WriteDoc &d, QTextCursor &c) { applyListLevel(d, c, numberLevel(QStringLiteral("upperRoman"), QStringLiteral("%1."))); }},
+            {"restart", [](WriteDoc &d, QTextCursor &c) { setNumberingValue(d, c, false, std::nullopt); }},
+            {"start at 5", [](WriteDoc &d, QTextCursor &c) { setNumberingValue(d, c, false, 5); }},
+            {"multilevel", [](WriteDoc &d, QTextCursor &c) { applyMultilevelList(d, c, multilevelPresets().value(0).def); }},
+        };
+        for (const auto &command : commands) {
+            auto doc = open(makeDocxNumbered(numbered));
+            QVERIFY(doc);
+            doc->setReviewer(QStringLiteral("Zed"), QString());
+            const QByteArray before = documentXml(doc->toDocx());
+            doc->setTrackChanges(true);
+            QTextCursor c = inParagraph(*doc, "beta");
+            QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+            command.second(*doc, c);
+            const QByteArray after = documentXml(doc->toDocx());
+            QVERIFY2(after != before, command.first);
+            QVERIFY2(said.count() == 0 && count(after, "<w:pPrChange ") >= 1, command.first);
+            QVERIFY2(doc->undo() && documentXml(doc->toDocx()) == before && !doc->canUndo(), command.first);
+            QVERIFY2(doc->redo(), command.first);
+            QVERIFY2(rejectAll(*doc) >= 1 && documentXml(doc->toDocx()) == before, command.first);
+        }
+        // A level linked to a style: made, not recorded, and the document says so.
+        office::wml::AbstractNum def = multilevelPresets().value(0).def;
+        def.levels[0].pStyle = QStringLiteral("Heading1");
+        auto doc = open(makeDocxNumbered(para(run("alpha")) + para(run("beta"))));
+        QVERIFY(doc);
+        doc->setTrackChanges(true);
+        QTextCursor c = inParagraph(*doc, "beta");
+        QSignalSpy said(doc.get(), &WriteDoc::untrackedChange);
+        applyMultilevelList(*doc, c, def);
+        QCOMPARE(said.count(), 1);
+        QCOMPARE(count(documentXml(doc->toDocx()), "<w:pPrChange "), 0);
+    }
+
+    // Typed "1. " at the start of a paragraph makes a list as it does with Track Changes off (the "1." taken out is a tracked deletion), and the list is recorded as a change of the paragraph's properties.
+    void aListMadeByTypingWithTrackingOnIsMadeAndRecorded()
     {
         auto doc = open(makeDocx(para(run("item"))));
         QVERIFY(doc);
@@ -10489,7 +10555,8 @@ private Q_SLOTS:
         options.format = true;
         for (const QString &key : {QStringLiteral("1"), QStringLiteral("."), QStringLiteral(" ")}) typeText(*doc, c, key, options);
         QVERIFY(documentXml(doc->toDocx()).contains("<w:numPr>"));
-        QVERIFY(said.count() >= 1);
+        QVERIFY(documentXml(doc->toDocx()).contains("<w:pPrChange "));
+        QCOMPARE(said.count(), 0);
     }
 
     // ---------------------------------------------------------------- fixes after the review (nested tables, locked tracking, change ids, own rows, commands that were refused)
