@@ -352,6 +352,33 @@ private Q_SLOTS:
         QCOMPARE(win.w.nameBox()->text(), win.w.view()->selectionName());
     }
 
+    // One click in the name box selects the address there, so what is typed replaces it (click, type, Enter); a click once the box has the cursor places it.
+    void oneClickInTheNameBoxSelectsTheAddressToTypeOver()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        win.w.show();
+        win.w.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&win.w));
+        QLineEdit *box = win.w.nameBox();
+        box->setText(QStringLiteral("E9"));
+        QTest::keyClick(box, Qt::Key_Return);
+        QCOMPARE(win.w.view()->selectionName(), QStringLiteral("E9"));
+        win.w.view()->setFocus();
+        QTRY_VERIFY(!box->hasFocus());
+        QTest::mouseClick(box, Qt::LeftButton, Qt::NoModifier, box->rect().center());
+        QTRY_VERIFY(box->hasFocus());
+        QTRY_COMPARE(box->selectedText(), QStringLiteral("E9"));
+        QTest::keyClicks(box, QStringLiteral("B5"));
+        QTest::keyClick(box, Qt::Key_Return);
+        QCOMPARE(win.w.view()->selectionName(), QStringLiteral("B5"));
+        // (a second click in the box that already has the cursor places it, as in any text box)
+        QTest::mouseClick(box, Qt::LeftButton, Qt::NoModifier, QPoint(2, box->height() / 2));
+        QVERIFY(box->hasFocus());
+        QTRY_VERIFY(!box->hasSelectedText());
+    }
+
     // Copy puts what the selected cells show on the clipboard, as text with tabs and lines.
     void copyPutsTheSelectionOnTheClipboardAsText()
     {
