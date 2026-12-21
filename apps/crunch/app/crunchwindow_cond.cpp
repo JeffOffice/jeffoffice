@@ -54,7 +54,8 @@ private:
     std::function<void()> m_left;
 };
 
-// The most cells a gallery shows a look on: the same as the cells Quick Analysis looks at, so that a whole column or sheet, or a very large block, shows nothing and the pointer never waits.
+// The most cells a gallery shows a look on: the same as the cells Quick Analysis looks at. The count is of the selection's part inside the cells the sheet uses, which is what the look works on
+// (the figures of a bar, scale, or icon set are made of the stored cells in the rules' ranges only, so an empty part of a whole column or sheet costs nothing and takes no part in them).
 constexpr qint64 kMostLookCells = crunch::EditSession::kQuickScan;
 
 // Whether every sheet a parsed formula names is in the workbook (a name the formula gives to a sheet that is not there would be an error in every cell of the rule).
@@ -204,14 +205,18 @@ QMenu *CrunchWindow::buildCondGalleryMenu(int which, QWidget *owner)
     return menu;
 }
 
-// Shows the choice on the selected cells, with no step of Undo and no mark of a change; nothing is shown for a choice that opens a window, for cells past the limit, or where the rule could not be made.
+// Shows the choice on the selected cells, with no step of Undo and no mark of a change; nothing is shown for a choice that opens a window, for a selection whose used part is past the limit, or where the rule could not be made.
 void CrunchWindow::condGalleryLook(QAction *choice)
 {
     condGalleryLookEnd();
     if (!choice || !choice->isEnabled() || !m_session || m_sheet < 0 || m_edit.active || isReadOnly()) return;
     const auto make = m_condGallery.constFind(choice->objectName());
     if (make == m_condGallery.constEnd()) return;
-    if (selectedRange().cellCount() > kMostLookCells) return;
+    const jp::office::sheet::CellRange selected = selectedRange();
+    quint32 usedRows = 0, usedCols = 0;
+    m_view->sheet().usedExtent(&usedRows, &usedCols);
+    if (usedRows == 0 || usedCols == 0 || selected.row1 >= usedRows || selected.col1 >= usedCols) return;   // (nothing there to show a look on)
+    if (qint64(std::min(selected.row2, usedRows - 1) - selected.row1 + 1) * qint64(std::min(selected.col2, usedCols - 1) - selected.col1 + 1) > kMostLookCells) return;
     CondRule rule;
     DifferentialFormat look;
     QString why;

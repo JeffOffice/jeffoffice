@@ -30,6 +30,8 @@
 #include <QSignalSpy>
 #include <QUndoStack>
 
+#include <functional>
+
 #include "../testrunner.h"
 
 using namespace jp;
@@ -44,7 +46,7 @@ namespace {
 //   3    3      cherry   45000
 //   4    4      apple    (empty)
 //   5    5      (empty)  2
-QByteArray condBook(const QString &after = QString(), const QString &dxfs = QString(), const QString &numFmts = QString())
+QByteArray condBook(const QString &after = QString(), const QString &dxfs = QString(), const QString &numFmts = QString(), const QString &farRows = QString())
 {
     const QString lists = QStringLiteral("<fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font></fonts>"
                                          "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
@@ -61,6 +63,7 @@ QByteArray condBook(const QString &after = QString(), const QString &dxfs = QStr
         if (r == 5) rows += QStringLiteral("<c r=\"C5\"><v>2</v></c>");
         rows += QStringLiteral("</row>");
     }
+    rows += farRows;
     return buildXlsx({worksheet(rows, after)}, QByteArray(), QString(), QString(), styles);
 }
 
@@ -309,6 +312,14 @@ QByteArray manageAndSave(EditWindow &e, const std::function<void(CondManageDialo
         return QByteArray();
     }
     return savedSheet(e.path);
+}
+
+// Everything a rule did to one cell, in full: the bar's ends, the scale's color, the icon, and the look.
+QString looksOf(const grid::CondCell &c)
+{
+    QString out = QStringLiteral("%1/%2/%3/%4/%5/%6/%7;").arg(c.any).arg(c.format).arg(c.hasScale).arg(c.scale).arg(c.icon).arg(c.iconSet).arg(c.hideValue);
+    if (c.hasBar) out += QStringLiteral("%1,%2,%3,%4,%5,%6,%7,%8").arg(c.bar.from, 0, 'g', 15).arg(c.bar.to, 0, 'g', 15).arg(c.bar.fill).arg(c.bar.fillEnd).arg(c.bar.border).arg(c.bar.axis).arg(c.bar.axisAt, 0, 'g', 15).arg(c.bar.negative);
+    return out;
 }
 
 QString shape(const grid::CondCell &c)
@@ -1977,14 +1988,16 @@ private Q_SLOTS:
         delete menu;
     }
 
-    // Cells past the limit (the cells Quick Analysis looks at), such as a whole column or sheet, show no look, so that the pointer never waits on a bar or a scale of a million cells.
+    // What a look costs depends on the cells the sheet holds inside the selection, not on the cells selected (the figures are made of the stored cells only): a selection is shown when its part
+    // inside the cells the sheet uses is within the limit, so a whole column or the whole sheet of a short list is. Past the limit nothing is shown.
     void aLargeSelectionShowsNoLook()
     {
+        // (a sheet whose used cells reach row 300,000: more than the most, in a column)
+        const QString far = QStringLiteral("<row r=\"300000\"><c r=\"A300000\"><v>7</v></c></row>");
         EditWindow e;
-        QVERIFY(e.open(condBook()));
+        QVERIFY(e.open(condBook(QString(), QString(), QString(), far)));
         QVERIFY(e.settle());
         crunch::EditSession *s = e.win.w.session();
-        const qint64 most = crunch::EditSession::kQuickScan;
         QMenu *menu = openGallery(e, 0);
         QAction *bar = e.win.w.act(QStringLiteral("cond.bar.0.gradient"));
         auto looked = [&] {
@@ -1994,18 +2007,132 @@ private Q_SLOTS:
             Q_EMIT menu->hovered(nullptr);
             return shown;
         };
-        e.view()->selectRange(0, 0, most - 1, 0);   // (the most cells)
-        QVERIFY(looked());
-        e.view()->selectRange(0, 0, most / 2, 1);   // (two more than the most)
-        QVERIFY(!looked());
+        QVERIFY(crunch::EditSession::kQuickScan < 300000);
         e.view()->selectColumns(0, 0);
+        QVERIFY(!looked());   // (the used part of the column is 300,000 cells)
+        e.view()->selectColumns(0, 2);
         QVERIFY(!looked());
-        e.view()->selectRows(0, 0);
-        QVERIFY(looked());   // (a whole row is 16,384 cells: within the limit)
         e.view()->selectAll();
+        QVERIFY(!looked());
+        e.view()->selectRange(0, 0, 299999, 0);   // (a block as long as the used part)
+        QVERIFY(!looked());
+        e.view()->selectRange(0, 0, 4, 0);        // (a small block shows)
+        QVERIFY(looked());
+        e.view()->selectRows(0, 0);               // (a whole row: three used cells)
+        QVERIFY(looked());
+        e.view()->selectRows(0, 299999);          // (all of the used rows: past the limit)
         QVERIFY(!looked());
         QCOMPARE(s->condRules(0).size(), qsizetype(0));
         menu->close();
+        delete menu;
+    }
+
+    // A whole column, several columns, whole rows, or the whole sheet of a short list shows the look, and it is what a click gives: the same rule over the same cells, so the same ends of a bar
+    // or scale and the same look on every filled cell.
+    void aWholeColumnOfAShortListShowsWhatAClickGives()
+    {
+        struct Pick {
+            const char *name;
+            std::function<void(EditWindow &)> select;
+        };
+        const QVector<Pick> picks = {
+            {"column", [](EditWindow &e) { e.view()->selectColumns(0, 0); }},
+            {"columns", [](EditWindow &e) { e.view()->selectColumns(0, 2); }},
+            {"rows", [](EditWindow &e) { e.view()->selectRows(0, 4); }},
+            {"sheet", [](EditWindow &e) { e.view()->selectAll(); }},
+        };
+        struct Choice {
+            QString id;
+            int gallery;
+        };
+        const QVector<Choice> choices = {{QStringLiteral("cond.bar.0.gradient"), 0}, {QStringLiteral("cond.bar.3.solid"), 0}, {QStringLiteral("cond.scale.1"), 1}, {QStringLiteral("cond.icons.") + firstIconSet(), 2}};
+        for (const Pick &pick : picks)
+            for (const Choice &choice : choices) {
+                const QString label = QString::fromLatin1(pick.name) + QLatin1Char('/') + choice.id;
+                EditWindow e;
+                QVERIFY2(e.open(condBook()), qPrintable(label));
+                QVERIFY(e.settle());
+                crunch::EditSession *s = e.win.w.session();
+                auto &cond = e.view()->sheet().conditional();
+                pick.select(e);
+                const int steps = e.win.w.undoStack()->count();
+                QMenu *menu = openGallery(e, choice.gallery);
+                QAction *a = e.win.w.act(choice.id);
+                QVERIFY2(a, qPrintable(label));
+                menu->setActiveAction(a);
+                QVERIFY2(s->condPreviewShown(), qPrintable(label));
+                QCOMPARE(s->condRules(0).size(), qsizetype(1));
+                const CondRule shown = s->condRules(0).first();
+                cond.settle();
+                QStringList looks;
+                for (quint32 r = 0; r < 5; ++r)
+                    for (quint32 c = 0; c < 3; ++c) looks << looksOf(cond.at(r, c));
+                QVERIFY2(!s->isModified(), qPrintable(label));
+                QCOMPARE(e.win.w.undoStack()->count(), steps);
+                a->trigger();
+                menu->close();
+                QVERIFY(!s->condPreviewShown());
+                QCOMPARE(s->condRules(0).size(), qsizetype(1));
+                QCOMPARE(e.win.w.undoStack()->count(), steps + 1);
+                const CondRule made = s->condRules(0).first();
+                QCOMPARE(made.ranges.size(), shown.ranges.size());
+                for (int i = 0; i < made.ranges.size(); ++i) {
+                    QCOMPARE(made.ranges[i].row1, shown.ranges[i].row1);
+                    QCOMPARE(made.ranges[i].col1, shown.ranges[i].col1);
+                    QCOMPARE(made.ranges[i].row2, shown.ranges[i].row2);
+                    QCOMPARE(made.ranges[i].col2, shown.ranges[i].col2);
+                }
+                QCOMPARE(made.values.size(), shown.values.size());
+                cond.settle();
+                QStringList applied;
+                for (quint32 r = 0; r < 5; ++r)
+                    for (quint32 c = 0; c < 3; ++c) applied << looksOf(cond.at(r, c));
+                QVERIFY2(looks == applied, qPrintable(label + QStringLiteral(": ") + looks.join('|') + QStringLiteral(" vs ") + applied.join('|')));
+                QVERIFY2(looks.join('|').contains(QLatin1Char('/')), qPrintable(label));
+                delete menu;
+            }
+    }
+
+    // The ends of a bar made over a whole column are the ends made over the filled cells alone (empty cells are no part of the figures): every filled cell looks the same either way.
+    void aWholeColumnLooksAsTheFilledCellsDo()
+    {
+        auto looksAfterClick = [&](bool whole) {
+            EditWindow e;
+            if (!e.open(condBook()) || !e.settle()) return QStringList();
+            if (whole) e.view()->selectColumns(0, 0);
+            else selectRange(e, QStringLiteral("A1:A5"));
+            e.win.w.act(QStringLiteral("cond.bar.0.gradient"))->trigger();
+            auto &cond = e.view()->sheet().conditional();
+            cond.settle();
+            QStringList out;
+            for (quint32 r = 0; r < 5; ++r) out << looksOf(cond.at(r, 0));
+            return out;
+        };
+        const QStringList whole = looksAfterClick(true), part = looksAfterClick(false);
+        QCOMPARE(whole.size(), 5);
+        QVERIFY(whole[0].contains(QLatin1Char(',')));   // (a bar is there)
+        QCOMPARE(whole, part);
+    }
+
+    // The whole sheet with a small filled block shows the look, with no step of Undo, no mark of a change, and nothing left after.
+    void theWholeSheetWithASmallBlockShowsAndLeavesNoTrace()
+    {
+        EditWindow e;
+        QVERIFY(e.open(condBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        e.view()->selectAll();
+        const int steps = e.win.w.undoStack()->count();
+        QMenu *menu = openGallery(e, 1);
+        menu->setActiveAction(e.win.w.act(QStringLiteral("cond.scale.0")));
+        QVERIFY(s->condPreviewShown());
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!s->isModified());
+        menu->close();
+        QVERIFY(!s->condPreviewShown());
+        QCOMPARE(s->condRules(0).size(), qsizetype(0));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+        QVERIFY(!s->isModified());
         delete menu;
     }
 
