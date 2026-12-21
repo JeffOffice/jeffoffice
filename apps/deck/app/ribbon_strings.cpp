@@ -125,6 +125,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Select"),
     QT_TRANSLATE_NOOP("Ribbon", "Set Up"),
     QT_TRANSLATE_NOOP("Ribbon", "Sets and Logic"),
+    QT_TRANSLATE_NOOP("Ribbon", "Shadow"),
     QT_TRANSLATE_NOOP("Ribbon", "Shape Effects"),
     QT_TRANSLATE_NOOP("Ribbon", "Shape Fill"),
     QT_TRANSLATE_NOOP("Ribbon", "Shape Format"),

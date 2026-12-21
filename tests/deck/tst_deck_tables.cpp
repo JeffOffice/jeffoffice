@@ -9,6 +9,7 @@
 #include <QClipboard>
 #include <QMimeData>
 #include "app/picturetools.h"
+#include "app/formatpresets.h"
 #include "core/picturestyles.h"
 
 class DeckTableTests : public QObject {
@@ -2057,6 +2058,122 @@ private Q_SLOTS:
         giveShadow(large);
         const int gray = insideGray(*large);
         QVERIFY2(gray < 100, qPrintable(QStringLiteral("the shadow of a table past the cells limit was not cast (gray %1)").arg(gray)));
+    }
+
+    // The Shadow menu of the Table Design tab, made ready as it is when it opens; null if the tab has no such control.
+    static QMenu *tableShadowMenu(DeckWindow &w)
+    {
+        for (QToolButton *b : w.ribbon()->tab(QStringLiteral("Table Design"))->findChildren<QToolButton *>())
+            if (b->text() == QLatin1String("Shadow") && b->menu()) {
+                Q_EMIT b->menu()->aboutToShow();
+                return b->menu();
+            }
+        return nullptr;
+    }
+
+    static QAction *entryNamed(QMenu *m, const QString &text)
+    {
+        for (QAction *a : m->actions())
+            if (a->text() == text) return a;
+        return nullptr;
+    }
+
+    // Table Design has a Shadow control with the shapes' shadow presets and No Shadow, and no Reflection or Bevel; choosing one sets the selected table's shadow as one step of
+    // Undo, No Shadow takes it off as one, and the shadow is in the saved file.
+    void tableDesignShadowControlSetsAndRemovesTheShadow()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        tableOnSlide(w, 2, 2);
+        const QString id = theTable(ed)->id;
+        QMenu *menu = tableShadowMenu(w);
+        QVERIFY(menu);
+        // The entries are the shapes' presets and No Shadow; nothing about a reflection or a bevel.
+        QStringList texts;
+        for (QAction *a : menu->actions()) texts << a->text();
+        QVERIFY(texts.contains(QStringLiteral("No Shadow")));
+        QVERIFY(formatpresets::shadowCount() > 1);
+        for (int i = 0; i < formatpresets::shadowCount(); ++i) QVERIFY2(texts.contains(formatpresets::shadowName(i)), qPrintable(formatpresets::shadowName(i)));
+        for (const QString &t : texts) QVERIFY2(!t.contains(QStringLiteral("Reflection")) && !t.contains(QStringLiteral("Bevel")) && !t.contains(QStringLiteral("Glow")), qPrintable(t));
+        QVERIFY(!entryNamed(menu, QStringLiteral("No Shadow"))->isEnabled());   // (there is none to take off)
+        QVERIFY(!theTable(ed)->fx.shadow.on);
+        // A preset.
+        const int steps = ed->undoStack()->count();
+        const QString second = formatpresets::shadowName(1);
+        QAction *preset = entryNamed(menu, second);
+        QVERIFY(preset);
+        preset->trigger();
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        Effects expected;
+        formatpresets::applyShadow(expected, 1);
+        QVERIFY(theTable(ed)->fx.shadow.on);
+        QCOMPARE(QJsonDocument(theTable(ed)->fx.toJson()).toJson(), QJsonDocument(expected.toJson()).toJson());
+        auto back = savedAndRead(*ed->doc(), false);
+        QVERIFY(back && firstTable(*back) && firstTable(*back)->fx.shadow.on);
+        QVERIFY(std::abs(firstTable(*back)->fx.shadow.blur - expected.shadow.blur) < 0.01);
+        QVERIFY(std::abs(firstTable(*back)->fx.shadow.distance - expected.shadow.distance) < 0.01);
+        QVERIFY(std::abs(firstTable(*back)->fx.shadow.angle - expected.shadow.angle) < 0.01);
+        // Undo takes it away in one step, Redo gives it back.
+        ed->undo();
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QVERIFY(!theTable(ed)->fx.shadow.on);
+        ed->redo();
+        QVERIFY(theTable(ed)->fx.shadow.on);
+        // No Shadow (enabled now that there is one) takes it off, as one step.
+        menu = tableShadowMenu(w);
+        QAction *none = entryNamed(menu, QStringLiteral("No Shadow"));
+        QVERIFY(none && none->isEnabled());
+        none->trigger();
+        QCOMPARE(ed->undoStack()->count(), steps + 2);
+        QVERIFY(!theTable(ed)->fx.shadow.on);
+        ed->undo();
+        QVERIFY(theTable(ed)->fx.shadow.on);
+        QCOMPARE(theTable(ed)->id, id);
+        // Nothing else of the table's effects is set: a reflection or a bevel is not on it.
+        QVERIFY(!theTable(ed)->fx.reflection.on && theTable(ed)->fx.bevel.type == 0 && !theTable(ed)->fx.glow.on);
+    }
+
+    // The control follows the selection: it works on the selected table only (off with nothing, or only a shape, selected), and a text box selected beside it is not given a shadow.
+    void tableDesignShadowControlFollowsTheSelection()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        tableOnSlide(w, 2, 2);
+        const QString tableId = theTable(ed)->id;
+        QMenu *menu = tableShadowMenu(w);
+        QVERIFY(menu);
+        QVERIFY(menu->isEnabled());
+        ed->select(QString());
+        menu = tableShadowMenu(w);
+        QVERIFY(!menu->isEnabled());
+        // A text box alone selected: the control is off, and choosing a preset anyway changes nothing.
+        const ItemPtr shape = ed->newTextBox(QRectF(40, 40, 100, 60), QStringLiteral("Words"));
+        ed->addItem(shape);
+        ed->select(shape->id);
+        menu = tableShadowMenu(w);
+        QVERIFY(!menu->isEnabled());
+        const int steps = ed->undoStack()->count();
+        const bool had = ed->doc()->item(shape->id)->fx.shadow.on;
+        QAction *preset = entryNamed(menu, formatpresets::shadowName(1));
+        QVERIFY(preset);
+        preset->trigger();
+        QCOMPARE(ed->doc()->item(shape->id)->fx.shadow.on, had);
+        QVERIFY(!theTable(ed)->fx.shadow.on);
+        Q_UNUSED(steps);
+        // The table selected again: on, and "No Shadow" follows whether it has a shadow.
+        ed->select(tableId);
+        menu = tableShadowMenu(w);
+        QVERIFY(menu->isEnabled());
+        QVERIFY(!entryNamed(menu, QStringLiteral("No Shadow"))->isEnabled());
+        theTable(ed)->fx.shadow.on = true;
+        menu = tableShadowMenu(w);
+        QVERIFY(entryNamed(menu, QStringLiteral("No Shadow"))->isEnabled());
     }
 
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
