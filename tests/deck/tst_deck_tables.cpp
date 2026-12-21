@@ -2484,6 +2484,42 @@ private Q_SLOTS:
         QVERIFY2(inside() < 100, "the shadow under a soft edge is not cast");
     }
 
+    // A table's shadow in an .odp: the shared shadow is written in the table's style and read back, through the app's own save and open (an .odp is asked about first, and the
+    // stand-in for that question answers); a table shadow that has no place there (a preset, slanted, or double one) is in the list of what the format leaves out, and a plain one is not.
+    void tableShadowInAnOdpIsSavedAndTheOnesItCannotHoldAreToldToThePerson()
+    {
+        QStringList told;
+        jp::setLossyStandIn([&told](const jp::LossyAsk &ask, bool *) {
+            told = ask.lost;
+            return jp::LossyChoice::SaveAnyway;
+        });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn({}); });
+        const QString note = QStringLiteral("A table's shadow that is a preset, slanted, or double one can't be saved in this kind of file.");
+        {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"ctr\"><a:srgbClr val=\"123456\"><a:alpha val=\"40000\"/></a:srgbClr></a:outerShdw></a:effectLst>")));
+            const QString odp = o.dir.filePath(QStringLiteral("t.odp"));
+            QVERIFY(o.w->saveTo(odp, true));
+            QVERIFY2(!told.contains(note), qPrintable(told.join(QLatin1Char('|'))));
+            DeckWindow back;
+            QVERIFY(back.openFile(odp));
+            const TableItem *bt = theTable(back.editor());
+            QVERIFY(bt && bt->fx.shadow.on && !bt->fx.shadow.inner);
+            QCOMPARE(bt->fx.shadow.color.resolve(back.editor()->doc()->colors), QColor(0x12, 0x34, 0x56));
+            QVERIFY(std::abs(bt->fx.shadow.distance - 3) < 0.05);
+            QVERIFY(std::abs(bt->fx.shadow.angle - 45) < 0.5);
+            QVERIFY(std::abs(bt->fx.shadow.transparency - 0.6) < 0.02);
+        }
+        for (const QString &shadow : {QStringLiteral("<a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw>"),
+                                      QStringLiteral("<a:outerShdw blurRad=\"63500\" kx=\"100000\"><a:srgbClr val=\"123456\"/></a:outerShdw>")}) {
+            told.clear();
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst>") + shadow + QStringLiteral("</a:effectLst>")));
+            QVERIFY(o.w->saveTo(o.dir.filePath(QStringLiteral("k.odp")), true));
+            QVERIFY2(told.contains(note), qPrintable(shadow + QStringLiteral(": ") + told.join(QLatin1Char('|'))));
+        }
+    }
+
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
     void theTableLayoutTabForLooking()
     {
