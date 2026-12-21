@@ -1065,6 +1065,30 @@ QByteArray workbookChartDocx()
     return w.finish();
 }
 
+// A document with a chart another program could have saved: its series read the block of the workbook `book` kept beside the chart part; the chart is at position 7.
+QByteArray foreignChartDocx(office::sheet::ChartKind kind, const QString &block, const QByteArray &book, const std::function<void(office::Chart *)> &stored = {})
+{
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    const QString bookRid = w.addRelationship(QStringLiteral("/word/charts/chart7.xml"), rel + QStringLiteral("package"), QStringLiteral("../embeddings/book1.xlsx"));
+    office::sheet::CellRange range;
+    office::sheet::parseRangeRef(block, &range);
+    office::Chart chart = office::sheet::makeChart(kind, office::sheet::planChartFrom(QStringLiteral("Sheet1"), range, true, true, false, kind), office::defaultTheme(), 3);
+    chart.externalDataId = bookRid;
+    if (stored) stored(&chart);   // (the numbers the file stored beside the references, as a program that wrote the chart would have)
+    w.addPart(QStringLiteral("/word/charts/chart7.xml"), office::writeChartPart(chart), QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
+    w.addPart(QStringLiteral("/word/embeddings/book1.xlsx"), book, QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+    const QString rid = w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("chart"), QStringLiteral("charts/chart7.xml"));
+    const QByteArray run = "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"4572000\" cy=\"2743200\"/><wp:docPr id=\"4\" name=\"Chart 4\"/><wp:cNvGraphicFramePr/>"
+                           "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"" + rid.toUtf8() +
+                           "\"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body><w:p><w:r><w:t xml:space=\"preserve\">Chart: </w:t></w:r>" + run + "</w:p></w:body></w:document>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    return w.finish();
+}
+
 // A document whose chart has custom error-bar amounts typed in (no cells behind them), for the .odt to keep.
 QByteArray customBarsChartDocx()
 {
@@ -1270,6 +1294,22 @@ struct WriteSide {
 };
 using WriteScenarios = jp::testing::ChartSheetScenarios<WriteSide>;
 using WriteTextRows = jp::testing::ChartTextRowsScenarios<WriteSide>;
+
+// The window of `side` made to hold `docx` (a document of another program with a chart at position 7), the chart selected.
+void openForeignChart(WriteSide &side, const QByteArray &docx)
+{
+    const QString file = side.dir.filePath(QStringLiteral("foreign%1.docx").arg(++side.opened));
+    QFile f(file);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    QVERIFY(f.write(docx) == docx.size());
+    f.close();
+    std::unique_ptr<Win> back(new Win);
+    QVERIFY(back->w.openFile(file));
+    side.win = std::move(back);
+    side.w().view()->refresh();
+    side.at = 7;
+    side.refresh();
+}
 
 // A shape of the first position of the window's document, selected, and its words' editor opened with `key`.
 ShapeTextEdit *editShape(Win &win, Qt::Key key, const QString &preset = QStringLiteral("rect"))
@@ -12723,6 +12763,146 @@ private Q_SLOTS:
     {
         WriteSide a;
         WriteTextRows::rowsOfAFreshChartGoTheSameWay(a);
+    }
+
+    // A chart another program saved, with the workbook it reads: Swap Rows and Columns, Add Series, and Remove Series turn the chart and its cells together as one step each, and rows put in or taken out of
+    // the sheet inside the block the chart reads are put in or taken out of the chart (as the cells it reads move), all kept when the file is saved and opened again.
+    void rowsAndColumnsOfAForeignWorkbookChartAreAddedRemovedAndSwappedInWrite()
+    {
+        using jp::testing::SheetCells;
+        WriteSide a;
+        openForeignChart(a, foreignChartDocx(office::sheet::ChartKind::Column, QStringLiteral("A1:C4"), jp::testing::salesBook(), [](office::Chart *c) {
+            const QStringList cats{"Q1", "Q2", "Q3"};
+            const QVector<QVector<double>> v{{1, 2, 3}, {4, 5, 6}};
+            for (int i = 0; i < 2; ++i) {
+                office::ChartSeries &sr = c->plots[0].series[i];
+                sr.name = i ? QStringLiteral("Costs") : QStringLiteral("Sales");
+                sr.categories = cats;
+                sr.values = v[i];
+            }
+        }));
+        QVERIFY(a.info().dataInSheet);
+        QVERIFY(a.enabled("chartdesign.switch", true));
+        QVERIFY(a.enabled("chartdesign.addSeries", true));
+        QVERIFY(a.enabled("chartdesign.removeSeries", true));
+        const QVector<QVector<double>> first{{1, 2, 3}, {4, 5, 6}};
+        QCOMPARE(a.info().data.values, first);
+        // Swap Rows and Columns: three series of two; one Undo gives the chart back.
+        int steps = a.steps();
+        a.act("chartdesign.switch")->trigger();
+        QVERIFY(a.refreshed());
+        QVERIFY(a.steps() > steps);
+        QCOMPARE(a.info().data.seriesNames, (QStringList{"Q1", "Q2", "Q3"}));
+        QCOMPARE(a.info().data.categories, (QStringList{"Sales", "Costs"}));
+        QCOMPARE(a.info().data.values, (QVector<QVector<double>>{{1, 4}, {2, 5}, {3, 6}}));
+        a.undo();
+        QCOMPARE(a.info().data.values, first);
+        // Add Series: a third series, in the next column of the cells, with a name and no numbers yet.
+        steps = a.steps();
+        a.act("chartdesign.addSeries")->trigger();
+        QVERIFY(a.refreshed());
+        QVERIFY(a.steps() > steps);
+        QCOMPARE(a.info().data.seriesNames, (QStringList{"Sales", "Costs", "Series 3"}));
+        QCOMPARE(a.info().data.values.value(2), (QVector<double>{0, 0, 0}));
+        QVERIFY(a.chart().plots[0].series[2].valueRef.contains(QStringLiteral("$D$2:$D$4")));
+        a.undo();
+        QCOMPARE(a.info().data.seriesNames, (QStringList{"Sales", "Costs"}));
+        // Remove Series: the first one goes.
+        withDialog([&] { a.act("chartdesign.removeSeries")->trigger(); }, QStringLiteral("removeSeriesDialog"), [](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("removeSeriesChoice"))->setCurrentIndex(0); });
+        QVERIFY(a.refreshed());
+        QCOMPARE(a.info().data.seriesNames, (QStringList{"Costs"}));
+        QCOMPARE(a.info().data.values, (QVector<QVector<double>>{{4, 5, 6}}));
+        a.undo();
+        QCOMPARE(a.info().data.values, first);
+        // A row put in the sheet between Q1 and Q2 is a point of the chart, and a row taken out is taken out.
+        a.visit([](const SheetCells &t) {
+            QVERIFY(t.session()->insertRows(0, 2, 1).ok);
+            t.item(2, 0)->setText(QStringLiteral("Mid"));
+            t.item(2, 1)->setText(QStringLiteral("9"));
+            t.item(2, 2)->setText(QStringLiteral("8"));
+        });
+        QCOMPARE(a.info().data.categories, (QStringList{"Q1", "Mid", "Q2", "Q3"}));
+        QCOMPARE(a.info().data.values, (QVector<QVector<double>>{{1, 9, 2, 3}, {4, 8, 5, 6}}));
+        QVERIFY(a.chart().plots[0].series[0].valueRef.contains(QStringLiteral("$B$2:$B$5")));
+        a.visit([](const SheetCells &t) { QVERIFY(t.session()->deleteRows(0, 4, 1).ok); });
+        QCOMPARE(a.info().data.categories, (QStringList{"Q1", "Mid", "Q2"}));
+        QCOMPARE(a.info().data.values, (QVector<QVector<double>>{{1, 9, 2}, {4, 8, 5}}));
+        a.reopen();
+        QCOMPARE(a.info().data.categories, (QStringList{"Q1", "Mid", "Q2"}));
+        QCOMPARE(a.info().data.values, (QVector<QVector<double>>{{1, 9, 2}, {4, 8, 5}}));
+        QVERIFY(a.enabled("chartdesign.switch", true));
+    }
+
+    // Numbers typed in the grid of a chart another program saved: a blank cell is a blank point (a gap, as the chart's "Empty cells are drawn as" says), not a zero, and stays one when the file is saved and opened.
+    void aBlankNumberInAForeignWorkbookChartStaysABlankPointInWrite()
+    {
+        using jp::testing::SheetCells;
+        WriteSide a;
+        openForeignChart(a, workbookChartDocx());
+        QVERIFY(a.info().dataInSheet);
+        a.visit([](const SheetCells &t) { t.item(2, 1)->setText(QString()); });
+        office::Chart c = a.chart();
+        const QVector<double> sales = c.plots[0].series[0].values;
+        QCOMPARE(int(sales.size()), 3);
+        QVERIFY2(std::isnan(sales[1]), qPrintable(QString::number(sales[1])));
+        QCOMPARE(sales[0], 1.0);
+        QCOMPARE(sales[2], 3.0);
+        QCOMPARE(c.plots[0].series[1].values, (QVector<double>{4, 5, 6}));
+        QVERIFY(a.info().dataInSheet);
+        a.reopen();
+        const QVector<double> back = a.chart().plots[0].series[0].values;
+        QCOMPARE(int(back.size()), 3);
+        QVERIFY(std::isnan(back[1]));
+        QCOMPARE(back[2], 3.0);
+        // The cell is empty in the workbook too (it holds no zero).
+        a.visit([](const SheetCells &t) { QVERIFY(t.text(2, 1).isEmpty()); }, false);
+    }
+
+    // Dates in the first column of a chart another program saved are categories as numbers with the dates' format; a date typed over one in the grid is a date in the chart (its number, drawn through the format), not words.
+    void aDateTypedInAForeignWorkbookChartsGridIsADateCategoryInWrite()
+    {
+        using jp::testing::SheetCells;
+        namespace t = jp::testing;
+        const QByteArray book = t::richBook(t::bookRow(1, {t::bookText(QStringLiteral("B1"), QStringLiteral("Sales"))}) +
+                                            t::bookRow(2, {t::bookStyled(QStringLiteral("A2"), 1, 46023), t::bookNumber(QStringLiteral("B2"), 1)}) +
+                                            t::bookRow(3, {t::bookStyled(QStringLiteral("A3"), 1, 46024), t::bookNumber(QStringLiteral("B3"), 2)}) +
+                                            t::bookRow(4, {t::bookStyled(QStringLiteral("A4"), 1, 46025), t::bookNumber(QStringLiteral("B4"), 3)}));
+        WriteSide a;
+        openForeignChart(a, foreignChartDocx(office::sheet::ChartKind::Column, QStringLiteral("A1:B4"), book, [](office::Chart *c) {
+            office::ChartSeries &sr = c->plots[0].series[0];
+            sr.name = QStringLiteral("Sales");
+            sr.values = {1, 2, 3};
+            sr.categoryRefNumeric = true;
+            sr.categoryNumbers = {46023, 46024, 46025};
+            sr.categoryFormat = QStringLiteral("m/d/yyyy");
+            sr.categories = {QStringLiteral("1/1/2026"), QStringLiteral("1/2/2026"), QStringLiteral("1/3/2026")};
+            for (office::ChartAxis &axis : c->axes) axis.formatLinked = true;   // (the axis takes the dates as the cells show them)
+        }));
+        QVERIFY(a.info().dataInSheet);
+        office::ChartSeries s;
+        // A date typed in A3 (the sheet reads it as a date).
+        QString shown;
+        a.visit([&shown](const SheetCells &c) {
+            QVERIFY(c.session()->type(0, 2, 0, QStringLiteral("2026-03-17")).ok);
+            QTRY_VERIFY(!c.text(2, 0).isEmpty() && c.text(2, 0) != QStringLiteral("46024"));
+            shown = c.text(2, 0);
+        });
+        s = a.chart().plots[0].series[0];
+        const double want = double(QDate(1899, 12, 30).daysTo(QDate(2026, 3, 17)));
+        QVERIFY(s.categoryRefNumeric);
+        QCOMPARE(s.categoryNumbers, (QVector<double>{46023, want, 46025}));
+        // Drawn, each date is a date in the format of the cells (the typed one as the sheet shows it), and no number of five digits stands for one.
+        const QByteArray svg = office::chartSvg(a.chart(), QSizeF(480, 300));
+        for (const double day : {46023.0, want, 46025.0}) {
+            const QString label = office::formatChartNumber(day, s.categoryFormat);
+            QVERIFY2(svg.contains(label.toUtf8()), qPrintable(QStringLiteral("no %1 in the picture (format %2, shown %3)").arg(label, s.categoryFormat, shown)));
+            QVERIFY(!svg.contains(">" + QByteArray::number(qint64(day)) + "<"));
+        }
+        QCOMPARE(s.values, (QVector<double>{1, 2, 3}));
+        a.reopen();
+        s = a.chart().plots[0].series[0];
+        QCOMPARE(s.categoryNumbers.value(1), want);
+        QVERIFY(s.categoryFormat != QStringLiteral("General") && !s.categoryFormat.isEmpty());
     }
 
 
