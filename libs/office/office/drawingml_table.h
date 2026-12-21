@@ -74,6 +74,8 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
 bool tableHasShadow(const TableItem &t);
 // Whether the table's shadow can be replaced or taken off without losing another effect: false when its effects are a graph that holds something besides shadows.
 bool tableShadowCanChange(const TableItem &t);
+// Whether the table's effects, as its file had them, are a graph (a set of linked effects, not a list): setting a glow, a reflection, or soft edges would replace it.
+bool tableHasEffectGraph(const TableItem &t);
 // Takes the table's shadow off, of either kind, and nothing else (a reflection or another effect beside it stays); for a table whose shadow can change.
 void takeShadowOffTable(TableItem &t);
 

@@ -12,6 +12,7 @@
 #include "app/formatpresets.h"
 #include "core/picturestyles.h"
 #include <QDomDocument>
+#include <QLabel>
 #include <QScopeGuard>
 #include <functional>
 #include "app/lossywarning.h"
@@ -1766,7 +1767,7 @@ private Q_SLOTS:
     }
 
     // A table's shadow in a .pptx is the shadow shapes have (color, transparency, blur, distance, angle), and saving writes it back, so that
-    // a file read again has the same one; a reflection beside it stays kept as it was and is written after the shadow.
+    // a file read again has the same one; a reflection beside it is the shared reflection and is written after the shadow, as the file had it.
     void tableShadowOfAPptxIsTheSharedShadowAndRoundTrips()
     {
         auto d = deckWithTableProperties(QStringLiteral(
@@ -1784,8 +1785,8 @@ private Q_SLOTS:
             QVERIFY(std::abs(x->fx.shadow.distance - 3) < 0.01);
             QVERIFY(std::abs(x->fx.shadow.angle - 45) < 0.01);
             QCOMPARE(x->fx.shadow.size, 100.0);
-            QVERIFY(!x->fx.reflection.on);   // (a reflection is kept, not held)
-            QVERIFY(x->keptEffects.contains(QStringLiteral("reflection")));
+            QVERIFY(x->fx.reflection.on);
+            QVERIFY(!x->keptEffects.contains(QStringLiteral("reflection")));
             QVERIFY(!x->keptEffects.contains(QStringLiteral("outerShdw")));
         };
         check(t);
@@ -1799,12 +1800,14 @@ private Q_SLOTS:
         QCOMPARE(slide.count(QStringLiteral("<a:outerShdw")), 1);
         QCOMPARE(slide.count(QStringLiteral("<a:reflection")), 1);
         QVERIFY(slide.indexOf(QStringLiteral("<a:outerShdw")) < slide.indexOf(QStringLiteral("<a:reflection")));   // (the standard's order)
+        QVERIFY(slide.contains(QStringLiteral("endA=\"300\"")));   // (as the file had it: the value is written with none)
         // The native format keeps it too.
         TableItem copy;
         copy.fromJson(bt->toJson());
         QVERIFY(copy.fx.shadow.on);
         QVERIFY(std::abs(copy.fx.shadow.blur - 5) < 0.01);
-        QVERIFY(copy.keptEffects.contains(QStringLiteral("reflection")));
+        QVERIFY(copy.fx.reflection.on);
+        QCOMPARE(copy.keptHeld, bt->keptHeld);
     }
 
     // An inner shadow, and a shadow of another size, come back as they were.
@@ -3164,27 +3167,129 @@ private Q_SLOTS:
                 QVERIFY(openTableWith(o, QString()));
                 QVERIFY2(setEffectInPane(*o.w, which), qPrintable(which));
                 QVERIFY2(tableHasEffect(*o.table(), which), qPrintable(which + QStringLiteral(": the page did not set it")));
-                table << which + (odp ? QStringLiteral(" in .odp: ") : QStringLiteral(" in .pptx: ")) + whatBecameOf(o, which, odp);
+                const QString became = whatBecameOf(o, which, odp);
+                QVERIFY2(became == QLatin1String("kept"), qPrintable(which + (odp ? QStringLiteral(" in .odp: ") : QStringLiteral(" in .pptx: ")) + became));
+                table << which + (odp ? QStringLiteral(" in .odp: ") : QStringLiteral(" in .pptx: ")) + became;
             }
-        }
-        // The two cases of the issue's comment: the page sets a shadow on a table whose file holds a set of linked effects with more than a shadow, and one that holds a shadow
-        // the shared value cannot hold beside a reflection. What the saved slide holds then:
-        const struct { const char *name, *pr; } cases[] = {
-            {"graph with a blur", "<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:blur rad=\"12700\"/></a:effectDag>"},
-            {"preset shadow and reflection", "<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw><a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>"}};
-        for (const auto &c : cases) {
-            OpenedTable o;
-            QVERIFY(openTableWith(o, QString::fromLatin1(c.pr)));
-            const bool set = setEffectInPane(*o.w, QStringLiteral("shadow"));
-            QString xml;
-            whatBecameOf(o, QStringLiteral("shadow"), false, &xml);
-            table << QStringLiteral("%1: page set a shadow %2; saved slide has blur %3, reflection %4, graph %5, preset shadow %6, own shadow %7")
-                         .arg(QString::fromLatin1(c.name), set && o.table()->fx.shadow.on ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("<a:blur")) ? QStringLiteral("yes") : QStringLiteral("no"),
-                              xml.contains(QStringLiteral("<a:reflection")) ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("effectDag")) ? QStringLiteral("yes") : QStringLiteral("no"),
-                              xml.contains(QStringLiteral("prstShdw")) ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("<a:outerShdw")) ? QStringLiteral("yes") : QStringLiteral("no"));
         }
         qInfo().noquote() << "TABLE EFFECTS\n" + table.join(QLatin1Char('\n'));
     }
+
+    // The bytes of a saved slide's table properties: the effect list.
+    static QString effectListOf(const QString &slide)
+    {
+        const int a = slide.indexOf(QStringLiteral("<a:effectLst")), b = slide.indexOf(QStringLiteral("</a:effectLst>"));
+        // (kept markup comes with its namespace declaration)
+        return a < 0 || b < a ? QString() : slide.mid(a, b - a).remove(QStringLiteral(" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""));
+    }
+
+    // A glow, a reflection, and soft edges in a file's table are the shared values shapes have (drawn, set on the Effects page), and saving writes an effect the person has not
+    // changed as the file had it (its theme color and every attribute), in the standard's order beside the shadow and the effects the values cannot hold (a blur).
+    void tableGlowReflectionAndSoftEdgesOfAPptxAreHeldAndWrittenBack()
+    {
+        const QString glow = QStringLiteral("<a:glow rad=\"63500\"><a:schemeClr val=\"accent2\"><a:lumMod val=\"75000\"/><a:alpha val=\"60000\"/></a:schemeClr></a:glow>");
+        const QString reflection = QStringLiteral("<a:reflection algn=\"bl\" blurRad=\"6350\" dir=\"5400000\" dist=\"12700\" endA=\"300\" endPos=\"35000\" rotWithShape=\"0\" stA=\"50000\" sy=\"-100000\"/>");
+        const QString soft = QStringLiteral("<a:softEdge rad=\"38100\"/>");
+        const QString blur = QStringLiteral("<a:blur rad=\"12700\"/>");
+        auto d = deckWithTableProperties(QStringLiteral("<a:effectLst>") + blur + glow + QStringLiteral("<a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:outerShdw>") +
+                                         reflection + soft + QStringLiteral("</a:effectLst>"));
+        QVERIFY(d);
+        const TableItem *t = firstTable(*d);
+        QVERIFY(t);
+        QVERIFY(t->fx.glow.on && std::abs(t->fx.glow.size - 5) < 0.01);
+        QVERIFY(t->fx.reflection.on && std::abs(t->fx.reflection.size - 0.35) < 0.01 && std::abs(t->fx.reflection.distance - 1) < 0.01);
+        QVERIFY(std::abs(t->fx.softEdge - 3) < 0.01);
+        QVERIFY(t->fx.shadow.on);
+        QVERIFY(t->keptEffects.contains(QStringLiteral("blur")) && !t->keptEffects.contains(QStringLiteral("glow")) && !t->keptEffects.contains(QStringLiteral("softEdge")));
+        for (int pass = 0; pass < 2; ++pass) {   // (as read, and read again from what was saved)
+            const QString list = effectListOf(savedSlideXml(*d));
+            for (const QString &as : {blur, glow, reflection, soft}) QVERIFY2(list.contains(as), qPrintable(as + QStringLiteral(" IN ") + list));
+            const QStringList order = {QStringLiteral("<a:blur"), QStringLiteral("<a:glow"), QStringLiteral("<a:outerShdw"), QStringLiteral("<a:reflection"), QStringLiteral("<a:softEdge")};
+            for (qsizetype i = 1; i < order.size(); ++i) QVERIFY2(list.indexOf(order[i - 1]) < list.indexOf(order[i]), qPrintable(order[i]));
+            auto back = savedAndRead(*d, false);
+            QVERIFY(back);
+            d = std::move(back);
+        }
+        // An effect the person changes is written from its value, the others as they were.
+        auto edited = deckWithTableProperties(QStringLiteral("<a:effectLst>") + glow + reflection + QStringLiteral("</a:effectLst>"));
+        QVERIFY(edited);
+        TableItem *et = const_cast<TableItem *>(firstTable(*edited));
+        et->fx.glow.size = 9;
+        const QString list = effectListOf(savedSlideXml(*edited));
+        QVERIFY(!list.contains(glow) && list.contains(QStringLiteral("rad=\"114300\"")) && list.contains(reflection));
+        // Turned off, an effect is not written; two of one kind (which the value cannot hold) stay as the file had them.
+        et->fx.glow.on = false;
+        QVERIFY(!effectListOf(savedSlideXml(*edited)).contains(QStringLiteral("<a:glow")));
+        auto twice = deckWithTableProperties(QStringLiteral("<a:effectLst>") + glow + glow + QStringLiteral("</a:effectLst>"));
+        QVERIFY(twice);
+        QVERIFY(!firstTable(*twice)->fx.glow.on);
+        QCOMPARE(savedSlideXml(*twice).count(QStringLiteral("<a:glow")), 2);
+        // The native form keeps what was read.
+        TableItem copy;
+        copy.fromJson(firstTable(*d)->toJson());
+        QCOMPARE(copy.keptHeld, firstTable(*d)->keptHeld);
+        QVERIFY(copy.fx.glow.on && copy.fx.reflection.on && copy.fx.softEdge > 0);
+    }
+
+    // The Format pane's Effects page sets a shadow on a table that has a preset shadow beside a reflection: the preset is replaced by the shadow set, and the reflection stays.
+    void formatPaneShadowOnATableWithAPresetShadowAndAReflectionKeepsTheReflection()
+    {
+        OpenedTable o;
+        QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw>"
+                                                "<a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>")));
+        QVERIFY(setEffectInPane(*o.w, QStringLiteral("shadow")));
+        QVERIFY(o.table()->fx.shadow.on);
+        const QString xml = savedSlideXml(*o.w->editor()->doc());
+        QVERIFY(!xml.contains(QStringLiteral("prstShdw")));
+        QCOMPARE(xml.count(QStringLiteral("<a:outerShdw")), 1);
+        QCOMPARE(xml.count(QStringLiteral("<a:reflection")), 1);
+        // The same through a preset of the page.
+        OpenedTable p;
+        QVERIFY(openTableWith(p, QStringLiteral("<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw></a:effectLst>")));
+        effectsControl<QComboBox>(*p.w, "shadowPreset")->setCurrentIndex(1);
+        const QString preset = savedSlideXml(*p.w->editor()->doc());
+        QVERIFY(!preset.contains(QStringLiteral("prstShdw")) && preset.count(QStringLiteral("Shdw")) == 2);   // (the start and end of one)
+    }
+
+    // The Format pane's Effects page on a table whose file has a set of linked effects (a graph) that holds more than a shadow: the boxes that would replace it are off and say why, a
+    // click changes nothing, and a save writes the graph as it was. A graph that holds only a shadow gives way to a shadow set there, as it does to Table Design's Shadow button, and
+    // is not replaced by a glow, a reflection, or soft edges, which are off.
+    void formatPaneLeavesATablesEffectGraphAloneAndSaysWhy()
+    {
+        const QString graph = QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:blur rad=\"12700\"/></a:effectDag>");
+        {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, graph));
+            QVERIFY(setEffectInPane(*o.w, QStringLiteral("shadow")));   // (the page is open)
+            for (const char *name : {"shadowPreset", "glowPreset", "reflectionPreset", "softEdgePreset"}) QVERIFY2(!effectsControl<QComboBox>(*o.w, name)->isEnabled(), name);
+            for (const char *name : {"shadowOn", "glowOn", "reflectionOn"}) QVERIFY2(!effectsControl<QCheckBox>(*o.w, name)->isEnabled(), name);
+            auto *note = effectsControl<QLabel>(*o.w, "tableEffectsNote");
+            QVERIFY(note && note->isVisibleTo(o.w->formatPane()) && note->text().contains(QStringLiteral("linked effects")));
+            QVERIFY(!o.table()->fx.any());
+            const QString xml = savedSlideXml(*o.w->editor()->doc());
+            QCOMPARE(xml.count(QStringLiteral("effectDag")), 2);
+            QVERIFY(xml.contains(QStringLiteral("<a:blur")) && xml.contains(QStringLiteral("123456")));
+        }
+        {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectDag>")));
+            effectsControl<QCheckBox>(*o.w, "shadowOn");
+            QVERIFY(effectsControl<QComboBox>(*o.w, "shadowPreset")->isEnabled());
+            QVERIFY(!effectsControl<QComboBox>(*o.w, "glowPreset")->isEnabled() && !effectsControl<QCheckBox>(*o.w, "glowOn")->isEnabled());
+            QVERIFY(!effectsControl<QComboBox>(*o.w, "softEdgePreset")->isEnabled() && !effectsControl<QComboBox>(*o.w, "reflectionPreset")->isEnabled());
+            QVERIFY(effectsControl<QLabel>(*o.w, "tableEffectsNote")->isVisibleTo(o.w->formatPane()));
+            effectsControl<QComboBox>(*o.w, "shadowPreset")->setCurrentIndex(1);
+            QVERIFY(o.table()->fx.shadow.on);
+            const QString xml = savedSlideXml(*o.w->editor()->doc());
+            QVERIFY(!xml.contains(QStringLiteral("effectDag")) && !xml.contains(QStringLiteral("123456")) && xml.count(QStringLiteral("<a:outerShdw")) == 1);
+        }
+        // A table with no graph has the boxes on and no note.
+        OpenedTable plain;
+        QVERIFY(openTableWith(plain, QString()));
+        QVERIFY(effectsControl<QComboBox>(*plain.w, "glowPreset")->isEnabled());
+        QVERIFY(!effectsControl<QLabel>(*plain.w, "tableEffectsNote")->isVisibleTo(plain.w->formatPane()));
+    }
+
 };
 
 JP_TEST_CLASS(DeckTableTests)
