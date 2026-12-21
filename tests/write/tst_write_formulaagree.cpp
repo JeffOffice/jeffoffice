@@ -297,12 +297,12 @@ KNOWN(kExponent, "error", "1000", "table", "table code has no exponent in a numb
 KNOWN(kDefined, "0", "error", "shared-neither", "the shared engine has no DEFINED; the table code gives 0 for every argument (the specification asks 1 for a well formed one)");
 KNOWN(kMaxNothing, "error", "0", "unclear", "MAX of no cells: table code has no answer, the shared engine gives 0");
 KNOWN(kMinNothing, "error", "0", "unclear", "MIN of no cells: table code has no answer, the shared engine gives 0");
-KNOWN(kSemicolon, "10", "error", "table", "the table code takes a semicolon between arguments as well as a comma (the specification says the document's list separator); the shared engine's formulas have the comma only");
+KNOWN(kSemicolon, "10", "error", "table", "the table code takes a semicolon between arguments as well as a comma; the shared engine follows spreadsheet rules, where a formula has the comma only and the separator is not the specification's");
 KNOWN(kSumNothing, "0", "error", "unclear", "SUM() with no argument is 0 in the table code and a mistake in the shared engine");
 KNOWN(kSpaceBeforeList, "3", "error", "table", "the table code allows a space between a function's name and its arguments, as the specification says; the shared engine does not");
 KNOWN(kEuro, "5", "error", "unclear", "a cell with a euro sign counts as a number in the table code only");
 KNOWN(kAndNothing, "0", "error", "unclear", "AND of nothing is 0 in the table code, an error in the shared engine");
-KNOWN(kIfTwo, "error", "7", "table", "IF takes three arguments in the table code (the specification lists no IF); the shared engine accepts two");
+KNOWN(kIfTwo, "error", "7", "table", "the specification lists no IF; the table code wants three arguments, and the shared engine follows spreadsheet rules, where the third is optional");
 
 KNOWN(kCommaInCell, "17", "error", "unclear", "the table code drops every comma in a cell's number (1,5 is 15); the shared engine reads commas only as groups of three");
 KNOWN(kSpacePercent, "2.05", "error", "unclear", "a space before the percent sign in a cell is allowed by the table code only");
@@ -324,7 +324,7 @@ const Case kCases[] = {
     {"sum right", "@|4|5", "SUM(RIGHT)", "", nullptr},
     {"sum below", "@/4/5", "SUM(BELOW)", "", nullptr},
     {"above ends at an empty cell", "9/ /3/@", "SUM(ABOVE)", "", nullptr},
-    {"above passes over words", "9/x/3/@", "SUM(ABOVE)", "", nullptr},
+    {"above ends at words", "9/x/3/@", "SUM(ABOVE)", "", nullptr},
     {"below ends at words", "@/1/x/3", "SUM(BELOW)", "", nullptr},
     {"right ends at words", "@|4|y|5", "SUM(RIGHT)", "", nullptr},
     {"left ends at words", "x|2|@", "SUM(LEFT)", "", nullptr},
@@ -347,7 +347,7 @@ const Case kCases[] = {
     {"average of nothing", "@|1", "AVERAGE(ABOVE)", "", nullptr},
     // spec example table, three of its formulas
     {"specification: average above", "12||/|10|/2|20|/3|xxx|/@||", "AVERAGE(ABOVE)", "", nullptr},
-    {"specification: count below", "12|@/|10/2|20", "COUNT(BELOW)", "", nullptr},
+    {"specification: count below", "12|@/|10/2|20/3|xxx/4|40", "COUNT(BELOW)", "", nullptr},
     {"specification: sum left", "12||/|10|/2|20|@", "SUM(LEFT)", "", nullptr},
     // cell names and ranges
     {"cell name", "3|4/5|@", "A1+B1", "", nullptr},
@@ -650,6 +650,40 @@ private Q_SLOTS:
         QVERIFY2(!sameAnswer(table, shared), qPrintable(QStringLiteral("the listed difference is gone (%1 / %2): %3").arg(QLatin1String(c.known->why), QLatin1String(c.known->reference), said)));
         QVERIFY2(sameAnswer(table, listed(c.known->table)), qPrintable(QStringLiteral("the table code's answer changed: ") + said));
         QVERIFY2(sameAnswer(shared, listed(c.known->shared)), qPrintable(QStringLiteral("the shared engine's answer changed: ") + said));
+    }
+
+    // The specification's own example: a run in each direction ends at the cell with words, though a number follows it. The answers are written here as numbers, not worked out.
+    void aRunEndsAtWordsInEveryDirection_data()
+    {
+        QTest::addColumn<QString>("grid");
+        QTest::addColumn<QString>("formula");
+        QTest::addColumn<double>("answer");
+        QTest::newRow("count below") << "12|@/|10/2|20/3|xxx/4|40" << "COUNT(BELOW)" << 2.0;
+        QTest::newRow("sum below") << "@/10/20/xxx/40" << "SUM(BELOW)" << 30.0;
+        QTest::newRow("sum above") << "40/xxx/20/10/@" << "SUM(ABOVE)" << 30.0;
+        QTest::newRow("sum left") << "40|xxx|20|10|@" << "SUM(LEFT)" << 30.0;
+        QTest::newRow("sum right") << "@|10|20|xxx|40" << "SUM(RIGHT)" << 30.0;
+        QTest::newRow("count above") << "40/xxx/20/10/@" << "COUNT(ABOVE)" << 2.0;
+    }
+    void aRunEndsAtWordsInEveryDirection()
+    {
+        QFETCH(QString, grid);
+        QFETCH(QString, formula);
+        QFETCH(double, answer);
+        const Rows rows = parseRows(grid.toUtf8().constData());
+        int atRow = -1, atCol = -1;
+        for (int r = 0; r < rows.size(); ++r)
+            for (int k = 0; k < rows[r].size(); ++k)
+                if (rows[r][k] == QLatin1String("@")) atRow = r, atCol = k;
+        QVERIFY(atRow >= 0);
+        auto doc = tableDoc(rows);
+        QVERIFY(doc);
+        const QTextCursor found = doc->story()->find(QStringLiteral("@"));
+        QVERIFY(!found.isNull());
+        const Answer table = tableCodeAnswer(*doc, found.selectionStart(), formula);
+        const Answer shared = sharedEngineAnswer(rows, atRow, atCol, formula);
+        QVERIFY2(!table.error && table.value == answer, qPrintable(QStringLiteral("table code: %1").arg(table.shown())));
+        QVERIFY2(!shared.error && shared.value == answer, qPrintable(QStringLiteral("shared engine: %1").arg(shared.shown())));
     }
 
     // A bookmark that holds a number is a name in a formula: the specification's own examples, and a name nothing holds.
