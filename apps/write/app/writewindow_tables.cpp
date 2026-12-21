@@ -336,6 +336,8 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("tableGrid")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         auto *grid = new TableGrid();
+        m_tableGrids.push_back(grid);
+        grid->setEnabled(act("insert.table")->isEnabled());
         auto *wa = new QWidgetAction(m);
         wa->setDefaultWidget(grid);
         m->addAction(wa);
@@ -521,8 +523,11 @@ void WriteWindow::refreshTableUi()
         act("table.merge")->setEnabled(c.hasSelection() && write::cellKeyOf(d->findBlock(c.selectionStart())) != write::cellKeyOf(d->findBlock(c.selectionEnd())));
     }
     const bool inBody = m_doc && !m_view->inHeaderFooter() && !m_view->inNote() && !write::inEndnoteWords(m_view->cursor());   // (a note's words hold no table)
-    act("insert.table")->setEnabled(inBody);
-    for (const char *id : {"insert.ready.calendar", "insert.ready.matrix", "insert.ready.list", "insert.ready.schedule"}) act(QString::fromLatin1(id))->setEnabled(inBody);
+    const bool tableMayGo = inBody || (m_doc && m_view->inHeaderFooter());   // (a header or a footer holds tables as the text does)
+    act("insert.table")->setEnabled(tableMayGo);
+    for (const QPointer<QWidget> &grid : std::as_const(m_tableGrids))
+        if (grid) grid->setEnabled(tableMayGo);
+    for (const char *id : {"insert.ready.calendar", "insert.ready.matrix", "insert.ready.list", "insert.ready.schedule"}) act(QString::fromLatin1(id))->setEnabled(tableMayGo);
     act("table.draw")->setEnabled(inBody || act("table.draw")->isChecked());   // (the pen can draw a table where there is none)
     act("table.eraser")->setEnabled(in || act("table.eraser")->isChecked());
     act("insert.convertTextToTable")->setEnabled(inBody && !in);

@@ -59,6 +59,10 @@ struct TableStoryScope {
     ~TableStoryScope() { g_otherStory = was; }
 };
 
+// The story a command at the cursor works in: a header's or a footer's when the cursor is in one (its tables are paragraphs of its own story, with their records in the store the
+// text's are in), else the one the commands work in now.
+QTextDocument *storyAtCursor(WriteDoc &doc, const QTextCursor &c) { return doc.isHeaderFooterStory(c.document()) ? c.document() : tableStory(doc); }
+
 // ---- the table the cursor is in, as the commands see it
 
 // What the story's tables come to at one moment, kept for as long as the story is as it was (the caret moving about a table, a command that asks twice): every paragraph's
@@ -1554,6 +1558,7 @@ bool deleteTableCellsShiftUp(WriteDoc &doc, QTextCursor &c, bool apply)
 
 bool tabThroughCells(WriteDoc &doc, QTextCursor &c, bool back)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.position());
     if (!v) return false;
@@ -2541,7 +2546,9 @@ void distributeRows(WriteDoc &doc, QTextCursor &c)
 
 double textWidthAt(WriteDoc &doc, int position)
 {
-    const flow::Section &s = doc.flow().section(doc.sectionAt(position));
+    int section = -1;   // (a header's or a footer's places are not the text's: it is as wide as the text of the section it is first in)
+    if (!g_otherStory || !doc.headerFooterSlotOf(g_otherStory, &section, nullptr, nullptr)) section = doc.sectionAt(position);
+    const flow::Section &s = doc.flow().section(section);
     double w = s.orientation == flow::Section::Orientation::Landscape ? s.paper.height() : s.paper.width();
     w -= s.margins.left() + s.margins.right();
     if (s.columns > 1) w = (w - s.columnGap * (s.columns - 1)) / s.columns;
@@ -2859,6 +2866,7 @@ bool insertReadyTable(WriteDoc &doc, QTextCursor &c, ReadyTable kind, const QDat
     }
     table.rows = int(rows.size());
     table.columns = int(rows.first().size());
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc);
     c.beginEditBlock();
     if (!insertTable(doc, c, table)) {
@@ -2909,10 +2917,15 @@ bool roomToNest(WriteDoc &doc, int position, int columns)
 
 bool insertTable(WriteDoc &doc, QTextCursor &c, const NewTable &table)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, true);
     if (table.rows < 1 || table.columns < 1 || table.rows > 500 || table.columns > 63) return false;
     QTextDocument *d = tableStory(doc);
-    if (c.document() != d || (cellKeyOf(d->findBlock(c.selectionStart())) && !table.nested) || inEndnoteWords(c)) return false;   // (a note's words are paragraphs and no more: the notes the pages set hold no table)
+    // (a note's words are paragraphs and no more: the notes the pages set hold no table)
+    if (doc.footnoteIdOf(c.document())) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A table can't be put in a footnote yet.")));
+    if (inEndnoteWords(c)) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A table can't be put in an endnote yet.")));
+    if (c.document() != d) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A table can only be put in the text, a header, or a footer.")));
+    if (cellKeyOf(d->findBlock(c.selectionStart())) && !table.nested) return false;
     if (table.nested && cellKeyOf(d->findBlock(c.selectionStart())) && !roomToNest(doc, c.selectionStart(), table.columns)) return false;
     c.beginEditBlock();
     c.setPosition(c.selectionStart());

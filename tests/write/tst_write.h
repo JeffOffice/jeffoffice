@@ -1060,6 +1060,8 @@ private Q_SLOTS:
     void theSlotOfThePageDecidesWhichHeaderIsEntered();
     void insertHeaderAndFooterMakeABlankOneAndEnterIt();
     void theHeaderAndFooterTabNavigatesAndInsertsDatesAndSetsNumbering();
+    void insertTableWorksInAHeaderAndAFooter();
+    void theTableGridPutsATableInAHeaderAndSaysWhyNotInAFootnote();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();
     void headerDesignsFillAHeaderWithFieldsAndTabsInOneStep();
     // The Page Number gallery (tst_write_pagenum.cpp)
