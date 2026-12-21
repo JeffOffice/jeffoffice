@@ -149,6 +149,8 @@ public:
     // True if it went there; false, with `refused`, if the text names nothing.
     // The grid selects what an address resolved to (whole rows, whole columns, or the range) on the sheet in view; the sheet is switched to before.
     void selectTarget(const GoToTarget &target);
+    // The same for a list: every range is selected, and the first one's first cell has the cursor and is in view.
+    void selectTargets(const QVector<GoToTarget> &targets);
     bool goTo(const QString &text, const std::function<void(int)> &setSheet = nullptr);
     // The fill handle was dragged, or the border of the selection was dropped: the session is asked. Each says its refusal through `refused`.
     struct Filled {

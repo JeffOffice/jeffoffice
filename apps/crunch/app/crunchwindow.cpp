@@ -1170,7 +1170,7 @@ void CrunchWindow::goToName()
     const int id = m_session && m_objects ? pickedObject() : -1;
     // with an object picked, a cell address, a range, or a defined name is a place to go, as it is with cells selected (letting go of the object, so what is typed next goes to the
     // cells); other text is the object's new name
-    if (id >= 0 && m_loaded && text != m_objects->nameOf(m_sheet, id) && crunch::resolveGoTo(*m_session, text, m_sheet).ok) {
+    if (id >= 0 && m_loaded && text != m_objects->nameOf(m_sheet, id) && crunch::resolveGoToList(*m_session, text, m_sheet).ok) {
         m_objects->layer()->select(-1);
     } else if (id >= 0) {
         if (!editingAllowed()) {
@@ -1197,9 +1197,11 @@ void CrunchWindow::goToName()
         return;
     }
     bool done = false;
+    QString listProblem;
     if (m_session && m_loaded) {
-        // (an address, a cell of another sheet, whole columns or rows, or the name of a range)
-        const crunch::GoToTarget t = crunch::resolveGoTo(*m_session, text, m_sheet);
+        // (an address, a cell of another sheet, whole columns or rows, the name of a range, or a list of those)
+        const crunch::GoToList t = crunch::resolveGoToList(*m_session, text, m_sheet);
+        if (t.several) listProblem = t.problem;
         if (t.ok) {
             if (t.sheet != m_sheet && !sheetHasTab(t.sheet)) {
                 notice(tr("Go To"), hiddenSheetText());
@@ -1208,7 +1210,7 @@ void CrunchWindow::goToName()
                 setActiveSheet(t.sheet);
             }
             if (!done && t.sheet == m_sheet) {
-                m_ctl.selectTarget(t);
+                m_ctl.selectTargets(t.targets);
                 done = true;
             }
         }
@@ -1242,7 +1244,7 @@ void CrunchWindow::goToName()
             }
         }
     }
-    if (!done) setStatus(tr("\"%1\" is not an address JeffCrunch can go to.").arg(text));
+    if (!done) setStatus(listProblem.isEmpty() ? tr("\"%1\" is not an address JeffCrunch can go to.").arg(text) : listProblem);   // (of a list, which part was not found)
     m_nameBox->setText(m_view->selectionName());
     m_view->setFocus(Qt::OtherFocusReason);
 }
