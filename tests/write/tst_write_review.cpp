@@ -14080,18 +14080,17 @@ private Q_SLOTS:
             const char *name, *heading;
             bool up;
             QByteArray body;
-            bool ends;
         };
         auto blank = [] { return para(QByteArray()); };
         auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
         const QList<Case> cases = {
-            {"blank in the middle, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1a")) + blank() + para(run("B1b")) + head("H2") + para(run("B2")), false},
-            {"blank in the middle, down", "H0", false, head("H0") + para(run("B0")) + blank() + para(run("B0b")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")), false},
-            {"blank at the end of the section, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank() + head("H2") + para(run("B2")), false},
-            {"empty last paragraph, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank(), true},
-            {"empty last paragraph, section above moves down", "H0", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank(), true},
-            {"empty last paragraph, a middle section down past it", "H1", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank(), true},
-            {"empty last paragraph, middle up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank(), false},
+            {"blank in the middle, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1a")) + blank() + para(run("B1b")) + head("H2") + para(run("B2"))},
+            {"blank in the middle, down", "H0", false, head("H0") + para(run("B0")) + blank() + para(run("B0b")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2"))},
+            {"blank at the end of the section, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank() + head("H2") + para(run("B2"))},
+            {"empty last paragraph, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()},
+            {"empty last paragraph, section above moves down", "H0", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()},
+            {"empty last paragraph, a middle section down past it", "H1", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank()},
+            {"empty last paragraph, middle up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank()},
         };
         for (const Case &c : cases) {
             SectionWindow on(c.body);
@@ -14115,9 +14114,8 @@ private Q_SLOTS:
             QVERIFY2(bodyTexts(*kept) == bodyTexts(*off.doc), qPrintable(QString::fromLatin1(c.name) + QStringLiteral(": ") + bodyTexts(*kept).join(QLatin1Char('|')) + QStringLiteral(" instead of ") + bodyTexts(*off.doc).join(QLatin1Char('|'))));
             auto back = open(saved);
             rejectAll(*back);
-            QVERIFY2(c.ends || bodyTexts(*back) == before, c.name);   // (what goes as it is has nothing to reject)
-            if (c.ends) QVERIFY2(on.signals == 1 && on.m.count(Revision::MovedFrom) == 0, c.name);   // (a section that ends the text with an empty paragraph goes as it is, and says so)
-            else QVERIFY2(on.signals == 0 && on.m.count(Revision::MovedFrom) > 0, c.name);   // (every other is recorded as a move)
+            QVERIFY2(bodyTexts(*back) == before, c.name);
+            QVERIFY2(on.signals == 0 && on.m.count(Revision::MovedFrom) > 0, c.name);   // (every one is recorded as a move)
         }
     }
 
@@ -14280,6 +14278,15 @@ private Q_SLOTS:
             }, view);
     }
 
+    // The last section when the document ends in an empty paragraph, moved in each way that touches it.
+    void aSectionMovedWithTheEmptyLastParagraphIsOneTrackedMove()
+    {
+        auto blank = [] { return para(QByteArray()); };
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()), "H1", true, {"H1", "B1", "", "H0", "B0"}, "blank last, last section up");
+        checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()), "H0", false, {"H1", "B1", "", "H0", "B0"}, "blank last, section above moves down");
+        checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank()), "H1", false, {"H0", "B0", "H2", "B2", "", "H1", "B1"}, "blank last, middle section down");
+    }
 
     // ---------------------------------------------------------------- what a moved section holds
     // The body of a document: three sections, the middle one of them (H1) of three paragraphs with the object in the middle one.

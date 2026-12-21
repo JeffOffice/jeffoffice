@@ -56,12 +56,14 @@ bool paragraphsOf(const WriteDoc &doc, int from, int to, QVector<int> *numbers, 
     QTextBlock b = story->findBlock(from);
     if (!b.isValid() || b.position() != from) return false;
     const QTextBlock atTo = story->findBlock(to);
-    const bool tail = toEnd && atTo.isValid() && atTo.position() != to && atTo.position() + atTo.length() - 1 == to && endsTheText(atTo);
+    // (An empty last paragraph has no words to end the range in: the range ends where that paragraph begins, and the paragraph is the last of it.)
+    const bool blankLast = toEnd && atTo.isValid() && atTo.position() == to && atTo.length() == 1 && endsTheText(atTo);
+    const bool tail = blankLast || (toEnd && atTo.isValid() && atTo.position() != to && atTo.position() + atTo.length() - 1 == to && endsTheText(atTo));
     if (tail) {
         const QTextBlock before = b.previous();
         if (!before.isValid() || inTable(before) || isLocked(before) || before.blockFormat().hasProperty(flow::fp::SectionBreakAfter) || !canJoinBlocks(before, b)) return false;
     }
-    for (; b.isValid() && b.position() < to; b = b.next()) {
+    for (; b.isValid() && (b.position() < to || (blankLast && b.position() == to)); b = b.next()) {
         if (numbers->size() >= kMostMovedParagraphs || inTable(b) || isLocked(b) || b.blockFormat().hasProperty(flow::fp::SectionBreakAfter)) return false;
         if (tail && hasNoteReference(b)) return false;   // (the notes of the references would have to go with the paragraphs: such a cut stays a deletion and an insertion)
         numbers->push_back(b.blockNumber());
@@ -225,7 +227,8 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
     QVector<int> gone, put;
     if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone, deletedToEnd) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
     // (A cut that ends the document: its last paragraph's mark stays, and the mark before the first paragraph went with the words instead.)
-    const bool tail = deletedToEnd && doc.story()->findBlock(deletedTo).position() != deletedTo;
+    const QTextBlock atDeletedTo = doc.story()->findBlock(deletedTo);
+    const bool tail = deletedToEnd && (atDeletedTo.position() != deletedTo || (atDeletedTo.length() == 1 && endsTheText(atDeletedTo)));
     if (!allTheirs(doc, gone, true, tail) || !allTheirs(doc, put, false)) return false;
     // (The places are the cut's only while they hold what was cut: a paragraph rejected, reworded, and deleted again is another one.)
     for (int i = 0; i < gone.size(); ++i)

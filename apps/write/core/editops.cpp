@@ -4259,11 +4259,11 @@ static void removeStrayParagraph(QTextDocument *story, int from, int to, int wan
     if (now.blockFormat() != look) QTextCursor(now).setBlockFormat(look);
 }
 
-bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt)
+bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt, bool endsInBlank)
 {
     QTextDocument *story = doc.story();
     if (!story || !doc.trackChanges() || untrackedDepth() != 0) return false;
-    const bool toEnd = !wholeParagraphs(doc, from, end) && wholeParagraphs(doc, from, end, true);
+    const bool toEnd = endsInBlank ? wholeParagraphs(doc, from, end, true) : !wholeParagraphs(doc, from, end) && wholeParagraphs(doc, from, end, true);
     if (!toEnd && !wholeParagraphs(doc, from, end)) return false;
     if (to < 0 || to > editableEnd(story) || (to >= from && to <= end) || story->findBlock(to).position() != to || (toEnd && to >= from - 1)) return false;
     // (Changes already in the paragraphs would be settled by the paste, not moved with them: that is not a move of them.)
