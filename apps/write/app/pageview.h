@@ -709,6 +709,7 @@ private:
         quint64 docId = 0;
         QTextCursor from, to;
         bool toEnd = false;          // the paragraphs are the last of the document (their last mark stays, and the one before the first was taken with them)
+        quint64 pastedStep = 0;      // the step of the paste of this copy, once it was pasted (0: not yet)
     };
     CutMove m_cutMove;
     struct Rendered;

@@ -275,7 +275,7 @@ void PageView::cut()
         removeSelection(*m_doc, m_cursor);
     } else if (smartCutPaste()) smartRemoveSelection(*m_doc, m_cursor);
     else removeSelection(*m_doc, m_cursor);
-    if (whole) m_cutMove = CutMove{token, m_doc->id(), cutFrom, cutTo, wholeToEnd};
+    if (whole) m_cutMove = CutMove{token, m_doc->id(), cutFrom, cutTo, wholeToEnd, 0};
     caretMoved();
 }
 
@@ -621,6 +621,7 @@ std::function<void()> PageView::putOf(const PasteSource &src)
 bool PageView::pasteIsAMove(const PasteSource &src) const
 {
     if (m_cutMove.token.isEmpty() || !m_doc || m_cutMove.docId != m_doc->id() || !m_doc->trackChanges() || m_cursor.hasSelection() || m_cursor.document() != m_doc->story()) return false;
+    if (m_cutMove.pastedStep != 0 && m_doc->isStepDone(m_cutMove.pastedStep)) return false;   // (a cut is pasted as a move once, as long as that paste stands: an undone one leaves the cut as it was)
     if (m_cutMove.from.document() != m_doc->story() || !src.ours() || !src.mime->hasFormat(QString::fromLatin1(kCutTokenMime))) return false;
     return src.mime->data(QString::fromLatin1(kCutTokenMime)) == m_cutMove.token;
 }
@@ -646,8 +647,10 @@ bool PageView::pasteSource(const PasteSource &src)
     }
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());
     const bool ours = src.ours();
-    if (ofTheCut) m_cutMove = CutMove();   // (a cut is pasted as a move once: a later paste of the same copy is a copy)
+    const quint64 firstStep = m_doc->nextStepSerial();
     runPaste(smartCutPaste() && (!ours || src.clipWhole), put, pasteFrom);
+    // (A cut is pasted as a move once: while this paste stands, a later paste of the same copy is a copy. Undone, the cut is as it was.)
+    if (ofTheCut && (m_cutMove.pastedStep == 0 || !m_doc->isStepDone(m_cutMove.pastedStep)) && m_doc->nextStepSerial() > firstStep) m_cutMove.pastedStep = firstStep;
     if (!noTableHere && !startedInTable && !ours && !src.fetched->tableLeftOut.isEmpty() && (tableRouteFor(src, true) || src.fetched->tableTooLarge)) Q_EMIT notice(src.fetched->tableLeftOut);
     notePaste(pasteFrom, pasteSelectionEnd, src, startedInTable, false, noTableHere);
     caretMoved();

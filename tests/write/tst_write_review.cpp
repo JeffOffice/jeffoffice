@@ -13743,6 +13743,79 @@ private Q_SLOTS:
         QVERIFY(m.count(Revision::Insertion) > 0);
     }
 
+    // A cut that was pasted and the paste undone: the same cut pasted again is a move.
+    void aCutPastedAgainAfterTheFirstPasteWasUndoneIsAMove()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.select(1, 2);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        m.caretAtStartOf(3);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom), 1);
+        QVERIFY(m.doc->undo());
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        m.caretAtStartOf(4);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom), 1);
+        QCOMPARE(m.count(Revision::MovedTo), 1);
+        QCOMPARE(m.count(Revision::Insertion) + m.count(Revision::Deletion), 0);
+        rejectAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), before);
+    }
+
+    // A first paste that made a copy and was undone leaves the cut as it was: the next paste at a paragraph start is its move.
+    void aCutPastedInTheMiddleAndUndoneIsAMoveWhenPastedAtAParagraphStart()
+    {
+        MoveWindow m;
+        m.select(1, 2);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        QTextCursor mid(m.doc->story());
+        mid.setPosition(m.start(3) + 2);
+        m.w.view()->setCursor(mid);
+        m.w.act("edit.paste")->trigger();
+        QVERIFY(m.doc->undo());
+        m.caretAtStartOf(4);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom), 1);
+        QCOMPARE(m.count(Revision::MovedTo), 1);
+    }
+
+    // A first paste that stands (a copy, or a paste undone and done again) keeps the cut a move of one paste only.
+    void aCutWhoseFirstPasteStandsIsNotPastedAsAMoveAgain()
+    {
+        {   // The first paste was a copy, left standing.
+            MoveWindow m;
+            m.select(1, 2);
+            QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+            m.w.act("edit.cut")->trigger();
+            QTextCursor mid(m.doc->story());
+            mid.setPosition(m.start(3) + 2);
+            m.w.view()->setCursor(mid);
+            m.w.act("edit.paste")->trigger();
+            m.caretAtStartOf(5);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        }
+        {   // The first paste was undone and done again.
+            MoveWindow n;
+            n.select(1, 2);
+            QTRY_VERIFY(n.w.act("edit.cut")->isEnabled());
+            n.w.act("edit.cut")->trigger();
+            QTextCursor mid(n.doc->story());
+            mid.setPosition(n.start(3) + 2);
+            n.w.view()->setCursor(mid);
+            n.w.act("edit.paste")->trigger();
+            QVERIFY(n.doc->undo());
+            QVERIFY(n.doc->redo());
+            n.caretAtStartOf(5);
+            n.w.act("edit.paste")->trigger();
+            QCOMPARE(n.count(Revision::MovedFrom) + n.count(Revision::MovedTo), 0);
+        }
+    }
+
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).
     void aNewMoveDoesNotTakeTheNameOfAMoveTheDocumentHas()
     {

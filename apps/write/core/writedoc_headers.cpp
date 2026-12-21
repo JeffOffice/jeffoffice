@@ -987,6 +987,13 @@ void WriteDoc::checkModified()
     Q_EMIT modifiedChanged();
 }
 
+bool WriteDoc::isStepDone(quint64 serial) const
+{
+    for (const Step &s : m_undoLog)
+        if (s.serial == serial) return true;
+    return false;
+}
+
 QSet<quint64> WriteDoc::stepSerials() const
 {
     QSet<quint64> out;

@@ -647,6 +647,8 @@ public:
     // The serial of the step a Redo would do (0: none); a step keeps its serial through an Undo and a Redo.
     quint64 lastRedoSerial() const { return m_redoLog.isEmpty() ? 0 : m_redoLog.last().serial; }
     QSet<quint64> stepSerials() const;
+    // Whether the step with that serial is one an Undo would take back (not one that was undone, or let go of).
+    bool isStepDone(quint64 serial) const;
     // ---- styles
     const office::wml::StyleSheet &styleSheet() const { return m_wml.styles; }
     int compatMode() const { return m_wml.compatMode; }
