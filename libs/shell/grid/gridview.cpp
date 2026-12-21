@@ -725,7 +725,11 @@ void GridView::selectRanges(const std::vector<GridRange> &ranges)
 {
     if (ranges.empty()) return;
     std::vector<GridRange> before(ranges.begin(), ranges.end() - 1);
-    selectRange(ranges.back().row1, ranges.back().col1, ranges.back().row2, ranges.back().col2);
+    // (whole columns and rows are selected as such: as a range of cells they would grow to take in every merged cell that crosses them)
+    const GridRange &own = ranges.back();
+    if (own.row1 == 0 && own.row2 == m_sheet.layout().rows.count() - 1) selectColumns(own.col1, own.col2);
+    else if (own.col1 == 0 && own.col2 == m_sheet.layout().cols.count() - 1) selectRows(own.row1, own.row2);
+    else selectRange(own.row1, own.col1, own.row2, own.col2);
     m_extra = std::move(before);
     viewport()->update();
     Q_EMIT selectionChanged();

@@ -1,5 +1,6 @@
 #include "sheetedit/gotospecial.h"
 
+#include "core/formulaspot.h"
 #include "sheetedit/auditing.h"
 #include "sheet/cellref.h"
 
@@ -162,6 +163,46 @@ GoToTarget resolveGoTo(const EditSession &session, const QString &input, int she
     }
     t.problem = QCoreApplication::translate("jp::crunch::GoTo", "\"%1\" is not a cell, a range, or a name in this workbook.").arg(input.trimmed().left(60));
     return t;
+}
+
+GoToList resolveGoToList(const EditSession &session, const QString &text, int sheet)
+{
+    GoToList list;
+    list.sheet = sheet;
+    const QChar separator = argumentSeparator(session.locale());
+    QStringList parts;
+    QString part;
+    bool quoted = false;
+    for (const QChar ch : text) {
+        if (ch == QLatin1Char('\'')) quoted = !quoted;
+        if (!quoted && (ch == QLatin1Char(',') || ch == separator)) {
+            parts << part;
+            part.clear();
+        } else {
+            part += ch;
+        }
+    }
+    parts << part;
+    list.several = parts.size() > 1;
+    if (parts.size() > kMaxGoToRanges) {
+        list.problem = QCoreApplication::translate("jp::CrunchWindow", "That names more than 64 ranges. Name fewer.");
+        return list;
+    }
+    for (const QString &one : std::as_const(parts)) {
+        const GoToTarget t = resolveGoTo(session, one, sheet);
+        if (!t.ok) {
+            list.problem = t.problem;
+            return list;
+        }
+        if (!list.targets.isEmpty() && t.sheet != list.sheet) {
+            list.problem = QCoreApplication::translate("jp::CrunchWindow", "The ranges are on different sheets. Name ranges on one sheet.");
+            return list;
+        }
+        list.sheet = t.sheet;
+        list.targets << t;
+    }
+    list.ok = true;
+    return list;
 }
 
 QVector<QPair<QString, QString>> goToNames(const EditSession &session, int sheet)

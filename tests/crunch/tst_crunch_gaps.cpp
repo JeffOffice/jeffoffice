@@ -648,7 +648,7 @@ private Q_SLOTS:
         QCOMPARE(e.view()->activeCellText(), QStringLiteral("{=A1:A3*2}"));
     }
 
-    // Go To takes several references with commas between them, and selects them all.
+    // Go To takes several references with commas between them, and selects them all, with the cursor in the first one.
     void goToSelectsSeveralReferences()
     {
         EditWindow e;
@@ -656,8 +656,9 @@ private Q_SLOTS:
         QVERIFY(e.settle());
         QVERIFY(e.win.w.goToReference(QStringLiteral("A1:B2,D4")));
         QCOMPARE(int(e.view()->allRanges().size()), 2);
-        QCOMPARE(e.selected(), QStringLiteral("D4"));
-        QCOMPARE(int(e.view()->extraRanges()[0].row2), 1);
+        QCOMPARE(e.view()->rangeName(), QStringLiteral("A1:B2"));
+        QCOMPARE(e.view()->selectionName(), QStringLiteral("A1"));
+        QCOMPARE(int(e.view()->extraRanges()[0].row2), 3);
         QVERIFY(!e.win.w.goToReference(QStringLiteral("A1,Nowhere!B2")));
     }
 

@@ -27,6 +27,17 @@ struct GoToTarget {
 // Finds what `text` names: "B3", "B3:D9", "$B$3", "Sheet2!A1", "'My Sheet'!A1:B2", "A:C", "3:7", or a defined name (one of the sheet, or of the workbook) that stands for a range.
 // `sheet` is the sheet in view (where a reference with no sheet is).
 GoToTarget resolveGoTo(const EditSession &session, const QString &text, int sheet);
+// The same for one reference or a list of them ("A2:A4,B5:B7"), all on one sheet. What stands between them is a comma, or what the session's locale writes between arguments (a semicolon
+// where the decimal point is a comma); one inside a quoted sheet name is part of the name.
+constexpr int kMaxGoToRanges = 64;
+struct GoToList {
+    bool ok = false;
+    int sheet = 0;
+    QVector<GoToTarget> targets;   // in the order typed
+    bool several = false;          // the text is a list (whether or not all of it was found)
+    QString problem;               // why not, in a sentence
+};
+GoToList resolveGoToList(const EditSession &session, const QString &text, int sheet);
 // The defined names a person can go to (those that stand for a range), by name, with what they stand for.
 QVector<QPair<QString, QString>> goToNames(const EditSession &session, int sheet);
 

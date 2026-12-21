@@ -675,11 +675,25 @@ void SheetController::selectTarget(const GoToTarget &t)
     }
 }
 
+void SheetController::selectTargets(const QVector<GoToTarget> &targets)
+{
+    if (!m_p.view || targets.isEmpty()) return;
+    if (targets.size() == 1) return selectTarget(targets.first());
+    // (the grid's cursor is in the last of the ranges it is given: the first one typed goes last. Whole rows and columns come with every cell of them)
+    std::vector<grid::GridRange> ranges;
+    for (qsizetype i = 1; i <= targets.size(); ++i) {
+        const jp::office::sheet::CellRange &r = targets[i % targets.size()].range;
+        ranges.push_back(grid::GridRange{qint64(r.row1), qint64(r.col1), qint64(r.row2), qint64(r.col2)});
+    }
+    m_p.view->selectRanges(ranges);
+    m_p.view->ensureVisible(m_p.view->selection().activeRow, m_p.view->selection().activeCol);
+}
+
 bool SheetController::goTo(const QString &text, const std::function<void(int)> &setSheet)
 {
     if (!m_session || !m_p.view) return false;
-    // (an address, a cell of another sheet, whole columns or rows, or the name of a range)
-    const GoToTarget t = resolveGoTo(*m_session, text, m_sheet);
+    // (an address, a cell of another sheet, whole columns or rows, the name of a range, or a list of those)
+    const GoToList t = resolveGoToList(*m_session, text, m_sheet);
     if (!t.ok) {
         Q_EMIT refused(QCoreApplication::translate("jp::CrunchWindow", "Go To"), t.problem);
         showName();
@@ -693,7 +707,7 @@ bool SheetController::goTo(const QString &text, const std::function<void(int)> &
         if (setSheet) setSheet(t.sheet);
         else showSheet(t.sheet);
     }
-    selectTarget(t);
+    selectTargets(t.targets);
     m_p.view->setFocus(Qt::OtherFocusReason);
     showName();
     return true;

@@ -384,6 +384,49 @@ private Q_SLOTS:
         QVERIFY(shows(29, 3) && shows(32, 5));
     }
 
+    // The name box takes a list of ranges: all of them are selected, with the cursor in the first one's first cell, in view.
+    void theNameBoxSelectsAListOfRanges()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        win.w.resize(1000, 700);
+        grid::GridView *v = win.w.view();
+        auto go = [&](const QString &text) {
+            win.w.nameBox()->setText(text);
+            QTest::keyClick(win.w.nameBox(), Qt::Key_Return);
+        };
+        auto has = [v](qint64 r1, qint64 c1, qint64 r2, qint64 c2) {
+            const std::vector<grid::GridRange> all = v->allRanges();
+            return std::find(all.begin(), all.end(), grid::GridRange{r1, c1, r2, c2}) != all.end();
+        };
+        win.w.session()->setLocale(QLocale(QLocale::English, QLocale::UnitedStates));
+        go(QStringLiteral("C30:C32, E31:E40,G900"));
+        QCOMPARE(v->allRanges().size(), size_t(3));
+        QVERIFY(has(29, 2, 31, 2) && has(30, 4, 39, 4) && has(899, 6, 899, 6));
+        QCOMPARE(v->selectionName(), QStringLiteral("C30"));
+        QCOMPARE(win.w.nameBox()->text(), QStringLiteral("C30"));
+        QVERIFY(!v->cellRect(29, 2).isEmpty());   // (the first is in view, not the last)
+        // whole columns and rows in a list, just those (a merged title over the columns does not widen them)
+        go(QStringLiteral("C:D,40:41"));
+        QCOMPARE(v->allRanges().size(), size_t(2));
+        QVERIFY(has(0, 2, jp::office::sheet::kMaxRows - 1, 3) && has(39, 0, 40, jp::office::sheet::kMaxColumns - 1));
+        QCOMPARE(v->rangeName(), QStringLiteral("C:D"));
+        go(QStringLiteral("40:41,C:D"));
+        QVERIFY(has(0, 2, jp::office::sheet::kMaxRows - 1, 3) && has(39, 0, 40, jp::office::sheet::kMaxColumns - 1));
+        QCOMPARE(v->rangeName(), QStringLiteral("40:41"));
+        // where a comma is the decimal point, a semicolon stands between the ranges
+        win.w.session()->setLocale(QLocale(QLocale::German, QLocale::Germany));
+        go(QStringLiteral("E30:E32;C31"));
+        QCOMPARE(v->allRanges().size(), size_t(2));
+        QCOMPARE(v->selectionName(), QStringLiteral("E30"));
+        // a list with a part that is no place selects nothing, and says which part
+        go(QStringLiteral("C30,nowhere at all"));
+        QCOMPARE(v->allRanges().size(), size_t(2));
+        QCOMPARE(v->selectionName(), QStringLiteral("E30"));
+        QVERIFY2(win.w.statusText().contains(QLatin1String("\"nowhere at all\"")), qPrintable(win.w.statusText()));
+    }
+
     // One click in the name box selects the address there, so what is typed replaces it (click, type, Enter); a click once the box has the cursor places it.
     void oneClickInTheNameBoxSelectsTheAddressToTypeOver()
     {

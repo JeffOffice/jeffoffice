@@ -614,6 +614,17 @@ private Q_SLOTS:
         QVERIFY(!go(QStringLiteral("Sheet9!A1")).ok);
         QVERIFY(!go(QStringLiteral("A1048577")).ok);
         QVERIFY(!go(QString()).ok);
+        // a list: all of it on one sheet; a comma inside a quoted sheet name is part of the name
+        auto list = [&](const QString &text) { return crunch::resolveGoToList(s, text, 0); };
+        QCOMPARE(int(list(QStringLiteral("A2:A4,sales,3:4")).targets.size()), 3);
+        QVERIFY(list(QStringLiteral("Sheet2!A1,Sheet2!C3")).ok);
+        QCOMPARE(list(QStringLiteral("Sheet2!A1,Sheet2!C3")).sheet, 1);
+        QVERIFY(!list(QStringLiteral("A1,Sheet2!C3")).ok && !list(QStringLiteral("A1,Sheet2!C3")).problem.isEmpty());
+        QVERIFY(!list(QStringLiteral("A1,")).ok);
+        QVERIFY(!list(QStringLiteral("B3")).several && list(QStringLiteral("B3")).ok);
+        QVERIFY(!list(QStringLiteral("'No, such'!B3")).several);
+        QVERIFY(list(QStringList(crunch::kMaxGoToRanges, QStringLiteral("A1")).join(QLatin1Char(','))).ok);
+        QVERIFY(!list(QStringList(crunch::kMaxGoToRanges + 1, QStringLiteral("A1")).join(QLatin1Char(','))).ok);
         QCOMPARE(crunch::goToNames(s, 0).size(), 1);                                           // (Sales: Total is no range, Local is of the other sheet)
         QCOMPARE(crunch::goToNames(s, 1).size(), 2);
     }
