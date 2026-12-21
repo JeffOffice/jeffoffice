@@ -1057,6 +1057,23 @@ struct MoveWindow {
         c.setPosition(start(block));
         w.view()->setCursor(c);
     }
+    // From the start of paragraph `first` to the end of the last paragraph's words (the end of the text).
+    void selectToEnd(int first)
+    {
+        QTextCursor c(doc->story());
+        c.setPosition(start(first));
+        c.setPosition(doc->story()->characterCount() - 1, QTextCursor::KeepAnchor);
+        w.view()->setCursor(c);
+    }
+    void cutToEndAndPasteBefore(int first, int block)
+    {
+        selectToEnd(first);
+        QTRY_VERIFY(w.act("edit.cut")->isEnabled());
+        w.act("edit.cut")->trigger();
+        caretAtStartOf(block);
+        QTRY_VERIFY(w.act("edit.paste")->isEnabled());
+        w.act("edit.paste")->trigger();
+    }
     void cutAndPasteBefore(int first, int last, int block)
     {
         select(first, last);
@@ -13609,6 +13626,121 @@ private Q_SLOTS:
         m.caretAtStartOf(5);
         m.w.act("edit.paste")->trigger();
         QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+    }
+
+    // The last paragraph's mark cannot be deleted, so a cut that ends the document takes the mark before it: it is still one move, and Reject puts the paragraphs back as the last ones.
+    void paragraphsCutFromTheEndOfTheDocumentAreOneMove()
+    {
+        auto entries = [](WriteDoc &doc) {
+            int n = 0;
+            for (const StoryRevision &r : documentRevisions(doc))
+                if (!r.revision.partner && (r.revision.kind == Revision::MovedFrom || r.revision.kind == Revision::MovedTo)) ++n;
+            return n;
+        };
+        const QStringList moved = {QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P4 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words")};
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.cutToEndAndPasteBefore(3, 1);   // P3 and P4 (the last) go before P1
+        QCOMPARE(m.count(Revision::Deletion) + m.count(Revision::Insertion), 0);
+        {   // (Its marks are listed as those of any move of two paragraphs.)
+            MoveWindow same(6);
+            same.cutAndPasteBefore(3, 5, 1);
+            QCOMPARE(m.count(Revision::MarkDeleted), same.count(Revision::MarkDeleted));
+            QCOMPARE(m.count(Revision::MarkInserted), same.count(Revision::MarkInserted));
+        }
+        QCOMPARE(m.count(Revision::MovedFrom), 2);
+        QCOMPARE(m.count(Revision::MovedTo), 2);
+        QCOMPARE(entries(*m.doc), 1);
+        const QVector<Revision::Kind> done = m.kinds();
+        // Saved and opened again: the same pair, one name, and each way of settling it.
+        const QByteArray saved = savedByWindow(m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        const QByteArray xml = documentXml(saved);
+        for (const char *tag : {"<w:moveFromRangeStart", "<w:moveToRangeStart", "<w:moveFromRangeEnd", "<w:moveToRangeEnd"}) QCOMPARE(xml.count(tag), 1);
+        auto again = open(saved);
+        QVERIFY(again);
+        QCOMPARE(entries(*again), 1);
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), moved);
+        QCOMPARE(revisionCount(kept->story()), 0);
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        QCOMPARE(revisionCount(back->story()), 0);
+        // In the window: Undo and Redo take the paste away (back to the plain cut) and bring it back.
+        QVERIFY(m.doc->undo());
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QVERIFY(m.doc->redo());
+        QCOMPARE(m.kinds(), done);
+        rejectAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), before);
+        QCOMPARE(m.doc->story()->lastBlock().text().remove(QChar::ObjectReplacementCharacter), QStringLiteral("P4 words"));
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+    }
+
+    void aCutFromTheEndOfTheDocumentThatIsAcceptedKeepsTheNewPlace()
+    {
+        MoveWindow m;
+        m.cutToEndAndPasteBefore(3, 1);
+        acceptAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), QStringList({QStringLiteral("P0 words"), QStringLiteral("P3 words"), QStringLiteral("P4 words"), QStringLiteral("P1 words"), QStringLiteral("P2 words")}));
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+    }
+
+    // The same, dragged.
+    void draggingParagraphsFromTheEndOfTheDocumentIsOneMove()
+    {
+        MoveWindow m;
+        const QStringList before = bodyTexts(*m.doc);
+        m.selectToEnd(3);
+        QTextCursor c = m.w.view()->cursor();
+        QVERIFY(moveSelectedText(*m.doc, c, m.start(1), false));
+        QCOMPARE(m.count(Revision::MovedFrom), 2);
+        QCOMPARE(m.count(Revision::MovedTo), 2);
+        QCOMPARE(m.count(Revision::Deletion) + m.count(Revision::Insertion), 0);
+        rejectAll(*m.doc);
+        QCOMPARE(bodyTexts(*m.doc), before);
+    }
+
+    // The paragraphs that were last keep their own look where they are put (the last one's mark is the document's, and the copy makes a new one for it).
+    void paragraphsCutFromTheEndOfTheDocumentKeepTheirLook()
+    {
+        auto looks = [](const MoveWindow &w) {
+            QList<int> out;
+            for (QTextBlock b = w.doc->story()->begin(); b.isValid(); b = b.next()) out << int(b.blockFormat().alignment());
+            return out;
+        };
+        QByteArray body = MoveWindow::bodyOf(3);
+        body += para(run("P3 words"), "<w:jc w:val=\"center\"/>") + para(run("P4 words"), "<w:jc w:val=\"right\"/>");
+        MoveWindow m(makeDocx(body));
+        m.cutToEndAndPasteBefore(3, 1);
+        QCOMPARE(m.count(Revision::MovedTo), 2);
+        acceptAll(*m.doc);
+        // (The same paragraphs cut and pasted when they are not the last have the same looks: the one pasted into the start of a paragraph takes that paragraph's, as every paste does.)
+        QByteArray more = body + para(run("P5 words"));
+        MoveWindow same(makeDocx(more));
+        same.cutAndPasteBefore(3, 5, 1);
+        acceptAll(*same.doc);
+        QList<int> want = looks(same);
+        want.removeLast();
+        QCOMPARE(looks(m), want);
+        QCOMPARE(m.doc->story()->findBlockByNumber(2).blockFormat().alignment(), Qt::AlignRight);
+    }
+
+    // Pasted in the middle of a paragraph, the same cut is a copy, not a move.
+    void aCutFromTheEndOfTheDocumentPastedInTheMiddleOfAParagraphIsNotAMove()
+    {
+        MoveWindow m;
+        m.selectToEnd(3);
+        QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+        m.w.act("edit.cut")->trigger();
+        QTextCursor mid(m.doc->story());
+        mid.setPosition(m.start(1) + 2);
+        m.w.view()->setCursor(mid);
+        m.w.act("edit.paste")->trigger();
+        QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+        QVERIFY(m.count(Revision::Insertion) > 0);
     }
 
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).

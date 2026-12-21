@@ -702,12 +702,13 @@ protected:
 
 private:
     void sayTablesAreWords(const Clip &clip);
-    bool copyToClipboard(const QByteArray &cutToken = QByteArray());   // Copy; false when nothing was copied because the notes of the selection are too long (said). A cut's token is kept with the copy, so a paste can tell it from the same words copied again
+    bool copyToClipboard(const QByteArray &cutToken = QByteArray(), bool endsText = false);   // Copy; false when nothing was copied because the notes of the selection are too long (said). A cut's token is kept with the copy, so a paste can tell it from the same words copied again
     // A cut of whole paragraphs with changes tracked: where the paragraphs are (as tracked deletions), and the token its copy carries. A paste of that copy in the same place in the same document is a move.
     struct CutMove {
         QByteArray token;
         quint64 docId = 0;
         QTextCursor from, to;
+        bool toEnd = false;          // the paragraphs are the last of the document (their last mark stays, and the one before the first was taken with them)
     };
     CutMove m_cutMove;
     struct Rendered;

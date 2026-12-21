@@ -25,35 +25,70 @@ QString idOfTag(const QByteArray &tag)
     return end < 0 ? QString() : QString::fromLatin1(tag.mid(at + 6, end - at - 6));
 }
 
-// The numbers of the paragraphs of [from, to) when they are whole paragraphs of the body, as wholeParagraphs says.
-bool paragraphsOf(const WriteDoc &doc, int from, int to, QVector<int> *numbers)
+// Whether the paragraph is the last of the text the person has: only the endnotes the pages set follow it.
+bool endsTheText(const QTextBlock &b)
+{
+    auto note = [](const QTextBlock &x) { return x.blockFormat().hasProperty(prop::EndnoteBlock); };
+    if (note(b)) return false;
+    for (QTextBlock x = b.next(); x.isValid(); x = x.next())
+        if (!note(x)) return false;
+    return true;
+}
+
+// Whether the paragraph holds a reference to a note.
+bool hasNoteReference(const QTextBlock &b)
+{
+    for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+        const QTextCharFormat cf = it.fragment().charFormat();
+        if (!cf.hasProperty(prop::Atom)) continue;
+        const QByteArray bytes = storedBytes(cf, prop::Atom);
+        if (bytes.contains("footnoteReference") || bytes.contains("endnoteReference")) return true;
+    }
+    return false;
+}
+
+// The numbers of the paragraphs of [from, to) when they are whole paragraphs of the body, as wholeParagraphs says. With `toEnd`, [from, to) may instead end where the text of the document does (the
+// last paragraph's mark cannot be taken out, so the mark before the first of them goes with them: the paragraph before must be one a mark can be taken from).
+bool paragraphsOf(const WriteDoc &doc, int from, int to, QVector<int> *numbers, bool toEnd = false)
 {
     QTextDocument *story = doc.story();
     if (!story || from < 0 || to <= from || to > story->characterCount()) return false;
     QTextBlock b = story->findBlock(from);
     if (!b.isValid() || b.position() != from) return false;
+    const QTextBlock atTo = story->findBlock(to);
+    const bool tail = toEnd && atTo.isValid() && atTo.position() != to && atTo.position() + atTo.length() - 1 == to && endsTheText(atTo);
+    if (tail) {
+        const QTextBlock before = b.previous();
+        if (!before.isValid() || inTable(before) || isLocked(before) || before.blockFormat().hasProperty(flow::fp::SectionBreakAfter) || !canJoinBlocks(before, b)) return false;
+    }
     for (; b.isValid() && b.position() < to; b = b.next()) {
         if (numbers->size() >= kMostMovedParagraphs || inTable(b) || isLocked(b) || b.blockFormat().hasProperty(flow::fp::SectionBreakAfter)) return false;
+        if (tail && hasNoteReference(b)) return false;   // (the notes of the references would have to go with the paragraphs: such a cut stays a deletion and an insertion)
         numbers->push_back(b.blockNumber());
     }
-    return b.isValid() && b.position() == to && !numbers->isEmpty();
+    return !numbers->isEmpty() && (tail || (b.isValid() && b.position() == to));
 }
 
-// Whether every paragraph of `numbers` is wholly the reviewer's deletion (or insertion): its words, and its mark.
-bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion)
+// Whether every paragraph of `numbers` is wholly the reviewer's deletion (or insertion): its words, and its mark. With `lastMarkBefore`, the last paragraph's mark is the one of the paragraph before the
+// first (the document's last mark is never deleted).
+bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion, bool lastMarkBefore = false)
 {
     QTextDocument *story = doc.story();
-    for (const int n : numbers) {
+    auto theirs = [&](int n, bool wantText, bool wantMark) {
         const QTextBlock b = story->findBlockByNumber(n);
-        bool text = false, mark = false;
+        bool text = !wantText, mark = !wantMark;
         for (const Revision &r : revisionsIn(story, b.position(), b.position() + b.length())) {
             if (r.block != n || r.author != doc.reviewer()) continue;
             text = text || r.kind == (deletion ? Revision::Deletion : Revision::Insertion);
             mark = mark || r.kind == (deletion ? Revision::MarkDeleted : Revision::MarkInserted);
         }
-        if (!text || !mark) return false;
+        return text && mark;
+    };
+    for (int i = 0; i < numbers.size(); ++i) {
+        const bool last = lastMarkBefore && i == numbers.size() - 1;
+        if (!theirs(numbers.at(i), true, !last)) return false;
     }
-    return true;
+    return !lastMarkBefore || theirs(numbers.first() - 1, false, true);
 }
 
 // The words of the paragraph with that number, without the marks of changes and objects in it.
@@ -177,18 +212,20 @@ QString newMoveName(WriteDoc &doc, QSet<QString> &used)
     return name;
 }
 
-bool wholeParagraphs(const WriteDoc &doc, int from, int to)
+bool wholeParagraphs(const WriteDoc &doc, int from, int to, bool toEnd)
 {
     QVector<int> numbers;
-    return paragraphsOf(doc, from, to, &numbers);
+    return paragraphsOf(doc, from, to, &numbers, toEnd);
 }
 
-bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo)
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd)
 {
     if (!doc.trackChanges() || (insertedFrom < deletedTo && deletedFrom < insertedTo)) return false;
     QVector<int> gone, put;
-    if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
-    if (!allTheirs(doc, gone, true) || !allTheirs(doc, put, false)) return false;
+    if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone, deletedToEnd) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
+    // (A cut that ends the document: its last paragraph's mark stays, and the mark before the first paragraph went with the words instead.)
+    const bool tail = deletedToEnd && doc.story()->findBlock(deletedTo).position() != deletedTo;
+    if (!allTheirs(doc, gone, true, tail) || !allTheirs(doc, put, false)) return false;
     // (The places are the cut's only while they hold what was cut: a paragraph rejected, reworded, and deleted again is another one.)
     for (int i = 0; i < gone.size(); ++i)
         if (wordsOf(doc, gone.at(i)) != wordsOf(doc, put.at(i))) return false;
@@ -201,7 +238,8 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
     for (int i = 0; i < gone.size(); ++i) {
         const bool first = i == 0, last = i == gone.size() - 1;
         const int from = story->findBlockByNumber(gone.at(i)).position();
-        makeMove(doc, from, from, name, true, first, last, &fromRange);
+        const int markAt = tail && last ? story->findBlockByNumber(gone.first() - 1).position() : from;
+        makeMove(doc, from, markAt, name, true, first, last, &fromRange);
         const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
         makeMove(doc, to, to, name, false, first, last, &toRange);
     }

@@ -2306,6 +2306,15 @@ static QString sidePartOf(const WriteDoc &doc, const QTextDocument *story)
     return doc.isHeaderFooterStory(story) ? doc.storyPartName(story) : QString();
 }
 
+void endClipWithAParagraph(Clip &clip)
+{
+    QTextDocument holder;
+    QTextCursor t(&holder);
+    t.insertFragment(clip.fragment);
+    t.insertBlock();
+    clip.fragment = QTextDocumentFragment(&holder);
+}
+
 Clip copySelection(const WriteDoc &doc, const QTextCursor &whole, bool keepChangedTables)
 {
     Clip clip;
@@ -4199,8 +4208,11 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     if (to < 0 || to > editableEnd(doc.story())) return false;
     if (isLocked(doc.story()->findBlock(to)) || isLocked(doc.story()->findBlock(from)) || isLocked(doc.story()->findBlock(end))) return false;
     if ((!copy && !contentControlsAllow(doc, doc.story(), from, end, false)) || !contentControlsAllow(doc, doc.story(), to, to, true)) return false;   // (what can't be taken out is not moved, and what can't be put there is not lost)
-    const Clip clip = copySelection(doc, c);
+    Clip clip = copySelection(doc, c);
     if (clip.isEmpty()) return false;
+    // (Whole paragraphs that end the document, dragged to the start of a paragraph before them: the mark before them goes with them, and they are put in with a mark of their own.)
+    const bool toEnd = !copy && doc.trackChanges() && untrackedDepth() == 0 && wholeParagraphs(doc, from, end, true) && !wholeParagraphs(doc, from, end) && to < from - 1 && doc.story()->findBlock(to).position() == to;
+    if (toEnd) endClipWithAParagraph(clip);
     NumberGuard numbers(doc, doc.story());
     QTextCursor edit(doc.story());
     edit.beginEditBlock();
@@ -4208,15 +4220,15 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     QTextCursor drop(doc.story());
     drop.setPosition(to);
     // (Whole paragraphs dragged with changes tracked are a move: the places of the two halves are kept as cursors, since the cut and the paste shift them.)
-    const bool wholeMove = !copy && doc.trackChanges() && untrackedDepth() == 0 && wholeParagraphs(doc, from, end);
+    const bool wholeMove = toEnd || (!copy && doc.trackChanges() && untrackedDepth() == 0 && wholeParagraphs(doc, from, end));
     QTextCursor cutFrom(doc.story()), cutTo(doc.story());
     cutFrom.setPosition(from);
     cutTo.setPosition(end);
     cutFrom.setKeepPositionOnInsert(true);   // (the marks of a deletion are put where the paragraphs begin and end: the places stay outside what is put in at them)
-    cutTo.setKeepPositionOnInsert(true);
+    cutTo.setKeepPositionOnInsert(!toEnd);   // (the end of the text is after the mark that ends the deletion)
     if (!copy) {
         QTextCursor cut(doc.story());
-        cut.setPosition(from);
+        cut.setPosition(toEnd ? from - 1 : from);
         cut.setPosition(end, QTextCursor::KeepAnchor);
         removeSelection(doc, cut);
     }
@@ -4224,7 +4236,7 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     QTextCursor dest(doc.story());
     dest.setPosition(at);
     pasteClip(doc, dest, clip);
-    if (wholeMove) recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position());
+    if (wholeMove) recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position(), toEnd);
     edit.endEditBlock();
     c.setPosition(std::min(at, dest.position()));
     c.setPosition(dest.position(), QTextCursor::KeepAnchor);

@@ -25,12 +25,13 @@ QString newMoveName(WriteDoc &doc, QSet<QString> &used);
 void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, bool from, bool rangeStart = true, bool rangeEnd = true, QString *rangeId = nullptr);
 
 // Whether [from, to) of the body is whole paragraphs (it begins where one does and ends where the one after the last does), none of them in a table, locked, or ending a section, and at most
-// kMostMovedParagraphs of them.
-bool wholeParagraphs(const WriteDoc &doc, int from, int to);
+// kMostMovedParagraphs of them. With `toEnd`, [from, to) may also end where the text of the document does (the last paragraph without its mark, which can't be taken out: the mark before the first goes instead).
+bool wholeParagraphs(const WriteDoc &doc, int from, int to, bool toEnd = false);
 
 // The paragraphs of [deletedFrom, deletedTo), which the reviewer has just deleted as tracked changes, and the ones of [insertedFrom, insertedTo), which the reviewer has just put in as tracked changes, are one
 // move: each deleted paragraph and the inserted one in the same place of the order are the two halves of the one named move, which has one range on each side, from the first paragraph to the last. All or nothing: false, with nothing changed, unless both are whole paragraphs
 // in the same number (at most kMostMovedParagraphs), do not touch, and each paragraph is wholly the reviewer's deletion (insertion), its mark too. The caller has the edit open as one step of the history.
-bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo);
+// With `deletedToEnd`, the deleted paragraphs may be the last of the document: the cut also deleted the mark of the paragraph before them, and the last one's half of the move takes that mark.
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd = false);
 
 } // namespace jp::write
