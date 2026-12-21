@@ -20,9 +20,11 @@ int headingAtOrAbove(WriteDoc &doc, int position);
 
 // Moves the section of the heading at `position` to before the paragraph at `before` (the end of the text when negative), keeping its level. See moveBlocks for what is refused; a
 // destination in the section itself does nothing and says nothing. Where the heading is afterward goes in `movedTo`.
-bool moveSection(WriteDoc &doc, int position, int before, QString *why = nullptr, int *movedTo = nullptr);
+// With Track Changes on the move is recorded as a tracked move where it can be (the paragraphs of the section are then still where they were, as the move's first half): `recorded` says so. Where it can't
+// be (a table, a section break, or a note's reference in it, more than 2,000 paragraphs), it goes as it is, and the document says it was not recorded.
+bool moveSection(WriteDoc &doc, int position, int before, QString *why = nullptr, int *movedTo = nullptr, bool *recorded = nullptr);
 // Moves the section past its neighbor of the same level, up or down (the same level, under the same heading: a section can't leave the heading it is under this way). When it can't, `why`
 // says why (also where there is no neighbor).
-bool moveSectionBy(WriteDoc &doc, int position, bool up, QString *why = nullptr, int *movedTo = nullptr);
+bool moveSectionBy(WriteDoc &doc, int position, bool up, QString *why = nullptr, int *movedTo = nullptr, bool *recorded = nullptr);
 
 } // namespace jp::write

@@ -1092,6 +1092,39 @@ struct MoveWindow {
     int count(Revision::Kind kind) const { return int(kinds().count(kind)); }
 };
 
+// Three sections of a heading and a paragraph each: H0 B0, H1 B1, H2 B2. The headings have an outline level (and the second one a look of its own, which goes with it).
+QByteArray sectionsBody(int bodiesInTheMiddle = 1)
+{
+    QByteArray body = para(run("H0"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B0"));
+    body += para(run("H1"), "<w:jc w:val=\"center\"/><w:outlineLvl w:val=\"0\"/>");
+    for (int i = 0; i < bodiesInTheMiddle; ++i) body += para(run(("B1." + QByteArray::number(i)).constData()));
+    body += para(run("H2"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B2"));
+    return body;
+}
+int headingPosition(const WriteDoc &doc, const QString &text)
+{
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+        if (b.text().remove(QChar::ObjectReplacementCharacter) == text) return b.position();
+    return -1;
+}
+struct SectionWindow {
+    MoveWindow m;
+    int signals = 0;
+    QMetaObject::Connection connection;
+    explicit SectionWindow(const QByteArray &body = sectionsBody()) : m(makeDocx(body)) { connection = QObject::connect(m.doc, &WriteDoc::untrackedChange, [this] { ++signals; }); }
+    ~SectionWindow() { QObject::disconnect(connection); }
+    // The command, with the caret in the heading.
+    void command(const char *heading, bool up)
+    {
+        QTextCursor c(m.doc->story());
+        c.setPosition(headingPosition(*m.doc, QString::fromLatin1(heading)));
+        m.w.view()->setCursor(c);
+        m.w.refreshNow();
+        QTRY_VERIFY(m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->isEnabled());
+        m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->trigger();
+    }
+};
+
 class ReviewTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -13717,7 +13750,7 @@ private Q_SLOTS:
         m.cutToEndAndPasteBefore(3, 1);
         QCOMPARE(m.count(Revision::MovedTo), 2);
         acceptAll(*m.doc);
-        // (The same paragraphs cut and pasted when they are not the last have the same looks: the one pasted into the start of a paragraph takes that paragraph's, as every paste does.)
+        // (The same paragraphs cut and pasted when they are not the last have the same looks.)
         QByteArray more = body + para(run("P5 words"));
         MoveWindow same(makeDocx(more));
         same.cutAndPasteBefore(3, 5, 1);
@@ -13725,6 +13758,7 @@ private Q_SLOTS:
         QList<int> want = looks(same);
         want.removeLast();
         QCOMPARE(looks(m), want);
+        QCOMPARE(m.doc->story()->findBlockByNumber(1).blockFormat().alignment(), Qt::AlignHCenter);   // (the first one too: pasted at the start of a paragraph, it does not take that paragraph's look)
         QCOMPARE(m.doc->story()->findBlockByNumber(2).blockFormat().alignment(), Qt::AlignRight);
     }
 
@@ -13814,6 +13848,151 @@ private Q_SLOTS:
             n.w.act("edit.paste")->trigger();
             QCOMPARE(n.count(Revision::MovedFrom) + n.count(Revision::MovedTo), 0);
         }
+    }
+
+    // ---------------------------------------------------------------- a section's move (Move Section Up and Down) as a tracked move
+    void theSectionMoveCommandsAreTrackedCommands()
+    {
+        QCOMPARE(int(trackPolicyOf(QStringLiteral("view.moveSectionUp"))), int(TrackPolicy::Tracked));
+        QCOMPARE(int(trackPolicyOf(QStringLiteral("view.moveSectionDown"))), int(TrackPolicy::Tracked));
+    }
+
+    void movingASectionUpIsOneTrackedMove()
+    {
+        auto entries = [](WriteDoc &doc) {
+            int n = 0;
+            for (const StoryRevision &r : documentRevisions(doc))
+                if (!r.revision.partner && (r.revision.kind == Revision::MovedFrom || r.revision.kind == Revision::MovedTo)) ++n;
+            return n;
+        };
+        SectionWindow s;
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H1", true);
+        QCOMPARE(s.m.count(Revision::MovedFrom), 2);
+        QCOMPARE(s.m.count(Revision::MovedTo), 2);
+        QCOMPARE(s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion), 0);
+        QCOMPARE(entries(*s.m.doc), 1);
+        QCOMPARE(s.signals, 0);
+        QVERIFY2(s.m.w.statusBar()->currentMessage() != untrackedNoticeText(), "recorded: no notice");
+        const QByteArray saved = savedByWindow(s.m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        auto again = open(saved);
+        QVERIFY(again);
+        QCOMPARE(entries(*again), 1);
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("H1"), QStringLiteral("B1.0"), QStringLiteral("H0"), QStringLiteral("B0"), QStringLiteral("H2"), QStringLiteral("B2")}));
+        // (The section's own look goes with it: the heading is still centered.)
+        QCOMPARE(kept->story()->findBlockByNumber(0).blockFormat().alignment(), Qt::AlignHCenter);
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        QCOMPARE(back->story()->findBlockByNumber(2).blockFormat().alignment(), Qt::AlignHCenter);
+        // One Undo takes the whole move back, and Redo does it again.
+        const QVector<Revision::Kind> done = s.m.kinds();
+        QVERIFY(s.m.doc->undo());
+        QCOMPARE(revisionCount(s.m.doc->story()), 0);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+        QVERIFY(s.m.doc->redo());
+        QCOMPARE(s.m.kinds(), done);
+    }
+
+    void movingASectionDownIsOneTrackedMove()
+    {
+        SectionWindow s;
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H0", false);   // H0 goes below H1's section
+        QCOMPARE(s.m.count(Revision::MovedFrom), 2);
+        QCOMPARE(s.m.count(Revision::MovedTo), 2);
+        QCOMPARE(s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion), 0);
+        QCOMPARE(s.signals, 0);
+        auto kept = open(savedByWindow(s.m.w));
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("H1"), QStringLiteral("B1.0"), QStringLiteral("H0"), QStringLiteral("B0"), QStringLiteral("H2"), QStringLiteral("B2")}));
+        rejectAll(*s.m.doc);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    // The last section, moved up, takes the mark before it with it (the last mark of the document can't go): still one move, and Reject puts it back last.
+    void movingTheLastSectionUpIsOneTrackedMove()
+    {
+        SectionWindow s;
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H2", true);
+        QCOMPARE(s.m.count(Revision::MovedFrom), 2);
+        QCOMPARE(s.m.count(Revision::MovedTo), 2);
+        QCOMPARE(s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion), 0);
+        QCOMPARE(s.signals, 0);
+        auto kept = open(savedByWindow(s.m.w));
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("H0"), QStringLiteral("B0"), QStringLiteral("H2"), QStringLiteral("B2"), QStringLiteral("H1"), QStringLiteral("B1.0")}));
+        auto back = open(savedByWindow(s.m.w));
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+    }
+
+    // A section moved down past the last one: the last one goes up over it (the same text comes of it, and the end of the document is not touched).
+    void movingASectionDownPastTheLastSectionIsOneTrackedMove()
+    {
+        SectionWindow s;
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H1", false);
+        QCOMPARE(s.m.count(Revision::MovedFrom), 2);
+        QCOMPARE(s.m.count(Revision::MovedTo), 2);
+        QCOMPARE(s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion), 0);
+        QCOMPARE(s.signals, 0);
+        auto kept = open(savedByWindow(s.m.w));
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({QStringLiteral("H0"), QStringLiteral("B0"), QStringLiteral("H2"), QStringLiteral("B2"), QStringLiteral("H1"), QStringLiteral("B1.0")}));
+        rejectAll(*s.m.doc);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    // Two moves in one document (of sections that do not touch the other's paragraphs): two moves, with names of their own, and both settle.
+    void twoSectionsMovedAreTwoTrackedMoves()
+    {
+        QByteArray body;
+        for (int i = 0; i < 6; ++i) body += para(run(("H" + QByteArray::number(i)).constData()), "<w:outlineLvl w:val=\"0\"/>") + para(run(("B" + QByteArray::number(i)).constData()));
+        SectionWindow s(body);
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H1", true);
+        s.command("H5", true);   // (the last one: its mark before it goes with it)
+        QCOMPARE(s.signals, 0);
+        QCOMPARE(s.m.count(Revision::MovedTo), 4);
+        QCOMPARE(s.m.count(Revision::MovedFrom), 4);
+        QCOMPARE(s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion), 0);
+        const QByteArray saved = savedByWindow(s.m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        QCOMPARE(documentXml(saved).count("<w:moveFromRangeStart"), 2);
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({"H1", "B1", "H0", "B0", "H2", "B2", "H3", "B3", "H5", "B5", "H4", "B4"}));
+    }
+
+    // What cannot be recorded faithfully (here, a section of more paragraphs than a move holds) is moved as it is, and the document says it was not recorded: no deletion and insertion of the whole.
+    void aSectionTooLargeToRecordIsMovedAsItIsAndSaysSo()
+    {
+        SectionWindow s(sectionsBody(2001));   // (the heading and 2001 more: the design's figure, written out, so that a change of the limit shows here)
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H1", true);
+        QCOMPARE(s.signals, 1);
+        QCOMPARE(revisionCount(s.m.doc->story()), 0);
+        QCOMPARE(bodyTexts(*s.m.doc).first(), QStringLiteral("H1"));
+        QCOMPARE(bodyTexts(*s.m.doc).size(), before.size());
+        QVERIFY(s.m.doc->undo());
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    // A section of exactly the most paragraphs is still one move.
+    void aSectionOfTheMostParagraphsIsStillOneMove()
+    {
+        SectionWindow s(sectionsBody(1999));   // (the heading and 1999 more: the most)
+        s.command("H1", true);
+        QCOMPARE(s.signals, 0);
+        QCOMPARE(s.m.count(Revision::MovedTo), 2000);
     }
 
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).

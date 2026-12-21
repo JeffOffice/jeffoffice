@@ -4243,6 +4243,61 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     return true;
 }
 
+bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt)
+{
+    QTextDocument *story = doc.story();
+    if (!story || !doc.trackChanges() || untrackedDepth() != 0) return false;
+    const bool toEnd = !wholeParagraphs(doc, from, end) && wholeParagraphs(doc, from, end, true);
+    if (!toEnd && !wholeParagraphs(doc, from, end)) return false;
+    if (to < 0 || to > editableEnd(story) || (to >= from && to <= end) || story->findBlock(to).position() != to || (toEnd && to >= from - 1)) return false;
+    // (Changes already in the paragraphs would be settled by the paste, not moved with them: that is not a move of them.)
+    if (!revisionsIn(story, from, std::min(end + 1, story->characterCount())).isEmpty()) return false;
+    if (isLocked(story->findBlock(to)) || !contentControlsAllow(doc, story, from, end, false) || !contentControlsAllow(doc, story, to, to, true)) return false;
+    QTextCursor sel(story);
+    sel.setPosition(from);
+    sel.setPosition(end, QTextCursor::KeepAnchor);
+    Clip clip = copySelection(doc, sel);
+    if (clip.isEmpty()) return false;
+    if (toEnd) endClipWithAParagraph(clip);
+    const bool hadSteps = doc.canUndo();
+    const quint64 serial = doc.lastStepSerial();
+    bool recorded = false;
+    int at = -1;
+    {
+        const WriteDoc::StepGroup group(doc);
+        NumberGuard numbers(doc, story);
+        QTextCursor edit(story);
+        edit.beginEditBlock();
+        QTextCursor drop(story);
+        drop.setPosition(to);
+        QTextCursor cutFrom(story), cutTo(story);
+        cutFrom.setPosition(from);
+        cutTo.setPosition(end);
+        cutFrom.setKeepPositionOnInsert(true);
+        cutTo.setKeepPositionOnInsert(!toEnd);
+        QTextCursor cut(story);
+        cut.setPosition(toEnd ? from - 1 : from);
+        cut.setPosition(end, QTextCursor::KeepAnchor);
+        removeSelection(doc, cut);
+        at = drop.position();
+        QTextCursor dest(story);
+        dest.setPosition(at);
+        pasteClip(doc, dest, clip);
+        recorded = recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position(), toEnd);
+        edit.endEditBlock();
+    }
+    if (!recorded) {
+        // All or nothing: what the steps made was taken back, and cannot be done again.
+        if (doc.canUndo() != hadSteps || doc.lastStepSerial() != serial) {
+            doc.undo();
+            doc.discardRedo();
+        }
+        return false;
+    }
+    if (landedAt) *landedAt = at;
+    return true;
+}
+
 QTextCharFormat restyleCharFormat(const QTextCharFormat &f, const QTextCharFormat &was, const QTextCharFormat &now) { return restyled(f, was, now); }
 
 void applyParagraphStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)

@@ -115,12 +115,13 @@ void WriteWindow::moveSectionAtCaret(bool up)
     if (!write::sectionAt(*m_doc, heading, &range)) return;
     QString why;
     int movedTo = -1;
-    if (!write::moveSectionBy(*m_doc, heading, up, &why, &movedTo)) {
+    bool recorded = false;
+    if (!write::moveSectionBy(*m_doc, heading, up, &why, &movedTo, &recorded)) {
         if (!why.isEmpty()) statusBar()->showMessage(why, 6000);
         return;
     }
-    // The caret (and the selection) stays at the same place in the same text.
-    m_view->showCursor(write::cursorAfterMove(m_doc->story(), wasAnchor, wasPosition, range.first, range.end - range.first, movedTo));
+    // The caret (and the selection) stays at the same place in the same text. (A move that is recorded leaves the paragraphs where they were, as the move's first half: the caret stays in them.)
+    if (!recorded) m_view->showCursor(write::cursorAfterMove(m_doc->story(), wasAnchor, wasPosition, range.first, range.end - range.first, movedTo));
     if (m_nav) m_nav->rescan();
 }
 

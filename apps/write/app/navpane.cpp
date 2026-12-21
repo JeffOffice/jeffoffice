@@ -303,14 +303,15 @@ bool NavigationPane::moveSectionTo(QTreeWidgetItem *item, int before)
     QString why;
     int movedTo = -1;
     const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
-    const bool moved = write::moveSection(*doc, position, target, &why, &movedTo);
+    bool recorded = false;
+    const bool moved = write::moveSection(*doc, position, target, &why, &movedTo, &recorded);
     m_dropWork = write::moveBlocksWorkForTest();
     if (!moved) {
         if (!why.isEmpty()) m_win->statusBar()->showMessage(why, 6000);
         return false;
     }
     scanHeadings();
-    keepCaret(was, range, movedTo);
+    if (!recorded) keepCaret(was, range, movedTo);
     markCaretHeading();
     return true;
 }
@@ -328,15 +329,16 @@ bool NavigationPane::moveSectionBy(QTreeWidgetItem *item, bool up)
     if (!write::sectionAt(*doc, m_positions[number], &range)) range = write::SectionRange();
     QString why;
     int movedTo = -1;
+    bool recorded = false;
     const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
-    if (!write::moveSectionBy(*doc, m_positions[number], up, &why, &movedTo)) {
+    if (!write::moveSectionBy(*doc, m_positions[number], up, &why, &movedTo, &recorded)) {
         m_dropWork = write::moveBlocksWorkForTest();
         if (!why.isEmpty()) m_win->statusBar()->showMessage(why, 6000);
         return false;
     }
     m_dropWork = write::moveBlocksWorkForTest();
     scanHeadings();
-    keepCaret(was, range, movedTo);
+    if (!recorded) keepCaret(was, range, movedTo);
     markCaretHeading();
     return true;
 }

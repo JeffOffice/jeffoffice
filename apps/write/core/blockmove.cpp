@@ -149,8 +149,9 @@ QTextCursor cursorAfterMove(QTextDocument *story, int anchor, int position, int 
 qint64 moveBlocksWorkForTest() { return g_work; }
 qint64 moveBlocksWrapperScanForTest() { return g_scan; }
 
-bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, int *movedTo)
+bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, int *movedTo, bool *recorded)
 {
+    if (recorded) *recorded = false;
     if (why) why->clear();
     g_work = 0;
     g_scan = 0;
@@ -215,6 +216,19 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
     if (hasPost) splitLead(rawOf(post, prop::RawBefore), &leadPost, &headPost);
     if (holdsHalfAPair(a, z) || splitsContentControl(s, a.position(), z.position() + z.length() - 1) || !wrappersWhole(pa, pz, leadQ0) || !wrappersWhole(qa, qz, leadPost))
         return refuse(QCoreApplication::translate("jp::write::BlockMove", "This section holds one end of a bookmark, comment, field, or content control whose other end is outside it, so it can't be moved."));
+    if (recorded && doc.trackChanges() && !untrackedEditActive()) {
+        // As a tracked move: the run goes where it is going, or the other one of the two goes the other way, whichever leaves the end of the text alone.
+        const bool qGoes = up || !hasPost;
+        const int from = s->findBlockByNumber(qGoes ? q0 : p0).position();
+        const int stop = qGoes ? (hasPost ? post.position() : end) : s->findBlockByNumber(q0).position();
+        const int to = qGoes ? s->findBlockByNumber(p0).position() : post.position();
+        int landed = -1;
+        if (moveParagraphsAsMove(doc, from, stop, to, &landed)) {
+            *recorded = true;
+            if (movedTo) *movedTo = landed;
+            return true;
+        }
+    }
     const bool moveQ = up || p0 == 0;
     const int m0 = moveQ ? q0 : p0, m1 = moveQ ? q1 : p1;
     auto newNumber = [&](int x) { return x >= p0 && x <= p1 ? x + qLen : x >= q0 && x <= q1 ? x - pLen : x; };

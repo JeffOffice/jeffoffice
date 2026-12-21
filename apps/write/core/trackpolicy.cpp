@@ -75,8 +75,8 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
         "insert.expandShortcut", "insert.textFromFile", "edit.replaceFonts"});
     // (Delete Cells, Shift Up moves the words of the cells below up and empties the last ones: no record of a deleted cell says that, so it is made as it is with Track Changes off, and says so.)
     if (id == QLatin1String("table.deleteCellsUp")) return TrackPolicy::Untracked;
-    // (A section moves as it is with Track Changes off, and says so.)
-    if (id == QLatin1String("view.moveSectionUp") || id == QLatin1String("view.moveSectionDown")) return TrackPolicy::Untracked;
+    // (A section's move is recorded as a tracked move; where it can't be, it is made as it is with Track Changes off, and says so.)
+    if (id == QLatin1String("view.moveSectionUp") || id == QLatin1String("view.moveSectionDown")) return TrackPolicy::Tracked;
     // (Saving a text box design as a block changes nothing in the document.)
     if (id == QLatin1String("insert.textBox.save")) return TrackPolicy::Neutral;
     if (tracked.contains(id) || startsWithAny(id, trackedPrefixes)) return TrackPolicy::Tracked;
