@@ -261,10 +261,11 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
             if (r.kind == Revision::MovedFrom || (r.kind == Revision::MarkDeleted && r.moved))
                 return refuse(QCoreApplication::translate("jp::write::BlockMove", "This part was moved with Track Changes on, and its old place is still marked. Accept or reject that move first, then move it again."));
     }
-    // (A run that ends the text with an empty last paragraph: that paragraph's mark is the document's, so a record of the move would leave it behind at the end, where the move as it is takes it along.)
+    // (A run that ends the text with a last paragraph that has no words but an object in it: that paragraph's mark is the document's, so a record of the move would leave it behind at the end, where the move as it is takes it along. An empty one is recorded as the last paragraph of the move.)
     QString lastWords = lastBody.text();
     lastWords.remove(QChar::ObjectReplacementCharacter);
-    const bool leavesABlankLast = !hasPost && lastWords.isEmpty();
+    const bool leavesABlankLast = !hasPost && lastWords.isEmpty() && lastBody.length() != 1;
+    const bool endsInBlank = !hasPost && lastBody.length() == 1;
     if (recorded && doc.trackChanges() && !untrackedEditActive() && !leavesABlankLast) {
         // As a tracked move: the run goes where it is going, or the other one of the two goes the other way, whichever leaves the end of the text alone.
         const bool qGoes = up || !hasPost;
@@ -273,7 +274,7 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
         const int to = qGoes ? s->findBlockByNumber(p0).position() : post.position();
         int landed = -1;
         // (A comment is not recorded in the copy as it is in the text: the range goes to the copy and the mark that refers to it stays in the old place. Such a section is moved as it is.)
-        if (!holdsAComment(s, from, stop) && moveParagraphsAsMove(doc, from, stop, to, &landed)) {
+        if (!holdsAComment(s, from, stop) && moveParagraphsAsMove(doc, from, stop, to, &landed, endsInBlank)) {
             *recorded = true;
             if (movedTo) *movedTo = qGoes == up ? landed : -1;   // (the neighbor moved, not the run: the run is where it was)
             return true;

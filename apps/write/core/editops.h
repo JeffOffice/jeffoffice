@@ -211,7 +211,8 @@ Clip copySelection(const WriteDoc &doc, const QTextCursor &c, bool keepChangedTa
 void endClipWithAParagraph(Clip &clip);
 // Moves the whole paragraphs [from, end) (from the start of one to the start of the one after the last; or to the end of the text, when they are the last) to before the paragraph that begins at `to`, as
 // one tracked move (see core/trackedmove.h), with Track Changes on. All or nothing: false, with the text as it was, where it can't be recorded as a move. Where the first paragraph is now goes in `landedAt`.
-bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt = nullptr);
+// With `endsInBlank`, `end` is where the text's empty last paragraph begins, and that paragraph is the last of the moved ones (as the last paragraph with words is, when they end at the end of the text).
+bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt = nullptr, bool endsInBlank = false);
 // Several copies (each of a part of the text, in the order of the document) as one, with a paragraph between them: the tables they keep stay tables (up to kMostCopiedTables in all, the
 // rest are words and say so), and the links and notes of all are kept. `firstFormats` are the looks of the first paragraph of each part (the paragraph the selection began in).
 Clip joinClips(const QVector<Clip> &parts, const QVector<QTextBlockFormat> &firstFormats);
