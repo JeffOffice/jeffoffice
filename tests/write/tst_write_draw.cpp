@@ -12024,6 +12024,43 @@ private Q_SLOTS:
         QVERIFY(into->flow().images[0].bytes != into->flow().images[image].bytes);
     }
 
+    void aPastedEquationIsBuiltUpAtOnceAndIsTheSameAfterReopeningTheFile()
+    {
+        auto from = open(equationDocx(1, false));
+        auto into = textDoc({"Plain words"});
+        QVERIFY(from && into);
+        QTextCursor c(from->story());
+        c.setPosition(7);
+        c.setPosition(8, QTextCursor::KeepAnchor);
+        const SetEquation src = setEquations(*from).value(0);
+        QVERIFY(src.pic && src.markup.contains("<m:f>"));
+        const Clip clip = copySelection(*from, c);
+        QTextCursor at(into->story());
+        at.setPosition(5);
+        pasteClip(*into, at, clip);
+        // At once, with no reopening: one equation, set as a picture of its built-up layout (its own picture, not the other document's).
+        const QVector<SetEquation> now = setEquations(*into);
+        QCOMPARE(now.size(), 1);
+        QVERIFY(now[0].markup.contains("<m:f>"));
+        const int image = now[0].pic->imageId.mid(9).toInt();
+        QVERIFY(image >= 0 && image < into->flow().images.size());
+        const QByteArray built = office::wml::equationSvg(now[0].markup, now[0].points, Qt::black).svg;
+        QCOMPARE(into->flow().images[image].bytes, built);
+        QVERIFY(built.contains("<svg"));
+        // Saved and opened again, the equation lays out the same: the same size and the same picture.
+        auto again = open(into->toDocx());
+        QVERIFY(again);
+        const QVector<SetEquation> later = setEquations(*again);
+        QCOMPARE(later.size(), 1);
+        QCOMPARE(later[0].markup, now[0].markup);
+        QCOMPARE(later[0].points, now[0].points);
+        QCOMPARE(later[0].pic->rect.size(), now[0].pic->rect.size());
+        QCOMPARE(later[0].hang, now[0].hang);
+        const int image2 = later[0].pic->imageId.mid(9).toInt();
+        QVERIFY(image2 >= 0 && image2 < again->flow().images.size());
+        QCOMPARE(again->flow().images[image2].bytes, built);
+    }
+
     void anEquationInATableCellAndInAFootnoteIsDrawnAndSavedAsMath()
     {
         auto doc = open(makeDocx("<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t xml:space=\"preserve\">Cell </w:t></w:r><m:oMath " + mathNs() + ">" +
@@ -12687,6 +12724,7 @@ private Q_SLOTS:
         WriteSide a;
         WriteTextRows::rowsOfAFreshChartGoTheSameWay(a);
     }
+
 
     // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInWrite()
