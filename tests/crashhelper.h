@@ -9,6 +9,10 @@
 
 #include <cstdlib>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 namespace jptest {
 
 constexpr const char *kCrashRoot = "JP_TEST_CRASH_ROOT";   // the folder of the recovery copies
@@ -19,7 +23,15 @@ inline QString crashEnv(const char *name) { return QString::fromLocal8Bit(qgeten
 inline bool isCrashHelper() { return !qgetenv(kCrashRoot).isEmpty(); }
 
 // Ends this run as a crash does: nothing is closed, nothing is cleaned up.
-[[noreturn]] inline void endWithoutCleanExit() { std::_Exit(0); }
+// (On Windows the run is ended from outside its own shutdown: an exit there first stops the other threads where they stand and then unloads the libraries, and that
+// unloading can wait forever on a lock one of the stopped threads still held.)
+[[noreturn]] inline void endWithoutCleanExit()
+{
+#ifdef Q_OS_WIN
+    TerminateProcess(GetCurrentProcess(), 0);
+#endif
+    std::_Exit(0);
+}
 
 // Starts this program again with `args` (the test function of the helper, and the class that holds it) and waits for it to end, for at most three minutes.
 inline bool runCrashHelper(const QStringList &args, const QString &root, const QString &file, QString *why)
@@ -39,7 +51,7 @@ inline bool runCrashHelper(const QStringList &args, const QString &root, const Q
     if (!helper.waitForFinished(180000)) {
         helper.kill();
         helper.waitForFinished(10000);
-        *why = QStringLiteral("the helper did not end");
+        *why = QStringLiteral("the helper did not end: ") + QString::fromLocal8Bit(helper.readAll().right(2000));
         return false;
     }
     if (helper.exitStatus() != QProcess::NormalExit || helper.exitCode() != 0) {
