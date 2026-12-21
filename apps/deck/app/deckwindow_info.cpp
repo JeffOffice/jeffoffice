@@ -413,7 +413,7 @@ QVector<InspectItem> DeckWindow::inspectItems()
                          return n;
                      },
                      true, QString()});
-    // The macro project, and the parts kept for pictures and notes pages, that the presentation carries without using.
+    // The macro project, and the records other programs wrote into pictures, that the presentation carries without using (notes pages' parts are in the Speaker notes row).
     for (const InspectItem &kept : keptPartsInspectRows([doc] { return doc() ? keptPartsOf(*doc()) : QVector<office::KeptPartInfo>(); })) items.push_back(kept);
     return items;
 }

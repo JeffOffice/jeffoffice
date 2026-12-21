@@ -12,7 +12,7 @@
 
 namespace jp {
 
-// The row, or no row (an empty vector) when `parts` finds none that count. `parts` is asked once, now.
+// The row, or no row (an empty vector) when `parts` finds none that count. `parts` is asked now, and again each time the row is counted, so that the row shows what is left after another row removed some.
 JO_COMMON_EXPORT QVector<InspectItem> keptPartsInspectRows(const std::function<QVector<office::KeptPartInfo>()> &parts);
 
 } // namespace jp

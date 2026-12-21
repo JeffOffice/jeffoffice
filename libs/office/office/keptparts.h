@@ -4,7 +4,7 @@
 // information that no page shows.
 //
 // The apps hand in what their documents keep (name, content type, size: nothing of a part's contents is read here), and one function says which of them count and how they are listed. The parts
-// the apps use and show (the text, styles, pictures, charts, and the like) do not count, and neither do the parts that have a row of their own in Inspect (custom XML data and links to other files).
+// the apps use and show (the text, styles, pictures, charts, and the like) do not count, and neither do the parts that have a row of their own in Inspect (custom XML data, links to other files, and in JeffDeck the parts kept for notes pages, which its Speaker notes row counts and removes).
 
 #include <QString>
 #include <QVector>

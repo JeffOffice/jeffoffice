@@ -1590,6 +1590,26 @@ private Q_SLOTS:
         QVERIFY(!deck::presentationMacros(*w.editor()->doc()).isEmpty());   // (listed, not taken out)
     }
 
+    // The parts kept for a notes page are counted and taken out by the Speaker notes row, so the list of parts kept without being used does not say them again; after that row's Remove All the list is as it was.
+    void inspectDoesNotListNotesPartsTwice()
+    {
+        auto d = sampleWithMacros();
+        d->pages[0]->props[deck::notesKeptKey()] = QJsonObject{{"parts", QJsonObject{{"/ppt/media/notes1.dat", QJsonObject{{"type", "application/x-unknown"}, {"data", QString::fromLatin1(QByteArray(30, 'n').toBase64())}}}}}};
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(std::move(d));
+        const QVector<InspectItem> items = w.inspectItems();
+        const InspectItem *kept = find(items, "Parts kept that are not used"), *notes = find(items, "Speaker notes");
+        QVERIFY(kept && notes);
+        QCOMPARE(notes->count(), 1);
+        QCOMPARE(kept->count(), 1);   // (the macro project only)
+        const QString before = kept->listing();
+        QVERIFY2(!before.contains(QLatin1String("notes1.dat")) && !before.contains(QLatin1String("notes page")), qPrintable(before));
+        QCOMPARE(notes->remove(), 1);
+        QCOMPARE(kept->count(), 1);
+        QCOMPARE(kept->listing(), before);
+    }
+
     // Every row's description is shown in full (wrapped, not cut off), at the box's own width and when it is made narrower.
     void inspectDescriptionsWrapInFull()
     {
