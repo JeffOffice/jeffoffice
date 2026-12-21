@@ -37,6 +37,54 @@ private Q_SLOTS:
         QVERIFY(keptPartKind(QStringLiteral("/xl/externalLinks/externalLink1.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml")).isEmpty());
     }
 
+    // A picture, a sound, or a video is never listed, whatever its name holds; only the file's own preview picture is.
+    void aPictureSoundOrVideoIsNeverListedWhateverItsNameHolds()
+    {
+        QVERIFY(keptPartKind(QStringLiteral("/word/media/thumbnail1.png"), QStringLiteral("image/png")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/xl/media/printerSettings.png"), QStringLiteral("image/png")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/ppt/media/customUI.jpg"), QStringLiteral("image/jpeg")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/ppt/media/vbaProject.mp3"), QStringLiteral("audio/mpeg")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/ppt/media/embeddings.mp4"), QStringLiteral("video/mp4")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("word/media/people.png"), QStringLiteral("IMAGE/PNG")).isEmpty());
+        QCOMPARE(keptPartKind(QStringLiteral("/docProps/thumbnail.jpeg"), QStringLiteral("image/jpeg")), QStringLiteral("Preview picture of the file"));
+        // (the same names, with no picture type, are what their names say)
+        QCOMPARE(keptPartKind(QStringLiteral("/xl/media/printerSettings.png"), QString()), QStringLiteral("Printer settings"));
+    }
+
+    // A package's names begin with a slash; every test of where a name starts works with or without it, in any case.
+    void everyStartOfNameTestWorksWithOrWithoutTheSlash()
+    {
+        const QString none;
+        for (const QString &slash : {QString(), QStringLiteral("/")}) {
+            QVERIFY2(keptPartKind(slash + QStringLiteral("customXml/item1.xml"), QStringLiteral("application/xml")).isEmpty(), qPrintable(slash));
+            QVERIFY2(keptPartKind(slash + QStringLiteral("xl/externalLinks/externalLink1.xml"), QStringLiteral("application/xml")).isEmpty(), qPrintable(slash));
+            QVERIFY2(keptPartKind(slash + QStringLiteral("XL/EXTERNALLINKS/a.xml"), none).isEmpty(), qPrintable(slash));
+            QCOMPARE(keptPartKind(slash + QStringLiteral("Basic/Standard/Module1.xml"), none), QStringLiteral("Macro project"));
+            QCOMPARE(keptPartKind(slash + QStringLiteral("Scripts/python/a.py"), none), QStringLiteral("Macro project"));
+            QCOMPARE(keptPartKind(slash + QStringLiteral("Object 1"), none), QStringLiteral("Embedded object"));
+            for (const char *own : {"content.xml", "styles.xml", "meta.xml", "settings.xml", "mimetype", "META-INF/manifest.xml", "Pictures/a.bin", "Configurations2/statusbar/x"})
+                QVERIFY2(keptPartKind(slash + QString::fromLatin1(own), none).isEmpty(), qPrintable(slash + QString::fromLatin1(own)));
+            QCOMPARE(keptPartKind(slash + QStringLiteral("mystery/content.xml"), none), QStringLiteral("Other part"));   // (only at the start of the name)
+        }
+    }
+
+    // What the apps read (or not), part by part: the ones they use are not listed; the others are told in plain words.
+    void partsNoProgramReadsAreToldInPlainWordsAndTheOnesTheyUseAreNot()
+    {
+        QCOMPARE(keptPartKind(QStringLiteral("/xl/richData/rdrichvalue.xml"), QStringLiteral("application/vnd.ms-excel.rdrichvalue+xml")), QStringLiteral("Data types and pictures placed in cells"));
+        QCOMPARE(keptPartKind(QStringLiteral("xl/richData/richStyles.xml"), QString()), QStringLiteral("Data types and pictures placed in cells"));
+        QCOMPARE(keptPartKind(QStringLiteral("/xl/charts/chartEx1.xml"), QStringLiteral("application/vnd.ms-office.chartex+xml")), QStringLiteral("Chart of a kind this program does not show"));
+        QCOMPARE(keptPartKind(QStringLiteral("/xl/namedSheetViews/namedSheetView1.xml"), QStringLiteral("application/vnd.ms-excel.namedsheetviews+xml")), QStringLiteral("Saved sheet views"));
+        QCOMPARE(keptPartKind(QStringLiteral("/word/ink/ink1.xml"), QStringLiteral("application/inkml+xml")), QStringLiteral("Pen strokes"));
+        QCOMPARE(keptPartKind(QStringLiteral("/word/theme/themeOverride1.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.themeOverride+xml")), QStringLiteral("Colors and fonts for one chart"));
+        QCOMPARE(keptPartKind(QStringLiteral("/xl/theme/themeOverride2.xml"), QString()), QStringLiteral("Colors and fonts for one chart"));
+        QCOMPARE(keptPartKind(QStringLiteral("/word/stylesWithEffects.xml"), QStringLiteral("application/vnd.ms-word.stylesWithEffects+xml")), QStringLiteral("Older copy of the styles"));
+        // (a dialog sheet is read as a sheet; the theme and styles themselves are used)
+        QVERIFY(keptPartKind(QStringLiteral("/xl/dialogsheets/sheet1.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.dialogsheet+xml")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/word/theme/theme1.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.theme+xml")).isEmpty());
+        QVERIFY(keptPartKind(QStringLiteral("/word/styles.xml"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml")).isEmpty());
+    }
+
     void countsAndSizesCoverEveryPartButRowsAreBounded()
     {
         QVector<KeptPartInfo> parts;
