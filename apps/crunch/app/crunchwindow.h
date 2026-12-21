@@ -1682,6 +1682,7 @@ private:
     void updateHeaderFooterActions();
     double viewZoom() const;
     void setViewZoom(double zoom);
+    void showZoomDialog();
     grid::PageLayoutView *m_pageView = nullptr;
     std::shared_ptr<crunch::PrintJob> m_layoutJob;
     std::shared_ptr<grid::PageLayoutSource> m_layoutPages;

@@ -109,6 +109,22 @@ protected:
         refreshTip();
     }
 };
+
+// The percent at the end of the status bar: a click on it runs a command (the Zoom box).
+class PercentLabel : public QLabel {
+public:
+    PercentLabel(const QString &text, QAction *action) : QLabel(text), m_action(action) { setCursor(Qt::PointingHandCursor); }
+
+protected:
+    void mousePressEvent(QMouseEvent *e) override { e->setAccepted(e->button() == Qt::LeftButton); }
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        if (e->button() == Qt::LeftButton && rect().contains(e->position().toPoint())) m_action->trigger();
+    }
+
+private:
+    QAction *m_action;
+};
 }
 
 namespace {
@@ -565,7 +581,8 @@ void CrunchWindow::buildStatusBar()
     connect(m_zoomSlider, &QSlider::valueChanged, this, [this](int v) { setViewZoom(v <= m_zoomSlider->minimum() ? 0.1 : v >= m_zoomSlider->maximum() ? 4.0 : std::pow(1.05, v)); });   // (the ends are exactly 10% and 400%)
     sb->addPermanentWidget(m_zoomSlider);
     button("zoom.in");
-    m_zoomLabel = plainLabel(new QLabel(QStringLiteral("100%")));
+    m_zoomLabel = plainLabel(new PercentLabel(QStringLiteral("100%"), act("zoom.dialog")));
+    m_zoomLabel->setToolTip(plainToolTip(tr("Click to type a zoom.")));
     m_zoomLabel->setMinimumWidth(44);
     m_zoomLabel->setObjectName(QStringLiteral("zoomPercent"));
     sb->addPermanentWidget(m_zoomLabel);
@@ -987,6 +1004,7 @@ void CrunchWindow::createActions()
         mk(QStringLiteral("zoom.%1").arg(pct), QStringLiteral("%1%").arg(pct), pct == 100 ? "zoom-in" : "", QKeySequence(), [this, pct] { setViewZoom(pct / 100.0); });
     }
     act("zoom.100")->setText(tr("100%"));
+    mk("zoom.dialog", tr("Custom Zoom…"), "zoom-in", QKeySequence(), [this] { showZoomDialog(); });
     mk("zoom.selection", tr("Zoom to Selection"), "zoom-in", QKeySequence(), [this] {
         if (m_viewKind == 2) return;   // (the pages have their own zoom)
         const grid::Selection &sel = m_view->selection();

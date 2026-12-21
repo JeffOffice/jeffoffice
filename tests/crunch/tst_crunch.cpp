@@ -33,10 +33,12 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QTextDocument>
 #include <QTranslator>
 
 #include "../localepin.h"
+#include "../withdialog.h"
 
 using namespace jp;
 using namespace crunchtest;
@@ -465,6 +467,43 @@ private Q_SLOTS:
         QVERIFY(win.w.findChild<QLabel *>(QStringLiteral("selectionStats"))->text().contains(QLatin1String("Maximum: ")));
         v->setStatChoices(grid::kDefaultStatChoices);
         QVERIFY(win.w.findChild<QLabel *>(QStringLiteral("selectionStats"))->text().startsWith(QLatin1String("Average: ")));
+    }
+
+    // Custom Zoom takes any whole percent from 10 to 400, one the slider and the menu have no step for too; a click on the percent in the status bar opens it.
+    void aZoomCanBeTypedAsAPercent()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        grid::GridView *v = win.w.view();
+        auto *shown = win.w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(shown && win.w.act("zoom.dialog"));
+        auto type = [](int from, int to) {
+            return [from, to](QDialog *dlg) {
+                auto *percent = dlg->findChild<QSpinBox *>(QStringLiteral("percent"));
+                QVERIFY(percent);
+                QCOMPARE(percent->value(), from);
+                QCOMPARE(percent->minimum(), 10);
+                QCOMPARE(percent->maximum(), 400);
+                percent->setValue(to);
+            };
+        };
+        withDialog([&] { win.w.act("zoom.dialog")->trigger(); }, QStringLiteral("zoomDialog"), type(100, 81));
+        QCOMPARE(v->zoom(), 0.81);
+        QCOMPARE(shown->text(), QStringLiteral("81%"));
+        // Cancel leaves it
+        withDialog([&] { win.w.act("zoom.dialog")->trigger(); }, QStringLiteral("zoomDialog"), type(81, 200), false);
+        QCOMPARE(v->zoom(), 0.81);
+        // a click on the percent
+        withDialog([&] { QTest::mouseClick(shown, Qt::LeftButton); }, QStringLiteral("zoomDialog"), type(81, 85));
+        QCOMPARE(v->zoom(), 0.85);
+        QCOMPARE(shown->text(), QStringLiteral("85%"));
+        // the pages of Page Layout have their own zoom
+        win.w.act("view.pageLayout")->trigger();
+        QCOMPARE(shown->text(), QStringLiteral("100%"));
+        withDialog([&] { win.w.act("zoom.dialog")->trigger(); }, QStringLiteral("zoomDialog"), type(100, 67));
+        QCOMPARE(shown->text(), QStringLiteral("67%"));
+        QCOMPARE(v->zoom(), 0.85);
     }
 
     // Zoom to Selection makes the selected block as large as the window allows (whole percents, 10% to 400%) and brings its top left cell to the corner; 100% puts the zoom back.
