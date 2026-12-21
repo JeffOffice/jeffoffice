@@ -3245,6 +3245,21 @@ static bool isSurfaceChartPart(const QByteArray &xml)
     return plot.match(QString::fromUtf8(xml)).hasMatch();
 }
 
+QVector<KeptPartInfo> Workbook::keptPartInfos() const
+{
+    QVector<KeptPartInfo> out;
+    const QStringList names = m_package.partNames();
+    out.reserve(names.size() + 1);
+    for (const QString &name : names) out.push_back({name, m_package.contentType(name), m_package.partSize(name)});
+    // (the macro project of an older workbook is bytes in a compound file: its streams' sizes)
+    if (m_oldKept && m_oldKept->hasProject()) {
+        qint64 bytes = 0;
+        for (const jp::cfb::Entry &e : m_oldKept->tree.entries) bytes += e.data.size();
+        out.push_back({QString::fromLatin1(kOldProjectStorage), QStringLiteral("application/vnd.ms-office.vbaProject"), bytes});
+    }
+    return out;
+}
+
 bool Workbook::hasSurfaceCharts() const
 {
     if (m_xls) return m_xls->surfaceCharts();

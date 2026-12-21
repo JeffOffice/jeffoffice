@@ -6,6 +6,7 @@
 #include "sheetedit/outline.h"
 #include "core/sheetobjects.h"
 #include "app/compatdialog.h"
+#include "app/keptpartsrow.h"
 #include "app/lossywarning.h"
 #include "app/settings.h"
 
@@ -493,6 +494,8 @@ QVector<InspectItem> CrunchWindow::inspectItems()
                          return parts;
                      },
                      true, QString()});
+    // The parts of the file the workbook keeps without using (the macro project of an older workbook too).
+    for (const InspectItem &kept : keptPartsInspectRows([book] { return book->keptPartInfos(); })) items.push_back(kept);
     return items;
 }
 

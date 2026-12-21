@@ -90,6 +90,14 @@ QStringList WriteDoc::packagePartNames() const
     return names;
 }
 
+QVector<office::KeptPartInfo> WriteDoc::keptPartInfos() const
+{
+    QVector<office::KeptPartInfo> out;
+    out.reserve(m_wml.parts.size());
+    for (const office::wml::KeptPart &part : m_wml.parts) out.push_back({part.name, part.contentType, part.data.size()});
+    return out;
+}
+
 void WriteDoc::setPackageProps(const office::PackageProps &props)
 {
     // (a part the file has too much in to be read through is left as it is, and so are the properties)

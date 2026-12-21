@@ -1,4 +1,5 @@
 // JeffPub's tests of its Info page: the properties a .jpub keeps, Mark as Final, Inspect Publication, and Version History. Every file is made here, in a temporary folder.
+#include "core/syslocale.h"
 #include <QElapsedTimer>
 #include "pubhelpers.h"
 #include "app/lossywarning.h"
@@ -1049,6 +1050,30 @@ private Q_SLOTS:
         for (const jp::InspectItem &i : items) QCOMPARE(i.count(), 0);
         jp::InspectDialog dialog(QStringLiteral("Inspect"), items, nullptr);
         QVERIFY(dialog.summaries().first().contains(QLatin1String("None found")));
+    }
+
+    // What a picture keeps of another program's records is listed with its size; a publication that keeps none has no such row; nothing is removed.
+    void inspectListsPartsKeptWithoutBeingUsed()
+    {
+        jp::MainWindow w;
+        Quiet quiet(w);
+        QVERIFY(!find(w.inspectItems(), "Parts kept that are not used"));
+        auto pic = std::make_shared<jp::PictureItem>();
+        pic->rect = QRectF(10, 10, 100, 50);
+        jp::PictureItem::KeptBlipExtension ext;
+        ext.xml = QStringLiteral("<a:ext/>");
+        ext.parts.push_back({QByteArray(77, 'z'), QStringLiteral("image/png"), QStringLiteral("http://example.invalid/rel"), QStringLiteral("png")});
+        pic->keptBlip.push_back(ext);
+        w.editor()->doc()->pages.first()->items.push_back(pic);
+        const QVector<jp::InspectItem> items = w.inspectItems();
+        const jp::InspectItem *row = find(items, "Parts kept that are not used");
+        QVERIFY(row);
+        QCOMPARE(row->count(), 1);
+        QVERIFY(!row->removable);
+        const QString text = row->listing();
+        QVERIFY2(text.contains(QStringLiteral("Picture data from another program: Picture 1: png, %1").arg(jp::systemLocale().formattedDataSize(77))), qPrintable(text));
+        QCOMPARE(w.editor()->doc()->pages.first()->items.back()->type(), jp::ItemType::Picture);
+        QCOMPARE(static_cast<jp::PictureItem *>(w.editor()->doc()->pages.first()->items.back().get())->keptBlip.size(), 1);   // (listed, not taken out)
     }
 
     // Mark as Final on a publication that is then saved as a .pub file, which can't hold the mark, leaves the window open for editing.

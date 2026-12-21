@@ -1,4 +1,5 @@
 // Tests of JeffDeck's Info page: the properties a .pptx keeps, Mark as Final, a password, Version History, and Inspect Document. Every file is made here, in a temporary folder.
+#include "core/syslocale.h"
 #include <QElapsedTimer>
 #include "../isolatesettings.h"
 #include "../recoverygate.h"
@@ -1565,6 +1566,28 @@ private Q_SLOTS:
         v.editor()->setDocument(sample());
         const QVector<InspectItem> none = v.inspectItems();
         QCOMPARE(find(none, "Custom XML data")->count(), 0);
+    }
+
+    // The macro project a presentation keeps without using is listed, with its size; a presentation without one has no such row; nothing is removed.
+    void inspectListsPartsKeptWithoutBeingUsed()
+    {
+        {
+            DeckWindow v;
+            Quiet quietV(v);
+            v.editor()->setDocument(sample());
+            QVERIFY(!find(v.inspectItems(), "Parts kept that are not used"));
+        }
+        DeckWindow w;
+        Quiet quiet(w);
+        w.editor()->setDocument(sampleWithMacros());
+        const QVector<InspectItem> items = w.inspectItems();
+        const InspectItem *row = find(items, "Parts kept that are not used");
+        QVERIFY(row);
+        QCOMPARE(row->count(), 1);
+        QVERIFY(!row->removable);
+        const QString text = row->listing();
+        QVERIFY2(text.contains(QStringLiteral("Macro project: /ppt/vbaProject.bin, %1").arg(jp::systemLocale().formattedDataSize(jptest::macroProjectBytes().size()))), qPrintable(text));
+        QVERIFY(!deck::presentationMacros(*w.editor()->doc()).isEmpty());   // (listed, not taken out)
     }
 
     // Every row's description is shown in full (wrapped, not cut off), at the box's own width and when it is made narrower.

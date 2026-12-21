@@ -1,6 +1,7 @@
 // JeffDeck's Info page: the presentation's properties, Mark as Final, a password, Inspect Presentation, and Version History. The page itself is libs/shell/app/infopage.cpp; this gives it the
 // presentation's facts and does what its cards ask. The properties are kept in the presentation (so Undo covers them) and written to the file's properties when it is saved.
 #include "app/deckwindow.h"
+#include "app/keptpartsrow.h"
 #include "app/picturetools.h"
 
 #include "app/deckcanvas.h"
@@ -20,6 +21,7 @@
 #include "core/appinfo.h"
 #include "core/comments.h"
 #include "core/deck.h"
+#include "core/keptparts.h"
 #include "core/reuse.h"
 #include "io/crypto.h"
 #include "io/deckoutput.h"
@@ -411,6 +413,8 @@ QVector<InspectItem> DeckWindow::inspectItems()
                          return n;
                      },
                      true, QString()});
+    // The macro project, and the parts kept for pictures and notes pages, that the presentation carries without using.
+    for (const InspectItem &kept : keptPartsInspectRows([doc] { return doc() ? keptPartsOf(*doc()) : QVector<office::KeptPartInfo>(); })) items.push_back(kept);
     return items;
 }
 

@@ -352,6 +352,7 @@ qt_add_executable(jptests
   tests/pub/tst_pub_update.cpp
   tests/pub/tst_pub_window.cpp
   tests/shell/tst_shell_fileinfo.cpp
+  tests/shell/tst_shell_keptparts.cpp
   tests/shell/tst_shell_compat.cpp
   tests/shell/tst_shell_lossywarn.cpp
   tests/shell/tst_shell_linkpicker.cpp
@@ -427,6 +428,7 @@ qt_add_executable(officetests
   tests/office/tst_office_fonts.cpp
   tests/office/tst_office_odraw.cpp
   tests/office/tst_office_package.cpp
+  tests/office/tst_office_keptparts.cpp
   tests/office/tst_office_packageprops.cpp
   tests/office/tst_office_rtf.cpp
   tests/office/tst_office_text.cpp

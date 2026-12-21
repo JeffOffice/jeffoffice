@@ -1,5 +1,6 @@
 // Tests of JeffCrunch's Info page: the properties a workbook keeps (written at the next save, into parts the file may not have had), Mark as Final, and Inspect Workbook. Every workbook is
 // built here.
+#include "core/syslocale.h"
 #include <QLocale>
 #include "app/anchordialogs.h"
 #include "app/crunchinfo.h"
@@ -918,6 +919,39 @@ private Q_SLOTS:
         QCOMPARE(find("Hidden sheets")->count(), 0);
         QVERIFY(find("External links")->removable);   // (taken out with Remove All; tried in tst_crunch_keep)
         QVERIFY(find("Custom XML data")->removable);
+    }
+
+    // The parts of the file the workbook keeps without using are listed, with their number and size, and no row when there are none; custom XML has its own row.
+    void inspectListsPartsKeptWithoutBeingUsed()
+    {
+        const auto kept = [](EditWindow &e) -> const InspectItem * {
+            static QVector<InspectItem> items;
+            items = e.win.w.inspectItems();
+            for (const InspectItem &i : items)
+                if (i.title == QLatin1String("Parts kept that are not used")) return &i;
+            return nullptr;
+        };
+        const QByteArray plain = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))});
+        {
+            EditWindow e;
+            QVERIFY(e.open(plain));
+            QVERIFY(!kept(e));
+        }
+        QVector<ExtraPart> parts;
+        parts.append({QStringLiteral("xl/printerSettings/printerSettings1.bin"), QByteArray(120, 'p'), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.printerSettings")});
+        parts.append({QStringLiteral("xl/embeddings/oleObject1.bin"), QByteArray(500, 'o'), QStringLiteral("application/vnd.openxmlformats-officedocument.oleObject")});
+        parts.append({QStringLiteral("customXml/item1.xml"), QByteArray("<a/>"), QStringLiteral("application/xml")});
+        EditWindow e;
+        QVERIFY(e.open(withParts(plain, parts)));
+        const InspectItem *row = kept(e);
+        QVERIFY(row);
+        QCOMPARE(row->count(), 2);
+        QVERIFY(!row->removable);
+        const QString text = row->listing();
+        QVERIFY2(text.contains(QStringLiteral("Printer settings: /xl/printerSettings/printerSettings1.bin, %1").arg(jp::systemLocale().formattedDataSize(120))), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("Embedded object: /xl/embeddings/oleObject1.bin, %1").arg(jp::systemLocale().formattedDataSize(500))), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("Size in all: %1.").arg(jp::systemLocale().formattedDataSize(620))), qPrintable(text));
+        QVERIFY(!text.contains(QLatin1String("customXml")));
     }
 
     void inspectFindsAndShowsHiddenRowsAndColumns()

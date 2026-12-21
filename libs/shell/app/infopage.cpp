@@ -335,6 +335,12 @@ InspectDialog::InspectDialog(const QString &heading, const QVector<InspectItem> 
         unread->setObjectName(QStringLiteral("inspectUnread%1").arg(i));
         m_unread.push_back(unread);
         text->addWidget(unread);
+        auto *listing = mutedLabel(QString(), this);
+        listing->setWordWrap(true);
+        listing->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        listing->setObjectName(QStringLiteral("inspectListing%1").arg(i));
+        m_listings.push_back(listing);
+        text->addWidget(listing);
         grid->addLayout(text, i, 0);
         auto *count = plainLabel(new QLabel(this));
         count->setObjectName(QStringLiteral("inspectCount%1").arg(i));
@@ -371,6 +377,9 @@ void InspectDialog::refresh()
         const QString unread = m_items[i].unread ? m_items[i].unread() : QString();
         m_unread[i]->setText(unread);
         m_unread[i]->setVisible(!unread.isEmpty());
+        const QString listing = m_items[i].listing ? m_items[i].listing() : QString();
+        m_listings[i]->setText(listing);
+        m_listings[i]->setVisible(!listing.isEmpty());
         m_counts[i]->setText(n > 0 ? QCoreApplication::translate("jp::InfoPage", "%1 found").arg(n)
                                    : unread.isEmpty() ? QCoreApplication::translate("jp::InfoPage", "None found") : QCoreApplication::translate("jp::InfoPage", "Not fully checked"));
         m_buttons[i]->setEnabled(n > 0 && m_items[i].removable);

@@ -5,6 +5,7 @@
 // pieces, into the sheet's blocks of cells, so a sheet far larger than
 // the memory it takes to hold its XML is read in the memory its cells take.
 
+#include "office/keptparts.h"
 #include "office/package.h"
 #include "office/theme.h"
 #include "calc/dates.h"
@@ -331,6 +332,9 @@ public:
     // that a copy in the older form goes through has it again, from the part the copy puts it in, when readOldStorages was called before it was opened: no other file is read for it.
     std::shared_ptr<const OldKept> oldKept() const { return m_oldKept; }
     void readOldStorages() { m_readOldStorages = true; }
+    // What the file's package holds that the workbook is saved with: every part, with its content type and size (a lazy package inflates nothing for this), and the older form's macro project; for
+    // Inspect's list of parts kept without being used (office/keptparts.h).
+    QVector<KeptPartInfo> keptPartInfos() const;
     // Whether the older binary form the workbook was read from has embedded objects that are not carried (a storage no picture of the sheets shows, one past a bound, a link, a control): they are only
     // named, when the person is told. The ones that are carried are made objects of the sheets' drawings (sheet/xlsdrawing.h).
     bool hasOldObjects() const { return m_oldObjects > 0; }
