@@ -1765,6 +1765,11 @@ private Q_SLOTS:
         DeckSide a;
         DeckTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void anAxisElementsTextLookSetAloneIsAppliedInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::anAxisElementsTextLookSetAloneIsApplied(a);
+    }
     void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInDeck()
     {
         DeckSide a;

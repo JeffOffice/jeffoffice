@@ -133,6 +133,38 @@ struct ChartTextRowsScenarios {
         }, false);
     }
 
+    // Issue 400: the look of an axis's title or labels set alone (no other element changed) is applied as one step, Undo takes it back, and the dialog opened again shows it.
+    static void anAxisElementsTextLookSetAloneIsApplied(A &a)
+    {
+        a.madeFresh();
+        showEveryElement(a);
+        QVERIFY(a.enabled("chartdesign.formatText", true));
+        const int steps = a.steps();
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            dialog->choosePart(indexOf(d, Part::AxisTitleH));
+            dialog->setSize(7);
+        });
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(look(a, Part::AxisTitleH).size, 7.0);
+        QVERIFY(a.refreshed());
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            dialog->choosePart(indexOf(d, Part::AxisTitleH));
+            QCOMPARE(dialog->look().size, 7.0);
+            dialog->choosePart(indexOf(d, Part::AxisLabelsV));
+            dialog->setBold(1);
+        });
+        QCOMPARE(a.steps(), steps + 2);
+        QCOMPARE(look(a, Part::AxisLabelsV).bold, 1);
+        QCOMPARE(look(a, Part::AxisTitleH).size, 7.0);
+        a.undo();
+        QCOMPARE(look(a, Part::AxisLabelsV).bold, -1);
+        QCOMPARE(look(a, Part::AxisTitleH).size, 7.0);
+        a.undo();
+        QCOMPARE(look(a, Part::AxisTitleH).size, 0.0);
+    }
+
     // The look set on each element is kept by a save in the OpenDocument kind of the program (.odt or .odp) and read back: every element's look, as set.
     static void eachElementsTextLookSurvivesTheOpenDocumentFile(A &a, const QString &ending)
     {

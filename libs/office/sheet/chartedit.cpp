@@ -30,6 +30,15 @@ int totalSeries(const Chart &c)
     return n;
 }
 
+// The axis found in a chart, in that chart's own list of axes, to be changed. (A copy of a chart shares its list of axes with the chart it was copied from until one of them is changed,
+// so a change written through the axis the reading found would change every copy: the chart before the change, the one kept for Undo, and the one the change was measured against.)
+ChartAxis *ownAxis(Chart *chart, const ChartAxis *found)
+{
+    if (!found) return nullptr;
+    const qsizetype at = found - chart->axes.constData();
+    return chart->axes.data() + at;   // (data() makes the list this chart's own first)
+}
+
 } // namespace
 
 const ChartAxis *primaryAxis(const Chart &chart, bool horizontal)
@@ -63,9 +72,9 @@ const ChartAxis *secondaryAxis(const Chart &chart, bool horizontal)
     return nullptr;
 }
 
-ChartAxis *secondaryAxis(Chart *chart, bool horizontal) { return const_cast<ChartAxis *>(secondaryAxis(*chart, horizontal)); }
+ChartAxis *secondaryAxis(Chart *chart, bool horizontal) { return ownAxis(chart, secondaryAxis(*chart, horizontal)); }
 
-ChartAxis *primaryAxis(Chart *chart, bool horizontal) { return const_cast<ChartAxis *>(primaryAxis(*chart, horizontal)); }
+ChartAxis *primaryAxis(Chart *chart, bool horizontal) { return ownAxis(chart, primaryAxis(*chart, horizontal)); }
 
 ChartElements elementsOf(const Chart &chart)
 {

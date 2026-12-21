@@ -1798,6 +1798,65 @@ private Q_SLOTS:
         QVERIFY2(lost.isEmpty(), qPrintable(lost.join(QStringLiteral("; "))));
     }
 
+    // Issue 400: the title of the horizontal axis of a line chart, added with Chart Parts, takes the size set for it in Format Chart Text (picked in the dialog's own boxes) as a step of Undo named
+    // for the dialog, and the dialog shows that size when it opens again.
+    void formatChartTextSetsTheSizeOfALineChartsAxisTitle()
+    {
+        using Part = jp::office::sheet::ChartTextPart;
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Line));
+        e.win.w.objects()->layer()->prepareAll();
+        QTRY_VERIFY(e.win.w.chartElementsButton() && e.win.w.chartElementsButton()->isVisible());
+        QMenu *menu = e.win.w.chartElementsButton()->menu();
+        auto fire = [&](const QStringList &path) {
+            QMetaObject::invokeMethod(menu, "aboutToShow", Qt::DirectConnection);
+            QMenu *m = menu;
+            QAction *found = nullptr;
+            for (int i = 0; i < path.size(); ++i) {
+                found = nullptr;
+                for (QAction *a : m->actions())
+                    if (a->text() == path[i]) found = a;
+                if (!found) return false;
+                if (i + 1 < path.size()) m = found->menu();
+            }
+            found->trigger();
+            return true;
+        };
+        QVERIFY(fire({"Axis Titles", "Horizontal"}));
+        e.win.w.setChartTextAsker([](const QString &, QString *text) {
+            *text = QStringLiteral("Source: company records");
+            return true;
+        });
+        QVERIFY(fire({"Axis Titles", "Horizontal Title Text…"}));
+        QCOMPARE(jp::office::sheet::primaryAxis(chartOf(e), true)->title.text, QStringLiteral("Source: company records"));
+        QAction *format = e.win.w.act(QStringLiteral("chartdesign.formatText"));
+        QTRY_VERIFY(format->isEnabled());
+        auto choose = [](QDialog *d, Part part) {
+            auto *box = d->findChild<QComboBox *>(QStringLiteral("chartTextChoice"));
+            const int at = box->findText(jp::FormatChartTextDialog::partName(int(part)));
+            QVERIFY(at >= 0);
+            box->setCurrentIndex(at);
+        };
+        const int steps = e.win.w.session()->undoStack()->index();
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            choose(d, Part::AxisTitleH);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("chartTextSize"))->setValue(7);
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps + 1);
+        QCOMPARE(e.win.w.session()->undoStack()->undoText(), QStringLiteral("Format Chart Text"));
+        QCOMPARE(jp::office::sheet::textLookOf(chartOf(e), Part::AxisTitleH).size, 7.0);
+        QCOMPARE(jp::office::sheet::textLookOf(chartOf(e), Part::Title).size, 0.0);
+        // (the dialog opened again shows the size the title has)
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            choose(d, Part::AxisTitleH);
+            QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("chartTextSize"))->value(), 7.0);
+        }, false);
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps + 1);
+    }
+
     // A chart on a sheet reads the sheet's own cells, so it has no Add Series or Remove Series of its own: Chart Data adds and takes away its series (as references to cells), and Swap Rows and Columns
     // turns the references. None of the three writes a cell, and the numbers the chart stores are what the cells hold.
     void aChartOnASheetAddsRemovesAndSwapsSeriesWithoutTouchingTheCells()
