@@ -304,6 +304,7 @@ bool NavigationPane::moveSectionTo(QTreeWidgetItem *item, int before)
     int movedTo = -1;
     const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
     bool recorded = false;
+    const write::RunPlace anchorPlace = write::placeInRun(doc->story(), was.first, range.first, range.end), caretPlace = write::placeInRun(doc->story(), was.second, range.first, range.end);
     const bool moved = write::moveSection(*doc, position, target, &why, &movedTo, &recorded);
     m_dropWork = write::moveBlocksWorkForTest();
     if (!moved) {
@@ -312,6 +313,7 @@ bool NavigationPane::moveSectionTo(QTreeWidgetItem *item, int before)
     }
     scanHeadings();
     if (!recorded) keepCaret(was, range, movedTo);
+    else if (movedTo >= 0) m_win->view()->showCursor(write::cursorInCopy(doc->story(), anchorPlace, caretPlace, movedTo));
     markCaretHeading();
     return true;
 }
@@ -330,6 +332,7 @@ bool NavigationPane::moveSectionBy(QTreeWidgetItem *item, bool up)
     QString why;
     int movedTo = -1;
     bool recorded = false;
+    const write::RunPlace anchorPlace = write::placeInRun(doc->story(), was.first, range.first, range.end), caretPlace = write::placeInRun(doc->story(), was.second, range.first, range.end);
     const write::WriteDoc::StepName stepName(*doc, tr("Move Section"));
     if (!write::moveSectionBy(*doc, m_positions[number], up, &why, &movedTo, &recorded)) {
         m_dropWork = write::moveBlocksWorkForTest();
@@ -339,6 +342,7 @@ bool NavigationPane::moveSectionBy(QTreeWidgetItem *item, bool up)
     m_dropWork = write::moveBlocksWorkForTest();
     scanHeadings();
     if (!recorded) keepCaret(was, range, movedTo);
+    else if (movedTo >= 0) m_win->view()->showCursor(write::cursorInCopy(doc->story(), anchorPlace, caretPlace, movedTo));
     markCaretHeading();
     return true;
 }
