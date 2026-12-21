@@ -418,6 +418,11 @@ private Q_SLOTS:
         PubSide a;
         PubTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void anAxisElementsTextLookSetAloneIsAppliedInPub()
+    {
+        PubSide a;
+        PubTextRows::anAxisElementsTextLookSetAloneIsApplied(a);
+    }
     void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInPub()
     {
         PubSide a;

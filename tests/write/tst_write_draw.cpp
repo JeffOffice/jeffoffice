@@ -12662,6 +12662,11 @@ private Q_SLOTS:
         WriteSide a;
         WriteTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void anAxisElementsTextLookSetAloneIsAppliedInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::anAxisElementsTextLookSetAloneIsApplied(a);
+    }
     void rowsOfAWorkbookChartAreAddedRemovedAndSwappedInWrite()
     {
         WriteSide a;

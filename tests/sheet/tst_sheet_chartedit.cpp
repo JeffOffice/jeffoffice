@@ -423,6 +423,39 @@ private Q_SLOTS:
         QVERIFY(!primaryAxis(pie, false));
     }
 
+    // Issue 400: a change to an axis of a copy of a chart changes that copy only. (The copies share their axes until one is changed, so a change written into the shared axes changed the
+    // chart it was copied from too, and Format Chart Text then found nothing new to set.)
+    void anAxisChangedOnACopyLeavesTheChartItWasCopiedFrom()
+    {
+        for (const ChartKind kind : {ChartKind::Line, ChartKind::Column}) {
+            Chart c = columns(kind);
+            setAxisTitleText(&c, true, QStringLiteral("Months"));
+            setAxisTitleText(&c, false, QStringLiteral("Amount"));
+            const Chart first = c;
+            Chart copy = c;
+            ChartFont f;
+            f.size = 7;
+            QVERIFY(setTextLook(&copy, ChartTextPart::AxisTitleH, f));
+            f.bold = 1;
+            QVERIFY(setTextLook(&copy, ChartTextPart::AxisLabelsV, f));
+            setAxisTitleText(&copy, false, QStringLiteral("Total"));
+            setAxisShown(&copy, true, false);
+            QCOMPARE(textLookOf(copy, ChartTextPart::AxisTitleH).size, 7.0);
+            QCOMPARE(textLookOf(copy, ChartTextPart::AxisLabelsV).bold, 1);
+            QCOMPARE(primaryAxis(copy, false)->title.text, QStringLiteral("Total"));
+            QVERIFY(primaryAxis(copy, true)->deleted);
+            // (the chart it was copied from, and the one copied before, are as they were)
+            for (const Chart &x : {c, first}) {
+                QCOMPARE(textLookOf(x, ChartTextPart::AxisTitleH).size, 0.0);
+                QCOMPARE(textLookOf(x, ChartTextPart::AxisLabelsV).bold, -1);
+                QCOMPARE(primaryAxis(x, false)->title.text, QStringLiteral("Amount"));
+                QVERIFY(!primaryAxis(x, true)->deleted);
+            }
+            // (and the same set again on the copy is no change)
+            QVERIFY(!setTextLook(&copy, ChartTextPart::AxisLabelsV, f));
+        }
+    }
+
     // An axis a pane made is refused when its lowest value is not under its highest (both set) or a unit is negative; automatic values are not compared.
     void anAxisThatCannotBeUsedIsFound()
     {
