@@ -1140,8 +1140,12 @@ void CrunchWindow::goToName()
 {
     if (!commitEdit()) return;
     const QString text = m_nameBox->text().trimmed();
-    if (const int id = pickedObject(); id >= 0 && m_session && m_objects) {
-        // with an object picked, what is typed is its name
+    const int id = m_session && m_objects ? pickedObject() : -1;
+    // with an object picked, a cell address, a range, or a defined name is a place to go, as it is with cells selected (letting go of the object, so what is typed next goes to the
+    // cells); other text is the object's new name
+    if (id >= 0 && m_loaded && text != m_objects->nameOf(m_sheet, id) && crunch::resolveGoTo(*m_session, text, m_sheet).ok) {
+        m_objects->layer()->select(-1);
+    } else if (id >= 0) {
         if (!editingAllowed()) {
             m_nameBox->setText(m_objects->nameOf(m_sheet, id));
             return;
