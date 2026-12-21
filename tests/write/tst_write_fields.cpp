@@ -369,7 +369,19 @@ private Q_SLOTS:
         QCOMPARE(*value("1 < 2 < 3"), 1.0);    // (comparisons group from the left too)
         QCOMPARE(*value("3 > 2 > 1"), 0.0);
         QCOMPARE(*value("((-1 + 4 ^ 2) * 3 - 2) / 2"), 21.5);   // (the specification's own example, with 4 for X and 2 for Y)
-        QVERIFY(!evaluateFormula(QStringLiteral("1 ^ ").repeated(100000) + QStringLiteral("1")).has_value());   // (a long run of powers is counted)
+        {   // (a long run of powers is counted: the longest chain the length cap lets in is worked out with its steps taken from the budget, and is left unworked when the budget is short)
+            const int terms = int((kMostCodeChars - 1) / 4);
+            const QString chain = QStringLiteral("1 ^ ").repeated(terms) + QStringLiteral("1");
+            QVERIFY(chain.size() <= kMostCodeChars);
+            qint64 budget = kMostFormulaSteps;
+            const std::optional<double> whole = evaluateFormula(chain, nullptr, &budget);
+            QVERIFY(whole.has_value());
+            QCOMPARE(*whole, 1.0);
+            QVERIFY2(kMostFormulaSteps - budget >= terms, qPrintable(QString::number(kMostFormulaSteps - budget)));
+            qint64 little = terms / 2;
+            QVERIFY(!evaluateFormula(chain, nullptr, &little).has_value());
+            QVERIFY(little < 0);
+        }
         QCOMPARE(*value("-3 + 5"), 2.0);
         QCOMPARE(*value("50%"), 0.5);
         QCOMPARE(*value("10 / 4"), 2.5);
