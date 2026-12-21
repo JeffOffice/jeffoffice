@@ -7,6 +7,7 @@
 #include "core/picturefx.h"
 #include "core/picturestyles.h"
 #include "core/removebg.h"
+#include "app/plaintext.h"
 #include "core/workthread.h"
 #include "office/drawingml_write.h"
 #include "render/shapes.h"
@@ -237,13 +238,19 @@ void fillPictureEffectsMenu(QMenu *menu, Editor *ed, const std::function<void()>
 
 namespace {
 // The entries of a Shadow menu: "No Shadow", and the presets.
-void addShadowEntries(QMenu *shadow, const QString &label, const std::function<void(const QString &label, const EffectChange &change)> &effects, bool hasShadow = true)
+void addShadowEntries(QMenu *shadow, const QString &label, const std::function<void(const QString &label, const EffectChange &change)> &effects, bool hasShadow = true, const QString &why = QString())
 {
     QAction *none = shadow->addAction(QCoreApplication::translate("jp::PictureTools", "No Shadow"), shadow, [effects, label] { effects(label, [](Effects &fx) { fx.shadow.on = false; }); });
     none->setEnabled(hasShadow);
     shadow->addSeparator();
     for (int i = 0; i < formatpresets::shadowCount(); ++i)
         shadow->addAction(formatpresets::shadowName(i), shadow, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
+    if (why.isEmpty()) return;
+    shadow->setToolTipsVisible(true);
+    for (QAction *a : shadow->actions()) {
+        a->setEnabled(false);
+        a->setToolTip(plainToolTip(why));
+    }
 }
 
 // The menu both Picture Effects and Shape Effects are: Shadow, Reflection, Glow, and Soft Edges, and (with `solid`) Bevel and 3-D Rotation, each with its presets and a "No" entry first.
@@ -294,10 +301,11 @@ void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(cons
     fillEffectsMenu(menu, QCoreApplication::translate("jp::PictureTools", "Shape Effects"), solid, effects, options);
 }
 
-void fillShadowMenu(QMenu *menu, const QString &label, bool hasShadow, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
+void fillShadowMenu(QMenu *menu, const QString &label, bool hasShadow, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options,
+                    const QString &why)
 {
     menu->clear();
-    addShadowEntries(menu, label, effects, hasShadow);
+    addShadowEntries(menu, label, effects, hasShadow, why);
     if (options) {
         menu->addSeparator();
         menu->addAction(icon("sliders-horizontal"), QCoreApplication::translate("jp::PictureTools", "More Effects Options…"), menu, options);

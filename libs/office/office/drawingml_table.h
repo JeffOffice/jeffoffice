@@ -69,4 +69,12 @@ ItemPtr readTable(const QDomElement &graphicFrame, const DrawingContext &ctx, co
 // and no shape number used, for a table with no rows or no columns.
 void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ctx);
 
+// A table's shadow, whether it is the shared value (TableItem::fx.shadow) or one a file had that the value cannot hold (a preset one, a skewed one, two of them) and the table keeps as markup.
+// Whether the table has a shadow of either kind.
+bool tableHasShadow(const TableItem &t);
+// Whether the table's shadow can be replaced or taken off without losing another effect: false when its effects are a graph that holds something besides shadows.
+bool tableShadowCanChange(const TableItem &t);
+// Takes the table's shadow off, of either kind, and nothing else (a reflection or another effect beside it stays); for a table whose shadow can change.
+void takeShadowOffTable(TableItem &t);
+
 } // namespace jp::office

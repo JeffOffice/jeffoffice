@@ -192,17 +192,29 @@ void DeckWindow::applyTableStyle(const QString &styleId)
     if (t) setTableStyle(m_ed, t, styleId, TableStyleParts::of(*t), tableStyles(*m_ed->doc()), true);
 }
 
-// Table Design > Shadow: the shapes' shadow menu (No Shadow and the presets) on the selected tables, one step of Undo. Reflection and bevel are not offered: a table keeps them
-// from a file but neither draws nor sets them.
+// Table Design > Shadow: the shapes' shadow menu (No Shadow and the presets) on the selected tables, one step of Undo. No Shadow is on when a selected table has a shadow of any kind,
+// one it keeps from its file too, and takes that shadow off and nothing else; a preset replaces it and every other effect stays. A table whose effects are a graph that holds more than
+// a shadow is not given a shadow, as that would replace the graph: the entries are off, and say why. Reflection and bevel are not offered: a table keeps them from a file but neither
+// draws nor sets them.
 void DeckWindow::fillTableShadowMenu(QMenu *menu)
 {
     FormatSession *s = m_formatPane->session();
-    bool any = false;
-    for (const Item *it : s->leaves())
-        if (it->type() == ItemType::Table && it->fx.shadow.on) any = true;
+    bool any = false, blocked = false;
+    for (const Item *it : s->leaves()) {
+        if (it->type() != ItemType::Table) continue;
+        const auto &t = static_cast<const TableItem &>(*it);
+        any = any || office::tableHasShadow(t);
+        blocked = blocked || !office::tableShadowCanChange(t);
+    }
+    const QString why = blocked ? tr("This table has a set of linked effects from its file, and a shadow here would replace them. To use Shadow, take those effects off in the program that made the file.") : QString();
     fillShadowMenu(menu, tr("Shadow"), any, [s](const QString &label, const EffectChange &change) {
-        s->apply(label, [change](Item &it) { if (it.type() == ItemType::Table) change(it.fx); }, FormatSession::Scope::Leaves);
-    }, [this] { formatSelection(FormatPane::Tab::Effects); });
+        s->apply(label, [change](Item &it) {
+            if (it.type() != ItemType::Table) return;
+            auto &t = static_cast<TableItem &>(it);
+            office::takeShadowOffTable(t);
+            change(t.fx);
+        }, FormatSession::Scope::Leaves);
+    }, [this] { formatSelection(FormatPane::Tab::Effects); }, why);
     menu->setEnabled(selectedTable(m_ed) != nullptr);
 }
 
