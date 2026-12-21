@@ -1070,6 +1070,12 @@ private Q_SLOTS:
         QVERIFY(row);
         QCOMPARE(row->count(), 1);
         QVERIFY(!row->removable);
+        // (the picture rows count other things: none of them counts these records, so nothing is listed twice)
+        for (const char *title : {"Original pictures kept under picture effects", "Whole pictures kept under removed backgrounds", "Cropped-away parts of pictures"}) {
+            const jp::InspectItem *other = find(items, title);
+            QVERIFY(other);
+            QCOMPARE(other->count(), 0);
+        }
         const QString text = row->listing();
         QVERIFY2(text.contains(QStringLiteral("Picture data from another program: Picture 1: png, %1").arg(jp::systemLocale().formattedDataSize(77))), qPrintable(text));
         QCOMPARE(w.editor()->doc()->pages.first()->items.back()->type(), jp::ItemType::Picture);

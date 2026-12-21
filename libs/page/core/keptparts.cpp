@@ -29,15 +29,6 @@ QVector<office::KeptPartInfo> keptPartsOf(const Document &doc)
         const QJsonObject o = v.toObject();
         out.push_back({o.value(QStringLiteral("name")).toString(), o.value(QStringLiteral("type")).toString(), base64Bytes(o.value(QStringLiteral("data")).toString()), QString()});
     }
-    // (pictures and shapes of a notes page: the parts they link to)
-    const QString notes = QCoreApplication::translate("jp::KeptParts", "Part kept for a notes page");
-    for (const auto &page : doc.pages) {
-        const QJsonObject parts = page->props.value(QStringLiteral("notesKept")).toObject().value(QStringLiteral("parts")).toObject();
-        for (auto it = parts.begin(); it != parts.end(); ++it) {
-            const QJsonObject o = it.value().toObject();
-            out.push_back({it.key(), o.value(QStringLiteral("type")).toString(), base64Bytes(o.value(QStringLiteral("data")).toString()), notes});
-        }
-    }
     const QString records = QCoreApplication::translate("jp::KeptParts", "Picture data from another program");
     int number = 0;
     doc.forEachItem([&](Item *it, int, const QString &) {
