@@ -1112,6 +1112,8 @@ struct SectionWindow {
     int signals = 0;
     QMetaObject::Connection connection;
     explicit SectionWindow(const QByteArray &body = sectionsBody()) : m(makeDocx(body)) { connection = QObject::connect(m.doc, &WriteDoc::untrackedChange, [this] { ++signals; }); }
+    struct Package {};   // (the document is the whole package, not the XML of its body)
+    SectionWindow(const QByteArray &package, Package) : m(package) { connection = QObject::connect(m.doc, &WriteDoc::untrackedChange, [this] { ++signals; }); }
     ~SectionWindow() { QObject::disconnect(connection); }
     // The command, with the caret in the heading.
     void command(const char *heading, bool up)
@@ -1123,7 +1125,25 @@ struct SectionWindow {
         QTRY_VERIFY(m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->isEnabled());
         m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->trigger();
     }
+    // The command again, with the caret where the last one left it.
+    void again(bool up)
+    {
+        m.w.refreshNow();
+        QTRY_VERIFY(m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->isEnabled());
+        m.w.act(up ? "view.moveSectionUp" : "view.moveSectionDown")->trigger();
+    }
 };
+
+// Four sections of a heading and a paragraph each.
+QByteArray fourSectionsBody()
+{
+    QByteArray body;
+    for (int i = 0; i < 4; ++i) body += para(run(("H" + QByteArray::number(i)).constData()), "<w:outlineLvl w:val=\"0\"/>") + para(run(("B" + QByteArray::number(i)).constData()));
+    return body;
+}
+
+// What a section can hold in the middle that has to be kept whole where it goes.
+enum class Held { Bookmark, Comment, Field, Control, Note };
 
 class ReviewTests : public QObject {
     Q_OBJECT
@@ -13994,6 +14014,190 @@ private Q_SLOTS:
         QCOMPARE(s.signals, 0);
         QCOMPARE(s.m.count(Revision::MovedTo), 2000);
     }
+
+    // After a recorded move the caret goes with the section, so the same command again moves that section again, and Reject All puts it back where it began.
+    void aSectionMovedUpTwiceInARowGoesUpTwoPlaces()
+    {
+        SectionWindow s(fourSectionsBody());
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H3", true);
+        s.again(true);
+        QCOMPARE(s.signals, 1);   // (the second press moves the copy of the first: that is no new record, and says so)
+        const QByteArray saved = savedByWindow(s.m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({"H0", "B0", "H3", "B3", "H1", "B1", "H2", "B2"}));
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        rejectAll(*s.m.doc);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    void aSectionMovedDownTwiceInARowGoesDownTwoPlaces()
+    {
+        SectionWindow s(fourSectionsBody());
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H0", false);
+        s.again(false);
+        const QByteArray saved = savedByWindow(s.m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(bodyTexts(*kept), QStringList({"H1", "B1", "H2", "B2", "H0", "B0", "H3", "B3"}));
+        auto back = open(saved);
+        rejectAll(*back);
+        QCOMPARE(bodyTexts(*back), before);
+        rejectAll(*s.m.doc);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    // The caret in the half that was moved from (deleted text): the command does not move that half alone, where Reject All could not put it back; it says why.
+    void aSectionsMovedFromHalfIsNotMovedAlone()
+    {
+        SectionWindow s(fourSectionsBody());
+        const QStringList before = bodyTexts(*s.m.doc);
+        s.command("H3", true);
+        const QStringList moved = bodyTexts(*s.m.doc);
+        // (the first "H3" of the text is the moved-from one when the section went up; here the ghost of the last section is the last one)
+        QTextCursor c(s.m.doc->story());
+        c.setPosition(s.m.doc->story()->lastBlock().previous().position());
+        s.m.w.view()->setCursor(c);
+        s.m.w.statusBar()->clearMessage();
+        s.again(true);
+        QCOMPARE(bodyTexts(*s.m.doc), moved);
+        QVERIFY(!s.m.w.statusBar()->currentMessage().isEmpty());
+        rejectAll(*s.m.doc);
+        QCOMPARE(bodyTexts(*s.m.doc), before);
+    }
+
+    // The same text with Track Changes on and off, whatever paragraphs the section holds: blank ones in the middle, and an empty last paragraph.
+    void aSectionWithBlankParagraphsIsOneTrackedMoveWithTheSameText()
+    {
+        struct Case {
+            const char *name, *heading;
+            bool up;
+            QByteArray body;
+            bool ends;
+        };
+        auto blank = [] { return para(QByteArray()); };
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        const QList<Case> cases = {
+            {"blank in the middle, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1a")) + blank() + para(run("B1b")) + head("H2") + para(run("B2")), false},
+            {"blank in the middle, down", "H0", false, head("H0") + para(run("B0")) + blank() + para(run("B0b")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")), false},
+            {"blank at the end of the section, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank() + head("H2") + para(run("B2")), false},
+            {"empty last paragraph, up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank(), true},
+            {"empty last paragraph, section above moves down", "H0", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank(), true},
+            {"empty last paragraph, a middle section down past it", "H1", false, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank(), true},
+            {"empty last paragraph, middle up", "H1", true, head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank(), false},
+        };
+        for (const Case &c : cases) {
+            SectionWindow on(c.body);
+            MoveWindow off(makeDocx(c.body), false);
+            const QStringList before = bodyTexts(*on.m.doc);
+            on.command(c.heading, c.up);
+            QVERIFY2(on.m.count(Revision::Deletion) + on.m.count(Revision::Insertion) == 0, c.name);
+            {   // (the same command with Track Changes off)
+                QTextCursor cur(off.doc->story());
+                cur.setPosition(headingPosition(*off.doc, QString::fromLatin1(c.heading)));
+                off.w.view()->setCursor(cur);
+                off.w.refreshNow();
+                QTRY_VERIFY(off.w.act(c.up ? "view.moveSectionUp" : "view.moveSectionDown")->isEnabled());
+                off.w.act(c.up ? "view.moveSectionUp" : "view.moveSectionDown")->trigger();
+            }
+            const QByteArray saved = savedByWindow(on.m.w);
+            QVERIFY2(packageProblem(saved).isEmpty(), c.name);
+            auto kept = open(saved);
+            acceptAll(*kept);
+            QVERIFY2(bodyTexts(*kept) != before, c.name);
+            QVERIFY2(bodyTexts(*kept) == bodyTexts(*off.doc), qPrintable(QString::fromLatin1(c.name) + QStringLiteral(": ") + bodyTexts(*kept).join(QLatin1Char('|')) + QStringLiteral(" instead of ") + bodyTexts(*off.doc).join(QLatin1Char('|'))));
+            auto back = open(saved);
+            rejectAll(*back);
+            QVERIFY2(c.ends || bodyTexts(*back) == before, c.name);   // (what goes as it is has nothing to reject)
+            if (c.ends) QVERIFY2(on.signals == 1 && on.m.count(Revision::MovedFrom) == 0, c.name);   // (a section that ends the text with an empty paragraph goes as it is, and says so)
+            else QVERIFY2(on.signals == 0 && on.m.count(Revision::MovedFrom) > 0, c.name);   // (every other is recorded as a move)
+        }
+    }
+
+    // ---------------------------------------------------------------- what a moved section holds
+    // The body of a document: three sections, the middle one of them (H1) of three paragraphs with the object in the middle one.
+    static QByteArray heldBody(Held what)
+    {
+        QByteArray in;
+        switch (what) {
+        case Held::Bookmark: in = "<w:bookmarkStart w:id=\"4\" w:name=\"mid\"/>" + run("inside") + "<w:bookmarkEnd w:id=\"4\"/>"; break;
+        case Held::Comment: in = commented(2, "inside"); break;
+        case Held::Field: in = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" + run("inside") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"; break;
+        case Held::Control: in = "<w:sdt><w:sdtPr><w:alias w:val=\"Nm\"/><w:tag w:val=\"t1\"/></w:sdtPr><w:sdtContent>" + run("inside") + "</w:sdtContent></w:sdt>"; break;
+        case Held::Note: in = run("inside") + "<w:r><w:footnoteReference w:id=\"2\"/></w:r>"; break;
+        }
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        return head("H0") + para(run("B0")) + head("H1") + para(run("B1a")) + para(run("before ") + in + run(" after")) + para(run("B1c")) + head("H2") + para(run("B2"));
+    }
+    static QByteArray heldDocx(Held what)
+    {
+        const QByteArray body = heldBody(what);
+        if (what == Held::Comment) return makeDocxWithComments(body, commentElement(2, "Ann", "COMMENTWORDS", "10000001"));
+        if (what != Held::Note) return makeDocx(body);
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray ns = QByteArray(kNs) + " xmlns:v=\"urn:schemas-microsoft-com:vml\"";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), xml("<w:document " + ns + "><w:body>" + body + "<w:sectPr/></w:body></w:document>"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addPart(QStringLiteral("/word/footnotes.xml"), xml("<w:footnotes " + ns + "><w:footnote w:id=\"2\">" + para(run("NOTEWORDS")) + "</w:footnote></w:footnotes>"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("footnotes"), QStringLiteral("/word/footnotes.xml"));
+        return w.finish();
+    }
+    // What a saved file holds of the object: how many of each of its pieces, as text (the same text means the same holdings).
+    static QString heldIn(Held what, const QByteArray &zip)
+    {
+        const QByteArray x = documentXml(zip);
+        auto order = [&](const char *a, const char *b, const char *c) { return x.indexOf(a) < x.indexOf(b) && x.indexOf(b) < x.indexOf(c) ? "ordered" : "disordered"; };
+        switch (what) {
+        case Held::Bookmark: return QStringLiteral("%1 %2 %3 %4").arg(count(x, "<w:bookmarkStart")).arg(count(x, "<w:bookmarkEnd")).arg(count(x, "w:name=\"mid\"")).arg(QLatin1String(order("<w:bookmarkStart", "inside", "<w:bookmarkEnd")));
+        case Held::Comment: return QStringLiteral("%1 %2 %3 %4 %5").arg(count(x, "<w:commentRangeStart")).arg(count(x, "<w:commentRangeEnd")).arg(count(x, "<w:commentReference")).arg(count(partOf(zip, "/word/comments.xml"), "COMMENTWORDS")).arg(QLatin1String(order("<w:commentRangeStart", "inside", "<w:commentRangeEnd")));
+        case Held::Field: return QStringLiteral("%1 %2 %3 %4 %5").arg(count(x, "w:fldCharType=\"begin\"")).arg(count(x, "w:fldCharType=\"separate\"")).arg(count(x, "w:fldCharType=\"end\"")).arg(count(x, "PAGE")).arg(QLatin1String(order("w:fldCharType=\"begin\"", "inside", "w:fldCharType=\"end\"")));
+        case Held::Control: return QStringLiteral("%1 %2 %3 %4").arg(count(x, "<w:sdt>")).arg(count(x, "</w:sdt>")).arg(count(x, "w:val=\"t1\"")).arg(QLatin1String(order("<w:sdtContent>", "inside", "</w:sdtContent>")));
+        case Held::Note: return QStringLiteral("%1 %2").arg(count(x, "<w:footnoteReference")).arg(count(partOf(zip, "/word/footnotes.xml"), "NOTEWORDS"));
+        }
+        return QString();
+    }
+    // The section moved up with Track Changes on, then settled each way, in the window and in the file saved and opened again: the object is in the text once, whole, and in the same place.
+    void checkMovedSectionHolds(Held what, const char *label)
+    {
+        const QString once = heldIn(what, heldDocx(what));
+        const QStringList texts = {"H0", "B0", "H1", "B1a", "before inside after", "B1c", "H2", "B2"};
+        const QStringList moved = {"H1", "B1a", "before inside after", "B1c", "H0", "B0", "H2", "B2"};
+        for (int way = 0; way < 4; ++way) {   // accept, reject, in the window; accept, reject, in the file opened again
+            SectionWindow s(heldDocx(what), SectionWindow::Package());
+            QVERIFY2(bodyTexts(*s.m.doc).mid(0, 8).join(QLatin1Char('|')).remove(QChar::ObjectReplacementCharacter) == texts.join(QLatin1Char('|')), label);
+            s.command("H1", true);
+            const bool recordedMove = what != Held::Comment;   // (a comment is not recorded in the copy as it is in the text: that section is moved as it is, and says so)
+            QVERIFY2(recordedMove ? s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 : s.signals == 1 && s.m.count(Revision::MovedFrom) == 0, label);
+            const bool accept = way % 2 == 0;
+            std::unique_ptr<WriteDoc> reopened;
+            WriteDoc *doc = s.m.doc;
+            const QByteArray saved = savedByWindow(s.m.w);
+            QVERIFY2(packageProblem(saved).isEmpty(), label);
+            if (way >= 2) {
+                reopened = open(saved);
+                QVERIFY2(reopened, label);
+                doc = reopened.get();
+            }
+            QVERIFY2((accept ? acceptAll(*doc) : rejectAll(*doc)) > 0 || !recordedMove, label);
+            QStringList got = bodyTexts(*doc);
+            QVERIFY2(got == (accept || !recordedMove ? moved : texts), qPrintable(QString::fromLatin1(label) + QStringLiteral(" text: ") + got.join(QLatin1Char('|'))));
+            const QByteArray after = doc->toDocx();
+            QVERIFY2(packageProblem(after).isEmpty(), label);
+            QCOMPARE(heldIn(what, after) + QStringLiteral(" (") + QString::fromLatin1(label) + (accept ? " accepted" : " rejected") + (way >= 2 ? " reopened)" : ")"), once + QStringLiteral(" (") + QString::fromLatin1(label) + (accept ? " accepted" : " rejected") + (way >= 2 ? " reopened)" : ")"));
+        }
+    }
+    void aMovedSectionHoldingABookmarkKeepsItOnce() { checkMovedSectionHolds(Held::Bookmark, "bookmark"); }
+    void aMovedSectionHoldingACommentKeepsItOnce() { checkMovedSectionHolds(Held::Comment, "comment"); }
+    void aMovedSectionHoldingAFieldKeepsItOnce() { checkMovedSectionHolds(Held::Field, "field"); }
+    void aMovedSectionHoldingAContentControlKeepsItOnce() { checkMovedSectionHolds(Held::Control, "content control"); }
+    void aMovedSectionHoldingANoteReferenceKeepsItOnce() { checkMovedSectionHolds(Held::Note, "note reference"); }
 
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).
     void aNewMoveDoesNotTakeTheNameOfAMoveTheDocumentHas()

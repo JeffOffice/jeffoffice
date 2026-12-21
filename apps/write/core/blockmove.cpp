@@ -2,6 +2,7 @@
 
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
+#include "core/reviewops.h"
 #include "core/tableops.h"
 #include "core/writeprops.h"
 #include "text/textprops.h"
@@ -70,6 +71,19 @@ bool holdsHalfAPair(const QTextBlock &a, const QTextBlock &z)
         if (b == z) break;
     }
     return broken || fieldDepth != 0 || bookmarks != bookmarkEnds || comments != commentEnds;
+}
+
+// Whether the paragraphs that begin in [from, stop) hold a comment (the start or end of its range, or the mark that refers to it).
+bool holdsAComment(QTextDocument *story, int from, int stop)
+{
+    for (QTextBlock b = story->findBlock(from); b.isValid() && b.position() < stop; b = b.next()) {
+        ++g_work;
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (cf.hasProperty(prop::Atom) && storedBytes(cf, prop::Atom).contains("comment")) return true;
+        }
+    }
+    return false;
 }
 
 // The elements kept as XML before or after a paragraph (packBlocks).
@@ -146,6 +160,31 @@ QTextCursor cursorAfterMove(QTextDocument *story, int anchor, int position, int 
     return c;
 }
 
+RunPlace placeInRun(QTextDocument *story, int position, int from, int end)
+{
+    RunPlace place;
+    const QTextBlock first = story->findBlock(from);
+    const QTextBlock last = story->findBlock(std::max(from, end - 1));
+    const QTextBlock b = story->findBlock(std::clamp(position, from, std::max(from, end - 1)));
+    if (!first.isValid() || !last.isValid() || !b.isValid()) return place;
+    place.block = std::clamp(b.blockNumber() - first.blockNumber(), 0, last.blockNumber() - first.blockNumber());
+    place.offset = position >= from && position < end ? position - b.position() : 0;
+    return place;
+}
+
+QTextCursor cursorInCopy(QTextDocument *story, const RunPlace &anchor, const RunPlace &position, int copyAt)
+{
+    const int firstNumber = story->findBlock(copyAt).blockNumber();
+    auto where = [&](const RunPlace &p) {
+        const QTextBlock b = story->findBlockByNumber(std::min(firstNumber + p.block, story->blockCount() - 1));
+        return b.position() + std::min(p.offset + (p.block == 0 ? 1 : 0), std::max(0, b.length() - 1));   // (the first paragraph of the copy begins with the mark of the move's range)
+    };
+    QTextCursor c(story);
+    c.setPosition(where(anchor));
+    c.setPosition(where(position), QTextCursor::KeepAnchor);
+    return c;
+}
+
 qint64 moveBlocksWorkForTest() { return g_work; }
 qint64 moveBlocksWrapperScanForTest() { return g_scan; }
 
@@ -216,16 +255,27 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
     if (hasPost) splitLead(rawOf(post, prop::RawBefore), &leadPost, &headPost);
     if (holdsHalfAPair(a, z) || splitsContentControl(s, a.position(), z.position() + z.length() - 1) || !wrappersWhole(pa, pz, leadQ0) || !wrappersWhole(qa, qz, leadPost))
         return refuse(QCoreApplication::translate("jp::write::BlockMove", "This section holds one end of a bookmark, comment, field, or content control whose other end is outside it, so it can't be moved."));
-    if (recorded && doc.trackChanges() && !untrackedEditActive()) {
+    // The old place of a move that was recorded stays where it is: moved alone, it would not be the place Reject All puts the text back in.
+    if (doc.trackChanges()) {
+        for (const Revision &r : revisionsIn(s, pa.position(), qz.position() + qz.length()))
+            if (r.kind == Revision::MovedFrom || (r.kind == Revision::MarkDeleted && r.moved))
+                return refuse(QCoreApplication::translate("jp::write::BlockMove", "This part was moved with Track Changes on, and its old place is still marked. Accept or reject that move first, then move it again."));
+    }
+    // (A run that ends the text with an empty last paragraph: that paragraph's mark is the document's, so a record of the move would leave it behind at the end, where the move as it is takes it along.)
+    QString lastWords = lastBody.text();
+    lastWords.remove(QChar::ObjectReplacementCharacter);
+    const bool leavesABlankLast = !hasPost && lastWords.isEmpty();
+    if (recorded && doc.trackChanges() && !untrackedEditActive() && !leavesABlankLast) {
         // As a tracked move: the run goes where it is going, or the other one of the two goes the other way, whichever leaves the end of the text alone.
         const bool qGoes = up || !hasPost;
         const int from = s->findBlockByNumber(qGoes ? q0 : p0).position();
         const int stop = qGoes ? (hasPost ? post.position() : end) : s->findBlockByNumber(q0).position();
         const int to = qGoes ? s->findBlockByNumber(p0).position() : post.position();
         int landed = -1;
-        if (moveParagraphsAsMove(doc, from, stop, to, &landed)) {
+        // (A comment is not recorded in the copy as it is in the text: the range goes to the copy and the mark that refers to it stays in the old place. Such a section is moved as it is.)
+        if (!holdsAComment(s, from, stop) && moveParagraphsAsMove(doc, from, stop, to, &landed)) {
             *recorded = true;
-            if (movedTo) *movedTo = landed;
+            if (movedTo) *movedTo = qGoes == up ? landed : -1;   // (the neighbor moved, not the run: the run is where it was)
             return true;
         }
     }

@@ -69,6 +69,14 @@ bool paragraphsOf(const WriteDoc &doc, int from, int to, QVector<int> *numbers, 
     return !numbers->isEmpty() && (tail || (b.isValid() && b.position() == to));
 }
 
+// The words of the paragraph with that number, without the marks of changes and objects in it.
+QString wordsOf(const WriteDoc &doc, int number)
+{
+    QString text = doc.story()->findBlockByNumber(number).text();
+    text.remove(QChar::ObjectReplacementCharacter);
+    return text;
+}
+
 // Whether every paragraph of `numbers` is wholly the reviewer's deletion (or insertion): its words, and its mark. With `lastMarkBefore`, the last paragraph's mark is the one of the paragraph before the
 // first (the document's last mark is never deleted).
 bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion, bool lastMarkBefore = false)
@@ -76,7 +84,7 @@ bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion, 
     QTextDocument *story = doc.story();
     auto theirs = [&](int n, bool wantText, bool wantMark) {
         const QTextBlock b = story->findBlockByNumber(n);
-        bool text = !wantText, mark = !wantMark;
+        bool text = !wantText || wordsOf(doc, n).isEmpty(), mark = !wantMark;   // (a blank paragraph has no words to be the reviewer's)
         for (const Revision &r : revisionsIn(story, b.position(), b.position() + b.length())) {
             if (r.block != n || r.author != doc.reviewer()) continue;
             text = text || r.kind == (deletion ? Revision::Deletion : Revision::Insertion);
@@ -89,14 +97,6 @@ bool allTheirs(const WriteDoc &doc, const QVector<int> &numbers, bool deletion, 
         if (!theirs(numbers.at(i), true, !last)) return false;
     }
     return !lastMarkBefore || theirs(numbers.first() - 1, false, true);
-}
-
-// The words of the paragraph with that number, without the marks of changes and objects in it.
-QString wordsOf(const WriteDoc &doc, int number)
-{
-    QString text = doc.story()->findBlockByNumber(number).text();
-    text.remove(QChar::ObjectReplacementCharacter);
-    return text;
 }
 
 } // namespace
@@ -135,7 +135,8 @@ void makeMove(WriteDoc &out, int blockPos, int markPos, const QString &name, boo
         if (like == QTextCharFormat()) like = cf;
         changes.push_back({f.position(), f.position() + int(f.length()), cf});
     }
-    if (changes.isEmpty()) return;
+    // (A blank paragraph has no words to turn: only its mark does.)
+    if (changes.isEmpty() && !wordsOf(out, blk.blockNumber()).isEmpty()) return;
     QTextCursor t(story);
     for (const Change &c : std::as_const(changes)) {
         t.setPosition(c.from);

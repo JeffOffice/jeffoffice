@@ -15,13 +15,22 @@ namespace jp::write {
 // Refused: a protected document, endnotes set at the ends of sections, a run or a place that cuts a table, a table put against another, a run that holds one end of a
 // bookmark, comment, field, or content control whose other end is outside it, and a run that holds a section break unless it is whole sections that go between sections.
 // With `recorded` given and Track Changes on, the run is moved as a tracked move when that can be done (core/trackedmove.h; the neighbor that the run swaps places with is the one moved where the run would go
-// past the end of the text), and `recorded` says so (then `movedTo` is where the first moved paragraph is, in the text that still holds the paragraphs it was taken from); otherwise the text goes as it is.
+// past the end of the text), and `recorded` says so (then `movedTo` is where the copy of the run begins, or negative where the run itself did not move, but its neighbor did); otherwise the text goes as it is.
+// Refused with Track Changes on: a run that holds the old place of a recorded move, which moved alone would not be where Reject All puts the text back.
 bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why = nullptr, int *movedTo = nullptr, bool *recorded = nullptr);
 
 // Where a position of the text is after the `length` characters from `from` (whole paragraphs) were moved to `movedTo` as moveBlocks does: the same place in the same text. A cursor is moved by
 // moving its two ends.
 int positionAfterMove(int position, int from, int length, int movedTo);
 QTextCursor cursorAfterMove(QTextDocument *story, int anchor, int position, int from, int length, int movedTo);
+
+// A place in a run of whole paragraphs: the paragraph (counted from the first of the run) and the offset in it.
+struct RunPlace {
+    int block = 0, offset = 0;
+};
+RunPlace placeInRun(QTextDocument *story, int position, int from, int end);
+// Where those places are in the copy of the run that a recorded move made, which begins at `copyAt` (the copy has a mark of the move's range at the start of its first paragraph).
+QTextCursor cursorInCopy(QTextDocument *story, const RunPlace &anchor, const RunPlace &position, int copyAt);
 
 // For tests: how many paragraphs the last call looked at or changed.
 qint64 moveBlocksWorkForTest();

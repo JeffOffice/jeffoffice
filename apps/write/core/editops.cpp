@@ -4280,11 +4280,15 @@ bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedA
         cut.setPosition(end, QTextCursor::KeepAnchor);
         removeSelection(doc, cut);
         at = drop.position();
+        QTextCursor landing(story);   // (where the copy begins stays as the marks of the move are put in)
+        landing.setPosition(at);
+        landing.setKeepPositionOnInsert(true);
         QTextCursor dest(story);
         dest.setPosition(at);
         pasteClip(doc, dest, clip);
         recorded = recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position(), toEnd);
         edit.endEditBlock();
+        if (recorded) at = landing.position();
     }
     if (!recorded) {
         // All or nothing: what the steps made was taken back, and cannot be done again.
