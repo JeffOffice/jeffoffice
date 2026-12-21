@@ -863,8 +863,12 @@ bool EditSession::applySheetEdits(Step *step, bool forward, Calculation *calc, W
                     m_pages.setPane(made, *e.viewAfter);
                     m_pages.setView(made, 0, e.viewAfter->zoom);
                 } else if (e.kind == SheetEdit::Kind::Copy) {
-                    // (a copy in the workbook is shown as the sheet it copies is now: its gridlines, headings, zeros, and the way it reads are the window's, kept in its panes)
-                    m_pages.setPane(made, m_pages.pane(e.copyOf));
+                    // (a copy in the workbook is shown as the sheet it copies is now: the whole of its view kept in the window's panes, that is its gridlines, headings, zeros, the
+                    //  way it reads, its frozen rows and columns or split bars, the view it was left in and its zoom, and where it is scrolled to; the model is given the same, as for
+                    //  a sheet from another workbook, or the copy would be saved frozen but shown as the sheet was when the file was opened)
+                    const jp::office::sheet::SheetView now = m_pages.pane(e.copyOf);
+                    calc->setSheetView(made, now);
+                    m_pages.setPane(made, now);
                 }
                 if (e.formatAfter) calc->setSheetFormat(made, *e.formatAfter);
                 if (m_book->geometry.size() < size_t(made) + 1) m_book->geometry.resize(size_t(made) + 1);
