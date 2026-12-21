@@ -94,6 +94,11 @@
    "spell check",
    "proofing"
   ],
+  "zoom.dialog": [
+   "magnify",
+   "scale",
+   "percent"
+  ],
   "ribbon.zoom": [
    "magnify",
    "scale"

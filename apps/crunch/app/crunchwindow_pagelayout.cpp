@@ -9,6 +9,7 @@
 #include "app/pagesetupdialog.h"
 #include "app/settings.h"
 #include "app/widgets.h"
+#include "app/plaintext.h"
 #include "app/ribbon.h"
 #include "sheetedit/editsession.h"
 #include "core/pagenumbers.h"
@@ -29,6 +30,7 @@
 #include <QFocusEvent>
 #include <QLabel>
 #include <QSlider>
+#include <QSpinBox>
 #include <QKeyEvent>
 #include <QLocale>
 #include <QMessageBox>
@@ -238,6 +240,30 @@ void CrunchWindow::setViewZoom(double zoom)
 {
     if (m_viewKind == 2 && m_pageView) m_pageView->setZoom(zoom);
     else m_view->setZoom(zoom);
+}
+
+// A zoom typed as a percent: the slider moves in steps of its own, and the menu has only a few.
+void CrunchWindow::showZoomDialog()
+{
+    QDialog dlg(this);
+    dlg.setObjectName(QStringLiteral("zoomDialog"));
+    dlg.setWindowTitle(tr("Zoom"));
+    auto *form = new QFormLayout(&dlg);
+    auto *percent = new QSpinBox(&dlg);
+    percent->setObjectName(QStringLiteral("percent"));
+    percent->setRange(int(std::lround(grid::GridLayout::kMinZoom * 100)), int(std::lround(grid::GridLayout::kMaxZoom * 100)));
+    percent->setSuffix(QStringLiteral("%"));
+    const int now = int(std::lround(viewZoom() * 100));
+    percent->setValue(now);
+    form->addRow(tr("Percent:"), percent);
+    percent->setAccessibleName(fieldName(tr("Percent:")));
+    auto *buttons = new ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    percent->setFocus();
+    percent->selectAll();
+    if (dlg.exec() == QDialog::Accepted && percent->value() != now) setViewZoom(percent->value() / 100.0);
 }
 
 void CrunchWindow::syncPageViewSelection()
