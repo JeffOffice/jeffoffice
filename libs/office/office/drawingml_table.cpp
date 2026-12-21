@@ -328,12 +328,29 @@ QJsonObject shadowValue(const ShadowFx &shadow)
     return Effects::fromJson(only.toJson()).toJson();
 }
 
-// A copy of an effect list with its shadow taken out; null when nothing else is left in it.
-QDomElement withoutShadow(const QDomElement &list)
+// The other effects a table holds as the shared value, by the standard's name of each: glow, reflection, and soft edges.
+const char *const kHeldEffects[] = {"glow", "reflection", "softEdge"};
+
+// Whether the effects have the named one, and its value as a comparable record (as shadowValue is).
+bool hasHeldEffect(const Effects &fx, const QString &name)
+{
+    return name == QLatin1String("glow") ? fx.glow.on : name == QLatin1String("reflection") ? fx.reflection.on : fx.softEdge > 0;
+}
+QJsonObject heldValue(const Effects &fx, const QString &name)
+{
+    Effects only;
+    if (name == QLatin1String("glow")) only.glow = fx.glow;
+    else if (name == QLatin1String("reflection")) only.reflection = fx.reflection;
+    else only.softEdge = fx.softEdge;
+    return Effects::fromJson(only.toJson()).toJson();
+}
+
+// A copy of an effect list with the children of these names taken out; null when nothing else is left in it.
+QDomElement withoutNamed(const QDomElement &list, const QStringList &names)
 {
     QDomElement copy = list.cloneNode(true).toElement();
-    for (const char *name : {"outerShdw", "innerShdw"})
-        for (const QDomElement &c : childrenNamed(copy, name)) copy.removeChild(c);
+    for (const QString &name : names)
+        for (const QDomElement &c : childrenNamed(copy, name.toLatin1().constData())) copy.removeChild(c);
     return copy.firstChildElement().isNull() ? QDomElement() : copy;
 }
 
@@ -387,41 +404,50 @@ int effectRank(const QString &name)
     return i < 0 ? int(order.size()) : i;
 }
 
-// A table's effect list: the shadow it has (the shared value, as shapes write it) in its place among the effects kept from the file; a shadow the file had that the value
-// cannot hold goes when the table has its own.
-void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx)
-{
-    if (!t.fx.shadow.on) {
-        if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
-        return;
-    }
-    Effects only;
-    only.shadow = t.fx.shadow;
-    QVector<EffectChild> own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
-    if (own.isEmpty()) return;
-    // A shadow the person has not changed is written as the file had it.
-    if (!t.keptShadow.isEmpty() && shadowValue(t.fx.shadow) == t.keptShadowValue) own[0].xml = t.keptShadow;
-    QString root;
-    QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
-    if (root != QLatin1String("effectLst")) kept.clear();   // (a graph of effects cannot hold the shadow beside its own: it gives way)
-    const int rank = effectRank(own[0].name);
-    w.writeStartElement(QStringLiteral("a:effectLst"));
-    bool placed = false;
-    for (const EffectChild &c : std::as_const(kept)) {
-        if (c.name == QLatin1String("outerShdw") || c.name == QLatin1String("innerShdw") || c.name == QLatin1String("prstShdw")) continue;
-        if (!placed && effectRank(c.name) > rank) {
-            writeKeptMarkup(w, own[0].xml);
-            placed = true;
-        }
-        writeKeptMarkup(w, c.xml);
-    }
-    if (!placed) writeKeptMarkup(w, own[0].xml);
-    w.writeEndElement();
-}
-
 bool isShadowName(const QString &name)
 {
     return name == QLatin1String("outerShdw") || name == QLatin1String("innerShdw") || name == QLatin1String("prstShdw");
+}
+
+// A table's effect list: the effects it has (the shared values, as shapes write them: shadow, glow, reflection, and soft edges) in their places among the effects kept from
+// the file; an effect the file had that the value cannot hold goes when the table has its own of that kind.
+void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx)
+{
+    Effects only;
+    only.shadow = t.fx.shadow;
+    only.glow = t.fx.glow;
+    only.reflection = t.fx.reflection;
+    only.softEdge = t.fx.softEdge;
+    QVector<EffectChild> own;
+    if (only.any()) own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
+    if (own.isEmpty()) {
+        if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
+        return;
+    }
+    bool ownShadow = false;
+    QStringList ownNames;
+    for (EffectChild &c : own) {
+        ownNames << c.name;
+        // An effect the person has not changed is written as the file had it.
+        if (isShadowName(c.name)) {
+            ownShadow = true;
+            if (!t.keptShadow.isEmpty() && shadowValue(t.fx.shadow) == t.keptShadowValue) c.xml = t.keptShadow;
+        } else if (const QJsonObject k = t.keptHeld.value(c.name).toObject(); !k.isEmpty() && k.value(QLatin1String("value")).toObject() == heldValue(t.fx, c.name)) {
+            c.xml = k.value(QLatin1String("xml")).toString();
+        }
+    }
+    QString root;
+    QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
+    if (root != QLatin1String("effectLst")) kept.clear();   // (a graph of effects cannot hold the effects beside its own: it gives way)
+    w.writeStartElement(QStringLiteral("a:effectLst"));
+    qsizetype next = 0;
+    for (const EffectChild &c : std::as_const(kept)) {
+        if (isShadowName(c.name) ? ownShadow : ownNames.contains(c.name)) continue;
+        for (; next < own.size() && effectRank(own[next].name) <= effectRank(c.name); ++next) writeKeptMarkup(w, own[next].xml);
+        writeKeptMarkup(w, c.xml);
+    }
+    for (; next < own.size(); ++next) writeKeptMarkup(w, own[next].xml);
+    w.writeEndElement();
 }
 
 } // namespace
@@ -438,6 +464,13 @@ bool tableShadowCanChange(const TableItem &t)
     QString root;
     const QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
     return root != QLatin1String("effectDag") || std::all_of(kept.cbegin(), kept.cend(), [](const EffectChild &c) { return isShadowName(c.name); });
+}
+
+bool tableHasEffectGraph(const TableItem &t)
+{
+    QString root;
+    effectChildren(t.keptEffects, &root);
+    return root == QLatin1String("effectDag");
 }
 
 void takeShadowOffTable(TableItem &t)
@@ -525,7 +558,24 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
         const QVector<QDomElement> outer = childrenNamed(list, "outerShdw");
         t->keptShadow = keptMarkup(outer.isEmpty() ? childrenNamed(list, "innerShdw")[0] : outer[0], &keptBudget, ctx.budget);
         if (!t->keptShadow.isEmpty()) t->keptShadowValue = shadowValue(t->fx.shadow);
-        list = withoutShadow(list);
+        list = withoutNamed(list, {QStringLiteral("outerShdw"), QStringLiteral("innerShdw")});
+    }
+    // A glow, a reflection, and soft edges, one of each, are the shared values shapes have, and kept beside them the same way.
+    if (!list.isNull()) {
+        const Effects read = readEffects(tblPr, QDomElement(), ctx);
+        QStringList taken;
+        for (const char *n : kHeldEffects) {
+            const QString name = QString::fromLatin1(n);
+            const QVector<QDomElement> found = childrenNamed(list, n);
+            if (found.size() != 1 || !hasHeldEffect(read, name)) continue;
+            if (name == QLatin1String("glow")) t->fx.glow = read.glow;
+            else if (name == QLatin1String("reflection")) t->fx.reflection = read.reflection;
+            else t->fx.softEdge = read.softEdge;
+            const QString xml = keptMarkup(found[0], &keptBudget, ctx.budget);
+            if (!xml.isEmpty()) t->keptHeld[name] = QJsonObject{{QStringLiteral("xml"), xml}, {QStringLiteral("value"), heldValue(t->fx, name)}};
+            taken << name;
+        }
+        if (!taken.isEmpty()) list = withoutNamed(list, taken);
     }
     if (!list.isNull()) t->keptEffects = keptMarkup(list, &keptBudget, ctx.budget);
     if (t->keptEffects.isEmpty() && !t->fx.shadow.on) t->keptEffects = keptMarkup(childNamed(tblPr, "effectDag"), &keptBudget, ctx.budget);

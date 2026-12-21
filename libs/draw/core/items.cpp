@@ -1057,6 +1057,7 @@ QJsonObject TableItem::toJson() const
         o["keptShadow"] = keptShadow;
         o["keptShadowValue"] = keptShadowValue;
     }
+    if (!keptHeld.isEmpty()) o["keptHeld"] = keptHeld;
     o["header"] = header;
     o["banded"] = banded;
     if (totalRow) o["totalRow"] = true;
@@ -1114,6 +1115,7 @@ void TableItem::fromJson(const QJsonObject &o)
     keptEffects = o["keptFx"].toString();
     keptShadow = o["keptShadow"].toString();
     keptShadowValue = keptShadow.isEmpty() ? QJsonObject() : o["keptShadowValue"].toObject();
+    keptHeld = o["keptHeld"].toObject();
     header = o["header"].toBool(true);
     banded = o["banded"].toBool(true);
     totalRow = o["totalRow"].toBool();
