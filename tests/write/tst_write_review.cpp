@@ -14296,8 +14296,8 @@ private Q_SLOTS:
     }
 
     // The words of a cut that ends the document, pasted in the middle of a paragraph or in another document, make the same paragraphs as the same cut with Track Changes off: the copy has no paragraph break
-    // that the untracked cut has not.
-    void aCutFromTheEndOfTheDocumentPastedElsewhereAddsNoParagraphBreak()
+    // that the untracked cut has not (the spaces that smart cut and paste adds are not what is looked at).
+    void aCutFromTheEndOfTheDocumentPastedInTheMiddleOfAParagraphAddsNoParagraphBreak()
     {
         auto withoutTrailingBlank = [](QStringList texts) {   // (and without the spaces that smart cut and paste adds, which are not what is looked at here)
             if (!texts.isEmpty() && texts.last().isEmpty()) texts.removeLast();
@@ -14321,6 +14321,10 @@ private Q_SLOTS:
         pasteInTheMiddle(false, &off);
         pasteInTheMiddle(true, &on);
         QVERIFY2(on == off, qPrintable(on.join(QLatin1Char('|')) + QStringLiteral(" instead of ") + off.join(QLatin1Char('|'))));
+    }
+
+    void aCutFromTheEndOfTheDocumentPastedInAnotherDocumentAddsNoParagraphBreak()
+    {
         auto pasteInAnotherDocument = [&](bool tracking, QStringList *texts) {
             MoveWindow from(5, tracking), to(3, tracking);
             from.selectToEnd(3);
