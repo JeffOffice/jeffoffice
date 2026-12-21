@@ -668,7 +668,11 @@ void SheetController::selectTarget(const GoToTarget &t)
     if (!m_p.view) return;
     if (t.wholeRows) m_p.view->selectRows(t.range.row1, t.range.row2);
     else if (t.wholeColumns) m_p.view->selectColumns(t.range.col1, t.range.col2);
-    else m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+    else {
+        m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+        // (selecting a range keeps its far corner in view, as a Shift+click does; going to one shows its first cell, the one that takes what is typed)
+        m_p.view->ensureVisible(m_p.view->selection().activeRow, m_p.view->selection().activeCol);
+    }
 }
 
 bool SheetController::goTo(const QString &text, const std::function<void(int)> &setSheet)

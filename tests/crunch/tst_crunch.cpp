@@ -352,6 +352,38 @@ private Q_SLOTS:
         QCOMPARE(win.w.nameBox()->text(), win.w.view()->selectionName());
     }
 
+    // Going to a range bigger than the window shows its first cell, the one that has the cursor and takes what is typed, not its far corner.
+    void goingToABigRangeShowsItsFirstCell()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        win.w.resize(1000, 700);
+        grid::GridView *v = win.w.view();
+        auto shows = [v](qint64 row, qint64 col) {   // (a cell out of sight has no rectangle)
+            const QRect r = v->cellRect(row, col);
+            return !r.isEmpty() && v->viewport()->rect().contains(r);
+        };
+        auto go = [&](const QString &text) {
+            win.w.nameBox()->setText(text);
+            QTest::keyClick(win.w.nameBox(), Qt::Key_Return);
+        };
+        go(QStringLiteral("C30:AB400"));
+        QCOMPARE(v->rangeName(), QStringLiteral("C30:AB400"));
+        QCOMPARE(v->selectionName(), QStringLiteral("C30"));
+        QVERIFY(shows(29, 2));
+        QVERIFY(!shows(399, 27));   // (the far corner is out of sight: the window is smaller than the range)
+        // from far down the sheet too
+        go(QStringLiteral("A5000"));
+        QVERIFY(shows(4999, 0));
+        go(QStringLiteral("D40:AC500"));
+        QCOMPARE(v->selectionName(), QStringLiteral("D40"));
+        QVERIFY(shows(39, 3));
+        // a range that fits is shown whole, as before
+        go(QStringLiteral("D30:F33"));
+        QVERIFY(shows(29, 3) && shows(32, 5));
+    }
+
     // One click in the name box selects the address there, so what is typed replaces it (click, type, Enter); a click once the box has the cursor places it.
     void oneClickInTheNameBoxSelectsTheAddressToTypeOver()
     {
