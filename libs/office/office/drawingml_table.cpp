@@ -14,8 +14,10 @@
 #include <QRegularExpression>
 #include <QTextDocument>
 #include <QXmlStreamReader>
+#include <QXmlStreamWriter>
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <cmath>
 #include <optional>
 #include <utility>
@@ -293,6 +295,120 @@ void writeKeptMarkup(QXmlStreamWriter &w, const QString &xml)
     while (depth-- > 0) w.writeEndElement();   // (not reached for markup that was read whole)
 }
 
+// Whether an effect list holds one shadow, and nothing about it, that the shared shadow value (ShadowFx) keeps whole: an outer or an inner shadow (not both, not
+// a preset one) of a plain color, with no skew and one size across and down, nothing else on it, and a corner to grow from only where it grows.
+bool holdsShadow(const QDomElement &list)
+{
+    if (list.isNull()) return false;
+    const QVector<QDomElement> outer = childrenNamed(list, "outerShdw"), inner = childrenNamed(list, "innerShdw");
+    if (outer.size() + inner.size() != 1 || !childrenNamed(list, "prstShdw").isEmpty()) return false;
+    const QDomElement shadow = outer.isEmpty() ? inner[0] : outer[0];
+    static const QStringList known = {QStringLiteral("blurRad"), QStringLiteral("dist"), QStringLiteral("dir"), QStringLiteral("sx"), QStringLiteral("sy"),
+                                      QStringLiteral("kx"), QStringLiteral("ky"), QStringLiteral("algn"), QStringLiteral("rotWithShape")};
+    const QDomNamedNodeMap attributes = shadow.attributes();
+    for (int i = 0; i < attributes.size(); ++i)
+        if (!known.contains(attributes.item(i).localName()) && !attributes.item(i).nodeName().startsWith(QLatin1String("xmlns"))) return false;
+    if (parseAngle(attr(shadow, QStringLiteral("kx")), 0) != 0 || parseAngle(attr(shadow, QStringLiteral("ky")), 0) != 0) return false;
+    const double sx = parsePercent(attr(shadow, QStringLiteral("sx")), 1.0), sy = parsePercent(attr(shadow, QStringLiteral("sy")), 1.0);
+    if (std::abs(sx - sy) > 1e-9 || (std::abs(sx - 1.0) > 1e-9 && !outer.isEmpty() && attr(shadow, QStringLiteral("algn")) != QLatin1String("ctr"))) return false;
+    int colors = 0;
+    for (QDomElement c = shadow.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
+        const QString n = c.localName();
+        if (n != QLatin1String("srgbClr") && n != QLatin1String("schemeClr") && n != QLatin1String("sysClr") && n != QLatin1String("prstClr")) return false;
+        ++colors;
+    }
+    return colors <= 1;
+}
+
+// A copy of an effect list with its shadow taken out; null when nothing else is left in it.
+QDomElement withoutShadow(const QDomElement &list)
+{
+    QDomElement copy = list.cloneNode(true).toElement();
+    for (const char *name : {"outerShdw", "innerShdw"})
+        for (const QDomElement &c : childrenNamed(copy, name)) copy.removeChild(c);
+    return copy.firstChildElement().isNull() ? QDomElement() : copy;
+}
+
+// The children of an effect list (or graph) in kept markup, each with its name and its own markup, and the name of the list.
+struct EffectChild {
+    QString name, xml;
+};
+QVector<EffectChild> effectChildren(const QString &xml, QString *root)
+{
+    QVector<EffectChild> out;
+    QXmlStreamReader r(xml);
+    r.setNamespaceProcessing(false);
+    QString text, name;
+    std::unique_ptr<QXmlStreamWriter> sub;
+    int depth = 0;
+    while (!r.atEnd()) {
+        r.readNext();
+        if (r.isStartElement()) {
+            if (++depth == 1) {
+                if (root) *root = r.qualifiedName().toString().section(QLatin1Char(':'), -1);
+                continue;
+            }
+            if (depth == 2) {
+                text.clear();
+                name = r.qualifiedName().toString().section(QLatin1Char(':'), -1);
+                sub = std::make_unique<QXmlStreamWriter>(&text);
+            }
+            sub->writeStartElement(r.qualifiedName().toString());
+            sub->writeAttributes(r.attributes());
+        } else if (r.isEndElement()) {
+            if (depth-- >= 2) {
+                sub->writeEndElement();
+                if (depth == 1) {
+                    out.append({name, text});
+                    sub.reset();
+                }
+            }
+        } else if (depth >= 2 && r.isCharacters()) {
+            sub->writeCharacters(r.text().toString());
+        }
+    }
+    return out;
+}
+
+// Where a child comes in an effect list, in the order the standard has them.
+int effectRank(const QString &name)
+{
+    static const QStringList order = {QStringLiteral("blur"), QStringLiteral("fillOverlay"), QStringLiteral("glow"), QStringLiteral("innerShdw"), QStringLiteral("outerShdw"),
+                                      QStringLiteral("prstShdw"), QStringLiteral("reflection"), QStringLiteral("softEdge")};
+    const int i = order.indexOf(name);
+    return i < 0 ? int(order.size()) : i;
+}
+
+// A table's effect list: the shadow it has (the shared value, as shapes write it) in its place among the effects kept from the file; a shadow the file had that the value
+// cannot hold goes when the table has its own.
+void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx)
+{
+    if (!t.fx.shadow.on) {
+        if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
+        return;
+    }
+    Effects only;
+    only.shadow = t.fx.shadow;
+    const QVector<EffectChild> own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
+    if (own.isEmpty()) return;
+    QString root;
+    QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
+    if (root != QLatin1String("effectLst")) kept.clear();   // (a graph of effects cannot hold the shadow beside its own: it gives way)
+    const int rank = effectRank(own[0].name);
+    w.writeStartElement(QStringLiteral("a:effectLst"));
+    bool placed = false;
+    for (const EffectChild &c : std::as_const(kept)) {
+        if (c.name == QLatin1String("outerShdw") || c.name == QLatin1String("innerShdw") || c.name == QLatin1String("prstShdw")) continue;
+        if (!placed && effectRank(c.name) > rank) {
+            writeKeptMarkup(w, own[0].xml);
+            placed = true;
+        }
+        writeKeptMarkup(w, c.xml);
+    }
+    if (!placed) writeKeptMarkup(w, own[0].xml);
+    w.writeEndElement();
+}
+
 } // namespace
 
 bool isTableFrame(const QDomElement &graphicFrame)
@@ -356,10 +472,16 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     t->bandedCols = flags.bandCol;
     t->format = childNamed(tblPr, "tableStyleId").text().trimmed();
     if (hasOwnFill(tblPr)) t->fill = readFill(tblPr, QDomElement(), ctx);
-    // The table's effects (a shadow, a reflection) and its cells' bevels are not drawn: kept as the file had them, and written back.
+    // The table's shadow, when the shared value holds it, is the shadow shapes have; the rest of its effects (a reflection, a shadow the value cannot hold) and its
+    // cells' bevels are not drawn: kept as the file had them, and written back.
     qint64 keptBudget = kMaxKeptMarkup;
-    for (const char *name : {"effectLst", "effectDag"})
-        if (t->keptEffects.isEmpty()) t->keptEffects = keptMarkup(childNamed(tblPr, name), &keptBudget, ctx.budget);
+    QDomElement list = childNamed(tblPr, "effectLst");
+    if (holdsShadow(list)) {
+        t->fx.shadow = readEffects(tblPr, QDomElement(), ctx).shadow;
+        list = withoutShadow(list);
+    }
+    if (!list.isNull()) t->keptEffects = keptMarkup(list, &keptBudget, ctx.budget);
+    if (t->keptEffects.isEmpty() && !t->fx.shadow.on) t->keptEffects = keptMarkup(childNamed(tblPr, "effectDag"), &keptBudget, ctx.budget);
 
     // The style: the file's definition, else the one we know by that id, else the usual style.
     std::array<Look, RegionCount> looks;
@@ -631,7 +753,7 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     if (t.banded) w.writeAttribute(QStringLiteral("bandRow"), QStringLiteral("1"));
     if (t.bandedCols) w.writeAttribute(QStringLiteral("bandCol"), QStringLiteral("1"));
     if (!t.fill.isNone()) writeCellFill(w, t.fill, ctx);
-    if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
+    writeTableEffects(w, t, ctx);
     // Only a style the presentation program has by id (a GUID) can be named.
     static const QRegularExpression guid(QStringLiteral("^\\{[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\\}$"));
     if (guid.match(t.format).hasMatch()) {

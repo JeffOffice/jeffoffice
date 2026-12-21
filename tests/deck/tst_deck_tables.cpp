@@ -1737,6 +1737,155 @@ private Q_SLOTS:
         QVERIFY2(xml.contains(QStringLiteral("cell3D")) && xml.contains(QStringLiteral("circle")), "the cell's bevel was lost");
     }
 
+    // The slide of a presentation with one table whose properties (a:tblPr) hold `pr`.
+    static std::unique_ptr<Document> deckWithTableProperties(const QString &pr, QString *err = nullptr)
+    {
+        Parts p = samplePptx();
+        const QString frame = QStringLiteral(
+                                  "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"40\" name=\"Table 40\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>"
+                                  "<p:xfrm><a:off x=\"914400\" y=\"1828800\"/><a:ext cx=\"1828800\" cy=\"370840\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\">"
+                                  "<a:tbl><a:tblPr firstRow=\"1\">%1</a:tblPr><a:tblGrid><a:gridCol w=\"1828800\"/></a:tblGrid>"
+                                  "<a:tr h=\"370840\"><a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>One</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>")
+                                  .arg(pr);
+        QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml);
+        slide.replace(QStringLiteral("</p:spTree>"), frame + QStringLiteral("</p:spTree>"));
+        p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+        QString local;
+        return deck::importPresentation(pack(p), err ? err : &local);
+    }
+
+    // A table's shadow in a .pptx is the shadow shapes have (color, transparency, blur, distance, angle), and saving writes it back, so that
+    // a file read again has the same one; a reflection beside it stays kept as it was and is written after the shadow.
+    void tableShadowOfAPptxIsTheSharedShadowAndRoundTrips()
+    {
+        auto d = deckWithTableProperties(QStringLiteral(
+            "<a:effectLst><a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"ctr\" rotWithShape=\"0\"><a:srgbClr val=\"123456\"><a:alpha val=\"40000\"/></a:srgbClr></a:outerShdw>"
+            "<a:reflection blurRad=\"6350\" stA=\"50000\" endA=\"300\" endPos=\"35000\" dist=\"0\" dir=\"5400000\" sy=\"-100000\" algn=\"bl\" rotWithShape=\"0\"/></a:effectLst>"));
+        QVERIFY(d);
+        const TableItem *t = firstTable(*d);
+        QVERIFY(t);
+        auto check = [&](const TableItem *x) {
+            QVERIFY(x->fx.shadow.on);
+            QVERIFY(!x->fx.shadow.inner);
+            QCOMPARE(x->fx.shadow.color.resolve(d->colors), QColor(0x12, 0x34, 0x56));
+            QVERIFY(std::abs(x->fx.shadow.transparency - 0.6) < 0.01);
+            QVERIFY(std::abs(x->fx.shadow.blur - 5) < 0.01);
+            QVERIFY(std::abs(x->fx.shadow.distance - 3) < 0.01);
+            QVERIFY(std::abs(x->fx.shadow.angle - 45) < 0.01);
+            QCOMPARE(x->fx.shadow.size, 100.0);
+            QVERIFY(!x->fx.reflection.on);   // (a reflection is kept, not held)
+            QVERIFY(x->keptEffects.contains(QStringLiteral("reflection")));
+            QVERIFY(!x->keptEffects.contains(QStringLiteral("outerShdw")));
+        };
+        check(t);
+        auto back = savedAndRead(*d, false);
+        QVERIFY(back);
+        const TableItem *bt = firstTable(*back);
+        QVERIFY(bt);
+        d = std::move(back);
+        check(bt);
+        const QString slide = savedSlideXml(*d);
+        QCOMPARE(slide.count(QStringLiteral("<a:outerShdw")), 1);
+        QCOMPARE(slide.count(QStringLiteral("<a:reflection")), 1);
+        QVERIFY(slide.indexOf(QStringLiteral("<a:outerShdw")) < slide.indexOf(QStringLiteral("<a:reflection")));   // (the standard's order)
+        // The native format keeps it too.
+        TableItem copy;
+        copy.fromJson(bt->toJson());
+        QVERIFY(copy.fx.shadow.on);
+        QVERIFY(std::abs(copy.fx.shadow.blur - 5) < 0.01);
+        QVERIFY(copy.keptEffects.contains(QStringLiteral("reflection")));
+    }
+
+    // An inner shadow, and a shadow of another size, come back as they were.
+    void tableInnerAndSizedShadowsRoundTrip()
+    {
+        auto d = deckWithTableProperties(QStringLiteral("<a:effectLst><a:innerShdw blurRad=\"127000\" dist=\"50800\" dir=\"5400000\"><a:schemeClr val=\"accent2\"/></a:innerShdw></a:effectLst>"));
+        QVERIFY(d);
+        const TableItem *t = firstTable(*d);
+        QVERIFY(t && t->fx.shadow.on && t->fx.shadow.inner);
+        auto back = savedAndRead(*d, false);
+        QVERIFY(back);
+        const TableItem *bt = firstTable(*back);
+        QVERIFY(bt && bt->fx.shadow.on && bt->fx.shadow.inner);
+        QVERIFY(std::abs(bt->fx.shadow.blur - 10) < 0.01);
+        QVERIFY(std::abs(bt->fx.shadow.distance - 4) < 0.01);
+        QVERIFY(std::abs(bt->fx.shadow.angle - 90) < 0.01);
+        QCOMPARE(bt->fx.shadow.color.resolve(back->colors), t->fx.shadow.color.resolve(d->colors));
+        auto sized = deckWithTableProperties(QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"0\" dist=\"0\" sx=\"150000\" sy=\"150000\" algn=\"ctr\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst>"));
+        QVERIFY(sized);
+        auto sizedBack = savedAndRead(*sized, false);
+        QVERIFY(sizedBack);
+        QVERIFY(firstTable(*sizedBack)->fx.shadow.on);
+        QCOMPARE(firstTable(*sizedBack)->fx.shadow.size, 150.0);
+    }
+
+    // A shadow the shared value cannot hold (a preset shadow, a skewed one, one beside another, and an effect graph) stays kept as the file had it, and is written back;
+    // the table has no shadow of its own then.
+    void tableShadowsTheSharedValueCannotHoldStayKept()
+    {
+        const QStringList lists = {
+            QStringLiteral("<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw></a:effectLst>"),
+            QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" kx=\"100000\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectLst>"),
+            QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:innerShdw blurRad=\"63500\"><a:srgbClr val=\"654321\"/></a:innerShdw></a:effectLst>"),
+            QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectDag>")};
+        for (const QString &pr : lists) {
+            auto d = deckWithTableProperties(pr);
+            QVERIFY(d);
+            const TableItem *t = firstTable(*d);
+            QVERIFY2(t && !t->fx.shadow.on, qPrintable(pr));
+            QVERIFY2(!t->keptEffects.isEmpty(), qPrintable(pr));
+            const QString slide = savedSlideXml(*d);
+            for (const QString &word : {QStringLiteral("123456"), QStringLiteral("Shdw")}) QVERIFY2(slide.contains(word), qPrintable(pr));
+            QCOMPARE(slide.count(QStringLiteral("123456")), 1);
+            auto back = savedAndRead(*d, false);
+            QVERIFY(back);
+            QVERIFY2(firstTable(*back) && !firstTable(*back)->fx.shadow.on && firstTable(*back)->keptEffects == t->keptEffects, qPrintable(pr));
+        }
+    }
+
+    // A table with no shadow in the file has none, and a table with a reflection only keeps it and has no shadow.
+    void tableWithNoShadowWritesNoShadow()
+    {
+        auto d = deckWithTableProperties(QStringLiteral("<a:effectLst><a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>"));
+        QVERIFY(d);
+        QVERIFY(!firstTable(*d)->fx.shadow.on);
+        const QString slide = savedSlideXml(*d);
+        QVERIFY(slide.contains(QStringLiteral("<a:reflection")));
+        QVERIFY(!slide.contains(QStringLiteral("Shdw")));
+        auto plain = deckWithTableProperties(QString());
+        QVERIFY(plain);
+        QVERIFY(!firstTable(*plain)->fx.any());
+        QVERIFY(!savedSlideXml(*plain).contains(QStringLiteral("effectLst")));
+    }
+
+    // A shadow set on a table (the shared value) is written, replaces what the file had, and the effects beside it stay.
+    void tableShadowSetInTheEditorIsSavedAndReplacesAKeptOne()
+    {
+        auto d = deckWithTableProperties(QStringLiteral("<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw><a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>"));
+        QVERIFY(d);
+        TableItem *t = const_cast<TableItem *>(firstTable(*d));
+        t->fx.shadow.on = true;
+        t->fx.shadow.color = ColorRef::rgb(QColor(0x65, 0x43, 0x21));
+        t->fx.shadow.transparency = 0.25;
+        t->fx.shadow.blur = 8;
+        t->fx.shadow.distance = 6;
+        t->fx.shadow.angle = 135;
+        const QString slide = savedSlideXml(*d);
+        QCOMPARE(slide.count(QStringLiteral("Shdw")), 2);   // (the one start tag and its end tag: the preset one is gone)
+        QVERIFY(slide.contains(QStringLiteral("<a:outerShdw")));
+        QVERIFY(!slide.contains(QStringLiteral("prstShdw")));
+        QVERIFY(slide.contains(QStringLiteral("<a:reflection")));
+        auto back = savedAndRead(*d, false);
+        QVERIFY(back);
+        const TableItem *bt = firstTable(*back);
+        QVERIFY(bt && bt->fx.shadow.on);
+        QCOMPARE(bt->fx.shadow.color.resolve(back->colors), QColor(0x65, 0x43, 0x21));
+        QVERIFY(std::abs(bt->fx.shadow.transparency - 0.25) < 0.01);
+        QVERIFY(std::abs(bt->fx.shadow.blur - 8) < 0.01);
+        QVERIFY(std::abs(bt->fx.shadow.distance - 6) < 0.01);
+        QVERIFY(std::abs(bt->fx.shadow.angle - 135) < 0.01);
+    }
+
     // An effect a table can't keep (past the 1 MB of one table, or naming a part of the file) or a file's tables past 16 MB in all are left out, and the open message says so;
     // the table itself is read, and an effect that is kept raises no message.
     void effectsOfTablesThatAreLeftOutAreToldOnOpen()
