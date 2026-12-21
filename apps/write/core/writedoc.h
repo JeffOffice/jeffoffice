@@ -13,6 +13,7 @@
 #include "core/tablemodel.h"
 #include "flow/flowdocument.h"
 #include "flow/paginator.h"
+#include "office/keptparts.h"
 #include "wml/wml.h"
 
 #include <QHash>
@@ -834,6 +835,8 @@ public:
     bool removePackagePart(const QString &absoluteName);
     // The names of the parts that are there (absolute).
     QStringList packagePartNames() const;
+    // What the document keeps of the file's parts, by name, content type, and size, for Inspect's list of parts kept without being used (office/keptparts.h); no part's bytes are copied.
+    QVector<office::KeptPartInfo> keptPartInfos() const;
     // The counts of the text now (the pages are the layout's, not counted here).
     struct TextCounts {
         int words = 0, characters = 0, charactersWithSpaces = 0, paragraphs = 0;

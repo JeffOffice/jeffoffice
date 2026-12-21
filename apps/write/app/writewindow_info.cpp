@@ -5,6 +5,7 @@
 #include "app/compatdialog.h"
 #include "app/lossywarning.h"
 #include "app/pageview.h"
+#include "app/keptpartsrow.h"
 #include "app/passworddialogs.h"
 #include "app/plaintext.h"
 #include "app/settings.h"
@@ -276,6 +277,7 @@ QVector<InspectItem> WriteWindow::inspectItems()
                          if (u.pastLimit > 0) said << tr("%n more link(s) are past the most that one Remove All takes out. Run Remove All again to take them out.", nullptr, u.pastLimit);
                          return said.join(QLatin1Char(' '));
                      }});
+    for (const InspectItem &kept : keptPartsInspectRows([doc] { return doc->keptPartInfos(); })) items.push_back(kept);
     return items;
 }
 

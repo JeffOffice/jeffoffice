@@ -1,5 +1,6 @@
 // Tests of JeffWrite's Info page: the properties a .docx keeps, Mark as Final, a password, Inspect Document, and Check Compatibility. Every file is made here in code.
 
+#include "core/syslocale.h"
 #include <QClipboard>
 #include "../isolatesettings.h"
 #include "../aboutchecks.h"
@@ -1949,6 +1950,33 @@ private Q_SLOTS:
         // the dialog says what it found and removes on a press
         InspectDialog dialog(QStringLiteral("Inspect"), items, nullptr);
         QVERIFY(dialog.summaries().first().contains(QLatin1String("None found")));
+    }
+
+    // A part the document keeps without using is listed (what it is, where, and how big), with the number; custom XML has its own row; none kept, no row; nothing is removed.
+    void inspectListsPartsKeptWithoutBeingUsed()
+    {
+        WriteWindow w;
+        WriteDoc &doc = *w.document();
+        auto find = [](const QVector<InspectItem> &items) -> const InspectItem * {
+            for (const InspectItem &i : items)
+                if (i.title == QLatin1String("Parts kept that are not used")) return &i;
+            return nullptr;
+        };
+        doc.putPackagePart(QStringLiteral("/customXml/item1.xml"), QStringLiteral("application/xml"), "<a/>");
+        QVERIFY(!find(w.inspectItems()));
+        doc.putPackagePart(QStringLiteral("/word/embeddings/oleObject1.bin"), QStringLiteral("application/vnd.openxmlformats-officedocument.oleObject"), QByteArray(300, 'x'));
+        doc.putPackagePart(QStringLiteral("/word/printerSettings/printerSettings1.bin"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.printerSettings"), QByteArray(50, 'y'));
+        const QVector<InspectItem> items = w.inspectItems();
+        const InspectItem *row = find(items);
+        QVERIFY(row);
+        QCOMPARE(row->count(), 2);
+        QVERIFY(!row->removable);
+        const QString text = row->listing();
+        QVERIFY2(text.contains(QStringLiteral("Embedded object: /word/embeddings/oleObject1.bin, %1").arg(jp::systemLocale().formattedDataSize(300))), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("Printer settings: /word/printerSettings/printerSettings1.bin, %1").arg(jp::systemLocale().formattedDataSize(50))), qPrintable(text));
+        QVERIFY2(text.contains(QStringLiteral("Size in all: %1.").arg(jp::systemLocale().formattedDataSize(350))), qPrintable(text));
+        QVERIFY(!text.contains(QLatin1String("customXml")));
+        QVERIFY(!doc.partData(QStringLiteral("/word/embeddings/oleObject1.bin")).isEmpty());   // (listed, not taken out)
     }
 
     // External links are the body's links to other files: a linked picture, a linked object, and a field that reads another file. A web link is not one.
