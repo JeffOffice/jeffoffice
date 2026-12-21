@@ -14403,6 +14403,48 @@ private Q_SLOTS:
         QCOMPARE(bodyTexts(*s.m.doc).at(1), QStringLiteral("xB0"));
     }
 
+    // ---------------------------------------------------------------- the first paragraph of a moved run keeps its own look
+    // A heading in a list moved before a plain one, and a plain one moved before a heading in a list: each lands with its own list and alignment (the paste puts the first paragraph in at the start of the
+    // paragraph it goes before, which would give it that one's look), recorded as a move, and settled either way.
+    void theFirstParagraphOfAMovedSectionKeepsItsOwnListAndAlignment()
+    {
+        auto head = [](const char *t, const QByteArray &look) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>" + look); };
+        struct Case {
+            const char *name;
+            QByteArray body;
+            const char *heading;
+            bool recorded;   // (a heading in a list goes in at the start of a paragraph that is not in its list with a paragraph break the paste makes first: that one is moved as it is, and says so)
+        };
+        const QList<Case> cases = {
+            {"a list heading before a plain one", head("H0", "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(1, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", false},
+            {"a plain heading before a list heading", head("H0", numPr(1, 0) + "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", true},
+            {"a list heading before a list heading of another list", head("H0", numPr(1, 0) + "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(2, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", false},
+        };
+        for (const Case &c : cases) {
+            const QByteArray package = makeDocxNumbered(c.body);
+            QMap<QString, QString> own;   // (the look each paragraph has in the file, by its words)
+            {
+                auto plain = open(package);
+                QVERIFY2(plain, c.name);
+                for (const QString &look : looksOf(*plain)) own.insert(look.section(QLatin1Char('|'), 0, 0), look);
+            }
+            for (int way = 0; way < 2; ++way) {   // accepted, rejected
+                SectionWindow s(package, SectionWindow::Package());
+                s.command(c.heading, true);
+                QVERIFY2(c.recorded ? s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 : s.signals == 1 && s.m.count(Revision::MovedFrom) == 0, c.name);
+                auto doc = open(savedByWindow(s.m.w));
+                QVERIFY2(doc, c.name);
+                if (way == 0) acceptAll(*doc);
+                else rejectAll(*doc);
+                const QStringList got = looksOf(*doc);
+                QCOMPARE(int(got.size()), 4);
+                for (const QString &look : got)
+                    QVERIFY2(look == own.value(look.section(QLatin1Char('|'), 0, 0)), qPrintable(QString::fromLatin1(c.name) + (way == 0 ? " accepted: " : " rejected: ") + got.join(QLatin1Char(','))));
+                QVERIFY2((way == 0 || s.m.count(Revision::MovedFrom) == 0) == (got.at(0).startsWith(QStringLiteral("H1"))), c.name);
+            }
+        }
+    }
+
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).
     void aNewMoveDoesNotTakeTheNameOfAMoveTheDocumentHas()
     {
