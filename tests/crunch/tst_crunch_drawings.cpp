@@ -652,6 +652,48 @@ private Q_SLOTS:
         QCOMPARE(e.valueAt(QStringLiteral("A20")), QStringLiteral("n:7"));
     }
 
+    // With an object picked, the Name Box takes a cell address, a range, or a defined name as a place to go (letting go of the object), and other text as the object's new name.
+    void theNameBoxGoesToAnAddressOrNameWithAnObjectPicked()
+    {
+        EditWindow e;
+        QVERIFY(e.open(drawingBook()));
+        QTRY_VERIFY(shown(e, 5));
+        CrunchWindow &w = e.win.w;
+        crunch::SheetObjects *o = w.objects();
+        o->layer()->prepareAll();
+        const QPoint chart = e.view()->sheet().layout().rangeRect(2, 5, 10, 9).center();
+        // a name for a cell, typed in the box while the cell is selected
+        QVERIFY(w.goToReference(QStringLiteral("A13")));
+        w.nameBox()->setText(QStringLiteral("Totals"));
+        QTest::keyClick(w.nameBox(), Qt::Key_Return);
+        const auto typeInTheBox = [&](const QString &text) {
+            QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::NoModifier, chart);
+            QVERIFY(o->layer()->selectedId() >= 0);
+            w.nameBox()->setText(text);
+            QTest::keyClick(w.nameBox(), Qt::Key_Return);
+        };
+        // other text is still the object's new name
+        typeInTheBox(QStringLiteral("Sales chart"));
+        const int id = o->layer()->selectedId();
+        QVERIFY(id >= 0);
+        QCOMPARE(o->nameOf(w.activeSheet(), id), QStringLiteral("Sales chart"));
+        // an address goes there, and what is typed next goes to that cell
+        typeInTheBox(QStringLiteral("B12"));
+        QCOMPARE(o->layer()->selectedId(), -1);
+        QCOMPARE(e.selected(), QStringLiteral("B12"));
+        QCOMPARE(o->nameOf(w.activeSheet(), id), QStringLiteral("Sales chart"));
+        e.enter(QStringLiteral("5"));
+        QCOMPARE(e.valueAt(QStringLiteral("B12")), QStringLiteral("n:5"));
+        // so do a range and a defined name
+        typeInTheBox(QStringLiteral("C3:D4"));
+        QCOMPARE(o->layer()->selectedId(), -1);
+        QCOMPARE(e.view()->rangeName(), QStringLiteral("C3:D4"));
+        typeInTheBox(QStringLiteral("totals"));
+        QCOMPARE(o->layer()->selectedId(), -1);
+        QCOMPARE(e.selected(), QStringLiteral("A13"));
+        QCOMPARE(o->nameOf(w.activeSheet(), id), QStringLiteral("Sales chart"));
+    }
+
     // Delete with an object picked takes it away as a step Undo gives back; it is saved without it, and with the numbers of a chart whose cells changed; what was not touched is the old
     // file's to the byte.
     void anObjectIsDeletedUndoneAndSaved()
