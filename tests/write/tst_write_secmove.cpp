@@ -579,8 +579,8 @@ private Q_SLOTS:
         QCOMPARE(doc->story()->blockCount(), open(p.docx())->story()->blockCount());
     }
 
-    // Tracked changes in the section go with it (the section is moved, not edited); what the move records: nothing (a cut and a paste would be a deletion and an insertion of the whole section, every
-    // table, picture, and note in it twice, which this does not make), so with Track Changes on the move is made as with it off, and the document says it was not recorded.
+    // Tracked changes in the section go with it (the section is moved, not edited). A section that holds changes already is not recorded as a move (a paste would settle them): with Track Changes on
+    // the move is made as with it off, and the document says it was not recorded.
     void trackedChangesInsideTheSectionMoveWithItAndTrackingMovesItAndSaysSo()
     {
         Pieces p;
@@ -1274,8 +1274,8 @@ private Q_SLOTS:
         QVERIFY(differsIn(moved[0], w.document()->toDocx()).size() > 0);   // (and it did move)
     }
 
-    // Outline view's own move records a tracked change, while a section move from the pane or the commands is made as usual and says it was not recorded (Help says so).
-    void outlineViewRecordsItsMoveAsTrackedChangesWhereTheSectionMoveIsNot()
+    // Outline view's own move records a tracked change, and so does a section move from the pane or the commands (as a move, with nothing said).
+    void outlineViewAndTheSectionCommandsRecordTheirMovesAsTrackedChanges()
     {
         WriteWindow w;
         openPane(w, paneDocx());
@@ -1291,9 +1291,11 @@ private Q_SLOTS:
         caretIn(w, QStringLiteral("Alpha words"), 1);
         const QByteArray tracked = w.document()->toDocx();
         w.statusBar()->clearMessage();
+        const int before = int(write::revisionCount(w.document()->story()));
         w.act("view.moveSectionUp")->trigger();
-        QCOMPARE(w.statusBar()->currentMessage(), untrackedNoticeText());
+        QVERIFY2(w.statusBar()->currentMessage() != untrackedNoticeText(), "recorded: nothing says it was not");
         QVERIFY2(!differsIn(w.document()->toDocx(), tracked).isEmpty(), "the section moved");
+        QVERIFY2(int(write::revisionCount(w.document()->story())) > before, "as a tracked move");
     }
 
     // View > Move Section Up and Move Section Down are on the ribbon, by the Navigation pane's button.

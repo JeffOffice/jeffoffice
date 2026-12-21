@@ -243,6 +243,19 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
         const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
         makeMove(doc, to, to, name, false, first, last, &toRange);
     }
+    // (The paste puts the first paragraph in at the start of the paragraph it went before, which gives it that paragraph's look: it gets back its own, apart from where it is.)
+    {
+        const UntrackedEdit untracked;
+        const QTextBlock was = story->findBlockByNumber(gone.first()), now = story->findBlockByNumber(put.first());
+        QTextBlockFormat f = was.blockFormat();
+        const QTextBlockFormat here = now.blockFormat();
+        for (const int key : {int(prop::RawBefore), int(prop::RawAfter), int(prop::LastSection), int(prop::SectionData), int(flow::fp::SectionBreakAfter)}) {
+            if (here.hasProperty(key)) f.setProperty(key, here.property(key));
+            else f.clearProperty(key);
+        }
+        f.setObjectIndex(here.objectIndex());
+        if (f != here) QTextCursor(now).setBlockFormat(f);
+    }
     return true;
 }
 

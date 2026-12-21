@@ -14,7 +14,9 @@ namespace jp::write {
 // moved: `why` (if given) says why when the move was refused, and is left empty when the run is already there. Where the first moved paragraph is now goes in `movedTo`.
 // Refused: a protected document, endnotes set at the ends of sections, a run or a place that cuts a table, a table put against another, a run that holds one end of a
 // bookmark, comment, field, or content control whose other end is outside it, and a run that holds a section break unless it is whole sections that go between sections.
-bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why = nullptr, int *movedTo = nullptr);
+// With `recorded` given and Track Changes on, the run is moved as a tracked move when that can be done (core/trackedmove.h; the neighbor that the run swaps places with is the one moved where the run would go
+// past the end of the text), and `recorded` says so (then `movedTo` is where the first moved paragraph is, in the text that still holds the paragraphs it was taken from); otherwise the text goes as it is.
+bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why = nullptr, int *movedTo = nullptr, bool *recorded = nullptr);
 
 // Where a position of the text is after the `length` characters from `from` (whole paragraphs) were moved to `movedTo` as moveBlocks does: the same place in the same text. A cursor is moved by
 // moving its two ends.

@@ -57,21 +57,24 @@ bool sectionAt(WriteDoc &doc, int position, SectionRange *out)
     return true;
 }
 
-bool moveSection(WriteDoc &doc, int position, int before, QString *why, int *movedTo)
+bool moveSection(WriteDoc &doc, int position, int before, QString *why, int *movedTo, bool *recordedOut)
 {
+    bool recorded = false;
     if (why) why->clear();
     SectionRange range;
     if (!sectionAt(doc, position, &range)) {
         if (why) *why = QCoreApplication::translate("jp::write::SectionMove", "Only a heading, with what is under it, can be moved.");
         return false;
     }
-    const bool moved = moveBlocks(doc, range.first, range.last, before, why, movedTo);
-    if (moved && doc.trackChanges()) doc.noteUntrackedChange();   // (a move is not recorded as a tracked change: the text goes as it is, with the changes in it)
+    const bool moved = moveBlocks(doc, range.first, range.last, before, why, movedTo, &recorded);
+    if (recordedOut) *recordedOut = recorded;
+    if (moved && doc.trackChanges() && !recorded) doc.noteUntrackedChange();   // (a move that can't be recorded goes as it is, with the changes in it)
     return moved;
 }
 
-bool moveSectionBy(WriteDoc &doc, int position, bool up, QString *why, int *movedTo)
+bool moveSectionBy(WriteDoc &doc, int position, bool up, QString *why, int *movedTo, bool *recordedOut)
 {
+    bool recorded = false;
     if (why) why->clear();
     SectionRange range;
     if (!sectionAt(doc, position, &range)) {
@@ -108,8 +111,9 @@ bool moveSectionBy(WriteDoc &doc, int position, bool up, QString *why, int *move
         before = beyond.isValid() && beyond.position() <= end ? beyond.position() : -1;
         if (before < 0 && !beyond.isValid()) before = -1;
     }
-    const bool moved = moveBlocks(doc, range.first, range.last, before, why, movedTo);
-    if (moved && doc.trackChanges()) doc.noteUntrackedChange();   // (a move is not recorded as a tracked change: the text goes as it is, with the changes in it)
+    const bool moved = moveBlocks(doc, range.first, range.last, before, why, movedTo, &recorded);
+    if (recordedOut) *recordedOut = recorded;
+    if (moved && doc.trackChanges() && !recorded) doc.noteUntrackedChange();   // (a move that can't be recorded goes as it is, with the changes in it)
     return moved;
 }
 
