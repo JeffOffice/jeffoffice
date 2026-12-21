@@ -966,8 +966,13 @@ void CrunchWindow::createActions()
     setNoteDisplay(noteDisplay());
     m_fixedDecimals = std::clamp(Settings::get().value(QStringLiteral("crunch/fixedDecimals"), 0).toInt(), -crunch::kMaxFixedDecimals, crunch::kMaxFixedDecimals);
     // ---- view
-    mk("view.gridlines", tr("Gridlines"), "grid-3x3", QKeySequence(), [this] { m_view->setShowGridlines(act("view.gridlines")->isChecked()); }, true)->setChecked(true);
-    mk("view.headings", tr("Headings"), "table-properties", QKeySequence(), [this] { m_view->setShowHeadings(act("view.headings")->isChecked()); }, true)->setChecked(true);
+    // (gridlines and headings are the sheet's, kept in the file as its zeros are: a change to them is a change to save)
+    const auto keepSheetView = [this] {
+        syncPanes();
+        if (m_session && m_session->viewsChanged()) setWindowModified(true);
+    };
+    mk("view.gridlines", tr("Gridlines"), "grid-3x3", QKeySequence(), [this, keepSheetView] { m_view->setShowGridlines(act("view.gridlines")->isChecked()); keepSheetView(); }, true)->setChecked(true);
+    mk("view.headings", tr("Headings"), "table-properties", QKeySequence(), [this, keepSheetView] { m_view->setShowHeadings(act("view.headings")->isChecked()); keepSheetView(); }, true)->setChecked(true);
     mk("view.formulaBar", tr("Formula Bar"), "text-cursor-input", QKeySequence(), [this] { m_formulaRow->setVisible(act("view.formulaBar")->isChecked()); }, true)->setChecked(true);
     mk("view.expandFormulaBar", tr("Expand Formula Bar"), "chevrons-down", QKeySequence(QStringLiteral("Ctrl+Shift+U")), [this] { setFormulaBarExpanded(act("view.expandFormulaBar")->isChecked()); }, true);
     setFormulaBarExpanded(Settings::get().value(QStringLiteral("crunch/formulaBarExpanded"), false).toBool(), false);
@@ -1100,6 +1105,10 @@ void CrunchWindow::syncPanes()
     v.activeCol = quint32(std::max<qint64>(0, sel.activeCol));
     v.rightToLeft = m_view->sheet().rightToLeft();
     v.showZeros = m_view->showZeros();
+    // (a chart sheet hides both while it is shown: what the sheet has is kept)
+    const jp::office::sheet::SheetView &was = m_session->pages().pane(m_sheet);
+    v.showGridLines = m_chartSheetShown ? was.showGridLines : m_view->showGridlines();
+    v.showHeadings = m_chartSheetShown ? was.showHeadings : m_view->showHeadings();
     m_session->setSheetPane(m_sheet, v);
 }
 

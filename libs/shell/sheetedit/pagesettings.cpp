@@ -52,7 +52,7 @@ namespace {
 // The parts of a sheet's view that say how its panes are held.
 bool samePanes(const jp::office::sheet::SheetView &a, const jp::office::sheet::SheetView &b)
 {
-    if (a.rightToLeft != b.rightToLeft || a.showZeros != b.showZeros) return false;
+    if (a.rightToLeft != b.rightToLeft || a.showZeros != b.showZeros || a.showGridLines != b.showGridLines || a.showHeadings != b.showHeadings) return false;
     const bool sa = a.split && (a.splitX || a.splitY), sb = b.split && (b.splitX || b.splitY);
     if (sa != sb) return false;
     if (sa) return a.splitX == b.splitX && a.splitY == b.splitY && a.topRow == b.topRow && a.leftCol == b.leftCol && a.paneRow == b.paneRow && a.paneCol == b.paneCol;

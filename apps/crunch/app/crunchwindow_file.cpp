@@ -525,7 +525,14 @@ void CrunchWindow::afterSheetShown(int sheetIndex, bool inPlace)
     const jp::office::sheet::Sheet *shown = m_view->sheet().data().sheet;
     // (which way the sheet reads is what the person left it at, not the file's alone)
     if (m_session && sheetIndex >= 0 && sheetIndex < m_session->pages().sheetCount()) m_view->setRightToLeft(m_session->pages().pane(sheetIndex).rightToLeft);
-    if (m_session && sheetIndex >= 0 && sheetIndex < m_session->pages().sheetCount()) m_view->setShowZeros(m_session->pages().pane(sheetIndex).showZeros);
+    if (m_session && sheetIndex >= 0 && sheetIndex < m_session->pages().sheetCount()) {
+        // (and so are its zeros, gridlines, and headings)
+        const jp::office::sheet::SheetView &pane = m_session->pages().pane(sheetIndex);
+        m_view->setShowZeros(pane.showZeros);
+        // (set only when they differ: each draws the whole grid again, and an edit in place draws only what it changed)
+        if (m_view->showGridlines() != pane.showGridLines) m_view->setShowGridlines(pane.showGridLines);
+        if (m_view->showHeadings() != pane.showHeadings) m_view->setShowHeadings(pane.showHeadings);
+    }
     if (QAction *rtl = act("view.rightToLeft")) rtl->setChecked(m_view->sheet().rightToLeft());
     updateCondActions();
     if (!inPlace) {

@@ -338,6 +338,8 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         out.view.splitY = pane.splitY;
         out.view.rightToLeft = pane.rightToLeft;
         out.view.showZeros = pane.showZeros;
+        out.view.showGridLines = pane.showGridLines;
+        out.view.showHeadings = pane.showHeadings;
         out.view.zoom = m_pages.normalZoom(sheet);
     }
     out.view.kind = jp::office::sheet::SheetView::Kind::Normal;

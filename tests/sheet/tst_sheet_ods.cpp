@@ -772,6 +772,31 @@ private Q_SLOTS:
         QVERIFY(settings.contains("config:name=\"PositionBottom\" config:type=\"int\">30<"));
     }
 
+    // Gridlines and headings are each sheet's: read from the sheet's own settings (else the view's, as older files have only those), and written for each sheet, so a sheet without them
+    // opens again without them and the other sheets keep theirs.
+    void gridlinesAndHeadingsAreEachSheetsAndAreWrittenAgain()
+    {
+        QMap<QString, QMap<QString, QString>> sheets;
+        sheets[QStringLiteral("S")] = {{QStringLiteral("ShowGrid"), QStringLiteral("false")}, {QStringLiteral("HasColumnRowHeaders"), QStringLiteral("false")}};
+        sheets[QStringLiteral("T")] = {};
+        const QString body = table(QStringLiteral("S"), row(floatCell(1))) + table(QStringLiteral("T"), row(floatCell(1)));
+        Workbook wb = open(buildOds(contentXml(body), QString(), settingsXml(sheets, QStringLiteral("T"))));
+        QVERIFY(!readSheet(wb).view.showGridLines && !readSheet(wb).view.showHeadings);
+        QVERIFY(readSheet(wb, 1).view.showGridLines && readSheet(wb, 1).view.showHeadings);
+        // (a file with the view's settings only: they are every sheet's)
+        Workbook older = open(buildOds(contentXml(body), QString(), settingsXml({}, QStringLiteral("S"), {{QStringLiteral("HasColumnRowHeaders"), QStringLiteral("false")}})));
+        QVERIFY(!readSheet(older).view.showHeadings && !readSheet(older, 1).view.showHeadings);
+        QVERIFY(readSheet(older).view.showGridLines);
+        QByteArray out;
+        CopyReport report;
+        QString why;
+        QVERIFY2(saveOds(wb, &out, &report, &why), qPrintable(why));
+        Workbook again;
+        QVERIFY2(openBytes(out, QStringLiteral("again.ods"), &again, &why), qPrintable(why));
+        QVERIFY(!readSheet(again).view.showGridLines && !readSheet(again).view.showHeadings);
+        QVERIFY(readSheet(again, 1).view.showGridLines && readSheet(again, 1).view.showHeadings);
+    }
+
     // Precision as displayed: table:precision-as-shown of the calculation settings is read and written again.
     void precisionAsShownIsReadAndWrittenAgain()
     {

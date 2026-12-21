@@ -648,6 +648,10 @@ QByteArray paneFromChange(const QByteArray &head, const SheetView &v, const QByt
         else dropAttr(&tag, "rightToLeft");
         if (!v.showZeros) setAttr(&tag, "showZeros", "0");
         else dropAttr(&tag, "showZeros");
+        if (!v.showGridLines) setAttr(&tag, "showGridLines", "0");
+        else dropAttr(&tag, "showGridLines");
+        if (!v.showHeadings) setAttr(&tag, "showRowColHeaders", "0");
+        else dropAttr(&tag, "showRowColHeaders");
         return tag;
     };
     if (viewAt >= 0) {
@@ -661,7 +665,7 @@ QByteArray paneFromChange(const QByteArray &head, const SheetView &v, const QByt
         const qsizetype end = selfClosing ? viewTagEnd : viewEnd;
         return head.left(viewAt) + tag + inner + "</" + prefix + "sheetView>" + head.mid(end);
     }
-    if (!frozen && !split && !v.rightToLeft && v.showZeros) return head;
+    if (!frozen && !split && !v.rightToLeft && v.showZeros && v.showGridLines && v.showHeadings) return head;
     const QByteArray tag = startTag("<" + prefix + "sheetView workbookViewId=\"0\">");
     const qsizetype at = insertAt >= 0 ? insertAt : head.size();
     return head.left(at) + "<" + prefix + "sheetViews>" + tag + inner + "</" + prefix + "sheetView></" + prefix + "sheetViews>" + head.mid(at);

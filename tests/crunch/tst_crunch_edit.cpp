@@ -1189,6 +1189,52 @@ void CrunchEditTests::zerosCanBeHiddenOnASheetAndAreSavedThatWay()
 }
 
 
+// View > Gridlines and View > Headings turned off are the sheet's: the workbook has a change to save, another sheet keeps its own, and the file opens again without them.
+void CrunchEditTests::gridlinesAndHeadingsTurnedOffAreSavedWithTheSheet()
+{
+    EditWindow e;
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>");
+    QVERIFY(e.open(buildXlsx({worksheet(rows), worksheet(rows)}, QByteArray(), QString(), QString(), QByteArray(), {QStringLiteral("One"), QStringLiteral("Two")})));
+    QVERIFY(e.settle());
+    CrunchWindow &w = e.win.w;
+    QVERIFY(!w.isWindowModified());
+    w.act("view.gridlines")->trigger();
+    w.act("view.headings")->trigger();
+    QVERIFY(!e.view()->showGridlines() && !e.view()->showHeadings());
+    QVERIFY(w.isWindowModified());
+    // another sheet keeps its own, and this one has none when it comes back
+    w.setActiveSheet(1);
+    QVERIFY(e.view()->showGridlines() && e.view()->showHeadings());
+    QVERIFY(w.act("view.gridlines")->isChecked() && w.act("view.headings")->isChecked());
+    w.setActiveSheet(0);
+    QVERIFY(!e.view()->showGridlines() && !e.view()->showHeadings());
+    QVERIFY(!w.act("view.gridlines")->isChecked() && !w.act("view.headings")->isChecked());
+    // a copy of the sheet is shown as the sheet is now
+    int made = -1;
+    QVERIFY(w.session()->copySheet(0, -1, QString(), &made).ok);
+    w.setActiveSheet(made);
+    QVERIFY(!e.view()->showGridlines() && !e.view()->showHeadings());
+    w.undoStack()->undo();
+    QVERIFY(e.settle());
+    w.setActiveSheet(0);
+    QSignalSpy saved(&w, &CrunchWindow::saved);
+    QVERIFY(w.save());
+    QVERIFY2(savedOk(saved), "the save failed");
+    QFile f(e.path);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    QMap<QString, QByteArray> parts;
+    QVERIFY(jp::readZip(f.readAll(), parts));
+    const QByteArray one = parts.value(QStringLiteral("xl/worksheets/sheet1.xml")), two = parts.value(QStringLiteral("xl/worksheets/sheet2.xml"));
+    QVERIFY2(one.contains("showGridLines=\"0\"") && one.contains("showRowColHeaders=\"0\""), one.constData());
+    QVERIFY(!two.contains("showGridLines") && !two.contains("showRowColHeaders"));
+    f.seek(0);
+    EditWindow again;
+    QVERIFY(again.open(f.readAll(), QStringLiteral("grid.xlsx")));
+    QVERIFY(!again.view()->showGridlines() && !again.view()->showHeadings());
+    QVERIFY(!again.win.w.act("view.gridlines")->isChecked() && !again.win.w.act("view.headings")->isChecked());
+}
+
+
 // Ctrl+Enter puts what was typed in every selected cell (a formula shifts its relative references, as a copy does) as one step of Undo, and the selection stays.
 void CrunchEditTests::ctrlEnterFillsTheSelection()
 {

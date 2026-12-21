@@ -638,11 +638,14 @@ private:
             x += item(QStringLiteral("PositionBottom"), "int", QString::number(cut ? s.paneRow : s.frozen ? std::max(s.paneRow, s.topRow + s.frozenRows) : 0));
             x += item(QStringLiteral("ZoomType"), "short", QStringLiteral("0"));
             x += item(QStringLiteral("ZoomValue"), "int", QString::number(std::max(10, std::min(400, s.normalZoom > 0 ? s.normalZoom : s.zoom))));
+            x += item(QStringLiteral("ShowGrid"), "boolean", s.showGridLines ? QStringLiteral("true") : QStringLiteral("false"));
+            x += item(QStringLiteral("HasColumnRowHeaders"), "boolean", s.showHeadings ? QStringLiteral("true") : QStringLiteral("false"));
             x += QStringLiteral("</config:config-item-map-entry>");
         }
         x += QStringLiteral("</config:config-item-map-named>");
         x += item(QStringLiteral("ActiveTable"), "string", m_views.isEmpty() ? QString() : m_views[active].name);
         x += item(QStringLiteral("ShowGrid"), "boolean", !m_views.isEmpty() && !m_views[active].view.showGridLines ? QStringLiteral("false") : QStringLiteral("true"));
+        x += item(QStringLiteral("HasColumnRowHeaders"), "boolean", !m_views.isEmpty() && !m_views[active].view.showHeadings ? QStringLiteral("false") : QStringLiteral("true"));
         x += item(QStringLiteral("ShowZeroValues"), "boolean", !m_views.isEmpty() && !m_views[active].view.showZeros ? QStringLiteral("false") : QStringLiteral("true"));
         x += QStringLiteral("</config:config-item-map-entry></config:config-item-map-indexed></config:config-item-set>");
         // (the numbers the formulas of this file give to the workbooks they read, so that they are read back with the same numbers)
