@@ -91,6 +91,7 @@ private Q_SLOTS:
     void theFillHandleCanBeTurnedOff();
     void automaticDecimalPlacesPutThePointIn();
     void zerosCanBeHiddenOnASheetAndAreSavedThatWay();
+    void gridlinesAndHeadingsTurnedOffAreSavedWithTheSheet();
     void ctrlEnterFillsTheSelection();
     void ctrlEnterKeepsToTheTopLeftCellOfAMergedArea();
     void todaysDateAndTheTimeByKeys();

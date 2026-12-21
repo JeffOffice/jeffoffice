@@ -862,6 +862,9 @@ bool EditSession::applySheetEdits(Step *step, bool forward, Calculation *calc, W
                     calc->setSheetView(made, *e.viewAfter);
                     m_pages.setPane(made, *e.viewAfter);
                     m_pages.setView(made, 0, e.viewAfter->zoom);
+                } else if (e.kind == SheetEdit::Kind::Copy) {
+                    // (a copy in the workbook is shown as the sheet it copies is now: its gridlines, headings, zeros, and the way it reads are the window's, kept in its panes)
+                    m_pages.setPane(made, m_pages.pane(e.copyOf));
                 }
                 if (e.formatAfter) calc->setSheetFormat(made, *e.formatAfter);
                 if (m_book->geometry.size() < size_t(made) + 1) m_book->geometry.resize(size_t(made) + 1);

@@ -2855,8 +2855,10 @@ private:
                 v.paneRow = tall > 0 ? quint32(std::min<qint64>(std::max<qint64>(integer("PositionBottom", top), top), kMaxRows - 1)) : v.topRow;
             }
         }
-        const QString grid = m_m.found.viewItems.value(QStringLiteral("ShowGrid"));
-        v.showGridLines = grid != QLatin1String("false");
+        // (gridlines and headings: the sheet's own, else the view's, as older files have only those)
+        auto shown = [&](const QString &name) { return items.value(name, m_m.found.viewItems.value(name)) != QLatin1String("false"); };
+        v.showGridLines = shown(QStringLiteral("ShowGrid"));
+        v.showHeadings = shown(QStringLiteral("HasColumnRowHeaders"));
         v.showZeros = m_m.found.viewItems.value(QStringLiteral("ShowZeroValues")) != QLatin1String("false");
     }
 
