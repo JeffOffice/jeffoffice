@@ -1032,6 +1032,47 @@ private Q_SLOTS:
         }
     }
 
+    // Vertical text from a file (down, up, and the East Asian form that runs down) is typed in its column: the editor lays the words out along the frame's height, and what it paints runs down the frame, as the sheet draws them; words that run across are laid out along the width.
+    void verticalWordsAreTypedInTheirColumnAsTheSheetDrawsThem_data()
+    {
+        QTest::addColumn<QString>("vert");
+        QTest::addColumn<bool>("down");
+        QTest::newRow("across") << QStringLiteral("vert=\"horz\"") << false;
+        QTest::newRow("down") << QStringLiteral("vert=\"vert\"") << true;
+        QTest::newRow("up") << QStringLiteral("vert=\"vert270\"") << true;
+        QTest::newRow("east asian down") << QStringLiteral("vert=\"eaVert\"") << true;
+    }
+    void verticalWordsAreTypedInTheirColumnAsTheSheetDrawsThem()
+    {
+        QFETCH(QString, vert);
+        QFETCH(bool, down);
+        EditWindow e;
+        QVERIFY(open(e, boxBook(vert, QString(), QStringLiteral("Hello turned"), false, QString(), white(), square())));
+        QVERIFY(pick(e));
+        // (the sheet's own picture of the words: they run down the frame, or across it)
+        const Ink sheet = inkOf(e);
+        QVERIFY(sheet.dark > 30);
+        QCOMPARE(sheet.box.height() > sheet.box.width(), down);
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        const double along = down ? edit->height() : edit->width(), across = down ? edit->width() : edit->height();
+        QVERIFY(qAbs(across - along) > 100);   // (the frame is twice as wide as high, so the two ways differ)
+        QVERIFY2(qAbs(edit->story()->textWidth() - along) < 20, qPrintable(QStringLiteral("lines are %1 wide in a frame %2 along").arg(edit->story()->textWidth()).arg(along)));
+        edit->viewport()->repaint();
+        const QImage img = edit->viewport()->grab().toImage();
+        QRect box;
+        for (int y = 0; y < img.height(); ++y)
+            for (int x = 0; x < img.width(); ++x)
+                if (qGray(img.pixel(x, y)) < 110) box = box.isNull() ? QRect(x, y, 1, 1) : box.united(QRect(x, y, 1, 1));
+        QVERIFY(!box.isNull());
+        QCOMPARE(box.height() > box.width(), down);
+        QTest::keyClicks(edit, QStringLiteral("xy"));
+        QVERIFY2(edit->toPlainText().contains(QStringLiteral("xy")), qPrintable(edit->toPlainText()));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+    }
+
     // Pictures for a person to look at: the box and the sheet with a two-column text box (JO_SHOT_DIR names the folder; nothing is made without it).
     void aTextOptionsScreenshot()
     {
