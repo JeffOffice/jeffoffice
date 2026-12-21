@@ -888,6 +888,7 @@ private:
     QList<MeasureSpin *> m_hfFields;        // the header and footer distances of the Header & Footer tab
     QList<MeasureSpin *> m_tableFields;     // the row height and column width of the Table Layout tab
     QWidget *m_tableStyleGallery = nullptr;
+    QList<QPointer<QWidget>> m_tableGrids;   // the grids of Insert > Table (off where no table can be made, as the commands beside them are)
     QHash<QString, QAction *> m_actions;
     QString m_ribbonErrors;
     QString m_path;

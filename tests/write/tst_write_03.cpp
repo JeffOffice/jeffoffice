@@ -1970,6 +1970,154 @@ void WriteTests::theHeaderAndFooterTabNavigatesAndInsertsDatesAndSetsNumbering()
 }
 
 
+// Insert Table in a header or a footer: the table is the header's (its cells are paragraphs of the header's story, and the text is as it was), it is drawn on the pages, Tab goes
+// through its cells, Undo takes it out and Redo puts it back, and it is saved and opened again as a table of the header in both file formats. An endnote's words take none, and say so.
+void WriteTests::insertTableWorksInAHeaderAndAFooter()
+{
+    auto cells = [](const QTextDocument *d) {
+        int n = 0;
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) n += cellKeyOf(b) != 0;
+        return n;
+    };
+    for (const bool footer : {false, true}) {
+        auto doc = open(makeDocxWithParts(paragraphs(70, 30), QByteArray(), {}));
+        QVERIFY(doc);
+        QVERIFY(doc->createHeaderFooter(0, footer, WriteDoc::kDefaultSlot));
+        QTextDocument *story = doc->headerFooterStory(0, footer, WriteDoc::kDefaultSlot);
+        QVERIFY(story);
+        const QString text = doc->story()->toPlainText();
+        QTextCursor c(story);
+        NewTable table;
+        table.rows = 1;
+        table.columns = 3;
+        QVERIFY2(insertTable(*doc, c, table), qPrintable(doc->tableNotice));
+        QCOMPARE(c.document(), story);
+        QCOMPARE(cells(story), 3);
+        QCOMPARE(cells(doc->story()), 0);
+        QCOMPARE(doc->story()->toPlainText(), text);
+        // (the table is as wide as the section's text, as one in the text is)
+        const auto room = [&] {
+            const flow::Section &s = doc->flow().section(0);
+            return s.paper.width() - s.margins.left() - s.margins.right();
+        }();
+        // Words in the first cell, then Tab to the second (in the header, not the text) and words there.
+        typeText(*doc, c, QStringLiteral("LEFTWORDS"));
+        insertTab(*doc, c, false);
+        QCOMPARE(c.document(), story);
+        QVERIFY(cellKeyOf(c.block()) && cellKeyOf(c.block()) != cellKeyOf(story->begin()));
+        QVERIFY2(!story->toPlainText().contains(QLatin1Char('\t')), "Tab goes to the next cell");
+        typeText(*doc, c, QStringLiteral("RIGHTWORDS"));
+        // The pages draw it.
+        const auto page = doc->pager().materialize(1);
+        QVERIFY(page);
+        QCOMPARE(int(page->furnitureTables.size()), 1);
+        QString shown;
+        page->furnitureTables[0]->forTexts([&](const StoryLayout &layout) { for (const auto &l : layout.lineInfo(0)) shown += l.text; });
+        QVERIFY2(shown.contains(QLatin1String("LEFTWORDS")) && shown.contains(QLatin1String("RIGHTWORDS")), qPrintable(shown));
+        QVERIFY2(std::abs(page->furnitureTables[0]->rect().width() - room) < 2, qPrintable(QStringLiteral("%1 wide, the text %2").arg(page->furnitureTables[0]->rect().width()).arg(room)));
+        // Saved, and opened again: a table of three cells in the header, with its words.
+        const QByteArray docx = doc->toDocx();
+        const QByteArray part = partOf(docx, footer ? QStringLiteral("/word/footer1.xml") : QStringLiteral("/word/header1.xml"));
+        QCOMPARE(int(part.count("<w:tc>")), 3);
+        QVERIFY(!partOf(docx, QStringLiteral("/word/document.xml")).contains("<w:tbl>"));
+        QString error;
+        const QByteArray odt = doc->toOdt(&error);
+        QVERIFY2(!odt.isEmpty(), qPrintable(error));
+        for (const QByteArray &bytes : {docx, odt}) {
+            auto again = WriteDoc::fromFile(bytes, &error);
+            QVERIFY2(again, qPrintable(error));
+            QTextDocument *back = again->editableHeaderFooter(0, footer, WriteDoc::kDefaultSlot);
+            QVERIFY(back);
+            QCOMPARE(cells(back), 3);
+            QVERIFY2(back->toPlainText().contains(QLatin1String("LEFTWORDS")) && back->toPlainText().contains(QLatin1String("RIGHTWORDS")), qPrintable(back->toPlainText()));
+            QCOMPARE(cells(again->story()), 0);
+        }
+        // Undo takes the words and then the table back, a step at a time; Redo puts them back.
+        int undone = 0;
+        while (cells(story) > 0 && undone < 10) {
+            QVERIFY(doc->undo());
+            ++undone;
+        }
+        QCOMPARE(cells(story), 0);
+        QVERIFY2(undone <= 3, qPrintable(QString::number(undone)));
+        QCOMPARE(doc->story()->toPlainText(), text);
+        for (int k = 0; k < undone; ++k) QVERIFY(doc->redo());
+        QCOMPARE(cells(story), 3);
+        QVERIFY(story->toPlainText().contains(QLatin1String("RIGHTWORDS")));
+    }
+    // The words of an endnote (paragraphs the pages set after the text) take no table, and the refusal says where the caret is.
+    auto noted = open(notedDocx());
+    QVERIFY(noted);
+    const int alpha = noted->story()->toPlainText().indexOf(QLatin1String("Alpha body"));
+    QVERIFY(alpha > 0);
+    QTextCursor inNote(noted->story());
+    inNote.setPosition(alpha + 2);
+    QVERIFY(inEndnoteWords(inNote));
+    const QString text = noted->story()->toPlainText();
+    NewTable table;
+    QVERIFY(!insertTable(*noted, inNote, table));
+    QCOMPARE(noted->story()->toPlainText(), text);
+    QVERIFY2(noted->tableNotice.contains(QLatin1String("endnote")), qPrintable(noted->tableNotice));
+}
+
+
+// The grid of Insert > Table puts a table in the header being edited (Insert > Header, then a size picked). In a footnote it is off, and what the window says names the footnote,
+// not a table's cell.
+void WriteTests::theTableGridPutsATableInAHeaderAndSaysWhyNotInAFootnote()
+{
+    auto cells = [](const QTextDocument *d) {
+        int n = 0;
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) n += cellKeyOf(b) != 0;
+        return n;
+    };
+    {
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.act("insert.header")->trigger();
+        QVERIFY(w.view()->inHeaderFooter());
+        QTextDocument *header = w.document()->headerFooterStory(0, false, 0);
+        QCOMPARE(w.view()->cursor().document(), header);
+        auto *grid = w.findChild<TableGrid *>();
+        QVERIFY(grid);
+        QTRY_VERIFY(w.act("insert.table")->isEnabled() && grid->isEnabled());
+        Q_EMIT grid->picked(1, 3);
+        QCOMPARE(cells(header), 3);
+        QCOMPARE(cells(w.document()->story()), 0);
+        QCOMPARE(w.view()->cursor().document(), header);
+        QVERIFY(!w.statusBar()->currentMessage().contains(QLatin1String("table")));
+        // The footer shown blank to be typed in (not made until something is put in it) is made by the table, and saved with it.
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, true));
+        QTextDocument *footer = w.view()->cursor().document();
+        QVERIFY(w.document()->isPendingHeaderFooter(footer));
+        Q_EMIT grid->picked(2, 2);
+        QCOMPARE(cells(footer), 4);
+        QVERIFY(w.document()->hasOwnHeaderFooter(0, true, 0) && !w.document()->isPendingHeaderFooter(footer));
+        QCOMPARE(int(partOf(w.document()->toDocx(), QStringLiteral("/word/footer1.xml")).count("<w:tc>")), 4);
+    }
+    {
+        WriteWindow w;
+        w.resize(1300, 1000);
+        w.show();
+        w.setDocument(open(threeNotesDocx()), QString());
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterFootnote(3));
+        QTextDocument *note = w.document()->editableFootnote(3);
+        QCOMPARE(w.view()->cursor().document(), note);
+        auto *grid = w.findChild<TableGrid *>();
+        QVERIFY(grid);
+        QTRY_VERIFY(!w.act("insert.table")->isEnabled() && !grid->isEnabled());
+        const QString before = note->toPlainText();
+        Q_EMIT grid->picked(1, 3);   // (as a size picked a moment before the grid went gray would be)
+        QCOMPARE(note->toPlainText(), before);
+        QCOMPARE(cells(note), 0);
+        const QString said = w.statusBar()->currentMessage();
+        QVERIFY2(said.contains(QLatin1String("footnote")) && !said.contains(QLatin1String("cell")), qPrintable(said));
+    }
+}
+
+
 void WriteTests::removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare()
 {
     const QByteArray one = sectionNaming({{"default", "rIdheader1"}});
