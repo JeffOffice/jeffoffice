@@ -7,6 +7,8 @@
 #include "core/syslocale.h"
 #include "core/workthread.h"
 #include "../isolatesettings.h"
+#include "../languageboxcheck.h"
+#include "app/spelling.h"
 #include "app/widgets.h"
 #include "app/pastedefaults.h"
 #include "app/theme.h"
@@ -574,6 +576,34 @@ private Q_SLOTS:
         QTextCursor r(again->story());
         r.setPosition(9);
         QCOMPARE(proofingLanguageAt(*again, r), QStringLiteral("fr-FR"));
+    }
+
+    // Set Proofing Language lists every language a file can hold, by name, and marks those that are checked. Text marked as one with no dictionary (Hungarian) keeps the
+    // tag in the file and in the status bar's name, is not checked against another language's words, and the box offers that language again.
+    void theLanguageBoxListsEveryLanguageAndKeepsOneWithNoDictionary()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1000, 700);
+        w.show();
+        w.setDocument(open(makeDocx(para(run("Szia vilag")))), QString());
+        QVERIFY(!jp::misspellings(w.document()->story()).isEmpty());   // (English does not know the words)
+        w.view()->selectAll();
+        withDialog([&] { w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("en-US"));
+            checkLanguageBox(d);
+            chooseInLanguageBox(d, QStringLiteral("hu-HU"));
+        });
+        QTextCursor at(w.document()->story());
+        at.setPosition(2);
+        QCOMPARE(proofingLanguageAt(*w.document(), at), QStringLiteral("hu-HU"));
+        QVERIFY(jp::misspellings(w.document()->story()).isEmpty());
+        QTRY_COMPARE(w.findChild<QToolButton *>(QStringLiteral("languageStatus"))->text(), jp::dict::languageName(QStringLiteral("hu-HU")));
+        const QByteArray xml = part(w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY2(xml.contains("<w:lang w:val=\"hu-HU\"/>"), xml.constData());
+        withDialog([&] { w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("hu-HU"));
+        }, false);
     }
 
     void doNotCheckSpellingIsAMarkOnTheText()

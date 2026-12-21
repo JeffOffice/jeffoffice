@@ -66,19 +66,36 @@ bool languageDialog(QWidget *parent, const QString &current, bool noProof, QStri
     dlg.setWindowTitle(QCoreApplication::translate("jp::write::HomeDialogs", "Language"));
     auto *v = new QVBoxLayout(&dlg);
     v->addWidget(plainLabel(new QLabel(QCoreApplication::translate("jp::write::HomeDialogs", "Mark the selected text as"), &dlg)));
+    auto *filter = new QLineEdit(&dlg);
+    filter->setObjectName(QStringLiteral("languageFilter"));
+    filter->setPlaceholderText(QCoreApplication::translate("jp::write::HomeDialogs", "Search by name"));
+    filter->setClearButtonEnabled(true);
+    v->addWidget(filter);
+    // Every language a file can keep, by name; those the program checks for spelling say so, and the others are kept in the file but not checked.
     auto *list = new QListWidget(&dlg);
     list->setObjectName(QStringLiteral("languages"));
-    int row = 0, near = -1;
-    const QString nearCode = current.isEmpty() ? QString() : dict::match(current);   // (a tag that is not quite a language of the list, "fr" or "fr_CA", chooses the nearest)
-    for (const dict::Language &l : dict::languages()) {
-        auto *item = new QListWidgetItem(l.name, list);
+    list->setAccessibleName(QCoreApplication::translate("jp::write::HomeDialogs", "Languages"));   // (the search box now sits between the list and the words above it)
+    QString chosen = dict::listedTag(current);   // (a tag written another way, "pl_PL", or a bare "fr", chooses the nearest of the list)
+    if (chosen.isEmpty()) chosen = QStringLiteral("en-US");
+    for (const dict::Language &l : dict::allLanguages()) {
+        auto *item = new QListWidgetItem(l.checked ? QCoreApplication::translate("jp::write::HomeDialogs", "%1, checked for spelling").arg(l.name) : l.name, list);
         item->setData(Qt::UserRole, l.code);
-        if (l.code == current) row = list->count() - 1;
-        if (l.code == nearCode) near = int(list->count()) - 1;
+        item->setData(Qt::UserRole + 1, l.name);
+        if (l.code == chosen) list->setCurrentItem(item);
     }
-    if (near >= 0 && !dict::languages().isEmpty() && dict::languages().at(row).code != current) row = near;
-    list->setCurrentRow(row);
     v->addWidget(list);
+    QObject::connect(filter, &QLineEdit::textChanged, list, [list](const QString &text) {
+        const QString wanted = text.trimmed();
+        for (int i = 0; i < list->count(); ++i) list->item(i)->setHidden(!wanted.isEmpty() && !list->item(i)->data(Qt::UserRole + 1).toString().contains(wanted, Qt::CaseInsensitive));   // (the name only, not the words that say it is checked)
+        if (list->currentItem() && !list->currentItem()->isHidden()) return;
+        list->setCurrentRow(-1);
+        for (int i = 0; i < list->count(); ++i)
+            if (!list->item(i)->isHidden()) {
+                list->setCurrentRow(i);
+                break;
+            }
+    });
+    if (list->currentItem()) list->scrollToItem(list->currentItem(), QAbstractItemView::PositionAtCenter);
     auto *skip = new QCheckBox(QCoreApplication::translate("jp::write::HomeDialogs", "Do not check spelling"), &dlg);
     skip->setObjectName(QStringLiteral("doNotCheck"));
     skip->setChecked(noProof);

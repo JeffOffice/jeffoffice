@@ -3,6 +3,7 @@
 #include "core/datafolder.h"
 #include "deckhelpers.h"
 
+#include "../languageboxcheck.h"
 #include "../settingguard.h"
 #include "../withdialog.h"
 
@@ -314,6 +315,51 @@ private Q_SLOTS:
                 QCOMPARE(at.charFormat().intProperty(tp::UnderlineKind), want.second);
             }
         }
+    }
+
+    // The box lists every language a file can hold, by name, as JeffWrite's does. Words marked as one with no dictionary (Polish) are not checked against another language's,
+    // the tag is kept in a .pptx and a .odp, and the box offers the language again (written "pl_PL" too).
+    void theLanguageBoxListsEveryLanguageAndKeepsOneWithNoDictionary()
+    {
+        DeckWindow w;
+        w.show();
+        Editor *ed = w.editor();
+        QTextDocument *doc = editTitle(w, QStringLiteral("Hello Dzien dobry"), 6, 17);
+        const QString storyId = static_cast<TextItem *>(ed->doc()->pages[0]->items[0].get())->storyId;
+        QTRY_VERIFY(w.act(QStringLiteral("review.language"))->isEnabled());
+        const QString whole = doc->toPlainText();
+        auto flagged = [&](const QString &word) {
+            for (const auto &r : ed->misspelledIn(storyId))
+                if (whole.mid(r.first, r.second - r.first) == word) return true;
+            return false;
+        };
+        QVERIFY(flagged(QStringLiteral("Dzien")));
+        withDialog([&] { w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            checkLanguageBox(d);
+            chooseInLanguageBox(d, QStringLiteral("pl-PL"));
+        });
+        QCOMPARE(marksOf(*ed->doc(), QStringLiteral("Dzien")).language, QStringLiteral("pl-PL"));
+        QVERIFY(!flagged(QStringLiteral("Dzien")));
+        QVERIFY(!flagged(QStringLiteral("dobry")));
+        auto chosen = [&] {
+            QString code;
+            withDialog([&] { w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+                code = d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString();
+            }, false);
+            return code;
+        };
+        QCOMPARE(chosen(), QStringLiteral("pl-PL"));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const char *name : {"polish.pptx", "polish.odp"}) {
+            const auto back = savedAndOpened(*ed->doc(), dir, QString::fromLatin1(name));
+            QVERIFY2(back, name);
+            QCOMPARE(marksOf(*back, QStringLiteral("Dzien")).language, QStringLiteral("pl-PL"));
+        }
+        QTextCharFormat f;
+        f.setProperty(tp::Language, QStringLiteral("pl_PL"));
+        ed->mergeCharFormat(f, QStringLiteral("test"));
+        QCOMPARE(chosen(), QStringLiteral("pl-PL"));
     }
 
     // The box offers the language the text has (a bare tag such as "fr" chooses the nearest language of the list), and US English where the text states none: as JeffWrite's does.

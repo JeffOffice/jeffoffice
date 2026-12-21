@@ -8,10 +8,13 @@
 #include <QDir>
 #include <QFile>
 #include <QHash>
+#include <QLocale>
 #include <QMutex>
+#include <QSet>
 
 #include <hunspell/hunspell.hxx>
 #include <hunspell/hunspell_steps.hxx>
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>
@@ -222,10 +225,94 @@ const QVector<Language> &languages()
     return list;
 }
 
+namespace {
+
+// The key a name sorts by: its letters without their accents, in lower case (the same on every machine, which a collator of the machine's language is not).
+QString sortKey(const QString &name)
+{
+    QString key;
+    for (const QChar c : name.normalized(QString::NormalizationForm_D))
+        if (c.category() != QChar::Mark_NonSpacing) key += c.toCaseFolded();
+    return key;
+}
+
+// A locale's country as a file writes it (two letters), or empty for a part of the world ("001", "419") or none.
+QString countryOf(const QLocale &l)
+{
+    if (l.territory() == QLocale::AnyTerritory) return QString();
+    const QString code = QLocale::territoryToCode(l.territory());
+    return code.size() == 2 && code.at(0).isLetter() ? code : QString();
+}
+
+// The row of each tag of allLanguages().
+const QHash<QString, int> &listedRows()
+{
+    static const QHash<QString, int> rows = [] {
+        QHash<QString, int> h;
+        const QVector<Language> &all = allLanguages();
+        for (int i = 0; i < all.size(); ++i) h.insert(all.at(i).code, i);
+        return h;
+    }();
+    return rows;
+}
+
+} // namespace
+
+const QVector<Language> &allLanguages()
+{
+    static const QVector<Language> list = [] {
+        QHash<QString, QString> names;   // (by tag; the dictionaries' first, so their names are kept)
+        for (const Entry &e : kEntries) names.insert(QLatin1String(e.code), QCoreApplication::translate("Text", e.name));
+        const QList<QLocale> locales = QLocale::matchingLocales(QLocale::AnyLanguage, QLocale::AnyScript, QLocale::AnyTerritory);
+        QSet<int> withCountry;
+        for (const QLocale &l : locales) {
+            const QString code = QLocale::languageToCode(l.language()), country = countryOf(l);
+            if (l.language() == QLocale::C || code.isEmpty() || country.isEmpty()) continue;
+            withCountry.insert(int(l.language()));
+            const QString tag = code + QLatin1Char('-') + country;   // (one tag for a language's scripts in a country: a file's language and country hold no script)
+            if (!names.contains(tag)) names.insert(tag, QStringLiteral("%1 (%2)").arg(QLocale::languageToString(l.language()), QLocale::territoryToString(l.territory())));
+        }
+        for (const QLocale &l : locales) {
+            const QString code = QLocale::languageToCode(l.language());
+            if (l.language() != QLocale::C && !code.isEmpty() && !withCountry.contains(int(l.language())) && !names.contains(code)) names.insert(code, QLocale::languageToString(l.language()));
+        }
+        QVector<Language> out;
+        out.reserve(names.size());
+        for (auto it = names.cbegin(); it != names.cend(); ++it) out << Language{it.key(), it.value(), !match(it.key()).isEmpty()};
+        std::sort(out.begin(), out.end(), [](const Language &a, const Language &b) {
+            const QString ka = sortKey(a.name), kb = sortKey(b.name);
+            return ka != kb ? ka < kb : a.code < b.code;
+        });
+        return out;
+    }();
+    return list;
+}
+
 QString languageName(const QString &tag)
 {
     if (const Entry *e = entry(tag)) return QCoreApplication::translate("Text", e->name);
-    return tag;
+    const auto it = listedRows().constFind(tag);
+    return it != listedRows().constEnd() ? allLanguages().at(*it).name : tag;
+}
+
+QString listedTag(const QString &tag)
+{
+    const QStringList parts = QString(tag).replace(QLatin1Char('_'), QLatin1Char('-')).split(QLatin1Char('-'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) return QString();
+    const QHash<QString, int> &rows = listedRows();
+    QString written = parts.first().toLower();
+    for (int i = 1; i < parts.size(); ++i)
+        if (parts.at(i).size() == 2 && parts.at(i).at(0).isLetter()) {   // (the country, past a script: "sr-Latn-RS")
+            written += QLatin1Char('-') + parts.at(i).toUpper();
+            break;
+        }
+    if (rows.contains(written)) return written;
+    if (const QString nearest = match(tag); !nearest.isEmpty() && rows.contains(nearest)) return nearest;   // (not "near": a word the Windows headers take for themselves)
+    const QLocale usual(parts.first());
+    if (usual.language() == QLocale::C) return QString();
+    const QString code = QLocale::languageToCode(usual.language()), country = countryOf(usual);
+    if (!country.isEmpty() && rows.contains(code + QLatin1Char('-') + country)) return code + QLatin1Char('-') + country;
+    return rows.contains(code) ? code : QString();
 }
 
 QString match(const QString &tag)

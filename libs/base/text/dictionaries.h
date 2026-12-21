@@ -15,12 +15,20 @@ namespace jp::dict {
 struct Language {
     QString code;   // "es-MX"
     QString name;   // "Spanish (Mexico)"
+    bool checked = false;   // (in allLanguages(): whether text in it is checked for spelling, by its own dictionary or its language's, as match() finds)
 };
 
 // The languages JeffPub can check and hyphenate, in menu order.
 const QVector<Language> &languages();
-// The display name of a tag ("pt-BR" -> "Portuguese (Brazil)"), or the tag.
+// Every language text can be marked with and a file can keep: those of languages() and each language and country Qt's locale data knows, one tag each ("hu-HU",
+// or the language alone for one Qt knows for no country, "eo"), sorted by name (letters without their accents, case aside, so the same on every machine). The
+// names of the languages() are theirs; the others are Qt's English names ("Hungarian (Hungary)").
+const QVector<Language> &allLanguages();
+// The display name of a tag ("pt-BR" -> "Portuguese (Brazil)", "hu-HU" -> "Hungarian (Hungary)"), or the tag.
 QString languageName(const QString &tag);
+// The tag of allLanguages() that text marked `tag` is in: the same tag however it is written ("pl_PL", "PL-pl"), else the nearest with a dictionary ("fr" -> "fr-FR",
+// as match() finds), else the language's usual country ("hu" -> "hu-HU"); empty when the tag names no language Qt knows.
+QString listedTag(const QString &tag);
 
 // The bundled language for text marked `tag`: the same language and region,
 // else that language's usual dictionary ("es-AR" -> "es-MX", "en-NZ" ->
