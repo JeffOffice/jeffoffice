@@ -1806,6 +1806,9 @@ static void paintContent(QPainter *p, const PaintContext &ctx, const Item &it)
 namespace {
 constexpr double kMostEffectPad = 300;
 constexpr qint64 kMostEffectPixels = 4000000;
+// A table with more cells than this casts its shadow as one rectangle, not from its cells and words (they would be drawn again each time the shadow is made); real tables
+// have a few dozen cells, the most a table may have is 65,536.
+constexpr qint64 kMostCellsOfShadowedTable = 4000;
 std::atomic<qint64> g_largestEffectBuffer{0};
 }
 
@@ -1829,7 +1832,10 @@ static QImage itemImage(const PaintContext &ctx, const Item &it, double sc, doub
     ip.setRenderHint(QPainter::SmoothPixmapTransform);
     ip.scale(px.width() / lr.width(), px.height() / lr.height());
     ip.translate(-lr.topLeft());
-    paintContent(&ip, ctx, it);
+    if (it.type() == ItemType::Table && qint64(static_cast<const TableItem &>(it).rows) * static_cast<const TableItem &>(it).cols > kMostCellsOfShadowedTable)
+        ip.fillRect(QRectF(QPointF(0, 0), it.rect.size()), Qt::black);
+    else
+        paintContent(&ip, ctx, it);
     ip.end();
     return img;
 }
