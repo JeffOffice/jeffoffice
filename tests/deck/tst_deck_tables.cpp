@@ -1946,6 +1946,119 @@ private Q_SLOTS:
         QVERIFY2(!err.contains(told), qPrintable(err.left(300)));
     }
 
+    // A table with a black shadow, 8 points down and across, with no blur: the table's right edge and the slide's white are 3 points from it.
+    static void giveShadow(TableItem *t, bool on = true)
+    {
+        t->fx.shadow.on = on;
+        t->fx.shadow.color = ColorRef::rgb(Qt::black);
+        t->fx.shadow.transparency = 0.2;
+        t->fx.shadow.blur = 0;
+        t->fx.shadow.distance = 8;
+        t->fx.shadow.angle = 45;
+    }
+
+    // The gray of the pixel `dx` points right of the table's right edge, halfway down it, in a picture of the slide that is `k` pixels to the point.
+    static int grayBeside(const QImage &img, const TableItem &t, double k, double dx = 3)
+    {
+        return qGray(img.pixel(int((t.rect.right() + dx) * k), int(t.rect.center().y() * k)));
+    }
+
+    // The slide as each way of drawing it gives it, as (name, picture, pixels to the point).
+    static QVector<std::tuple<QString, QImage, double>> slidePictures(DeckWindow &w)
+    {
+        Editor *ed = w.editor();
+        const QSizeF page = ed->doc()->pageSize();
+        QVector<std::tuple<QString, QImage, double>> out;
+        LayoutCache cache;
+        out << std::make_tuple(QStringLiteral("slide picture, thumbnails, and PDF export pictures"), deck::slideImage(*ed->doc(), &cache, 0, 960), 960 / page.width());
+        out << std::make_tuple(QStringLiteral("slide show"), renderSlideImage(ed->doc(), &ed->cache(), 0, QSize(int(page.width()), int(page.height())), 1.0, Qt::white), 1.0);
+        deck::OutputOptions o;
+        const QSizeF paper = deck::outputPageSize(*ed->doc(), o);
+        QImage printed(paper.toSize(), QImage::Format_RGB32);
+        printed.fill(Qt::white);
+        {
+            QPainter p(&printed);
+            p.setRenderHint(QPainter::Antialiasing);
+            deck::paintOutputPage(&p, *ed->doc(), &ed->cache(), o, 0, paper);
+        }
+        out << std::make_tuple(QStringLiteral("print and PDF"), printed, paper.width() / page.width());
+        PaintContext ctx;
+        ctx.doc = ed->doc();
+        ctx.cache = &ed->cache();
+        ctx.opt = ed->renderOptions();
+        QImage edit(int(page.width()), int(page.height()), QImage::Format_ARGB32_Premultiplied);
+        edit.fill(Qt::white);
+        {
+            QPainter p(&edit);
+            Renderer::paintPage(&p, ctx, 0);
+        }
+        out << std::make_tuple(QStringLiteral("editing view"), edit, 1.0);
+        return out;
+    }
+
+    // A table's shadow is drawn beside it with the shapes' shadow drawing: on the slide as it is edited, in the slide show, in the thumbnails and the pictures made of slides,
+    // and in print and the PDF (one drawing path); a table with no shadow is drawn as it was, and a shadow turned on and off again leaves the same picture.
+    void tableShadowIsDrawnEverywhereASlideIsDrawn()
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        tableOnSlide(w, 2, 2);
+        TableItem *t = theTable(ed);
+        const auto before = slidePictures(w);
+        for (const auto &[name, img, k] : before) QVERIFY2(grayBeside(img, *t, k) > 235, qPrintable(name + QStringLiteral(": something is beside a table with no shadow")));
+        giveShadow(t);
+        const auto shadowed = slidePictures(w);
+        for (const auto &[name, img, k] : shadowed) {
+            const int gray = grayBeside(img, *t, k);
+            QVERIFY2(gray < 100, qPrintable(name + QStringLiteral(": the shadow is not beside the table (gray %1)").arg(gray)));
+            QVERIFY2(grayBeside(img, *t, k, 14) > 235, qPrintable(name + QStringLiteral(": the shadow reaches too far")));
+        }
+        giveShadow(t, false);
+        const auto after = slidePictures(w);
+        for (int i = 0; i < before.size(); ++i) QVERIFY2(std::get<1>(before[i]) == std::get<1>(after[i]), qPrintable(std::get<0>(before[i]) + QStringLiteral(": the picture changed")));
+        // A table that only keeps a reflection is drawn as it was.
+        t->keptEffects = QStringLiteral("<a:effectLst><a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>");
+        const auto kept = slidePictures(w);
+        for (int i = 0; i < before.size(); ++i) QVERIFY2(std::get<1>(before[i]) == std::get<1>(kept[i]), qPrintable(std::get<0>(before[i]) + QStringLiteral(": a kept effect was drawn")));
+    }
+
+    // The shadow of a table with more cells than a table the program draws from its cells is cast by its outline as a rectangle, so that drawing it stays quick; a table under
+    // that is cast by what it draws (here nothing, so there is none).
+    void tableShadowOfAVeryLargeTableIsCastByItsOutline()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        const QSizeF page = ed->doc()->pageSize();
+        auto make = [&](int rows, int cols) {
+            const QRectF where(page.width() * 0.1, page.height() * 0.1, page.width() * 0.5, page.height() * 0.5);
+            ItemPtr table = ed->newTable(where, rows, cols, QStringLiteral("None"));
+            ed->addItem(table);
+            ed->select(table->id);
+            setTableShading(ed, ColorRef());
+            setTableBorders(ed, BorderSides::None, Stroke::none());
+            TableItem *t = static_cast<TableItem *>(ed->doc()->item(table->id));
+            giveShadow(t);
+            return t;
+        };
+        auto insideGray = [&](const TableItem &t) {
+            LayoutCache cache;
+            const QImage img = deck::slideImage(*ed->doc(), &cache, 0, 960);
+            const double k = 960 / page.width();
+            return qGray(img.pixel(int(t.rect.center().x() * k), int((t.rect.top() + 12) * k)));   // (inside the table, under its first row, where the shadow is: 12 points down, the shadow's edge at 5.7)
+        };
+        TableItem *small = make(4, 4);
+        QVERIFY2(insideGray(*small) > 235, "a table with nothing to draw cast a shadow");
+        TableItem *large = make(80, 51);   // 4,080 cells
+        giveShadow(large, false);
+        QVERIFY2(insideGray(*large) > 235, "a large table with no shadow has something inside it");
+        giveShadow(large);
+        const int gray = insideGray(*large);
+        QVERIFY2(gray < 100, qPrintable(QStringLiteral("the shadow of a table past the cells limit was not cast (gray %1)").arg(gray)));
+    }
+
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
     void theTableLayoutTabForLooking()
     {
