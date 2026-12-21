@@ -12,6 +12,7 @@
 #include "core/media.h"
 #include "core/shapetypes.h"
 #include "office/drawingml_geometry.h"
+#include "office/drawingml_table.h"
 #include "office/barcodemarker.h"
 #include "office/drawingml_write.h"
 #include "app/equationedit.h"
@@ -723,6 +724,9 @@ void Exporter::writeTable(X &x, Scope &sc, const TableItem &t)
     for (int r = 0; r < t.rows; ++r) height += std::max(0.0, t.rowH[r]);
     const QString cls = presentationClass(t, sc.master);
     const QString style = frameStyle(sc, t, cls, QString(), QString(), QString(), false);
+    // (The shadow the table has as a value is in its style; one it only keeps as the file had it, a preset, slanted, or double shadow, has no place here.)
+    if (!t.fx.shadow.on && office::tableHasShadow(t))
+        sayOnce(QStringLiteral("tableshadow"), QCoreApplication::translate("OdpExport", "A table's shadow that is a preset, slanted, or double one can't be saved in this kind of file."));
     x.open("draw:frame");
     x.attr(cls.isEmpty() ? "draw:style-name" : "presentation:style-name", style);
     writeCommon(x, t);
