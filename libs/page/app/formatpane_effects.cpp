@@ -36,7 +36,7 @@ bool canChange(const Item &it, bool shadow)
 }
 
 // A box of presets: choosing one applies it and leaves the box as it was (it shows "Presets" until another is chosen).
-QComboBox *presets(FormatPane *pane, QWidget *parent, const char *name, const QStringList &names, const std::function<void(Effects &, int)> &apply, bool shadow = false)
+QComboBox *presets(FormatPane *pane, QWidget *parent, const char *name, const QStringList &names, const std::function<void(Effects &, int)> &apply)
 {
     auto *box = new QComboBox(parent);
     box->setObjectName(QLatin1String(name));
@@ -48,9 +48,8 @@ QComboBox *presets(FormatPane *pane, QWidget *parent, const char *name, const QS
     QObject::connect(box, &QComboBox::currentIndexChanged, pane, [=](int i) {
         if (i < 0) return;
         s->apply(FormatPane::tr("Effects"), [=](Item &it) {
-            if (!canChange(it, shadow)) return;
-            if (shadow && it.type() == ItemType::Table) office::takeShadowOffTable(static_cast<TableItem &>(it));
-            apply(it.fx, i);
+            if (it.type() == ItemType::Table) office::changeTableEffects(static_cast<TableItem &>(it), [=](Effects &fx) { apply(fx, i); });
+            else apply(it.fx, i);
         }, Scope::Leaves);
         const QSignalBlocker block(box);
         box->setCurrentIndex(-1);
@@ -78,16 +77,17 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         QWidget *w = shadow->bodyWidget();
         auto *on = new QCheckBox(FormatPane::tr("Show shadow"), w);
         on->setObjectName(QStringLiteral("shadowOn"));
-        note = new QLabel(w);
+        note = new QLabel(page);
         note->setObjectName(QStringLiteral("tableEffectsNote"));
         note->setWordWrap(true);
         note->setTextFormat(Qt::PlainText);
         note->hide();
-        shadow->body()->addWidget(note);
+        // (above the sections, so that it shows while the Shadow section is folded)
+        if (auto *lay = qobject_cast<QVBoxLayout *>(page->layout())) lay->insertWidget(0, note);
         shadow->body()->addWidget(on);
         QStringList names;
         for (int i = 0; i < shadowCount(); ++i) names << shadowName(i);
-        shadowPreset = presets(pane, w, "shadowPreset", names, [](Effects &fx, int i) { applyShadow(fx, i); }, true);
+        shadowPreset = presets(pane, w, "shadowPreset", names, [](Effects &fx, int i) { applyShadow(fx, i); });
         form->addRow(FormatPane::tr("Presets"), shadowPreset);
         auto *color = new ColorButton(QString(), FormatPane::tr("Shadow color"), false, QString(), w);
         color->setObjectName(QStringLiteral("shadowColor"));
@@ -208,16 +208,19 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         glow->setVisible(others);
         soft->setVisible(others);
         // A table whose file has its effects as a graph (or a shadow in one) keeps them: the boxes that would replace them are off, and the note says why.
-        bool noShadow = false, noEffects = false;
+        // (a preset is set on the objects that can take it: its box is off only when none can)
+        bool noShadow = false, noEffects = false, anyShadow = false, anyEffects = false;
         for (const Item *it : s->leaves()) {
             noShadow = noShadow || !canChange(*it, true);
             noEffects = noEffects || !canChange(*it, false);
+            anyShadow = anyShadow || canChange(*it, true);
+            anyEffects = anyEffects || canChange(*it, false);
         }
-        shadowPreset->setEnabled(!noShadow);
-        for (QComboBox *box : {reflectionPreset, glowPreset, softEdgePreset}) box->setEnabled(!noEffects);
+        shadowPreset->setEnabled(anyShadow);
+        for (QComboBox *box : {reflectionPreset, glowPreset, softEdgePreset}) box->setEnabled(anyEffects);
         note->setVisible(noEffects);
         note->setText(noShadow ? FormatPane::tr("This table has a set of linked effects from its file, and an effect set here would replace them. To change its effects, take those off in the program that made the file.")
-                               : FormatPane::tr("This table has a shadow in a set of linked effects from its file, and a glow, reflection, or soft edge set here would replace it. To use them, take that shadow off first."));
+                               : FormatPane::tr("This table has a shadow in a set of linked effects from its file, and a glow, reflection, or soft edge set here would replace it. To use them, choose No Shadow on the Table Design tab first."));
     });
 }
 

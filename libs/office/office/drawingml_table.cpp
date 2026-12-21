@@ -452,6 +452,8 @@ void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWri
 
 } // namespace
 
+void writeTableEffectList(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx) { writeTableEffects(w, t, ctx); }
+
 bool tableHasShadow(const TableItem &t)
 {
     if (t.fx.shadow.on) return true;
@@ -471,6 +473,26 @@ bool tableHasEffectGraph(const TableItem &t)
     QString root;
     effectChildren(t.keptEffects, &root);
     return root == QLatin1String("effectDag");
+}
+
+bool changeTableEffects(TableItem &t, const std::function<void(Effects &)> &change)
+{
+    Effects after = t.fx;
+    change(after);
+    auto shadowOf = [](const Effects &fx) {
+        Effects only;
+        only.shadow = fx.shadow;
+        return only.toJson();
+    };
+    auto withoutShadowOf = [](Effects fx) {
+        fx.shadow = ShadowFx();
+        return fx.toJson();
+    };
+    const bool shadowChanged = shadowOf(after) != shadowOf(t.fx), otherChanged = withoutShadowOf(after) != withoutShadowOf(t.fx);
+    if ((otherChanged && tableHasEffectGraph(t)) || (shadowChanged && !tableShadowCanChange(t))) return false;
+    if (shadowChanged) takeShadowOffTable(t);
+    t.fx = after;
+    return true;
 }
 
 void takeShadowOffTable(TableItem &t)

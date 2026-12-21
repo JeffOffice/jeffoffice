@@ -3290,6 +3290,91 @@ private Q_SLOTS:
         QVERIFY(!effectsControl<QLabel>(*plain.w, "tableEffectsNote")->isVisibleTo(plain.w->formatPane()));
     }
 
+private:
+    // A table with a set of linked effects (a graph) that holds a blur, and a shape beside it on the slide.
+    static std::shared_ptr<ShapeItem> addShapeBesideTable(OpenedTable &o)
+    {
+        auto shape = std::make_shared<ShapeItem>();
+        shape->name = QStringLiteral("Shape 1");
+        shape->rect = QRectF(400, 60, 120, 80);
+        o.w->editor()->addItem(shape);
+        return shape;
+    }
+    static QString graphWithBlur() { return QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:blur rad=\"12700\"/></a:effectDag>"); }
+    static bool graphIsAsRead(const QString &xml) { return xml.count(QStringLiteral("effectDag")) == 2 && xml.contains(QStringLiteral("<a:blur")) && xml.contains(QStringLiteral("123456")); }
+
+private Q_SLOTS:
+    // A group that holds a table reaches the Shape Effects menu of the Shape Format tab: a glow from it changes the shape in the group, and a table whose effects are a graph is left as
+    // read (saved with its graph), not given a glow that would replace it.
+    void shapeEffectsMenuOnAGroupLeavesATableWithAGraphAlone()
+    {
+        OpenedTable o;
+        QVERIFY(openTableWith(o, graphWithBlur()));
+        auto shape = addShapeBesideTable(o);
+        Editor *ed = o.w->editor();
+        auto &items = ed->surfaceItems();
+        ItemPtr table;
+        for (const ItemPtr &it : items)
+            if (it->type() == ItemType::Table) table = it;
+        QVERIFY(table);
+        auto g = std::make_shared<GroupItem>();
+        g->name = QStringLiteral("Group 1");
+        g->children = {table, shape};
+        items.erase(std::remove_if(items.begin(), items.end(), [&](const ItemPtr &it) { return it == table || it == shape; }), items.end());
+        g->syncRect();
+        items.push_back(g);
+        ed->select(g->id);
+        QMenu *menu = nullptr;
+        for (QToolButton *b : o.w->ribbon()->tab(QStringLiteral("Shape Format"))->findChildren<QToolButton *>())
+            if (b->text() == QLatin1String("Shape Effects") && b->menu()) menu = b->menu();
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QMenu *glow = nullptr;
+        for (QAction *a : menu->actions())
+            if (a->menu() && a->text() == QLatin1String("Glow")) glow = a->menu();
+        QVERIFY(glow && glow->actions().size() > 2);
+        QVERIFY2(graphIsAsRead(savedSlideXml(*ed->doc())), "the group with the table does not save its graph before the change");
+        glow->actions()[2]->trigger();
+        QVERIFY(shape->fx.glow.on);
+        QVERIFY(!static_cast<TableItem *>(table.get())->fx.glow.on);
+        const QString xml = savedSlideXml(*ed->doc());
+        QVERIFY2(graphIsAsRead(xml), "the table's graph was not saved as read");
+        QCOMPARE(xml.count(QStringLiteral("<a:glow")), 1);   // (the shape's)
+    }
+
+    // The Effects page with a table that cannot take an effect and a shape selected together: what is set changes the shape, the table is left as read, and the preset boxes stay on for
+    // the shape. The note shows with the text for what the table keeps, and hides when the selection moves to the shape.
+    void formatPaneEffectsOnATableWithAGraphAndAShapeChangeOnlyTheShape()
+    {
+        OpenedTable o;
+        QVERIFY(openTableWith(o, graphWithBlur()));
+        auto shape = addShapeBesideTable(o);
+        Editor *ed = o.w->editor();
+        const QString tableId = o.table()->id;
+        ed->select(QStringList{tableId, shape->id});
+        auto *note = effectsControl<QLabel>(*o.w, "tableEffectsNote");
+        QVERIFY(note && note->isVisibleTo(o.w->formatPane()));
+        QVERIFY(note->text().contains(QStringLiteral("an effect set here would replace them")));
+        QVERIFY(effectsControl<QComboBox>(*o.w, "glowPreset")->isEnabled() && effectsControl<QComboBox>(*o.w, "shadowPreset")->isEnabled());
+        effectsControl<QComboBox>(*o.w, "glowPreset")->setCurrentIndex(0);
+        effectsControl<QComboBox>(*o.w, "shadowPreset")->setCurrentIndex(1);
+        QVERIFY(shape->fx.glow.on && shape->fx.shadow.on);
+        QVERIFY(!o.table()->fx.any());
+        QVERIFY2(graphIsAsRead(savedSlideXml(*ed->doc())), "the table's graph was not saved as read");
+        ed->select(shape->id);
+        QVERIFY(!note->isVisibleTo(o.w->formatPane()));
+        ed->select(tableId);
+        QVERIFY(note->isVisibleTo(o.w->formatPane()));
+        // A graph that holds only a shadow: the note for that.
+        OpenedTable p;
+        QVERIFY(openTableWith(p, QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectDag>")));
+        auto *shadowNote = effectsControl<QLabel>(*p.w, "tableEffectsNote");
+        QVERIFY(shadowNote->isVisibleTo(p.w->formatPane()) && shadowNote->text().contains(QStringLiteral("has a shadow in a set of linked effects")));
+        // Folded, the Shadow section does not hide the note.
+        p.w->formatPane()->frame()->page(int(FormatPane::Tab::Effects))->section(QStringLiteral("Shadow"))->setExpanded(false);
+        QVERIFY(shadowNote->isVisibleTo(p.w->formatPane()));
+    }
+
     // Nothing is made of what a file does not have: a table with no effects is saved with none, and the effects of shapes and pictures are saved as they were (one list each).
     void tablesWithNoEffectsAndShapesAreSavedAsBefore()
     {

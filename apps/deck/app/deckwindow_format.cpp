@@ -468,7 +468,13 @@ void DeckWindow::fillShapeEffectsMenu(QMenu *menu)
 {
     FormatSession *s = m_formatPane->session();
     // (The menu is the shared one; the steps keep the name this window gives them. Bevel and 3-D Rotation are the Format pane's.)
-    jp::fillShapeEffectsMenu(menu, false, [s](const QString &, const EffectChange &change) { s->apply(tr("Shape Effects"), [change](Item &it) { change(it.fx); }, FormatSession::Scope::Leaves); },
+    jp::fillShapeEffectsMenu(menu, false, [s](const QString &, const EffectChange &change) {
+                             // (a table whose effects cannot take the change is left as it is, and the other objects change)
+                             s->apply(tr("Shape Effects"), [change](Item &it) {
+                                 if (it.type() == ItemType::Table) office::changeTableEffects(static_cast<TableItem &>(it), change);
+                                 else change(it.fx);
+                             }, FormatSession::Scope::Leaves);
+                         },
                          [this] { formatSelection(FormatPane::Tab::Effects); });
 }
 

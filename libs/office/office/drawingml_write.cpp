@@ -4,6 +4,7 @@
 
 #include "render/pictureguard.h"
 #include "office/drawingml_write.h"
+#include "office/drawingml_table.h"
 #include "core/items.h"
 #include "core/blipeffects.h"
 #include "core/picturefx.h"
@@ -1449,7 +1450,13 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
     attribute(w, "uri", QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/table"));
     begin(w, "a:tbl");
     // Every cell says how it looks, so no table style is asked for.
-    leaf(w, "a:tblPr");
+    if (t.fx.any() || !t.keptEffects.isEmpty()) {
+        begin(w, "a:tblPr");
+        writeTableEffectList(w, t, ctx);
+        w.writeEndElement();
+    } else {
+        leaf(w, "a:tblPr");
+    }
     begin(w, "a:tblGrid");
     for (int c = 0; c < t.cols; ++c) {
         begin(w, "a:gridCol");
