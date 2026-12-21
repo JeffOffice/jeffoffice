@@ -419,7 +419,40 @@ void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWri
     w.writeEndElement();
 }
 
+bool isShadowName(const QString &name)
+{
+    return name == QLatin1String("outerShdw") || name == QLatin1String("innerShdw") || name == QLatin1String("prstShdw");
+}
+
 } // namespace
+
+bool tableHasShadow(const TableItem &t)
+{
+    if (t.fx.shadow.on) return true;
+    const QVector<EffectChild> kept = effectChildren(t.keptEffects, nullptr);
+    return std::any_of(kept.cbegin(), kept.cend(), [](const EffectChild &c) { return isShadowName(c.name); });
+}
+
+bool tableShadowCanChange(const TableItem &t)
+{
+    QString root;
+    const QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
+    return root != QLatin1String("effectDag") || std::all_of(kept.cbegin(), kept.cend(), [](const EffectChild &c) { return isShadowName(c.name); });
+}
+
+void takeShadowOffTable(TableItem &t)
+{
+    if (!tableShadowCanChange(t)) return;
+    t.fx.shadow.on = false;
+    t.keptShadow.clear();
+    t.keptShadowValue = QJsonObject();
+    QString root;
+    const QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
+    QString rest;
+    for (const EffectChild &c : kept)
+        if (!isShadowName(c.name)) rest += c.xml;
+    t.keptEffects = rest.isEmpty() || root != QLatin1String("effectLst") ? QString() : QStringLiteral("<a:effectLst>") + rest + QStringLiteral("</a:effectLst>");
+}
 
 bool isTableFrame(const QDomElement &graphicFrame)
 {

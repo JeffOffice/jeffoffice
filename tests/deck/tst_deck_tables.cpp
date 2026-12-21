@@ -2319,6 +2319,171 @@ private Q_SLOTS:
         QCOMPARE(shadowsIn(xml), expected + expected);
     }
 
+    // The window with `pr` as the table properties of the presentation it opened, the table selected.
+private:
+    struct OpenedTable {
+        QTemporaryDir dir;
+        std::unique_ptr<DeckWindow> w;
+        QString path;
+        TableItem *table() { return theTable(w->editor()); }
+    };
+    static bool openTableWith(OpenedTable &o, const QString &pr)
+    {
+        if (!o.dir.isValid()) return false;
+        o.path = o.dir.filePath(QStringLiteral("t.pptx"));
+        QFile f(o.path);
+        if (!f.open(QIODevice::WriteOnly)) return false;
+        f.write(pptxWithTableProperties(pr));
+        f.close();
+        o.w = std::make_unique<DeckWindow>();
+        o.w->resize(1200, 800);
+        o.w->show();
+        if (!QTest::qWaitForWindowExposed(o.w.get()) || !o.w->openFile(o.path)) return false;
+        o.w->editor()->select(o.table()->id);
+        return true;
+    }
+
+private Q_SLOTS:
+    // No Shadow is on for a table that has a shadow of any kind, a kept one too (a preset, a slanted one, two of them, a graph that holds only a shadow); it takes that shadow off
+    // and nothing else (a reflection beside it stays), as one step, and Undo brings it back exactly.
+    void tableDesignNoShadowTakesOffAKeptShadowAndNothingElse()
+    {
+        const QString reflection = QStringLiteral("<a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/>");
+        const QStringList shadows = {QStringLiteral("<a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw>"),
+                                     QStringLiteral("<a:outerShdw blurRad=\"63500\" dir=\"2700000\" kx=\"100000\"><a:srgbClr val=\"123456\"/></a:outerShdw>"),
+                                     QStringLiteral("<a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:innerShdw blurRad=\"63500\"><a:srgbClr val=\"654321\"/></a:innerShdw>"),
+                                     QStringLiteral("<a:outerShdw blurRad=\"63500\" dir=\"2700000\"><a:schemeClr val=\"accent2\"><a:alpha val=\"35000\"/></a:schemeClr></a:outerShdw>")};
+        for (const QString &shadow : shadows) {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst>") + shadow + reflection + QStringLiteral("</a:effectLst>")));
+            Editor *ed = o.w->editor();
+            const QString before = QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson());
+            QMenu *menu = tableShadowMenu(*o.w);
+            QVERIFY(menu);
+            QAction *none = entryNamed(menu, QStringLiteral("No Shadow"));
+            QVERIFY2(none && none->isEnabled(), qPrintable(shadow));
+            const int steps = ed->undoStack()->count();
+            none->trigger();
+            QCOMPARE(ed->undoStack()->count(), steps + 1);
+            const QString xml = savedSlideXml(*ed->doc());
+            QVERIFY2(!xml.contains(QStringLiteral("Shdw")), qPrintable(shadow));
+            QVERIFY2(xml.contains(QStringLiteral("<a:reflection")), qPrintable(shadow));
+            QVERIFY2(!tableShadowMenu(*o.w)->actions().isEmpty() && !entryNamed(tableShadowMenu(*o.w), QStringLiteral("No Shadow"))->isEnabled(), qPrintable(shadow));
+            ed->undo();
+            QCOMPARE(QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson()), before);
+            QVERIFY2(savedSlideXml(*ed->doc()).contains(QStringLiteral("Shdw")), qPrintable(shadow));
+            ed->redo();
+            QVERIFY(!savedSlideXml(*ed->doc()).contains(QStringLiteral("Shdw")));
+        }
+    }
+
+    // A preset for a table that holds a shadow of the file's replaces that shadow and keeps every other effect; Undo restores it exactly.
+    void tableDesignPresetReplacesAKeptShadowAndKeepsTheOtherEffects()
+    {
+        OpenedTable o;
+        QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst><a:blur rad=\"12700\"/><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw>"
+                                                "<a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/><a:softEdge rad=\"25400\"/></a:effectLst>")));
+        Editor *ed = o.w->editor();
+        const QString before = QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson());
+        QMenu *menu = tableShadowMenu(*o.w);
+        entryNamed(menu, formatpresets::shadowName(1))->trigger();
+        QVERIFY(o.table()->fx.shadow.on);
+        const QString xml = savedSlideXml(*ed->doc());
+        QVERIFY(!xml.contains(QStringLiteral("prstShdw")));
+        QCOMPARE(xml.count(QStringLiteral("<a:outerShdw")), 1);
+        for (const char *kept : {"<a:blur", "<a:reflection", "<a:softEdge"}) QVERIFY2(xml.contains(QString::fromLatin1(kept)), kept);
+        QVERIFY(xml.indexOf(QStringLiteral("<a:blur")) < xml.indexOf(QStringLiteral("<a:outerShdw")) && xml.indexOf(QStringLiteral("<a:outerShdw")) < xml.indexOf(QStringLiteral("<a:reflection")));
+        ed->undo();
+        QCOMPARE(QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson()), before);
+    }
+
+    // A table whose effects are a graph: a graph that holds only a shadow gives way to a preset and to No Shadow; one that holds anything else is not replaced: the entries are off and
+    // each says why, and nothing changes.
+    void tableDesignShadowNeverReplacesAnEffectGraphSilently()
+    {
+        {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectDag>")));
+            QMenu *menu = tableShadowMenu(*o.w);
+            QVERIFY(entryNamed(menu, QStringLiteral("No Shadow"))->isEnabled());
+            QVERIFY(entryNamed(menu, formatpresets::shadowName(1))->isEnabled());
+            entryNamed(menu, formatpresets::shadowName(1))->trigger();
+            const QString xml = savedSlideXml(*o.w->editor()->doc());
+            QVERIFY(xml.contains(QStringLiteral("<a:outerShdw")) && !xml.contains(QStringLiteral("effectDag")));
+            o.w->editor()->undo();
+            QVERIFY(savedSlideXml(*o.w->editor()->doc()).contains(QStringLiteral("effectDag")));
+            entryNamed(tableShadowMenu(*o.w), QStringLiteral("No Shadow"))->trigger();
+            const QString none = savedSlideXml(*o.w->editor()->doc());
+            QVERIFY(!none.contains(QStringLiteral("effectDag")) && !none.contains(QStringLiteral("Shdw")));
+        }
+        OpenedTable o;
+        const QString graph = QStringLiteral("<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:glow rad=\"63500\"><a:srgbClr val=\"FF0000\"/></a:glow></a:effectDag>");
+        QVERIFY(openTableWith(o, graph));
+        const int steps = o.w->editor()->undoStack()->count();
+        QMenu *menu = tableShadowMenu(*o.w);
+        int shown = 0;
+        for (QAction *a : menu->actions()) {
+            if (a->isSeparator() || a->text().contains(QStringLiteral("More Effects Options"))) continue;
+            ++shown;
+            QVERIFY2(!a->isEnabled(), qPrintable(a->text()));
+            QVERIFY2(!a->toolTip().isEmpty() && a->toolTip() != a->text(), qPrintable(a->text()));
+            a->trigger();
+        }
+        QVERIFY(shown > 2);
+        QVERIFY(menu->toolTipsVisible());
+        QCOMPARE(o.w->editor()->undoStack()->count(), steps);
+        const QString xml = savedSlideXml(*o.w->editor()->doc());
+        QVERIFY(xml.contains(QStringLiteral("effectDag")) && xml.contains(QStringLiteral("<a:glow")) && xml.contains(QStringLiteral("<a:outerShdw")));
+    }
+
+    // A table of more cells than the limit that has a reflection, a glow, a soft edge, or a turn and no shadow is drawn from its cells, as any table is (here it has nothing to draw,
+    // so nothing is under it); with a shadow, only the shadow is cast by the outline.
+    void largeTableWithOtherEffectsIsDrawnFromItsCellsAndOnlyTheShadowIsSimplified()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        const QSizeF page = ed->doc()->pageSize();
+        const QRectF where(page.width() * 0.1, page.height() * 0.1, page.width() * 0.5, page.height() * 0.5);
+        ItemPtr table = ed->newTable(where, 16, 256, QStringLiteral("None"));   // 4,096 cells
+        ed->addItem(table);
+        ed->select(table->id);
+        setTableShading(ed, ColorRef());
+        setTableBorders(ed, BorderSides::None, Stroke::none());
+        TableItem *t = static_cast<TableItem *>(ed->doc()->item(table->id));
+        const double k = 960 / page.width();
+        auto grayAt = [&](double x, double y) {
+            LayoutCache cache;
+            return qGray(deck::slideImage(*ed->doc(), &cache, 0, 960).pixel(int(x * k), int(y * k)));
+        };
+        const double cx = t->rect.center().x();
+        auto below = [&] { return grayAt(cx, t->rect.bottom() + 3); };
+        auto inside = [&] { return grayAt(cx, t->rect.top() + 12); };
+        QVERIFY(below() > 235 && inside() > 235);
+        // A reflection: not a black rectangle under the table.
+        t->fx.reflection.on = true;
+        t->fx.reflection.transparency = 0;
+        QVERIFY2(below() > 235, "the reflection of a table with many cells is not made from the cells");
+        // A soft edge: the table's body is what it draws, not a black rectangle.
+        t->fx.reflection.on = false;
+        t->fx.softEdge = 2;
+        QVERIFY2(inside() > 235, "a table with many cells and a soft edge is a black rectangle");
+        t->fx.softEdge = 0;
+        t->fx.rot3d.x = 20;
+        QVERIFY2(inside() > 235, "a table with many cells and a turn is a black rectangle");
+        t->fx.rot3d.x = 0;
+        // With a shadow: the shadow is the outline's, and the reflection and the soft edge are still the cells'.
+        giveShadow(t);
+        t->fx.reflection.on = true;
+        t->fx.reflection.transparency = 0;
+        QVERIFY2(inside() < 100, "the shadow of a table with many cells is not cast");
+        giveShadow(t, false);
+        QVERIFY2(below() > 235, "the reflection of a table with many cells and a shadow is not made from the cells");
+        giveShadow(t);
+        t->fx.reflection.on = false;
+        t->fx.softEdge = 2;
+        QVERIFY2(inside() < 100, "the shadow under a soft edge is not cast");
+    }
+
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
     void theTableLayoutTabForLooking()
     {

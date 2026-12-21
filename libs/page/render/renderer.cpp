@@ -1815,7 +1815,8 @@ std::atomic<qint64> g_largestEffectBuffer{0};
 qint64 Renderer::largestEffectBufferForTest() { return g_largestEffectBuffer.load(); }
 
 // `effective` is the scale the buffer really has (it is smaller than `sc` when the area is held down).
-static QImage itemImage(const PaintContext &ctx, const Item &it, double sc, double pad, QRectF *localRect, double *effective = nullptr)
+// With `outline`, the picture is the object's frame in black, not what it holds (the shadow of a table with very many cells is cast by that).
+static QImage itemImage(const PaintContext &ctx, const Item &it, double sc, double pad, QRectF *localRect, double *effective = nullptr, bool outline = false)
 {
     const QRectF lr = QRectF(QPointF(0, 0), it.rect.size()).adjusted(-pad, -pad, pad, pad);
     *localRect = lr;
@@ -1832,7 +1833,7 @@ static QImage itemImage(const PaintContext &ctx, const Item &it, double sc, doub
     ip.setRenderHint(QPainter::SmoothPixmapTransform);
     ip.scale(px.width() / lr.width(), px.height() / lr.height());
     ip.translate(-lr.topLeft());
-    if (it.type() == ItemType::Table && qint64(static_cast<const TableItem &>(it).rows) * static_cast<const TableItem &>(it).cols > kMostCellsOfShadowedTable)
+    if (outline)
         ip.fillRect(QRectF(QPointF(0, 0), it.rect.size()), Qt::black);
     else
         paintContent(&ip, ctx, it);
@@ -1890,8 +1891,13 @@ std::shared_ptr<const EffectLayers> makeEffectLayers(const PaintContext &ctx, co
     ++g_layersMade;
     auto out = std::make_shared<EffectLayers>();
     double eff = sc;
-    QImage img = itemImage(ctx, it, sc, pad, &out->lr, &eff);
-    out->pixels = qint64(img.width()) * img.height();
+    // The shadow of a table of very many cells is cast by its outline; what else it has (a glow, a reflection, a soft edge, a turn) is made from what it draws, as for any object.
+    const bool outline = fx.shadow.on && it.type() == ItemType::Table && qint64(static_cast<const TableItem &>(it).rows) * static_cast<const TableItem &>(it).cols > kMostCellsOfShadowedTable;
+    QImage img;
+    if (!outline || glowOn || fx.reflection.on || raster) img = itemImage(ctx, it, sc, pad, &out->lr, &eff);
+    QImage shadowSource = img;
+    if (outline) shadowSource = itemImage(ctx, it, sc, pad, &out->lr, &eff, true);
+    out->pixels = qint64(shadowSource.width()) * shadowSource.height() + (outline && !img.isNull() ? qint64(img.width()) * img.height() : 0);
     if (glowOn) {
         QImage g = img;
         boxBlur(g, std::max(1, int(std::min(fx.glow.size, pad / 2) * eff / 2)));
@@ -1906,7 +1912,7 @@ std::shared_ptr<const EffectLayers> makeEffectLayers(const PaintContext &ctx, co
         out->glow = colorize(g.convertToFormat(QImage::Format_ARGB32_Premultiplied), gc);
     }
     if (fx.shadow.on) {
-        QImage s = img;
+        QImage s = shadowSource;
         const double blur = std::min(fx.shadow.blur, pad);
         if (ctx.doc->slideText) {
             // As the presentation program blurs it: the radius is the width of a box over the edge, a Gaussian of a third of it.

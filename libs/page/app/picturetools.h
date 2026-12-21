@@ -46,8 +46,10 @@ void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString 
 // them), each with its presets and a "No" entry first. Each entry calls `apply` with the step's name and what it does to the shape's effects; `options` (if set) is the Options entry at the bottom.
 void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &apply, const std::function<void()> &options = {});
 // The shadow entries of those menus alone, for an object that has no other effect it draws and saves (a table): "No Shadow" (off when `hasShadow` is false) and the
-// presets, each calling `effects` with the step's name `label` and what it does; `options` (if set) is the Options entry at the bottom.
-void fillShadowMenu(QMenu *menu, const QString &label, bool hasShadow, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options = {});
+// presets, each calling `effects` with the step's name `label` and what it does; `options` (if set) is the Options entry at the bottom. With `why` set, the shadow entries are off and
+// each shows it as its tooltip.
+void fillShadowMenu(QMenu *menu, const QString &label, bool hasShadow, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options = {},
+                    const QString &why = QString());
 // Text Effects, the menu of every app that has words in shapes: Shadow, Reflection, and Glow, each with its presets and a "No" entry first. Each entry calls `effect` with what it does to the
 // effects of letters (`letters`) and to those of an object that is made of letters, such as Text Art (`art`); the caller uses the one that fits what is selected. `scheme` gives the glow its color.
 using TextEffectChange = std::function<void(TextEffects &)>;
