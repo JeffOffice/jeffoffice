@@ -451,8 +451,8 @@ QString numberInPicture(double value, const QString &pictureIn)
             }
             dropping = true;
             break;
-        case Piece::Minus: left.prepend(negative && !ownSign ? QLatin1Char('-') : QLatin1Char(' ')); break;
-        case Piece::Plus: left.prepend(zeroResult ? QLatin1Char(' ') : negative && !ownSign ? QLatin1Char('-') : QLatin1Char('+')); break;
+        case Piece::Minus: left.prepend(negative ? QLatin1Char('-') : QLatin1Char(' ')); break;
+        case Piece::Plus: left.prepend(zeroResult ? QLatin1Char(' ') : negative ? QLatin1Char('-') : QLatin1Char('+')); break;
         case Piece::Literal: left.prepend(p.text); break;
         case Piece::Group:
         case Piece::Point: break;
@@ -485,8 +485,8 @@ QString numberInPicture(double value, const QString &pictureIn)
                 }
                 break;
             }
-            case Piece::Minus: tail += negative && !ownSign ? QLatin1Char('-') : QLatin1Char(' '); break;
-            case Piece::Plus: tail += zeroResult ? QLatin1Char(' ') : negative && !ownSign ? QLatin1Char('-') : QLatin1Char('+'); break;
+            case Piece::Minus: tail += negative ? QLatin1Char('-') : QLatin1Char(' '); break;
+            case Piece::Plus: tail += zeroResult ? QLatin1Char(' ') : negative ? QLatin1Char('-') : QLatin1Char('+'); break;
             case Piece::Literal: tail += p.text; break;
             default: break;
             }
@@ -612,23 +612,25 @@ struct Parser {
         return true;
     }
 
+    // Comparisons group from the left (1<2<3 is (1<2)<3), as the specification says of operators of one precedence.
     double comparison()
     {
-        const double left = sum();
-        if (failed) return 0;
-        skip();
-        auto cmp = [&](const char *op, auto test) {
-            if (!takeText(QLatin1String(op))) return false;
-            const double right = sum();
-            lastCompare = test(left, right) ? 1.0 : 0.0;
-            return true;
-        };
-        if (cmp("<>", [](double a, double b) { return a != b; }) || cmp("<=", [](double a, double b) { return a <= b; }) || cmp(">=", [](double a, double b) { return a >= b; }) ||
-            cmp("<", [](double a, double b) { return a < b; }) || cmp(">", [](double a, double b) { return a > b; }) || cmp("=", [](double a, double b) { return a == b; }))
-            return lastCompare;
-        return left;
+        double left = sum();
+        while (!failed) {
+            skip();
+            auto cmp = [&](const char *op, auto test) {
+                if (!takeText(QLatin1String(op))) return false;
+                const double right = sum();
+                left = test(left, right) ? 1.0 : 0.0;
+                return true;
+            };
+            if (!(cmp("<>", [](double a, double b) { return a != b; }) || cmp("<=", [](double a, double b) { return a <= b; }) || cmp(">=", [](double a, double b) { return a >= b; }) ||
+                  cmp("<", [](double a, double b) { return a < b; }) || cmp(">", [](double a, double b) { return a > b; }) || cmp("=", [](double a, double b) { return a == b; })))
+                break;
+            if (!tick()) return 0;
+        }
+        return failed ? 0 : left;
     }
-    double lastCompare = 0;
 
     double expression()
     {
@@ -654,18 +656,28 @@ struct Parser {
     }
     double product()
     {
-        double v = unary();
+        double v = power();
         while (!failed) {
             if (!tick()) return 0;
-            if (take(QLatin1Char('*'))) v *= unary();
+            if (take(QLatin1Char('*'))) v *= power();
             else if (take(QLatin1Char('/'))) {
-                const double d = unary();
+                const double d = power();
                 if (d == 0) {
                     failed = true;
                     return 0;
                 }
                 v /= d;
             } else break;
+        }
+        return v;
+    }
+    // Powers group from the left (2^3^2 is (2^3)^2), and a unary minus binds tighter than a power (-2^2 is (-2)^2): the order of the specification (ECMA-376 17.16.3.3).
+    double power()
+    {
+        double v = unary();
+        while (!failed && take(QLatin1Char('^'))) {
+            if (!tick()) return 0;
+            v = std::pow(v, unary());
         }
         return v;
     }
@@ -679,13 +691,7 @@ struct Parser {
         double v;
         if (take(QLatin1Char('-'))) v = -unary();
         else if (take(QLatin1Char('+'))) v = unary();
-        else {
-            v = postfix();
-            if (!failed && take(QLatin1Char('^'))) {
-                const double e = unary();
-                v = std::pow(v, e);
-            }
-        }
+        else v = postfix();
         --depth;
         return v;
     }
@@ -836,7 +842,7 @@ struct Parser {
         if (f == QLatin1String("MOD")) {
             if (!need(2)) return 0;
             if (a[1] == 0) return failed = true, 0;
-            return a[0] - a[1] * std::floor(a[0] / a[1]);
+            return std::fmod(a[0], a[1]);   // (the sign of x, as the specification says)
         }
         if (f == QLatin1String("ROUND")) {
             if (!need(2)) return 0;

@@ -3681,13 +3681,14 @@ std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, cons
         return -1;
     };
     QVector<double> out;
-    // The numbers of a run of cells going one way, up to the first empty one (a cell with words that are not a number is passed over).
+    // The numbers of a run of cells going one way, up to the first cell that is empty or has words that are not a number (the specification, ECMA-376 17.16.3.5).
     auto walk = [&](const QVector<int> &cells) {
         for (int i : cells) {
             if (i == li) continue;
             const QString text = t.cell(i).covered ? QString() : textOfCell(d, t.cell(i)).trimmed();
             if (text.isEmpty()) break;
             if (const std::optional<double> n = numberOfText(text)) out.push_back(*n);
+            else break;
         }
     };
     const QString n = name.trimmed().toUpper();
