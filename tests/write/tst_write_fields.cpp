@@ -311,6 +311,9 @@ private Q_SLOTS:
         QCOMPARE(numberInPicture(5, QStringLiteral("0;(0)")), QStringLiteral("5"));
         QCOMPARE(numberInPicture(-5, QStringLiteral("0;(0)")), QStringLiteral("(5)"));
         QCOMPARE(numberInPicture(0, QStringLiteral("0;(0);zero")), QStringLiteral("zero"));
+        QCOMPARE(numberInPicture(-1234.5, QStringLiteral("$#,##0.00;-$#,##0.00")), QStringLiteral("-$1,234.50"));   // (the minus of the negative picture shows, as the specification's example does)
+        QCOMPARE(numberInPicture(1234.5, QStringLiteral("$#,##0.00;-$#,##0.00")), QStringLiteral("$1,234.50"));
+        QCOMPARE(numberInPicture(-5, QStringLiteral("0;+0")), QStringLiteral("-5"));
         QCOMPARE(numberInPicture(12, QStringLiteral("'No. '0")), QStringLiteral("No. 12"));
         QCOMPARE(numberInPicture(222492, QStringLiteral("x##")), QStringLiteral("492"));   // (x drops the digits to its left)
         QCOMPARE(numberInPicture(2.5, QStringLiteral("0")), QStringLiteral("3"));
@@ -360,7 +363,13 @@ private Q_SLOTS:
         auto value = [](const char *text) { return evaluateFormula(QString::fromLatin1(text)); };
         QCOMPARE(*value("2 + 3 * 4"), 14.0);
         QCOMPARE(*value("(2 + 3) * 4"), 20.0);
-        QCOMPARE(*value("2 ^ 3 ^ 2"), 512.0);
+        QCOMPARE(*value("2 ^ 3 ^ 2"), 64.0);   // (operators of one precedence group from the left, ECMA-376 17.16.3.3)
+        QCOMPARE(*value("-2 ^ 2"), 4.0);       // (a unary minus binds tighter than a power)
+        QCOMPARE(*value("2 ^ -1"), 0.5);
+        QCOMPARE(*value("1 < 2 < 3"), 1.0);    // (comparisons group from the left too)
+        QCOMPARE(*value("3 > 2 > 1"), 0.0);
+        QCOMPARE(*value("((-1 + 4 ^ 2) * 3 - 2) / 2"), 21.5);   // (the specification's own example, with 4 for X and 2 for Y)
+        QVERIFY(!evaluateFormula(QStringLiteral("1 ^ ").repeated(100000) + QStringLiteral("1")).has_value());   // (a long run of powers is counted)
         QCOMPARE(*value("-3 + 5"), 2.0);
         QCOMPARE(*value("50%"), 0.5);
         QCOMPARE(*value("10 / 4"), 2.5);
@@ -369,6 +378,10 @@ private Q_SLOTS:
         QCOMPARE(*value("MAX(1,9,3) - MIN(4,2)"), 7.0);
         QCOMPARE(*value("ABS(-4)"), 4.0);
         QCOMPARE(*value("MOD(10,3)"), 1.0);
+        QCOMPARE(*value("MOD(21,5)"), 1.0);   // (the sign of the first number, as the specification's examples show)
+        QCOMPARE(*value("MOD(21,-5)"), 1.0);
+        QCOMPARE(*value("MOD(-21,5)"), -1.0);
+        QCOMPARE(*value("MOD(-21,-5)"), -1.0);
         QCOMPARE(*value("INT(-2.5)"), -3.0);
         QCOMPARE(*value("ROUND(2.567, 1)"), 2.6);
         QCOMPARE(*value("IF(3 > 2, 10, 20)"), 10.0);

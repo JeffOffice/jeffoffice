@@ -289,9 +289,8 @@ struct Case {
 
 #define KNOWN(name, table, shared, reference, why) static const Known name = {table, shared, reference, why}
 
-KNOWN(kTextBreaksRun, "12", "3", "shared", "table code passes over a cell of words in a direction; the specification ends the run there");
-KNOWN(kPowerRight, "512", "64", "shared", "table code takes 2^3^2 from the right; the specification groups operators of one precedence from the left");
-KNOWN(kPowerMinus, "-4", "4", "shared", "table code takes -2^2 as -(2^2); the specification gives unary minus the highest precedence");
+KNOWN(kModNegativeDivisor, "1", "-4", "table", "MOD takes the sign of the first number in the table code (the specification's examples); the shared engine takes the sign of the divisor, as a spreadsheet does");
+KNOWN(kModNegativeNumber, "-1", "4", "table", "MOD takes the sign of the first number in the table code (the specification's examples); the shared engine takes the sign of the divisor, as a spreadsheet does");
 KNOWN(kWholeColumn, "error", "9", "shared", "table code does not know a whole column (B:B); the specification has it");
 KNOWN(kWholeRow, "error", "6", "shared", "table code does not know a whole row (1:1); the specification has it");
 KNOWN(kExponent, "error", "1000", "table", "table code has no exponent in a number; the specification says exponents are not supported");
@@ -309,7 +308,7 @@ KNOWN(kCommaInCell, "17", "error", "unclear", "the table code drops every comma 
 KNOWN(kSpacePercent, "2.05", "error", "unclear", "a space before the percent sign in a cell is allowed by the table code only");
 KNOWN(kPound, "5", "error", "unclear", "a cell with a pound sign counts as a number in the table code only");
 KNOWN(kBareWord, "error", "5", "table", "a position word alone in an expression is no list for the table code (the specification allows it only as a function's one argument); the shared engine takes its first cell");
-KNOWN(kChain, "error", "0", "neither", "the table code takes one comparison only; the shared engine puts true above every number, so 1<2<3 is false (the specification groups from the left: 1)");
+KNOWN(kChain, "1", "0", "table", "comparisons group from the left in the table code, as the specification says (1<2 is 1, and 1<3 is 1); the shared engine puts true above every number, so 1<2<3 is false");
 KNOWN(kExactCompare, "0", "1", "unclear", "the table code compares the two doubles exactly; the shared engine compares them to 15 digits");
 KNOWN(kDollar, "error", "6", "unclear", "the table code has no dollar sign in a cell name");
 KNOWN(kNoSuchCell, "error", "1", "unclear", "a cell the table does not have is a mistake in the table code and an empty cell in the shared engine");
@@ -325,7 +324,9 @@ const Case kCases[] = {
     {"sum right", "@|4|5", "SUM(RIGHT)", "", nullptr},
     {"sum below", "@/4/5", "SUM(BELOW)", "", nullptr},
     {"above ends at an empty cell", "9/ /3/@", "SUM(ABOVE)", "", nullptr},
-    {"above passes over words", "9/x/3/@", "SUM(ABOVE)", "", &kTextBreaksRun},
+    {"above passes over words", "9/x/3/@", "SUM(ABOVE)", "", nullptr},
+    {"below ends at words", "@/1/x/3", "SUM(BELOW)", "", nullptr},
+    {"right ends at words", "@|4|y|5", "SUM(RIGHT)", "", nullptr},
     {"left ends at words", "x|2|@", "SUM(LEFT)", "", nullptr},
     {"first cell blank adds nothing", "5/ /@", "SUM(ABOVE)", "", nullptr},
     {"no cell above", "@|1/3|4", "SUM(ABOVE)", "", nullptr},
@@ -387,8 +388,8 @@ const Case kCases[] = {
     {"parentheses", "@", "(2+3)*4", "", nullptr},
     {"left to right division", "@", "100/10/5", "", nullptr},
     {"power", "@", "2^10", "", nullptr},
-    {"power twice", "@", "2^3^2", "", &kPowerRight},
-    {"power of a negative", "@", "-2^2", "", &kPowerMinus},
+    {"power twice", "@", "2^3^2", "", nullptr},
+    {"power of a negative", "@", "-2^2", "", nullptr},
     {"fraction power", "@", "9^0.5", "", nullptr},
     {"unary minus", "@", "-3+5", "", nullptr},
     {"unary plus", "@", "+3*2", "", nullptr},
@@ -415,8 +416,8 @@ const Case kCases[] = {
     {"MAX of numbers", "@", "MAX(3,9,-2)", "", nullptr},
     {"MIN of numbers", "@", "MIN(3,9,-2)", "", nullptr},
     {"MOD", "@", "MOD(21,5)", "", nullptr},
-    {"MOD of a negative divisor", "@", "MOD(21,-5)", "", nullptr},
-    {"MOD of a negative number", "@", "MOD(-21,5)", "", nullptr},
+    {"MOD of a negative divisor", "@", "MOD(21,-5)", "", &kModNegativeDivisor},
+    {"MOD of a negative number", "@", "MOD(-21,5)", "", &kModNegativeNumber},
     {"MOD of two negatives", "@", "MOD(-21,-5)", "", nullptr},
     {"MOD with a fraction", "@", "MOD(7.5,2)", "", nullptr},
     {"MOD by zero", "@", "MOD(5,0)", "", nullptr},
@@ -453,7 +454,7 @@ const Case kCases[] = {
     {"pound sign in a cell", "\u00a35|2/@|", "A1*1", "", &kPound},
     {"percent twice", "@", "50%%", "", nullptr},
     {"power of a negative exponent", "@", "2^-1", "", nullptr},
-    {"minus before a bracket power", "@", "-(2)^2", "", &kPowerMinus},
+    {"minus before a bracket power", "@", "-(2)^2", "", nullptr},
     {"multiply by a negative", "@", "2*-3", "", nullptr},
     {"percent then multiply", "@", "10%*2", "", nullptr},
     {"thirds", "@", "1/3*3", "", nullptr},
@@ -536,7 +537,6 @@ KNOWN(kMinusNegative, "-5", "--5", "table", "a minus in the picture is the numbe
 KNOWN(kMinusPositive, " 5", "-5", "table", "a minus in the picture is a space for a number that is not negative in the table code (the specification); the shared engine writes it");
 KNOWN(kPlusNegative, "-5", "-+5", "table", "a plus in the picture is the number's own sign in the table code; the shared engine writes it and adds the sign of a negative");
 KNOWN(kPlusZero, " 0", "+0", "table", "a plus in the picture is a space for zero in the table code (the specification); the shared engine writes it");
-KNOWN(kNegativeSectionMinus, " $1,234.50", "-$1,234.50", "shared", "a minus in the picture of the negative section shows as a space in the table code; the specification's own example shows the minus");
 
 #undef KNOWN
 
@@ -577,7 +577,7 @@ const Picture kPictures[] = {
     {"negative section, positive", "5", "0;(0)", "0;(0)", nullptr},
     {"negative section, negative", "-5", "0;(0)", "0;(0)", nullptr},
     {"negative section, zero", "0", "0;(0)", "0;(0)", nullptr},
-    {"negative section with a currency sign", "-1234.5", "$#,##0.00;-$#,##0.00", "$#,##0.00;-$#,##0.00", &kNegativeSectionMinus},
+    {"negative section with a currency sign", "-1234.5", "$#,##0.00;-$#,##0.00", "$#,##0.00;-$#,##0.00", nullptr},
     {"zero section, zero", "0", "0;(0);zero", "0;(0);\"zero\"", nullptr},
     {"zero section, positive", "4", "0;(0);zero", "0;(0);\"zero\"", nullptr},
     {"zero section, negative", "-4", "0;(0);zero", "0;(0);\"zero\"", nullptr},
