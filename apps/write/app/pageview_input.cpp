@@ -141,7 +141,7 @@ void PageView::sayTablesAreWords(const Clip &clip)
 
 void PageView::copy() { copyToClipboard(); }
 
-bool PageView::copyToClipboard(const QByteArray &cutToken)
+bool PageView::copyToClipboard(const QByteArray &cutToken, bool endsText)
 {
     m_cutMove = CutMove();   // (a copy or a cut of anything else: the last cut is no longer what the clipboard holds)
     if (m_shapeEditor) {
@@ -150,7 +150,8 @@ bool PageView::copyToClipboard(const QByteArray &cutToken)
     }
     if (!m_doc || !m_cursor.hasSelection()) return true;
     const bool several = hasMoreRanges() && selectedRanges().size() > 1;
-    const Clip clip = several ? copyRanges() : copySelection(*m_doc, m_cursor);
+    Clip clip = several ? copyRanges() : copySelection(*m_doc, m_cursor);
+    if (endsText && !clip.notesTooLarge) endClipWithAParagraph(clip);   // (whole paragraphs that end the document paste as whole paragraphs)
     sayTablesAreWords(clip);
     if (clip.notesTooLarge) return false;
     const QTextDocumentFragment &f = clip.fragment;
@@ -256,18 +257,25 @@ void PageView::cut()
     // (Whole paragraphs cut with changes tracked may be pasted as a move: the copy carries a token, and the paragraphs' places are kept.)
     const bool several = hasMoreRanges() && selectedRanges().size() > 1;
     const int from = m_cursor.selectionStart(), end = m_cursor.selectionEnd();
-    const bool whole = !several && m_doc->trackChanges() && m_cursor.document() == m_doc->story() && !m_hf.active && !m_note.active && wholeParagraphs(*m_doc, from, end);   // (a header, a footer, or a note's offsets are not the body's)
+    const bool inBody = !several && m_doc->trackChanges() && m_cursor.document() == m_doc->story() && !m_hf.active && !m_note.active;   // (a header, a footer, or a note's offsets are not the body's)
+    const bool wholeToEnd = inBody && wholeParagraphs(*m_doc, from, end, true) && !wholeParagraphs(*m_doc, from, end);
+    const bool whole = inBody && (wholeToEnd || wholeParagraphs(*m_doc, from, end));
     const QByteArray token = whole ? QUuid::createUuid().toByteArray() : QByteArray();
-    if (!copyToClipboard(token)) return;   // (the words are not cut when they could not be kept)
+    if (!copyToClipboard(token, wholeToEnd)) return;   // (the words are not cut when they could not be kept)
     if (replaceRanges(QString())) return;   // (several ranges: all are taken out, as one step)
     QTextCursor cutFrom(m_doc->story()), cutTo(m_doc->story());
     cutFrom.setPosition(from);
     cutTo.setPosition(end);
     cutFrom.setKeepPositionOnInsert(true);   // (the marks of a deletion are put where the paragraphs begin and end: the places stay outside what is put in at them)
-    cutTo.setKeepPositionOnInsert(true);
-    if (smartCutPaste()) smartRemoveSelection(*m_doc, m_cursor);
+    cutTo.setKeepPositionOnInsert(!wholeToEnd);   // (the end of the text is after the mark that ends the deletion)
+    if (wholeToEnd) {
+        // (The last paragraph's mark can't be taken out: the one before the paragraphs goes with them.)
+        m_cursor.setPosition(from - 1);
+        m_cursor.setPosition(end, QTextCursor::KeepAnchor);
+        removeSelection(*m_doc, m_cursor);
+    } else if (smartCutPaste()) smartRemoveSelection(*m_doc, m_cursor);
     else removeSelection(*m_doc, m_cursor);
-    if (whole) m_cutMove = CutMove{token, m_doc->id(), cutFrom, cutTo};
+    if (whole) m_cutMove = CutMove{token, m_doc->id(), cutFrom, cutTo, wholeToEnd};
     caretMoved();
 }
 
@@ -629,10 +637,11 @@ bool PageView::pasteSource(const PasteSource &src)
     const bool ofTheCut = !m_cutMove.token.isEmpty() && src.ours() && src.mime->data(QString::fromLatin1(kCutTokenMime)) == m_cutMove.token;
     if (pasteIsAMove(src)) {
         const QTextCursor cutFrom = m_cutMove.from, cutTo = m_cutMove.to;
-        put = [this, put, cutFrom, cutTo] {
+        const bool toEnd = m_cutMove.toEnd;
+        put = [this, put, cutFrom, cutTo, toEnd] {
             const int at = m_cursor.position();
             put();
-            recordParagraphMove(*m_doc, cutFrom.position(), cutTo.position(), at, m_cursor.position());
+            recordParagraphMove(*m_doc, cutFrom.position(), cutTo.position(), at, m_cursor.position(), toEnd);
         };
     }
     if (htmlRefusedOf(src)) Q_EMIT notice(office::wml::htmlPasteRefusedNote());

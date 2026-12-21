@@ -207,6 +207,8 @@ struct Clip {
 constexpr int kMostCopiedNoteChars = 200000;
 // `keepChangedTables`: a table with a tracked change of its own is kept as a table too (the caller settles the change), not made its words.
 Clip copySelection(const WriteDoc &doc, const QTextCursor &c, bool keepChangedTables = false);
+// The clip with one more, empty paragraph after its last, so that what ends the document pastes as whole paragraphs (the last paragraph's mark is not part of a selection).
+void endClipWithAParagraph(Clip &clip);
 // Several copies (each of a part of the text, in the order of the document) as one, with a paragraph between them: the tables they keep stay tables (up to kMostCopiedTables in all, the
 // rest are words and say so), and the links and notes of all are kept. `firstFormats` are the looks of the first paragraph of each part (the paragraph the selection began in).
 Clip joinClips(const QVector<Clip> &parts, const QVector<QTextBlockFormat> &firstFormats);
