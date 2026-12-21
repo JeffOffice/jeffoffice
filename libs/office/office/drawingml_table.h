@@ -1,4 +1,6 @@
 #pragma once
+
+#include <functional>
 // Tables in DrawingML (ECMA-376 part 1, 20.1.4): the p:graphicFrame that holds
 // an a:tbl becomes a placed table (jp::TableItem) and back. Each cell is
 // read whole: its text is a story, its fill, borders, margins, and anchor are
@@ -69,6 +71,9 @@ ItemPtr readTable(const QDomElement &graphicFrame, const DrawingContext &ctx, co
 // and no shape number used, for a table with no rows or no columns.
 void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ctx);
 
+// The table's effect list (a:effectLst, as writeTable writes it), for a writer that writes the rest of a table's properties itself; nothing when it has no effects.
+void writeTableEffectList(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx);
+
 // A table's shadow, whether it is the shared value (TableItem::fx.shadow) or one a file had that the value cannot hold (a preset one, a skewed one, two of them) and the table keeps as markup.
 // Whether the table has a shadow of either kind.
 bool tableHasShadow(const TableItem &t);
@@ -76,6 +81,9 @@ bool tableHasShadow(const TableItem &t);
 bool tableShadowCanChange(const TableItem &t);
 // Whether the table's effects, as its file had them, are a graph (a set of linked effects, not a list): setting a glow, a reflection, or soft edges would replace it.
 bool tableHasEffectGraph(const TableItem &t);
+// Applies a change of effects to the table where it can be saved whole: a change of the shadow takes the shadow of the file off first (as Table Design's Shadow does) and is refused
+// when the table's effects are a graph that holds more than shadows; a change of any other effect is refused when they are a graph. False when refused: the table is left as it was.
+bool changeTableEffects(TableItem &t, const std::function<void(Effects &)> &change);
 // Takes the table's shadow off, of either kind, and nothing else (a reflection or another effect beside it stays); for a table whose shadow can change.
 void takeShadowOffTable(TableItem &t);
 
