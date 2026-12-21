@@ -12905,6 +12905,41 @@ private Q_SLOTS:
         QVERIFY(s.categoryFormat != QStringLiteral("General") && !s.categoryFormat.isEmpty());
     }
 
+    // A scatter chart another program saved: its x numbers are read from the first column, a number typed over one in the grid moves the point, and a row put in between two points is a point (x and y).
+    void theXNumbersOfAForeignScatterChartAreEditedInTheGridInWrite()
+    {
+        using jp::testing::SheetCells;
+        namespace t = jp::testing;
+        const QByteArray book = t::bookOf(t::bookRow(1, {t::bookText(QStringLiteral("A1"), QStringLiteral("X")), t::bookText(QStringLiteral("B1"), QStringLiteral("Y"))}) +
+                                          t::bookRow(2, {t::bookNumber(QStringLiteral("A2"), 1), t::bookNumber(QStringLiteral("B2"), 10)}) +
+                                          t::bookRow(3, {t::bookNumber(QStringLiteral("A3"), 2), t::bookNumber(QStringLiteral("B3"), 20)}) +
+                                          t::bookRow(4, {t::bookNumber(QStringLiteral("A4"), 4), t::bookNumber(QStringLiteral("B4"), 30)}));
+        WriteSide a;
+        openForeignChart(a, foreignChartDocx(office::sheet::ChartKind::Scatter, QStringLiteral("A1:B4"), book, [](office::Chart *c) {
+            office::ChartSeries &sr = c->plots[0].series[0];
+            sr.name = QStringLiteral("Y");
+            sr.xValues = {1, 2, 4};
+            sr.values = {10, 20, 30};
+        }));
+        QVERIFY(a.info().dataInSheet);
+        office::ChartSeries s = a.chart().plots[0].series[0];
+        QVERIFY2(!s.xRef.isEmpty(), "the series reads its x numbers from cells");
+        QCOMPARE(s.xValues, (QVector<double>{1, 2, 4}));
+        QCOMPARE(s.values, (QVector<double>{10, 20, 30}));
+        a.visit([](const SheetCells &c) {
+            c.item(2, 0)->setText(QStringLiteral("2.5"));
+            QVERIFY(c.session()->insertRows(0, 2, 1).ok);
+            c.item(2, 0)->setText(QStringLiteral("1.5"));
+            c.item(2, 1)->setText(QStringLiteral("15"));
+        });
+        s = a.chart().plots[0].series[0];
+        QCOMPARE(s.xValues, (QVector<double>{1, 1.5, 2.5, 4}));
+        QCOMPARE(s.values, (QVector<double>{10, 15, 20, 30}));
+        a.reopen();
+        s = a.chart().plots[0].series[0];
+        QCOMPARE(s.xValues, (QVector<double>{1, 1.5, 2.5, 4}));
+        QCOMPARE(s.values, (QVector<double>{10, 15, 20, 30}));
+    }
 
     // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInWrite()
