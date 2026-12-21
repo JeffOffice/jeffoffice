@@ -1979,6 +1979,31 @@ private Q_SLOTS:
         QVERIFY(!doc.partData(QStringLiteral("/word/embeddings/oleObject1.bin")).isEmpty());   // (listed, not taken out)
     }
 
+    // A document of the usual parts (a header, a footer, a theme, the font table, the settings, a picture) and one embedded object lists that one part and nothing else.
+    void inspectListsOnlyTheEmbeddedObjectOfAnOrdinaryDocument()
+    {
+        WriteWindow w;
+        WriteDoc &doc = *w.document();
+        const QString base = QStringLiteral("application/vnd.openxmlformats-officedocument.");
+        doc.putPackagePart(QStringLiteral("/word/header1.xml"), base + QStringLiteral("wordprocessingml.header+xml"), "<w:hdr/>");
+        doc.putPackagePart(QStringLiteral("/word/footer1.xml"), base + QStringLiteral("wordprocessingml.footer+xml"), "<w:ftr/>");
+        doc.putPackagePart(QStringLiteral("/word/theme/theme1.xml"), base + QStringLiteral("theme+xml"), "<a:theme/>");
+        doc.putPackagePart(QStringLiteral("/word/fontTable.xml"), base + QStringLiteral("wordprocessingml.fontTable+xml"), "<w:fonts/>");
+        doc.putPackagePart(QStringLiteral("/word/settings.xml"), base + QStringLiteral("wordprocessingml.settings+xml"), "<w:settings/>");
+        doc.putPackagePart(QStringLiteral("/word/webSettings.xml"), base + QStringLiteral("wordprocessingml.webSettings+xml"), "<w:webSettings/>");
+        doc.putPackagePart(QStringLiteral("/word/media/image1.png"), QStringLiteral("image/png"), QByteArray(40, 'i'));
+        doc.putPackagePart(QStringLiteral("/word/embeddings/oleObject1.bin"), base + QStringLiteral("oleObject"), QByteArray(90, 'o'));
+        const QVector<InspectItem> items = w.inspectItems();
+        const InspectItem *row = nullptr;
+        for (const InspectItem &i : items)
+            if (i.title == QLatin1String("Parts kept that are not used")) row = &i;
+        QVERIFY(row);
+        QCOMPARE(row->count(), 1);
+        const QString text = row->listing();
+        QCOMPARE(text.count(QLatin1Char('\n')), 1);   // (the total, and the one part)
+        QVERIFY2(text.contains(QStringLiteral("Embedded object: /word/embeddings/oleObject1.bin, %1").arg(jp::systemLocale().formattedDataSize(90))), qPrintable(text));
+    }
+
     // External links are the body's links to other files: a linked picture, a linked object, and a field that reads another file. A web link is not one.
     void inspectFindsAndRemovesLinksToOtherFiles()
     {
