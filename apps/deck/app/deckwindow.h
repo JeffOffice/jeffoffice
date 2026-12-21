@@ -634,6 +634,7 @@ private:
     void fillShapeFillMenu(QMenu *menu);
     void fillShapeOutlineMenu(QMenu *menu);
     void fillShapeEffectsMenu(QMenu *menu);
+    void fillTableShadowMenu(QMenu *menu);
     void fillTextFillMenu(QMenu *menu);
     void fillTextOutlineMenu(QMenu *menu);
     void fillTextEffectsMenu(QMenu *menu);

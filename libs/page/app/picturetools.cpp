@@ -236,15 +236,22 @@ void fillPictureEffectsMenu(QMenu *menu, Editor *ed, const std::function<void()>
 }
 
 namespace {
+// The entries of a Shadow menu: "No Shadow", and the presets.
+void addShadowEntries(QMenu *shadow, const QString &label, const std::function<void(const QString &label, const EffectChange &change)> &effects, bool hasShadow = true)
+{
+    QAction *none = shadow->addAction(QCoreApplication::translate("jp::PictureTools", "No Shadow"), shadow, [effects, label] { effects(label, [](Effects &fx) { fx.shadow.on = false; }); });
+    none->setEnabled(hasShadow);
+    shadow->addSeparator();
+    for (int i = 0; i < formatpresets::shadowCount(); ++i)
+        shadow->addAction(formatpresets::shadowName(i), shadow, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
+}
+
 // The menu both Picture Effects and Shape Effects are: Shadow, Reflection, Glow, and Soft Edges, and (with `solid`) Bevel and 3-D Rotation, each with its presets and a "No" entry first.
 void fillEffectsMenu(QMenu *menu, const QString &label, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
 {
     menu->clear();
     QMenu *shadow = menu->addMenu(icon("layers"), QCoreApplication::translate("jp::PictureTools", "Shadow"));
-    shadow->addAction(QCoreApplication::translate("jp::PictureTools", "No Shadow"), shadow, [effects, label] { effects(label, [](Effects &fx) { fx.shadow.on = false; }); });
-    shadow->addSeparator();
-    for (int i = 0; i < formatpresets::shadowCount(); ++i)
-        shadow->addAction(formatpresets::shadowName(i), shadow, [effects, label, i] { effects(label, [i](Effects &fx) { formatpresets::applyShadow(fx, i); }); });
+    addShadowEntries(shadow, label, effects);
     QMenu *reflection = menu->addMenu(icon("flip-vertical-2"), QCoreApplication::translate("jp::PictureTools", "Reflection"));
     reflection->addAction(QCoreApplication::translate("jp::PictureTools", "No Reflection"), reflection, [effects, label] { effects(label, [](Effects &fx) { fx.reflection.on = false; }); });
     reflection->addSeparator();
@@ -285,6 +292,16 @@ void fillPictureEffectsMenu(QMenu *menu, const std::function<void(const QString 
 void fillShapeEffectsMenu(QMenu *menu, bool solid, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
 {
     fillEffectsMenu(menu, QCoreApplication::translate("jp::PictureTools", "Shape Effects"), solid, effects, options);
+}
+
+void fillShadowMenu(QMenu *menu, const QString &label, bool hasShadow, const std::function<void(const QString &label, const EffectChange &change)> &effects, const std::function<void()> &options)
+{
+    menu->clear();
+    addShadowEntries(menu, label, effects, hasShadow);
+    if (options) {
+        menu->addSeparator();
+        menu->addAction(icon("sliders-horizontal"), QCoreApplication::translate("jp::PictureTools", "More Effects Options…"), menu, options);
+    }
 }
 
 void fillTextEffectsMenu(QMenu *menu, const ColorScheme &scheme, const std::function<void(const TextEffectChange &letters, const EffectChange &art)> &effect)

@@ -11,6 +11,7 @@
 #include "app/tableedit.h"
 #include "app/formatops.h"
 #include "app/formatpane.h"
+#include "app/picturetools.h"
 #include "app/propertyeditors.h"
 #include "app/widgets.h"
 #include "canvas/canvas.h"
@@ -191,6 +192,20 @@ void DeckWindow::applyTableStyle(const QString &styleId)
     if (t) setTableStyle(m_ed, t, styleId, TableStyleParts::of(*t), tableStyles(*m_ed->doc()), true);
 }
 
+// Table Design > Shadow: the shapes' shadow menu (No Shadow and the presets) on the selected tables, one step of Undo. Reflection and bevel are not offered: a table keeps them
+// from a file but neither draws nor sets them.
+void DeckWindow::fillTableShadowMenu(QMenu *menu)
+{
+    FormatSession *s = m_formatPane->session();
+    bool any = false;
+    for (const Item *it : s->leaves())
+        if (it->type() == ItemType::Table && it->fx.shadow.on) any = true;
+    fillShadowMenu(menu, tr("Shadow"), any, [s](const QString &label, const EffectChange &change) {
+        s->apply(label, [change](Item &it) { if (it.type() == ItemType::Table) change(it.fx); }, FormatSession::Scope::Leaves);
+    }, [this] { formatSelection(FormatPane::Tab::Effects); });
+    menu->setEnabled(selectedTable(m_ed) != nullptr);
+}
+
 void DeckWindow::setCellShading(const ColorRef &color) { setTableShading(m_ed, color); }
 
 // The tabs show while a table, or a cell of one, is selected; the boxes and buttons say what the selected cells are.
@@ -260,6 +275,13 @@ void DeckWindow::addTableParts(RibbonParts &parts)
             return box;
         };
     }
+
+    parts.menus[QStringLiteral("tableShadowMenu")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setObjectName(QStringLiteral("tableShadowMenu"));
+        connect(m, &QMenu::aboutToShow, m, [this, m] { fillTableShadowMenu(m); });
+        return m;
+    };
 
     parts.widgets[QStringLiteral("tableStyles")] = [this]() -> QWidget * {
         auto *gal = new Gallery(QSize(54, 42), 6);
