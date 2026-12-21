@@ -3098,6 +3098,93 @@ private Q_SLOTS:
         QCoreApplication::processEvents();
         shotOf(&w, QStringLiteral("deck-pasted-cells"));
     }
+
+private:
+    // ---- what the Format pane's Effects page sets on a table, and whether a save keeps it
+
+    // The Effects page, open on the window's selected table; its box or button by name.
+    template<class T> static T *effectsControl(DeckWindow &w, const char *name)
+    {
+        w.formatSelection(FormatPane::Tab::Effects);
+        return w.formatPane()->findChild<T *>(QString::fromLatin1(name));
+    }
+
+    // Sets one effect of the page the way a person does (its switch, or a preset): "shadow", "glow", "reflection", or "softEdge".
+    static bool setEffectInPane(DeckWindow &w, const QString &which)
+    {
+        if (which == QLatin1String("softEdge")) {
+            auto *box = effectsControl<QComboBox>(w, "softEdgePreset");
+            if (!box) return false;
+            box->setCurrentIndex(2);
+            return true;
+        }
+        auto *on = effectsControl<QCheckBox>(w, which == QLatin1String("shadow") ? "shadowOn" : which == QLatin1String("glow") ? "glowOn" : "reflectionOn");
+        if (!on) return false;
+        on->click();
+        return true;
+    }
+
+    static bool tableHasEffect(const TableItem &t, const QString &which)
+    {
+        return which == QLatin1String("shadow") ? t.fx.shadow.on : which == QLatin1String("glow") ? t.fx.glow.on : which == QLatin1String("reflection") ? t.fx.reflection.on : t.fx.softEdge > 0;
+    }
+
+    // Saves the window's file as .pptx or .odp (the program's own save, telling what an .odp leaves out), reads it again, and says what became of the effect:
+    // "kept", "lost silently" (nothing in the reopened table, and no note), or "lost with a note".
+    static QString whatBecameOf(OpenedTable &o, const QString &which, bool odp, QString *xmlOut = nullptr)
+    {
+        QStringList told;
+        jp::setLossyStandIn([&told](const jp::LossyAsk &ask, bool *) {
+            told = ask.lost;
+            return jp::LossyChoice::SaveAnyway;
+        });
+        const auto reset = qScopeGuard([] { jp::setLossyStandIn({}); });
+        const QString path = o.dir.filePath(odp ? QStringLiteral("e.odp") : QStringLiteral("e.pptx"));
+        if (!o.w->saveTo(path, odp)) return QStringLiteral("save failed");
+        if (xmlOut && !odp) *xmlOut = savedSlideXml(*o.w->editor()->doc());
+        DeckWindow back;
+        if (!back.openFile(path)) return QStringLiteral("open failed");
+        const TableItem *bt = theTable(back.editor());
+        if (!bt) return QStringLiteral("table gone");
+        if (tableHasEffect(*bt, which)) return QStringLiteral("kept");
+        QString mentioned;
+        for (const QString &t : told)
+            if (t.contains(which == QLatin1String("softEdge") ? QStringLiteral("soft") : which, Qt::CaseInsensitive)) mentioned = t;
+        return mentioned.isEmpty() ? QStringLiteral("lost silently") : QStringLiteral("lost with a note");
+    }
+
+private Q_SLOTS:
+    // Item 1 of the table-effects issue: each effect the Effects page offers, set on a table through the page, saved as .pptx and .odp, and read again.
+    void tableEffectsSetInTheFormatPaneAreKeptOrToldWhenSaved()
+    {
+        QStringList table;
+        for (const QString &which : {QStringLiteral("shadow"), QStringLiteral("glow"), QStringLiteral("reflection"), QStringLiteral("softEdge")}) {
+            for (bool odp : {false, true}) {
+                OpenedTable o;
+                QVERIFY(openTableWith(o, QString()));
+                QVERIFY2(setEffectInPane(*o.w, which), qPrintable(which));
+                QVERIFY2(tableHasEffect(*o.table(), which), qPrintable(which + QStringLiteral(": the page did not set it")));
+                table << which + (odp ? QStringLiteral(" in .odp: ") : QStringLiteral(" in .pptx: ")) + whatBecameOf(o, which, odp);
+            }
+        }
+        // The two cases of the issue's comment: the page sets a shadow on a table whose file holds a set of linked effects with more than a shadow, and one that holds a shadow
+        // the shared value cannot hold beside a reflection. What the saved slide holds then:
+        const struct { const char *name, *pr; } cases[] = {
+            {"graph with a blur", "<a:effectDag><a:outerShdw blurRad=\"63500\"><a:srgbClr val=\"123456\"/></a:outerShdw><a:blur rad=\"12700\"/></a:effectDag>"},
+            {"preset shadow and reflection", "<a:effectLst><a:prstShdw prst=\"shdw5\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:prstShdw><a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>"}};
+        for (const auto &c : cases) {
+            OpenedTable o;
+            QVERIFY(openTableWith(o, QString::fromLatin1(c.pr)));
+            const bool set = setEffectInPane(*o.w, QStringLiteral("shadow"));
+            QString xml;
+            whatBecameOf(o, QStringLiteral("shadow"), false, &xml);
+            table << QStringLiteral("%1: page set a shadow %2; saved slide has blur %3, reflection %4, graph %5, preset shadow %6, own shadow %7")
+                         .arg(QString::fromLatin1(c.name), set && o.table()->fx.shadow.on ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("<a:blur")) ? QStringLiteral("yes") : QStringLiteral("no"),
+                              xml.contains(QStringLiteral("<a:reflection")) ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("effectDag")) ? QStringLiteral("yes") : QStringLiteral("no"),
+                              xml.contains(QStringLiteral("prstShdw")) ? QStringLiteral("yes") : QStringLiteral("no"), xml.contains(QStringLiteral("<a:outerShdw")) ? QStringLiteral("yes") : QStringLiteral("no"));
+        }
+        qInfo().noquote() << "TABLE EFFECTS\n" + table.join(QLatin1Char('\n'));
+    }
 };
 
 JP_TEST_CLASS(DeckTableTests)
