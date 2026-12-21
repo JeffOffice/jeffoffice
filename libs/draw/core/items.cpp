@@ -1053,6 +1053,10 @@ QJsonObject TableItem::toJson() const
     o["grow"] = growToFit;
     if (lockSize) o["lockSize"] = true;
     if (!keptEffects.isEmpty()) o["keptFx"] = keptEffects;
+    if (!keptShadow.isEmpty()) {
+        o["keptShadow"] = keptShadow;
+        o["keptShadowValue"] = keptShadowValue;
+    }
     o["header"] = header;
     o["banded"] = banded;
     if (totalRow) o["totalRow"] = true;
@@ -1108,6 +1112,8 @@ void TableItem::fromJson(const QJsonObject &o)
     growToFit = o["grow"].toBool(true);
     lockSize = o["lockSize"].toBool();
     keptEffects = o["keptFx"].toString();
+    keptShadow = o["keptShadow"].toString();
+    keptShadowValue = keptShadow.isEmpty() ? QJsonObject() : o["keptShadowValue"].toObject();
     header = o["header"].toBool(true);
     banded = o["banded"].toBool(true);
     totalRow = o["totalRow"].toBool();

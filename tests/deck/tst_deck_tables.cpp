@@ -11,6 +11,10 @@
 #include "app/picturetools.h"
 #include "app/formatpresets.h"
 #include "core/picturestyles.h"
+#include <QDomDocument>
+#include <QScopeGuard>
+#include <functional>
+#include "app/lossywarning.h"
 
 class DeckTableTests : public QObject {
     Q_OBJECT
@@ -1738,8 +1742,8 @@ private Q_SLOTS:
         QVERIFY2(xml.contains(QStringLiteral("cell3D")) && xml.contains(QStringLiteral("circle")), "the cell's bevel was lost");
     }
 
-    // The slide of a presentation with one table whose properties (a:tblPr) hold `pr`.
-    static std::unique_ptr<Document> deckWithTableProperties(const QString &pr, QString *err = nullptr)
+    // The bytes of a presentation with one table whose properties (a:tblPr) hold `pr`.
+    static QByteArray pptxWithTableProperties(const QString &pr)
     {
         Parts p = samplePptx();
         const QString frame = QStringLiteral(
@@ -1751,8 +1755,14 @@ private Q_SLOTS:
         QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml);
         slide.replace(QStringLiteral("</p:spTree>"), frame + QStringLiteral("</p:spTree>"));
         p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+        return pack(p);
+    }
+
+    // The slide of a presentation with one table whose properties (a:tblPr) hold `pr`.
+    static std::unique_ptr<Document> deckWithTableProperties(const QString &pr, QString *err = nullptr)
+    {
         QString local;
-        return deck::importPresentation(pack(p), err ? err : &local);
+        return deck::importPresentation(pptxWithTableProperties(pr), err ? err : &local);
     }
 
     // A table's shadow in a .pptx is the shadow shapes have (color, transparency, blur, distance, angle), and saving writes it back, so that
@@ -2174,6 +2184,139 @@ private Q_SLOTS:
         theTable(ed)->fx.shadow.on = true;
         menu = tableShadowMenu(w);
         QVERIFY(entryNamed(menu, QStringLiteral("No Shadow"))->isEnabled());
+    }
+
+    // Every shadow (outer, inner) in some markup, each as its name, its attributes in order, and what is inside it, so that two writings of one markup compare equal.
+    static QString shadowsIn(const QString &xml)
+    {
+        QDomDocument dom;
+        const QString whole = xml.contains(QStringLiteral("xmlns:a=")) ? xml : QStringLiteral("<w xmlns:a=\"urn:a\">") + xml + QStringLiteral("</w>");
+        if (!dom.setContent(whole)) return QStringLiteral("(not xml)");
+        std::function<QString(const QDomElement &)> canon = [&](const QDomElement &e) {
+            QStringList attrs;
+            const QDomNamedNodeMap map = e.attributes();
+            for (int i = 0; i < map.size(); ++i)
+                if (!map.item(i).nodeName().startsWith(QLatin1String("xmlns"))) attrs << map.item(i).nodeName() + QLatin1Char('=') + map.item(i).nodeValue();
+            attrs.sort();
+            QString out = e.tagName() + QLatin1Char('[') + attrs.join(QLatin1Char(',')) + QLatin1Char(']') + QLatin1Char('{');
+            for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) out += canon(c);
+            return out + QLatin1Char('}');
+        };
+        QString out;
+        for (const char *name : {"a:outerShdw", "a:innerShdw", "a:prstShdw"}) {
+            const QDomNodeList list = dom.elementsByTagName(QString::fromLatin1(name));
+            for (int i = 0; i < list.size(); ++i) out += canon(list.at(i).toElement());
+        }
+        return out;
+    }
+
+    // The slide XML of a .pptx file on disk.
+    static QString slideXmlOfFile(const QString &path)
+    {
+        office::Package pkg;
+        if (!pkg.readFile(path)) return QString();
+        QString xml;
+        for (const QString &name : pkg.partNames())
+            if (name.startsWith(QLatin1String("/ppt/slides/slide")) && pkg.part(name).contains("Table 40")) xml += QString::fromUtf8(pkg.part(name));
+        return xml;
+    }
+
+    // The shadows that real files hold, and the odd ones: each is written back as it was read when the person has not touched it (its transparency numbers, a theme color with its
+    // changes, rotWithShape, algn, sx and sy, an inner shadow's fields), through the file's save and open, a second save, Undo and Redo, and copy and paste.
+    static QStringList heldShadowsOfFiles()
+    {
+        return {QStringLiteral("<a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"ctr\" rotWithShape=\"0\"><a:srgbClr val=\"123456\"><a:alpha val=\"50000\"/></a:srgbClr></a:outerShdw>"),
+                QStringLiteral("<a:outerShdw blurRad=\"50800\" dist=\"25400\" dir=\"5400000\"><a:schemeClr val=\"accent1\"><a:lumMod val=\"75000\"/><a:alpha val=\"35000\"/></a:schemeClr></a:outerShdw>"),
+                QStringLiteral("<a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"1\"><a:srgbClr val=\"000000\"><a:alpha val=\"40000\"/></a:srgbClr></a:outerShdw>"),
+                QStringLiteral("<a:outerShdw blurRad=\"0\" dist=\"0\" sx=\"0\" sy=\"0\" algn=\"ctr\"><a:srgbClr val=\"000000\"/></a:outerShdw>"),
+                QStringLiteral("<a:outerShdw blurRad=\"50800000\" dist=\"30000000\" dir=\"2700000\" algn=\"ctr\"><a:srgbClr val=\"000000\"/></a:outerShdw>"),
+                QStringLiteral("<a:innerShdw blurRad=\"127000\" dist=\"50800\" dir=\"5400000\" sx=\"200000\" sy=\"200000\" algn=\"tl\"><a:srgbClr val=\"123456\"><a:alpha val=\"35000\"/></a:srgbClr></a:innerShdw>")};
+    }
+
+    void tableShadowThatIsNotChangedIsWrittenBackAsRead()
+    {
+        const QStringList shadows = heldShadowsOfFiles();
+        for (const QString &shadow : shadows) {
+            const QString what = shadow.left(80);
+            const QString pr = QStringLiteral("<a:effectLst>") + shadow + QStringLiteral("<a:reflection blurRad=\"6350\" stA=\"50000\" endPos=\"35000\"/></a:effectLst>");
+            const QString expected = shadowsIn(shadow);
+            QVERIFY2(!expected.isEmpty(), qPrintable(what));
+            // The file's own save and open: open it, save it, open it again, save it again.
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString path = dir.filePath(QStringLiteral("t.pptx"));
+            {
+                QFile f(path);
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(pptxWithTableProperties(pr));
+            }
+            for (int round = 0; round < 2; ++round) {
+                DeckWindow w;
+                QVERIFY2(w.openFile(path), qPrintable(what));
+                QVERIFY2(firstTable(*w.editor()->doc())->fx.shadow.on, qPrintable(what));
+                w.editor()->markUnsaved();
+                QVERIFY(w.save());
+                const QString xml = slideXmlOfFile(path);
+                QCOMPARE(shadowsIn(xml), expected);
+                QVERIFY2(xml.contains(QStringLiteral("<a:reflection")), qPrintable(what));
+            }
+            // The shared value the editor holds goes through the native form (what Undo, Redo, and copy and paste carry), and the markup travels with it.
+            auto d = deckWithTableProperties(pr);
+            QVERIFY(d);
+            {
+                auto copy = std::make_shared<TableItem>();
+                copy->fromJson(firstTable(*d)->toJson());
+                for (ItemPtr &it : d->pages[0]->items)
+                    if (it->type() == ItemType::Table) it = copy;
+                QCOMPARE(shadowsIn(savedSlideXml(*d)), expected);
+            }
+            // A shadow the person changed is written from the shared value: its new blur is there, and the file's own numbers are not.
+            TableItem *t = const_cast<TableItem *>(firstTable(*d));
+            t->fx.shadow.blur = 3.3;
+            t->fx.shadow.distance = 4.4;
+            const QString changed = shadowsIn(savedSlideXml(*d));
+            QVERIFY2(changed != expected, qPrintable(what));
+            QVERIFY2(!changed.isEmpty(), qPrintable(what));
+        }
+    }
+
+    // Undo and Redo of a change to the shadow, and copy and paste of the table, bring back a shadow that is written as the file had it.
+    void tableShadowAsReadSurvivesUndoRedoAndCopyPaste()
+    {
+        const QString shadow = heldShadowsOfFiles()[1];
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("t.pptx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pptxWithTableProperties(QStringLiteral("<a:effectLst>") + shadow + QStringLiteral("</a:effectLst>")));
+        }
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QVERIFY(w.openFile(path));
+        Editor *ed = w.editor();
+        const QString expected = shadowsIn(shadow);
+        ed->select(theTable(ed)->id);
+        QMenu *menu = tableShadowMenu(w);
+        QVERIFY(menu);
+        entryNamed(menu, formatpresets::shadowName(2))->trigger();
+        QVERIFY(shadowsIn(savedSlideXml(*ed->doc())) != expected);
+        ed->undo();
+        QCOMPARE(shadowsIn(savedSlideXml(*ed->doc())), expected);
+        ed->redo();
+        QVERIFY(shadowsIn(savedSlideXml(*ed->doc())) != expected);
+        ed->undo();
+        QCOMPARE(shadowsIn(savedSlideXml(*ed->doc())), expected);
+        // Copy and paste: the pasted table writes the same shadow.
+        ed->select(theTable(ed)->id);
+        ed->copy();
+        ed->paste();
+        const QString xml = savedSlideXml(*ed->doc());
+        QCOMPARE(xml.count(QStringLiteral("<a:outerShdw")), 2);
+        QCOMPARE(shadowsIn(xml), expected + expected);
     }
 
     // The window with the Table Layout tab shown, for looking at, when JO_SHOT_DIR names a folder.
