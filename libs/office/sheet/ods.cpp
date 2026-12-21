@@ -2737,7 +2737,7 @@ private:
             if (!odschart::parseStyles(content, m_limits, &store, error)) return false;
             jp::office::Chart chart;
             if (!odschart::chartFromOdf(content, store, &m_m.renames, &chart, error, notes)) return false;
-            *part = jp::office::writeChartPart(chart);
+            *part = jp::office::writeChartPart(chart, false);   // (as the file has it: no look it did not give)
             return !part->isEmpty();
         };
         // (the other embedded objects: the package's parts as the file names them, each read once)

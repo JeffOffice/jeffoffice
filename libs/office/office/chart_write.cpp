@@ -902,9 +902,11 @@ private:
 
 } // namespace
 
-QByteArray writeChartPart(const Chart &chart)
+QByteArray writeChartPart(const Chart &chart, bool drawnLooks)
 {
-    return Writer(chart).run();
+    if (!drawnLooks) return Writer(chart).run();
+    const Chart drawn = chartWithDrawnLooks(chart);
+    return Writer(drawn).run();
 }
 
 Chart blankChart(const Theme &theme)

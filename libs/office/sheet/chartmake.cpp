@@ -497,6 +497,7 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
     c.border.color = QColor(0xD9, 0xD9, 0xD9);
     c.border.width = 0.75;
     c.style = 2;
+    c.madeHere = like ? like->madeHere : true;   // (a chart remade from one keeps where that one came from)
     if (like) {
         // the colors a series takes are the chart's own (its style's, or the scheme chosen for it), the same ones a reset gives back
         if (!like->palette.isEmpty()) c.palette = like->palette;

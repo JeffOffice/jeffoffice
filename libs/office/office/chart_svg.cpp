@@ -490,15 +490,8 @@ QPen ChartPainter::penFor(const ChartLine &line, const QColor &fallback, double 
     return pen;
 }
 
-// The gray of the lines (gridlines, axes, borders) a chart's style draws: the text's color a quarter of the way to the background.
-QColor ChartPainter::lineColor() const
-{
-    const QColor text = m_chart.textColor.isValid() ? m_chart.textColor : QColor(Qt::black);
-    if (text.lightnessF() <= 0.5) return tinted(text, 0.75);
-    const QColor back = m_chart.backgroundColor.isValid() ? m_chart.backgroundColor : QColor(Qt::black);
-    auto mix = [](int a, int b) { return int(std::lround(a * 0.55 + b * 0.45)); };
-    return QColor(mix(text.red(), back.red()), mix(text.green(), back.green()), mix(text.blue(), back.blue()));
-}
+// The gray of the lines (gridlines, axes, borders) a chart's style draws.
+QColor ChartPainter::lineColor() const { return chartLineColor(m_chart); }
 
 void ChartPainter::titleBlock(const ChartTitle &t, double defaultSize, QFont *font, QColor *color) const
 {
@@ -1062,7 +1055,7 @@ void ChartPainter::paintRadar(const QRectF &area)
     }
     // ---- gridlines: a shape through the spokes at each mark of the value axis, and the spokes themselves
     if (m_val->majorGridlines && m_n >= 2) {
-        const QPen pen = penFor(m_val->gridline, classic, 0.75);
+        const QPen pen = penFor(m_val->gridline, classic, kChartLineWidth);
         if (pen.style() != Qt::NoPen) {
             m_p->setPen(pen);
             m_p->setBrush(Qt::NoBrush);
@@ -1084,7 +1077,7 @@ void ChartPainter::paintRadar(const QRectF &area)
         }
     }
     if (m_cat->majorGridlines || (m_cat->line.set && !m_cat->line.none)) {
-        const QPen pen = penFor(m_cat->majorGridlines ? m_cat->gridline : m_cat->line, classic, 0.75);
+        const QPen pen = penFor(m_cat->majorGridlines ? m_cat->gridline : m_cat->line, classic, kChartLineWidth);
         if (pen.style() != Qt::NoPen) {
             m_p->setPen(pen);
             const bool apart = drawSeparately(m_n);
@@ -1102,7 +1095,7 @@ void ChartPainter::paintRadar(const QRectF &area)
     }
     // the value axis along the top spoke
     if (!m_val->deleted && m_val->line.set && !m_val->line.none) {
-        m_p->setPen(penFor(m_val->line, classic, 0.75));
+        m_p->setPen(penFor(m_val->line, classic, kChartLineWidth));
         m_p->drawLine(centre, pointAt(0, 1));
     }
     m_p->restore();
@@ -2152,7 +2145,7 @@ void ChartPainter::paintAxes(const QRectF &outer)
 
     // ---- gridlines
     auto linesAcross = [&](const ChartAxis &a, const QVector<double> &at) {
-        const QPen pen = penFor(a.gridline, classic, 0.75);
+        const QPen pen = penFor(a.gridline, classic, kChartLineWidth);
         if (!a.majorGridlines || pen.style() == Qt::NoPen) return;
         m_p->setPen(pen);
         if (drawSeparately(int(at.size()))) {
@@ -2217,7 +2210,7 @@ void ChartPainter::paintAxes(const QRectF &outer)
     // One axis line from `a` to `b`, with its marks at `along` (positions on the line) that stand out to `side` (a unit vector across it).
     auto axisLine = [&](const ChartAxis &a, QPointF from, QPointF to, const QVector<double> &along, bool horizontal, QPointF side) {
         if (a.deleted) return;
-        const QPen pen = penFor(a.line, classic, 0.75);
+        const QPen pen = penFor(a.line, classic, kChartLineWidth);
         if (pen.style() == Qt::NoPen) return;
         m_p->setPen(pen);
         m_p->drawLine(from, to);
@@ -3015,6 +3008,36 @@ QByteArray chartSvgTuned(const Chart &chartWithFilters, const QSizeF &size, int 
     if (segmentsPerPath > 0) limits.segmentsPerPath = segmentsPerPath;
     bool thinned = false, leftOut = false;
     return drawOnce(drawnChart(chart, limits, &thinned), pictureSize(size), limits, &leftOut);
+}
+
+QColor chartLineColor(const Chart &chart)
+{
+    const QColor text = chart.textColor.isValid() ? chart.textColor : QColor(Qt::black);
+    if (text.lightnessF() <= 0.5) return tinted(text, 0.75);
+    const QColor back = chart.backgroundColor.isValid() ? chart.backgroundColor : QColor(Qt::black);
+    auto mix = [](int a, int b) { return int(std::lround(a * 0.55 + b * 0.45)); };
+    return QColor(mix(text.red(), back.red()), mix(text.green(), back.green()), mix(text.blue(), back.blue()));
+}
+
+Chart chartWithDrawnLooks(const Chart &chart)
+{
+    if (!chart.madeHere) return chart;   // (another program's chart: what it left unsaid stays so)
+    Chart c = chart;
+    const QColor gray = chartLineColor(chart);
+    // (as ChartPainter's penFor reads a line: its own color and width, else the gray and the usual width)
+    auto drawn = [&](ChartLine *l) {
+        if (l->none) return;
+        l->set = true;
+        if (!l->color.isValid()) l->color = gray;
+        if (!(l->width > 0)) l->width = kChartLineWidth;
+    };
+    const ChartType first = chart.plots.isEmpty() ? ChartType::Bar : chart.plots.first().type;
+    const bool spokes = first == ChartType::Radar || first == ChartType::Pie || first == ChartType::Doughnut;
+    for (ChartAxis &a : c.axes) {
+        if (a.majorGridlines) drawn(&a.gridline);
+        if (!spokes && !a.deleted && a.kind != ChartAxis::Series) drawn(&a.line);
+    }
+    return c;
 }
 
 } // namespace jp::office

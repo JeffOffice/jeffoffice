@@ -300,6 +300,9 @@ struct Chart {
     QString fontFamily;
     ChartFont font;                 // c:txPr of the chart: its text, unless a part says otherwise
     QColor textColor, backgroundColor;
+    // The chart was made in this program (Insert Chart, or remade from one that was): its lines that say no look are written with the look they are drawn with. A chart read
+    // from a file is not, so the lines another program left unsaid stay unsaid and that program draws them its own way.
+    bool madeHere = false;
     QColor styleText;               // the text color the theme gives (invalid for a chart that was not read from a theme): what a reset of the chart area gives back
     QColor background;              // the chart area's fill; invalid for none
     ChartLine border;               // the chart area's border
@@ -383,6 +386,14 @@ constexpr int kChartMaxLabel = 256;
 // coarser, from every nth point, and leaves out the labels that crowd it;
 // `coarser` is told whether it was.
 QByteArray chartSvg(const Chart &chart, const QSizeF &size, bool *coarser = nullptr);
+// The look chartSvg gives the lines of a chart (gridlines, axes, borders) that say no look of their own: kChartLineWidth points wide, in chartLineColor.
+constexpr double kChartLineWidth = 0.75;
+// The gray of those lines: the text's color a quarter of the way to the background.
+QColor chartLineColor(const Chart &chart);
+// A chart made here (madeHere), with that look written into what it leaves unsaid of its major gridlines and its axis lines: drawn the same, and saying so to a program that draws them its own way.
+// (A line said to be none stays none; a radar's or a pie's axes, which draw no line unless they say so, are left as they are. Titles are left as they are.)
+Chart chartWithDrawnLooks(const Chart &chart);
+
 // How many times chartSvg has drawn a chart on this thread since the program began: a count for tests of cost (a chart used by many frames is drawn once).
 qint64 chartSvgsMadeForTest();
 // The same, drawn as a test wants to see it: gridlines and the marks of axes

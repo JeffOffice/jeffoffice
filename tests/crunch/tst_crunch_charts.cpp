@@ -362,6 +362,56 @@ private Q_SLOTS:
         QCOMPARE(partsOf(e.path).value(QStringLiteral("xl/charts/chart1.xml")), first);
     }
 
+    // A line chart made here with a title and a horizontal axis title is saved with the look its lines are drawn with: gray gridlines and axis lines of the width drawn (in the .xlsx and in a copy
+    // as .ods), so other programs draw them as a person saw them. Its titles are saved as they are, with no size or weight of their own. Opened again, it is drawn as it was.
+    void aNewChartIsSavedWithTheLookItIsDrawnWith()
+    {
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Line));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QVERIFY(e.win.w.changePickedChart(QStringLiteral("Elements"), [](Chart *c) {
+            jp::office::sheet::setChartTitle(c, jp::office::sheet::TitleMode::Above);
+            jp::office::sheet::setChartTitleText(c, QStringLiteral("Sales"));
+            jp::office::sheet::setAxisTitleText(c, true, QStringLiteral("Quarter"));
+        }));
+        const QByteArray drawn = jp::office::chartSvg(chartOf(e), QSizeF(480, 288));
+        QVERIFY(save(e));
+        const QByteArray part = partsOf(e.path).value(QStringLiteral("xl/charts/chart1.xml"));
+        QVERIFY2(!part.contains("<c:majorGridlines/>"), part.constData());
+        QVERIFY2(QRegularExpression(QStringLiteral("<c:majorGridlines><c:spPr><a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"[0-9A-F]{6}\"/>")).match(QString::fromUtf8(part)).hasMatch(), part.constData());
+        QVERIFY2(!part.contains("<a:defRPr sz=") && !part.contains(" b=\"1\""), part.constData());   // (the titles say no size or weight)
+        // opened again: drawn as it was, the titles with no size of their own; saved again, the part is the same
+        Window second;
+        QVERIFY(second.open(e.copyOfFile()));
+        crunch::SheetObjects *o = second.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        QCOMPARE(jp::office::chartSvg(o->chartNow(0, 0), QSizeF(480, 288)), drawn);
+        QCOMPARE(o->chartNow(0, 0).title.font.size, 0.0);
+        QCOMPARE(jp::office::writeChartPart(o->chartNow(0, 0)), part);
+        // a copy as an .ods has the look too
+        const QString copy = e.folder.dir.filePath(QStringLiteral("look.ods"));
+        e.win.w.setSavePicker([&](const QString &, const QString &) { return copy; });
+        QSignalSpy made(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.saveCopy());
+        QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
+        QVERIFY(made.first().at(1).toBool());
+        QByteArray ods;
+        {
+            QFile f(copy);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            ods = f.readAll();
+        }
+        QMap<QString, QByteArray> odsParts;
+        QVERIFY(jp::readZip(ods, odsParts));
+        const QByteArray content = odsParts.value(QStringLiteral("Object 1/content.xml"));
+        QVERIFY2(content.contains("svg:stroke-width=") && content.contains("svg:stroke-color="), content.constData());
+        QVERIFY2(!content.contains("fo:font-weight="), content.constData());
+    }
+
     // A radar chart made in the window, in each of its three looks, is in the saved .xlsx as a radar chart of that style and opens again as it was (the window's own save and open), and
     // a copy saved as .ods has it as a radar of its class and opens as one; saved again with nothing changed, its part is as it was.
     void aNewRadarChartIsSavedAndReopensInBothFormats()
@@ -6014,6 +6064,10 @@ private Q_SLOTS:
         QCOMPARE(seriesOf(c)[1].valueRef, QStringLiteral("Sheet1!$D$2:$D$4"));
         QCOMPARE(seriesOf(c)[1].categoryRef, QStringLiteral("Sheet1!$E$2:$E$4"));   // (the labels are the chart's: every series has them)
         QCOMPARE(seriesOf(c)[0].categoryRef, QStringLiteral("Sheet1!$E$2:$E$4"));
+        // typed as a formula starts, with an equals sign: the cells are the same, and the file has them as the values' are written
+        d.setCategoryRef(QStringLiteral(" =Sheet1!$F$2:$F$4"));
+        QCOMPARE(seriesOf(d.result())[0].categoryRef, QStringLiteral("Sheet1!$F$2:$F$4"));
+        d.setCategoryRef(QStringLiteral("Sheet1!$E$2:$E$4"));
         // the cells the chart reads, typed: three series
         d.applyDataRange(QStringLiteral("Sheet1!$A$1:$D$4"));
         QCOMPARE(d.seriesShown(), 3);
