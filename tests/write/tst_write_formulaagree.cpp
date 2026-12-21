@@ -246,6 +246,28 @@ Answer sharedEngineAnswer(const Rows &rows, int atRow, int atCol, const QString 
     return Answer();
 }
 
+// ---- number pictures on both sides
+
+QString sharedText(double value, const QString &code, const QLocale &language)
+{
+    const calc::NumberSymbols symbols = calc::NumberSymbols::of(language);
+    const calc::Formatted f = calc::NumberFormat(code).format(value, calc::DateSystem::Date1900, 0, &symbols);
+    return f.failed ? QStringLiteral("(not shown)") : f.text;
+}
+
+// What a field with that number and picture shows in a paragraph.
+QString fieldText(const char *number, const char *picture)
+{
+    const QByteArray body = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> =" + QByteArray(number) + " \\# &quot;" +
+                            QString::fromLatin1(picture).toHtmlEscaped().toUtf8() + "&quot; </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>~</w:t></w:r>"
+                            "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+    QString err;
+    auto doc = WriteDoc::fromDocx(makeDocx(body), &err);
+    if (!doc) return QStringLiteral("(no document)");
+    updateFields(*doc);
+    return QString(doc->story()->begin().text()).remove(QChar::ObjectReplacementCharacter);
+}
+
 // ---- the cases of the formulas
 
 // A difference that stays: what each side answers, and why. The table code's answer is `table`, the shared engine's `shared`; `reference` says which one the specification (ECMA-376
@@ -481,6 +503,95 @@ const Case kCases[] = {
     {"max of nothing by function", "@", "MAX()", "", nullptr},
 };
 
+// ---- the cases of the number pictures
+
+// What each side shows for a number in a picture. The table code's picture is the field's (`\\# "picture"`: 0 # x . , - + 'text' and ; between the pictures for positive, negative, and zero),
+// the shared engine's is the number format code that says the same where it can; a difference that stays says both texts, which of them the specification (ECMA-376 17.16.4.2) agrees with,
+// and why.
+struct KnownText {
+    const char *table;
+    const char *shared;
+    const char *reference;
+    const char *why;
+};
+
+struct Picture {
+    const char *name;
+    const char *number;   // as a formula writes it
+    const char *picture;  // the table code's
+    const char *code;     // the shared engine's
+    const KnownText *known;
+};
+
+#define KNOWN(name, table, shared, reference, why) static const KnownText name = {table, shared, reference, why}
+
+KNOWN(kSmallNegative, "0.00", "-0.00", "unclear", "a negative number that rounds to nothing has no minus sign in the table code and keeps it in the shared engine");
+KNOWN(kHashSpace, "$ 15", "$15", "table", "a # with no digit is a space in the table code, as the specification says; the shared engine shows nothing");
+KNOWN(kHashSpacePoint, "$ 95.40", "$95.40", "table", "a # with no digit is a space in the table code, as the specification says; the shared engine shows nothing");
+KNOWN(kHashes, "  7", "7", "table", "a # with no digit is a space in the table code, as the specification says; the shared engine shows nothing");
+KNOWN(kHashPoint, "3", "3.", "unclear", "a point with no digit after it is dropped by the table code and kept by the shared engine");
+KNOWN(kPercentSign, "33%", "3300%", "table", "the percent sign is a character of the picture in the table code (the specification's own example shows 33%); the shared engine multiplies by 100");
+KNOWN(kPercentFraction, "1%", "50%", "table", "the percent sign is a character of the picture in the table code, which does not multiply; the shared engine multiplies by 100");
+KNOWN(kMinusNegative, "-5", "--5", "table", "a minus in the picture is the number's own sign in the table code; the shared engine writes it and adds the sign of a negative");
+KNOWN(kMinusPositive, " 5", "-5", "table", "a minus in the picture is a space for a number that is not negative in the table code (the specification); the shared engine writes it");
+KNOWN(kPlusNegative, "-5", "-+5", "table", "a plus in the picture is the number's own sign in the table code; the shared engine writes it and adds the sign of a negative");
+KNOWN(kPlusZero, " 0", "+0", "table", "a plus in the picture is a space for zero in the table code (the specification); the shared engine writes it");
+KNOWN(kNegativeSectionMinus, " $1,234.50", "-$1,234.50", "shared", "a minus in the picture of the negative section shows as a space in the table code; the specification's own example shows the minus");
+
+#undef KNOWN
+
+const Picture kPictures[] = {
+    {"digits", "3.14159", "0.00", "0.00", nullptr},
+    {"leading zeros", "5", "000", "000", nullptr},
+    {"whole number", "7", "0", "0", nullptr},
+    {"one decimal", "12345.6789", "0.0", "0.0", nullptr},
+    {"six decimals", "5", "0.000000", "0.000000", nullptr},
+    {"two places for tenths", "1", "00.0", "00.0", nullptr},
+    {"no whole digits", "0.5", ".00", ".00", nullptr},
+    {"half rounds up", "2.5", "0", "0", nullptr},
+    {"negative half rounds away", "-2.5", "0", "0", nullptr},
+    {"decimal half", "2.675", "0.00", "0.00", nullptr},
+    {"eighth", "0.125", "0.00", "0.00", nullptr},
+    {"small negative", "-0.001", "0.00", "0.00", &kSmallNegative},
+    {"groups", "1234567.891", "#,##0.00", "#,##0.00", nullptr},
+    {"groups rounded up a place", "999999.999", "#,##0", "#,##0", nullptr},
+    {"groups of zero", "0", "#,##0", "#,##0", nullptr},
+    {"groups with hashes", "1234567", "#,###,###", "#,###,###", nullptr},
+    {"groups of a negative", "-1234567", "#,##0", "#,##0", nullptr},
+    {"large number", "123456789012345", "#,##0", "#,##0", nullptr},
+    {"larger than fifteen digits", "100000000000000000000", "0", "0", nullptr},
+    {"currency sign", "1234", "$#,##0.00", "$#,##0.00", nullptr},
+    {"currency sign with zeros", "95.4", "$0.00", "$0.00", nullptr},
+    {"currency sign with hashes", "15", "$###", "$###", &kHashSpace},
+    {"currency sign and point with hashes", "95.4", "$###.00", "$###.00", &kHashSpacePoint},
+    {"hashes", "7", "##0", "##0", &kHashes},
+    {"hashes and a point", "3", "#.##", "#.##", &kHashPoint},
+    {"percent sign", "33", "##%", "##%", &kPercentSign},
+    {"percent sign of a fraction", "0.5", "0%", "0%", &kPercentFraction},
+    {"minus before a negative", "-5", "0", "0", nullptr},
+    {"minus sign in the picture, negative", "-5", "-0", "-0", &kMinusNegative},
+    {"minus sign in the picture, positive", "5", "-0", "-0", &kMinusPositive},
+    {"plus sign in the picture, positive", "5", "+0", "+0", nullptr},
+    {"plus sign in the picture, negative", "-5", "+0", "+0", &kPlusNegative},
+    {"plus sign in the picture, zero", "0", "+0", "+0", &kPlusZero},
+    {"negative section, positive", "5", "0;(0)", "0;(0)", nullptr},
+    {"negative section, negative", "-5", "0;(0)", "0;(0)", nullptr},
+    {"negative section, zero", "0", "0;(0)", "0;(0)", nullptr},
+    {"negative section with a currency sign", "-1234.5", "$#,##0.00;-$#,##0.00", "$#,##0.00;-$#,##0.00", &kNegativeSectionMinus},
+    {"zero section, zero", "0", "0;(0);zero", "0;(0);\"zero\"", nullptr},
+    {"zero section, positive", "4", "0;(0);zero", "0;(0);\"zero\"", nullptr},
+    {"zero section, negative", "-4", "0;(0);zero", "0;(0);\"zero\"", nullptr},
+    {"literal text", "3.975", "0.00 'is the sales tax'", "0.00\" is the sales tax\"", nullptr},
+    {"literal text first", "12", "'No: '0", "\"No: \"0", nullptr},
+    {"literal text in the negative section", "-3", "0;'minus '0", "0;\"minus \"0", nullptr},
+    {"other characters", "12", "0 kg", "0\" kg\"", nullptr},
+    {"digits dropped", "222492", "x##", "", nullptr},
+    {"digits dropped after the point", "0.125", "0.00x", "", nullptr},
+    {"digits dropped to tenths", "0.75", ".x", "", nullptr},
+};
+
+constexpr int kPictureCount = int(sizeof(kPictures) / sizeof(kPictures[0]));
+
 constexpr int kCaseCount = int(sizeof(kCases) / sizeof(kCases[0]));
 
 } // namespace
@@ -589,6 +700,65 @@ private Q_SLOTS:
             return out;
         };
         QCOMPARE(answers(QLocale::German), answers(QLocale::English));
+    }
+
+    // The text each side shows for a number in a picture, compared exactly. A picture with no equal in the shared engine's codes (the digits dropped) has no shared code and is read in
+    // the next test.
+    void numberPicturesAgree_data()
+    {
+        QTest::addColumn<int>("index");
+        for (int i = 0; i < kPictureCount; ++i)
+            if (*kPictures[i].code) QTest::newRow(kPictures[i].name) << i;
+    }
+    void numberPicturesAgree()
+    {
+        QFETCH(int, index);
+        PinnedLocale pinned;
+        const Picture &p = kPictures[index];
+        const double value = QString::fromLatin1(p.number).toDouble();
+        const QString table = fields::numberInPicture(value, QString::fromLatin1(p.picture));
+        const QString shared = sharedText(value, QString::fromLatin1(p.code), QLocale(QLocale::English, QLocale::UnitedStates));
+        QCOMPARE(fieldText(p.number, p.picture), table);   // (the field that holds the formula and the picture shows what the picture code makes)
+        const QString said = QStringLiteral("table code: \"%1\", shared engine: \"%2\"").arg(table, shared);
+        if (!p.known) {
+            QVERIFY2(table == shared, qPrintable(said));
+            return;
+        }
+        QVERIFY2(table != shared, qPrintable(QStringLiteral("the listed difference is gone (%1): %2").arg(QLatin1String(p.known->why), said)));
+        QVERIFY2(table == QLatin1String(p.known->table), qPrintable(QStringLiteral("the table code's text changed: ") + said));
+        QVERIFY2(shared == QLatin1String(p.known->shared), qPrintable(QStringLiteral("the shared engine's text changed: ") + said));
+    }
+
+    // In a language with a comma for the decimal (and a point for the groups) the shared engine shows the person's marks, and the table code shows the same text as in English: its picture
+    // has no language (the specification says the marks are the locale's). This is one difference for every picture that has a mark, and it is asserted for each.
+    void commaDecimalLanguageShowsTheMarks_data() { numberPicturesAgree_data(); }
+    void commaDecimalLanguageShowsTheMarks()
+    {
+        QFETCH(int, index);
+        const Picture &p = kPictures[index];
+        const double value = QString::fromLatin1(p.number).toDouble();
+        const QLocale german(QLocale::German, QLocale::Germany);
+        PinnedLocale pinned{german};
+        const QString tableEnglish = fields::numberInPicture(value, QString::fromLatin1(p.picture));
+        const QString sharedEnglish = sharedText(value, QString::fromLatin1(p.code), QLocale(QLocale::English, QLocale::UnitedStates));
+        const QString table = fields::numberInPicture(value, QString::fromLatin1(p.picture));
+        const QString shared = sharedText(value, QString::fromLatin1(p.code), german);
+        QCOMPARE(table, tableEnglish);   // (known: the table code does not change its marks)
+        QString swapped = sharedEnglish;
+        for (QChar &ch : swapped) ch = ch == QLatin1Char('.') ? QLatin1Char(',') : ch == QLatin1Char(',') ? QLatin1Char('.') : ch;
+        QCOMPARE(shared, swapped);
+        // (a text with a mark in it, that was the same in English, differs now)
+        if (tableEnglish.contains(QLatin1Char('.')) || tableEnglish.contains(QLatin1Char(',')))
+            if (sharedEnglish == tableEnglish) QVERIFY2(table != shared, qPrintable(table + QLatin1Char('/') + shared));
+    }
+
+    // The pictures that have no equal in the shared engine's codes are the specification's own examples.
+    void digitsDroppedAreAsTheSpecificationShowsThem()
+    {
+        PinnedLocale pinned;
+        QCOMPARE(fields::numberInPicture(222492, QStringLiteral("x##")), QStringLiteral("492"));
+        QCOMPARE(fields::numberInPicture(0.125, QStringLiteral("0.00x")), QStringLiteral("0.125"));
+        QCOMPARE(fields::numberInPicture(0.75, QStringLiteral(".x")), QStringLiteral(".8"));
     }
 
     // The table is a list, not the whole story: the cases cover what the table code supports.
