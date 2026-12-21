@@ -12,8 +12,10 @@
 namespace jp::office {
 
 // The chart part (c:chartSpace) for the model. The numbers and words each series stores are the model's (the cells' contents when the chart was last given them), the references are
-// written as they are (c:f). A series without a reference is written as literal data.
-QByteArray writeChartPart(const Chart &chart);
+// written as they are (c:f). A series without a reference is written as literal data. What the chart leaves unsaid of the look of its gridlines and axis lines is written as it is
+// drawn (chartWithDrawnLooks), so that other programs draw it so too; a reader that makes a part of a chart in another kind of file passes `drawnLooks` false, and the part says only what the
+// file said.
+QByteArray writeChartPart(const Chart &chart, bool drawnLooks = true);
 
 // Whether a chart part holds only what writeChartPart writes, or writes back from what the model kept as the file wrote it (gradients and effects, the labels and looks of single points, legend
 // entries, date axis units, the part's links): decided by writing what is read and reading it again. Not a kind of chart that is not drawn, a picture fill, a trend line, error bars, or 3-D.

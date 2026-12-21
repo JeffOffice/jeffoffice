@@ -248,6 +248,10 @@ private Q_SLOTS:
     {
         Chart c = comboChart();
         c.plots[0].series[0].labels.value = true;
+        // (a line with no end of its own, for the case of the flat line end: the gridlines', given a look of their own)
+        axisOf(c, 222)->gridline.set = true;
+        axisOf(c, 222)->gridline.color = QColor(0x80, 0x80, 0x80);
+        axisOf(c, 222)->gridline.width = 0.75;
         const QByteArray plain = writeChartPart(c);
         QVERIFY(chartIsFullyModeled(plain, nullptr));
         QVERIFY(plain.contains("<a:ln w=") && plain.contains("<a:bodyPr/>") && plain.contains("</a:p>"));
@@ -630,6 +634,124 @@ private Q_SLOTS:
             QString why;
             QVERIFY2(chartIsFullyModeled(writeChartPart(c), &why), qPrintable(why));
         }
+    }
+
+    // A chart that says nothing of the look of its gridlines and axis lines is written with the look they are drawn with (gray, and as wide as drawn), so another program draws what a person
+    // saw; read back, it is drawn the same and written the same. A look the chart has of its own is written as it is, and its titles are left as they are (no size or weight of their own).
+    void theLookAChartIsDrawnWithIsWritten()
+    {
+        const ChartType kinds[] = {ChartType::Bar, ChartType::Line, ChartType::Area, ChartType::Scatter, ChartType::Radar};
+        for (const ChartType kind : kinds) {
+            const QByteArray where = QByteArray::number(int(kind));
+            Chart c = blankChart(defaultTheme());
+            c.madeHere = true;   // (as Insert Chart makes it)
+            ChartPlot p;
+            p.type = kind;
+            p.grouping = kind == ChartType::Bar ? ChartGrouping::Clustered : ChartGrouping::Standard;
+            p.axisIds[0] = 1;
+            p.axisIds[1] = 2;
+            ChartAxis a, b;
+            a.id = 1;
+            a.crossId = 2;
+            a.kind = kind == ChartType::Scatter ? ChartAxis::Value : ChartAxis::Category;
+            a.title.present = true;
+            a.title.text = QStringLiteral("Month");
+            b.kind = ChartAxis::Value;
+            b.id = 2;
+            b.crossId = 1;
+            b.position = QStringLiteral("l");
+            b.majorGridlines = true;
+            c.axes << a << b;
+            ChartSeries s = seriesOf(QStringLiteral("S"), QString(), QStringLiteral("Sheet1!$A$2:$A$4"), QStringLiteral("Sheet1!$B$2:$B$4"), {"a", "b", "c"}, {1, 3, 2}, QColor("#112233"));
+            if (kind == ChartType::Scatter) {
+                s.categories.clear();
+                s.categoryRef.clear();
+                s.xRef = QStringLiteral("Sheet1!$A$2:$A$4");
+                s.xValues = {1, 2, 3};
+            }
+            p.series << s;
+            c.plots << p;
+            c.title.present = true;
+            c.title.text = QStringLiteral("Sales");
+            const QByteArray xml = writeChartPart(c);
+            QVERIFY2(!xml.contains("<c:majorGridlines/>"), where.constData());
+            Chart r;
+            QString err;
+            QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+            // the gridlines: the gray and the width they are drawn with
+            const ChartLine grid = r.axis(2)->gridline;
+            QVERIFY2(grid.set && !grid.none && grid.color.isValid(), where.constData());
+            QCOMPARE(grid.width, 0.75);
+            const QByteArray drawn = chartSvg(c, QSizeF(480, 288));
+            QVERIFY2(drawn.contains(QByteArray("stroke=\"") + grid.color.name().toLatin1() + "\""), where.constData());
+            QVERIFY2(grid.color != QColor(Qt::black), where.constData());
+            // the axis lines as they are drawn (a radar draws none where it says none)
+            for (const qint64 id : {qint64(1), qint64(2)}) {
+                const ChartLine axisLine = r.axis(id)->line;
+                if (kind == ChartType::Radar) {
+                    QVERIFY2(!axisLine.set, where.constData());
+                } else {
+                    QVERIFY2(axisLine.set && axisLine.color == grid.color, where.constData());
+                    QCOMPARE(axisLine.width, 0.75);
+                }
+            }
+            // the titles say no size or weight of their own: they are drawn as the chart's titles are
+            QCOMPARE(r.title.font.size, 0.0);
+            QVERIFY(r.title.font.bold < 0);
+            QCOMPARE(r.axis(1)->title.font.size, 0.0);
+            QVERIFY(r.axis(1)->title.font.bold < 0);
+            QVERIFY2(!xml.contains(" sz=\"") && !xml.contains(" b=\""), xml.constData());
+            // read back, it is drawn as it was, and written again it is the same
+            QCOMPARE(chartSvg(r, QSizeF(480, 288)), drawn);
+            QCOMPARE(writeChartPart(r), xml);
+            QString why;
+            QVERIFY2(chartIsFullyModeled(xml, &why), qPrintable(why));
+        }
+        // a look the chart has is its own: written as it is
+        Chart c = comboChart();
+        c.madeHere = true;
+        axisOf(c, 222)->gridline.set = true;
+        axisOf(c, 222)->gridline.color = QColor(Qt::red);
+        axisOf(c, 222)->gridline.width = 2;
+        axisOf(c, 111)->line.set = true;
+        axisOf(c, 111)->line.none = true;
+        Chart r;
+        QVERIFY(readChart(writeChartPart(c), defaultTheme(), ColorMap(), &r));
+        QCOMPARE(r.axis(222)->gridline.color, QColor(Qt::red));
+        QCOMPARE(r.axis(222)->gridline.width, 2.0);
+        QVERIFY(r.axis(111)->line.none);
+        QCOMPARE(chartSvg(r, QSizeF(480, 288)), chartSvg(c, QSizeF(480, 288)));
+    }
+
+    // Another program's chart, changed here and saved: the lines it left unsaid stay unsaid (that program draws them its own way); one made here is given the look.
+    void anotherProgramsChartKeepsTheLinesItLeftUnsaid()
+    {
+        const QByteArray theirs = writeChartPart(comboChart());   // (comboChart is not made here: as another program writes it, lines with no look)
+        QVERIFY(theirs.contains("<c:majorGridlines/>"));
+        Chart r;
+        QVERIFY(readChart(theirs, defaultTheme(), ColorMap(), &r));
+        QVERIFY(!r.madeHere);
+        r.title.present = true;
+        r.title.text = QStringLiteral("Changed here");
+        const QByteArray saved = writeChartPart(r);
+        QVERIFY(saved.contains("Changed here"));
+        QVERIFY2(saved.contains("<c:majorGridlines/>"), saved.constData());
+        QVERIFY(!r.axis(222)->gridline.set);
+        Chart again;
+        QVERIFY(readChart(saved, defaultTheme(), ColorMap(), &again));
+        QVERIFY(!again.axis(222)->gridline.set && !again.axis(111)->line.set);
+        // the same chart made here is given the look
+        Chart mine = comboChart();
+        mine.madeHere = true;
+        QVERIFY(!writeChartPart(mine).contains("<c:majorGridlines/>"));
+    }
+
+    // A chart that a reader of another kind of file makes into a part is written as it was read, with no look the file did not give.
+    void aChartReadFromAnotherKindOfFileIsWrittenAsItWasRead()
+    {
+        const QByteArray plain = writeChartPart(comboChart(), false);
+        QVERIFY(plain.contains("<c:majorGridlines/>"));
+        QVERIFY(!plain.contains("<a:ln w=\"9525\">"));
     }
 
     // A radar chart is written as c:radarChart with the style of its look, its series as a line's less the smoothing, and read back the same, in each of its three looks.

@@ -1518,7 +1518,7 @@ private:
                 continue;
             }
             ImportedChart ic;
-            ic.part = office::writeChartPart(cr.chart);
+            ic.part = office::writeChartPart(cr.chart, false);   // (as the file has it: no look it did not give)
             chartBytes += ic.part.size();
             if (cr.lost) m_chartParts = true;
             if (cr.surface) m_chartSurface = true;

@@ -32,6 +32,17 @@ namespace jp {
 using namespace jp::office;
 using namespace jp::office::sheet;
 
+namespace {
+
+// Cells as a person types them, with the equals sign a formula starts with or without it: the reference itself ("Sheet1!$A$2:$A$7"), as the file writes every reference.
+QString typedCells(const QString &text)
+{
+    const QString t = text.trimmed();
+    return t.startsWith(QLatin1Char('=')) ? t.mid(1).trimmed() : t;
+}
+
+} // namespace
+
 const QVector<ChartKindEntry> &chartKindEntries()
 {
     static const QVector<ChartKindEntry> entries = {
@@ -212,7 +223,7 @@ private:
     {
         QString why;
         auto ok = [&](const QString &ref) { return ref.isEmpty() || !m_request.checkRef || m_request.checkRef(ref, &why); };
-        const QString values = m_values->text().trimmed(), x = m_x ? m_x->text().trimmed() : QString(), sizes = m_sizes ? m_sizes->text().trimmed() : QString();
+        const QString values = typedCells(m_values->text()), x = m_x ? typedCells(m_x->text()) : QString(), sizes = m_sizes ? typedCells(m_sizes->text()) : QString();
         if (values.isEmpty() || !ok(values) || !ok(x) || !ok(sizes)) {
             m_problem->setText(why.isEmpty() ? tr("Type the cells the values are in.") : why);
             return false;
@@ -326,7 +337,7 @@ SelectDataDialog::SelectDataDialog(const SelectDataRequest &request, QWidget *pa
     connect(up, &QPushButton::clicked, this, [this] { moveSeries(m_list->currentRow(), -1); });
     connect(down, &QPushButton::clicked, this, [this] { moveSeries(m_list->currentRow(), 1); });
     connect(switchButton, &QPushButton::clicked, this, [this] { switchRowsAndColumns(); });
-    connect(useRange, &QPushButton::clicked, this, [this] { applyDataRange(m_range->text()); });
+    connect(useRange, &QPushButton::clicked, this, [this] { applyDataRange(typedCells(m_range->text())); });
     connect(m_list, &QListWidget::itemDoubleClicked, this, [this] {
         if (m_list->currentRow() >= 0 && editSeries(m_list->currentRow())) rebuildList();
     });
@@ -449,7 +460,7 @@ void SelectDataDialog::setBlanks(const QString &how, bool plotHidden)
 Chart SelectDataDialog::result() const
 {
     QVector<ChartSeries> series = m_series;
-    const QString cats = m_categories->text().trimmed();
+    const QString cats = typedCells(m_categories->text());
     const bool scatter = m_chart.type() == ChartType::Scatter;
     for (ChartSeries &s : series)
         if (!scatter && cats != s.categoryRef) {

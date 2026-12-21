@@ -435,7 +435,7 @@ QString Reader::chartRelationship(const Odf &o, int object)
     if (m_chartPoints + points > kMostChartPoints) return failed(QCoreApplication::translate("odt", "charts past the number of points all the charts of a document may have"));
     m_chartPoints += points;
     for (const QString &n : std::as_const(notes)) left(n);
-    const QByteArray bytes = writeChartPart(chart);
+    const QByteArray bytes = writeChartPart(chart, false);   // (as the file has it: no look it did not give)
     if (bytes.isEmpty()) return failed(QString());
     const QString name = QStringLiteral("/word/charts/chart%1.xml").arg(++m_chartCount);
     m_out.addPart(name, bytes, QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
