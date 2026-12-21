@@ -13987,6 +13987,60 @@ private Q_SLOTS:
         QCOMPARE(doc->diagramImageBytes(), qint64(png.size()));
     }
 
+    // A 3-D model (a choice for newer programs) comes with a flat picture of it as its other form: the picture is shown in the line, and a save keeps the model, the picture, and the choice.
+    void aThreeDModelShowsItsKeptPictureAndIsSavedWithTheModelAndThePicture()
+    {
+        const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        const QByteArray modelNs = "http://schemas.microsoft.com/office/drawing/2017/model3d";
+        const QByteArray frame = "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:docPr id=\"3\" name=\"Model 3\" descr=\"A cube\"/><wp:cNvGraphicFramePr/>";
+        const QByteArray choice = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"" + modelNs + "\"><am3d:model3d xmlns:am3d=\"" + modelNs +
+                                  "\" r:embed=\"rIdModel\"><am3d:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></am3d:spPr>"
+                                  "<am3d:camera><am3d:pos x=\"0\" y=\"0\" z=\"5\"/></am3d:camera></am3d:model3d></a:graphicData></a:graphic></wp:inline></w:drawing>";
+        const QByteArray fallback = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                                    "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"Model 3\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                                    "<pic:blipFill><a:blip r:embed=\"rIdPic\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm>"
+                                    "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"),
+                  QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
+                      " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><w:body><w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>"
+                      "<w:r><mc:AlternateContent><mc:Choice Requires=\"am3d\" xmlns:am3d=\"" + modelNs + "\">" + choice + "</mc:Choice><mc:Fallback>" + fallback + "</mc:Fallback></mc:AlternateContent></w:r>"
+                      "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p></w:body></w:document>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addPart(QStringLiteral("/word/media/model1.glb"), model, QStringLiteral("model/gltf.binary"));
+        w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
+        w.addRelationship(QStringLiteral("/"), jp::testing::relBase() + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdModel"), QStringLiteral("http://schemas.microsoft.com/office/2017/06/relationships/model3d"), QStringLiteral("/word/media/model1.glb"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdPic"), jp::testing::relBase() + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+        auto doc = open(w.finish());
+        QVERIFY(doc);
+        // Opened: the flat picture is set in the line where the model is, at the size the file gives (200 by 100 points).
+        const auto pic = pictureOfPage(*doc);
+        QVERIFY2(pic, "a picture is set in the line");
+        QCOMPARE(pic->rect.width(), 200.0);
+        QCOMPARE(pic->rect.height(), 100.0);
+        bool shown = false;
+        for (const auto &img : doc->flow().images) shown = shown || (img.format == QLatin1String("png") && img.bytes == png);
+        QVERIFY2(shown, "the kept picture's bytes are the one drawn");
+        // Saved: the model's part, the picture, and the choice that names them are all in the file, and the document opens the same again.
+        const QByteArray saved = doc->toDocx();
+        office::Package pkg;
+        QVERIFY(pkg.read(saved));
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/model1.glb")), model);
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/image1.png")), png);
+        const QByteArray xml = pkg.part(QStringLiteral("/word/document.xml"));
+        QVERIFY2(xml.contains("model3d") && xml.contains("mc:Fallback") && xml.contains("rIdModel"), xml.constData());
+        bool related = false;
+        for (const office::Relationship &r : pkg.relationships(QStringLiteral("/word/document.xml"))) related = related || r.type.endsWith(QLatin1String("/model3d"));
+        QVERIFY(related);
+        auto again = open(saved);
+        QVERIFY(again);
+        const auto pic2 = pictureOfPage(*again);
+        QVERIFY(pic2);
+        QCOMPARE(pic2->rect.width(), 200.0);
+    }
+
     // A diagram whose file keeps no drawing shows the picture that the older form of the object holds, or else a box that says what it is.
     void aDiagramWithoutADrawingShowsItsFallbackPictureOrALabeledPlaceholder()
     {
