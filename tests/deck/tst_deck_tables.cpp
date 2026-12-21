@@ -23,6 +23,14 @@ class DeckTableTests : public QObject {
 private Q_SLOTS:
     void initTestCase() { initDeckTestCase(); }
 
+    // Showing the Format pane is kept as a setting that every later window opens with, in this program too (the next test class opens its windows with a pane taking room from the slide
+    // area): each test starts with the setting off, and puts it back off, however the test ends.
+    void init()
+    {
+        QVERIFY2(!Settings::get().value(QStringLiteral("view/formatPane"), false).toBool(), "an earlier test left the Format pane to open with every new window");
+    }
+    void cleanup() { Settings::get().setValue(QStringLiteral("view/formatPane"), false); }
+
 private:
     // The colors of the presentation's theme, as a table style takes them.
     static office::Theme tableThemeOf(const Document &d)
