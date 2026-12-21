@@ -6,6 +6,7 @@
 #include "../isolatesettings.h"
 #include "../withdialog.h"
 #include "../pub/threadscript.h"
+#include "core/blockmove.h"
 #include "core/contentcontrolops.h"
 #include "core/proofops.h"
 #include "core/textboxops.h"
@@ -14198,6 +14199,209 @@ private Q_SLOTS:
     void aMovedSectionHoldingAFieldKeepsItOnce() { checkMovedSectionHolds(Held::Field, "field"); }
     void aMovedSectionHoldingAContentControlKeepsItOnce() { checkMovedSectionHolds(Held::Control, "content control"); }
     void aMovedSectionHoldingANoteReferenceKeepsItOnce() { checkMovedSectionHolds(Held::Note, "note reference"); }
+
+    // ---------------------------------------------------------------- the paragraphs that end the document: which look each keeps
+    // The look of each paragraph of a saved document (its words, style, alignment, and list), as text, in order.
+    static QStringList looksOf(WriteDoc &doc)
+    {
+        static const QRegularExpression words(QStringLiteral("<w:t[^>]*>([^<]*)</w:t>")), style(QStringLiteral("<w:pStyle w:val=\"([^\"]*)\"")), align(QStringLiteral("<w:jc w:val=\"([^\"]*)\""));
+        QStringList out;
+        for (const QString &p : savedParagraphs(doc))
+            out << words.match(p).captured(1) + QLatin1Char('|') + style.match(p).captured(1) + QLatin1Char('|') + align.match(p).captured(1) + QLatin1Char('|') + listOf(p);
+        return out;
+    }
+    static QByteArray lookBody()
+    {
+        return para(run("P0 words")) + para(run("P1 words")) +
+               para(run("P2 words"), "<w:pStyle w:val=\"Fancy\"/>" + numPr(1, 0) + "<w:jc w:val=\"center\"/>") +   // (the one before the cut: styled, in a list, centered)
+               para(run("P3 words"), "<w:pStyle w:val=\"Other\"/><w:jc w:val=\"right\"/>") +
+               para(run("P4 words"), "<w:pStyle w:val=\"Other\"/>" + numPr(2, 0) + "<w:jc w:val=\"both\"/>");
+    }
+    static QByteArray lookDocx()
+    {
+        return makeDocxNumbered(lookBody(), "<w:style w:type=\"paragraph\" w:styleId=\"Fancy\"><w:name w:val=\"Fancy\"/><w:pPr><w:spacing w:before=\"120\"/></w:pPr></w:style>"
+                                            "<w:style w:type=\"paragraph\" w:styleId=\"Other\"><w:name w:val=\"Other\"/><w:pPr><w:spacing w:after=\"240\"/></w:pPr></w:style>");
+    }
+    // The paragraph before the paragraphs that are cut from the end, and each of those, keep their own style, alignment, and list, when the cut is accepted, rejected, and saved and opened again.
+    void paragraphsCutFromTheEndOfTheDocumentKeepTheirStyleAlignmentAndList()
+    {
+        QStringList original;
+        {
+            auto plain = open(lookDocx());
+            original = looksOf(*plain);
+        }
+        QCOMPARE(int(original.size()), 5);
+        QVERIFY2(original.at(2).contains(QStringLiteral("Fancy|center|1/0")) && original.at(3).contains(QStringLiteral("Other|right|-")) && original.at(4).contains(QStringLiteral("Other|both|2/0")), qPrintable(original.join(QLatin1Char(','))));
+        QStringList moved = {original.at(0), original.at(3), original.at(4), original.at(1), original.at(2)};
+        for (int way = 0; way < 4; ++way) {   // accept, reject, in the window; accept, reject, in the file opened again
+            MoveWindow m(lookDocx());
+            m.cutToEndAndPasteBefore(3, 1);
+            QVERIFY2(m.count(Revision::MovedTo) == 2, qPrintable(QString::number(m.kinds().size()) + QStringLiteral(" changes, kinds ") + [&] { QStringList k; for (auto x : m.kinds()) k << QString::number(int(x)); return k.join(QLatin1Char(',')); }()));
+            const bool accept = way % 2 == 0;
+            std::unique_ptr<WriteDoc> reopened;
+            WriteDoc *doc = m.doc;
+            if (way >= 2) {
+                reopened = open(savedByWindow(m.w));
+                QVERIFY(reopened);
+                doc = reopened.get();
+            }
+            QVERIFY((accept ? acceptAll(*doc) : rejectAll(*doc)) > 0);
+            const QStringList got = looksOf(*doc);
+            QVERIFY2(got == (accept ? moved : original), qPrintable(QStringLiteral("way %1: ").arg(way) + got.join(QLatin1Char(',')) + QStringLiteral(" instead of ") + (accept ? moved : original).join(QLatin1Char(','))));
+        }
+    }
+
+    // The mark of the paragraph before a cut that ends the document goes with the cut. Where that mark is another person's change already, Reject All and Accept All give what they give when the
+    // same words are deleted with Track Changes on and no move is recorded: the move adds nothing to what the deletion does with that change.
+    void aCutFromTheEndWhoseFormerParagraphMarkHoldsAChangeIsSettledAsAPlainDeletionIs()
+    {
+        auto plainDelete = [](const QByteArray &body, int firstBlock, bool accept) {
+            MoveWindow d(makeDocx(body));
+            QTextCursor c(d.doc->story());
+            c.setPosition(d.start(firstBlock) - 1);
+            c.setPosition(d.doc->story()->characterCount() - 1, QTextCursor::KeepAnchor);
+            d.w.view()->setCursor(c);
+            QTest::keyClick(d.w.view(), Qt::Key_Delete);
+            auto settled = open(savedByWindow(d.w));
+            if (accept) acceptAll(*settled);
+            else rejectAll(*settled);
+            return bodyTexts(*settled);
+        };
+        {   // Cut and paste.
+            const QByteArray body = para(run("P0 words")) + para(run("P1 words")) + para(run("P2 words"), "<w:rPr><w:ins" + rev(5) + "/></w:rPr>") + para(run("P3 words")) + para(run("P4 words"));
+            MoveWindow m(makeDocx(body));
+            m.cutToEndAndPasteBefore(3, 1);
+            QCOMPARE(m.count(Revision::MovedTo), 2);
+            const QByteArray saved = savedByWindow(m.w);
+            auto back = open(saved);
+            rejectAll(*back);
+            QCOMPARE(bodyTexts(*back), plainDelete(body, 3, false));
+            auto kept = open(saved);
+            acceptAll(*kept);
+            QCOMPARE(bodyTexts(*kept), QStringList({"P0 words", "P3 words", "P4 words", "P1 words", "P2 words"}));
+        }
+        {   // The last section moved up.
+            const QByteArray sections = para(run("H0"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B0")) + para(run("B0b"), "<w:rPr><w:ins" + rev(5) + "/></w:rPr>") + para(run("H1"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B1"));
+            SectionWindow s(sections);
+            s.command("H1", true);
+            QCOMPARE(s.m.count(Revision::MovedTo), 2);
+            const QByteArray saved = savedByWindow(s.m.w);
+            auto back = open(saved);
+            rejectAll(*back);
+            QCOMPARE(bodyTexts(*back), plainDelete(sections, 3, false));
+            auto kept = open(saved);
+            acceptAll(*kept);
+            QCOMPARE(bodyTexts(*kept), QStringList({"H1", "B1", "H0", "B0", "B0b"}));
+        }
+    }
+
+    // The words of a cut that ends the document, pasted in the middle of a paragraph or in another document, make the same paragraphs as the same cut with Track Changes off: the copy has no paragraph break
+    // that the untracked cut has not.
+    void aCutFromTheEndOfTheDocumentPastedElsewhereAddsNoParagraphBreak()
+    {
+        auto withoutTrailingBlank = [](QStringList texts) {   // (and without the spaces that smart cut and paste adds, which are not what is looked at here)
+            if (!texts.isEmpty() && texts.last().isEmpty()) texts.removeLast();
+            for (QString &t : texts) t.remove(QLatin1Char(' '));
+            return texts;
+        };
+        auto pasteInTheMiddle = [&](bool tracking, QStringList *texts) {
+            MoveWindow m(5, tracking);
+            m.selectToEnd(3);
+            QTRY_VERIFY(m.w.act("edit.cut")->isEnabled());
+            m.w.act("edit.cut")->trigger();
+            QTextCursor mid(m.doc->story());
+            mid.setPosition(m.start(1) + 2);
+            m.w.view()->setCursor(mid);
+            m.w.act("edit.paste")->trigger();
+            QCOMPARE(m.count(Revision::MovedFrom) + m.count(Revision::MovedTo), 0);
+            if (tracking) acceptAll(*m.doc);
+            *texts = withoutTrailingBlank(bodyTexts(*m.doc));
+        };
+        QStringList off, on;
+        pasteInTheMiddle(false, &off);
+        pasteInTheMiddle(true, &on);
+        QVERIFY2(on == off, qPrintable(on.join(QLatin1Char('|')) + QStringLiteral(" instead of ") + off.join(QLatin1Char('|'))));
+        auto pasteInAnotherDocument = [&](bool tracking, QStringList *texts) {
+            MoveWindow from(5, tracking), to(3, tracking);
+            from.selectToEnd(3);
+            QTRY_VERIFY(from.w.act("edit.cut")->isEnabled());
+            from.w.act("edit.cut")->trigger();
+            QTextCursor mid(to.doc->story());
+            mid.setPosition(to.start(1) + 2);
+            to.w.view()->setCursor(mid);
+            QTRY_VERIFY(to.w.act("edit.paste")->isEnabled());
+            to.w.act("edit.paste")->trigger();
+            QCOMPARE(to.count(Revision::MovedFrom) + to.count(Revision::MovedTo), 0);
+            if (tracking) acceptAll(*to.doc);
+            *texts = bodyTexts(*to.doc);
+            for (QString &t : *texts) t.remove(QLatin1Char(' '));
+        };
+        QStringList other, otherOn;
+        pasteInAnotherDocument(false, &other);
+        pasteInAnotherDocument(true, &otherOn);
+        QCOMPARE(int(other.size()), 3 + 1);   // (P3's words and P4's are put into the middle of one paragraph: one more)
+        QCOMPARE(otherOn, other);
+    }
+
+    // ---------------------------------------------------------------- a recorded move that fails late leaves nothing behind
+    // The place the paragraphs go to is the first paragraph of a table: a paste there lands in the cell, so the move can't be recorded, and that is seen after the cut and paste were made.
+    static QByteArray beforeATableBody()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + para(run("T")) + "</w:tc></w:tr></w:tbl>";
+        return para(run("A")) + para(run("B")) + para(run("C")) + table + para(run("D"));
+    }
+    void aRecordedMoveThatFailsLateLeavesTheDocumentAsItWas()
+    {
+        for (const bool first : {true, false}) {   // (the paragraphs that go are the first of the text, whose mark is kept apart, or are not)
+            const QByteArray body = first ? beforeATableBody() : para(run("X")) + beforeATableBody();
+            MoveWindow m(makeDocx(body));
+            const int a = first ? 0 : 1;   // (the number of the paragraph A)
+            const QStringList before = bodyTexts(*m.doc);
+            const int changes = revisionCount(m.doc->story());
+            const bool hadSteps = m.doc->canUndo();
+            bool recorded = true;
+            int movedTo = -1;
+            QString why;
+            // (A goes to between C and the table: before the table's first paragraph.)
+            QVERIFY(moveBlocks(*m.doc, m.start(a), m.start(a), m.start(a + 3), &why, &movedTo, &recorded));
+            QCOMPARE(recorded, false);
+            QCOMPARE(revisionCount(m.doc->story()), 0);   // (no half of the tracked attempt is left in the text)
+            QStringList moved = QStringList({"B", "C", "A", "T", "D"});
+            if (!first) moved.prepend(QStringLiteral("X"));
+            QCOMPARE(bodyTexts(*m.doc), moved);
+            // One Undo takes the whole command back, and nothing of the attempt is under it.
+            QVERIFY(m.doc->undo());
+            QCOMPARE(bodyTexts(*m.doc), before);
+            QCOMPARE(revisionCount(m.doc->story()), changes);
+            QCOMPARE(m.doc->canUndo(), hadSteps);
+        }
+    }
+
+    // A person's Redo steps are kept when a move is turned down before anything is done (here: a part that still holds the old place of a recorded move).
+    void aSectionMoveThatIsTurnedDownKeepsThePersonsRedoSteps()
+    {
+        SectionWindow s(fourSectionsBody());
+        s.command("H3", true);
+        const QStringList moved = bodyTexts(*s.m.doc);
+        // The person types, and takes it back: that can be done again.
+        QTextCursor c(s.m.doc->story());
+        c.setPosition(s.m.start(1));
+        s.m.w.view()->setCursor(c);
+        QTest::keyClick(s.m.w.view(), Qt::Key_X);
+        QVERIFY(s.m.doc->undo());
+        QVERIFY(s.m.doc->canRedo());
+        // The old place of the move (the last section, whose text is deleted) is asked to move: turned down.
+        QTextCursor ghost(s.m.doc->story());
+        ghost.setPosition(s.m.doc->story()->lastBlock().previous().position());
+        s.m.w.view()->setCursor(ghost);
+        s.m.w.statusBar()->clearMessage();
+        s.again(true);
+        QCOMPARE(bodyTexts(*s.m.doc), moved);
+        QVERIFY(!s.m.w.statusBar()->currentMessage().isEmpty());
+        QVERIFY(s.m.doc->canRedo());
+        QVERIFY(s.m.doc->redo());
+        QCOMPARE(bodyTexts(*s.m.doc).at(1), QStringLiteral("xB0"));
+    }
 
     // A name that a move already has in the document is not given to a new one (two moves of one name are paired as one).
     void aNewMoveDoesNotTakeTheNameOfAMoveTheDocumentHas()

@@ -141,7 +141,7 @@ void PageView::sayTablesAreWords(const Clip &clip)
 
 void PageView::copy() { copyToClipboard(); }
 
-bool PageView::copyToClipboard(const QByteArray &cutToken, bool endsText)
+bool PageView::copyToClipboard(const QByteArray &cutToken)
 {
     m_cutMove = CutMove();   // (a copy or a cut of anything else: the last cut is no longer what the clipboard holds)
     if (m_shapeEditor) {
@@ -150,8 +150,7 @@ bool PageView::copyToClipboard(const QByteArray &cutToken, bool endsText)
     }
     if (!m_doc || !m_cursor.hasSelection()) return true;
     const bool several = hasMoreRanges() && selectedRanges().size() > 1;
-    Clip clip = several ? copyRanges() : copySelection(*m_doc, m_cursor);
-    if (endsText && !clip.notesTooLarge) endClipWithAParagraph(clip);   // (whole paragraphs that end the document paste as whole paragraphs)
+    const Clip clip = several ? copyRanges() : copySelection(*m_doc, m_cursor);
     sayTablesAreWords(clip);
     if (clip.notesTooLarge) return false;
     const QTextDocumentFragment &f = clip.fragment;
@@ -261,7 +260,7 @@ void PageView::cut()
     const bool wholeToEnd = inBody && wholeParagraphs(*m_doc, from, end, true) && !wholeParagraphs(*m_doc, from, end);
     const bool whole = inBody && (wholeToEnd || wholeParagraphs(*m_doc, from, end));
     const QByteArray token = whole ? QUuid::createUuid().toByteArray() : QByteArray();
-    if (!copyToClipboard(token, wholeToEnd)) return;   // (the words are not cut when they could not be kept)
+    if (!copyToClipboard(token)) return;   // (the words are not cut when they could not be kept)
     if (replaceRanges(QString())) return;   // (several ranges: all are taken out, as one step)
     QTextCursor cutFrom(m_doc->story()), cutTo(m_doc->story());
     cutFrom.setPosition(from);
@@ -639,9 +638,16 @@ bool PageView::pasteSource(const PasteSource &src)
     if (pasteIsAMove(src)) {
         const QTextCursor cutFrom = m_cutMove.from, cutTo = m_cutMove.to;
         const bool toEnd = m_cutMove.toEnd;
-        put = [this, put, cutFrom, cutTo, toEnd] {
+        put = [this, put, cutFrom, cutTo, toEnd, &src] {
             const int at = m_cursor.position();
-            put();
+            if (toEnd && src.ours() && m_cursor.position() == m_cursor.block().position()) {
+                // (Paragraphs that ended the document are put in as whole paragraphs, with a mark of their own for the last: only a paste that is their move makes it, so any other paste makes the same text as a cut with changes not tracked.)
+                Clip whole = src.clip;
+                endClipWithAParagraph(whole);
+                pasteClip(*m_doc, m_cursor, whole);
+            } else {
+                put();
+            }
             recordParagraphMove(*m_doc, cutFrom.position(), cutTo.position(), at, m_cursor.position(), toEnd);
         };
     }

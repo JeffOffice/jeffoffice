@@ -292,7 +292,7 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
         l.number = newNumber(number);
         l.was = number;
         l.format = b.blockFormat();
-        l.mark = b.charFormat();
+        l.mark = markFormat(b);   // (the first paragraph's mark is kept apart from its format: what the format holds may be left from an edit that was taken back)
         looks << l;
     };
     for (int x = m0; x <= m1; ++x) keep(x);
@@ -369,7 +369,7 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
         f.setObjectIndex(it->format.objectIndex() < 0 ? -1 : b.blockFormat().objectIndex());   // (in a list: the one it is in now, as the one it was in may be gone; in none: in none, whatever the break before it made of it)
         QTextCursor c(b);
         if (!sameLook(b.blockFormat(), f)) c.setBlockFormat(f);
-        if (b.charFormat() != it->mark) c.setBlockCharFormat(it->mark);
+        if (markFormat(b) != it->mark) setMarkFormat(b, it->mark);
     }
     edit.endEditBlock();
     doc.settleEndnotes();
