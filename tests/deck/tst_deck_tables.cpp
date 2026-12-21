@@ -3290,6 +3290,60 @@ private Q_SLOTS:
         QVERIFY(!effectsControl<QLabel>(*plain.w, "tableEffectsNote")->isVisibleTo(plain.w->formatPane()));
     }
 
+    // Nothing is made of what a file does not have: a table with no effects is saved with none, and the effects of shapes and pictures are saved as they were (one list each).
+    void tablesWithNoEffectsAndShapesAreSavedAsBefore()
+    {
+        auto plain = deckWithTableProperties(QString());
+        QVERIFY(plain);
+        QVERIFY(!firstTable(*plain)->fx.any() && firstTable(*plain)->keptHeld.isEmpty());
+        QVERIFY(!savedSlideXml(*plain).contains(QStringLiteral("effectLst")));
+        QCOMPARE(savedSlideXml(*plain), savedSlideXml(*savedAndRead(*plain, false)));
+        DeckWindow w;
+        Editor *ed = w.editor();
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(40, 40, 120, 80);
+        shape->fx.glow.on = true;
+        shape->fx.glow.size = 8;
+        shape->fx.softEdge = 3;
+        ed->addItem(shape);
+        const QString xml = savedSlideXml(*ed->doc());
+        QCOMPARE(xml.count(QStringLiteral("<a:effectLst>")), 1);
+        QCOMPARE(xml.count(QStringLiteral("<a:glow")), 1);
+        QCOMPARE(xml.count(QStringLiteral("<a:softEdge")), 1);
+        QVERIFY(xml.indexOf(QStringLiteral("<a:glow")) < xml.indexOf(QStringLiteral("<a:softEdge")));
+        auto back = savedAndRead(*ed->doc(), false);
+        QVERIFY(back);
+        QCOMPARE(effectListOf(savedSlideXml(*back)), effectListOf(xml));
+    }
+
+    // A file's effects that are huge, or many, are bounded where they are read: a radius past what a shape has is the most a shape has; the markup kept of one effect is counted in the
+    // table's kept markup, and past it the effect is written from its value.
+    void tableEffectsOfAHostileFileAreBounded()
+    {
+        auto d = deckWithTableProperties(QStringLiteral("<a:effectLst><a:glow rad=\"9999999999999\"><a:srgbClr val=\"123456\"/></a:glow><a:softEdge rad=\"9999999999999\"/>"
+                                                        "<a:reflection blurRad=\"9999999999999\" dist=\"9999999999999\" stA=\"99999999\" endPos=\"99999999\"/></a:effectLst>"));
+        QVERIFY(d);
+        const TableItem *t = firstTable(*d);
+        QVERIFY(t && t->fx.glow.on);
+        QVERIFY(t->fx.glow.size <= 1584 && t->fx.softEdge <= 1584 && t->fx.reflection.blur <= 1584 && t->fx.reflection.distance <= 1584 && t->fx.reflection.size <= 1);
+        // A glow carrying a huge amount of markup is read as a glow, and its markup is not kept.
+        const QString big = QStringLiteral("<a:effectLst><a:glow rad=\"63500\"><a:srgbClr val=\"123456\"><a:alpha val=\"50000\" x=\"") + QString(2 * 1024 * 1024, QLatin1Char('x')) +
+                            QStringLiteral("\"/></a:srgbClr></a:glow></a:effectLst>");
+        auto large = deckWithTableProperties(big);
+        QVERIFY(large);
+        const TableItem *lt = firstTable(*large);
+        QVERIFY(lt && lt->fx.glow.on);
+        QVERIFY(lt->keptHeld.isEmpty());
+        QVERIFY(savedSlideXml(*large).size() < 200 * 1024);
+        // Very many effects of one kind are kept, within the table's kept markup.
+        QString many = QStringLiteral("<a:effectLst>");
+        for (int i = 0; i < 150000; ++i) many += QStringLiteral("<a:glow rad=\"1\"/>");
+        many += QStringLiteral("</a:effectLst>");
+        auto crowd = deckWithTableProperties(many);
+        QVERIFY(crowd);
+        QVERIFY(firstTable(*crowd)->keptEffects.size() <= (1 << 20));
+        QVERIFY(!firstTable(*crowd)->fx.glow.on);
+    }
 };
 
 JP_TEST_CLASS(DeckTableTests)
