@@ -2,6 +2,7 @@
 // built here.
 #include "core/syslocale.h"
 #include <QLocale>
+#include <optional>
 #include "app/anchordialogs.h"
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
@@ -924,12 +925,11 @@ private Q_SLOTS:
     // The parts of the file the workbook keeps without using are listed, with their number and size, and no row when there are none; custom XML has its own row.
     void inspectListsPartsKeptWithoutBeingUsed()
     {
-        const auto kept = [](EditWindow &e) -> const InspectItem * {
-            static QVector<InspectItem> items;
-            items = e.win.w.inspectItems();
-            for (const InspectItem &i : items)
-                if (i.title == QLatin1String("Parts kept that are not used")) return &i;
-            return nullptr;
+        // (the row is copied out: nothing is kept between calls)
+        const auto kept = [](EditWindow &e) -> std::optional<InspectItem> {
+            for (const InspectItem &i : e.win.w.inspectItems())
+                if (i.title == QLatin1String("Parts kept that are not used")) return i;
+            return std::nullopt;
         };
         const QByteArray plain = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))});
         {
@@ -943,7 +943,7 @@ private Q_SLOTS:
         parts.append({QStringLiteral("customXml/item1.xml"), QByteArray("<a/>"), QStringLiteral("application/xml")});
         EditWindow e;
         QVERIFY(e.open(withParts(plain, parts)));
-        const InspectItem *row = kept(e);
+        const std::optional<InspectItem> row = kept(e);
         QVERIFY(row);
         QCOMPARE(row->count(), 2);
         QVERIFY(!row->removable);
@@ -952,6 +952,40 @@ private Q_SLOTS:
         QVERIFY2(text.contains(QStringLiteral("Embedded object: /xl/embeddings/oleObject1.bin, %1").arg(jp::systemLocale().formattedDataSize(500))), qPrintable(text));
         QVERIFY2(text.contains(QStringLiteral("Size in all: %1.").arg(jp::systemLocale().formattedDataSize(620))), qPrintable(text));
         QVERIFY(!text.contains(QLatin1String("customXml")));
+    }
+
+    // A workbook of the usual parts (a sheet, its shared strings, a drawing with a picture and a chart) and one printer-settings part lists that one part and nothing else.
+    void inspectListsOnlyThePrinterSettingsOfAnOrdinaryWorkbook()
+    {
+        const QByteArray shared = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\" uniqueCount=\"1\"><si><t>Words</t></si></sst>";
+        const QByteArray sheet = worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\"><v>7</v></c></row>"), QStringLiteral("<pageSetup r:id=\"rIdP\"/><drawing r:id=\"rIdD1\"/>"));
+        QByteArray book = buildXlsx({sheet}, shared);
+        drawtest::SeriesSpec series;
+        series.valRef = QStringLiteral("Sheet1!$B$1:$B$1");
+        series.values = {7};
+        QVector<ExtraPart> parts;
+        parts.append({QStringLiteral("xl/drawings/drawing1.xml"), drawtest::drawingPart(drawtest::twoCell(7, 0, 12, 8, drawtest::chartFrame(2, QStringLiteral("rIdC1"))) + drawtest::twoCell(7, 9, 9, 12, drawtest::pictureElement(3, QStringLiteral("rIdI1")))),
+                      QStringLiteral("application/vnd.openxmlformats-officedocument.drawing+xml"), 0, QStringLiteral("rIdD1"), QStringLiteral("drawing"), QStringLiteral("../drawings/drawing1.xml")});
+        parts.append({QStringLiteral("xl/charts/chart1.xml"), drawtest::chartPart(QStringLiteral("barChart"), {series}), QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"), -1, QString(), QString(), QString()});
+        parts.append({QStringLiteral("xl/media/image1.png"), drawtest::pngBytes(20, 20, Qt::red), QStringLiteral("image/png"), -1, QString(), QString(), QString()});
+        parts.append({QStringLiteral("xl/drawings/_rels/drawing1.xml.rels"),
+                      QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                                 "<Relationship Id=\"rIdC1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"/xl/charts/chart1.xml\"/>"
+                                 "<Relationship Id=\"rIdI1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"/xl/media/image1.png\"/></Relationships>"),
+                      QString(), -1, QString(), QString(), QString()});
+        parts.append({QStringLiteral("xl/printerSettings/printerSettings1.bin"), QByteArray(64, 'p'), QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.printerSettings"), 0, QStringLiteral("rIdP"),
+                      QStringLiteral("printerSettings"), QStringLiteral("../printerSettings/printerSettings1.bin")});
+        book = withParts(book, parts);
+        EditWindow e;
+        QVERIFY(e.open(book));
+        std::optional<InspectItem> row;
+        for (const InspectItem &i : e.win.w.inspectItems())
+            if (i.title == QLatin1String("Parts kept that are not used")) row = i;
+        QVERIFY(row);
+        QCOMPARE(row->count(), 1);
+        const QString text = row->listing();
+        QCOMPARE(text.count(QLatin1Char('\n')), 1);   // (the total, and the one part)
+        QVERIFY2(text.contains(QStringLiteral("Printer settings: /xl/printerSettings/printerSettings1.bin, %1").arg(jp::systemLocale().formattedDataSize(64))), qPrintable(text));
     }
 
     void inspectFindsAndShowsHiddenRowsAndColumns()
