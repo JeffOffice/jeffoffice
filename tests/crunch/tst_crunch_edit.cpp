@@ -1234,6 +1234,47 @@ void CrunchEditTests::gridlinesAndHeadingsTurnedOffAreSavedWithTheSheet()
     QVERIFY(!again.win.w.act("view.gridlines")->isChecked() && !again.win.w.act("view.headings")->isChecked());
 }
 
+// A copy of a sheet in the workbook takes the sheet's whole view as it is now, frozen rows and columns too, and saves them.
+void CrunchEditTests::aCopiedSheetKeepsItsFrozenRowsAndColumns()
+{
+    EditWindow e;
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>");
+    QVERIFY(e.open(buildXlsx({worksheet(rows), worksheet(rows)}, QByteArray(), QString(), QString(), QByteArray(), {QStringLiteral("One"), QStringLiteral("Two")})));
+    QVERIFY(e.settle());
+    CrunchWindow &w = e.win.w;
+    e.view()->selectCell(4, 2);
+    w.act("view.freeze")->trigger();
+    QCOMPARE(e.view()->sheet().layout().frozenRows(), qint64(4));
+    QCOMPARE(e.view()->sheet().layout().frozenCols(), qint64(2));
+    int made = -1;
+    QVERIFY(w.session()->copySheet(0, -1, QString(), &made).ok);
+    w.setActiveSheet(1);
+    QCOMPARE(e.view()->sheet().layout().frozenRows(), qint64(0));   // (the other sheet has its own)
+    w.setActiveSheet(made);
+    QCOMPARE(e.view()->sheet().layout().frozenRows(), qint64(4));
+    QCOMPARE(e.view()->sheet().layout().frozenCols(), qint64(2));
+    QSignalSpy saved(&w, &CrunchWindow::saved);
+    QVERIFY(w.save());
+    QVERIFY2(savedOk(saved), "the save failed");
+    QFile f(e.path);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    QMap<QString, QByteArray> parts;
+    QVERIFY(jp::readZip(f.readAll(), parts));
+    int frozen = 0;
+    for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+        if (it.key().startsWith(QLatin1String("xl/worksheets/sheet")) && it.value().contains("state=\"frozen\"")) {
+            QVERIFY2(it.value().contains("xSplit=\"2\"") && it.value().contains("ySplit=\"4\""), it.value().constData());
+            ++frozen;
+        }
+    QCOMPARE(frozen, 2);   // (the sheet and its copy)
+    f.seek(0);
+    EditWindow again;
+    QVERIFY(again.open(f.readAll(), QStringLiteral("frozen.xlsx")));
+    again.win.w.setActiveSheet(made);
+    QCOMPARE(again.view()->sheet().layout().frozenRows(), qint64(4));
+    QCOMPARE(again.view()->sheet().layout().frozenCols(), qint64(2));
+}
+
 
 // Ctrl+Enter puts what was typed in every selected cell (a formula shifts its relative references, as a copy does) as one step of Undo, and the selection stays.
 void CrunchEditTests::ctrlEnterFillsTheSelection()
