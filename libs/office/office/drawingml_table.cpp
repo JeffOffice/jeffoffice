@@ -320,6 +320,14 @@ bool holdsShadow(const QDomElement &list)
     return colors <= 1;
 }
 
+// The shared shadow value as a comparable record, as the native form keeps it (which holds a value to its limits, so that a value and its copy through that form compare equal).
+QJsonObject shadowValue(const ShadowFx &shadow)
+{
+    Effects only;
+    only.shadow = shadow;
+    return Effects::fromJson(only.toJson()).toJson();
+}
+
 // A copy of an effect list with its shadow taken out; null when nothing else is left in it.
 QDomElement withoutShadow(const QDomElement &list)
 {
@@ -389,8 +397,10 @@ void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWri
     }
     Effects only;
     only.shadow = t.fx.shadow;
-    const QVector<EffectChild> own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
+    QVector<EffectChild> own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
     if (own.isEmpty()) return;
+    // A shadow the person has not changed is written as the file had it.
+    if (!t.keptShadow.isEmpty() && shadowValue(t.fx.shadow) == t.keptShadowValue) own[0].xml = t.keptShadow;
     QString root;
     QVector<EffectChild> kept = effectChildren(t.keptEffects, &root);
     if (root != QLatin1String("effectLst")) kept.clear();   // (a graph of effects cannot hold the shadow beside its own: it gives way)
@@ -478,6 +488,10 @@ ItemPtr readTable(const QDomElement &frame, const DrawingContext &ctx, const Tex
     QDomElement list = childNamed(tblPr, "effectLst");
     if (holdsShadow(list)) {
         t->fx.shadow = readEffects(tblPr, QDomElement(), ctx).shadow;
+        // (The shadow's own markup is kept beside the value, to be written back while the value is as read.)
+        const QVector<QDomElement> outer = childrenNamed(list, "outerShdw");
+        t->keptShadow = keptMarkup(outer.isEmpty() ? childrenNamed(list, "innerShdw")[0] : outer[0], &keptBudget, ctx.budget);
+        if (!t->keptShadow.isEmpty()) t->keptShadowValue = shadowValue(t->fx.shadow);
         list = withoutShadow(list);
     }
     if (!list.isNull()) t->keptEffects = keptMarkup(list, &keptBudget, ctx.budget);
