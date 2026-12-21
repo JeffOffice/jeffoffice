@@ -4243,6 +4243,22 @@ bool moveSelectedText(WriteDoc &doc, QTextCursor &c, int to, bool copy)
     return true;
 }
 
+// Takes out the empty paragraph a paste made first, when [from, to) holds one more paragraph than the `wanted` it was to put in: the paragraph at `from` is empty and the next is the first pasted. What was
+// pasted keeps its own look.
+static void removeStrayParagraph(QTextDocument *story, int from, int to, int wanted)
+{
+    const QTextBlock first = story->findBlock(from);
+    if (!first.isValid() || first.position() != from || first.length() != 1 || !first.next().isValid() || story->findBlock(to).blockNumber() - first.blockNumber() != wanted + 1) return;
+    const UntrackedEdit untracked;
+    QTextCursor gone(story);
+    gone.setPosition(from);
+    gone.setPosition(first.next().position(), QTextCursor::KeepAnchor);
+    const QTextBlockFormat look = first.next().blockFormat();
+    gone.removeSelectedText();
+    const QTextBlock now = story->findBlock(from);
+    if (now.blockFormat() != look) QTextCursor(now).setBlockFormat(look);
+}
+
 bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt)
 {
     QTextDocument *story = doc.story();
@@ -4259,6 +4275,7 @@ bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedA
     Clip clip = copySelection(doc, sel);
     if (clip.isEmpty()) return false;
     if (toEnd) endClipWithAParagraph(clip);
+    const int paragraphs = story->findBlock(end).blockNumber() - story->findBlock(from).blockNumber() + (toEnd ? 1 : 0);
     const bool hadSteps = doc.canUndo();
     const quint64 serial = doc.lastStepSerial();
     bool recorded = false;
@@ -4286,6 +4303,8 @@ bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedA
         QTextCursor dest(story);
         dest.setPosition(at);
         pasteClip(doc, dest, clip);
+        // (A list paragraph put at the start of a paragraph that is not in its list comes in after an empty paragraph the paste makes first: that one is taken out, so that the copy is the paragraphs that were cut.)
+        removeStrayParagraph(story, at, dest.position(), paragraphs);
         recorded = recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position(), toEnd);
         edit.endEditBlock();
         if (recorded) at = landing.position();
