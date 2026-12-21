@@ -14121,6 +14121,166 @@ private Q_SLOTS:
         }
     }
 
+    // ---------------------------------------------------------------- a section moved as one tracked move, through everything a person does with it
+    // The numbers the headings of a document show, by their words ("N2=2"), without the paragraphs that are the old place of a move.
+    static QStringList liveNumbers(WriteDoc &doc)
+    {
+        QStringList out;
+        for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+            QTextList *list = b.textList();
+            if (!list) continue;
+            bool old = false;
+            for (const Revision &r : revisionsIn(doc.story(), b.position(), b.position() + b.length())) old = old || r.kind == Revision::MovedFrom || r.kind == Revision::Deletion || r.kind == Revision::MarkDeleted;
+            if (old) continue;
+            QString n = b.blockFormat().stringProperty(tp::BulletChar);
+            if (n.isEmpty()) n = QString::number(list->format().start() + list->itemNumber(b));
+            n.remove(QRegularExpression(QStringLiteral("[.)]$")));
+            out << b.text().remove(QChar::ObjectReplacementCharacter) + QLatin1Char('=') + n;
+        }
+        return out;
+    }
+    // The section of the heading moved with Track Changes on: it is one recorded move (no deletion and insertion, no notice), and then:
+    // Undo takes it back and Redo does it again, each as one step; the file saved with the marks opens with the same marks; Accept gives `accepted` and Reject the text as it was, in that file and in
+    // the window; the same section moved again after Accept and after Reject is recorded again; an .odt saved with the marks opens with changes, and settles to the same words.
+    // `look` is called with each state ("marked", "unchanged", "accepted", "rejected"), the document in it, to check what the case is about; `view` is the view of changes the window starts in (-1: as it is).
+    void checkRecordedSectionMove(const QByteArray &package, const char *heading, bool up, const QStringList &accepted, const char *label, const std::function<void(WriteDoc &, const char *)> &look = {}, int view = -1)
+    {
+        auto note = [&](const char *what) { return qPrintable(QString::fromLatin1(label) + QStringLiteral(": ") + QLatin1String(what)); };
+        auto looked = [&](WriteDoc &doc, const char *state) {
+            if (look) look(doc, state);
+        };
+        SectionWindow s(package, SectionWindow::Package());
+        if (view >= 0) s.m.doc->setRevisionView(view);
+        const QStringList before = bodyTexts(*s.m.doc);
+        looked(*s.m.doc, "unchanged");
+        QVERIFY2(!s.m.doc->canUndo(), note("nothing to undo yet"));
+        s.command(heading, up);
+        QVERIFY2(s.signals == 0, note("not recorded: the notice was given"));
+        QVERIFY2(s.m.w.statusBar()->currentMessage() != untrackedNoticeText(), note("the notice is on the status bar"));
+        QVERIFY2(s.m.count(Revision::MovedFrom) > 0 && s.m.count(Revision::MovedTo) > 0 && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0, note("not marked as a move"));
+        const QVector<Revision::Kind> done = s.m.kinds();
+        const QStringList moved = bodyTexts(*s.m.doc);
+        looked(*s.m.doc, "marked");
+        // One Undo, one Redo.
+        QVERIFY2(s.m.doc->undo(), note("undo"));
+        QVERIFY2(revisionCount(s.m.doc->story()) == 0 && bodyTexts(*s.m.doc) == before && !s.m.doc->canUndo(), note("one undo takes it all back"));
+        looked(*s.m.doc, "unchanged");
+        QVERIFY2(s.m.doc->redo(), note("redo"));
+        QVERIFY2(s.m.kinds() == done && bodyTexts(*s.m.doc) == moved && !s.m.doc->canRedo(), note("one redo does it all again"));
+        looked(*s.m.doc, "marked");
+        // Saved with the marks, and opened again.
+        const QByteArray saved = savedByWindow(s.m.w);
+        QVERIFY2(packageProblem(saved).isEmpty(), note("the saved file has a problem"));
+        auto reopened = open(saved);
+        QVERIFY2(reopened, note("the saved file does not open"));
+        QVector<Revision::Kind> kinds;
+        for (const Revision &r : revisionsIn(reopened->story())) kinds.push_back(r.kind);
+        QVERIFY2(kinds == done && bodyTexts(*reopened) == moved, note("the marks are not all there when it is opened again"));
+        looked(*reopened, "marked");
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QVERIFY2(bodyTexts(*kept) == accepted && revisionCount(kept->story()) == 0, note("accepted text"));
+        QVERIFY2(packageProblem(kept->toDocx()).isEmpty(), note("the accepted file has a problem"));
+        looked(*kept, "accepted");
+        auto back = open(saved);
+        rejectAll(*back);
+        QVERIFY2(bodyTexts(*back) == before && revisionCount(back->story()) == 0, note("rejected text"));
+        QVERIFY2(packageProblem(back->toDocx()).isEmpty(), note("the rejected file has a problem"));
+        looked(*back, "rejected");
+        // In the window: Accept, then the section moved the other way (recorded again); Reject of that gives the accepted text.
+        acceptAll(*s.m.doc);
+        QVERIFY2(bodyTexts(*s.m.doc) == accepted, note("accepted text in the window"));
+        looked(*s.m.doc, "accepted");
+        s.command(heading, !up);
+        QVERIFY2(s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0, note("a second move after Accept is not recorded"));
+        rejectAll(*s.m.doc);
+        QVERIFY2(bodyTexts(*s.m.doc) == accepted, note("the second move rejected"));
+        // Reject, then the same move again, and Accept.
+        SectionWindow r(package, SectionWindow::Package());
+        if (view >= 0) r.m.doc->setRevisionView(view);
+        r.command(heading, up);
+        rejectAll(*r.m.doc);
+        QVERIFY2(bodyTexts(*r.m.doc) == before, note("rejected text in the window"));
+        looked(*r.m.doc, "rejected");
+        r.command(heading, up);
+        QVERIFY2(r.signals == 0 && r.m.count(Revision::MovedFrom) > 0 && r.m.count(Revision::Deletion) + r.m.count(Revision::Insertion) == 0, note("a second move after Reject is not recorded"));
+        acceptAll(*r.m.doc);
+        QVERIFY2(bodyTexts(*r.m.doc) == accepted, note("the second move accepted"));
+        looked(*r.m.doc, "accepted");
+        // An .odt keeps the changes (as deletions and insertions, as for any move) and settles to the same words (without the empty paragraph it keeps where each half was).
+        SectionWindow o(package, SectionWindow::Package());
+        if (view >= 0) o.m.doc->setRevisionView(view);
+        o.command(heading, up);
+        QString err;
+        const QByteArray odt = o.m.doc->toOdt(&err);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        auto words = [](const WriteDoc &d) {
+            QStringList out = bodyTexts(d);
+            out.removeAll(QString());
+            return out;
+        };
+        QStringList wantAccepted = accepted, wantBefore = before;
+        wantAccepted.removeAll(QString());
+        wantBefore.removeAll(QString());
+        auto odtKept = WriteDoc::fromOdt(odt, &err);
+        QVERIFY2(odtKept && revisionCount(odtKept->story()) > 0, note("the .odt has no changes"));
+        auto odtBack = WriteDoc::fromOdt(odt, &err);
+        acceptAll(*odtKept);
+        rejectAll(*odtBack);
+        QVERIFY2(words(*odtKept) == wantAccepted, qPrintable(QString::fromLatin1(label) + QStringLiteral(": .odt accepted: ") + words(*odtKept).join(QLatin1Char('|'))));
+        QVERIFY2(words(*odtBack) == wantBefore, qPrintable(QString::fromLatin1(label) + QStringLiteral(": .odt rejected: ") + words(*odtBack).join(QLatin1Char('|'))));
+    }
+
+    // A numbered heading moved in front of a heading that is not in its list: recorded, with the right numbers while both marks show, after Accept, and after Reject. The old place is numbered as a tracked
+    // deletion of the same heading is: it takes no number where deleted words are hidden, and its own, with the live headings after it counting it, where they are shown.
+    void aNumberedHeadingMovedBeforeAPlainHeadingIsOneTrackedMove()
+    {
+        auto head = [](const char *t, bool list) { return para(run(t), QByteArray(list ? "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>" : "") + "<w:outlineLvl w:val=\"0\"/>"); };
+        const QByteArray middle = makeDocxNumbered(head("N1", true) + para(run("b1")) + head("H0", false) + para(run("B0")) + head("N2", true) + para(run("b2")) + head("N3", true) + para(run("b3")));
+        const QByteArray first = makeDocxNumbered(head("H0", false) + para(run("B0")) + head("N1", true) + para(run("b1")) + head("N2", true) + para(run("b2")) + head("N3", true) + para(run("b3")));
+        const QStringList numbered = {"N1=1", "N2=2", "N3=3"};
+        // What the live headings show after a tracked deletion of N2's section, in a view: the rule the old place of a move follows.
+        auto afterADeletion = [&](int view) {
+            SectionWindow d(middle, SectionWindow::Package());
+            d.m.doc->setRevisionView(view);
+            QTextCursor c(d.m.doc->story());
+            c.setPosition(headingPosition(*d.m.doc, QStringLiteral("N2")));
+            c.setPosition(headingPosition(*d.m.doc, QStringLiteral("N3")), QTextCursor::KeepAnchor);
+            removeSelection(*d.m.doc, c);
+            return liveNumbers(*d.m.doc);
+        };
+        for (const int view : {0, int(tp::kRevisionShowDeleted | tp::kRevisionMark)}) {
+            const bool shown = view != 0;
+            const QStringList deleted = afterADeletion(view);
+            QCOMPARE(deleted, shown ? QStringList({"N1=1", "N3=3"}) : QStringList({"N1=1", "N3=2"}));
+            auto numbersAre = [&](const QStringList &marked) {
+                return [&, marked](WriteDoc &doc, const char *state) {
+                    const QStringList want = QLatin1String(state) == QLatin1String("marked") && (doc.revisionView() & tp::kRevisionShowDeleted) ? marked : numbered;
+                    QVERIFY2(liveNumbers(doc) == want, qPrintable(QString::fromLatin1(state) + QStringLiteral(" in view ") + QString::number(doc.revisionView()) + QLatin1Char(' ') + liveNumbers(doc).join(QLatin1Char(' '))));
+                };
+            };
+            // (in the middle of its list: the heading after it is numbered as after the deletion, and the copy takes one more)
+            checkRecordedSectionMove(middle, "N2", true, {"N1", "b1", "N2", "b2", "H0", "B0", "N3", "b3"}, "numbered, middle", numbersAre({"N1=1", "N2=2", "N3=4"}), view);
+            QCOMPARE(QStringLiteral("N3=%1").arg(deleted.last().section(QLatin1Char('='), 1).toInt() + 1), shown ? QStringLiteral("N3=4") : QStringLiteral("N3=3"));
+            // (the first of its list, to the start of the text)
+            checkRecordedSectionMove(first, "N1", true, {"N1", "b1", "H0", "B0", "N2", "b2", "N3", "b3"}, "numbered, first", numbersAre({"N1=1", "N2=3", "N3=4"}), view);
+        }
+    }
+
+    // A numbered heading moved down below a plain section: the same.
+    void aNumberedHeadingMovedDownBelowAPlainSectionIsOneTrackedMove()
+    {
+        auto head = [](const char *t, bool list) { return para(run(t), QByteArray(list ? "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>" : "") + "<w:outlineLvl w:val=\"0\"/>"); };
+        const QByteArray body = head("N1", true) + para(run("b1")) + head("N2", true) + para(run("b2")) + head("H0", false) + para(run("B0")) + head("N3", true) + para(run("b3"));
+        for (const int view : {0, int(tp::kRevisionShowDeleted | tp::kRevisionMark)})
+            checkRecordedSectionMove(makeDocxNumbered(body), "N2", false, {"N1", "b1", "H0", "B0", "N2", "b2", "N3", "b3"}, "numbered, down", [](WriteDoc &doc, const char *state) {
+                const bool shown = QLatin1String(state) == QLatin1String("marked") && (doc.revisionView() & tp::kRevisionShowDeleted);
+                const QStringList want = shown ? QStringList({"N1=1", "N2=3", "N3=4"}) : QStringList({"N1=1", "N2=2", "N3=3"});
+                QVERIFY2(liveNumbers(doc) == want, qPrintable(QString::fromLatin1(state) + QLatin1Char(' ') + liveNumbers(doc).join(QLatin1Char(' '))));
+            }, view);
+    }
+
+
     // ---------------------------------------------------------------- what a moved section holds
     // The body of a document: three sections, the middle one of them (H1) of three paragraphs with the object in the middle one.
     static QByteArray heldBody(Held what)
@@ -14417,12 +14577,12 @@ private Q_SLOTS:
             const char *name;
             QByteArray body;
             const char *heading;
-            bool recorded;   // (a heading in a list goes in at the start of a paragraph that is not in its list with a paragraph break the paste makes first: that one is moved as it is, and says so)
+            bool recorded;
         };
         const QList<Case> cases = {
-            {"a list heading before a plain one", head("H0", "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(1, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", false},
+            {"a list heading before a plain one", head("H0", "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(1, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", true},
             {"a plain heading before a list heading", head("H0", numPr(1, 0) + "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", true},
-            {"a list heading before a list heading of another list", head("H0", numPr(1, 0) + "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(2, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", false},
+            {"a list heading before a list heading of another list", head("H0", numPr(1, 0) + "<w:jc w:val=\"center\"/>") + para(run("B0")) + head("H1", numPr(2, 0) + "<w:jc w:val=\"right\"/>") + para(run("B1")), "H1", true},
         };
         for (const Case &c : cases) {
             const QByteArray package = makeDocxNumbered(c.body);
