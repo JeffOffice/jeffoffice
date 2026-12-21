@@ -1286,16 +1286,19 @@ private Q_SLOTS:
         const QString xml = documentXml(w.document()->toDocx());
         QVERIFY2(xml.contains(QLatin1String("<w:ins ")) || xml.contains(QLatin1String("<w:moveTo ")), qPrintable(xml.left(400)));
         QVERIFY(!write::revisionsIn(w.document()->story()).isEmpty());
-        // (The commands, in the text, are made, and say so.)
-        w.act("view.printLayout")->trigger();
-        caretIn(w, QStringLiteral("Alpha words"), 1);
-        const QByteArray tracked = w.document()->toDocx();
-        w.statusBar()->clearMessage();
-        const int before = int(write::revisionCount(w.document()->story()));
-        w.act("view.moveSectionUp")->trigger();
-        QVERIFY2(w.statusBar()->currentMessage() != untrackedNoticeText(), "recorded: nothing says it was not");
-        QVERIFY2(!differsIn(w.document()->toDocx(), tracked).isEmpty(), "the section moved");
-        QVERIFY2(int(write::revisionCount(w.document()->story())) > before, "as a tracked move");
+        // (The commands, in the text of a document of its own: recorded as a move, and nothing says it was not.)
+        WriteWindow c;
+        openPane(c, paneDocx());
+        c.document()->setTrackChanges(true);
+        c.act("view.printLayout")->trigger();
+        caretIn(c, QStringLiteral("Alpha words"), 1);
+        const QByteArray plain = c.document()->toDocx();
+        c.statusBar()->clearMessage();
+        QVERIFY(c.act("view.moveSectionDown")->isEnabled());
+        c.act("view.moveSectionDown")->trigger();
+        QVERIFY2(c.statusBar()->currentMessage() != untrackedNoticeText(), "recorded: nothing says it was not");
+        QVERIFY2(!differsIn(c.document()->toDocx(), plain).isEmpty(), "the section moved");
+        QVERIFY2(write::revisionCount(c.document()->story()) > 0, "as a tracked move");
     }
 
     // View > Move Section Up and Move Section Down are on the ribbon, by the Navigation pane's button.
