@@ -3,6 +3,7 @@
 // (an OpenDocument workbook keeps them in the cell's style; the XML workbook has no place for them). Every workbook is built here.
 #include "core/datafolder.h"
 #include "../sheet/odshelpers.h"
+#include "../languageboxcheck.h"
 #include "../settingguard.h"
 #include "../withdialog.h"
 #include "app/crunchwindow.h"
@@ -324,6 +325,33 @@ private Q_SLOTS:
         e.key(Qt::Key_Escape);
         e.win.w.session()->undoStack()->undo();
         QCOMPARE(proofingOf(e, 4, 4).language, QString());
+    }
+
+    // The box lists every language a file can hold, by name, as JeffWrite's does. A cell marked as one with no dictionary (Czech) is not checked against another
+    // language's words, an .xlsx and an .ods keep the tag, and the box offers the language again.
+    void theLanguageBoxListsEveryLanguageAndKeepsOneWithNoDictionary()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        e.select("E5");
+        e.enter("dobry vecer");
+        QVERIFY(e.settle());
+        QCOMPARE(wordsOf(e, 4, 4, 4, 4).size(), 2);
+        e.select("E5");
+        withDialog([&] { e.win.w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            checkLanguageBox(d);
+            chooseInLanguageBox(d, QStringLiteral("cs-CZ"));
+        });
+        QCOMPARE(proofingOf(e, 4, 4).language, QStringLiteral("cs-CZ"));
+        QVERIFY(wordsOf(e, 4, 4, 4, 4).isEmpty());
+        withDialog([&] { e.win.w.act(QStringLiteral("review.language"))->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("cs-CZ"));
+        }, false);
+        for (const char *name : {"czech.xlsx", "czech.ods"}) {
+            const QString path = e.folder.dir.filePath(QString::fromLatin1(name));
+            QVERIFY2(savedCopy(e, path), name);
+            QCOMPARE(proofingOfFile(path, 4, 4).language, QStringLiteral("cs-CZ"));
+        }
     }
 
     // Do Not Check Spelling marks the selected cells, shows as ticked on them, and the spelling walk passes them; again, and they are checked.
