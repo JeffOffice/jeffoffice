@@ -35,7 +35,7 @@ if ! PICCMP=$(python3 -I tools/test_compare_pictures.py 2>&1); then
   echo "FAIL!  : test_compare_pictures: $(echo "$PICCMP" | tail -1)" >> "$L"; echo "PICTURE COMPARE TEST FAILED" >> "$L"; echo DONE >> "$L"; exit 1
 fi
 # (the retries and kept copies of what the build fetches: tested with local repositories and a fake curl, nothing reaches the network)
-if ! FETCHT=$(bash tools/test_bergamot_fetch.sh 2>&1 && bash tools/test_ci_fetch.sh 2>&1); then
+if ! FETCHT=$(bash tools/test_bergamot_fetch.sh 2>&1 && bash tools/test_ci_fetch.sh 2>&1 && bash tools/test_ci_wait_exit.sh 2>&1); then
   echo "FAIL!  : fetch tests: $(echo "$FETCHT" | tail -1)" >> "$L"; echo "FETCH TESTS FAILED" >> "$L"; echo DONE >> "$L"; exit 1
 fi
 # (a test program CMake defines that the gate or a CI system does not run: a problem fails the gate at once)
@@ -59,7 +59,9 @@ run() {  # run <log> <suite> <shard or ""> [functions...]
   mkdir -p "$T/$log/.config"
   ( [ -n "$shard" ] && export JO_APPCHECK_SHARD=$shard
     # (output capped: a crashing test can make QtTest's crash handler print "Received signal" without end; one filled the disk on Nov 8)
-    HOME=$T/$log XDG_CONFIG_HOME=$T/$log/.config QT_QPA_PLATFORM=offscreen JP_NO_TELEMETRY=1 JO_REQUIRE_ODF_VALIDATE=1 timeout 2400 systemd-run --user --scope -p MemoryMax=12G -q ./$s ${JO_GATE_XML:+-o "$L.$log.xml,xml" -o "-,txt"} "$@" 2>&1 | head -c 200M > "$L.$log" ) &
+    HOME=$T/$log XDG_CONFIG_HOME=$T/$log/.config QT_QPA_PLATFORM=offscreen JP_NO_TELEMETRY=1 JO_REQUIRE_ODF_VALIDATE=1 timeout -k 10 "$(bash "$W/tools/ci_limits.sh" "$s")" systemd-run --user --scope -p MemoryMax=12G -q ./$s ${JO_GATE_XML:+-o "$L.$log.xml,xml" -o "-,txt"} "$@" 2>&1 | head -c 200M > "$L.$log"
+    # (124 = the limit of tools/ci_limits.sh passed and the program was ended: a failure that names it, and the others go on)
+    [ "${PIPESTATUS[0]}" = 124 ] && echo "FAIL!  : TIMED OUT: $s" >> "$L.$log" ) &
 }
 wait_slot() { while [ "$(jobs -rp | wc -l)" -ge "$PAR" ]; do sleep 1; done; }
 SPLIT=${JO_GATE_SPLIT:-4}

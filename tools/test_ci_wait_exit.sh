@@ -24,7 +24,26 @@ wait $p
 echo 0 > d.done; sleep 60 & p=$!
 chk "idle after its done file: stuck" "$(run $p d)" 1
 chk "idle after its done file: says so" "$(grep -c 'STUCK AT EXIT' d.out)" 1
-exec 2>/dev/null; command kill $p; wait $p
+# (given up: it is ended, with its process tree)
+chk "idle after its done file: ended by the script" "$(kill -0 $p 2>/dev/null && echo there || echo gone)" gone
+wait $p 2>/dev/null
+# over its time limit with no done file (a program that hangs before or during its tests): TIMED OUT, and ended with the child it started
+bash -c 'sleep 61 & echo $! > child.pid; wait' & q=$!; sleep 0.5
+out=$(CI_EXIT_POLL=0.2 timeout -k 5 60 bash "$W" $q e 2; echo "status $?")
+chk "over its time limit: exit 1" "$(echo "$out" | tail -1)" "status 1"
+chk "over its time limit: says TIMED OUT with the name" "$(echo "$out" | grep -c '^TIMED OUT: e:')" 1
+chk "over its time limit: ended" "$(kill -0 $q 2>/dev/null && echo there || echo gone)" gone
+chk "over its time limit: the program it started is ended too" "$(kill -0 "$(cat child.pid)" 2>/dev/null && echo there || echo gone)" gone
+wait $q 2>/dev/null
+# a program that ends before its limit is left alone
+true & p=$!; wait $p
+sleep 1 & r=$!
+chk "ends inside its limit: exit 0" "$(timeout -k 5 60 bash "$W" $r f 30 >/dev/null 2>&1; echo $?)" 0
+# the shared limits: a big program has more than a small one, and CI_PROGRAM_LIMIT sets both
+L=$(dirname "$W")/ci_limits.sh
+chk "limit of a big program" "$(bash "$L" crunchtests)" 1800
+chk "limit of a small program" "$(bash "$L" pubobjmenutests)" 600
+chk "limit set by the variable" "$(CI_PROGRAM_LIMIT=7 bash "$L" jptests)" 7
 echo "ci_wait_exit tests: $ok ok, $bad failed"
 cd / && rm -rf "$D"
 [ "$bad" -eq 0 ]
