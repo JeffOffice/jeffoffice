@@ -250,6 +250,7 @@ void WriteWindow::ribbonParts(RibbonParts &parts)
                 }, !character);
                 m_view->setFocus();
             });
+            refreshStyleGallery();   // (the click picked its tile out, and the text may not have taken the style)
         });
         m_styleGallery = g;
         return g;

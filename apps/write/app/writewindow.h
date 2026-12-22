@@ -874,6 +874,7 @@ private:
     bool m_menuOpen = false;   // the right-click menu is up
     QDockWidget *m_inspectorDock = nullptr;
     void refreshStyleInspector();
+    void refreshStyleGallery();   // picks out, in the Styles gallery, the style of the text at the caret
     PainterMode m_painter = PainterMode::Off;
     bool m_highlighting = false;
     QString m_highlightName;

@@ -19,6 +19,8 @@
 #include <QListWidget>
 #include <QStatusBar>
 
+#include <algorithm>
+
 namespace jp {
 
 void WriteWindow::createStyleActions()
@@ -144,6 +146,41 @@ void WriteWindow::refreshStyleInspector()
     m_inspector->setSection(0, paragraph, a.paragraphDirect, !a.paragraphDirect.isEmpty());
     m_inspector->setSection(1, a.mixedCharacterStyle ? several : a.characterStyleName, {}, a.mixedCharacterStyle || !a.characterStyle.isEmpty(), tr("(none)"));
     m_inspector->setSection(2, a.mixedLook ? tr("Several looks in the selection") + QStringLiteral(": ") + a.characterDirect.join(QStringLiteral(", ")) : a.characterDirect.join(QStringLiteral(", ")), {}, !a.characterDirect.isEmpty(), tr("(nothing of its own)"));
+}
+
+// The Styles gallery picks out the style of the text at the caret or selected: the character style all of it has, where the gallery offers that one, else the style its paragraphs have.
+// Nothing is picked out when the paragraphs have several, or while the words of a shape are typed in (the gallery is about the text of the document).
+void WriteWindow::refreshStyleGallery()
+{
+    auto *gallery = qobject_cast<Gallery *>(m_styleGallery);
+    if (!gallery) return;
+    QString id;
+    if (m_doc && !m_view->shapeEditor()) {
+        QTextCursor letter(m_view->cursor());   // (a cursor's format is that of the letter before it: the first one selected, not the one before the selection)
+        if (letter.hasSelection()) letter.setPosition(letter.selectionStart() + 1);
+        const QString character = letter.charFormat().stringProperty(tp::CharStyle);
+        if (!character.isEmpty()) {
+            const QVector<write::StyleEntry> entries = m_doc->styleEntries();
+            const bool offered = std::any_of(entries.begin(), entries.end(), [&](const write::StyleEntry &e) { return e.character && e.quick && e.id == character; });
+            const auto has = [&](const QTextCharFormat &f) { return f.stringProperty(tp::CharStyle) == character; };
+            if (offered && m_view->everyRange([&](const QTextCursor &r) { return write::allSelected(r, has); })) id = QStringLiteral("c:") + character;
+        }
+        if (id.isEmpty()) {
+            QTextCursor first(m_view->cursor());   // (a selection made downward can end where the next paragraph begins, which is not part of it)
+            first.setPosition(first.selectionStart());
+            const QString paragraph = write::paragraphStyleAt(*m_doc, first);
+            const bool one = m_view->everyRange([&](const QTextCursor &r) {
+                QTextCursor at(r);
+                for (QTextBlock b = r.document()->findBlock(r.selectionStart()); b.isValid() && (b.position() < r.selectionEnd() || b.position() <= r.selectionStart()); b = b.next()) {
+                    at.setPosition(b.position());
+                    if (write::paragraphStyleAt(*m_doc, at) != paragraph) return false;
+                }
+                return true;
+            });
+            if (one) id = QStringLiteral("p:") + paragraph;
+        }
+    }
+    gallery->setCurrent(id);
 }
 
 void WriteWindow::showStyleDialog(bool create, const QString &styleId)
