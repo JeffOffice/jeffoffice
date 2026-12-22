@@ -43,6 +43,7 @@ void keepNotesMasterTexts(Document &d, const PrintHeaderFooter &texts);
 void keepMaster(Document &d, PrintedPages pages, const QByteArray &xml, const PrintHeaderFooter *read);
 QByteArray keptMaster(const Document &d, PrintedPages pages);
 // The links of the kept master ("links": each {id, type, target, external}) and the parts they lead to, with the parts those lead to ("parts": name to {type, data (base64), rels}).
+// "deckTheme" is true when the theme among them was the presentation's own: the master then goes on having the theme of the presentation.
 void keepMasterParts(Document &d, PrintedPages pages, const QJsonObject &linksAndParts);
 QJsonObject keptMasterParts(const Document &d, PrintedPages pages);
 // The layout the kept master had when it was read (notesMasterJson() or handoutMasterJson()), with the page ("page") and the slide ("slide") it was for, each [width, height] in points.

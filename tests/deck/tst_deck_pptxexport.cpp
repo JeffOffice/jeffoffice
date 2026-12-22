@@ -69,6 +69,16 @@ QList<QByteArray> notesImages(const QByteArray &bytes, Exported *e)
 }
 }
 
+// A file with one part changed.
+static QByteArray withPart(const QByteArray &file, const QString &name, const std::function<QByteArray(const QByteArray &)> &change)
+{
+    QMap<QString, QByteArray> parts;
+    if (!readZip(file, parts) || !parts.contains(name)) return {};
+    ZipWriter zip;
+    for (auto it = parts.cbegin(); it != parts.cend(); ++it) zip.add(it.key(), it.key() == name ? change(it.value()) : it.value(), true);
+    return zip.finish();
+}
+
 class DeckPptxExportTests : public QObject {
     Q_OBJECT
 
@@ -797,6 +807,150 @@ private Q_SLOTS:
         QVERIFY(deck::nearly(place(*d, "ftr", across), footer, 1e-4));
     }
 
+    // A notes master that can't be kept whole is said to be so when the file is opened, and the file saved is sound: one with a link that leads nowhere, and one a byte over the size that is kept.
+    void aNotesMasterThatIsNotKeptIsSaid()
+    {
+        QString err, why;
+        QByteArray master, theme, png;
+        const QByteArray file = withAChangedNotesMaster(&master, &theme, &png, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QString name = QStringLiteral("ppt/notesMasters/notesMaster1.xml");
+        const qsizetype most = qsizetype(4) << 20;
+        auto padded = [&](qsizetype size) {
+            return withPart(file, name, [&](const QByteArray &xml) { return QByteArray(xml).replace("</p:notesMaster>", "<!--" + QByteArray(size - xml.size() - 7, 'x') + "--></p:notesMaster>"); });
+        };
+        struct Case {
+            const char *what;
+            QByteArray file;
+            bool kept;
+        };
+        const Case cases[] = {{"as it is", file, true},
+                              {"at the limit", padded(most), true},
+                              {"over the limit", padded(most + 1), false},
+                              {"a link that leads nowhere", withPart(file, name, [](const QByteArray &xml) { return QByteArray(xml).replace("r:embed=\"rId9\"", "r:embed=\"rId99\""); }), false}};
+        for (const Case &c : cases) {
+            QVERIFY2(!c.file.isEmpty(), c.what);
+            err.clear();
+            auto d = deck::importPresentation(c.file, &err);
+            QVERIFY2(d, c.what);
+            QVERIFY2(err.contains(QLatin1String("notes master")) != c.kept, qPrintable(QLatin1String(c.what) + QStringLiteral(": ") + err));
+            Exported e;
+            QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+            QVERIFY2(packageProblem(e).isEmpty(), qPrintable(QLatin1String(c.what) + QStringLiteral(": ") + packageProblem(e)));
+            QVERIFY2(e.zip.value(name).contains("OurOwnBox") == c.kept, c.what);
+        }
+    }
+
+    // A kept master and its theme are written with the font names they had, and give the same master when the file is saved, opened, and saved again.
+    void aKeptNotesMasterIsTheSameHoweverOftenItIsSaved()
+    {
+        QString err, why;
+        QByteArray master, theme, png;
+        QByteArray file = withAChangedNotesMaster(&master, &theme, &png, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        // (a font this program otherwise writes under another name)
+        const QString name = QStringLiteral("ppt/notesMasters/notesMaster1.xml");
+        Exported e;
+        QVERIFY(unpack(file, &e, &why));
+        const QString themeName = relationshipTargets(e, QLatin1Char('/') + name, QStringLiteral("/theme")).value(0).mid(1);
+        auto named = [](const QByteArray &xml) { return QByteArray(xml).replace("typeface=\"+mn-lt\"", "typeface=\"Carlito\"").replace("<a:minorFont><a:latin typeface=\"", "<a:minorFont><a:latin panose=\"020F0502020204030204\" typeface=\"Carlito\"/><a:font script=\"Zzzz\" typeface=\""); };
+        file = withPart(withPart(file, name, named), themeName, named);
+        QVERIFY(unpack(file, &e, &why));
+        const QByteArray masterThen = e.zip.value(name), themeThen = e.zip.value(themeName);
+        QVERIFY(masterThen.contains("Carlito") && themeThen.contains("Carlito"));
+        for (int round = 0; round < 3; ++round) {
+            auto d = deck::importPresentation(file, &err);
+            QVERIFY2(d, qPrintable(err));
+            file = deck::exportPresentation(*d, &err);
+            QVERIFY2(unpack(file, &e, &why), qPrintable(why));
+            QVERIFY2(packageProblem(e).isEmpty(), qPrintable(packageProblem(e)));
+            QCOMPARE(e.zip.value(name), masterThen);
+            QCOMPARE(e.zip.value(relationshipTargets(e, QLatin1Char('/') + name, QStringLiteral("/theme")).value(0).mid(1)), themeThen);
+        }
+    }
+
+    // A presentation made here writes the standard notes master, and goes on doing so when it is opened again; its notes master has the presentation's theme, which it follows when that is changed. A theme
+    // of the notes master's own stays.
+    void theNotesMasterOfAPresentationMadeHereFollowsItsTheme()
+    {
+        const QString name = QStringLiteral("ppt/notesMasters/notesMaster1.xml");
+        QString err, why;
+        auto themes = [&](const Document &d) {
+            Exported e;
+            if (!unpack(deck::exportPresentation(d, &err), &e, &why) || !packageProblem(e).isEmpty()) return QList<QByteArray>();
+            QList<QByteArray> out;
+            for (const QString &from : {QLatin1Char('/') + name, QStringLiteral("/ppt/slideMasters/slideMaster1.xml")}) out << e.zip.value(relationshipTargets(e, from, QStringLiteral("/theme")).value(0).mid(1));
+            return out;
+        };
+        auto d = deck::newPresentation();
+        d->props.modified = QDateTime(QDate(2020, 3, 3), QTime(12, 0), QTimeZone::utc());
+        const QByteArray file = deck::exportPresentation(*d, &err);
+        Exported first, second;
+        QVERIFY2(unpack(file, &first, &why), qPrintable(why));
+        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(first.zip.value(name), QCryptographicHash::Sha256).toHex()), QStringLiteral("e3720205f5b6a3a9d418c9a26b498729d162a732397388d19260e600e505cdb6"));   // (the standard notes master, to the byte)
+        auto back = deck::importPresentation(file, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY2(unpack(deck::exportPresentation(*back, &err), &second, &why), qPrintable(why));
+        QCOMPARE(second.zip.value(name), first.zip.value(name));
+
+        const auto ember = deck::themePresentation(deck::builtinThemeIndex(QStringLiteral("Ember")));
+        const QList<QByteArray> before = themes(*back);
+        QVERIFY2(before.size() == 2, qPrintable(why));
+        QVERIFY(deck::applyThemeToAll(*back, *ember));
+        const QList<QByteArray> after = themes(*back);
+        QVERIFY2(after.size() == 2, qPrintable(why));
+        QVERIFY(after[0] != before[0]);
+        QCOMPARE(after[0], after[1]);
+
+        QByteArray master, own, png;
+        auto withOwn = deck::importPresentation(withAChangedNotesMaster(&master, &own, &png, &err), &err);
+        QVERIFY(withOwn && deck::applyThemeToAll(*withOwn, *ember));
+        QCOMPARE(themes(*withOwn).value(0), own);
+    }
+
+    // A place in a group of the notes master is written in the group's own space, and one that is not moved stays as it was when the page is turned.
+    void aPlaceInAGroupOfAKeptNotesMasterIsWrittenInTheGroupsSpace()
+    {
+        QString err, why;
+        QByteArray master, theme, png;
+        const QString name = QStringLiteral("ppt/notesMasters/notesMaster1.xml");
+        // (the group stands at 1,000,000 and is half the size of its space, which begins at 200,000)
+        const QByteArray file = withPart(withAChangedNotesMaster(&master, &theme, &png, &err), name, [](const QByteArray &xml) {
+            QString s = QString::fromUtf8(xml);
+            const int from = int(s.lastIndexOf(QLatin1String("<p:sp>"), s.indexOf(QLatin1String("type=\"ftr\"")))), to = int(s.indexOf(QLatin1String("</p:sp>"), from)) + 7;
+            const QString footer = s.mid(from, to - from);
+            s.replace(from, to - from, QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"95\" name=\"Group\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"1000000\" y=\"1000000\"/>"
+                                                       "<a:ext cx=\"2000000\" cy=\"2000000\"/><a:chOff x=\"200000\" y=\"200000\"/><a:chExt cx=\"4000000\" cy=\"4000000\"/></a:xfrm></p:grpSpPr>") + footer + QStringLiteral("</p:grpSp>"));
+            return s.toUtf8();
+        });
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto footerOf = [&](const Document &d) {
+            Exported e;
+            if (!unpack(deck::exportPresentation(d, &err), &e, &why) || !(why = packageProblem(e)).isEmpty()) return QString();
+            return placeXml(QString::fromUtf8(e.zip.value(name)), "ftr");
+        };
+        auto number = [](const QString &xml, const char *attribute) { return QRegularExpression(QStringLiteral("\\b%1=\"(-?\\d+)\"").arg(QLatin1String(attribute))).match(xml.mid(xml.indexOf(QLatin1String("<a:off")))).captured(1).toLongLong(); };
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        const QString before = footerOf(*d);
+        QVERIFY2(!before.isEmpty(), qPrintable(why));
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        m.footer = QRectF(0.5, 0.5, 0.25, 0.1);
+        deck::setNotesMaster(*d, m);
+        const QString moved = footerOf(*d);
+        QVERIFY2(!moved.isEmpty(), qPrintable(why));
+        // (270 and 360 points across and down are 3,429,000 and 4,572,000 units on the page)
+        QCOMPARE(number(moved, "x"), 200000 + (3429000 - 1000000) * 2);
+        QCOMPARE(number(moved, "y"), 200000 + (4572000 - 1000000) * 2);
+        QCOMPARE(number(moved, "cx"), 1714500 * 2);
+        QCOMPARE(number(moved, "cy"), 914400 * 2);
+        d = deck::importPresentation(file, &err);
+        deck::setNotesPortrait(*d, false);
+        const QString turned = footerOf(*d);
+        QVERIFY2(!turned.isEmpty(), qPrintable(why));
+        for (const char *a : {"x", "y", "cx", "cy"}) QCOMPARE(number(turned, a), number(before, a));
+    }
+
     // A handout master the file had is kept as it was: its places, background, and other shapes stay, and only the hf element and the texts the person changed are written new. One
     // is made only when the file had none and the person chose a header and footer.
     void aHandoutMasterOfTheFileIsKeptAndOnlyItsHeaderAndFooterChange()
@@ -881,6 +1035,40 @@ private Q_SLOTS:
         auto back = deck::importPresentation(deck::exportPresentation(*read, &err), &err);
         QVERIFY(back);
         QVERIFY(deck::printHeaderFooter(*back, deck::PrintedPages::Handouts) == now);
+
+        // A presentation saved by version 0.61 holds the links with their parts in them, and a theme without the pictures it names: every link of the .pptx leads to a part, and the picture is there.
+        auto old = [&](bool themeNamesPictures) {
+            auto read = deck::importPresentation(file, &err);
+            const QJsonObject kept = read->appData.take(QStringLiteral("handoutMasterParts")).toObject(), parts = kept.value(QStringLiteral("parts")).toObject();
+            QJsonArray rels;
+            for (const QJsonValue &v : kept.value(QStringLiteral("links")).toArray()) {
+                QJsonObject link = v.toObject();
+                const QJsonObject part = parts.value(link.value(QStringLiteral("target")).toString()).toObject();
+                QByteArray data = QByteArray::fromBase64(part.value(QStringLiteral("data")).toString().toLatin1());
+                if (themeNamesPictures && link.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/theme")))
+                    data.replace("</a:theme>", "<a:extLst><a:ext uri=\"{1}\"><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"rId1\"/></a:ext></a:extLst></a:theme>");
+                link[QStringLiteral("contentType")] = part.value(QStringLiteral("type"));
+                link[QStringLiteral("data")] = QString::fromLatin1(data.toBase64());
+                rels.append(link);
+            }
+            read->appData[QStringLiteral("handoutMasterRels")] = rels;
+            auto opened = std::make_unique<Document>();
+            opened->fromJson(read->toJson());
+            return opened;
+        };
+        Exported fromOld;
+        QVERIFY2(unpack(deck::exportPresentation(*old(false), &err), &fromOld, &why), qPrintable(why));
+        QVERIFY2(packageProblem(fromOld).isEmpty(), qPrintable(packageProblem(fromOld)));
+        QCOMPARE(QString::fromUtf8(fromOld.zip.value(name)), custom);
+        QCOMPARE(ownedBy(fromOld), ownedBy(same));
+        Exported fromBroken;
+        QVERIFY2(unpack(deck::exportPresentation(*old(true), &err), &fromBroken, &why), qPrintable(why));
+        QVERIFY2(packageProblem(fromBroken).isEmpty(), qPrintable(packageProblem(fromBroken)));
+        QCOMPARE(QString::fromUtf8(fromBroken.zip.value(name)), custom);
+        QCOMPARE(ownedBy(fromBroken).value(1), ownedBy(same).value(1));   // (the picture)
+        const QStringList newTheme = relationshipTargets(fromBroken, QStringLiteral("/ppt/handoutMasters/handoutMaster1.xml"), QStringLiteral("/theme"));
+        QCOMPARE(int(newTheme.size()), 1);
+        QVERIFY(!fromBroken.zip.value(newTheme[0].mid(1)).contains("r:embed"));
 
         // A file with no handout master gets none made until a choice is.
         auto none = deck::newPresentation();

@@ -1103,8 +1103,7 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
             }
             const QString type = m_pkg.contentType(part);
             if (whole && type.startsWith(QLatin1String("application/")) && type.endsWith(QLatin1String("xml"))) {
-                QDomDocument dom;
-                whole = office::parseXml(m_pkg.part(part), &dom) && linksAreThere(dom.documentElement(), ids);
+                whole = partLinksAreThere(m_pkg.part(part), ids);
             }
             return rels;
         };
@@ -1118,7 +1117,15 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
             parts.insert(name, QJsonObject{{QStringLiteral("type"), m_pkg.contentType(name)}, {QStringLiteral("data"), QString::fromLatin1(m_pkg.part(name).toBase64())}, {QStringLiteral("rels"), linksOf(name)}});
         }
         if (!whole) return false;
-        keepMasterParts(m_doc, pages, QJsonObject{{QStringLiteral("links"), links}, {QStringLiteral("parts"), parts}});
+        // (a theme that is the presentation's own, to the byte, is not one the master was given: it follows the presentation's when that is changed)
+        auto themeOf = [&](const QString &part) {
+            const QVector<office::Relationship> themes = m_pkg.relationshipsOfType(part, QStringLiteral("/theme"));
+            return themes.isEmpty() || themes[0].external ? QString() : themes[0].target;
+        };
+        const QVector<office::Relationship> slideMasters = m_pkg.relationshipsOfType(mainPart, QStringLiteral("/slideMaster"));
+        const QString theme = themeOf(master), deckTheme = slideMasters.isEmpty() || slideMasters[0].external ? QString() : themeOf(slideMasters[0].target);
+        const bool same = !theme.isEmpty() && !deckTheme.isEmpty() && m_pkg.relationships(theme).isEmpty() && m_pkg.part(theme) == m_pkg.part(deckTheme);
+        keepMasterParts(m_doc, pages, QJsonObject{{QStringLiteral("links"), links}, {QStringLiteral("parts"), parts}, {QStringLiteral("deckTheme"), same}});
         return true;
     };
     for (const Kind &kind : {Kind{"/notesMaster", "notesMaster", PrintedPages::Notes}, Kind{"/handoutMaster", "handoutMaster", PrintedPages::Handouts}}) {
@@ -1132,6 +1139,10 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
         const QDomElement hf = pChild(root, "hf");
         // (the master the file has is kept as it is, to be written back as it was)
         const bool keep = m_pkg.partSize(masters[0].target) <= (qint64(4) << 20) && keepParts(masters[0].target, kind.pages);
+        if (!keep)
+            note(kind.pages == PrintedPages::Notes
+                     ? QCoreApplication::translate("PptxImport", "The notes master of the file is too large to keep, or a part of it is missing. Only its places, its background color, and the words of its header, footer, and date are read.")
+                     : QCoreApplication::translate("PptxImport", "The handout master of the file is too large to keep, or a part of it is missing. Only its places, its background color, and the words of its header, footer, and date are read."));
         if (hf.isNull()) {
             if (keep) keepMaster(m_doc, kind.pages, m_pkg.part(masters[0].target), nullptr);
             if (kind.pages == PrintedPages::Handouts) continue;   // (kept whole, or too big to keep)
@@ -2461,6 +2472,12 @@ QString olderFormat()
 }
 
 } // namespace
+
+bool partLinksAreThere(const QByteArray &xml, const QSet<QString> &ids)
+{
+    QDomDocument dom;
+    return office::parseXml(xml, &dom) && linksAreThere(dom.documentElement(), ids);
+}
 
 std::unique_ptr<Document> importPresentation(const QByteArray &bytes, QString *error)
 {
