@@ -357,6 +357,15 @@ QDomElement withoutNamed(const QDomElement &list, const QStringList &names)
     return copy.firstChildElement().isNull() ? QDomElement() : copy;
 }
 
+// A copy of an effect list with its first child of this name taken out; null when nothing else is left in it.
+QDomElement withoutFirstNamed(const QDomElement &list, const char *name)
+{
+    QDomElement copy = list.cloneNode(true).toElement();
+    const QDomElement first = childNamed(copy, name);
+    if (!first.isNull()) copy.removeChild(first);
+    return copy.firstChildElement().isNull() ? QDomElement() : copy;
+}
+
 // The children of an effect list (or graph) in kept markup, each with its name and its own markup, and the name of the list.
 struct EffectChild {
     QString name, xml;
@@ -442,7 +451,9 @@ bool writeKeptEffects(QXmlStreamWriter &w, const Item &t, const QByteArray &ownL
     w.writeStartElement(QStringLiteral("a:effectLst"));
     qsizetype next = 0;
     for (const EffectChild &c : std::as_const(kept)) {
-        if (isShadowName(c.name) ? ownShadow : ownNames.contains(c.name)) continue;
+        // (An effect of a kind the object has its own of gives way to it, unless the file's own of that kind is the one the value holds: the file's others stay beside it.)
+        const bool holdsOne = isShadowName(c.name) ? !t.keptShadow.isEmpty() : t.keptHeld.contains(c.name);
+        if ((!holdsOne && (isShadowName(c.name) ? ownShadow : ownNames.contains(c.name)))) continue;
         for (; next < own.size() && effectRank(own[next].name) <= effectRank(c.name); ++next) writeKeptMarkup(w, own[next].xml);
         writeKeptMarkup(w, c.xml);
     }
@@ -483,27 +494,24 @@ void keepEffectsOf(Item &it, const QDomElement &spPr, const DrawingContext &ctx)
         return;
     }
     if (list.firstChildElement().isNull()) return;   // (an empty list says no effects: nothing to keep)
-    // The shadow the shared value holds is the one the reader took (an outer one, else an inner one), when the list has just that one.
+    // The shadow the shared value holds is the one the reader took (the first outer one, else the first inner one): the others of the list stay among the kept effects.
     const QVector<QDomElement> outer = childrenNamed(list, "outerShdw"), inner = childrenNamed(list, "innerShdw");
-    if (outer.size() + inner.size() == 1 && it.fx.shadow.on) {
+    if (outer.size() + inner.size() >= 1 && it.fx.shadow.on) {
         it.keptShadow = keptMarkup(outer.isEmpty() ? inner[0] : outer[0], &budget, ctx.budget, true);
         if (!it.keptShadow.isEmpty()) {
             it.keptShadowValue = shadowValue(it.fx.shadow);
-            list = withoutNamed(list, {QStringLiteral("outerShdw"), QStringLiteral("innerShdw")});
+            list = withoutFirstNamed(list, outer.isEmpty() ? "innerShdw" : "outerShdw");
         }
     }
-    QStringList taken;
     for (const char *n : kHeldEffects) {
         const QString name = QString::fromLatin1(n);
         if (list.isNull()) break;
-        const QVector<QDomElement> found = childrenNamed(list, n);
-        if (found.size() != 1 || !hasHeldEffect(it.fx, name)) continue;
-        const QString xml = keptMarkup(found[0], &budget, ctx.budget, true);
+        if (childNamed(list, n).isNull() || !hasHeldEffect(it.fx, name)) continue;
+        const QString xml = keptMarkup(childNamed(list, n), &budget, ctx.budget, true);
         if (xml.isEmpty()) continue;
         it.keptHeld[name] = QJsonObject{{QStringLiteral("xml"), xml}, {QStringLiteral("value"), heldValue(it.fx, name)}};
-        taken << name;
+        list = withoutFirstNamed(list, n);
     }
-    if (!list.isNull() && !taken.isEmpty()) list = withoutNamed(list, taken);
     if (!list.isNull()) it.keptEffects = keptMarkup(list, &budget, ctx.budget, true);
 }
 
