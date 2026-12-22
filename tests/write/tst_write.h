@@ -1144,6 +1144,7 @@ private Q_SLOTS:
     void thePagesSayWhichStoryEachOfTheirNotesShows();
     void editingAFootnoteLaysThePagesOutAsANewPaginatorDoes();
     void insertFootnoteMakesAReferenceAndANoteAndMovesTheCaretIntoIt();
+    void enterAfterAFootnotesMarkKeepsTheLooksOfTheLine();
     void laterNotesAreRenumberedAsReferencesComeAndGo();
     void deletingAReferenceDeletesItsNoteAndUndoBringsBothBack();
     void aNoteCitedTwiceStaysUntilItsLastReferenceGoes();
