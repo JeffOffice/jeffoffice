@@ -238,7 +238,7 @@ private:
 // axis as it is and gives it back with those parts as the person set them.
 // The scale the chart is drawn with once its axis is as given (empty when the axis has none).
 using AxisScaleFn = std::function<std::optional<jp::office::ChartAxisScale>(const jp::office::ChartAxis &axis)>;
-// That, for the axis across the chart or up it, in a chart of that size in points.
+// That, for the axis across the chart or up it, in a chart of that size in points. The chart is given as the program draws it (drawTrendlines set where it draws them: their names make the legend wider).
 AxisScaleFn axisScaleOf(const jp::office::Chart &chart, const QSizeF &points, bool horizontal);
 
 class JO_COMMON_EXPORT FormatAxisDialog : public QDialog {

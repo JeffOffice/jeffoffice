@@ -3000,9 +3000,8 @@ Chart unfiltered(const Chart &chart)
 
 } // namespace
 
-QByteArray chartSvg(const Chart &chartWithFilters, const QSizeF &size, bool *coarser)
+static QByteArray svgAndLevel(const Chart &chartWithFilters, const QSizeF &size, bool *coarser, int *drawnLevel)
 {
-    ++g_svgsMade;
     const Chart chart = unfiltered(chartWithFilters);
     const QSizeF s = pictureSize(size);
     // A picture that still has more tags than its reader takes in is drawn again from fewer points and in fewer pieces.
@@ -3013,15 +3012,29 @@ QByteArray chartSvg(const Chart &chartWithFilters, const QSizeF &size, bool *coa
         const QByteArray svg = drawOnce(drawn, s, limits, &leftOut);
         if (level >= kMaxLevel || (svg.count('<') <= kMaxTags && svg.size() <= kMaxBytes)) {
             if (coarser) *coarser = thinned || leftOut || level > 0;
+            if (drawnLevel) *drawnLevel = level;
             return svg;
         }
     }
 }
 
-std::optional<ChartAxisScale> chartAxisScale(const Chart &chartWithFilters, const QSizeF &size, qint64 axisId)
+QByteArray chartSvg(const Chart &chart, const QSizeF &size, bool *coarser)
+{
+    ++g_svgsMade;
+    return svgAndLevel(chart, size, coarser, nullptr);
+}
+
+int chartDrawnLevel(const Chart &chart, const QSizeF &size)
+{
+    int level = 0;
+    svgAndLevel(chart, size, nullptr, &level);
+    return level;
+}
+
+std::optional<ChartAxisScale> chartAxisScale(const Chart &chartWithFilters, const QSizeF &size, qint64 axisId, int level)
 {
     const QSizeF s = pictureSize(size);
-    const Limits limits = limitsAt(0);
+    const Limits limits = limitsAt(std::clamp(level, 0, kMaxLevel));
     bool thinned = false;
     const Chart chart = drawnChart(unfiltered(chartWithFilters), limits, &thinned);
     // (measured on the device the chart is drawn on, so that the room its words take is the same)

@@ -60,6 +60,43 @@ private Q_SLOTS:
         QVERIFY(!chartAxisScale(c, size, 2));
     }
 
+    // A chart too big for its picture is drawn again from every second point: its scale is the one of the points drawn, not of a highest one that is left out.
+    void theScaleOfAChartDrawnCoarserIsTheOneDrawn()
+    {
+        Chart c;
+        ChartAxis across, up;
+        across.id = 1;
+        up.id = 2;
+        up.kind = ChartAxis::Value;
+        up.position = QStringLiteral("l");
+        c.axes = {across, up};
+        ChartPlot plot;
+        plot.type = ChartType::Bar;
+        plot.axisIds[0] = 1;
+        plot.axisIds[1] = 2;
+        ChartSeries s;
+        s.values = QVector<double>(1400, 10.0);
+        s.values[1] = 700;
+        ChartErrorBars bars;   // (several lines for each point)
+        s.errorBars << bars;
+        plot.series << s;
+        c.plots << plot;
+        const QSizeF size(480, 288);
+        const int level = chartDrawnLevel(c, size);
+        QVERIFY(level > 0);
+        const std::optional<ChartAxisScale> whole = chartAxisScale(c, size, 2), drawn = chartAxisScale(c, size, 2, level);
+        QVERIFY(whole && drawn);
+        QVERIFY(whole->max >= 700);
+        QVERIFY(drawn->max < 20);
+        // the labels of the picture are those of the scale told
+        const QString svg = QString::fromUtf8(chartSvg(c, size));
+        QVERIFY(svg.contains(QStringLiteral(">%1</text>").arg(drawn->max)));
+        QVERIFY(!svg.contains(QStringLiteral(">%1</text>").arg(whole->max)));
+        // a chart that fits its picture is at the first level
+        c.plots[0].series[0].values.resize(20);
+        QCOMPARE(chartDrawnLevel(c, size), 0);
+    }
+
     // The program's own fonts and their stand-ins, as the apps load them at their start: the legend's size comes from its text, and a computer with
     // other fonts (or, under the offscreen platform on Windows, none) would put the legend somewhere else.
     void initTestCase() { jp::initCore(); }

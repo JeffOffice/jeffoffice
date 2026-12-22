@@ -351,6 +351,45 @@ private Q_SLOTS:
         QVERIFY(office::sheet::partLookOf(c, office::sheet::ChartPart::Area).fill.name() != QStringLiteral("#fff0c0"));
     }
 
+    // The automatic numbers of Format Axis are those of the chart as the program draws it: a slide's chart is drawn without its trendlines, whose names would make the legend wider and the bubbles of a
+    // chart, which the ends of its axes make room for, smaller.
+    void theAutomaticNumbersAreOfTheChartAsItIsDrawn()
+    {
+        office::Chart c;
+        office::ChartAxis across, up;
+        across.id = 1;
+        across.kind = up.kind = office::ChartAxis::Value;
+        up.id = 2;
+        up.position = QStringLiteral("l");
+        c.axes = {across, up};
+        c.legend.shown = true;
+        office::ChartPlot plot;
+        plot.type = office::ChartType::Scatter;
+        plot.bubbles = true;
+        plot.bubbleScale = 300;
+        plot.lines = false;
+        plot.axisIds[0] = 1;
+        plot.axisIds[1] = 2;
+        office::ChartSeries s;
+        s.name = QStringLiteral("A");
+        s.xValues = {1, 2, 3, 4, 5};
+        s.values = {2, 3, 4, 5, 6};
+        s.sizes = {5, 5, 5, 5, 5};
+        office::ChartTrendline trend;
+        trend.name = QStringLiteral("A trendline with a name that takes a good part of the chart");
+        s.trendlines << trend;
+        plot.series << s;
+        c.plots << plot;
+        const QSizeF size(300, 200);
+        office::Chart with = c;
+        with.drawTrendlines = true;
+        const auto numbers = [](const std::optional<office::ChartAxisScale> &v) { return v ? QVector<double>{v->min, v->max, v->major, v->minor} : QVector<double>(); };
+        const QVector<double> drawn = numbers(office::chartAxisScale(c, size, 1));
+        QCOMPARE(int(drawn.size()), 4);
+        QVERIFY(drawn != numbers(office::chartAxisScale(with, size, 1)));   // (the case tells them apart)
+        QCOMPARE(numbers(axisScaleOf(c, size, true)(across)), drawn);
+    }
+
     // A chart made with Insert > Chart has a workbook behind it: the saved .pptx names it from the chart part (relationship rId1), holds it as an embedded package, and the series read its cells; an
     // edit of the numbers is one step that changes the workbook with the chart; the file opened again is a chart that is edited as before, and opening and saving make no workbook.
     void aChartMadeHereIsSavedWithItsWorkbookAndReadBack()
