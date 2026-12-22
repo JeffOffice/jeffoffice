@@ -10,6 +10,8 @@ function Descendants([int]$id) {
     Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" | ForEach-Object { if ($_.ProcessId -ne $id) { Descendants $_.ProcessId } }
 }
 function IsThere([int]$id) { return [bool](Get-CimInstance Win32_Process -Filter "ProcessId=$id") }
+# (an ending is not finished when the call returns: the process takes a moment to go, and asking at once sent every program on to the next way)
+function GoneSoon([int]$id) { for ($i = 0; $i -lt 10; $i++) { if (-not (IsThere $id)) { return $true }; Start-Sleep -Milliseconds 200 }; return -not (IsThere $id) }
 if ($Under -ne "") {
     $prefix = $Under.TrimEnd('\') + '\'
     $Ids += @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) -and $_.ProcessId -ne $PID } | ForEach-Object { $_.ProcessId })
@@ -17,13 +19,15 @@ if ($Under -ne "") {
 # (never the one that runs this, nor what started it: the runner's own shell)
 $mine = @($PID)
 for ($p = $PID; $p -gt 0; ) { $p = [int](Get-CimInstance Win32_Process -Filter "ProcessId=$p").ParentProcessId; if ($p -gt 0) { $mine += $p } }
+$left = 0
 $all = @($Ids | ForEach-Object { Descendants $_ } | Where-Object { $mine -notcontains $_ } | Select-Object -Unique)
 foreach ($id in $all) {
     if (-not (IsThere $id)) { continue }
     $how = 'Stop-Process'
     Stop-Process -Id $id -Force
-    if (IsThere $id) { $how = 'taskkill'; & taskkill.exe /PID $id /T /F *> $null }
-    if (IsThere $id) { $how = 'WMI Terminate'; Get-CimInstance Win32_Process -Filter "ProcessId=$id" | Invoke-CimMethod -MethodName Terminate *> $null }
-    Start-Sleep -Milliseconds 300
-    "ended process $id with $how" + $(if (IsThere $id) { ': IT IS STILL THERE' } else { '' })
+    if (-not (GoneSoon $id)) { $how = 'taskkill'; & taskkill.exe /PID $id /T /F *> $null }
+    if (-not (GoneSoon $id)) { $how = 'WMI Terminate'; Get-CimInstance Win32_Process -Filter "ProcessId=$id" | Invoke-CimMethod -MethodName Terminate *> $null }
+    if (GoneSoon $id) { "ended process $id with $how" } else { "ended process ${id}: IT IS STILL THERE"; $left++ }
 }
+# (nothing to end is no failure; a process that cannot be ended is)
+exit $(if ($left) { 1 } else { 0 })
