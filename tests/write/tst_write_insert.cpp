@@ -16,6 +16,7 @@
 #include "app/theme.h"
 #include "app/textdialogs.h"
 #include "io/blocklibrary.h"
+#include <QColorDialog>
 #include <QTemporaryDir>
 #include <QXmlStreamReader>
 #include <QLineEdit>
@@ -1422,6 +1423,58 @@ private Q_SLOTS:
         const QMap<QString, QStringList> dashed = savedBorders(third);
         QCOMPARE(dashed.size(), 4);
         for (const QStringList &attributes : dashed) QVERIFY2(attributes.contains(QStringLiteral("val=dashed")), qPrintable(attributes.join(QLatin1Char(' '))));
+    }
+
+    // The Color, Distance, Measure from, and Pages boxes of the dialog (first page only, measured from the page edge, a red line 12 points out): the saved .docx has them on every side, and the file opened again
+    // shows them in the dialog.
+    void thePageBordersDialogSetsColorDistanceMeasureAndPagesAndTheFileKeepsThem()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        withDialog([&] { w.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            dlg->findChild<QPushButton *>(QStringLiteral("box"))->click();
+            dlg->findChild<QSpinBox *>(QStringLiteral("space"))->setValue(12);
+            dlg->findChild<QComboBox *>(QStringLiteral("measureFrom"))->setCurrentIndex(1);
+            QComboBox *show = dlg->findChild<QComboBox *>(QStringLiteral("show"));
+            show->setCurrentIndex(show->findData(QStringLiteral("firstPage")));
+            // the color box opens the color chooser: it is answered with red
+            QTimer answer;
+            answer.setInterval(20);
+            QObject::connect(&answer, &QTimer::timeout, [&] {
+                if (auto *chooser = qobject_cast<QColorDialog *>(QApplication::activeModalWidget())) {
+                    chooser->setCurrentColor(QColor(0xFF, 0x00, 0x00));
+                    chooser->accept();
+                }
+            });
+            answer.start();
+            dlg->findChild<QPushButton *>(QStringLiteral("color"))->click();
+            answer.stop();
+        });
+        const QString path = dir.filePath(QStringLiteral("set.docx"));
+        QVERIFY(w.saveTo(path, true));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray xml = documentXml(f.readAll());
+        f.close();
+        QVERIFY2(xml.contains("w:offsetFrom=\"page\"") && xml.contains("w:display=\"firstPage\""), xml.constData());
+        const QMap<QString, QStringList> sides = pageBorderSidesOf(xml);
+        QCOMPARE(sides.size(), 4);
+        for (const QStringList &attributes : sides)
+            QVERIFY2(attributes.contains(QStringLiteral("color=FF0000")) && attributes.contains(QStringLiteral("space=12")), qPrintable(attributes.join(QLatin1Char(' '))));
+        // opened again, the dialog shows the same
+        WriteWindow again;
+        again.resize(1100, 800);
+        again.show();
+        QVERIFY(again.openFile(path));
+        withDialog([&] { again.act("design.pageBorders")->trigger(); }, QStringLiteral("pageBordersDialog"), [&](QDialog *dlg) {
+            QCOMPARE(dlg->findChild<QSpinBox *>(QStringLiteral("space"))->value(), 12);
+            QCOMPARE(dlg->findChild<QComboBox *>(QStringLiteral("measureFrom"))->currentIndex(), 1);
+            QCOMPARE(dlg->findChild<QComboBox *>(QStringLiteral("show"))->currentData().toString(), QStringLiteral("firstPage"));
+            QVERIFY(dlg->findChild<QPushButton *>(QStringLiteral("color"))->styleSheet().contains(QStringLiteral("#ff0000")));
+        });
     }
 
     // The color and reach of a file's shadow (our mark on the borders) are kept when the dialog is closed with OK and the shadow stays on, and go when the shadow is taken off.
