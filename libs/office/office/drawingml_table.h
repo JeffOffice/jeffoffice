@@ -93,6 +93,8 @@ bool tableShadowCanChange(const TableItem &t);
 bool tableHasEffectGraph(const TableItem &t);
 // Applies a change of effects to the table where it can be saved whole: a change of the shadow takes the shadow of the file off first (as Table Design's Shadow does) and is refused
 // when the table's effects are a graph that holds more than shadows; a change of any other effect is refused when they are a graph. False when refused: the table is left as it was.
+// The one way every command takes an effect off or changes effects of a shape, picture, or table: what the change turns off takes the file's kept markup of that kind with it.
+bool changeEffectsOf(Item &it, const std::function<void(Effects &)> &change);
 bool changeTableEffects(TableItem &t, const std::function<void(Effects &)> &change);
 // Takes the table's shadow off, of either kind, and nothing else (a reflection or another effect beside it stays); for a table whose shadow can change.
 void takeShadowOffTable(TableItem &t);

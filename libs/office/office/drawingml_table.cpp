@@ -572,6 +572,13 @@ bool changeTableEffects(TableItem &t, const std::function<void(Effects &)> &chan
     return true;
 }
 
+bool changeEffectsOf(Item &it, const std::function<void(Effects &)> &change)
+{
+    if (it.type() == ItemType::Table) return changeTableEffects(static_cast<TableItem &>(it), change);
+    it.changeEffects(change);
+    return true;
+}
+
 void takeShadowOffTable(TableItem &t)
 {
     if (!tableShadowCanChange(t)) return;

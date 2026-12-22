@@ -48,8 +48,7 @@ QComboBox *presets(FormatPane *pane, QWidget *parent, const char *name, const QS
     QObject::connect(box, &QComboBox::currentIndexChanged, pane, [=](int i) {
         if (i < 0) return;
         s->apply(FormatPane::tr("Effects"), [=](Item &it) {
-            if (it.type() == ItemType::Table) office::changeTableEffects(static_cast<TableItem &>(it), [=](Effects &fx) { apply(fx, i); });
-            else apply(it.fx, i);
+            office::changeEffectsOf(it, [=](Effects &fx) { apply(fx, i); });
         }, Scope::Leaves);
         const QSignalBlocker block(box);
         box->setCurrentIndex(-1);
@@ -108,8 +107,12 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         const QString label = FormatPane::tr("Shadow");
         bindCheck(pane, on, label, [](const Item &it) -> std::optional<bool> { return canChange(it, true) ? std::optional<bool>(it.fx.shadow.on) : nullopt; },
                   [](Item &it, bool v) {
-                      if (v && it.type() == ItemType::Table) office::takeShadowOffTable(static_cast<TableItem &>(it));
-                      it.fx.shadow.on = v;
+                      if (!v) {
+                          office::changeEffectsOf(it, [](Effects &fx) { fx.shadow.on = false; });
+                          return;
+                      }
+                      if (it.type() == ItemType::Table) office::takeShadowOffTable(static_cast<TableItem &>(it));
+                      it.fx.shadow.on = true;
                   }, Scope::Leaves);
         auto when = [](auto get) { return [get](const Item &it) -> std::optional<double> { return it.fx.shadow.on && canChange(it, true) ? std::optional<double>(get(it.fx.shadow)) : nullopt; }; };
         bindColor(pane, color, label, [](const Item &it) -> std::optional<ColorRef> { return it.fx.shadow.on && canChange(it, true) ? std::optional<ColorRef>(it.fx.shadow.color) : nullopt; },
@@ -144,7 +147,7 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         form->addRow(FormatPane::tr("Blur"), blur);
         reflection->body()->addLayout(form);
         const QString label = FormatPane::tr("Reflection");
-        bindCheck(pane, on, label, [](const Item &it) -> std::optional<bool> { return canChange(it, false) ? std::optional<bool>(it.fx.reflection.on) : nullopt; }, [](Item &it, bool v) { it.fx.reflection.on = v; }, Scope::Leaves);
+        bindCheck(pane, on, label, [](const Item &it) -> std::optional<bool> { return canChange(it, false) ? std::optional<bool>(it.fx.reflection.on) : nullopt; }, [](Item &it, bool v) { if (v) it.fx.reflection.on = true; else office::changeEffectsOf(it, [](Effects &fx) { fx.reflection.on = false; }); }, Scope::Leaves);
         auto when = [](auto get) { return [get](const Item &it) -> std::optional<double> { return it.fx.reflection.on && canChange(it, false) ? std::optional<double>(get(it.fx.reflection)) : nullopt; }; };
         bindNumber(pane, transparency, label, when([](const ReflectionFx &x) { return x.transparency * 100; }), [](Item &it, double v) { it.fx.reflection.transparency = v / 100; }, Scope::Leaves);
         bindNumber(pane, size, label, when([](const ReflectionFx &x) { return x.size * 100; }), [](Item &it, double v) { it.fx.reflection.size = v / 100; }, Scope::Leaves);
@@ -176,7 +179,7 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         form->addRow(FormatPane::tr("Transparency"), transparency);
         glow->body()->addLayout(form);
         const QString label = FormatPane::tr("Glow");
-        bindCheck(pane, on, label, [](const Item &it) -> std::optional<bool> { return canChange(it, false) ? std::optional<bool>(it.fx.glow.on) : nullopt; }, [](Item &it, bool v) { it.fx.glow.on = v; }, Scope::Leaves);
+        bindCheck(pane, on, label, [](const Item &it) -> std::optional<bool> { return canChange(it, false) ? std::optional<bool>(it.fx.glow.on) : nullopt; }, [](Item &it, bool v) { if (v) it.fx.glow.on = true; else office::changeEffectsOf(it, [](Effects &fx) { fx.glow.on = false; }); }, Scope::Leaves);
         auto when = [](auto get) { return [get](const Item &it) -> std::optional<double> { return it.fx.glow.on && canChange(it, false) ? std::optional<double>(get(it.fx.glow)) : nullopt; }; };
         bindColor(pane, color, label, [](const Item &it) -> std::optional<ColorRef> { return it.fx.glow.on && canChange(it, false) ? std::optional<ColorRef>(it.fx.glow.color) : nullopt; },
                   [](Item &it, const ColorRef &c) { it.fx.glow.color = c; }, Scope::Leaves);
@@ -197,7 +200,7 @@ void buildEffectsPage(FormatPane *pane, PanePage *page)
         auto *size = field(w, "softEdgeSize", 0, 100, 1, P, true, 0.5);
         form->addRow(FormatPane::tr("Size"), size);
         soft->body()->addLayout(form);
-        bindNumber(pane, size, FormatPane::tr("Soft Edges"), [](const Item &it) -> std::optional<double> { return canChange(it, false) ? std::optional<double>(it.fx.softEdge) : nullopt; }, [](Item &it, double v) { it.fx.softEdge = v; }, Scope::Leaves);
+        bindNumber(pane, size, FormatPane::tr("Soft Edges"), [](const Item &it) -> std::optional<double> { return canChange(it, false) ? std::optional<double>(it.fx.softEdge) : nullopt; }, [](Item &it, double v) { if (v > 0) it.fx.softEdge = v; else office::changeEffectsOf(it, [](Effects &fx) { fx.softEdge = 0; }); }, Scope::Leaves);
     }
 
     // A line is drawn with its shadow and no other effect.

@@ -136,30 +136,31 @@ void Item::keptEffectsFromJson(const QJsonObject &o, qint64 limit)
     if (size > limit) forgetKeptEffects();
 }
 
-void Item::changeEffects(const std::function<void(Effects &)> &change)
+// The kinds (KeptKind bits) a change turns off, seen on a set of effects that has every kind on.
+int Item::kindsTurnedOff(const std::function<void(Effects &)> &change)
 {
-    // (What the change turns off is seen on a set of effects that has every kind on.)
     Effects probe;
     probe.shadow.on = probe.glow.on = probe.reflection.on = true;
     probe.softEdge = 5;
     change(probe);
-    if (!probe.shadow.on) {
-        keptGone |= KeptShadow;
+    return (probe.shadow.on ? 0 : KeptShadow) | (probe.glow.on ? 0 : KeptGlow) | (probe.reflection.on ? 0 : KeptReflection) | (probe.softEdge > 0 ? 0 : KeptSoftEdge);
+}
+
+void Item::forgetKeptKinds(int kinds)
+{
+    keptGone |= kinds;
+    if (kinds & KeptShadow) {
         keptShadow.clear();
         keptShadowValue = QJsonObject();
     }
-    if (!probe.glow.on) {
-        keptGone |= KeptGlow;
-        keptHeld.remove(QStringLiteral("glow"));
-    }
-    if (!probe.reflection.on) {
-        keptGone |= KeptReflection;
-        keptHeld.remove(QStringLiteral("reflection"));
-    }
-    if (probe.softEdge <= 0) {
-        keptGone |= KeptSoftEdge;
-        keptHeld.remove(QStringLiteral("softEdge"));
-    }
+    if (kinds & KeptGlow) keptHeld.remove(QStringLiteral("glow"));
+    if (kinds & KeptReflection) keptHeld.remove(QStringLiteral("reflection"));
+    if (kinds & KeptSoftEdge) keptHeld.remove(QStringLiteral("softEdge"));
+}
+
+void Item::changeEffects(const std::function<void(Effects &)> &change)
+{
+    forgetKeptKinds(kindsTurnedOff(change));
     change(fx);
 }
 
