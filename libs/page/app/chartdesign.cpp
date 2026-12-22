@@ -22,6 +22,7 @@
 #include <QImage>
 #include <QInputDialog>
 #include <QPlainTextEdit>
+#include <QShortcut>
 #include <QLineEdit>
 #include <QMenu>
 #include <QEvent>
@@ -47,7 +48,8 @@ bool ChartDesignHost::askChartText(const QString &caption, const QString &prompt
         ask.setLabelText(prompt);
         ask.setOption(QInputDialog::UsePlainTextEditForTextInput);
         ask.setTextValue(*text);
-        // (Enter starts a new line; Tab goes on to the buttons)
+        // (Enter starts a new line, and Ctrl+Enter is OK; Tab goes on to the buttons)
+        for (const Qt::Key key : {Qt::Key_Return, Qt::Key_Enter}) QObject::connect(new QShortcut(QKeySequence(Qt::CTRL | key), &ask), &QShortcut::activated, &ask, &QDialog::accept);
         if (auto *box = ask.findChild<QPlainTextEdit *>()) box->setTabChangesFocus(true);
         if (ask.exec() != QDialog::Accepted) return false;
         *text = ask.textValue();

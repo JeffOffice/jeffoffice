@@ -2880,6 +2880,38 @@ private Q_SLOTS:
         }
     }
 
+    // A long title of two looks is drawn in the first one, as a short one is, and wraps with all its words. One that the file puts at a place of its own wraps too, and begins at that place.
+    void aLongTitleOfTwoLooksOrWithAPlaceWraps()
+    {
+        const QString plot = oneSeriesPlot(QStringLiteral("0000FF"), {1, 0.5});
+        const QSizeF size(400, 300);
+        auto title = [](const QString &rest, const QString &layout) {
+            return QStringLiteral("<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:rPr lang=\"en-US\" sz=\"1400\" b=\"0\"><a:solidFill><a:srgbClr val=\"FF00FF\"/></a:solidFill></a:rPr><a:t>Quarterly sales</a:t></a:r>"
+                                  "<a:r><a:rPr lang=\"en-US\" sz=\"2400\" b=\"1\"><a:solidFill><a:srgbClr val=\"00AA00\"/></a:solidFill></a:rPr><a:t>%1</a:t></a:r></a:p></c:rich></c:tx>%2<c:overlay val=\"0\"/></c:title>")
+                .arg(rest, layout);
+        };
+        const QColor magenta(255, 0, 255), green(0, 0xAA, 0);
+        const QString rest = QStringLiteral(" of the north and south regions, all products, 2020 to 2025");
+        const QString words = QStringLiteral("Quarterly sales") + rest;
+        for (const QString &layout : {QString(), manualLayout(0.05, 0.30, 0, 0)}) {
+            const Chart c = readOrFail(chartPart(plot, title(rest, layout)));
+            QCOMPARE(c.title.text, words);
+            QStringList drawn;
+            for (const QString &t : linesOf(chartSvg(c, size)))
+                if (t.size() > 3 && words.contains(t)) drawn << t;
+            QVERIFY(drawn.size() > 1);
+            QCOMPARE(drawn.join(QLatin1Char(' ')), words);
+            const QImage img = renderChart(c, size, 2), one = renderChart(readOrFail(chartPart(plot, title(QStringLiteral(" now"), layout))), size, 2);
+            QVERIFY(colorBounds(img, green, false).isNull() && colorBounds(one, green, false).isNull());
+            const QRect at = colorBounds(img, magenta, false), shortAt = colorBounds(one, magenta, false);
+            QVERIFY(img.rect().contains(at) && at.height() > shortAt.height());
+            if (!layout.isEmpty()) {
+                QVERIFY2(at.left() >= 0.05 * img.width() - 2 && at.left() <= 0.05 * img.width() + 12, qPrintable(QString::number(at.left())));
+                QVERIFY2(at.top() >= 0.30 * img.height() - 2 && at.top() <= 0.30 * img.height() + 14, qPrintable(QString::number(at.top())));
+            }
+        }
+    }
+
     // A title that never ends leaves a small chart its plot, and says with an ellipsis that there is more. The line breaks a person typed are kept, however many.
     void aTitleLeavesASmallChartItsPlot()
     {
