@@ -471,7 +471,8 @@ bool writeKeptEffectList(QXmlStreamWriter &w, const Item &it, const QByteArray &
 void keepEffectsOf(Item &it, const QDomElement &spPr, const DrawingContext &ctx)
 {
     it.forgetKeptEffects();
-    if (spPr.isNull()) return;
+    // (A reader with no budget for the file, a document's or a workbook's, cannot hold the file's total to its bound: it keeps nothing, and its objects are written as they are made.)
+    if (spPr.isNull() || !ctx.budget) return;
     qint64 budget = kMaxKeptObjectMarkup;
     QDomElement list = childNamed(spPr, "effectLst");
     if (list.isNull()) {
