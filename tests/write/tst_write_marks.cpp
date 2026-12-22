@@ -235,6 +235,65 @@ private Q_SLOTS:
         QCOMPARE(styleAtCaret(*w), QStringLiteral("Normal"));
     }
 
+    // Issue 377. The gallery picks out the style of the text the caret is in, not the last tile clicked.
+    void theStylesGalleryPicksOutTheStyleAtTheCaret()
+    {
+        auto w = styleWindow();
+        QVERIFY(w);
+        Gallery *gallery = nullptr;
+        for (Gallery *g : w->ribbon()->findChildren<Gallery *>())
+            if (g->accessibleName() == QLatin1String("Styles")) gallery = g;
+        QVERIFY(gallery);
+        QListWidget *list = gallery->findChild<QListWidget *>();
+        QVERIFY(list);
+        const auto picked = [&] {
+            w->refreshNow();
+            QStringList ids;
+            for (const QListWidgetItem *it : list->selectedItems()) ids << it->data(Qt::UserRole).toString();
+            return ids.join(QLatin1Char(' '));
+        };
+        const auto select = [&](int from, int to) {
+            QTextCursor c(w->document()->story());
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            w->view()->setCursor(c);
+        };
+        const auto click = [&](const QString &id) {
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole).toString() == id) {
+                    list->scrollToItem(list->item(i));
+                    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualItemRect(list->item(i)).center());
+                }
+        };
+        const int body = w->document()->story()->toPlainText().indexOf(QLatin1String("Body"));
+        QCOMPARE(picked(), QStringLiteral("p:Normal"));
+        // A heading, and the caret in it and out of it.
+        select(2, 2);
+        click(QStringLiteral("p:Heading1"));
+        QCOMPARE(picked(), QStringLiteral("p:Heading1"));
+        select(body + 2, body + 2);
+        QCOMPARE(picked(), QStringLiteral("p:Normal"));
+        select(2, 2);
+        QCOMPARE(picked(), QStringLiteral("p:Heading1"));
+        // Paragraphs of two styles: none. A selection that ends where the next paragraph begins is the first one alone.
+        select(2, body + 2);
+        QCOMPARE(picked(), QString());
+        select(0, body);
+        QCOMPARE(picked(), QStringLiteral("p:Heading1"));
+        // A character style: picked out where all of the selection has it, whichever end the caret is at, and the paragraph's style elsewhere.
+        select(body, body + 4);
+        click(QStringLiteral("c:Strong"));
+        QCOMPARE(picked(), QStringLiteral("c:Strong"));
+        select(body + 4, body);
+        QCOMPARE(picked(), QStringLiteral("c:Strong"));
+        select(body + 2, body + 2);
+        QCOMPARE(picked(), QStringLiteral("c:Strong"));
+        select(body, body + 8);
+        QCOMPARE(picked(), QStringLiteral("p:Normal"));
+        select(body + 8, body + 5);
+        QCOMPARE(picked(), QStringLiteral("p:Normal"));
+    }
+
     void aStyleIsAppliedByTypingItsNameInTheCommandSearch()
     {
         auto w = styleWindow();
