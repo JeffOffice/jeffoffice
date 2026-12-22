@@ -1238,6 +1238,27 @@ private Q_SLOTS:
             }
         }
     }
+
+    // A reader with no budget for the file (a document, a workbook, a diagram of a picture) keeps no effect markup of a shape: its total could not be held to the file's bound.
+    void dmlShapeWithNoFileBudgetKeepsNoEffectMarkup()
+    {
+        const QString shape = dmlSp(dmlXfrm(0, 0, 72, 72) + QStringLiteral("<a:prstGeom prst=\"rect\"/><a:effectLst><a:blur rad=\"38100\"/><a:glow rad=\"63500\"><a:srgbClr val=\"123456\"/></a:glow></a:effectLst>"));
+        {
+            DmlEnv env;
+            QVERIFY(!env.ctx.budget);
+            const ItemPtr it = dmlOne(env, shape);
+            QVERIFY(it);
+            QVERIFY(it->fx.glow.on);
+            QVERIFY(it->keptEffects.isEmpty() && it->keptHeld.isEmpty() && it->keptShadow.isEmpty());
+        }
+        DmlEnv env;
+        DrawingBudget budget;
+        for (qint64 &n : budget.left) n = 1000;
+        env.ctx.budget = &budget;
+        const ItemPtr it = dmlOne(env, shape);
+        QVERIFY(it);
+        QVERIFY(!it->keptEffects.isEmpty() && !it->keptHeld.isEmpty());
+    }
 };
 
 JP_TEST_CLASS(OfficeDmlShapeTests)
