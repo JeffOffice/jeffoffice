@@ -542,6 +542,74 @@ private Q_SLOTS:
         QVERIFY(plainBack && !deck::hasPrintHeaderFooter(*plainBack, deck::PrintedPages::Notes) && !deck::hasPrintHeaderFooter(*plainBack, deck::PrintedPages::Handouts));
     }
 
+    // The words typed in the header, footer, and date places of a notes master are kept whether or not it has the hf element that says which are printed; a save adds no hf element, and
+    // the date stays a field when it was one.
+    void theWordsTypedInTheNotesMasterAreKept_data()
+    {
+        QTest::addColumn<QString>("hf");
+        QTest::newRow("no hf element") << QString();
+        QTest::newRow("an hf element") << QStringLiteral("<p:hf hdr=\"0\" ftr=\"1\" dt=\"1\" sldNum=\"0\"/>");
+    }
+    void theWordsTypedInTheNotesMasterAreKept()
+    {
+        QFETCH(QString, hf);
+        const QString notesPart = QStringLiteral("ppt/notesMasters/notesMaster1.xml");
+        const QStringList words{QStringLiteral("Header words"), QStringLiteral("Footer & words"), QStringLiteral("March 3, 2020")};
+        QString err;
+        Exported e;
+        const QByteArray plain = deck::exportPresentation(*deck::newPresentation(), &err);
+        QVERIFY2(unpack(plain, &e, &err), qPrintable(err));
+        QMap<QString, QByteArray> parts = e.zip;
+        QString xml = QString::fromUtf8(parts.value(notesPart));
+        QVERIFY(!xml.contains(QLatin1String("<p:hf")));
+        const char *const places[] = {"type=\"hdr\"", "type=\"ftr\"", "type=\"dt\""};
+        for (int i = 0; i < 3; ++i) {
+            const int from = int(xml.indexOf(QLatin1String("<a:p>"), xml.indexOf(QLatin1String(places[i])))), to = int(xml.indexOf(QLatin1String("</a:p>"), from)) + 6;
+            QVERIFY(xml.contains(QLatin1String(places[i])) && from > 0 && to > from);
+            xml.replace(from, to - from, QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\"/><a:t>%1</a:t></a:r></a:p>").arg(words[i].toHtmlEscaped()));
+        }
+        const int map = int(xml.indexOf(QLatin1String("<p:notesStyle>")));
+        QVERIFY(map > 0);
+        xml.insert(map, hf);
+        parts[notesPart] = xml.toUtf8();
+        ZipWriter zip;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) zip.add(it.key(), it.value());
+        QByteArray file = zip.finish();
+        // opened and saved, twice
+        for (int turn = 0; turn < 2; ++turn) {
+            auto d = deck::importPresentation(file, &err);
+            QVERIFY2(d, qPrintable(err));
+            QCOMPARE(deck::hasPrintHeaderFooter(*d, deck::PrintedPages::Notes), !hf.isEmpty());
+            const deck::PrintHeaderFooter shown = deck::printHeaderFooter(*d, deck::PrintedPages::Notes);
+            QCOMPARE((QStringList{shown.headerText, shown.footerText, shown.dateText}), words);
+            QCOMPARE(shown.footer, !hf.isEmpty());   // (with no hf element nothing more is printed than before)
+            QCOMPARE(shown.date, !hf.isEmpty());
+            QVERIFY(!shown.header);
+            file = deck::exportPresentation(*d, &err);
+            Exported saved;
+            QVERIFY2(unpack(file, &saved, &err), qPrintable(err));
+            const QString now = QString::fromUtf8(saved.zip.value(notesPart));
+            for (const QString &w : words) QVERIFY2(now.contains(QLatin1String("<a:t>") + w.toHtmlEscaped() + QLatin1String("</a:t>")), qPrintable(w));
+            QVERIFY(!now.contains(QLatin1String("datetimeFigureOut")));
+            QCOMPARE(now.contains(QLatin1String("<p:hf")), !hf.isEmpty());
+        }
+        // One turned on later has its words, and the others keep theirs.
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        deck::PrintHeaderFooter choice = deck::printHeaderFooter(*d, deck::PrintedPages::Notes);
+        choice.header = true;
+        deck::setPrintHeaderFooter(*d, deck::PrintedPages::Notes, choice);
+        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(deck::printHeaderFooter(*back, deck::PrintedPages::Notes) == choice);
+        // A date that updates stays one.
+        auto field = deck::importPresentation(plain, &err);
+        QVERIFY2(field, qPrintable(err));
+        Exported again;
+        QVERIFY(unpack(deck::exportPresentation(*field, &err), &again, &err));
+        QVERIFY(again.zip.value(notesPart).contains("datetimeFigureOut"));
+    }
+
     // A handout master the file had is kept as it was: its places, background, and other shapes stay, and only the hf element and the texts the person changed are written new. One
     // is made only when the file had none and the person chose a header and footer.
     void aHandoutMasterOfTheFileIsKeptAndOnlyItsHeaderAndFooterChange()

@@ -2011,18 +2011,19 @@ void Exporter::writeNotesMaster()
                               "%7</p:txBody></p:sp>")
             .arg(id).arg(name, ph, place(b.x, b.y, b.cx, b.cy), anchor.isEmpty() ? QString() : QStringLiteral(" anchor=\"%1\"").arg(anchor), align, text);
     };
-    // The header and footer the presentation chose for its notes pages: their texts sit in the master's own places, and the hf element says which are on.
+    // The header and footer the presentation chose for its notes pages: their texts sit in the master's own places, and the hf element says which are on. With no choice, the texts are
+    // those the file's own notes master had, and there is no hf element.
     const bool chose = hasPrintHeaderFooter(m_doc, PrintedPages::Notes);
     const PrintHeaderFooter hf = printHeaderFooter(m_doc, PrintedPages::Notes);
     auto typed = [](const QString &text) {
         return text.isEmpty() ? QStringLiteral("<a:p><a:endParaRPr lang=\"en-US\"/></a:p>") : QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\"/><a:t>%1</a:t></a:r></a:p>").arg(esc(text));
     };
-    const QString empty = typed(chose ? hf.headerText : QString());
-    const QString footerParagraph = typed(chose ? hf.footerText : QString());
+    const QString empty = typed(hf.headerText);
+    const QString footerParagraph = typed(hf.footerText);
     const QString number = QStringLiteral("<a:p><a:fld id=\"{9A1B2C3D-0000-4000-8000-000000000001}\" type=\"slidenum\"><a:rPr lang=\"en-US\"/><a:t>\u2039#\u203A</a:t></a:fld><a:endParaRPr lang=\"en-US\"/></a:p>");
     const QString date = QStringLiteral("<a:p><a:fld id=\"{9A1B2C3D-0000-4000-8000-000000000002}\" type=\"datetimeFigureOut\"><a:rPr lang=\"en-US\"/><a:t>%1</a:t></a:fld><a:endParaRPr lang=\"en-US\"/></a:p>")
                              .arg(esc(m_doc.props.modified.date().toString(Qt::ISODate)));
-    const QString dateParagraph = chose && !hf.dateText.isEmpty() ? typed(hf.dateText) : date;
+    const QString dateParagraph = hf.dateText.isEmpty() ? date : typed(hf.dateText);
     static const char *const samples[5] = {"Notes text: change its look here", "Level 2 text", "Level 3 text", "Level 4 text", "Level 5 text"};
     QString texts;
     for (int level = 0; level < 5; ++level)

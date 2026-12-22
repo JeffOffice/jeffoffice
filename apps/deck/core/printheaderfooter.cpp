@@ -7,7 +7,7 @@
 namespace jp::deck {
 
 namespace {
-const QString kKey = QStringLiteral("printHeaderFooter");
+const QString kKey = QStringLiteral("printHeaderFooter"), kNotesTextsKey = QStringLiteral("notesMasterTexts");
 QString keyOf(PrintedPages pages) { return pages == PrintedPages::Notes ? QStringLiteral("notes") : QStringLiteral("handouts"); }
 } // namespace
 
@@ -21,6 +21,11 @@ PrintHeaderFooter printHeaderFooter(const Document &d, PrintedPages pages)
             hf.date = true;
             hf.header = !d.props.title.isEmpty();
             hf.headerText = d.props.title;
+        } else {
+            const QJsonObject kept = d.appData.value(kNotesTextsKey).toObject();
+            hf.headerText = kept.value(QStringLiteral("headerText")).toString();
+            hf.footerText = kept.value(QStringLiteral("footerText")).toString();
+            hf.dateText = kept.value(QStringLiteral("dateText")).toString();
         }
         return hf;
     }
@@ -46,6 +51,11 @@ void setPrintHeaderFooter(Document &d, PrintedPages pages, const PrintHeaderFoot
                                     {QStringLiteral("footerText"), hf.footerText},
                                     {QStringLiteral("pageNumber"), hf.pageNumber}};
     d.appData[kKey] = all;
+}
+
+void keepNotesMasterTexts(Document &d, const PrintHeaderFooter &texts)
+{
+    d.appData[kNotesTextsKey] = QJsonObject{{QStringLiteral("headerText"), texts.headerText}, {QStringLiteral("footerText"), texts.footerText}, {QStringLiteral("dateText"), texts.dateText}};
 }
 
 namespace {

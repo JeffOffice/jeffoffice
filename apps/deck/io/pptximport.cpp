@@ -1103,7 +1103,7 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
                 keepHandoutMaster(m_doc, m_pkg.part(masters[0].target), nullptr);
                 keepParts(masters[0].target);
             }
-            continue;
+            if (kind.pages == PrintedPages::Handouts) continue;   // (kept whole, or too big to keep)
         }
         PrintHeaderFooter out;
         out.header = office::parseBool(office::attr(hf, QStringLiteral("hdr")), true);
@@ -1121,6 +1121,10 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
             if (ph.type == QLatin1String("hdr")) out.headerText = text;
             else if (ph.type == QLatin1String("ftr")) out.footerText = text;
             else out.dateText = text;
+        }
+        if (hf.isNull()) {   // (a notes master is written new, so the words typed in it are kept for it; with no hf element they are no choice of what to print)
+            if (!out.headerText.isEmpty() || !out.footerText.isEmpty() || !out.dateText.isEmpty()) keepNotesMasterTexts(m_doc, out);
+            continue;
         }
         setPrintHeaderFooter(m_doc, kind.pages, out);
         if (keep) {
