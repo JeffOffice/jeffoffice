@@ -88,6 +88,8 @@ const QString kPackageRelBase = QStringLiteral("http://schemas.openxmlformats.or
 const QString kTypeBase = QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.");
 const QString kPresentationPart = QStringLiteral("/ppt/presentation.xml");
 const QString kNotesMasterPart = QStringLiteral("/ppt/notesMasters/notesMaster1.xml");
+// (for writeKeptParts: every part is written as it was read)
+const QString kAllAsRead = QStringLiteral("*");
 const QString kHandoutMasterPart = QStringLiteral("/ppt/handoutMasters/handoutMaster1.xml");
 
 // The pixels of all the pictures an equation is written with, in one file (past it each is drawn smaller).
@@ -610,6 +612,8 @@ private:
     void writeNotesSlide(int slide, int number);
     void writeNotesMaster();
     bool writeMasterParts(const QString &master, PrintedPages pages);
+    QByteArray masterToKeep(PrintedPages pages) const;
+    void addMaster(const QString &part, const QString &type, const QString &xml, const QByteArray &asRead);
     void writeHandoutMaster();
     void writeProperties();
     void writePresentation();
@@ -1035,7 +1039,7 @@ void Exporter::writeKeptParts(const QJsonObject &parts, const QHash<QString, QSt
         if (rewrite) data = rewrite(key, data);
         const QString type = part.value(QStringLiteral("type")).toString();
         if (type.endsWith(QLatin1String("xml"))) {
-            if (key != asRead) data = withStandardFontNames(data);   // (a part that was not changed is written as it was read)
+            if (key != asRead && asRead != kAllAsRead) data = withStandardFontNames(data);   // (a part that was not changed is written as it was read)
             scanFonts(name, data);
         }
         m_pkg.addPart(name, data, type.isEmpty() ? QStringLiteral("application/octet-stream") : type);
@@ -1944,6 +1948,7 @@ public:
         QDomElement props = office::child(sp, kP, QStringLiteral("spPr"));
         if (props.isNull()) return;
         m_changed = true;
+        const QRectF own = inGroupsOf(sp, rect);
         QDomElement xfrm = office::child(props, kA, QStringLiteral("xfrm"));
         if (xfrm.isNull()) {
             xfrm = m_dom.createElementNS(kA, QStringLiteral("a:xfrm"));
@@ -1951,13 +1956,16 @@ public:
         }
         while (!xfrm.firstChild().isNull()) xfrm.removeChild(xfrm.firstChild());
         QDomElement off = m_dom.createElementNS(kA, QStringLiteral("a:off")), ext = m_dom.createElementNS(kA, QStringLiteral("a:ext"));
-        set(off, "x", QString::number(office::pointsToEmu(rect.x())));
-        set(off, "y", QString::number(office::pointsToEmu(rect.y())));
-        set(ext, "cx", QString::number(office::pointsToEmu(rect.width())));
-        set(ext, "cy", QString::number(office::pointsToEmu(rect.height())));
+        set(off, "x", QString::number(office::pointsToEmu(own.x())));
+        set(off, "y", QString::number(office::pointsToEmu(own.y())));
+        set(ext, "cx", QString::number(office::pointsToEmu(own.width())));
+        set(ext, "cy", QString::number(office::pointsToEmu(own.height())));
         xfrm.appendChild(off);
         xfrm.appendChild(ext);
     }
+
+    // Whether a place is in a group (it then stands where the group has it, which is not read).
+    bool isGrouped(const char *type) { return m_ok && !groupsOf(placeOf(m_dom, type, false)).isEmpty(); }
 
     void setBackground(const QColor &color)
     {
@@ -1974,6 +1982,7 @@ public:
     }
 
     void changed() { m_changed = m_ok; }
+    bool isChanged() const { return m_changed; }
 
     // The master now, without an XML declaration (the part is written with one of its own); as it was read when nothing changed.
     QString xml() const
@@ -2003,6 +2012,31 @@ private:
     {
         e.removeAttribute(QLatin1String(name));   // (one that was read is not found by the next line, and would be there twice)
         e.setAttributeNS(QString(), QLatin1String(name), value);
+    }
+
+    // The groups a shape is in, the outermost first.
+    static QVector<QDomElement> groupsOf(const QDomElement &sp)
+    {
+        QVector<QDomElement> out;
+        for (QDomElement e = sp.parentNode().toElement(); !e.isNull(); e = e.parentNode().toElement())
+            if (e.localName() == QLatin1String("grpSp")) out.prepend(e);
+        return out;
+    }
+    // A rectangle of the page as a shape in groups has it: each group maps a space of its own (chOff, chExt) on the place it has (off, ext).
+    static QRectF inGroupsOf(const QDomElement &sp, QRectF r)
+    {
+        for (const QDomElement &group : groupsOf(sp)) {
+            const QDomElement xfrm = office::child(office::child(group, kP, QStringLiteral("grpSpPr")), kA, QStringLiteral("xfrm"));
+            auto pair = [&](const char *name, const char *a, const char *b) {
+                const QDomElement e = office::child(xfrm, kA, QLatin1String(name));
+                return QPointF(office::emuToPoints(office::parseInt(e.attribute(QLatin1String(a)))), office::emuToPoints(office::parseInt(e.attribute(QLatin1String(b)))));
+            };
+            const QPointF off = pair("off", "x", "y"), ext = pair("ext", "cx", "cy"), childOff = pair("chOff", "x", "y"), childExt = pair("chExt", "cx", "cy");
+            if (ext.x() <= 0 || ext.y() <= 0 || childExt.x() <= 0 || childExt.y() <= 0) continue;   // (a group with no size maps nothing)
+            const double sx = childExt.x() / ext.x(), sy = childExt.y() / ext.y();
+            r = QRectF(childOff.x() + (r.x() - off.x()) * sx, childOff.y() + (r.y() - off.y()) * sy, r.width() * sx, r.height() * sy);
+        }
+        return r;
     }
 
     // The first shape that is the place `type`.
@@ -2115,14 +2149,53 @@ static void setHandoutExtension(MasterEdit *edit, const HandoutMaster &now, cons
     if (list.firstChildElement().isNull()) root.removeChild(list);
 }
 
+static QSet<QString> linkIds(const QJsonArray &links)
+{
+    QSet<QString> ids;
+    for (const QJsonValue &v : links) ids.insert(v.toObject().value(QStringLiteral("id")).toString());
+    return ids;
+}
+
+// The master the file had, to be written back; empty when there is none, or when it names a link that was not kept with it (it is written new then: with a link that leads nowhere the file would be damaged).
+QByteArray Exporter::masterToKeep(PrintedPages pages) const
+{
+    const QByteArray kept = keptMaster(m_doc, pages);
+    return kept.isEmpty() || !partLinksAreThere(kept, linkIds(keptMasterParts(m_doc, pages).value(QStringLiteral("links")).toArray())) ? QByteArray() : kept;
+}
+
+// A master of the file is written to the byte when nothing in it was changed.
+void Exporter::addMaster(const QString &part, const QString &type, const QString &xml, const QByteArray &asRead)
+{
+    if (asRead.isEmpty()) {
+        add(part, type, xml);
+        return;
+    }
+    scanFonts(part, asRead);
+    m_pkg.addPart(part, asRead, type);
+}
+
 // The links a master of the file had, with the same ids, and the parts they lead to (its own theme, its pictures), under a free name where theirs is taken. Whether it has a theme.
 bool Exporter::writeMasterParts(const QString &master, PrintedPages pages)
 {
-    const QJsonObject kept = keptMasterParts(m_doc, pages), parts = kept.value(QStringLiteral("parts")).toObject();
+    if (masterToKeep(pages).isEmpty()) return false;
+    const QJsonObject kept = keptMasterParts(m_doc, pages);
+    QJsonObject parts = kept.value(QStringLiteral("parts")).toObject();
+    QJsonArray links = kept.value(QStringLiteral("links")).toArray();
+    // The presentation's own theme is written as it is now, and so is one that came without the pictures it names (a presentation saved up to version 0.61 kept a handout master's theme without them).
+    for (int i = int(links.size()) - 1; i >= 0; --i) {
+        const QJsonObject o = links[i].toObject();
+        const QString target = o.value(QStringLiteral("target")).toString();
+        if (!o.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/theme")) || !parts.contains(target)) continue;
+        const QJsonObject theme = parts.value(target).toObject();
+        if (kept.value(QStringLiteral("deckTheme")).toBool() || !partLinksAreThere(QByteArray::fromBase64(theme.value(QStringLiteral("data")).toString().toLatin1()), linkIds(theme.value(QStringLiteral("rels")).toArray()))) {
+            parts.remove(target);
+            links.removeAt(i);
+        }
+    }
     // (the theme takes the name set aside for the theme of this master)
     QHash<QString, QString> names;
     QSet<QString> taken{m_notesThemePart.toLower(), m_handoutThemePart.toLower()};
-    for (const QJsonValue &v : kept.value(QStringLiteral("links")).toArray())
+    for (const QJsonValue &v : std::as_const(links))
         if (const QJsonObject o = v.toObject(); names.isEmpty() && o.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/theme")) && parts.contains(o.value(QStringLiteral("target")).toString()))
             names.insert(o.value(QStringLiteral("target")).toString(), pages == PrintedPages::Notes ? m_notesThemePart : m_handoutThemePart);
     for (const QString &key : parts.keys()) {
@@ -2134,9 +2207,9 @@ bool Exporter::writeMasterParts(const QString &master, PrintedPages pages)
         taken.insert(name.toLower());
         names.insert(key, name);
     }
-    writeKeptParts(parts, names);
+    writeKeptParts(parts, names, nullptr, kAllAsRead);
     bool hasTheme = false;
-    for (const QJsonValue &v : kept.value(QStringLiteral("links")).toArray()) {
+    for (const QJsonValue &v : std::as_const(links)) {
         const QJsonObject o = v.toObject();
         const QString type = o.value(QStringLiteral("type")).toString(), target = o.value(QStringLiteral("target")).toString();
         const bool external = o.value(QStringLiteral("external")).toBool();
@@ -2226,7 +2299,8 @@ void Exporter::writeNotesMaster()
                    .arg(i + 1).arg(457200 * i);
     xml += QStringLiteral("</p:notesStyle></p:notesMaster>");
     // The master the file had is written back as it was, with only what changed since changed in it.
-    if (const QByteArray kept = keptMaster(m_doc, PrintedPages::Notes); !kept.isEmpty()) {
+    QByteArray asRead;
+    if (const QByteArray kept = masterToKeep(PrintedPages::Notes); !kept.isEmpty()) {
         MasterEdit edit(kept, xml);
         if (masterEdited(m_doc, PrintedPages::Notes)) edit.setChoice(masterRead(m_doc, PrintedPages::Notes), hf);
         const QJsonObject read = keptMasterLayout(m_doc, PrintedPages::Notes);
@@ -2238,12 +2312,13 @@ void Exporter::writeNotesMaster()
                                                                     {NotesPart::Body, "body", places.body}, {NotesPart::Footer, "ftr", places.footer}, {NotesPart::Number, "sldNum", places.number}};
         for (const auto &[part, type, rect] : each) {
             const bool moved = now.part(part) != was.part(part);
-            if (moved || pageChanged || (slideChanged && part == NotesPart::SlideImage)) edit.setPlace(type, rect, moved);
+            if (moved || ((pageChanged || (slideChanged && part == NotesPart::SlideImage)) && !edit.isGrouped(type))) edit.setPlace(type, rect, moved);
         }
         if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
+        if (!edit.isChanged()) asRead = kept;
         xml = edit.xml();
     }
-    add(kNotesMasterPart, kTypeBase + QStringLiteral("notesMaster+xml"), xml);
+    addMaster(kNotesMasterPart, kTypeBase + QStringLiteral("notesMaster+xml"), xml, asRead);
 }
 
 // The handout master: only where the presentation chose the header and footer of its handouts (the places are the standard's, for a page of the notes' size).
@@ -2288,7 +2363,8 @@ void Exporter::writeHandoutMaster()
     if (own) xml += handoutExtensionXml(layout, defaultHandoutMaster(notes));
     xml += QStringLiteral("</p:handoutMaster>");
     // The master the file had is written back as it was, with only what changed since changed in it.
-    if (const QByteArray kept = keptMaster(m_doc, PrintedPages::Handouts); !kept.isEmpty()) {
+    QByteArray asRead;
+    if (const QByteArray kept = masterToKeep(PrintedPages::Handouts); !kept.isEmpty()) {
         MasterEdit edit(kept, xml);
         if (masterEdited(m_doc, PrintedPages::Handouts)) edit.setChoice(masterRead(m_doc, PrintedPages::Handouts), hf);
         const QJsonObject read = keptMasterLayout(m_doc, PrintedPages::Handouts);
@@ -2296,16 +2372,17 @@ void Exporter::writeHandoutMaster()
         const bool pageChanged = !sameSize(keptSize(read, "page", notes), notes);
         for (const auto &[part, type] : {std::pair{HandoutPart::Header, "hdr"}, std::pair{HandoutPart::Date, "dt"}, std::pair{HandoutPart::Footer, "ftr"}, std::pair{HandoutPart::Number, "sldNum"}}) {
             const bool moved = now.part(part) != was.part(part);
-            if (moved || pageChanged) {
+            if (moved || (pageChanged && !edit.isGrouped(type))) {
                 const QRectF &f = now.part(part);
                 edit.setPlace(type, QRectF(f.x() * notes.width(), f.y() * notes.height(), f.width() * notes.width(), f.height() * notes.height()), moved);
             }
         }
         if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
         if (now.landscape != was.landscape || now.area != was.area) setHandoutExtension(&edit, now, defaultHandoutMaster(notes));
+        if (!edit.isChanged()) asRead = kept;
         xml = edit.xml();
     }
-    add(kHandoutMasterPart, kTypeBase + QStringLiteral("handoutMaster+xml"), xml);
+    addMaster(kHandoutMasterPart, kTypeBase + QStringLiteral("handoutMaster+xml"), xml, asRead);
 }
 
 void Exporter::writeProperties()

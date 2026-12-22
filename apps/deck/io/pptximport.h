@@ -21,6 +21,7 @@
 #include "office/package.h"
 
 #include <QByteArray>
+#include <QSet>
 #include <QString>
 #include <memory>
 
@@ -39,6 +40,8 @@ std::unique_ptr<Document> importPresentation(const QByteArray &bytes, QString *e
 std::unique_ptr<Document> importPresentationFile(const QString &path, QString *error = nullptr);
 // The same from a package already read (a lazy one inflates only what is read; a test asks it how much).
 std::unique_ptr<Document> importPresentationPackage(const office::Package &pkg, QString *error = nullptr);
+// Whether every link that a part names (r:id, r:embed, and so on) is one of `ids`; false for one that is not XML.
+bool partLinksAreThere(const QByteArray &xml, const QSet<QString> &ids);
 
 // Counted since the program began on this thread, for tests of cost: the placeholders of layouts and masters looked at to match the placeholders of slides to them (each once
 // to be indexed, and a few lookups for each placeholder asked about; a list gone through for each would count its length each time).
