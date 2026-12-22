@@ -22,8 +22,31 @@
 #include <cstdlib>
 
 #ifdef Q_OS_WIN
+// (the Windows headers define words a test uses as names, such as near and far: they are given back as they were, so that this header changes nothing in the test that includes it)
+#pragma push_macro("near")
+#pragma push_macro("far")
+#pragma push_macro("small")
+#pragma push_macro("interface")
+#pragma push_macro("IN")
+#pragma push_macro("OUT")
+#pragma push_macro("OPTIONAL")
+#pragma push_macro("ERROR")
+#pragma push_macro("DELETE")
+#pragma push_macro("MessageBox")
+#pragma push_macro("GetObject")
 #include <qt_windows.h>
 #include <tlhelp32.h>
+#pragma pop_macro("near")
+#pragma pop_macro("far")
+#pragma pop_macro("small")
+#pragma pop_macro("interface")
+#pragma pop_macro("IN")
+#pragma pop_macro("OUT")
+#pragma pop_macro("OPTIONAL")
+#pragma pop_macro("ERROR")
+#pragma pop_macro("DELETE")
+#pragma pop_macro("MessageBox")
+#pragma pop_macro("GetObject")
 #else
 #include <sys/resource.h>
 #endif
