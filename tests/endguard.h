@@ -43,34 +43,6 @@ inline QByteArray evidence()
 {
     QByteArray out;
     int threads = 0;
-#ifdef Q_OS_WIN
-    // (the system's functions are looked up by name, with no system header: a header that every test program includes must not bring in the platform's own, whose words (MoveWindow, near, ERROR) a test may use as names)
-    struct ThreadEntry {   // THREADENTRY32
-        quint32 size, usage, threadId, ownerProcessId;
-        qint32 basePri, deltaPri;
-        quint32 flags;
-    };
-    QLibrary kernel(QStringLiteral("kernel32"));
-    using Snapshot = void *(__stdcall *)(quint32, quint32);
-    using Next = int(__stdcall *)(void *, ThreadEntry *);
-    using Close = int(__stdcall *)(void *);
-    using ProcessId = quint32(__stdcall *)();
-    const auto snapshot = reinterpret_cast<Snapshot>(kernel.resolve("CreateToolhelp32Snapshot"));
-    const auto first = reinterpret_cast<Next>(kernel.resolve("Thread32First"));
-    const auto next = reinterpret_cast<Next>(kernel.resolve("Thread32Next"));
-    const auto close = reinterpret_cast<Close>(kernel.resolve("CloseHandle"));
-    const auto self = reinterpret_cast<ProcessId>(kernel.resolve("GetCurrentProcessId"));
-    if (snapshot && first && next && close && self) {
-        void *const snap = snapshot(0x4 /* TH32CS_SNAPTHREAD */, 0);
-        if (snap != reinterpret_cast<void *>(quintptr(-1))) {
-            ThreadEntry e{};
-            e.size = sizeof e;
-            for (int ok = first(snap, &e); ok; ok = next(snap, &e))
-                if (e.ownerProcessId == self()) ++threads;
-            close(snap);
-        }
-    }
-#endif
 #ifdef Q_OS_LINUX
     const QDir tasks(QStringLiteral("/proc/self/task"));
     for (const QString &t : tasks.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -87,13 +59,24 @@ inline QByteArray evidence()
     return "threads=" + (threads > 0 ? QByteArray::number(threads) : QByteArray("?")) + " cpu=" + (cpu >= 0 ? QByteArray::number(cpu, 'f', 2) + "s" : QByteArray("?")) + out;
 }
 
+#ifdef Q_OS_WIN
+// TerminateProcess, looked up by name (no system header here, see above). It is looked up when the program starts and never later: QLibrary, used once the program's tests have ended, waits for ever
+// (tried on Windows, Dec 22 2026: the guard's thread never got past the lookup).
+using TerminateFunction = int(__stdcall *)(void *, quint32);
+inline TerminateFunction terminateFunction()
+{
+    static const TerminateFunction f = reinterpret_cast<TerminateFunction>(QLibrary(QStringLiteral("kernel32")).resolve("TerminateProcess"));
+    return f;
+}
+inline const TerminateFunction terminateLookedUpAtStart = terminateFunction();
+#endif
+
 [[noreturn]] inline void endNow(int code)
 {
     std::fflush(nullptr);
 #ifdef Q_OS_WIN
-    QLibrary kernel(QStringLiteral("kernel32"));
-    using Terminate = int(__stdcall *)(void *, quint32);
-    if (const auto terminate = reinterpret_cast<Terminate>(kernel.resolve("TerminateProcess"))) terminate(reinterpret_cast<void *>(quintptr(-1)) /* the pseudo handle of this process */, quint32(code));
+    // (-1 is the pseudo handle of this process; an exit would first stop the other threads and unload the libraries, which can wait for ever)
+    if (const TerminateFunction terminate = terminateFunction()) terminate(reinterpret_cast<void *>(quintptr(-1)), quint32(code));
 #endif
     std::_Exit(code);
 }
