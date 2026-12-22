@@ -377,7 +377,10 @@ private Q_SLOTS:
                  }
              }, false},
         };
-        m_app.prepare = [](AppWindow *w, const QString &id, bool) {
+        m_app.prepare = [this](AppWindow *w, const QString &id, bool fromFile) {
+            // Save has something to save once something was changed. (With no change, all a save can change is the day in the notes master, so the check found a save only when midnight came
+            // between the sample and the menu's save, and its key, on the file just saved, then "did nothing".)
+            if (id == QLatin1String("file.save") && fromFile) m_app.type(w);
             asDeck(w)->showFormatPane(false);   // (the pane is open or shut as the person left it, in the next window too)
             if (id == QLatin1String("edit.paste") || id == QLatin1String("edit.pasteText") || id == QLatin1String("edit.pasteKeep") || id == QLatin1String("edit.pasteSpecial")) QGuiApplication::clipboard()->setText(QStringLiteral("Pasted words"));
             if (id == QLatin1String("insert.worksheet.clipboard")) {
@@ -652,6 +655,34 @@ private Q_SLOTS:
         qInfo("%s", qPrintable(report.last()));
         if (qEnvironmentVariableIsSet("JP_CHECKS_REPORT")) qInfo("%s", qPrintable(report.join('\n')));
         QVERIFY2(fails.isEmpty(), qPrintable(fails.join('\n')));
+    }
+
+    // The check of Save sees a save from the menu, and then from its key on the file just saved, whatever the day: here it is the day after the sample was made.
+    void aSaveIsSeenWhateverTheDay()
+    {
+        QFile sample(m_app.sampleFile);
+        QVERIFY(sample.open(QIODevice::ReadOnly));
+        const QByteArray was = sample.readAll();
+        sample.close();
+        const auto putBack = qScopeGuard([&] {
+            DeckWindow::setClockForTests(nullptr);
+            if (sample.open(QIODevice::WriteOnly)) sample.write(was);
+        });
+        const QDateTime tomorrow = QDateTime::currentDateTime().addDays(1);
+        DeckWindow::setClockForTests([tomorrow] { return tomorrow; });
+        const QString id = QStringLiteral("file.save");
+        for (const bool byKey : {false, true}) {
+            std::unique_ptr<AppWindow> w(m_app.launchWith(m_app.sampleFile));
+            QVERIFY(w);
+            QAction *save = w->act(id);
+            m_app.prepare(w.get(), id, true);
+            Watch watch;
+            const Outcome o = observe(m_app, w.get(), save, watch, [&] {
+                if (byKey) pressShortcut(w.get(), save, save->shortcut());
+                else save->trigger();
+            });
+            QVERIFY2(o.changed, byKey ? "by its key" : "from the menu");
+        }
     }
 
     void everyCommandOnADocumentFromAFile()
