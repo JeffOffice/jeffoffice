@@ -1227,6 +1227,42 @@ private:
     bool m_first = true;
 };
 
+// The workbook's base look changed with the Normal style: its first font and its first cell format (Workbook::setDefaultLook). As above, the workbook has it when the step is pushed.
+class DefaultLookChanged : public QUndoCommand {
+public:
+    struct Look {
+        jp::office::sheet::FontSpec font;
+        CellFormat format;
+    };
+    DefaultLookChanged(EditSession *session, const Look &before, const Look &after, const QString &text) : QUndoCommand(text), m_session(session), m_before(before), m_after(after) {}
+    void redo() override
+    {
+        if (m_first) {
+            m_first = false;
+            return;
+        }
+        if (!m_session->setDefaultLookNow(m_after.font, m_after.format)) m_session->giveUpUndo(text(), true);
+    }
+    void undo() override
+    {
+        if (!m_session->setDefaultLookNow(m_before.font, m_before.format)) m_session->giveUpUndo(text(), false);
+    }
+
+private:
+    EditSession *m_session;
+    Look m_before, m_after;
+    bool m_first = true;
+};
+
+bool EditSession::setDefaultLookNow(const jp::office::sheet::FontSpec &font, const CellFormat &format)
+{
+    std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+    if (!hold) return false;
+    const bool ok = m_book->book->setDefaultLook(font, format);
+    if (ok) Q_EMIT stylesChanged();
+    return ok;
+}
+
 bool EditSession::setStyleLookNow(quint32 xfId, const CellFormat &look)
 {
     std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
@@ -1249,6 +1285,21 @@ struct EditSession::FollowPlan {
     std::vector<std::shared_ptr<const FormatChange>> owned;
 };
 
+// A change without its font part.
+static void clearFont(FormatChange *c)
+{
+    c->fontName.reset();
+    c->fontSize.reset();
+    c->bold.reset();
+    c->italic.reset();
+    c->strike.reset();
+    c->underline.reset();
+    c->vertAlign.reset();
+    c->fontColor.reset();
+    c->fontFamily.reset();
+    c->fontScheme.reset();
+}
+
 // The cells, columns, and rows that follow the styles, each with what it takes of the change: the fields of the change in which it has what the style had (a field it has another value in is
 // its own, and stays). False, with the reason, for a sheet that cannot be formatted, or more cells than are changed at once.
 bool EditSession::followersOf(const std::vector<StyleChange> &styles, FollowPlan *plan, QString *why) const
@@ -1264,7 +1315,10 @@ bool EditSession::followersOf(const std::vector<StyleChange> &styles, FollowPlan
         const auto key = std::make_pair(found->second, format);
         const auto seen = made.find(key);
         if (seen != made.end()) return seen->second;
-        FormatChange c = inheritedFields(st, f, styles[found->second].before, styles[found->second].change);
+        const StyleChange &style = styles[found->second];
+        FormatChange c = inheritedFields(st, f, style.before, style.change);
+        if (style.defaultFormat && format == 0) c = FormatChange();
+        if (style.defaultFont && f.font == 0) clearFont(&c);
         std::shared_ptr<const FormatChange> out = formatIsEmpty(c) ? nullptr : std::make_shared<const FormatChange>(c);
         made[key] = out;
         if (out) plan->owned.push_back(out);
@@ -1316,6 +1370,20 @@ bool EditSession::followersOf(const std::vector<StyleChange> &styles, FollowPlan
             }
         }
         plan->sheets.push_back(std::move(one));
+    }
+    return true;
+}
+
+// Whether Normal can be changed: it is the look of the empty cells of every sheet too, so a protected sheet that does not let its cells be formatted keeps it as it is.
+bool EditSession::normalAllowed(const FormatChange &change, QString *why) const
+{
+    for (int sheet = 0; sheet < m_book->calc->sheetCount(); ++sheet) {
+        if (!m_book->calc->sheet(sheet).isProtected) continue;
+        if (!canEditSheet(sheet, why) || !allows(sheet, Allow::FormatCells, why)) return false;
+        if (change.locked || change.formulaHidden) {
+            *why = tr("This sheet is protected, so whether its cells are locked, and whether their formulas are hidden, can't be changed. Unprotect the sheet first (Review, Unprotect Sheet).");
+            return false;
+        }
     }
     return true;
 }
@@ -1374,16 +1442,18 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
     quint32 place = 0;
     bool made = false;
     CellFormat before, after;
+    DefaultLookChanged::Look baseBefore, baseAfter;
+    bool baseChanges = false;
     FollowPlan plan;
     {
         // (everything that can be refused is looked at before anything is changed)
         std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
         if (!hold) return refuse(tr("The workbook is busy. Try again in a moment."));
+        m_book->book->makeStyleTables();   // (a workbook read from a file of another form: its Normal style is its own from the start)
         const Styles &styles = m_book->book->styles();
         const CellStyleName *have = nullptr;
         for (const CellStyleName &n : styles.cellStyles)
             if (n.name.compare(trimmed, Qt::CaseInsensitive) == 0) have = &n;
-        if (have && have->builtin == 0) return refuse(tr("The Normal style can't be modified here. Every cell without a style of its own uses it."));
         BuiltinStyle def;
         if (have ? (have->hidden || have->xfId >= quint32(styles.styleXfs.size())) : !(builtinStyle(trimmed, &def) && m_book->book->styleRoom() > 0))
             return refuse(tr("This workbook has no style called \"%1\", and no place to keep it.").arg(trimmed));
@@ -1395,8 +1465,18 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
             made = true;
         }
         before = styles.styleXfs[int(place)];
+        // (Normal is the base of the workbook: the cells with no format of their own have the first cell format, and the first font is what the widths of columns are measured in. The two are
+        // changed where they stand, not cell by cell)
+        const bool normal = have && have->builtin == 0 && !styles.formats.isEmpty() && !styles.fonts.isEmpty();
+        const bool ownFont = normal && before.font == 0 && change.touchesFont(), ownFormat = normal && styles.formats[0].xfId == place;
+        FormatChange rest = change;
+        if (normal) baseBefore = baseAfter = {styles.fonts[0], styles.formats[0]};
+        if (ownFont) {
+            baseAfter.font = m_book->book->changedFont(0, change);
+            clearFont(&rest);
+        }
         m_book->book->clearFormatLimit();
-        after = m_book->book->changedFormat(before, change);
+        after = m_book->book->changedFormat(before, rest);
         after.xfId = before.xfId;
         after.parent = before.parent;
         after.isStyle = before.isStyle;
@@ -1407,20 +1487,36 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
             notAllowed = tr("This workbook can't take more formats.");
             refused = true;
         } else if (!made) {
-            const std::vector<StyleChange> styleChanges{{place, before, changedFields(styles, before, after)}};
-            refused = !followersOf(styleChanges, &plan, &notAllowed);
+            Styles changed = styles;   // (as they will be: the lists are shared until the font is put in)
+            if (ownFont) changed.fonts[0] = baseAfter.font;
+            const std::vector<StyleChange> styleChanges{{place, before, changedFields(styles, fullFormatChange(styles, before), fullFormatChange(changed, after)), ownFont, ownFormat}};
+            if (normal) refused = !normalAllowed(styleChanges.front().change, &notAllowed);
+            refused = refused || !followersOf(styleChanges, &plan, &notAllowed);
+            if (!refused && ownFormat) {
+                FormatChange own = inheritedFields(styles, styles.formats[0], before, styleChanges.front().change);
+                if (ownFont && styles.formats[0].font == 0) clearFont(&own);
+                baseAfter.format = m_book->book->changedFormat(styles.formats[0], own);
+                if (m_book->book->formatLimitHit()) {
+                    m_book->book->clearFormatLimit();
+                    notAllowed = tr("This workbook can't take more formats.");
+                    refused = true;
+                }
+            }
         }
         if (refused) {
             if (made) m_book->book->removeAddedStyle(trimmed);
             return refuse(notAllowed);
         }
-        if (after == before && !made) return out;   // (nothing to change: the style looks so already)
+        baseChanges = baseAfter.font != baseBefore.font || baseAfter.format != baseBefore.format;
+        if (after == before && !made && !baseChanges) return out;   // (nothing to change: the style looks so already)
         m_book->book->setStyleLook(place, after);
+        if (baseChanges) m_book->book->setDefaultLook(baseAfter.font, baseAfter.format);
     }
     const int steps = m_undo.count();
     m_undo.beginMacro(tr("Modify Cell Style"));
     if (made) pushStyleMade(trimmed, 0);
     m_undo.push(new StyleLookChanged(this, place, before, after, tr("Modify Cell Style")));
+    if (baseChanges) m_undo.push(new DefaultLookChanged(this, baseBefore, baseAfter, tr("Modify Cell Style")));
     out = restyleFollowers(plan, tr("Modify Cell Style"));
     m_undo.endMacro();
     if (!out.ok && m_undo.count() > steps) m_undo.undo();   // (the cells could not all be changed: the style keeps its look)

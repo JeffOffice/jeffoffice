@@ -340,6 +340,9 @@ struct SaveChanges {
         CellFormat format;
     };
     QVector<StyleChanged> changedStyles;
+    // The first font and the first cell format, when the Normal style was changed: written in place of the ones the file has.
+    std::optional<FontSpec> defaultFont;
+    std::optional<CellFormat> defaultFormat;
     qint64 styleXfsBefore = 0;
     // Named styles hidden or shown since the file was opened (the name and whether it is hidden now): the `hidden` of its `cellStyle` is set to say so.
     QVector<QPair<QString, bool>> styleVisibility;

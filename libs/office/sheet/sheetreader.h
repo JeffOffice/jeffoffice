@@ -402,6 +402,14 @@ public:
     void restoreFormats(const FormatMark &mark);
     // The cell format `base` with the change put in, the fonts, fills, and borders it needs found among the workbook's or added; the format itself is not put among the cell formats.
     CellFormat changedFormat(CellFormat base, const FormatChange &change);
+    // The font at `place` with the font part of the change put in; nothing is added to the workbook.
+    FontSpec changedFont(quint32 place, const FormatChange &change) const;
+    // The workbook's base look (Modify of the Normal style): the first font, which the widths of columns are measured in, and the first cell format, which every cell with no format of its
+    // own has. Each is changed where it stands, so that all that names it follows, and is written in its place in the file.
+    bool setDefaultLook(const FontSpec &font, const CellFormat &format);
+    // The two as they are to be written, when they were changed (nothing for one that is still to be added to the file, which is written as added).
+    std::optional<FontSpec> changedDefaultFont() const;
+    std::optional<CellFormat> changedDefaultFormat() const;
     // A named style's look changed: the style format at `xfId` among the style formats becomes `look` (as it follows its own style, as it did). The look it had is put in *before. False, and
     // nothing changed, for a place the workbook does not have. The file is written with the change (a style the file has is rewritten in place; one made since is written as made).
     bool setStyleLook(quint32 xfId, const CellFormat &look, CellFormat *before = nullptr);
@@ -647,6 +655,7 @@ private:
     QVector<FillSpec> m_fillsAdded;
     QVector<BorderSpec> m_bordersAdded;
     QVector<AddedStyle> m_stylesAdded;
+    bool m_defaultFontChanged = false, m_defaultFormatChanged = false;   // (setDefaultLook)
     QVector<ChangedStyle> m_stylesChanged;   // the styles of the file whose look was changed, by place (the latest look of each)
     QVector<QPair<QString, bool>> m_stylesVisibility;
     QVector<DifferentialFormat> m_dxfsAdded;

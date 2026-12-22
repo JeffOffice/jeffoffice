@@ -201,6 +201,28 @@ std::pair<quint32, bool> linkLookAt(Window &w, const QString &ref)
     return {st.resolve(font.color, 0) & 0xFFFFFF, font.underline != jp::office::sheet::Underline::None};
 }
 
+// The font a cell shows (an empty cell too), as "Arial 8 bold", and the font the widths of columns are measured in.
+QString fontText(const jp::office::sheet::Styles &st, const jp::office::sheet::FontSpec &font)
+{
+    return st.fontNameOf(font) + QLatin1Char(' ') + QString::number(font.size) + (font.bold ? QStringLiteral(" bold") : QString());
+}
+
+QString fontAt(Window &w, const QString &ref)
+{
+    quint32 r = 0, c = 0;
+    parseCellRef(ref, &r, &c);
+    auto hold = w.w.workbookLoader().hold();
+    const grid::GridSheet &gs = w.w.view()->sheet();
+    const jp::office::sheet::Styles &st = w.w.loaded()->book->styles();
+    return fontText(st, st.font(st.format(gs.styleOf(r, c, gs.cellAt(r, c))).font));
+}
+
+QString baseFont(Window &w)
+{
+    auto hold = w.w.workbookLoader().hold();
+    return fontText(w.w.loaded()->book->styles(), w.w.loaded()->book->styles().font(0));
+}
+
 // A style named from the cell's look.
 void newStyle(EditWindow &e, const QString &ref, const QString &name)
 {
@@ -223,6 +245,21 @@ void mergeStylesFrom(EditWindow &dest, EditWindow &source, bool replace, int *as
         return replace;
     });
     dest.win.w.act(QStringLiteral("style.merge"))->trigger();
+}
+
+// The styles of styledBook, with a Normal style that is General, as a workbook's is.
+QByteArray usualStyles()
+{
+    QMap<QString, QByteArray> parts;
+    jp::readZip(styledBook(), parts);
+    return parts.value(QStringLiteral("xl/styles.xml")).replace("<cellStyleXfs count=\"1\"><xf numFmtId=\"9\"/>", "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/>");
+}
+
+QByteArray usualBook(const QByteArray &styles = usualStyles())
+{
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row><row r=\"2\"><c r=\"A2\"><v>10</v></c><c r=\"B2\"><v>3</v></c></row>"
+                                        "<row r=\"3\"><c r=\"A3\" s=\"1\"><v>0.25</v></c><c r=\"B3\"><v>4</v></c></row>");
+    return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
 }
 
 QMap<QString, QByteArray> partsOf(const QString &path)
@@ -606,7 +643,7 @@ private Q_SLOTS:
         }
     }
 
-    void modifyingAStyleOnAProtectedSheetIsRefusedWholeAndNormalCannotBeModified()
+    void modifyingAStyleOnAProtectedSheetIsRefusedWhole()
     {
         EditWindow e;
         QVERIFY(e.open(styledBook()));
@@ -631,15 +668,6 @@ private Q_SLOTS:
         QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QLatin1String("protected")), qPrintable(e.win.told.join('|')));
         QCOMPARE(w.undoStack()->count(), steps);
         QVERIFY(!styleBold(e.win, QStringLiteral("Mine")) && !boldAt(e.win, QStringLiteral("A3")));
-        w.undoStack()->undo();
-        e.win.told.clear();
-        w.setStyleNameAsker([](QString *n) {
-            *n = QStringLiteral("Normal");
-            return true;
-        });
-        w.act(QStringLiteral("style.modify"))->trigger();
-        QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QLatin1String("Normal")), qPrintable(e.win.told.join('|')));
-        QVERIFY(!styleBold(e.win, QStringLiteral("Normal")));
     }
 
     void mergeStylesBringsInTheStylesOfAnotherWorkbookAndAsksBeforeReplacing()
@@ -984,6 +1012,167 @@ private Q_SLOTS:
         f = formatOfA1(&line);
         QVERIFY(f.locked && !f.formulaHidden && f.horizontal == jp::office::sheet::HAlign::General && !f.wrap && line == jp::office::sheet::BorderStyle::None);
         QVERIFY(numberFormatAt(e.win, QStringLiteral("A1")) != QStringLiteral("0.000"));
+    }
+
+    // Normal is the base of the workbook: every cell with no format of its own, the empty ones too, has its look, and the first font is the one the widths of columns are measured in.
+    void modifyingNormalChangesTheBaseOfTheWorkbook()
+    {
+        EditWindow e;
+        QVERIFY(e.open(usualBook()));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        FormatChange bold, ownSize;
+        bold.bold = true;
+        ownSize.fontSize = 20;
+        QVERIFY(w.session()->formatCells(0, rangeOf(QStringLiteral("B1")), bold, QStringLiteral("Bold")).ok);
+        QVERIFY(w.session()->formatCells(0, rangeOf(QStringLiteral("B2")), ownSize, QStringLiteral("Size")).ok);
+        QVERIFY(w.session()->applyStyleNamed(0, rangeOf(QStringLiteral("B3")), QStringLiteral("Good"), QStringLiteral("Style")).ok);
+        QVERIFY(e.settle());
+        const QString good = fontAt(e.win, QStringLiteral("B3"));
+        w.setStyleNameAsker([](QString *n) {
+            *n = QStringLiteral("Normal");
+            return true;
+        });
+        w.setFormatAsker([](const FormatCellsDialog::Input &, FormatCellsDialog::Result *r) {
+            r->change.fontName = QStringLiteral("Arial");
+            r->change.fontSize = 8;
+            r->change.numberFormat = QStringLiteral("0.000");
+            return true;
+        });
+        auto before = [&] {
+            QCOMPARE(fontAt(e.win, QStringLiteral("A1")), QStringLiteral("Calibri 11"));
+            QCOMPARE(fontAt(e.win, QStringLiteral("D9")), QStringLiteral("Calibri 11"));
+            QCOMPARE(fontAt(e.win, QStringLiteral("A3")), QStringLiteral("Calibri 11"));
+            QCOMPARE(fontAt(e.win, QStringLiteral("B1")), QStringLiteral("Calibri 11 bold"));
+            QCOMPARE(fontAt(e.win, QStringLiteral("B2")), QStringLiteral("Calibri 20"));
+            QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11"));
+            QCOMPARE(numberFormatAt(e.win, QStringLiteral("D9")), QStringLiteral("General"));
+            QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("1"));
+        };
+        auto after = [&good](Window &win) {
+            QCOMPARE(fontAt(win, QStringLiteral("A1")), QStringLiteral("Arial 8"));
+            QCOMPARE(fontAt(win, QStringLiteral("D9")), QStringLiteral("Arial 8"));        // (an empty cell)
+            QCOMPARE(fontAt(win, QStringLiteral("A3")), QStringLiteral("Arial 8"));        // (a cell with a number format of its own keeps it)
+            QCOMPARE(numberFormatAt(win, QStringLiteral("A3")), QStringLiteral("0%"));
+            QCOMPARE(fontAt(win, QStringLiteral("B1")), QStringLiteral("Arial 8 bold"));   // (its own weight stays)
+            QCOMPARE(fontAt(win, QStringLiteral("B2")), QStringLiteral("Arial 20"));       // (its own size stays)
+            QCOMPARE(fontAt(win, QStringLiteral("B3")), good);                             // (a cell of another style)
+            QCOMPARE(baseFont(win), QStringLiteral("Arial 8"));
+            QCOMPARE(numberFormatAt(win, QStringLiteral("A1")), QStringLiteral("0.000"));
+            QCOMPARE(numberFormatAt(win, QStringLiteral("D9")), QStringLiteral("0.000"));
+        };
+        before();
+        const int steps = w.undoStack()->count();
+        w.act(QStringLiteral("style.modify"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        after(e.win);
+        QCOMPARE(e.shownAt(QStringLiteral("A1")), QStringLiteral("1.000"));
+        w.undoStack()->undo();
+        QVERIFY(e.settle());
+        before();
+        w.undoStack()->redo();
+        QVERIFY(e.settle());
+        after(e.win);
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        {
+            auto again = reopen(e.copyOfFile());
+            QVERIFY(again);
+            after(*again);
+            QCOMPARE(fontText(again->w.loaded()->book->styles(), again->w.loaded()->book->styles().font(styleOfName(*again, QStringLiteral("Normal")).font)), QStringLiteral("Arial 8"));
+        }
+        // and Undo after the save is saved too
+        w.undoStack()->undo();
+        QVERIFY(e.settle());
+        before();
+        saved.clear();
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the second save failed");
+        auto back = reopen(e.copyOfFile());
+        QVERIFY(back);
+        QCOMPARE(fontAt(*back, QStringLiteral("D9")), QStringLiteral("Calibri 11"));
+        QCOMPARE(baseFont(*back), QStringLiteral("Calibri 11"));
+        QCOMPARE(numberFormatAt(*back, QStringLiteral("A1")), QStringLiteral("General"));
+    }
+
+    // What the file says of the first font and the first cell format that this program does not hold stays in the file when Normal changes.
+    void modifyingNormalKeepsWhatElseTheFileSaysOfItsFont()
+    {
+        QByteArray xml = usualStyles();
+        const QByteArray font = "<font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>";
+        QVERIFY(xml.contains(font));
+        xml.replace(font, "<font><b/><shadow/><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>");
+        EditWindow e;
+        QVERIFY(e.open(usualBook(xml)));
+        QVERIFY(e.settle());
+        FormatChange c;
+        c.fontSize = 9;
+        c.italic = true;
+        QVERIFY(e.win.w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        const QByteArray styles = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
+        QVERIFY2(styles.contains("<font><b/><i/><shadow/><sz val=\"9\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>"), styles.constData());
+        QCOMPARE(styles.count("<font>"), 1);   // (changed where it stands: none is added)
+    }
+
+    // Normal is in every sheet's empty cells, so a protected sheet that keeps its formats keeps Normal as it is.
+    void normalStaysAsItIsWhileASheetIsProtected()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>")), worksheet(QString(), QStringLiteral("<sheetProtection sheet=\"1\"/>"))}, QByteArray(), QString(), QString(),
+                                  usualStyles())));
+        QVERIFY(e.settle());
+        FormatChange c;
+        c.fontSize = 9;
+        const int steps = e.win.w.undoStack()->count();
+        const crunch::EditSession::Outcome o = e.win.w.session()->modifyCellStyle(QStringLiteral("Normal"), c);
+        QVERIFY(!o.ok && !o.problem.isEmpty());
+        QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11"));
+        QCOMPARE(e.win.w.undoStack()->count(), steps);
+    }
+
+    // A workbook read from a file of another form has a Normal style to change too, and a copy in the older binary form or as an OpenDocument file has the change.
+    void normalOfAWorkbookOfAnotherFormChangesAndIsSavedInEachForm()
+    {
+        EditWindow e;
+        QVERIFY(e.open(QByteArray("1,2\n3,4\n"), QStringLiteral("plain.csv")));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        w.setStyleNameAsker([](QString *n) {
+            *n = QStringLiteral("Normal");
+            return true;
+        });
+        w.setFormatAsker([](const FormatCellsDialog::Input &, FormatCellsDialog::Result *r) {
+            r->change.fontName = QStringLiteral("Arial");
+            r->change.fontSize = 8;
+            r->change.bold = true;
+            r->change.numberFormat = QStringLiteral("0.000");
+            return true;
+        });
+        const QString was = fontAt(e.win, QStringLiteral("A1"));
+        w.act(QStringLiteral("style.modify"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(fontAt(e.win, QStringLiteral("A1")), QStringLiteral("Arial 8 bold"));
+        w.undoStack()->undo();
+        QCOMPARE(fontAt(e.win, QStringLiteral("A1")), was);
+        w.undoStack()->redo();
+        for (const QString &kind : {QStringLiteral("xlsx"), QStringLiteral("xls"), QStringLiteral("ods")}) {
+            const QString copy = e.folder.dir.filePath(QStringLiteral("base.") + kind);
+            QSignalSpy exported(&w, &CrunchWindow::copyExported);
+            QVERIFY(w.saveAs(copy, true));
+            QVERIFY2(exported.count() > 0 || exported.wait(20000), qPrintable(kind));
+            const auto again = reopen(copy);
+            QVERIFY2(again, qPrintable(kind));
+            for (const char *ref : {"A1", "F20"}) {
+                QVERIFY2(fontAt(*again, QLatin1String(ref)) == QLatin1String("Arial 8 bold"), qPrintable(kind + QLatin1Char(' ') + QLatin1String(ref) + QLatin1Char(' ') + fontAt(*again, QLatin1String(ref))));
+                QVERIFY2(numberFormatAt(*again, QLatin1String(ref)) == QLatin1String("0.000"), qPrintable(kind + QLatin1Char(' ') + QLatin1String(ref) + QLatin1Char(' ') + numberFormatAt(*again, QLatin1String(ref))));
+            }
+            QVERIFY2(baseFont(*again).startsWith(QLatin1String("Arial 8")), qPrintable(baseFont(*again)));   // (an OpenDocument file has the usual font's name and size, and the rest in the columns)
+        }
     }
 
     void modifyingABuiltInStyleTheWorkbookHasNotUsedIsOneStepThatUndoTakesBack()

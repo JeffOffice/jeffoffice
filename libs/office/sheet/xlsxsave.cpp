@@ -730,6 +730,67 @@ static bool appendOrMakeList(QByteArray *result, const Tag &root, const QByteArr
     return true;
 }
 
+// The formats of the list `name` (cellStyleXfs or cellXfs) at the places given, made to be those looks where they stand: what the file says of each besides its look, an attribute or an
+// extension of another program, stays.
+static bool remakeFormats(QByteArray *part, const Tag &root, const QByteArray &p, const char *name, const std::map<quint32, CellFormat> &looks)
+{
+    Tag open, close;
+    if (!findStart(*part, name, &open, root.end) || open.selfClosing || !findEnd(*part, open, &close)) return false;
+    const QByteArray inner = part->mid(open.end, close.start - open.end);
+    QByteArray rebuilt;
+    qsizetype pos = 0;
+    quint32 index = 0;
+    for (;;) {
+        Tag xf;
+        if (!xmlscan::nextTag(inner, pos, &xf)) break;
+        if (xf.local != "xf" || xf.closing) {
+            rebuilt += inner.mid(pos, xf.end - pos);
+            pos = xf.end;
+            continue;
+        }
+        Tag xfEnd = xf;
+        if (!xf.selfClosing && !findEnd(inner, xf, &xfEnd)) return false;
+        const qsizetype stop = xf.selfClosing ? xf.end : xfEnd.end;
+        QByteArray element = inner.mid(xf.start, stop - xf.start);
+        if (const auto look = looks.find(index); look != looks.end()) {
+            QByteArray made;
+            if (!xfMadeInto(element, look->second, p, &made)) return false;
+            element = made;
+        }
+        rebuilt += inner.mid(pos, xf.start - pos) + element;
+        pos = stop;
+        ++index;
+    }
+    rebuilt += inner.mid(pos);
+    *part = part->left(open.end) + rebuilt + part->mid(close.start);
+    return true;
+}
+
+// The first font of the list written as `font`, where it stands. What the model does not hold of it (an outline, a shadow) stays, in the order the standard has for a font's settings.
+static bool remakeFirstFont(QByteArray *part, const Tag &root, const QByteArray &p, const FontSpec &font)
+{
+    Tag open, first;
+    if (!findStart(*part, "fonts", &open, root.end) || open.selfClosing || !findStart(*part, "font", &first, open.end)) return false;
+    Tag end = first;
+    if (!first.selfClosing && !findEnd(*part, first, &end)) return false;
+    const QByteArray raw = part->mid(first.start, end.end - first.start);
+    const QByteArray fresh = prefixed(fontXml(font), p);
+    QByteArray openTag, freshTag, kept, made;
+    std::vector<ChildAt> kids, freshKids;
+    if (!openedElement(raw, &openTag, &kids) || !openedElement(fresh, &freshTag, &freshKids)) return false;
+    for (const ChildAt &k : kids)
+        if (k.local == "condense" || k.local == "extend" || k.local == "outline" || k.local == "shadow") kept += raw.mid(k.start, k.end - k.start);
+    for (const ChildAt &k : freshKids) {
+        if (k.local != "b" && k.local != "i" && k.local != "strike") {
+            made += kept;
+            kept.clear();
+        }
+        made += fresh.mid(k.start, k.end - k.start);
+    }
+    *part = part->left(first.start) + openTag + made + kept + "</" + p + "font>" + part->mid(end.end);
+    return true;
+}
+
 bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *out, QString *error)
 {
     auto bad = [&] {
@@ -802,42 +863,13 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
         addToCount(&openTag, "count", changes.newCellFormats.size());
         result = result.left(open.start) + openTag + result.mid(open.end, close.start - open.end) + added + result.mid(close.start);
     }
-    // the styles of the file whose look was changed: the nth format of the style formats is written again, in place
+    // the styles of the file whose look was changed, and the format of the cells that have none of their own
     if (!changes.changedStyles.isEmpty()) {
-        Tag open;
-        if (!findStart(result, "cellStyleXfs", &open, root.end) || open.selfClosing) return bad();
-        Tag close;
-        if (!findEnd(result, open, &close)) return bad();
-        const QByteArray inner = result.mid(open.end, close.start - open.end);
-        QByteArray rebuilt;
-        qsizetype pos = 0;
-        quint32 index = 0;
-        for (;;) {
-            Tag xf;
-            if (!xmlscan::nextTag(inner, pos, &xf)) break;
-            if (xf.local != "xf" || xf.closing) {
-                rebuilt += inner.mid(pos, xf.end - pos);
-                pos = xf.end;
-                continue;
-            }
-            Tag xfEnd = xf;
-            if (!xf.selfClosing && !findEnd(inner, xf, &xfEnd)) return bad();
-            const qsizetype stop = xf.selfClosing ? xf.end : xfEnd.end;
-            QByteArray element = inner.mid(xf.start, stop - xf.start);
-            for (const SaveChanges::StyleChanged &c : changes.changedStyles)
-                if (c.xfId == index) {
-                    // (in place: what the file says of the style besides its look, an attribute or an extension of another program, stays)
-                    QByteArray made;
-                    if (!xfMadeInto(element, c.format, p, &made)) return bad();
-                    element = made;
-                }
-            rebuilt += inner.mid(pos, xf.start - pos) + element;
-            pos = stop;
-            ++index;
-        }
-        rebuilt += inner.mid(pos);
-        result = result.left(open.end) + rebuilt + result.mid(close.start);
+        std::map<quint32, CellFormat> looks;
+        for (const SaveChanges::StyleChanged &c : changes.changedStyles) looks[c.xfId] = c.format;
+        if (!remakeFormats(&result, root, p, "cellStyleXfs", looks)) return bad();
     }
+    if (changes.defaultFormat && !remakeFormats(&result, root, p, "cellXfs", {{0u, *changes.defaultFormat}})) return bad();
     // the named styles: their formats among the style formats, and their names
     if (!changes.newStyles.isEmpty()) {
         QByteArray xfs, names;
@@ -923,6 +955,7 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
         out += rebuilt.mid(pos);
         result = result.left(open.end) + out + result.mid(close.start);
     }
+    if (changes.defaultFont && !remakeFirstFont(&result, root, p, *changes.defaultFont)) return bad();
     if (!changes.newFonts.isEmpty()) {
         QByteArray items;
         for (const FontSpec &f : changes.newFonts) items += prefixed(fontXml(f), p);
@@ -4153,7 +4186,7 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
         replaced.insert(index, patched);
     }
     // ---- the styles
-    if (!changes.newCellFormats.isEmpty() || !changes.newNumberFormats.isEmpty() || !changes.newFonts.isEmpty() || !changes.renamedFonts.empty() || !changes.newFills.isEmpty() || !changes.newBorders.isEmpty() || !changes.newStyles.isEmpty() || !changes.changedStyles.isEmpty() || !changes.styleVisibility.isEmpty() || !changes.newDxfs.isEmpty() || !changes.newTableStyles.isEmpty()) {
+    if (!changes.newCellFormats.isEmpty() || !changes.newNumberFormats.isEmpty() || !changes.newFonts.isEmpty() || !changes.renamedFonts.empty() || !changes.newFills.isEmpty() || !changes.newBorders.isEmpty() || !changes.newStyles.isEmpty() || !changes.changedStyles.isEmpty() || changes.defaultFont || changes.defaultFormat || !changes.styleVisibility.isEmpty() || !changes.newDxfs.isEmpty() || !changes.newTableStyles.isEmpty()) {
         const int index = entryOfPart(book.stylesPart());
         QByteArray xml, patched;
         if (index < 0 && book.stylesMissing()) {

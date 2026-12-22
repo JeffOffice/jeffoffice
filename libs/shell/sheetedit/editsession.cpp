@@ -2542,6 +2542,8 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
         changes.styleXfsBefore = book.styleXfsInFile();
         changes.styleVisibility = book.styleVisibility();
         for (const Workbook::ChangedStyle &c : book.changedStyles()) changes.changedStyles.append({c.xfId, c.format});
+        changes.defaultFont = book.changedDefaultFont();
+        changes.defaultFormat = book.changedDefaultFormat();
         changes.newTableStyles = book.addedTableStyles();
         // The looks made here are written where something uses them, at the places the file gives them, and not otherwise: the model keeps its own numbers (Undo holds them), and everything
         // that is written from the model is written with the file's places. What was written from the file's own bytes already has them.

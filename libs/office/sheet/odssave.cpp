@@ -467,6 +467,9 @@ private:
     bool isPlain(const CellFormat &f) const
     {
         const Styles &st = m_book.styles();
+        // (the style named Default gives the usual font's name and size only: see stylesXml)
+        const FontSpec &font = st.font(0);
+        if (font.bold || font.italic || font.strike || font.underline != Underline::None || font.vertAlign != 0 || st.resolve(font.color, 0) != 0) return false;
         return f.font == 0 && st.fill(f.fill).pattern == PatternKind::None && st.border(f.border) == BorderSpec() && f.horizontal == HAlign::General && f.vertical == VAlign::Bottom && !f.wrap && !f.shrink
                && f.indent == 0 && f.rotation == 0 && f.locked && !f.formulaHidden && f.language.isEmpty() && !f.noProof && (f.numFmtId == 0 || st.formatCode(quint32(&f - st.formats.constData()), QLocale::c()) == QLatin1String("General"));
     }
@@ -1504,6 +1507,11 @@ private:
                 if (start <= to) out.push_back({start, to, 0});
                 return out;
             };
+            // (the empty cells of a column with no format of its own have the workbook's base look, which is named only when it is not the plain one)
+            auto cellStyleOfColumn = [&](quint32 xf) {
+                const QString name = cellStyleFor(xf);
+                return name.isEmpty() ? QString() : QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(name);
+            };
             auto gap = [&](quint32 until) {
                 while (until > at) {
                     quint32 stop = until;
@@ -1511,7 +1519,7 @@ private:
                     else if (titleCols && at <= tc2 && until > tc2 + 1) stop = tc2 + 1;
                     openTitles();
                     for (const auto &piece : pieces(at, stop - 1))
-                        columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"/>").arg(columnStyleFor(widthPt(defaultChars), piece[2] != 0)).arg(piece[1] - piece[0] + 1);
+                        columns += QStringLiteral("<table:table-column table:style-name=\"%1\" table:number-columns-repeated=\"%2\"%3/>").arg(columnStyleFor(widthPt(defaultChars), piece[2] != 0)).arg(piece[1] - piece[0] + 1).arg(cellStyleOfColumn(0));
                     at = stop;
                     closeTitles();
                 }
@@ -1529,13 +1537,13 @@ private:
                     if (piece[1] > piece[0]) x += QStringLiteral(" table:number-columns-repeated=\"%1\"").arg(piece[1] - piece[0] + 1);
                     if (c.hidden) x += QStringLiteral(" table:visibility=\"collapse\"");
                     if (c.width == 0) x += QStringLiteral(" jo:zero-width=\"true\"");
-                    if (c.style && !cellStyleFor(c.style).isEmpty()) x += QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(cellStyleFor(c.style));
+                    x += cellStyleOfColumn(c.style);
                     columns += x + QStringLiteral("/>");
                 }
                 at = last + 1;
                 closeTitles();
             }
-            gap(lastCol + 1);
+            gap(cellStyleFor(0).isEmpty() ? lastCol + 1 : 16384);
             if (tcOpen) columns += QStringLiteral("</table:table-header-columns>");
         }
         // print areas: the ranges the sheet prints (the head of the table is complete with them, and goes out with the columns before the rows)
@@ -1556,7 +1564,7 @@ private:
         spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
         QMap<quint32, RowSpec> specs;
         for (const RowSpec &s : sheet.placedRowSpecs()) specs.insert(s.row, s);
-        m_explicitDefault = false;
+        m_explicitDefault = !cellStyleFor(0).isEmpty();
         for (const ColumnSpan &c : sheet.columns)
             if (c.style && !cellStyleFor(c.style).isEmpty()) m_explicitDefault = true;
         for (const RowSpec &r : specs)

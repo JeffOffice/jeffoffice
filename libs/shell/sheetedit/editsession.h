@@ -1404,6 +1404,7 @@ public:
     void pushStyleHidden(const QString &name);
     bool hideStyleNamed(const QString &name, bool hidden);
     bool setStyleLookNow(quint32 xfId, const jp::office::sheet::CellFormat &look);
+    bool setDefaultLookNow(const jp::office::sheet::FontSpec &font, const jp::office::sheet::CellFormat &format);
 
     // An object over the cells is taken away (Delete with it picked), put there, moved, or changed: one step, which Undo gives back. The hook (setObjectHook) is told the change when the step is
     // done, undone, and done again (`forward`: the object is to have the state after). A step that took an object away is like one that deleted rows: Undo goes back as far as the last such
@@ -1718,6 +1719,7 @@ private:
     friend class ChangeCells;
     friend class StyleMade;
     friend class StyleLookChanged;
+    friend class DefaultLookChanged;
     friend class StyleHidden;
     friend class FontsRenamed;
     friend class ThemeFontRenamed;
@@ -1748,10 +1750,12 @@ private:
         quint32 place = 0;
         jp::office::sheet::CellFormat before;
         jp::office::sheet::FormatChange change;
+        bool defaultFont = false, defaultFormat = false;   // (Normal: the first font, and the first cell format, are changed where they stand, so what uses them follows with no change of its own)
     };
     struct FollowPlan;
     bool followersOf(const std::vector<StyleChange> &styles, FollowPlan *plan, QString *why) const;
     Outcome restyleFollowers(const FollowPlan &plan, const QString &text);
+    bool normalAllowed(const jp::office::sheet::FormatChange &change, QString *why) const;
     Outcome restyle(int sheet, const std::vector<RestyleTarget> &targets, const QString &text, const SizeBuilder &sizes = nullptr);
     Outcome restyleRange(int sheet, const jp::office::sheet::CellRange &range, const std::shared_ptr<const jp::office::sheet::FormatChange> &change, const QString &text);
     Outcome structure(const jp::office::sheet::StructEdit &edit, const QString &text);
