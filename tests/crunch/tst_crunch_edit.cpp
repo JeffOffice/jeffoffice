@@ -1544,6 +1544,36 @@ void CrunchEditTests::aRunOfTabsStaysOnItsSheet()
 }
 
 
+// Other ranges selected besides the cell of the run end it, by a list that ends on that cell too: Enter then goes where it goes without a run.
+void CrunchEditTests::aRunOfTabsEndsWhenMoreRangesAreSelected()
+{
+    EditWindow e;
+    QVERIFY(e.open(editBook()));
+    auto run = [&] {
+        e.select(QStringLiteral("H12"));
+        e.type(QStringLiteral("1"));
+        e.key(Qt::Key_Tab);
+        return e.selected();
+    };
+    auto afterEntry = [&] {
+        e.type(QStringLiteral("2"));
+        e.key(Qt::Key_Return);
+        return e.selected();
+    };
+    const std::vector<grid::GridRange> ranges = {{14, 9, 14, 9}, {11, 8, 11, 8}};   // J15 and I12, the cell of the run
+    e.view()->selectRanges(ranges);
+    const QString withNoRun = afterEntry();
+    QCOMPARE(run(), QStringLiteral("I12"));
+    e.view()->selectRanges(ranges);
+    QCOMPARE(afterEntry(), withNoRun);
+    // a cell added with Ctrl+click
+    QCOMPARE(run(), QStringLiteral("I12"));
+    QTest::mouseClick(e.view()->viewport(), Qt::LeftButton, Qt::ControlModifier, e.view()->cellRect(13, 2).center());
+    QVERIFY(e.view()->hasSeveralRanges());
+    QCOMPARE(afterEntry(), QStringLiteral("C15"));
+}
+
+
 // F2 and a double click edit what the cell holds, in the cell, with the cursor at the end; the arrows then move in the text (they do not finish the entry), and F2 changes that.
 void CrunchEditTests::f2AndADoubleClickEditWhatTheCellHolds()
 {

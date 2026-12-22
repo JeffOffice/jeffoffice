@@ -102,6 +102,7 @@ private Q_SLOTS:
     void enterAfterMovingByTabsGoesBackToTheStartColumn();
     void anEntryThatWidensItsColumnKeepsTheRunOfTabs();
     void aRunOfTabsStaysOnItsSheet();
+    void aRunOfTabsEndsWhenMoreRangesAreSelected();
     void f2AndADoubleClickEditWhatTheCellHolds();
     void theFormulaBarEdits();
     void anEntryThatWasNotChangedCommitsNothing();
