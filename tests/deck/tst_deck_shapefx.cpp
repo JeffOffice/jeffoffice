@@ -126,6 +126,8 @@ private:
         return nullptr;
     }
 
+    static bool hasKept(const Item &it) { return !it.keptEffects.isEmpty() || !it.keptShadow.isEmpty() || !it.keptHeld.isEmpty(); }
+
     static void rowsFor(const QString &what, const QString &children)
     {
         QTest::newRow(qPrintable(what + QStringLiteral(" on a shape"))) << int(Shape) << children;
@@ -291,6 +293,22 @@ private Q_SLOTS:
             QVERIFY2(saved.contains(QStringLiteral("a:glow")) && saved.contains(QStringLiteral("a:softEdge")), qPrintable(saved));
         }
     }
+
+    // A strict-namespace file's effects are not kept (they would be written into a slide of the other namespace): they come from their values, as the writer writes them.
+    void effectsInTheStrictNamespaceAreWrittenFromTheirValues()
+    {
+        const QString strict = QStringLiteral("<a:effectLst xmlns:a=\"http://purl.oclc.org/ooxml/drawingml/main\"><a:glow rad=\"63500\"><a:srgbClr val=\"123456\"/></a:glow>"
+                                              "<a:prstShdw prst=\"shdw5\" dist=\"50800\" dir=\"2700000\"><a:srgbClr val=\"112233\"/></a:prstShdw></a:effectLst>");
+        for (Where where : {Shape, Picture, Grouped}) {
+            auto d = openWith(where, strict);
+            QVERIFY(d && theObject(*d));
+            QVERIFY(!hasKept(*theObject(*d)));
+            const QString raw = savedSlideXml(*d);
+            QVERIFY2(!raw.contains(QStringLiteral("purl.oclc.org")), "a foreign namespace was written");
+            if (theObject(*d)->fx.glow.on) QVERIFY(effectsIn(raw).contains(QStringLiteral("a:glow")));
+        }
+    }
+
 
     // A table in a group keeps its fill and its style flags (header row, banded rows, and the like) through a save.
     void aTableInAGroupKeepsItsFillAndStyleFlags()

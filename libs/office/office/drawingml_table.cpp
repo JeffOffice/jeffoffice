@@ -265,6 +265,8 @@ QString keptMarkup(const QDomElement &e, qint64 *budget, DrawingBudget *file, bo
 {
     if (e.isNull()) return QString();
     const QString xml = standaloneXml(e);
+    // (Markup of the strict namespace would be written into a part of the other one: not kept, the effect is written from its value as before.)
+    if (xml.contains(QLatin1String("://purl.oclc.org/ooxml"))) return QString();
     if (xml.size() > *budget || xml.contains(QLatin1String("/relationships")) || (file && xml.size() > kMaxKeptTableBytes - file->keptTableBytes)) {
         if (file) (shapes ? file->shapeMarkupLeftOut : file->tableMarkupLeftOut) = true;
         return QString();
