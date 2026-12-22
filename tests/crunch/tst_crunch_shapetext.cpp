@@ -1148,6 +1148,7 @@ private:
     {
         QTest::addColumn<int>("degrees");
         QTest::addColumn<QString>("flips");
+        QTest::newRow("level") << 0 << QString();
         QTest::newRow("30") << 30 << QString();
         QTest::newRow("90") << 90 << QString();
         QTest::newRow("180") << 180 << QString();
@@ -1175,7 +1176,8 @@ private Q_SLOTS:
         turn = std::min(turn, 180 - turn);
         QVERIFY2(turn < 5, qPrintable(QStringLiteral("ink runs at %1, the sheet's at %2").arg(typed.angle).arg(sheet.angle)));
         // (where the words are: the middle of the ink and its box, within a few pixels and a tenth of its size)
-        QVERIFY2(QLineF(typed.mean, sheet.mean).length() < 8, qPrintable(QStringLiteral("ink at %1,%2; the sheet's at %3,%4").arg(typed.mean.x()).arg(typed.mean.y()).arg(sheet.mean.x()).arg(sheet.mean.y())));
+        QVERIFY2(QLineF(typed.mean, sheet.mean).length() < 8, qPrintable(QStringLiteral("ink at %1,%2 (box %3x%4, %5 dark); the sheet's at %6,%7 (box %8x%9, %10 dark)").arg(typed.mean.x()).arg(typed.mean.y()).arg(typed.box.width()).arg(typed.box.height()).arg(typed.n)
+                                              .arg(sheet.mean.x()).arg(sheet.mean.y()).arg(sheet.box.width()).arg(sheet.box.height()).arg(sheet.n)));
         const double slack = 8 + 0.1 * std::max(sheet.box.width(), sheet.box.height());
         QVERIFY2(qAbs(typed.box.left() - sheet.box.left()) < slack && qAbs(typed.box.right() - sheet.box.right()) < slack && qAbs(typed.box.top() - sheet.box.top()) < slack && qAbs(typed.box.bottom() - sheet.box.bottom()) < slack,
                  qPrintable(QStringLiteral("box %1,%2 %3x%4 against the sheet's %5,%6 %7x%8").arg(typed.box.x()).arg(typed.box.y()).arg(typed.box.width()).arg(typed.box.height()).arg(sheet.box.x()).arg(sheet.box.y()).arg(sheet.box.width()).arg(sheet.box.height())));
