@@ -291,6 +291,37 @@ private Q_SLOTS:
             QVERIFY2(saved.contains(QStringLiteral("a:glow")) && saved.contains(QStringLiteral("a:softEdge")), qPrintable(saved));
         }
     }
+
+    // A table in a group keeps its fill and its style flags (header row, banded rows, and the like) through a save.
+    void aTableInAGroupKeepsItsFillAndStyleFlags()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.insertTable(2, 2);
+        TableItem *t = theTable(ed);
+        QVERIFY(t);
+        t->header = t->banded = t->totalRow = t->firstCol = t->lastCol = t->bandedCols = true;
+        t->format = QStringLiteral("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
+        t->fill = Fill::solid(ColorRef::rgb(QColor(0xAB, 0xCD, 0xEF)));
+        auto &items = ed->doc()->pages[ed->currentPage()]->items;
+        auto group = std::make_shared<GroupItem>();
+        for (ItemPtr &it : items)
+            if (it.get() == t) {
+                group->children.push_back(it);
+                it = group;
+            }
+        group->syncRect();
+        const QString saved = savedSlideXml(*ed->doc());
+        QDomDocument dom;
+        QVERIFY(dom.setContent(saved));
+        const QDomNodeList props = dom.elementsByTagName(QStringLiteral("a:tblPr"));
+        QCOMPARE(props.size(), 1);
+        const QDomElement pr = props.item(0).toElement();
+        QVERIFY2(pr.parentNode().parentNode().parentNode().parentNode().parentNode().toElement().tagName() == QLatin1String("p:grpSp"), "the table is not in the group when saved");
+        for (const char *flag : {"firstRow", "lastRow", "firstCol", "lastCol", "bandRow", "bandCol"}) QCOMPARE(pr.attribute(QLatin1String(flag)), QStringLiteral("1"));
+        QCOMPARE(pr.firstChildElement(QStringLiteral("a:solidFill")).firstChildElement().attribute(QStringLiteral("val")), QStringLiteral("ABCDEF"));
+        QCOMPARE(pr.firstChildElement(QStringLiteral("a:tableStyleId")).text(), QStringLiteral("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"));
+    }
 };
 
 JP_TEST_CLASS(DeckShapeEffectsTests)

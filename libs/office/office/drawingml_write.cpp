@@ -1294,6 +1294,8 @@ void writeConnector(QXmlStreamWriter &w, const LineItem &l, DrawingWriteContext 
     w.writeEndElement();
 }
 
+bool hasCells(const TableItem &t);
+
 void writeGroup(QXmlStreamWriter &w, const GroupItem &g, DrawingWriteContext &ctx, QStringList *skipped)
 {
     if (g.children.empty()) {
@@ -1326,7 +1328,11 @@ void writeGroup(QXmlStreamWriter &w, const GroupItem &g, DrawingWriteContext &ct
     if (g.bwMode != BwMode::Auto || g.bwModeSet) w.writeAttribute(QStringLiteral("bwMode"), bwModeName(g.bwMode));
     writeTransform(w, g.bounds(), 0, false, false, true);
     w.writeEndElement();
-    for (const ItemPtr &c : g.children) writeShape(w, *c, ctx, skipped);
+    for (const ItemPtr &c : g.children) {
+        // A table inside a group is written as one on the slide is: with its style, its fill, and its flags (header row, banded rows, and the like).
+        if (c->type() == ItemType::Table && hasCells(static_cast<const TableItem &>(*c))) writeTable(w, static_cast<const TableItem &>(*c), ctx);
+        else writeShape(w, *c, ctx, skipped);
+    }
     w.writeEndElement();
 }
 
