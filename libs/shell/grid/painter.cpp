@@ -805,7 +805,17 @@ void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, con
         QList<QPointF> positions;
         double w = 0;
         if (face.raw().isValid() && face.layout(text, &glyphs, &positions, &w) && !glyphs.isEmpty()) {
-            const double x = left ? r.left() : right ? r.right() + 1 - w : r.left() + (r.width() - w) / 2;
+            double x = left ? r.left() : right ? r.right() + 1 - w : r.left() + (r.width() - w) / 2;
+            if (sh.kind == Kind::Number && !sh.hashes && w > r.width()) {
+                // A General number is fitted to its column by the exact widths of its font, and drawn in one of whole pixels, which can be a little wider: it takes some of the padding, so that neither
+                // of its ends is cut, and is set a little closer when even that is not enough.
+                const double from = r.left() - pad + 1, room = r.width() + 2 * pad - 2;
+                if (w > room && w * 0.85 <= room) {
+                    for (QPointF &at : positions) at.setX(at.x() * room / w);
+                    w = room;
+                }
+                if (w <= room) x = std::clamp(x, from, from + room - w);
+            }
             const double ascent = face.ascent(), descent = face.descent();
             const double y = (flags & Qt::AlignTop) ? r.top() + ascent : (flags & Qt::AlignVCenter) ? r.top() + (r.height() - (ascent + descent)) / 2 + ascent : r.bottom() + 1 - descent;
             QGlyphRun run;

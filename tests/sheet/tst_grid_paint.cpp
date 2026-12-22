@@ -262,6 +262,48 @@ private Q_SLOTS:
         QCOMPARE(fitUnknown, fitArimo);
     }
 
+    // A General number that just fits its column is drawn whole, in every size and at every zoom: the font of the screen is of whole pixels and can be a little wider than the exact one the number
+    // is fitted with, and the minus sign was cut at the cell's edge. The digits it shows are the ones that fit: no fewer.
+    void aGeneralNumberThatJustFitsIsDrawnWhole()
+    {
+        const double values[] = {-2.857142857142857, -7.857142857142857, -12.857142857142858, 1234567.891234, -98765.4321987};
+        int close = 0;
+        for (const char *family : {"Arimo", "Carlito"})
+            for (const double size : {6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0})
+                for (const HAlign align : {HAlign::General, HAlign::Left}) {
+                    Fixture f;
+                    FontSpec font;
+                    font.name = QString::fromLatin1(family);
+                    font.size = size;
+                    f.styles.fonts.append(font);
+                    CellFormat own;
+                    own.font = 1;
+                    own.horizontal = align;
+                    const quint32 style = f.format(own);
+                    for (int i = 0; i < 5; ++i) f.number(quint32(i), 1, values[i], style);
+                    f.options.gridlines = false;
+                    f.build();
+                    for (const double zoom : {1.0, 0.75, 0.9, 1.25, 1.5, 2.0}) {
+                        f.grid.layout().setZoom(zoom);
+                        const QImage img = f.render();
+                        for (int row = 0; row < 5; ++row) {
+                            const QRect cell(int(std::lround(64 * zoom)), int(std::lround(20 * zoom)) * row, int(std::lround(64 * zoom)), int(std::lround(20 * zoom)));
+                            int first = -1, last = -1;
+                            for (int x = cell.left() - 4; x <= cell.right() + 4; ++x)
+                                for (int y = cell.top(); y <= cell.bottom(); ++y)
+                                    if (px(img, x, y) != kWhite) {
+                                        if (first < 0) first = x;
+                                        last = x;
+                                    }
+                            const QString what = QStringLiteral("%1 %2 at %3, row %4: %5 to %6 in %7 to %8").arg(QLatin1String(family)).arg(size).arg(zoom).arg(row).arg(first).arg(last).arg(cell.left()).arg(cell.right());
+                            QVERIFY2(first > cell.left() && last < cell.right(), qPrintable(what));
+                            close += last - first > cell.width() - 6;
+                        }
+                    }
+                }
+        QVERIFY2(close > 20, qPrintable(QString::number(close)));   // (the numbers do fill their columns)
+    }
+
     // A page for a PDF/A file has nothing see-through: a color with alpha is drawn as it looks laid on what is beneath it (a bar on its cell's fill), and one without alpha is as it is.
     void aColorWithAlphaIsLaidOnWhatIsBeneathIt()
     {
