@@ -30,6 +30,7 @@
 #include <QWidgetAction>
 #include <cmath>
 #include "app/plaintext.h"
+#include "app/zoombox.h"
 
 namespace jp {
 
@@ -348,7 +349,7 @@ void DeckWindow::buildStatusBar()
     });
     sb->addPermanentWidget(m_zoomSlider);
     button("zoom.in", false);
-    m_zoomLabel = plainLabel(new QLabel(QStringLiteral("100%")));
+    m_zoomLabel = plainLabel(new jp::PercentLabel(QStringLiteral("100%"), act("zoom.dialog")));
     m_zoomLabel->setMinimumWidth(44);
     m_zoomLabel->setObjectName(QStringLiteral("zoomPercent"));
     sb->addPermanentWidget(m_zoomLabel);

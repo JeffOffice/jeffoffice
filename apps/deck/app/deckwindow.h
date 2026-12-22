@@ -604,6 +604,7 @@ private:
     void ribbonGalleryParts(RibbonParts &parts);
     void ribbonMenuParts(RibbonParts &parts);
     void buildStatusBar();
+    void showZoomDialog();   // a zoom typed as a percent, within what the view allows
     void refreshUi();
     void showHeaderFooter();
     void showFormatBackground();

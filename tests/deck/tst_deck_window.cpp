@@ -6,6 +6,7 @@
 #include "deckhelpers.h"
 #include "office/connectionsites.h"
 #include "../withdialog.h"
+#include "../zoomboxchecks.h"
 #include "../dockpanechecks.h"
 #include <QInputMethodEvent>
 #include <QLabel>
@@ -1131,6 +1132,24 @@ private Q_SLOTS:
         QVERIFY(w.canvas()->fitMode() == Canvas::Fit::WholePage);
         w.act("zoom.200")->trigger();
         QCOMPARE(w.canvas()->zoom(), 2.0);
+    }
+
+    // The same typed zoom as in every app: 81 in the box the percent opens; the slide view takes 10 to 4000, and the Slide Sorter the sizes its thumbnails have (40 to 250).
+    void aZoomTypedInTheStatusBarBoxIsTaken()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One", "Two"});
+        auto *shown = w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(shown && w.act("zoom.dialog"));
+        QCOMPARE(shown->toolTip(), QStringLiteral("Click to type a zoom."));
+        w.canvas()->zoomToFit(Canvas::Fit::WholePage);
+        CHECK_TYPED_ZOOM(shown, w.canvas()->zoom(), 10, 4000);
+        QVERIFY(w.canvas()->fitMode() == Canvas::Fit::None);
+        w.act("view.sorter")->trigger();
+        CHECK_TYPED_ZOOM(shown, w.slideSorter()->zoom(), 40, 250);
+        w.act("view.normal")->trigger();
     }
 
     // The slide size from the window is one step that undoes, and the

@@ -9,6 +9,7 @@
 #include "app/notespane.h"
 #include "app/outlineview.h"
 #include "app/plaintext.h"
+#include "app/zoombox.h"
 #include "app/ribbon.h"
 #include "app/slidesorter.h"
 #include "app/slidespane.h"
@@ -27,6 +28,7 @@
 #include <QToolButton>
 #include <QSplitter>
 #include <QStackedWidget>
+#include <algorithm>
 #include <cmath>
 #include "app/plaintext.h"
 
@@ -186,6 +188,18 @@ void DeckWindow::refreshBwModes()
         a->setEnabled(!items.isEmpty());
         a->setChecked(all);
     }
+}
+
+// A zoom typed as a percent: the slide view takes 10% to 4,000% (the canvas's own limits), the Slide Sorter the sizes its thumbnails have, and the notes and handout views 10% to 400%.
+void DeckWindow::showZoomDialog()
+{
+    constexpr int kSorterLeast = 40, kSorterMost = 250, kNotesMost = 400, kCanvasLeast = 10, kCanvasMost = 4000;
+    const int least = m_view == View::Sorter ? kSorterLeast : kCanvasLeast;
+    const int most = m_view == View::Sorter ? kSorterMost : borrowsZoom(m_view) ? kNotesMost : kCanvasMost;
+    const int typed = jp::askZoomPercent(this, std::clamp(int(std::lround(m_canvas->zoom() * 100)), least, most), least, most);
+    if (typed < 0) return;
+    m_canvas->zoomToFit(Canvas::Fit::None);
+    m_canvas->setZoom(typed / 100.0);
 }
 
 // The views that take the zoom controls from the canvas.
