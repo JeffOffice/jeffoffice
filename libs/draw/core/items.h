@@ -88,6 +88,9 @@ public:
     void forgetKeptEffects() { keptEffects.clear(); keptShadow.clear(); keptShadowValue = QJsonObject(); keptHeld = QJsonObject(); keptGone = 0; }
     // Changes the effect values; the kinds the change turns off (a "No Shadow", "No Glow", "No Reflection", or "No Soft Edges") take what the file had of that kind with them.
     void changeEffects(const std::function<void(Effects &)> &change);
+    // The kinds (KeptKind bits) a change turns off; the kept markup of the kinds given goes (what the file had of them is not written back).
+    static int kindsTurnedOff(const std::function<void(Effects &)> &change);
+    void forgetKeptKinds(int kinds);
     // Takes up the kept effects of a native form (`o`): what is past `limit` characters in all, or names a part of the file, is not taken, and the effects come from their values.
     void keptEffectsFromJson(const QJsonObject &o, qint64 limit);
     // The format styles of the theme the look above comes from, where it does (a Quick Style, or the style a file's shape refers to).

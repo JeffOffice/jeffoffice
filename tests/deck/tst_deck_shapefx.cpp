@@ -4,12 +4,19 @@
 #include "deckhelpers.h"
 #include "app/picturetools.h"
 #include "core/picturestyles.h"
+#include "app/formatpane.h"
+#include "app/propertyeditors.h"
+#include "core/themes.h"
+#include "core/shapestyles.h"
+#include <QCheckBox>
 
 class DeckShapeEffectsTests : public QObject {
     Q_OBJECT
 
 private Q_SLOTS:
     void initTestCase() { initDeckTestCase(); }
+    // Showing the Format pane is kept as a setting every later window opens with, in this program too: each test puts it back off.
+    void cleanup() { Settings::get().setValue(QStringLiteral("view/formatPane"), false); }
 
 private:
     static const QString shadowXml()
@@ -386,6 +393,60 @@ private Q_SLOTS:
                 else if (children.contains(p.xml.left(p.xml.indexOf(QLatin1Char(' '))))) QVERIFY2(saved.contains(asWritten(p.xml)), qPrintable(kind + QLatin1Char(' ') + saved));
             }
         }
+    }
+
+    // The Format pane's boxes take an effect off the way the "No ..." choices do: a second effect of the same kind from the file goes too, the other kinds stay, and Undo brings it back.
+    void paneBoxesTakeTheKeptMarkupOfTheirKind_data()
+    {
+        QTest::addColumn<int>("where");
+        QTest::addColumn<QString>("kind");
+        for (const char *kind : {"Shadow", "Glow", "Reflection", "Soft Edges"}) {
+            QTest::newRow(qPrintable(QStringLiteral("%1 on a shape").arg(QLatin1String(kind)))) << int(Shape) << QString::fromLatin1(kind);
+            QTest::newRow(qPrintable(QStringLiteral("%1 on a picture").arg(QLatin1String(kind)))) << int(Picture) << QString::fromLatin1(kind);
+        }
+    }
+    void paneBoxesTakeTheKeptMarkupOfTheirKind()
+    {
+        QFETCH(int, where);
+        QFETCH(QString, kind);
+        struct Part { QString tag, kind; };
+        const QVector<Part> parts = {{QStringLiteral("a:glow"), QStringLiteral("Glow")}, {QStringLiteral("a:innerShdw"), QStringLiteral("Shadow")}, {QStringLiteral("a:outerShdw"), QStringLiteral("Shadow")},
+                                     {QStringLiteral("a:reflection"), QStringLiteral("Reflection")}, {QStringLiteral("a:softEdge"), QStringLiteral("Soft Edges")}};
+        const QString children = glowXml() + swapped(glowXml(), QStringLiteral("63500"), QStringLiteral("12700")) + innerShadowXml() + shadowXml() + reflectionXml()
+            + swapped(reflectionXml(), QStringLiteral("6350"), QStringLiteral("9525")) + softEdgeXml() + swapped(softEdgeXml(), QStringLiteral("63500"), QStringLiteral("25400"));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("t.pptx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pptxWith(Where(where), listOf(children)));
+        }
+        DeckWindow w;
+        QVERIFY(w.openFile(path));
+        Editor *ed = w.editor();
+        Item *o = theObject(*ed->doc());
+        QVERIFY(o);
+        ed->select(o->id);
+        const QString before = effectsIn(savedSlideXml(*ed->doc()));
+        w.formatSelection(FormatPane::Tab::Effects);
+        const QString box = kind == QLatin1String("Shadow") ? QStringLiteral("shadowOn") : kind == QLatin1String("Glow") ? QStringLiteral("glowOn") : QStringLiteral("reflectionOn");
+        if (kind == QLatin1String("Soft Edges")) {
+            auto *size = w.formatPane()->findChild<NumberField *>(QStringLiteral("softEdgeSize"));
+            QVERIFY(size);
+            size->box()->setValue(0);
+        } else {
+            auto *on = w.formatPane()->findChild<QCheckBox *>(box);
+            QVERIFY(on && on->isChecked());
+            on->click();
+        }
+        const QString saved = effectsIn(savedSlideXml(*ed->doc()));
+        for (const Part &p : parts) {
+            if (p.kind == kind) QVERIFY2(!saved.contains(p.tag), qPrintable(kind + QLatin1Char(' ') + saved));
+            else QVERIFY2(saved.contains(p.tag), qPrintable(kind + QLatin1Char(' ') + saved));
+        }
+        ed->undo();
+        QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), before);
     }
 
     // Reset Picture, and a picture style, say "no effects": nothing the file had stays. The same for a shape style and the format painter.
