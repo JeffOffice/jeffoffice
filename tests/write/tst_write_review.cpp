@@ -14038,6 +14038,69 @@ private Q_SLOTS:
         QCOMPARE(bodyTexts(*s.m.doc), before);
     }
 
+    // The last section moved to the very start of a text that begins with a heading: Reject gives the document as it was, with no empty first paragraph.
+    void aLastSectionMovedToTheStartIsRejectedToTheOriginal()
+    {
+        for (int sections : {2, 4}) {
+            QByteArray body;
+            for (int i = 0; i < sections; ++i) body += para(run(("H" + QByteArray::number(i)).constData()), "<w:outlineLvl w:val=\"0\"/>") + para(run(("B" + QByteArray::number(i)).constData()));
+            SectionWindow s(body);
+            const QStringList before = bodyTexts(*s.m.doc);
+            const int blocks = s.m.doc->story()->blockCount();
+            const QByteArray original = documentXml(s.m.doc->toDocx());
+            const QByteArray last = "H" + QByteArray::number(sections - 1);
+            s.command(last.constData(), true);
+            for (int i = 2; i < sections; ++i) s.again(true);
+            QCOMPARE(bodyTexts(*s.m.doc).mid(0, 2), QStringList({QString::fromLatin1(last), QStringLiteral("B") + QString::number(sections - 1)}));
+            const QByteArray saved = savedByWindow(s.m.w);
+            auto back = open(saved);
+            rejectAll(*back);
+            QCOMPARE(bodyTexts(*back), before);
+            QCOMPARE(back->story()->blockCount(), blocks);
+            QVERIFY(documentXml(back->toDocx()) == original);
+            rejectAll(*s.m.doc);
+            QCOMPARE(bodyTexts(*s.m.doc), before);
+            QCOMPARE(s.m.doc->story()->blockCount(), blocks);
+        }
+    }
+
+    // The same through cut and paste, and through drag and drop: the last paragraphs moved before the first one, which is a heading (of an outline level, or of a heading style).
+    void aLastSectionMovedByCutOrDragToTheStartIsRejectedToTheOriginal()
+    {
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:keepNext/><w:outlineLvl w:val=\"0\"/></w:pPr></w:style>";
+        for (const bool styled : {false, true})
+            for (const bool drag : {false, true})
+                for (const int sections : {2, 4})
+                    for (const int tail : {1, 2, 3}) {
+                        // (`tail` 3 has an empty last paragraph, which is the end of the last section)
+                        const QString label = QStringLiteral("styled %1, drag %2, %3 sections, %4 paragraphs").arg(styled).arg(drag).arg(sections).arg(tail);
+                        QByteArray body;
+                        for (int i = 0; i < sections; ++i)
+                            body += para(run(("H" + QByteArray::number(i)).constData()), styled ? QByteArray("<w:pStyle w:val=\"Heading1\"/>") : QByteArray("<w:outlineLvl w:val=\"0\"/>")) + para(run(("B" + QByteArray::number(i)).constData()));
+                        if (tail == 3) body += para(QByteArray());
+                        MoveWindow m(styled ? makeDocxNumbered(body, styles) : makeDocx(body));
+                        const QStringList before = bodyTexts(*m.doc);
+                        const int blocks = m.doc->story()->blockCount();
+                        const QByteArray original = documentXml(m.doc->toDocx());
+                        if (drag) {
+                            m.selectToEnd(blocks - tail);
+                            QTextCursor c = m.w.view()->cursor();
+                            QVERIFY2(moveSelectedText(*m.doc, c, 0, false), qPrintable(label));
+                        } else {
+                            m.cutToEndAndPasteBefore(blocks - tail, 0);
+                        }
+                        QVERIFY2(bodyTexts(*m.doc).mid(0, qMin(tail, 2)) == before.mid(blocks - tail, qMin(tail, 2)), qPrintable(label + QStringLiteral(": not moved: ") + bodyTexts(*m.doc).join('|')));
+                        const QByteArray saved = savedByWindow(m.w);
+                        auto back = open(saved);
+                        rejectAll(*back);
+                        QVERIFY2(bodyTexts(*back) == before && back->story()->blockCount() == blocks, qPrintable(label + QStringLiteral(": reopened, rejected: ") + bodyTexts(*back).join('|')));
+                        QVERIFY2(documentXml(back->toDocx()) == original, qPrintable(label + QStringLiteral(": reopened, rejected: file differs")));
+                        rejectAll(*m.doc);
+                        QVERIFY2(bodyTexts(*m.doc) == before && m.doc->story()->blockCount() == blocks, qPrintable(label + QStringLiteral(": rejected: ") + bodyTexts(*m.doc).join('|')));
+                        QVERIFY2(documentXml(m.doc->toDocx()) == original, qPrintable(label + QStringLiteral(": rejected: file differs")));
+                    }
+    }
+
     void aSectionMovedDownTwiceInARowGoesDownTwoPlaces()
     {
         SectionWindow s(fourSectionsBody());
