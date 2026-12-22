@@ -567,7 +567,12 @@ bool changeTableEffects(TableItem &t, const std::function<void(Effects &)> &chan
     };
     const bool shadowChanged = shadowOf(after) != shadowOf(t.fx), otherChanged = withoutShadowOf(after) != withoutShadowOf(t.fx);
     if ((otherChanged && tableHasEffectGraph(t)) || (shadowChanged && !tableShadowCanChange(t))) return false;
-    if (shadowChanged) takeShadowOffTable(t);
+    // What the change turns off takes the file's kept markup of that kind too, as for shapes (a graph of effects is not told apart: it is left, or goes with its shadows below).
+    int off = Item::kindsTurnedOff(change);
+    if (tableHasEffectGraph(t)) off &= Item::KeptShadow;
+    if (!tableShadowCanChange(t)) off &= ~Item::KeptShadow;
+    if (shadowChanged || (off & Item::KeptShadow)) takeShadowOffTable(t);
+    t.forgetKeptKinds(off);
     t.fx = after;
     return true;
 }

@@ -471,8 +471,7 @@ void DeckWindow::fillShapeEffectsMenu(QMenu *menu)
     jp::fillShapeEffectsMenu(menu, false, [s](const QString &, const EffectChange &change) {
                              // (a table whose effects cannot take the change is left as it is, and the other objects change)
                              s->apply(tr("Shape Effects"), [change](Item &it) {
-                                 if (it.type() == ItemType::Table) office::changeTableEffects(static_cast<TableItem &>(it), change);
-                                 else it.changeEffects(change);
+                                 office::changeEffectsOf(it, change);
                              }, FormatSession::Scope::Leaves);
                          },
                          [this] { formatSelection(FormatPane::Tab::Effects); });
