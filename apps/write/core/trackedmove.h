@@ -32,6 +32,7 @@ bool wholeParagraphs(const WriteDoc &doc, int from, int to, bool toEnd = false);
 // move: each deleted paragraph and the inserted one in the same place of the order are the two halves of the one named move, which has one range on each side, from the first paragraph to the last. All or nothing: false, with nothing changed, unless both are whole paragraphs
 // in the same number (at most kMostMovedParagraphs), do not touch, and each paragraph is wholly the reviewer's deletion (insertion), its mark too. The caller has the edit open as one step of the history.
 // With `deletedToEnd`, the deleted paragraphs may be the last of the document: the cut also deleted the mark of the paragraph before them, and the last one's half of the move takes that mark.
-bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd = false);
+// With `insertedToEnd`, the inserted paragraphs may be the last of the document, put in after its last paragraph: that paragraph's mark was made inserted with them, and the last one's half of the move takes that mark.
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd = false, bool insertedToEnd = false);
 
 } // namespace jp::write

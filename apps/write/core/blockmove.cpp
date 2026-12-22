@@ -289,6 +289,12 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
             if (movedTo) *movedTo = qGoes == up ? landed : -1;   // (the neighbor moved, not the run: the run is where it was)
             return true;
         }
+        // (Moved down to the very end, where the text below it can't be recorded as moved instead: the section is the move, put in below the last paragraph.)
+        if (!up && !hasPost && moveParagraphsAsMove(doc, s->findBlockByNumber(p0).position(), s->findBlockByNumber(q0).position(), end, &landed, false, true)) {
+            *recorded = true;
+            if (movedTo) *movedTo = landed;
+            return true;
+        }
     }
     const bool moveQ = up || p0 == 0;
     const int m0 = moveQ ? q0 : p0, m1 = moveQ ? q1 : p1;
