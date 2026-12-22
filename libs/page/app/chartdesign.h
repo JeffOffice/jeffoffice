@@ -31,6 +31,8 @@ public:
     virtual QWidget *chartParent() = 0;
     // The chart that is selected now (a copy); false when none is.
     virtual bool chartNow(office::Chart *out) = 0;
+    // The size the selected chart is drawn at, in points.
+    virtual QSizeF chartSize() { return QSizeF(480, 288); }
     // The theme the chart is colored by.
     virtual office::Theme chartTheme() = 0;
     // Which chart is selected, one number for each chart of the window that stays while the chart does (empty for a window that has one chart at a time and cannot say): the part of the chart

@@ -13,6 +13,53 @@ class OfficeChartTests : public QObject {
 
 
 private Q_SLOTS:
+    // The scale a chart's value axis is drawn with, for what shows its automatic numbers.
+    void theScaleOfAnAxisIsTold()
+    {
+        Chart c;
+        ChartAxis across, up;
+        across.id = 1;
+        up.id = 2;
+        up.kind = ChartAxis::Value;
+        up.position = QStringLiteral("l");
+        c.axes = {across, up};
+        ChartPlot plot;
+        plot.type = ChartType::Bar;
+        plot.axisIds[0] = 1;
+        plot.axisIds[1] = 2;
+        ChartSeries s;
+        s.values = {2, 3, 4};
+        plot.series << s;
+        c.plots << plot;
+        const QSizeF size(480, 288);
+        auto same = [](const std::optional<ChartAxisScale> &got, double min, double max, double major, double minor) {
+            return got && std::abs(got->min - min) < 1e-9 && std::abs(got->max - max) < 1e-9 && std::abs(got->major - major) < 1e-9 && std::abs(got->minor - minor) < 1e-9;
+        };
+        QVERIFY(same(chartAxisScale(c, size, 2), 0, 4.5, 0.5, 0.1));
+        QVERIFY(!chartAxisScale(c, size, 1));   // (categories have no scale)
+        QVERIFY(!chartAxisScale(c, size, 7));
+        // what the axis sets is kept, and the rest follows it
+        c.axes[1].autoMax = false;
+        c.axes[1].max = 10;
+        c.axes[1].minorUnit = 0.25;
+        QVERIFY(same(chartAxisScale(c, size, 2), 0, 10, 1, 0.25));
+        c.axes[1] = up;
+        // a logarithmic scale steps by its base
+        c.axes[1].logBase = 10;
+        QVERIFY(same(chartAxisScale(c, size, 2), 1, 10, 10, 10));
+        c.axes[1] = up;
+        // a radar's, and each of a scatter's two
+        c.plots[0].type = ChartType::Radar;
+        QVERIFY(same(chartAxisScale(c, size, 2), 0, 4.5, 0.5, 0.1));
+        c.plots[0].type = ChartType::Scatter;
+        c.plots[0].series[0].xValues = {10, 20, 30};
+        c.axes[0].kind = ChartAxis::Value;
+        QVERIFY(same(chartAxisScale(c, size, 1), 0, 35, 5, 1));
+        QVERIFY(same(chartAxisScale(c, size, 2), 0, 4.5, 0.5, 0.1));
+        c.plots[0].type = ChartType::Pie;
+        QVERIFY(!chartAxisScale(c, size, 2));
+    }
+
     // The program's own fonts and their stand-ins, as the apps load them at their start: the legend's size comes from its text, and a computer with
     // other fonts (or, under the offscreen platform on Windows, none) would put the legend somewhere else.
     void initTestCase() { jp::initCore(); }

@@ -21,6 +21,8 @@
 #include <QStringList>
 #include <QVector>
 
+#include <optional>
+
 namespace jp::office {
 
 // Whether the graphic frame (p:graphicFrame) holds a chart: its
@@ -386,6 +388,12 @@ constexpr int kChartMaxLabel = 256;
 // coarser, from every nth point, and leaves out the labels that crowd it;
 // `coarser` is told whether it was.
 QByteArray chartSvg(const Chart &chart, const QSizeF &size, bool *coarser = nullptr);
+// The scale chartSvg draws a value axis with: its ends and the steps of its marks, whether the axis gives them or they are automatic. (On a logarithmic scale the steps are its base.)
+struct ChartAxisScale {
+    double min = 0, max = 1, major = 0.2, minor = 0.04;
+};
+// The scale of the value axis `axisId` in the chart drawn at that size; empty for an axis that has none (of categories, or of a chart that draws no such axis).
+std::optional<ChartAxisScale> chartAxisScale(const Chart &chart, const QSizeF &size, qint64 axisId);
 // The look chartSvg gives the lines of a chart (gridlines, axes, borders) that say no look of their own: kChartLineWidth points wide, in chartLineColor.
 constexpr double kChartLineWidth = 0.75;
 // The gray of those lines: the text's color a quarter of the way to the background.

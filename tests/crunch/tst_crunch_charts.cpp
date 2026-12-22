@@ -2375,6 +2375,50 @@ private Q_SLOTS:
         QVERIFY(d.problem().isEmpty());
     }
 
+    // The automatic numbers of an axis are the ones its chart is drawn with, not zeros, and follow what is set; no box has zeros after its decimals; and what is automatic stays so.
+    void theFormatAxisBoxShowsTheAutomaticNumbers()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));   // (10, 20, and 30: an axis from 0 to 35 by 5)
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("chartdesign.axisV"))->isEnabled());
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
+            auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+            auto automatic = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+            QCOMPARE(box("axisMin")->text(), QStringLiteral("0"));
+            QCOMPARE(box("axisMax")->text(), QStringLiteral("35"));
+            QCOMPARE(box("axisMajor")->text(), QStringLiteral("5"));
+            QCOMPARE(box("axisMinor")->text(), QStringLiteral("1"));
+            for (const char *name : {"axisMin", "axisMax", "axisMajor", "axisMinor"}) QVERIFY2(!box(name)->isEnabled(), name);
+            bool angle = false;
+            for (const QDoubleSpinBox *b : d->findChildren<QDoubleSpinBox *>()) angle = angle || b->text() == QString::fromUtf8("0\xC2\xB0");
+            QVERIFY(angle);
+            // a number that is set starts from the automatic one, and the others follow it
+            automatic("axisMajorAuto")->setChecked(false);
+            QCOMPARE(box("axisMajor")->value(), 5.0);
+            box("axisMajor")->setValue(2.5);
+            QCOMPARE(box("axisMajor")->text(), box("axisMajor")->locale().toString(2.5));
+            QCOMPARE(box("axisMax")->value(), 32.5);
+            QCOMPARE(box("axisMinor")->value(), 0.5);
+            // Automatic again: the chart's number, not the one typed
+            automatic("axisMajorAuto")->setChecked(true);
+            QCOMPARE(box("axisMajor")->value(), 5.0);
+            QCOMPARE(box("axisMax")->value(), 35.0);
+            automatic("axisMaxAuto")->setChecked(false);
+            box("axisMax")->setValue(100);
+            QCOMPARE(box("axisMajor")->value(), 10.0);
+        });
+        const Chart now = chartOf(e);
+        const ChartAxis *axis = primaryAxis(now, false);
+        QVERIFY(axis->autoMin);
+        QCOMPARE(axis->min, 0.0);
+        QVERIFY(!axis->autoMax);
+        QCOMPARE(axis->max, 100.0);
+        QCOMPARE(axis->majorUnit, 0.0);
+        QCOMPARE(axis->minorUnit, 0.0);
+    }
+
     // Display units are chosen in the Format Axis box (a value axis only), kept through Undo and the file, and the labels show the numbers divided.
     void displayUnitsAreChosenInTheFormatAxisBox()
     {

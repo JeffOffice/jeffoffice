@@ -15,6 +15,7 @@
 #include <QSize>
 
 #include <functional>
+#include <optional>
 
 class QCheckBox;
 class QComboBox;
@@ -235,17 +236,25 @@ private:
 
 // Format Axis: the bounds and units (automatic or a number), the order, where the other axis crosses, the labels' number format, turn, and place, and the tick marks of one axis. It is given the
 // axis as it is and gives it back with those parts as the person set them.
+// The scale the chart is drawn with once its axis is as given (empty when the axis has none).
+using AxisScaleFn = std::function<std::optional<jp::office::ChartAxisScale>(const jp::office::ChartAxis &axis)>;
+// That, for the axis across the chart or up it, in a chart of that size in points.
+AxisScaleFn axisScaleOf(const jp::office::Chart &chart, const QSizeF &points, bool horizontal);
+
 class JO_COMMON_EXPORT FormatAxisDialog : public QDialog {
     Q_OBJECT
 public:
-    FormatAxisDialog(const jp::office::ChartAxis &axis, const QString &title, QWidget *parent = nullptr);
+    // `scale` says what the automatic numbers come to, so that their boxes show it; without it they show 0.
+    FormatAxisDialog(const jp::office::ChartAxis &axis, const QString &title, QWidget *parent = nullptr, const AxisScaleFn &scale = {});
     jp::office::ChartAxis result() const;
     // Why what is set can't be used (a sentence), or empty: the lowest value not under the highest, a unit that is not more than 0 when it is not automatic.
     QString problem() const;
     void accept() override;
 
 private:
+    void showAutomatic();
     jp::office::ChartAxis m_axis;
+    AxisScaleFn m_scale;
     QCheckBox *m_autoMin = nullptr, *m_autoMax = nullptr, *m_autoMajor = nullptr, *m_autoMinor = nullptr, *m_reversed = nullptr, *m_log = nullptr, *m_linked = nullptr, *m_rotate = nullptr, *m_unitLabel = nullptr;
     QDoubleSpinBox *m_min = nullptr, *m_max = nullptr, *m_major = nullptr, *m_minor = nullptr, *m_crossAt = nullptr, *m_angle = nullptr, *m_logBase = nullptr;
     QComboBox *m_crosses = nullptr, *m_majorTick = nullptr, *m_minorTick = nullptr, *m_labels = nullptr, *m_units = nullptr;
