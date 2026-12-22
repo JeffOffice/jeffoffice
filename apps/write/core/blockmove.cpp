@@ -73,6 +73,30 @@ bool holdsHalfAPair(const QTextBlock &a, const QTextBlock &z)
     return broken || fieldDepth != 0 || bookmarks != bookmarkEnds || comments != commentEnds;
 }
 
+// Whether every paragraph from `a` to `z` is moved text that is the new place of a move (the words and the mark), and the range of the move is whole in them.
+bool isNewPlaceOfAMove(QTextDocument *story, const QTextBlock &a, const QTextBlock &z)
+{
+    qsizetype starts = 0, ends = 0;
+    for (QTextBlock b = a; b.isValid(); b = b.next()) {
+        ++g_work;
+        bool moved = b.length() == 1;
+        for (const Revision &r : revisionsIn(story, b.position(), b.position() + b.length())) {
+            if (r.kind == Revision::MovedTo) moved = true;
+            else if (r.kind != Revision::MarkInserted || !r.moved) return false;
+        }
+        if (!moved) return false;
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (!cf.hasProperty(prop::Atom)) continue;
+            const QByteArray bytes = storedBytes(cf, prop::Atom);
+            if (bytes.contains("moveToRangeStart")) starts += it.fragment().length();
+            else if (bytes.contains("moveToRangeEnd")) ends += it.fragment().length();
+        }
+        if (b == z) break;
+    }
+    return starts > 0 && starts == ends;
+}
+
 // The elements kept as XML before or after a paragraph (packBlocks).
 QVector<office::wml::Block> rawOf(const QTextBlock &b, int key)
 {
@@ -268,6 +292,12 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
     }
     const bool moveQ = up || p0 == 0;
     const int m0 = moveQ ? q0 : p0, m1 = moveQ ? q1 : p1;
+    // (The new place of a move that is still marked goes as it is, with its marks: the move stays one move, from its old place to where the run lands. The run it swaps with has no change in it.)
+    bool sameMove = false;
+    if (recorded && doc.trackChanges() && !untrackedEditActive()) {
+        const QTextBlock o0 = s->findBlockByNumber(moveQ ? p0 : q0), o1 = s->findBlockByNumber(moveQ ? p1 : q1);
+        sameMove = isNewPlaceOfAMove(s, s->findBlockByNumber(m0), s->findBlockByNumber(m1)) && revisionsIn(s, o0.position(), o1.position() + o1.length()).isEmpty();
+    }
     auto newNumber = [&](int x) { return x >= p0 && x <= p1 ? x + qLen : x >= q0 && x <= q1 ? x - pLen : x; };
     const int landsAt = newNumber(a.blockNumber());
     // What each paragraph looks like now: the moved run's, and those at the four seams, to put back as they were wherever the cut and the paste have changed them.
@@ -363,6 +393,7 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
     doc.renumberLists(s);
     doc.keepObjectsForTheHistory();
     if (movedTo) *movedTo = s->findBlockByNumber(landsAt).position();
+    if (recorded && sameMove) *recorded = true;
     return true;
 }
 
