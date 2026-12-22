@@ -158,6 +158,22 @@ void Item::forgetKeptKinds(int kinds)
     if (kinds & KeptSoftEdge) keptHeld.remove(QStringLiteral("softEdge"));
 }
 
+int Item::kindsDiffering(const Effects &a, const Effects &b)
+{
+    auto of = [](const Effects &x, int kind) {
+        Effects only;
+        if (kind == KeptShadow) only.shadow = x.shadow;
+        else if (kind == KeptGlow) only.glow = x.glow;
+        else if (kind == KeptReflection) only.reflection = x.reflection;
+        else only.softEdge = x.softEdge;
+        return only.toJson();
+    };
+    int out = 0;
+    for (int kind : {KeptShadow, KeptGlow, KeptReflection, KeptSoftEdge})
+        if (of(a, kind) != of(b, kind)) out |= kind;
+    return out;
+}
+
 void Item::changeEffects(const std::function<void(Effects &)> &change)
 {
     forgetKeptKinds(kindsTurnedOff(change));

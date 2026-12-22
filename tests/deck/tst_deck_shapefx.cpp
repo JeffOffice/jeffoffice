@@ -449,6 +449,43 @@ private Q_SLOTS:
         QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), before);
     }
 
+    // A theme's effects replace the effect of a shape that takes its look from a style (so what the file had of the kinds that change goes too); a shape whose effect was set by hand
+    // keeps both its effect and its kept markup.
+    void aThemeEffectChangeTakesTheKeptMarkupOfTheKindsItReplaces()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.show();
+        Document *d = ed->doc();
+        const deck::ShapeStyle style = deck::shapeStyleById(QStringLiteral("moderate:accent1"));
+        QVERIFY(style.ref.on);
+        const QString kept = QStringLiteral("<a:effectLst>") + blurXml() + innerShadowXml() + swapped(glowXml(), QStringLiteral("63500"), QStringLiteral("12700")) + QStringLiteral("</a:effectLst>");
+        auto make = [&](const QString &name, bool byHand) {
+            auto shape = std::make_shared<ShapeItem>();
+            shape->shape = QStringLiteral("rect");
+            shape->name = name;
+            shape->rect = QRectF(100, 100, 200, 100);
+            d->pages[0]->items.push_back(shape);
+            deck::applyShapeStyle(*d, *shape, style.ref, *deck::styleResolverOf(*d, deck::themeMasterOf(*d, 0, QString())));
+            if (byHand) shape->fx.shadow.blur = 11;
+            shape->keptEffects = kept;
+        };
+        make(QStringLiteral("Fx object"), false);
+        make(QStringLiteral("Fx by hand"), true);
+        const QString before = effectsIn(savedSlideXml(*d));
+        QVERIFY2(before.contains(QStringLiteral("a:outerShdw")) && before.contains(QStringLiteral("a:glow")) && before.contains(QStringLiteral("a:blur")), qPrintable(before));
+        w.chooseThemeEffects(office::builtinThemeEffects().at(0));   // Flat: the style's shadow goes
+        const QString after = effectsIn(savedSlideXml(*d));
+        QVERIFY2(after.contains(QStringLiteral("a:blur")) && after.contains(QStringLiteral("a:glow")) && !after.contains(QStringLiteral("Shdw")), qPrintable(after));
+        // The shape set by hand kept its effect, and what the file had of that kind stays with it.
+        Item *byHand = nullptr;
+        for (const ItemPtr &it : ed->doc()->pages[0]->items)
+            if (it->name == QLatin1String("Fx by hand")) byHand = it.get();
+        QVERIFY(byHand && byHand->fx.shadow.on && byHand->keptEffects == kept);
+        ed->undo();
+        QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), before);
+    }
+
     // Reset Picture, and a picture style, say "no effects": nothing the file had stays. The same for a shape style and the format painter.
     void resetPictureAndStylesTakeAllKeptEffects()
     {

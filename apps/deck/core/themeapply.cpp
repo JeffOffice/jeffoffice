@@ -952,7 +952,10 @@ bool putEffects(Document &d, const std::function<const office::ThemeEffects *(co
                 if (!it->styleRef.on || !takesShapeStyle(*it)) return;
                 const QSizeF size = it->rect.size();
                 if (it->fx.toJson() != was->look(it->styleRef, size).fx.toJson()) return;
-                it->fx = now->look(it->styleRef, size).fx;
+                // (The effect is replaced: what the file had of a kind it changes goes with it.)
+                const Effects next = now->look(it->styleRef, size).fx;
+                it->forgetKeptKinds(Item::kindsDiffering(it->fx, next));
+                it->fx = next;
             });
         };
         eachPageOf(d, families.value(m->id), restyle);
