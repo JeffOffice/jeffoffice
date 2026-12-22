@@ -14,6 +14,7 @@
 #include "office/drawingml.h"
 #include "office/drawingml_color.h"
 #include "app/shapetextedit.h"
+#include "core/document.h"
 #include "app/bodyoptionsdialog.h"
 #include "office/bodyoptions.h"
 #include "app/spelling.h"
@@ -1343,9 +1344,20 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
             const grid::ObjectBox box = m_objects->layer()->boxNow(id);
             look.shape = library;
             look.adj = jp::office::libraryAdjustments(prst, jp::office::readAdjustments(childNamed(geometry, QStringLiteral("avLst"))), QSizeF(box.w * 0.75, box.h * 0.75));
-            const QString flip = firstNamed(sp, QStringLiteral("xfrm")).attribute(QStringLiteral("flipH"));
-            look.flipAcross = flip == QLatin1String("1") || flip == QLatin1String("true");
         }
+    }
+    // (The shape's own turn and flips: the words are typed turned as the sheet draws them.)
+    {
+        const QDomElement xfrm = firstNamed(sp, QStringLiteral("xfrm"));
+        auto on = [&](const char *name) {
+            const QString v = xfrm.attribute(QString::fromLatin1(name));
+            return v == QLatin1String("1") || v == QLatin1String("true");
+        };
+        look.angle = std::fmod(std::clamp(xfrm.attribute(QStringLiteral("rot")).toDouble(), -2.0e9, 2.0e9) / 60000.0, 360.0);
+        look.flipAcross = on("flipH");
+        look.flipDown = on("flipV");
+        const QString upright = props.isNull() ? QString() : props.attribute(QStringLiteral("upright"));
+        look.flipTurnsV = jp::Document::TextPolicy::sheet().shapeFlipVTurns && upright != QLatin1String("1") && upright != QLatin1String("true");
     }
     look.textColor = styleTextColor(sp, m_objects->theme());
     m_shapeEditor = new ShapeTextEdit(m_view->viewport());

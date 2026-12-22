@@ -157,12 +157,19 @@ ShapeTextEdit::~ShapeTextEdit()
 void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &frame, const ShapeTextLook &look, const QString &typed, bool replace)
 {
     m_look = look;
-    if (!look.shape.isEmpty() && !turned() && shapeDef(look.shape)) {
-        // The outline's text rectangle, as insets of the frame (a mirrored shape has it mirrored).
+    m_frame = frame;
+    // (Words shown through a turn, the shape's own angle, or a flip are laid out in the frame's own axes and painted through the transform; the editor then covers the turned frame.)
+    m_own = turned() || look.angle != 0 || look.flipDown;
+    m_room = QRectF(QPointF(0, 0), QSizeF(frame.size()));
+    if (!look.shape.isEmpty() && shapeDef(look.shape)) {
+        // The outline's text rectangle, as insets of the frame (a mirrored shape has it mirrored: the words of a shape that is shown through a transform are moved by it instead).
         const QSizeF size = frame.size();
         const QRectF room = shapeTextRect(look.shape, size, look.adj);
-        const QMarginsF own(room.left(), room.top(), size.width() - room.right(), size.height() - room.bottom());
-        m_look.insets += look.flipAcross ? QMarginsF(own.right(), own.top(), own.left(), own.bottom()) : own;
+        m_room = room;
+        if (!turned()) {
+            const QMarginsF own(room.left(), room.top(), size.width() - room.right(), size.height() - room.bottom());
+            m_look.insets += look.flipAcross && !m_own ? QMarginsF(own.right(), own.top(), own.left(), own.bottom()) : own;
+        }
     }
     m_changed = false;
     m_done = false;
@@ -189,10 +196,9 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     m_story->clearUndoRedoStacks();
     setDocument(m_story.get());
     // (Turned words are laid out and painted by the editor itself, on the frame's other axis, so it never wraps them at the widget's width.)
-    setLineWrapMode(look.wrap && !turned() ? QTextEdit::WidgetWidth : QTextEdit::NoWrap);
+    setLineWrapMode(look.wrap && !m_own ? QTextEdit::WidgetWidth : QTextEdit::NoWrap);
     if (!m_back) m_back = new ShapeTextBack(parentWidget());
-    setGeometry(frame);
-    m_back->setGeometry(frame);
+    placeOver();
     m_back->show();
     m_back->stackUnder(this);
     QTextCursor c(m_story.get());
@@ -219,7 +225,7 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
         Q_EMIT formatChanged();
     });
     connect(this, &QTextEdit::currentCharFormatChanged, this, [this] { Q_EMIT formatChanged(); });
-    if (turned()) {
+    if (m_own) {
         // (what Qt marks to be painted is in the unturned axes: the whole viewport is painted again)
         const auto again = [this] { viewport()->update(); };
         connect(this, &QTextEdit::textChanged, this, again);
@@ -453,8 +459,8 @@ void ShapeTextEdit::refit()
         const bool cw = m_look.quarterTurns == 1;
         const int left = int(cw ? in.top() : in.bottom()), right = int(cw ? in.bottom() : in.top());
         const int top = int(cw ? in.right() : in.left()), bottom = int(cw ? in.left() : in.right());
-        const int along = std::max(1, height() - left - right), across = std::max(1, width() - top - bottom);
-        m_story->setTextWidth(m_look.wrap ? along : -1);
+        const int along = std::max(1, m_frame.height() - left - right), across = std::max(1, m_frame.width() - top - bottom);
+        wrapAt(m_look.wrap ? along : -1);
         const double h = m_story->documentLayout()->documentSize().height();
         int offset = 0;
         if (h < across) {
@@ -470,11 +476,13 @@ void ShapeTextEdit::refit()
     }
     const QMarginsF in = m_look.insets;
     const int left = int(in.left()), right = int(in.right()), top = int(in.top()), bottom = int(in.bottom());
-    const int availWidth = std::max(1, width() - left - right);
-    const double exactHeight = m_look.exactFrame.isEmpty() ? height() : m_look.exactFrame.height();
+    const int availWidth = std::max(1, (m_own ? m_frame.width() : width()) - left - right);
+    const bool exact = !m_own && !m_look.exactFrame.isEmpty();
+    const double exactHeight = exact ? m_look.exactFrame.height() : (m_own ? m_frame.height() : height());
     const double avail = std::max(1.0, exactHeight - in.top() - in.bottom());
-    const double frameDy = m_look.exactFrame.isEmpty() ? 0.0 : m_look.exactFrame.top() - y();
-    if (m_look.wrap) m_story->setTextWidth(availWidth);
+    const double frameDy = exact ? m_look.exactFrame.top() - y() : 0.0;
+    if (m_own) wrapAt(m_look.wrap ? availWidth : -1);
+    else if (m_look.wrap) m_story->setTextWidth(availWidth);
     else m_story->setTextWidth(-1);
     if (m_look.env) {
         // (While Undo is going back through the steps, the line heights come back with the step that made them, as one: setting them here would be a step of its own, and
@@ -496,6 +504,14 @@ void ShapeTextEdit::refit()
     if (h < avail) {
         if (m_look.anchor & Qt::AlignVCenter) offset = (avail - h) / 2;
         else if (m_look.anchor & Qt::AlignBottom) offset = avail - h;
+    }
+    if (m_own) {
+        // (the words are painted through the transform from this origin, in the frame's own axes)
+        m_turnOrigin = QPointF(left, m_look.env ? qRound(in.top() + offset + m_lineShift) : top + int(offset));
+        setViewportMargins(0, 0, 0, 0);
+        viewport()->update();
+        m_refitting = false;
+        return;
     }
     if (m_look.env) {
         setViewportMargins(left, qRound(in.top() + offset + m_lineShift + frameDy), right, bottom);
@@ -760,22 +776,83 @@ void ShapeTextEdit::insertFromMimeData(const QMimeData *source)
     }
 }
 
+// The frame's own axes to the editor's pixels as the page draws the shape: the frame turned by the shape's angle and flips about its middle, the words taken back out of a mirror
+// (as shapeWordsMap does: a flip never mirrors them, and a flip top to bottom alone turns them 180 degrees where `flipTurnsV`).
+QTransform ShapeTextEdit::frameTransform() const
+{
+    const double w = m_frame.width(), h = m_frame.height();
+    QTransform t;
+    const bool fh = m_look.flipAcross, fv = m_look.flipDown, turns = m_look.flipTurnsV;
+    if (turns ? fh != fv : (fh || fv)) {
+        t.translate(m_room.center().x(), m_room.center().y());
+        t.scale(turns || fh ? -1 : 1, !turns && fv ? -1 : 1);
+        t.translate(-m_room.center().x(), -m_room.center().y());
+    }
+    QTransform item;
+    item.translate(w / 2, h / 2);
+    item.rotate(m_look.angle);
+    item.scale(fh ? -1 : 1, fv ? -1 : 1);
+    item.translate(-w / 2, -h / 2);
+    t = t * item;
+    // (the editor's own corner is the covering box's, not the frame's)
+    return t * QTransform::fromTranslate(m_frame.x() - x(), m_frame.y() - y());
+}
+
 QTransform ShapeTextEdit::turnTransform() const
 {
     QTransform t;
     if (m_look.quarterTurns == 1) {
-        t.translate(viewport()->width(), 0);
+        t.translate(m_frame.width(), 0);
         t.rotate(90);
-    } else {
-        t.translate(0, viewport()->height());
+    } else if (m_look.quarterTurns == 3) {
+        t.translate(0, m_frame.height());
         t.rotate(-90);
     }
-    return t;
+    return t * frameTransform();
+}
+
+// Lines break at this width in the frame's own axes (-1: they don't). The editor's own relayouts (a resize, a change of margins) keep it, which they would not if only the story were told.
+void ShapeTextEdit::wrapAt(int width)
+{
+    setLineWrapMode(width < 0 ? QTextEdit::NoWrap : QTextEdit::FixedPixelWidth);
+    if (width >= 0) setLineWrapColumnOrWidth(width);
+    m_story->setTextWidth(width);
+}
+
+// Puts the editor (and the white back under it) over the frame, or over the box the turned frame covers; the room that box has outside the frame lets clicks through.
+void ShapeTextEdit::placeOver()
+{
+    QRect box = m_frame;
+    QRegion shape;
+    if (m_look.angle != 0) {
+        QTransform r;
+        const QPointF middle = QRectF(m_frame).center();
+        r.translate(middle.x(), middle.y());
+        r.rotate(m_look.angle);
+        r.translate(-middle.x(), -middle.y());
+        const QPolygonF corners = r.map(QPolygonF(QRectF(m_frame)));
+        box = corners.boundingRect().toAlignedRect();
+        shape = QRegion(corners.translated(-box.topLeft()).toPolygon());
+    }
+    setGeometry(box);
+    if (m_back) m_back->setGeometry(box);
+    if (!shape.isEmpty()) {
+        setMask(shape);
+        if (m_back) m_back->setMask(shape);
+    }
+}
+
+QTransform ShapeTextEdit::storyToViewport() const
+{
+    QTransform t;
+    if (!m_own) return t;
+    t.translate(m_turnOrigin.x(), m_turnOrigin.y());
+    return t * turnTransform();
 }
 
 bool ShapeTextEdit::viewportEvent(QEvent *e)
 {
-    if (turned() && m_story && turnedViewportEvent(e)) return true;
+    if (m_own && m_story && turnedViewportEvent(e)) return true;
     return QTextEdit::viewportEvent(e);
 }
 
@@ -938,7 +1015,7 @@ static QRectF plainMarker(const QTextBlock &block, const QPointF &origin, const 
 
 QRectF ShapeTextEdit::markerRect(const QTextBlock &block) const
 {
-    if (!m_story || turned() || !block.isValid() || !block.textList() || !block.layout() || block.layout()->lineCount() == 0 || block.textDirection() == Qt::RightToLeft) return QRectF();
+    if (!m_story || m_own || !block.isValid() || !block.textList() || !block.layout() || block.layout()->lineCount() == 0 || block.textDirection() == Qt::RightToLeft) return QRectF();
     const QPointF origin = block.layout()->position() - QPointF(horizontalScrollBar()->value(), verticalScrollBar()->value());
     const QTextLine line = block.layout()->lineAt(0);
     QRectF r = plainMarker(block, origin, line);
@@ -958,7 +1035,7 @@ QRectF ShapeTextEdit::markerRect(const QTextBlock &block) const
 void ShapeTextEdit::paintEvent(QPaintEvent *e)
 {
     QTextEdit::paintEvent(e);
-    if (!m_story || turned() || (!m_numbers.markerLook && !m_numbers.picked)) return;
+    if (!m_story || m_own || (!m_numbers.markerLook && !m_numbers.picked)) return;
     QPainter p(viewport());
     const QRect clip = e->rect();
     for (QTextBlock b = m_story->begin(); b.isValid(); b = b.next()) {
@@ -995,7 +1072,7 @@ void ShapeTextEdit::paintEvent(QPaintEvent *e)
 
 void ShapeTextEdit::mousePressEvent(QMouseEvent *e)
 {
-    if (e->button() == Qt::LeftButton && m_story && !turned() && (m_numbers.pick || m_numbers.anyPicked)) {
+    if (e->button() == Qt::LeftButton && m_story && !m_own && (m_numbers.pick || m_numbers.anyPicked)) {
         if (m_numbers.pick && !(e->modifiers() & Qt::ShiftModifier)) {
             const QTextBlock hit = cursorForPosition(e->position().toPoint()).block();
             const QRectF r = markerRect(hit);

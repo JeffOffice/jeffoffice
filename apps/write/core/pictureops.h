@@ -101,6 +101,7 @@ struct PictureInfo {
     QString fillColor, lineColor, lineDash;
     double lineWeight = 0, rotation = 0;
     bool flipH = false, flipV = false;   // mirrored across (left to right) or down (top to bottom)
+    bool wordsUpright = false;           // the shape's body says upright: a flip never turns its words
     // The library preset whose text rectangle holds a shape's words, and its adjustments (empty for a shape with an outline of its own and for anything that is no shape).
     QString textRoomPreset;
     QVector<double> textRoomAdj;
