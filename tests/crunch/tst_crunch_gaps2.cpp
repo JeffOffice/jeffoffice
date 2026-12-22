@@ -1467,6 +1467,73 @@ private Q_SLOTS:
         QVERIFY(linkLookAt(*again, QStringLiteral("F3")) == given);
     }
 
+    // What is done to the cell afterward treats a typed link as one that Insert Link made: Remove Link leaves the look, Remove Hyperlinks takes it off, and Fill Down does the same with both. An
+    // address typed in the formula bar is one typed in the cell.
+    void aTypedLinkIsTreatedAsAnInsertedOne()
+    {
+        EditWindow e;
+        QVERIFY(e.open(styledBook()));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        crunch::EditSession *s = w.session();
+        const QString address = QStringLiteral("https://example.com/report");
+        auto linkedAt = [&](const QString &ref) {
+            const auto r = rangeOf(ref);
+            return s->anchors().linkAt(0, r.row1, r.col1) != nullptr;
+        };
+        const auto plain = linkLookAt(e.win, QStringLiteral("H1"));
+        // G: typed in the cell; H: made with Insert Link's two steps; I: typed in the formula bar
+        for (const int row : {1, 4, 7}) {
+            const QString typed = QStringLiteral("G%1").arg(row), made = QStringLiteral("H%1").arg(row), bar = QStringLiteral("I%1").arg(row);
+            e.select(typed);
+            e.enter(address);
+            QVERIFY(e.settle());
+            jp::office::sheet::LinkSpec link;
+            link.target = address;
+            QVERIFY(s->setLink(0, rangeOf(made), link, QStringLiteral("Link")).ok);
+            const auto cell = rangeOf(made);
+            QVERIFY(s->type(0, cell.row1, cell.col1, address).ok);
+            QVERIFY(s->applyStyleNamed(0, cell, QStringLiteral("Hyperlink"), QStringLiteral("Link look")).ok);
+            e.select(bar);
+            w.formulaBar()->setFocus(Qt::OtherFocusReason);
+            QTest::keyClicks(w.formulaBar(), address);
+            QTest::keyClick(w.formulaBar(), Qt::Key_Return);
+            QVERIFY(e.settle());
+            for (const QString &ref : {typed, made, bar}) {
+                QVERIFY2(linkedAt(ref), qPrintable(ref));
+                QCOMPARE(e.shownAt(ref), address);
+                QVERIFY2(linkLookAt(e.win, ref).second && linkLookAt(e.win, ref) != plain, qPrintable(ref));
+            }
+        }
+        const auto look = linkLookAt(e.win, QStringLiteral("H1"));
+        e.view()->selectRange(0, 6, 0, 8);
+        QVERIFY(w.act(QStringLiteral("link.remove"))->isEnabled());
+        w.act(QStringLiteral("link.remove"))->trigger();
+        e.view()->selectRange(3, 6, 3, 8);
+        QVERIFY(w.act(QStringLiteral("link.removeAll"))->isEnabled());
+        w.act(QStringLiteral("link.removeAll"))->trigger();
+        e.view()->selectRange(6, 6, 7, 8);
+        QVERIFY(w.act(QStringLiteral("fill.down"))->isEnabled());
+        w.act(QStringLiteral("fill.down"))->trigger();
+        QVERIFY(e.settle());
+        const bool filledLink = linkedAt(QStringLiteral("H8"));
+        for (const char *col : {"G", "H", "I"}) {
+            const QString c = QString::fromLatin1(col);
+            QVERIFY2(!linkedAt(c + QLatin1Char('1')) && linkLookAt(e.win, c + QLatin1Char('1')) == look, col);
+            QVERIFY2(!linkedAt(c + QLatin1Char('4')) && linkLookAt(e.win, c + QLatin1Char('4')) == plain, col);
+            QCOMPARE(e.shownAt(c + QLatin1Char('8')), address);
+            QCOMPARE(linkedAt(c + QLatin1Char('8')), filledLink);
+            QVERIFY2(linkLookAt(e.win, c + QLatin1Char('8')) == look, col);
+        }
+        // A look that can't be given now changes nothing
+        const int steps = s->undoStack()->index();
+        w.workbookLoader().refuseHolds(1);
+        QVERIFY(!s->applyLinkLook(0, 20, 6, QStringLiteral("Look")).ok);
+        w.workbookLoader().refuseHolds(0);
+        QCOMPARE(s->undoStack()->index(), steps);
+        QVERIFY(linkLookAt(e.win, QStringLiteral("G21")) == plain);
+    }
+
     void removeHyperlinksIsFoundBySearchAndIsOnTheClearMenu()
     {
         EditWindow e;
