@@ -3,12 +3,17 @@
 #include "sheetedit/editsession.h"
 #include "sheet/fonttext.h"
 
+#include "core/fonts.h"
+#include "grid/gridsheet.h"
 #include "sheetedit/formatfind.h"
 #include "sheet/builtinstyles.h"
 
 #include <QCoreApplication>
+#include <QFont>
+#include <QFontMetricsF>
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <set>
 #include <QUndoCommand>
@@ -1258,9 +1263,35 @@ bool EditSession::setDefaultLookNow(const jp::office::sheet::FontSpec &font, con
 {
     std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
     if (!hold) return false;
+    const bool newFont = !m_book->book->styles().fonts.isEmpty() && m_book->book->styles().fonts[0] != font;
     const bool ok = m_book->book->setDefaultLook(font, format);
+    hold.reset();
     if (ok) Q_EMIT stylesChanged();
+    if (ok && newFont) defaultFontChanged();
     return ok;
+}
+
+void EditSession::defaultFontChanged()
+{
+    for (int sheet = 0; sheet < m_book->calc->sheetCount(); ++sheet) Q_EMIT sizesChanged(sheet);
+}
+
+void EditSession::pushDefaultHeights(int before, int after, const QString &text)
+{
+    if (before == after) return;
+    Step step;
+    const auto &sheets = m_book->book->info().sheets;
+    for (int sheet = 0; sheet < m_book->calc->sheetCount(); ++sheet) {
+        FormatEdit e;
+        e.sheet = sheet;
+        e.before = e.after = m_book->calc->sheetFormatOf(sheet);
+        if (e.before.customHeight || (sheet < int(sheets.size()) && (sheets[sheet].deleted || sheets[sheet].kind == jp::office::sheet::SheetKind::Chartsheet))) continue;
+        // (the room a row has above and below the letters stays as it was)
+        const int room = std::max(0, int(std::lround(e.before.defaultRowHeight * 96.0 / 72.0)) - before);
+        e.after.defaultRowHeight = std::min(409.5, jp::grid::GridSheet::pointsForPixels(after + room));
+        step.formats.push_back(e);
+    }
+    if (!step.formats.empty()) pushNoGrowth(std::move(step), text);
 }
 
 bool EditSession::setStyleLookNow(quint32 xfId, const CellFormat &look)
@@ -1284,6 +1315,14 @@ struct EditSession::FollowPlan {
     std::vector<Sheet> sheets;
     std::vector<std::shared_ptr<const FormatChange>> owned;
 };
+
+// The height of a line of the font at 100%, in whole pixels.
+static int linePixels(const Styles &styles, const jp::office::sheet::FontSpec &spec)
+{
+    QFont f(jp::measuringFamily(styles.fontNameOf(spec)));
+    f.setPixelSize(std::max(1, int(std::lround(spec.size * 96.0 / 72.0 * 32))));   // (measured large, so that no hinting of a small size is in it)
+    return std::max(1, int(std::ceil(QFontMetricsF(f).lineSpacing() / 32 - 0.01)));
+}
 
 // A change without its font part.
 static void clearFont(FormatChange *c)
@@ -1444,6 +1483,7 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
     CellFormat before, after;
     DefaultLookChanged::Look baseBefore, baseAfter;
     bool baseChanges = false;
+    int lineBefore = 0, lineAfter = 0;   // (the height of a line of the workbook's usual font)
     FollowPlan plan;
     {
         // (everything that can be refused is looked at before anything is changed)
@@ -1510,6 +1550,10 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
         baseChanges = baseAfter.font != baseBefore.font || baseAfter.format != baseBefore.format;
         if (after == before && !made && !baseChanges) return out;   // (nothing to change: the style looks so already)
         m_book->book->setStyleLook(place, after);
+        if (baseAfter.font != baseBefore.font) {
+            lineBefore = linePixels(styles, baseBefore.font);
+            lineAfter = linePixels(styles, baseAfter.font);
+        }
         if (baseChanges) m_book->book->setDefaultLook(baseAfter.font, baseAfter.format);
     }
     const int steps = m_undo.count();
@@ -1517,10 +1561,12 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
     if (made) pushStyleMade(trimmed, 0);
     m_undo.push(new StyleLookChanged(this, place, before, after, tr("Modify Cell Style")));
     if (baseChanges) m_undo.push(new DefaultLookChanged(this, baseBefore, baseAfter, tr("Modify Cell Style")));
+    pushDefaultHeights(lineBefore, lineAfter, tr("Modify Cell Style"));
     out = restyleFollowers(plan, tr("Modify Cell Style"));
     m_undo.endMacro();
     if (!out.ok && m_undo.count() > steps) m_undo.undo();   // (the cells could not all be changed: the style keeps its look)
     Q_EMIT stylesChanged();
+    if (out.ok && lineAfter > 0) defaultFontChanged();
     return out;
 }
 
