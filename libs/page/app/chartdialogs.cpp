@@ -1016,11 +1016,12 @@ public:
 
 AxisScaleFn axisScaleOf(const jp::office::Chart &chart, const QSizeF &points, bool horizontal)
 {
-    return [chart, points, horizontal](const jp::office::ChartAxis &axis) -> std::optional<jp::office::ChartAxisScale> {
+    // (a chart too big for its picture is drawn from fewer points, and the highest may not be one of them: asked once, since it takes a drawing)
+    const int level = jp::office::chartDrawnLevel(chart, points);
+    return [chart, points, horizontal, level](const jp::office::ChartAxis &axis) -> std::optional<jp::office::ChartAxisScale> {
         jp::office::Chart probe = chart;
-        probe.drawTrendlines = true;   // (as the chart is drawn)
         jp::office::sheet::setAxisFormat(&probe, horizontal, false, axis);
-        return jp::office::chartAxisScale(probe, points, axis.id);
+        return jp::office::chartAxisScale(probe, points, axis.id, level);
     };
 }
 
