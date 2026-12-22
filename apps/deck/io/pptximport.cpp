@@ -1039,6 +1039,7 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
         bool same = !background.isValid();
         for (NotesPart p : {NotesPart::SlideImage, NotesPart::Body, NotesPart::Header, NotesPart::Date, NotesPart::Footer, NotesPart::Number})
             same = same && nearly(nm.part(p), notesStandard.part(p));
+        keepMasterLayout(doc, PrintedPages::Notes, notesMasterJson(nm), page, doc.pageSize());   // (to see later what the person changed)
         if (!same) setNotesMaster(doc, nm);
         return;
     }
@@ -1055,12 +1056,25 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
     bool same = !background.isValid() && !hm.landscape && nearly(hm.area, handoutStandard.area, 1e-5);
     for (HandoutPart p : {HandoutPart::Header, HandoutPart::Date, HandoutPart::Footer, HandoutPart::Number}) same = same && nearly(hm.part(p), handoutStandard.part(p));
     // (the layout the file had, to see later what the person changed)
-    doc.appData[QStringLiteral("handoutMasterReadLayout")] = handoutMasterJson(hm);
+    keepMasterLayout(doc, PrintedPages::Handouts, handoutMasterJson(hm), page, doc.pageSize());
     if (!same) {
         HandoutMaster layout = hm;
         layout.perPage = handoutMasterOf(doc, page).perPage;
         setHandoutMaster(doc, layout);
     }
+}
+
+// Whether every link an element names (r:id, r:embed, and so on), or anything in it names, is one of `ids`.
+bool linksAreThere(const QDomElement &e, const QSet<QString> &ids)
+{
+    const QDomNamedNodeMap attrs = e.attributes();
+    for (int i = 0; i < attrs.length(); ++i) {
+        const QDomAttr a = attrs.item(i).toAttr();
+        if (office::sameNamespace(a.namespaceURI(), office::ns::R) && !a.value().isEmpty() && !ids.contains(a.value())) return false;
+    }
+    for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
+        if (!linksAreThere(c, ids)) return false;
+    return true;
 }
 
 // The header and footer of the notes pages and handouts: the hf element of the notes master and of the handout master, and the text in their header, footer, and date places. A master
@@ -1071,22 +1085,41 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
         const char *relationship, *root;
         PrintedPages pages;
     };
-    // The relationships of a handout master and the parts they name (its theme and pictures), kept with it, up to 20 MB.
-    auto keepParts = [&](const QString &master) {
-        QJsonArray rels;
+    // The links of a master and the parts they lead to (its theme and pictures), with the parts those lead to, kept with it: up to 20 MB and 200 parts, and only when every one is there
+    // and names no link it has not (a master without its parts would be a damaged file).
+    auto keepParts = [&](const QString &master, PrintedPages pages) {
+        QJsonArray links;
+        QJsonObject parts;
+        QStringList wanted;
         qint64 total = 0;
-        for (const office::Relationship &r : m_pkg.relationships(master)) {
-            QJsonObject o{{QStringLiteral("id"), r.id}, {QStringLiteral("type"), r.type}, {QStringLiteral("target"), r.target}, {QStringLiteral("external"), r.external}};
-            if (!r.external) {
-                const QByteArray data = m_pkg.part(r.target);
-                total += data.size();
-                if (total > (qint64(20) << 20)) return;
-                o[QStringLiteral("contentType")] = m_pkg.contentType(r.target);
-                o[QStringLiteral("data")] = QString::fromLatin1(data.toBase64());
+        bool whole = true;
+        auto linksOf = [&](const QString &part) {
+            QJsonArray rels;
+            QSet<QString> ids;
+            for (const office::Relationship &r : m_pkg.relationships(part)) {
+                ids.insert(r.id);
+                rels.append(QJsonObject{{QStringLiteral("id"), r.id}, {QStringLiteral("type"), r.type}, {QStringLiteral("target"), r.target}, {QStringLiteral("external"), r.external}});
+                if (!r.external) wanted << r.target;
             }
-            rels.append(o);
+            const QString type = m_pkg.contentType(part);
+            if (whole && type.startsWith(QLatin1String("application/")) && type.endsWith(QLatin1String("xml"))) {
+                QDomDocument dom;
+                whole = office::parseXml(m_pkg.part(part), &dom) && linksAreThere(dom.documentElement(), ids);
+            }
+            return rels;
+        };
+        links = linksOf(master);
+        while (!wanted.isEmpty()) {
+            const QString name = wanted.takeFirst();
+            if (parts.contains(name)) continue;
+            if (!m_pkg.hasPart(name) || parts.size() >= 200) return false;
+            total += std::max<qint64>(m_pkg.partSize(name), 0);
+            if (total > (qint64(20) << 20)) return false;
+            parts.insert(name, QJsonObject{{QStringLiteral("type"), m_pkg.contentType(name)}, {QStringLiteral("data"), QString::fromLatin1(m_pkg.part(name).toBase64())}, {QStringLiteral("rels"), linksOf(name)}});
         }
-        keepHandoutRelationships(m_doc, rels);
+        if (!whole) return false;
+        keepMasterParts(m_doc, pages, QJsonObject{{QStringLiteral("links"), links}, {QStringLiteral("parts"), parts}});
+        return true;
     };
     for (const Kind &kind : {Kind{"/notesMaster", "notesMaster", PrintedPages::Notes}, Kind{"/handoutMaster", "handoutMaster", PrintedPages::Handouts}}) {
         const QVector<office::Relationship> masters = m_pkg.relationshipsOfType(mainPart, QLatin1String(kind.relationship));
@@ -1097,13 +1130,10 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
         if (!parsePart(masters[0].target, QLatin1String(kind.root), "http://schemas.openxmlformats.org/presentationml/2006/main", &dom, &root, &why)) continue;
         readMasterLayout(root, kind.pages == PrintedPages::Notes, m_doc);
         const QDomElement hf = pChild(root, "hf");
-        // (a handout master the file has is kept as it is, to be written back as it was)
-        const bool keep = kind.pages == PrintedPages::Handouts && m_pkg.partSize(masters[0].target) <= (qint64(4) << 20);
+        // (the master the file has is kept as it is, to be written back as it was)
+        const bool keep = m_pkg.partSize(masters[0].target) <= (qint64(4) << 20) && keepParts(masters[0].target, kind.pages);
         if (hf.isNull()) {
-            if (keep) {
-                keepHandoutMaster(m_doc, m_pkg.part(masters[0].target), nullptr);
-                keepParts(masters[0].target);
-            }
+            if (keep) keepMaster(m_doc, kind.pages, m_pkg.part(masters[0].target), nullptr);
             if (kind.pages == PrintedPages::Handouts) continue;   // (kept whole, or too big to keep)
         }
         PrintHeaderFooter out;
@@ -1123,15 +1153,12 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
             else if (ph.type == QLatin1String("ftr")) out.footerText = text;
             else out.dateText = text;
         }
-        if (hf.isNull()) {   // (a notes master is written new, so the words typed in it are kept for it; with no hf element they are no choice of what to print)
+        if (hf.isNull()) {   // (the words typed in a notes master are there to be printed when one is turned on; with no hf element they are no choice of what to print)
             if (!out.headerText.isEmpty() || !out.footerText.isEmpty() || !out.dateText.isEmpty()) keepNotesMasterTexts(m_doc, out);
             continue;
         }
         setPrintHeaderFooter(m_doc, kind.pages, out);
-        if (keep) {
-            keepHandoutMaster(m_doc, m_pkg.part(masters[0].target), &out);
-            keepParts(masters[0].target);
-        }
+        if (keep) keepMaster(m_doc, kind.pages, m_pkg.part(masters[0].target), &out);
     }
 }
 
