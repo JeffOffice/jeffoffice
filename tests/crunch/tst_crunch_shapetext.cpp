@@ -1121,6 +1121,8 @@ private:
         e.win.w.objects()->layer()->select(-1);
         e.settle();
         e.win.w.objects()->layer()->prepareAll();
+        // (the pictures of the objects are made off the main thread: the sheet is looked at when none is left to come)
+        QTest::qWaitFor([&] { return e.win.w.objects()->layer()->pendingRenders() == 0; }, 20000);
         QApplication::processEvents();
         e.view()->viewport()->repaint();
         const QImage img = e.view()->viewport()->grab().toImage();
@@ -1152,7 +1154,13 @@ private:
         if (!open(e, boxBook(QString(), QString(), wrapped(), false, frame, white(), square(), {}, 1270000)) || !pick(e)) return nullptr;
         *sheet = sheetStat(e, degrees);
         QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
-        return e.win.w.shapeEditor();
+        // (the editor is looked at when it is up with the shape's words in it, laid out, and shown)
+        ShapeTextEdit *edit = nullptr;
+        const auto ready = [&] {
+            edit = e.win.w.shapeEditor();
+            return edit && edit->isVisible() && edit->story()->toPlainText() == wrapped() && edit->story()->documentLayout()->documentSize().height() > 0;
+        };
+        return QTest::qWaitFor(ready, 20000) ? edit : nullptr;
     }
     static void turnedRows()
     {
