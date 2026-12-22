@@ -185,11 +185,12 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     if (look.env) {
         // (Words that name no typeface are drawn in the page's own font for them: the editor sets them in it.)
         const QStringList families = resolveCharFormat(QTextCharFormat(), *look.env).fontFamilies().toStringList();
-        if (!families.isEmpty() && !families.first().isEmpty()) {
-            QFont f = m_story->defaultFont();
-            f.setFamilies(families);
-            m_story->setDefaultFont(f);
-        }
+        QFont f = m_story->defaultFont();
+        m_hinting = f.hintingPreference();
+        if (!families.isEmpty() && !families.first().isEmpty()) f.setFamilies(families);
+        // (The page sets its words unhinted: hinted, a toolkit on Windows rounds each letter's advance to a whole pixel and the lines come out 8 percent wider than the page's.)
+        f.setHintingPreference(QFont::PreferNoHinting);
+        m_story->setDefaultFont(f);
     }
     if (!qFuzzyCompare(look.zoom, 1.0)) mapSizes(m_story.get(), [this](double v) { return scaled(v); });
     m_story->setUndoRedoEnabled(true);
@@ -255,6 +256,11 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::take()
     std::unique_ptr<QTextDocument> out = std::move(m_story);
     setDocument(new QTextDocument(this));
     if (m_back) m_back->hide();
+    if (m_look.env) {
+        QFont f = out->defaultFont();
+        f.setHintingPreference(m_hinting);
+        out->setDefaultFont(f);
+    }
     out->setUndoRedoEnabled(false);
     restoreLineHeights(out.get());
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(out.get(), [this](double v) { return unscaled(v); });
@@ -282,6 +288,11 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::snapshot() const
     if (!m_story) return nullptr;
     std::unique_ptr<QTextDocument> copy(m_story->clone());
     copy->setUndoRedoEnabled(false);
+    if (m_look.env) {
+        QFont f = copy->defaultFont();
+        f.setHintingPreference(m_hinting);
+        copy->setDefaultFont(f);
+    }
     restoreLineHeights(copy.get());
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(copy.get(), [this](double v) { return unscaled(v); });
     return copy;
