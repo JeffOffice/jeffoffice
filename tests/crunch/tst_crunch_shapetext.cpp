@@ -15,6 +15,7 @@
 #include "io/zip.h"
 #include "office/package.h"
 #include "text/dictionaries.h"
+
 #include "text/hyphenation.h"
 
 #include <QApplication>
@@ -1096,7 +1097,10 @@ private:
         for (int y = region.top(); y <= region.bottom(); ++y)
             for (int x = region.left(); x <= region.right(); ++x) {
                 const QPoint p(qRound(x * r), qRound(y * r));
-                if (!img.rect().contains(p) || qGray(img.pixel(p)) > 110 || qBlue(img.pixel(p)) - qRed(img.pixel(p)) > 30) continue;
+                if (!img.rect().contains(p) || qGray(img.pixel(p)) > 110) continue;
+                // (the words are black: the shape's green handles and outline, and the blue of a selection, are not ink)
+                const QRgb c = img.pixel(p);
+                if (std::max({qRed(c), qGreen(c), qBlue(c)}) - std::min({qRed(c), qGreen(c), qBlue(c)}) > 24) continue;
                 ++st.n;
                 const double X = x + shift.x(), Y = y + shift.y();
                 sx += X; sy += Y; sxx += X * X; syy += Y * Y; sxy += X * Y;
@@ -1112,11 +1116,17 @@ private:
     }
     static Stat sheetStat(EditWindow &e, int degrees)
     {
+        // (nothing is picked while the sheet is looked at: the handles of a picked shape are drawn over its corners)
+        const int id = liveId(e);
+        e.win.w.objects()->layer()->select(-1);
+        e.settle();
         e.win.w.objects()->layer()->prepareAll();
         QApplication::processEvents();
         e.view()->viewport()->repaint();
         const QImage img = e.view()->viewport()->grab().toImage();
-        const QRect frame = e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body);
+        e.win.w.objects()->layer()->select(id);
+        e.settle();
+        const QRect frame = e.win.w.objects()->layer()->deviceRect(id, grid::Pane::Body);
         // (the box the turned frame covers: the words' ink is inside it, and so is nothing else but the shape's own handles)
         QTransform turn;
         turn.translate(frame.center().x() + 0.5, frame.center().y() + 0.5);
@@ -1131,7 +1141,7 @@ private:
         img.fill(Qt::white);
         {
             QPainter p(&img);
-            edit->viewport()->render(&p);
+            edit->render(&p);   // (the editor with its viewport: a level editor's words are set in from its edge)
         }
         return statOf(img, img.rect(), edit->geometry().topLeft());
     }
@@ -1176,8 +1186,8 @@ private Q_SLOTS:
         turn = std::min(turn, 180 - turn);
         QVERIFY2(turn < 5, qPrintable(QStringLiteral("ink runs at %1, the sheet's at %2").arg(typed.angle).arg(sheet.angle)));
         // (where the words are: the middle of the ink and its box, within a few pixels and a tenth of its size)
-        QVERIFY2(QLineF(typed.mean, sheet.mean).length() < 8, qPrintable(QStringLiteral("ink at %1,%2 (box %3x%4, %5 dark); the sheet's at %6,%7 (box %8x%9, %10 dark)").arg(typed.mean.x()).arg(typed.mean.y()).arg(typed.box.width()).arg(typed.box.height()).arg(typed.n)
-                                              .arg(sheet.mean.x()).arg(sheet.mean.y()).arg(sheet.box.width()).arg(sheet.box.height()).arg(sheet.n)));
+        const auto describe = [](const Stat &st) { return QStringLiteral("ink at %1,%2, box %3,%4 %5x%6, %7 dark").arg(st.mean.x()).arg(st.mean.y()).arg(st.box.x()).arg(st.box.y()).arg(st.box.width()).arg(st.box.height()).arg(st.n); };
+        QVERIFY2(QLineF(typed.mean, sheet.mean).length() < 8, qPrintable(QStringLiteral("editor: %1; the sheet: %2").arg(describe(typed), describe(sheet))));
         const double slack = 8 + 0.1 * std::max(sheet.box.width(), sheet.box.height());
         QVERIFY2(qAbs(typed.box.left() - sheet.box.left()) < slack && qAbs(typed.box.right() - sheet.box.right()) < slack && qAbs(typed.box.top() - sheet.box.top()) < slack && qAbs(typed.box.bottom() - sheet.box.bottom()) < slack,
                  qPrintable(QStringLiteral("box %1,%2 %3x%4 against the sheet's %5,%6 %7x%8").arg(typed.box.x()).arg(typed.box.y()).arg(typed.box.width()).arg(typed.box.height()).arg(sheet.box.x()).arg(sheet.box.y()).arg(sheet.box.width()).arg(sheet.box.height())));
