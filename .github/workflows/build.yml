@@ -450,6 +450,8 @@ jobs:
           $base = "$root\6.11.3\mingw_64"
           if (-not (Test-Path "$base\lib\cmake\Qt6\Qt6Config.cmake")) { throw "Qt 6.11.3 is missing from $base" }
           $q = "$env:RUNNER_TEMP\qt"
+          # (a test program an earlier job left running holds a file of its Qt copy open, and the removal below fails every job after it: Dec 22 2026. Every program that runs from the runner's work folder is ended first, tools/ci_kill_tree.ps1)
+          & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PWD\tools\ci_kill_tree.ps1" -Under (Split-Path $env:RUNNER_TEMP -Parent); $LASTEXITCODE = 0
           if (Test-Path $q) { Remove-Item -Recurse -Force $q }
           robocopy $base $q /E /MT:16 /NFL /NDL /NJH /NJS /NP | Out-Null
           if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
