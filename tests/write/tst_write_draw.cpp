@@ -603,6 +603,33 @@ struct CannedLibraries {
     ~CannedLibraries() { online::fetch = kept; }
 };
 
+// A document of "Before ", a 3-D model (a choice for newer programs) with a flat picture of it as its other form (40 by 20 pixels, set at 200 by 100 points), and " after"; the model is at position 7.
+QByteArray threeDModelDocx(const QByteArray &png, const QByteArray &model)
+{
+    const QByteArray modelNs = "http://schemas.microsoft.com/office/drawing/2017/model3d";
+    const QByteArray frame = "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:docPr id=\"3\" name=\"Model 3\" descr=\"A cube\"/><wp:cNvGraphicFramePr/>";
+    const QByteArray choice = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"" + modelNs + "\"><am3d:model3d xmlns:am3d=\"" + modelNs +
+                              "\" r:embed=\"rIdModel\"><am3d:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></am3d:spPr>"
+                              "<am3d:camera><am3d:pos x=\"0\" y=\"0\" z=\"5\"/></am3d:camera></am3d:model3d></a:graphicData></a:graphic></wp:inline></w:drawing>";
+    const QByteArray fallback = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                                "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"Model 3\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                                "<pic:blipFill><a:blip r:embed=\"rIdPic\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm>"
+                                "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>";
+    office::PackageWriter w;
+    w.addPart(QStringLiteral("/word/document.xml"),
+              QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
+                  " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><w:body><w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>"
+                  "<w:r><mc:AlternateContent><mc:Choice Requires=\"am3d\" xmlns:am3d=\"" + modelNs + "\">" + choice + "</mc:Choice><mc:Fallback>" + fallback + "</mc:Fallback></mc:AlternateContent></w:r>"
+                  "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p></w:body></w:document>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addPart(QStringLiteral("/word/media/model1.glb"), model, QStringLiteral("model/gltf.binary"));
+    w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
+    w.addRelationship(QStringLiteral("/"), jp::testing::relBase() + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdModel"), QStringLiteral("http://schemas.microsoft.com/office/2017/06/relationships/model3d"), QStringLiteral("/word/media/model1.glb"));
+    w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdPic"), jp::testing::relBase() + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    return w.finish();
+}
+
 // The first picture of the text as the pages draw it: an object set in the line, or one set at a place on the first page.
 std::shared_ptr<PictureItem> pictureOfPage(WriteDoc &doc)
 {
@@ -14027,28 +14054,7 @@ private Q_SLOTS:
     {
         const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
         const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
-        const QByteArray modelNs = "http://schemas.microsoft.com/office/drawing/2017/model3d";
-        const QByteArray frame = "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:docPr id=\"3\" name=\"Model 3\" descr=\"A cube\"/><wp:cNvGraphicFramePr/>";
-        const QByteArray choice = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"" + modelNs + "\"><am3d:model3d xmlns:am3d=\"" + modelNs +
-                                  "\" r:embed=\"rIdModel\"><am3d:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></am3d:spPr>"
-                                  "<am3d:camera><am3d:pos x=\"0\" y=\"0\" z=\"5\"/></am3d:camera></am3d:model3d></a:graphicData></a:graphic></wp:inline></w:drawing>";
-        const QByteArray fallback = "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" + frame + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
-                                    "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"0\" name=\"Model 3\"/><pic:cNvPicPr/></pic:nvPicPr>"
-                                    "<pic:blipFill><a:blip r:embed=\"rIdPic\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm>"
-                                    "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>";
-        office::PackageWriter w;
-        w.addPart(QStringLiteral("/word/document.xml"),
-                  QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
-                      " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><w:body><w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>"
-                      "<w:r><mc:AlternateContent><mc:Choice Requires=\"am3d\" xmlns:am3d=\"" + modelNs + "\">" + choice + "</mc:Choice><mc:Fallback>" + fallback + "</mc:Fallback></mc:AlternateContent></w:r>"
-                      "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p></w:body></w:document>",
-                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
-        w.addPart(QStringLiteral("/word/media/model1.glb"), model, QStringLiteral("model/gltf.binary"));
-        w.addPart(QStringLiteral("/word/media/image1.png"), png, QStringLiteral("image/png"));
-        w.addRelationship(QStringLiteral("/"), jp::testing::relBase() + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
-        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdModel"), QStringLiteral("http://schemas.microsoft.com/office/2017/06/relationships/model3d"), QStringLiteral("/word/media/model1.glb"));
-        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdPic"), jp::testing::relBase() + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
-        auto doc = open(w.finish());
+        auto doc = open(threeDModelDocx(png, model));
         QVERIFY(doc);
         // Opened: the flat picture is set in the line where the model is, at the size the file gives (200 by 100 points).
         const auto pic = pictureOfPage(*doc);
@@ -14074,6 +14080,39 @@ private Q_SLOTS:
         const auto pic2 = pictureOfPage(*again);
         QVERIFY(pic2);
         QCOMPARE(pic2->rect.width(), 200.0);
+    }
+
+    // A person selects the kept picture of a 3-D model (the caret before it, then Shift and Right) and uses the picture tools: Alt Text and the size.
+    void aThreeDModelsKeptPictureTakesItsAltTextAndSizeFromThePictureTools()
+    {
+        const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        Win win;
+        win.w.setDocument(open(threeDModelDocx(png, model)), QString());
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        win.w.view()->setCursor(c);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_Right, Qt::ShiftModifier);
+        win.w.refreshNow();
+        const QString seen = QStringLiteral("selected %1, altText on %2, sizePosition on %3, picture at 7 valid %4")
+                                 .arg(win.w.view()->selectedPicture()).arg(win.w.act("picture.altText")->isEnabled()).arg(win.w.act("picture.sizePosition")->isEnabled()).arg(pictureAt(*doc, doc->story(), 7).valid);
+        const bool tools = win.w.view()->selectedPicture() == 7 && win.w.act("picture.altText")->isEnabled();
+        QEXPECT_FAIL("", "Write:460: the kept picture of a 3-D model is no picture object (pictureops.cpp drawingAtomOf takes only shape choices), so it is not selected and the picture tools are off; a fix selects it and writes each change to the model's drawing and the picture's", Continue);
+        QVERIFY2(tools, qPrintable(seen));
+        if (!tools) return;
+        QVERIFY(setPictureAltText(*doc, 7, QStringLiteral("A blue cube")));
+        QVERIFY(setPictureSize(*doc, 7, 100, 50));
+        QCOMPARE(pictureAt(*doc, doc->story(), 7).width, 100.0);
+        // Saved: the size and the words are in the model and in its picture, and the part and picture are kept.
+        const QByteArray saved = doc->toDocx();
+        const QByteArray xml = documentXml(saved);
+        QCOMPARE(xml.count("cx=\"1270000\""), 4);
+        QCOMPARE(xml.count("descr=\"A blue cube\""), 2);
+        office::Package pkg;
+        QVERIFY(pkg.read(saved));
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/model1.glb")), model);
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/image1.png")), png);
     }
 
     // A diagram whose file keeps no drawing shows the picture that the older form of the object holds, or else a box that says what it is.
