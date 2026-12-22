@@ -54,8 +54,11 @@ inline QByteArray evidence()
         out += "\n  thread " + t.toLatin1() + " " + c + " waits in " + (w.isEmpty() ? QByteArray("(unknown)") : w);
     }
 #endif
-    const std::clock_t used = std::clock();   // (the processor time of this process, the same call everywhere)
-    const double cpu = used == std::clock_t(-1) ? -1 : double(used) / double(CLOCKS_PER_SEC);
+    double cpu = -1;
+#ifndef Q_OS_WIN   // (clock() counts the time since the program started on Windows, not the time it worked)
+    const std::clock_t used = std::clock();
+    if (used != std::clock_t(-1)) cpu = double(used) / double(CLOCKS_PER_SEC);
+#endif
     return "threads=" + (threads > 0 ? QByteArray::number(threads) : QByteArray("?")) + " cpu=" + (cpu >= 0 ? QByteArray::number(cpu, 'f', 2) + "s" : QByteArray("?")) + out;
 }
 
