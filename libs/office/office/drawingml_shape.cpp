@@ -18,6 +18,7 @@
 #include "office/barcodemarker.h"
 #include "office/drawingml_geometry.h"
 #include "office/drawingml_style.h"
+#include "office/drawingml_table.h"
 #include "office/drawingml_write_util.h"
 #include "office/drawingml_styleref.h"
 #include "office/hyperlink.h"
@@ -486,6 +487,8 @@ void Reader::decorate(Item &it, const QDomElement &cNvPr, const Frame &frame, co
     it.fill = resolveFill(properties, style, sc);
     it.stroke = resolveLine(properties, style, sc);
     it.fx = resolveEffects(properties, style, sc);
+    // (The effects the object's own properties hold are kept as the file had them, to be written back while they are not changed.)
+    keepEffectsOf(it, childNamed(cNvPr.parentNode().parentNode().toElement(), "spPr"), m_ctx);
     // The reference is the shape's own: a placeholder's look that comes from its layout's style is written as properties, as before.
     it.styleRef = !style.isNull() && style == m_ownStyle ? readStyleRef(style) : StyleRef();
 }
@@ -757,7 +760,10 @@ ItemPtr Reader::drawn(const QDomElement &e, const QDomElement &nv, const QVector
             s->customPath = faces[i];
             s->fill = shaded(base.fill, faceFill[i]);
             if (!faceStroke[i]) s->stroke = Stroke();
-            if (i > 0) s->fx = Effects();
+            if (i > 0) {
+                s->fx = Effects();
+                s->forgetKeptEffects();
+            }
             // An arc's curve is named for it (and a sector alone too); its sector is not, and keeps no adjustments.
             if (prst == QLatin1String("arc")) {
                 if (faceStroke[i] || faces.size() == 1) s->shape = libraryShape;

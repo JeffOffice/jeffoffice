@@ -688,6 +688,7 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_sizelinks.cpp
   tests/deck/tst_deck_stablesaves.cpp
   tests/deck/tst_deck_styles.cpp
+  tests/deck/tst_deck_shapefx.cpp
   tests/deck/tst_deck_tablelimits.cpp
   tests/deck/tst_deck_tables.cpp
   tests/deck/tst_deck_highlight.cpp

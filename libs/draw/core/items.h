@@ -66,6 +66,19 @@ public:
     Fill fill;
     Stroke stroke;
     Effects fx;
+    // The effects a presentation file had on the object (its shadow, glow, reflection, and soft edges, with what the shared values above do not hold) kept as the file had them, to be
+    // written back while the value is as read; a value the person changed is written from the value. Empty for an object made here, and for one whose effects were too large to keep.
+    // keptEffects: the effect list that is left when the effects the values hold (below) are taken out of it (a blur, a preset shadow, a graph of effects...): not drawn, written back.
+    QString keptEffects;
+    // The shadow as the file had it (its own markup), and the shared shadow value (Effects::toJson of a shadow alone) it was read as: while fx.shadow is still that value, saving writes
+    // the markup back as it was (its transparency, theme color, and every attribute).
+    QString keptShadow;
+    QJsonObject keptShadowValue;
+    // The same for the other effects the shared value holds (glow, reflection, and soft edges, by the standard's name of each): {name: {"xml": the markup, "value": Effects::toJson of that
+    // effect alone as it was read}}.
+    QJsonObject keptHeld;
+    // Forgets what the file had (an object whose effects are no longer those of the file).
+    void forgetKeptEffects() { keptEffects.clear(); keptShadow.clear(); keptShadowValue = QJsonObject(); keptHeld = QJsonObject(); }
     // The format styles of the theme the look above comes from, where it does (a Quick Style, or the style a file's shape refers to).
     StyleRef styleRef;
     Wrap wrap;
@@ -443,14 +456,6 @@ public:
     QString format;             // table format name
     bool growToFit = true;
     bool lockSize = false;
-    QString keptEffects;        // the table's own effects that the shared value does not hold (a blur, a second glow, a graph of effects...: the effect list of a:tblPr) as a presentation file had them: not drawn, kept and written back
-    // The shadow as a presentation file had it (its own markup), and the shared shadow value (Effects::toJson of a shadow alone) it was read as: while fx.shadow is still that
-    // value, saving writes the markup back as it was (its transparency, theme color, and every attribute); a shadow the person changed is written from the value.
-    QString keptShadow;
-    QJsonObject keptShadowValue;
-    // The same for the other effects a table holds as the shared value (glow, reflection, and soft edges, by the standard's name of each): the markup as the file had it, and the
-    // value (Effects::toJson of that effect alone) it was read as: {name: {"xml": ..., "value": ...}}.
-    QJsonObject keptHeld;
     bool header = true;         // format the first row as a header
     bool banded = true;         // alternate row shading
     // The other options of a presentation's table style (header and banded above are its Header Row and Banded Rows): Total Row, First

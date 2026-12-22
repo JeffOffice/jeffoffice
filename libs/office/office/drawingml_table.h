@@ -74,6 +74,16 @@ void writeTable(QXmlStreamWriter &w, const TableItem &t, DrawingWriteContext &ct
 // The table's effect list (a:effectLst, as writeTable writes it), for a writer that writes the rest of a table's properties itself; nothing when it has no effects.
 void writeTableEffectList(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx);
 
+// Whether an object holds effects as its file had them (see Item::keptEffects).
+bool hasKeptEffects(const Item &it);
+// The effect list of an object that has such effects: `ownList` is the list of the shared values as writeEffectElements gives it (empty for none). Written as the file had each effect
+// while its value is as read, the other effects of the file among them. False, and nothing written, when there is no effect to write.
+bool writeKeptEffectList(QXmlStreamWriter &w, const Item &it, const QByteArray &ownList);
+// Keeps what a presentation file's shape properties (`spPr`, the object's own) say of effects beside the shared values the reader took from them (it.fx): the markup of the shadow, glow,
+// reflection, and soft edges, and the effects the values cannot hold, up to kMaxKeptObjectMarkup bytes for the object and the file's own bound for all (what is past them is left out,
+// and the file's budget says so).
+void keepEffectsOf(Item &it, const QDomElement &spPr, const DrawingContext &ctx);
+
 // A table's shadow, whether it is the shared value (TableItem::fx.shadow) or one a file had that the value cannot hold (a preset one, a skewed one, two of them) and the table keeps as markup.
 // Whether the table has a shadow of either kind.
 bool tableHasShadow(const TableItem &t);
