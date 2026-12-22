@@ -1,0 +1,297 @@
+// JeffDeck's tests of the effects of shapes and pictures a presentation file holds: a shadow, a glow, a reflection, and soft edges that are not changed are saved as the file had them.
+#include <QDomDocument>
+#include <QTemporaryDir>
+#include "deckhelpers.h"
+
+class DeckShapeEffectsTests : public QObject {
+    Q_OBJECT
+
+private Q_SLOTS:
+    void initTestCase() { initDeckTestCase(); }
+
+private:
+    static const QString shadowXml()
+    {
+        return QStringLiteral("<a:outerShdw blurRad=\"50800\" dist=\"38100\" dir=\"2700000\" sx=\"90000\" sy=\"90000\" algn=\"b\" rotWithShape=\"1\">"
+                              "<a:schemeClr val=\"accent2\"><a:lumMod val=\"75000\"/><a:alpha val=\"43137\"/></a:schemeClr></a:outerShdw>");
+    }
+    static const QString innerShadowXml()
+    {
+        return QStringLiteral("<a:innerShdw blurRad=\"63500\" dist=\"25400\" dir=\"5400000\"><a:prstClr val=\"black\"><a:alpha val=\"33333\"/></a:prstClr></a:innerShdw>");
+    }
+    static const QString presetShadowXml()
+    {
+        return QStringLiteral("<a:prstShdw prst=\"shdw5\" dist=\"50800\" dir=\"2700000\"><a:srgbClr val=\"112233\"/></a:prstShdw>");
+    }
+    static const QString glowXml()
+    {
+        return QStringLiteral("<a:glow rad=\"63500\"><a:schemeClr val=\"accent1\"><a:satMod val=\"175000\"/><a:alpha val=\"40000\"/></a:schemeClr></a:glow>");
+    }
+    static const QString reflectionXml()
+    {
+        return QStringLiteral("<a:reflection blurRad=\"6350\" stA=\"52000\" endA=\"300\" endPos=\"35000\" dir=\"5400000\" fadeDir=\"5400000\" sy=\"-100000\" algn=\"bl\" rotWithShape=\"0\"/>");
+    }
+    static const QString softEdgeXml() { return QStringLiteral("<a:softEdge rad=\"63500\"/>"); }
+    static const QString blurXml() { return QStringLiteral("<a:blur rad=\"38100\" grow=\"0\"/>"); }
+
+    static QString listOf(const QString &children) { return QStringLiteral("<a:effectLst>") + children + QStringLiteral("</a:effectLst>"); }
+
+    // Where the shape is in the slide: on the slide, in a group.
+    enum Where { Shape, Picture, Grouped };
+
+    static QString objectXml(Where where, const QString &effects)
+    {
+        const QString frame = QStringLiteral("<a:xfrm><a:off x=\"914400\" y=\"914400\"/><a:ext cx=\"1828800\" cy=\"914400\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>");
+        const QString shape = QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"%1\" name=\"%2\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>%3<a:solidFill><a:srgbClr val=\"336699\"/></a:solidFill>%4</p:spPr></p:sp>");
+        if (where == Picture)
+            return QStringLiteral("<p:pic><p:nvPicPr><p:cNvPr id=\"50\" name=\"Fx object\"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed=\"rId2\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
+                                  "<p:spPr>%1%2</p:spPr></p:pic>").arg(frame, effects);
+        if (where == Shape) return shape.arg(50).arg(QStringLiteral("Fx object"), frame, effects);
+        return QStringLiteral("<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"49\" name=\"Fx group\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"914400\" y=\"914400\"/><a:ext cx=\"1828800\" cy=\"914400\"/>"
+                              "<a:chOff x=\"914400\" y=\"914400\"/><a:chExt cx=\"1828800\" cy=\"914400\"/></a:xfrm></p:grpSpPr>")
+            + shape.arg(50).arg(QStringLiteral("Fx object"), frame, effects) + QStringLiteral("</p:grpSp>");
+    }
+
+    static QByteArray pptxWith(Where where, const QString &effects)
+    {
+        Parts p = samplePptx();
+        QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml);
+        slide.replace(QStringLiteral("</p:spTree>"), objectXml(where, effects) + QStringLiteral("</p:spTree>"));
+        p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+        return pack(p);
+    }
+
+    static std::unique_ptr<Document> openWith(Where where, const QString &effects)
+    {
+        QString err;
+        return deck::importPresentation(pptxWith(where, effects), &err);
+    }
+
+    static QString savedSlideXml(const Document &d)
+    {
+        QMap<QString, QByteArray> zip;
+        QString err;
+        if (!readZip(deck::exportPresentation(d, &err), zip, &err)) return QString();
+        return QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide1.xml")));
+    }
+
+    // An element and all it holds as one line, the attributes in name order (the same for two files that say the same).
+    static QString canon(const QDomElement &e)
+    {
+        QString out = QLatin1Char('<') + e.tagName();
+        QStringList names;
+        const QDomNamedNodeMap attributes = e.attributes();
+        for (int i = 0; i < attributes.size(); ++i)
+            if (!attributes.item(i).nodeName().startsWith(QLatin1String("xmlns"))) names << attributes.item(i).nodeName();
+        names.sort();
+        for (const QString &n : names) out += QLatin1Char(' ') + n + QStringLiteral("=\"") + e.attribute(n) + QLatin1Char('"');
+        out += QLatin1Char('>');
+        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) out += canon(c);
+        return out + QStringLiteral("</") + e.tagName() + QLatin1Char('>');
+    }
+
+    // The effect list in the shape properties of the object named "Fx object" in a slide, as one line; "none" for an object with no list.
+    static QString effectsIn(const QString &slide)
+    {
+        QDomDocument dom;
+        if (!dom.setContent(slide)) return QStringLiteral("unreadable");
+        const QDomNodeList all = dom.elementsByTagName(QStringLiteral("p:cNvPr"));
+        for (int i = 0; i < all.size(); ++i) {
+            const QDomElement named = all.item(i).toElement();
+            if (named.attribute(QStringLiteral("name")) != QLatin1String("Fx object")) continue;
+            for (QDomElement c = named.parentNode().parentNode().firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
+                if (c.tagName() == QLatin1String("p:spPr"))
+                    for (QDomElement f = c.firstChildElement(); !f.isNull(); f = f.nextSiblingElement())
+                        if (f.tagName() == QLatin1String("a:effectLst")) return canon(f);
+        }
+        return QStringLiteral("none");
+    }
+
+    static QString asWritten(const QString &list)
+    {
+        QDomDocument dom;
+        dom.setContent(QStringLiteral("<r xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">") + list + QStringLiteral("</r>"));
+        return canon(dom.documentElement().firstChildElement());
+    }
+
+    static Item *theObject(Document &d)
+    {
+        for (const auto &page : d.pages)
+            for (const ItemPtr &it : page->items) {
+                if (it->name == QLatin1String("Fx object")) return it.get();
+                if (it->type() == ItemType::Group)
+                    for (const ItemPtr &c : static_cast<GroupItem &>(*it).children)
+                        if (c->name == QLatin1String("Fx object")) return c.get();
+            }
+        return nullptr;
+    }
+
+    static void rowsFor(const QString &what, const QString &children)
+    {
+        QTest::newRow(qPrintable(what + QStringLiteral(" on a shape"))) << int(Shape) << children;
+        QTest::newRow(qPrintable(what + QStringLiteral(" on a picture"))) << int(Picture) << children;
+        QTest::newRow(qPrintable(what + QStringLiteral(" in a group"))) << int(Grouped) << children;
+    }
+
+private Q_SLOTS:
+    void untouchedEffectsAreSavedAsTheFileHadThem_data()
+    {
+        QTest::addColumn<int>("where");
+        QTest::addColumn<QString>("children");
+        rowsFor(QStringLiteral("shadow"), shadowXml());
+        rowsFor(QStringLiteral("inner shadow"), innerShadowXml());
+        rowsFor(QStringLiteral("preset shadow"), presetShadowXml());
+        rowsFor(QStringLiteral("glow"), glowXml());
+        rowsFor(QStringLiteral("reflection"), reflectionXml());
+        rowsFor(QStringLiteral("soft edges"), softEdgeXml());
+        rowsFor(QStringLiteral("blur"), blurXml());
+        rowsFor(QStringLiteral("all"), glowXml() + shadowXml() + reflectionXml() + softEdgeXml());
+        rowsFor(QStringLiteral("blur and preset shadow"), blurXml() + glowXml() + presetShadowXml());
+    }
+    void untouchedEffectsAreSavedAsTheFileHadThem()
+    {
+        QFETCH(int, where);
+        QFETCH(QString, children);
+        auto d = openWith(Where(where), listOf(children));
+        QVERIFY(d && theObject(*d));
+        const QString expected = asWritten(listOf(children));
+        QCOMPARE(effectsIn(savedSlideXml(*d)), expected);
+        // Saved, opened, and saved again.
+        QString err;
+        auto again = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY(again && theObject(*again));
+        QCOMPARE(effectsIn(savedSlideXml(*again)), expected);
+        // The native form (what Undo, Redo, and copy and paste carry) holds it, and so does a copy.
+        const ItemPtr copy = Item::fromJsonAny(theObject(*d)->toJson());
+        QVERIFY(copy);
+        QCOMPARE(copy->keptEffects, theObject(*d)->keptEffects);
+        QCOMPARE(copy->keptShadow, theObject(*d)->keptShadow);
+        QCOMPARE(copy->keptHeld, theObject(*d)->keptHeld);
+        QCOMPARE(theObject(*d)->clone()->keptHeld, theObject(*d)->keptHeld);
+    }
+
+    // An effect the person changed is written from the value; the others stay as the file had them.
+    void aChangedEffectIsWrittenFromItsValueAndTheOthersStayAsRead()
+    {
+        for (Where where : {Shape, Picture, Grouped}) {
+            const QString children = glowXml() + shadowXml() + reflectionXml() + softEdgeXml();
+            auto d = openWith(where, listOf(children));
+            QVERIFY(d && theObject(*d));
+            theObject(*d)->fx.glow.size = 11;
+            const QString saved = effectsIn(savedSlideXml(*d));
+            QVERIFY2(saved.contains(QStringLiteral("rad=\"139700\"")), qPrintable(saved));   // (11 points)
+            QVERIFY2(!saved.contains(QStringLiteral("satMod")), qPrintable(saved));
+            QVERIFY2(saved.contains(asWritten(shadowXml())), qPrintable(saved));
+            QVERIFY2(saved.contains(asWritten(reflectionXml())), qPrintable(saved));
+            QVERIFY2(saved.contains(asWritten(softEdgeXml())), qPrintable(saved));
+            QVERIFY(saved.indexOf(QStringLiteral("a:glow")) < saved.indexOf(QStringLiteral("a:outerShdw")));
+            // The shadow changed: written from the value, the glow as read.
+            auto e = openWith(where, listOf(children));
+            theObject(*e)->fx.shadow.blur = 9;
+            const QString other = effectsIn(savedSlideXml(*e));
+            QVERIFY2(other.contains(QStringLiteral("blurRad=\"114300\"")), qPrintable(other));
+            QVERIFY2(!other.contains(QStringLiteral("lumMod")), qPrintable(other));
+            QVERIFY2(other.contains(asWritten(glowXml())), qPrintable(other));
+            QVERIFY2(other.contains(asWritten(reflectionXml())), qPrintable(other));
+        }
+    }
+
+    // An effect taken off is gone; the ones left are as they were. A preset shadow the person replaces with one of the shared kind is gone with it.
+    void anEffectTheUserRemovedIsGone()
+    {
+        for (Where where : {Shape, Picture, Grouped}) {
+            auto d = openWith(where, listOf(glowXml() + shadowXml() + softEdgeXml()));
+            QVERIFY(d && theObject(*d));
+            theObject(*d)->fx.shadow.on = false;
+            const QString saved = effectsIn(savedSlideXml(*d));
+            QVERIFY2(!saved.contains(QStringLiteral("Shdw")), qPrintable(saved));
+            QVERIFY2(saved.contains(asWritten(glowXml())) && saved.contains(asWritten(softEdgeXml())), qPrintable(saved));
+            theObject(*d)->fx.glow.on = false;
+            theObject(*d)->fx.softEdge = 0;
+            QCOMPARE(effectsIn(savedSlideXml(*d)), QStringLiteral("none"));
+            auto e = openWith(where, listOf(blurXml() + presetShadowXml()));
+            QVERIFY(e && theObject(*e));
+            theObject(*e)->fx.shadow.on = true;
+            const QString replaced = effectsIn(savedSlideXml(*e));
+            QVERIFY2(replaced.contains(QStringLiteral("outerShdw")) && !replaced.contains(QStringLiteral("prstShdw")), qPrintable(replaced));
+            QVERIFY2(replaced.contains(asWritten(blurXml())), qPrintable(replaced));
+        }
+    }
+
+    // A change in the editor and its Undo: the effects come back as the file had them.
+    void undoOfAChangeBringsTheKeptEffectBack()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("t.pptx"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pptxWith(Shape, listOf(glowXml() + shadowXml())));
+        }
+        DeckWindow w;
+        QVERIFY(w.openFile(path));
+        Editor *ed = w.editor();
+        const QString expected = asWritten(listOf(glowXml() + shadowXml()));
+        QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), expected);
+        ed->beginChange(QStringLiteral("Shadow"));
+        theObject(*ed->doc())->fx.shadow.distance = 7;
+        ed->endChange();
+        QVERIFY(effectsIn(savedSlideXml(*ed->doc())) != expected);
+        ed->undo();
+        QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), expected);
+        ed->redo();
+        QVERIFY(effectsIn(savedSlideXml(*ed->doc())) != expected);
+        ed->undo();
+        QCOMPARE(effectsIn(savedSlideXml(*ed->doc())), expected);
+    }
+
+    // An effect that is huge, or many, is bounded where it is read: the markup kept of an effect is counted, and past the bound the effect is written from its value.
+    void keptEffectsOfAHostileFileAreBounded()
+    {
+        const QString big = QStringLiteral("<a:glow rad=\"63500\"><a:srgbClr val=\"123456\"><a:alpha val=\"50000\" x=\"") + QString(2 * 1024 * 1024, QLatin1Char('x')) + QStringLiteral("\"/></a:srgbClr></a:glow>");
+        auto d = openWith(Shape, listOf(big));
+        QVERIFY(d && theObject(*d));
+        QVERIFY(theObject(*d)->fx.glow.on);
+        QVERIFY(theObject(*d)->keptHeld.isEmpty());
+        QVERIFY(savedSlideXml(*d).size() < 200 * 1024);
+        // Many effects of one kind: the markup kept is within the bound of one object.
+        QString many;
+        for (int i = 0; i < 150000; ++i) many += QStringLiteral("<a:glow rad=\"1\"/>");
+        auto crowd = openWith(Picture, listOf(many));
+        QVERIFY(crowd && theObject(*crowd));
+        QVERIFY(theObject(*crowd)->keptEffects.size() <= (64 << 10));
+        // Many objects, each with a list a little under the bound: all together they are kept within the file's bound.
+        Parts p = samplePptx();
+        QString slide = QString::fromUtf8(p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml), objects;
+        const QString pad = QStringLiteral("<a:blur rad=\"1\" grow=\"0\" x=\"") + QString(50 * 1024, QLatin1Char('y')) + QStringLiteral("\"/>");
+        for (int i = 0; i < 400; ++i) objects += objectXml(Shape, listOf(pad)).replace(QStringLiteral("id=\"50\""), QStringLiteral("id=\"%1\"").arg(100 + i));
+        slide.replace(QStringLiteral("</p:spTree>"), objects + QStringLiteral("</p:spTree>"));
+        p.data[QStringLiteral("/ppt/slides/slide1.xml")].xml = slide.toUtf8();
+        QString err;
+        auto many2 = deck::importPresentation(pack(p), &err);
+        QVERIFY(many2);
+        qint64 kept = 0;
+        for (const ItemPtr &it : many2->pages[0]->items) kept += it->keptEffects.size();
+        QVERIFY2(kept > 0 && kept <= (16 << 20), qPrintable(QString::number(kept)));
+    }
+
+    // A file with no effects on its shapes, and shapes made here, are saved as they were: one list each, none for none.
+    void objectsWithNoEffectsInTheFileAreSavedAsBefore()
+    {
+        for (Where where : {Shape, Picture, Grouped}) {
+            auto d = openWith(where, QString());
+            QVERIFY(d && theObject(*d));
+            QVERIFY(theObject(*d)->keptEffects.isEmpty() && theObject(*d)->keptShadow.isEmpty() && theObject(*d)->keptHeld.isEmpty());
+            QCOMPARE(effectsIn(savedSlideXml(*d)), QStringLiteral("none"));
+            theObject(*d)->fx.glow.on = true;
+            theObject(*d)->fx.glow.size = 8;
+            theObject(*d)->fx.softEdge = 3;
+            const QString saved = effectsIn(savedSlideXml(*d));
+            QVERIFY2(saved.contains(QStringLiteral("a:glow")) && saved.contains(QStringLiteral("a:softEdge")), qPrintable(saved));
+        }
+    }
+};
+
+JP_TEST_CLASS(DeckShapeEffectsTests)
+#include "tst_deck_shapefx.moc"

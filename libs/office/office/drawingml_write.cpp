@@ -667,7 +667,24 @@ void writeLook(QXmlStreamWriter &w, const Item &it, DrawingWriteContext &ctx, bo
     if (fill && (!styled || !(it.fill == look.fill))) writeFill(w, it.fill, ctx);
     if (!styled || !(it.stroke == look.stroke)) writeLine(w, it.stroke, ctx);
     // (A fill and a line that are none are written as none; effects with none to write are an empty list: the style would give them back.)
-    if (!styled || it.fx.toJson() != look.fx.toJson()) writeEffects(w, it.fx, ctx, styled);
+    if (hasKeptEffects(it)) {
+        // (Effects the file had, as it had them while they are not changed: the list is made of the values, with the kept ones in the places of those that are as read.)
+        Effects only;
+        only.shadow = it.fx.shadow;
+        only.glow = it.fx.glow;
+        only.reflection = it.fx.reflection;
+        only.softEdge = it.fx.softEdge;
+        QByteArray own;
+        if (only.any()) {
+            QBuffer buffer(&own);
+            buffer.open(QIODevice::WriteOnly);
+            QXmlStreamWriter list(&buffer);
+            writeEffects(list, only, ctx);
+        }
+        if (!writeKeptEffectList(w, it, own) && styled) leaf(w, "a:effectLst");
+    } else if (!styled || it.fx.toJson() != look.fx.toJson()) {
+        writeEffects(w, it.fx, ctx, styled);
+    }
     writeScene(w, it.fx);
     writeSolid(w, it.fx);
 }
@@ -1290,6 +1307,10 @@ void writeGroup(QXmlStreamWriter &w, const GroupItem &g, DrawingWriteContext &ct
         arc.customPath = QPainterPath();
         arc.fill = sector.fill;
         arc.fx = sector.fx;
+        arc.keptEffects = sector.keptEffects;
+        arc.keptShadow = sector.keptShadow;
+        arc.keptShadowValue = sector.keptShadowValue;
+        arc.keptHeld = sector.keptHeld;
         arc.storyId = sector.storyId;
         writeForm(w, arc, ctx);
         return;

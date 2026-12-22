@@ -33,6 +33,7 @@ constexpr int kMaxCells = kMostTableCells;
 constexpr int kTableCells = kTableCellsCost;
 constexpr double kMaxPoint = 1e6;   // points: the farthest a position or a size is taken to be
 constexpr qint64 kMaxKeptMarkup = 1 << 20;   // bytes of a table's effects and its cells' bevels kept to be written back, all together (real tables: a few hundred bytes)
+constexpr qint64 kMaxKeptObjectMarkup = 64 << 10;   // bytes of a shape's or a picture's effects kept to be written back (real objects: a few hundred bytes); the file's bound below holds for all together
 constexpr qint64 kMaxKeptTableBytes = 16 << 20;   // the same for all the tables of a file (real files: a few kilobytes)
 
 const QLatin1String kTableUri("http://schemas.openxmlformats.org/drawingml/2006/table");
@@ -260,12 +261,12 @@ int clampSpan(const QDomElement &tc, const char *name, int room)
 
 // The markup of an effect or a bevel the program does not draw, kept as the file had it (empty for one that names a part of the file, as it could not be written back
 // whole, and for one that passes the table's budget or the file's, which is then left out, and said so in the file's budget when there is one).
-QString keptMarkup(const QDomElement &e, qint64 *budget, DrawingBudget *file)
+QString keptMarkup(const QDomElement &e, qint64 *budget, DrawingBudget *file, bool shapes = false)
 {
     if (e.isNull()) return QString();
     const QString xml = standaloneXml(e);
     if (xml.size() > *budget || xml.contains(QLatin1String("/relationships")) || (file && xml.size() > kMaxKeptTableBytes - file->keptTableBytes)) {
-        if (file) file->tableMarkupLeftOut = true;
+        if (file) (shapes ? file->shapeMarkupLeftOut : file->tableMarkupLeftOut) = true;
         return QString();
     }
     *budget -= xml.size();
@@ -409,20 +410,17 @@ bool isShadowName(const QString &name)
     return name == QLatin1String("outerShdw") || name == QLatin1String("innerShdw") || name == QLatin1String("prstShdw");
 }
 
-// A table's effect list: the effects it has (the shared values, as shapes write them: shadow, glow, reflection, and soft edges) in their places among the effects kept from
-// the file; an effect the file had that the value cannot hold goes when the table has its own of that kind.
-void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx)
+// An effect list: the effects the object has (`ownList`, as the shared values are written: shadow, glow, reflection, and soft edges) in their places among the effects kept from the
+// file; an effect the file had that the value cannot hold goes when the object has its own of that kind, and one the value holds is written as the file had it while the value is as
+// read. False when nothing was written.
+bool writeKeptEffects(QXmlStreamWriter &w, const Item &t, const QByteArray &ownList)
 {
-    Effects only;
-    only.shadow = t.fx.shadow;
-    only.glow = t.fx.glow;
-    only.reflection = t.fx.reflection;
-    only.softEdge = t.fx.softEdge;
     QVector<EffectChild> own;
-    if (only.any()) own = effectChildren(QString::fromUtf8(writeEffectElements(only, ctx.colors).list), nullptr);
+    if (!ownList.isEmpty()) own = effectChildren(QString::fromUtf8(ownList), nullptr);
     if (own.isEmpty()) {
-        if (!t.keptEffects.isEmpty()) writeKeptMarkup(w, t.keptEffects);
-        return;
+        if (t.keptEffects.isEmpty()) return false;
+        writeKeptMarkup(w, t.keptEffects);
+        return true;
     }
     bool ownShadow = false;
     QStringList ownNames;
@@ -448,11 +446,63 @@ void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWri
     }
     for (; next < own.size(); ++next) writeKeptMarkup(w, own[next].xml);
     w.writeEndElement();
+    return true;
+}
+
+// A table's effect list: its shared values, as shapes write them, among the effects kept.
+void writeTableEffects(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx)
+{
+    Effects only;
+    only.shadow = t.fx.shadow;
+    only.glow = t.fx.glow;
+    only.reflection = t.fx.reflection;
+    only.softEdge = t.fx.softEdge;
+    writeKeptEffects(w, t, only.any() ? writeEffectElements(only, ctx.colors).list : QByteArray());
 }
 
 } // namespace
 
 void writeTableEffectList(QXmlStreamWriter &w, const TableItem &t, const DrawingWriteContext &ctx) { writeTableEffects(w, t, ctx); }
+
+bool hasKeptEffects(const Item &it) { return !it.keptEffects.isEmpty() || !it.keptShadow.isEmpty() || !it.keptHeld.isEmpty(); }
+
+bool writeKeptEffectList(QXmlStreamWriter &w, const Item &it, const QByteArray &ownList) { return writeKeptEffects(w, it, ownList); }
+
+void keepEffectsOf(Item &it, const QDomElement &spPr, const DrawingContext &ctx)
+{
+    it.forgetKeptEffects();
+    if (spPr.isNull()) return;
+    qint64 budget = kMaxKeptObjectMarkup;
+    QDomElement list = childNamed(spPr, "effectLst");
+    if (list.isNull()) {
+        // (A graph of effects is not read as effects: kept, and written back while the object has none of its own.)
+        if (!it.fx.shadow.on && !it.fx.glow.on && it.fx.softEdge <= 0 && !it.fx.reflection.on) it.keptEffects = keptMarkup(childNamed(spPr, "effectDag"), &budget, ctx.budget, true);
+        return;
+    }
+    if (list.firstChildElement().isNull()) return;   // (an empty list says no effects: nothing to keep)
+    // The shadow the shared value holds is the one the reader took (an outer one, else an inner one), when the list has just that one.
+    const QVector<QDomElement> outer = childrenNamed(list, "outerShdw"), inner = childrenNamed(list, "innerShdw");
+    if (outer.size() + inner.size() == 1 && it.fx.shadow.on) {
+        it.keptShadow = keptMarkup(outer.isEmpty() ? inner[0] : outer[0], &budget, ctx.budget, true);
+        if (!it.keptShadow.isEmpty()) {
+            it.keptShadowValue = shadowValue(it.fx.shadow);
+            list = withoutNamed(list, {QStringLiteral("outerShdw"), QStringLiteral("innerShdw")});
+        }
+    }
+    QStringList taken;
+    for (const char *n : kHeldEffects) {
+        const QString name = QString::fromLatin1(n);
+        if (list.isNull()) break;
+        const QVector<QDomElement> found = childrenNamed(list, n);
+        if (found.size() != 1 || !hasHeldEffect(it.fx, name)) continue;
+        const QString xml = keptMarkup(found[0], &budget, ctx.budget, true);
+        if (xml.isEmpty()) continue;
+        it.keptHeld[name] = QJsonObject{{QStringLiteral("xml"), xml}, {QStringLiteral("value"), heldValue(it.fx, name)}};
+        taken << name;
+    }
+    if (!list.isNull() && !taken.isEmpty()) list = withoutNamed(list, taken);
+    if (!list.isNull()) it.keptEffects = keptMarkup(list, &budget, ctx.budget, true);
+}
 
 bool tableHasShadow(const TableItem &t)
 {
