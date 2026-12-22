@@ -1201,7 +1201,9 @@ static QTextBlock splitParagraph(QTextCursor &c)
 {
     settleAtEdges(c);
     const QVector<Wrapper> wrappers = wrappersOpenAt(c.block(), c.position());
-    c.insertBlock();
+    // (Beside a piece kept as XML, a footnote's mark for one, the new paragraph has the look of the words, as what is typed there has: not the piece's.)
+    if (isAtom(c.charFormat())) c.insertBlock(c.blockFormat(), typingFormat(c));
+    else c.insertBlock();
     QTextBlock first = c.block().previous(), second = c.block();
     QTextBlockFormat a = first.blockFormat(), b = second.blockFormat();
     clearTail(&a);

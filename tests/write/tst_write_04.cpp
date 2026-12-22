@@ -1638,6 +1638,57 @@ void WriteTests::insertFootnoteMakesAReferenceAndANoteAndMovesTheCaretIntoIt()
 }
 
 
+// Enter just after a footnote's mark gives a paragraph with the look of the line's words: not the mark's, which is raised and in the paragraph style's own font.
+void WriteTests::enterAfterAFootnotesMarkKeepsTheLooksOfTheLine()
+{
+    for (const bool wordsAfter : {false, true})
+        for (const bool track : {false, true}) {
+            const QString what = QStringLiteral("words after: %1, tracked: %2").arg(wordsAfter).arg(track);
+            auto doc = WriteDoc::blank();
+            QVERIFY(doc);
+            QTextCursor c(doc->story());
+            insertText(*doc, c, QStringLiteral("Annex line"));
+            c.select(QTextCursor::Document);
+            setFontFamily(*doc, c, QStringLiteral("Tinos"));
+            setFontSize(*doc, c, 12);
+            c.movePosition(QTextCursor::End);
+            QTextCursor in(doc->story());
+            in.setPosition(c.position());
+            QTextDocument *note = insertFootnote(*doc, in);
+            QVERIFY(note);
+            typeAtEnd(*doc, note, QStringLiteral("Note text"));
+            QTextCursor words(note);
+            words.select(QTextCursor::Document);
+            setFontSize(*doc, words, 10);
+            int id = 0;
+            QVERIFY(doc->footnoteIdOf(note, &id));
+            const int at = doc->footnoteReferences(id).first() + 1;
+            if (wordsAfter) {
+                QTextCursor more(doc->story());
+                more.setPosition(at);
+                insertText(*doc, more, QStringLiteral(" and more"));
+            }
+            doc->setTrackChanges(track);
+            QTextCursor enter(doc->story());
+            enter.setPosition(at);
+            insertParagraph(*doc, enter);
+            QCOMPARE(doc->story()->blockCount(), 2);
+            const QTextCharFormat mark = doc->story()->lastBlock().charFormat();
+            QVERIFY2(!mark.hasProperty(prop::Atom) && mark.stringProperty(tp::Field).isEmpty(), qPrintable(what));
+            QCOMPARE(mark.verticalAlignment(), QTextCharFormat::AlignNormal);
+            QCOMPARE(mark.fontPointSize(), 12.0);
+            insertText(*doc, enter, QStringLiteral("TITLE"));
+            QVERIFY2(doc->story()->lastBlock().text().contains(QLatin1String("TITLE")), qPrintable(what));
+            QTextCursor typed = doc->story()->find(QStringLiteral("TITLE"));
+            const QTextCharFormat f = typed.charFormat();
+            QCOMPARE(f.verticalAlignment(), QTextCharFormat::AlignNormal);
+            QCOMPARE(f.fontPointSize(), 12.0);
+            QCOMPARE(f.fontFamilies().toStringList(), QStringList{QStringLiteral("Tinos")});
+            // The note's mark stays the mark, and the saved file raises nothing but it.
+            QCOMPARE(int(documentXml(doc->toDocx()).count("FootnoteReference\"")), 1);
+        }
+}
+
 // The notes that come after a new one are renumbered, and so are all of them when one goes: the number of a note is its place among the references.
 void WriteTests::laterNotesAreRenumberedAsReferencesComeAndGo()
 {
