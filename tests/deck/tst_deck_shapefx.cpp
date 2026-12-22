@@ -34,6 +34,7 @@ private:
     static const QString softEdgeXml() { return QStringLiteral("<a:softEdge rad=\"63500\"/>"); }
     static const QString blurXml() { return QStringLiteral("<a:blur rad=\"38100\" grow=\"0\"/>"); }
 
+    static QString swapped(QString xml, const QString &from, const QString &to) { return xml.replace(from, to); }
     static QString listOf(const QString &children) { return QStringLiteral("<a:effectLst>") + children + QStringLiteral("</a:effectLst>"); }
 
     // Where the shape is in the slide: on the slide, in a group.
@@ -338,6 +339,45 @@ private Q_SLOTS:
         QJsonObject o = t->toJson();
         o["keptFx"] = QStringLiteral("<a:effectLst>") + link + QStringLiteral("</a:effectLst>");
         QVERIFY(!hasKept(*Item::fromJsonAny(o)));
+    }
+
+
+    // Two effects of one kind in a list (an outer shadow beside an inner or a preset one): an untouched object keeps the whole list; a changed one is written from its value, and the
+    // ones the values do not hold stay as the file had them.
+    void twoShadowsAreSavedAsTheFileHadThem_data()
+    {
+        QTest::addColumn<int>("where");
+        QTest::addColumn<QString>("children");
+        rowsFor(QStringLiteral("outer and inner shadow"), innerShadowXml() + shadowXml());
+        rowsFor(QStringLiteral("outer and preset shadow"), shadowXml() + presetShadowXml());
+        rowsFor(QStringLiteral("inner and preset shadow"), innerShadowXml() + presetShadowXml());
+        rowsFor(QStringLiteral("glow, two shadows, reflection"), glowXml() + innerShadowXml() + shadowXml() + reflectionXml());
+        rowsFor(QStringLiteral("two glows"), glowXml() + swapped(glowXml(), QStringLiteral("63500"), QStringLiteral("12700")));
+        rowsFor(QStringLiteral("two reflections"), reflectionXml() + swapped(reflectionXml(), QStringLiteral("endA=\"300\""), QStringLiteral("endA=\"500\"")));
+    }
+    void twoShadowsAreSavedAsTheFileHadThem()
+    {
+        QFETCH(int, where);
+        QFETCH(QString, children);
+        auto d = openWith(Where(where), listOf(children));
+        QVERIFY(d && theObject(*d));
+        QCOMPARE(effectsIn(savedSlideXml(*d)), asWritten(listOf(children)));
+    }
+    void aChangeToOneOfTwoShadowsKeepsTheOther()
+    {
+        for (Where where : {Shape, Picture, Grouped}) {
+            auto d = openWith(where, listOf(innerShadowXml() + shadowXml() + presetShadowXml()));
+            QVERIFY(d && theObject(*d));
+            theObject(*d)->fx.shadow.blur = 9;
+            const QString saved = effectsIn(savedSlideXml(*d));
+            QVERIFY2(saved.contains(QStringLiteral("blurRad=\"114300\"")) && !saved.contains(QStringLiteral("lumMod")), qPrintable(saved));
+            QVERIFY2(saved.contains(asWritten(innerShadowXml())) && saved.contains(asWritten(presetShadowXml())), qPrintable(saved));
+            auto e = openWith(where, listOf(glowXml() + swapped(glowXml(), QStringLiteral("63500"), QStringLiteral("12700"))));
+            QVERIFY(e && theObject(*e));
+            theObject(*e)->fx.glow.size = 11;
+            const QString glows = effectsIn(savedSlideXml(*e));
+            QVERIFY2(glows.contains(QStringLiteral("rad=\"139700\"")) && glows.contains(QStringLiteral("rad=\"12700\"")) && glows.count(QStringLiteral("<a:satMod")) == 1, qPrintable(glows));
+        }
     }
 
 
