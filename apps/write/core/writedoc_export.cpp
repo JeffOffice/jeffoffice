@@ -427,6 +427,20 @@ bool aRunHasALanguageOrNoProof(WriteDoc &doc)
     return false;
 }
 
+// Whether the old place of a tracked move holds a comment (the start or end of its range, or the mark that refers to it). An .odt keeps a comment once, in the new place, so rejecting the move there takes it out.
+bool aMovedPlaceHoldsAComment(WriteDoc &doc)
+{
+    for (const Revision &r : revisionsIn(doc.story())) {
+        if (r.kind != Revision::MovedFrom) continue;
+        for (QTextBlock b = doc.story()->findBlock(r.from); b.isValid() && b.position() <= r.to; b = b.next())
+            for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+                const QTextCharFormat cf = it.fragment().charFormat();
+                if (cf.hasProperty(prop::Atom) && storedBytes(cf, prop::Atom).contains("comment")) return true;
+            }
+    }
+    return false;
+}
+
 } // namespace
 
 QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
@@ -442,6 +456,7 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
                 *notes << QCoreApplication::translate("odt", "drop caps (the letters are saved as ordinary ones)");
                 break;
             }
+        if (aMovedPlaceHoldsAComment(*this)) *notes << QCoreApplication::translate("odt", "comments in moved text (Reject takes them out with the moved text when the file is opened again)");
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
     }

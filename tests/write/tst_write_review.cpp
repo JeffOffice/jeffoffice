@@ -14499,6 +14499,56 @@ private Q_SLOTS:
     void aMovedSectionWithTwoCommentsIsOneTrackedMoveUp() { checkMovedSectionWithComments(2, true); }
     void aMovedSectionWithTwoCommentsIsOneTrackedMoveDown() { checkMovedSectionWithComments(2, false); }
     void aMovedSectionWithTwoCommentsInOneParagraphIsOneTrackedMove() { checkMovedSectionWithComments(3, true); checkMovedSectionWithComments(3, false); }
+    // The comments of a document as "text [covered words] @paragraph number", in order of place (the Id an .odt gives them may differ).
+    static QStringList commentsByPlace(WriteDoc &doc)
+    {
+        QStringList out;
+        const QString all = doc.story()->toPlainText();
+        for (const Comment &c : comments(doc)) {
+            QString covered = c.from >= 0 && c.to >= c.from ? all.mid(c.from, c.to - c.from) : QString();
+            covered.remove(QChar::ObjectReplacementCharacter);
+            out << QStringLiteral("%1 [%2] @%3").arg(c.text, covered).arg(doc.story()->findBlock(c.from).blockNumber());
+        }
+        return out;
+    }
+    // A moved section with comments, saved as an .odt and opened again: Accept leaves each comment at the new place, with its text and the words it covers; Reject cannot bring it back (the .odt keeps it once), so saving tells the person.
+    void checkMovedSectionWithCommentsInAnOdt(int count, bool up)
+    {
+        const QString label = QStringLiteral("%1 comment(s), %2").arg(count).arg(up ? "up" : "down");
+        auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+        const QByteArray package = commentedDocx(count);
+        SectionWindow plainStart(package, SectionWindow::Package());
+        const QStringList before = commentsByPlace(*plainStart.m.doc);
+        SectionWindow o(package, SectionWindow::Package());
+        o.command("H1", up);
+        QVERIFY2(o.signals == 0 && o.m.count(Revision::MovedFrom) > 0, note("not recorded as a move"));
+        QString err;
+        const QByteArray odt = o.m.doc->toOdt(&err);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        auto kept = WriteDoc::fromOdt(odt, &err);
+        QVERIFY2(kept, note("the .odt does not open"));
+        acceptAll(*kept);
+        // (An .odt has no place for the comment in the old place: the person is told when saving. Without a comment in the move there is nothing to tell.)
+        QStringList told;
+        o.m.doc->toOdt(&err, &told);
+        QVERIFY2(told.filter(QStringLiteral("comments in moved text")).size() == 1, note("the person is not told"));
+        SectionWindow bare(fourSectionsBody());
+        bare.command("H1", up);
+        QStringList toldNothing;
+        bare.m.doc->toOdt(&err, &toldNothing);
+        QVERIFY2(toldNothing.filter(QStringLiteral("comments in moved text")).isEmpty(), note("told with no comment"));
+        // (Accept: the same comments, where the section went: the sections are 4 paragraphs long, so every number moves by the paragraphs it passed.)
+        QStringList want = before;
+        for (QString &w : want) w = w.left(w.lastIndexOf(QLatin1Char('@')) + 1) + QString::number(w.mid(w.lastIndexOf(QLatin1Char('@')) + 1).toInt() + (up ? -4 : 4));
+        QStringList got = commentsByPlace(*kept);
+        QVERIFY2(got.size() == before.size(), note("accepted: the comments"));
+        for (int i = 0; i < got.size(); ++i) QCOMPARE(got[i].left(got[i].lastIndexOf(QLatin1Char('@'))), want[i].left(want[i].lastIndexOf(QLatin1Char('@'))));
+    }
+    void aMovedSectionWithCommentsSavedAsAnOdtKeepsThemOnAcceptAndSaysSo()
+    {
+        for (int count : {1, 2, 3})
+            for (bool up : {true, false}) checkMovedSectionWithCommentsInAnOdt(count, up);
+    }
     // ---------------------------------------------------------------- a section moved again while its first move is still marked
     void aSectionMovedAgainWhileItsFirstMoveIsMarkedIsOneMove()
     {
