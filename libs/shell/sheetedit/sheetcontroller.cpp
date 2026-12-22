@@ -650,7 +650,7 @@ void SheetController::tabRunMoved()
 void SheetController::endTabRunIfLeft()
 {
     if (m_finishing || m_tabOriginCol < 0) return;
-    if (m_p.view->sheet().data().sheetIndex == m_tabSheet && m_p.view->selection() == m_tabAt) return;
+    if (m_p.view->sheet().data().sheetIndex == m_tabSheet && m_p.view->selection() == m_tabAt && !m_p.view->hasSeveralRanges()) return;
     m_tabOriginCol = m_tabRow = -1;
 }
 
