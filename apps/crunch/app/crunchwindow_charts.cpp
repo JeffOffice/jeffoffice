@@ -815,7 +815,8 @@ void CrunchWindow::formatAxisDialog(bool horizontal)
     if (m_formatAxisAsker) {
         if (!m_formatAxisAsker(horizontal, &made)) return;
     } else {
-        FormatAxisDialog dialog(*now, horizontal ? tr("Format Horizontal Axis") : tr("Format Vertical Axis"), this);
+        const grid::ObjectBox box = m_objects->layer()->boxNow(id);
+        FormatAxisDialog dialog(*now, horizontal ? tr("Format Horizontal Axis") : tr("Format Vertical Axis"), this, axisScaleOf(chart, QSizeF(box.w, box.h) * 0.75, horizontal));
         if (dialog.exec() != QDialog::Accepted) return;
         made = dialog.result();
     }

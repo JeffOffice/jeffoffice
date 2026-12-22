@@ -492,6 +492,12 @@ bool WriteWindow::chartNow(office::Chart *out)
 
 QString WriteWindow::chartId() { return m_doc ? QString::number(m_view->selectedPicture()) : QString(); }
 
+QSizeF WriteWindow::chartSize()
+{
+    const write::PictureInfo pic = m_doc ? write::pictureAt(*m_doc, m_doc->story(), m_view->selectedPicture()) : write::PictureInfo();
+    return pic.valid ? QSizeF(pic.width, pic.height) : jp::ChartDesignHost::chartSize();
+}
+
 office::Theme WriteWindow::chartTheme() { return m_doc ? write::chartThemeOf(*m_doc) : office::defaultTheme(); }
 
 bool WriteWindow::changeChart(const QString &label, const std::function<void(office::Chart *)> &edit)

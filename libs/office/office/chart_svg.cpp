@@ -305,6 +305,8 @@ public:
     void paint();
     // Whether anything was left out for want of room in the picture (labels, entries of the legend, labels along an axis).
     bool leftOut() const { return m_leftOut; }
+    // Works the chart out as paint() does, up to the scales of its axes, and gives the scale of the value axis `id` (empty when it has none).
+    std::optional<Scale> scaleOfAxis(qint64 id);
 
 private:
     // ---- text
@@ -413,6 +415,7 @@ private:
     ChartAxis m_defaultCat, m_defaultVal;
     Scale m_scale, m_scale2;
     Scale m_xScale;                       // a scatter's horizontal scale
+    bool m_scalesOnly = false, m_scaled = false;   // stop once the scales are made (scaleOfAxis); they are made
     bool m_percent = false;
     double m_baseline = 0;
 };
@@ -978,6 +981,8 @@ void ChartPainter::paintRadar(const QRectF &area)
         }
     if (m_n <= 0) return;
     m_scale = scaleOf(*m_val, lo, hi, false);
+    m_scaled = true;
+    if (m_scalesOnly) return;
     const Scale &scale = m_scale;
     // the marks of the value axis
     QVector<double> ticks;
@@ -2004,6 +2009,8 @@ void ChartPainter::paintAxes(const QRectF &outer)
             m_scale2 = scaleOf(*m_val2, lo, hi, false);
         }
     }
+    m_scaled = true;
+    if (m_scalesOnly) return;
     // Where the category axis crosses the value axis.
     const double crossBase = m_cat->hasCrossesAt ? m_cat->crossesAt : (m_cat->crosses == QLatin1String("min") ? m_scale.min : m_cat->crosses == QLatin1String("max") ? m_scale.max : 0.0);
     m_baseline = std::clamp(crossBase, m_scale.min, m_scale.max);
@@ -2379,6 +2386,18 @@ void ChartPainter::drawAxisTitle(const ChartTitle &t, const QFont &font, const Q
     const double rad = angle * kPi / 180, cs = std::fabs(std::cos(rad)), sn = std::fabs(std::sin(rad));
     const double boxW = w * cs + h * sn, boxH = w * sn + h * cs;
     drawText(t.text, font, color, QPointF(t.x * m_size.width() + boxW / 2, t.y * m_size.height() + boxH / 2), 0.5, 0.5, angle);
+}
+
+std::optional<Scale> ChartPainter::scaleOfAxis(qint64 id)
+{
+    m_scalesOnly = true;
+    paint();
+    if (!m_scaled) return std::nullopt;
+    if (m_val && m_val->id == id) return m_scale;
+    if (m_val2 && m_val2->id == id) return m_scale2;
+    // (the axis across is one of values only in a scatter or bubble chart)
+    if (m_cat && m_cat->id == id && !m_chart.plots.isEmpty() && m_chart.plots.first().type == ChartType::Scatter) return m_xScale;
+    return std::nullopt;
 }
 
 void ChartPainter::paint()
@@ -2997,6 +3016,30 @@ QByteArray chartSvg(const Chart &chartWithFilters, const QSizeF &size, bool *coa
             return svg;
         }
     }
+}
+
+std::optional<ChartAxisScale> chartAxisScale(const Chart &chartWithFilters, const QSizeF &size, qint64 axisId)
+{
+    const QSizeF s = pictureSize(size);
+    const Limits limits = limitsAt(0);
+    bool thinned = false;
+    const Chart chart = drawnChart(unfiltered(chartWithFilters), limits, &thinned);
+    // (measured on the device the chart is drawn on, so that the room its words take is the same)
+    QBuffer buf;
+    buf.open(QIODevice::WriteOnly);
+    QSvgGenerator gen(QSvgGenerator::SvgVersion::Svg11);
+    gen.setOutputDevice(&buf);
+    gen.setResolution(72);
+    gen.setSize(QSize(int(std::ceil(s.width())), int(std::ceil(s.height()))));
+    gen.setViewBox(QRectF(QPointF(0, 0), s));
+    QPainter p(&gen);
+    ChartPainter painter(chart, &p, &gen, s, limits);
+    const std::optional<Scale> scale = painter.scaleOfAxis(axisId);
+    if (!scale) return std::nullopt;
+    // (the usual minor step is a fifth of the major one)
+    const ChartAxis *axis = chart.axis(axisId);
+    const double minor = axis && axis->minorUnit > 0 ? axis->minorUnit : scale->logBase >= 2 ? scale->logBase : scale->major / 5;
+    return ChartAxisScale{scale->min, scale->max, scale->major, minor};
 }
 
 QByteArray chartSvgTuned(const Chart &chartWithFilters, const QSizeF &size, int separateLines, int segmentsPerPath, int separateMarkers)

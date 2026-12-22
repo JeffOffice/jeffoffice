@@ -19,9 +19,11 @@
 #include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QPixmap>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QVBoxLayout>
 
@@ -992,17 +994,45 @@ ObjectProperties ObjectPropertiesDialog::result() const
     return p;
 }
 
-FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QString &title, QWidget *parent)
-    : QDialog(parent), m_axis(axis)
+namespace {
+
+// A number of an axis: as many decimals as it has, and no zeros after them (0.5, not 0.5000).
+class AxisNumberBox : public QDoubleSpinBox {
+public:
+    explicit AxisNumberBox(QWidget *parent) : QDoubleSpinBox(parent)
+    {
+        setRange(-1e15, 1e15);
+        setDecimals(10);
+    }
+    QString textFromValue(double v) const override
+    {
+        QLocale l = locale();
+        l.setNumberOptions(QLocale::OmitGroupSeparator);
+        return l.toString(v == 0 ? 0.0 : v, 'f', QLocale::FloatingPointShortest);   // (never "-0")
+    }
+};
+
+} // namespace
+
+AxisScaleFn axisScaleOf(const jp::office::Chart &chart, const QSizeF &points, bool horizontal)
+{
+    return [chart, points, horizontal](const jp::office::ChartAxis &axis) -> std::optional<jp::office::ChartAxisScale> {
+        jp::office::Chart probe = chart;
+        probe.drawTrendlines = true;   // (as the chart is drawn)
+        jp::office::sheet::setAxisFormat(&probe, horizontal, false, axis);
+        return jp::office::chartAxisScale(probe, points, axis.id);
+    };
+}
+
+FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QString &title, QWidget *parent, const AxisScaleFn &scale)
+    : QDialog(parent), m_axis(axis), m_scale(scale)
 {
     setWindowTitle(title);
     setObjectName(QStringLiteral("formatAxisDialog"));
     auto *form = new QFormLayout(this);
     const bool numbers = axis.kind == jp::office::ChartAxis::Value;
     auto spin = [this](double value) {
-        auto *box = new QDoubleSpinBox(this);
-        box->setRange(-1e15, 1e15);
-        box->setDecimals(4);
+        auto *box = new AxisNumberBox(this);
         box->setValue(value);
         return box;
     };
@@ -1111,6 +1141,27 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     form->addRow(buttons);
+    // The automatic numbers follow the ones that are set, and the kind of scale.
+    for (const QCheckBox *box : {m_autoMin, m_autoMax, m_autoMajor, m_autoMinor, m_log}) connect(box, &QCheckBox::toggled, this, &FormatAxisDialog::showAutomatic);
+    for (const QDoubleSpinBox *box : {m_min, m_max, m_major, m_minor, m_logBase}) connect(box, &QDoubleSpinBox::valueChanged, this, &FormatAxisDialog::showAutomatic);
+    showAutomatic();
+}
+
+// Puts in the box of each automatic number what the chart uses for it.
+void FormatAxisDialog::showAutomatic()
+{
+    if (!m_scale || m_axis.kind != jp::office::ChartAxis::Value) return;
+    const std::optional<jp::office::ChartAxisScale> now = m_scale(result());
+    if (!now) return;
+    auto show = [](const QCheckBox *automatic, QDoubleSpinBox *box, double value) {
+        if (!automatic->isChecked()) return;
+        const QSignalBlocker quiet(box);
+        box->setValue(value);
+    };
+    show(m_autoMin, m_min, now->min);
+    show(m_autoMax, m_max, now->max);
+    show(m_autoMajor, m_major, now->major);
+    show(m_autoMinor, m_minor, now->minor);
 }
 
 QString FormatAxisDialog::problem() const
@@ -1137,8 +1188,8 @@ jp::office::ChartAxis FormatAxisDialog::result() const
     if (a.kind == jp::office::ChartAxis::Value) {
         a.autoMin = m_autoMin->isChecked();
         a.autoMax = m_autoMax->isChecked();
-        a.min = m_min->value();
-        a.max = m_max->value();
+        if (!a.autoMin) a.min = m_min->value();   // (an automatic box shows the chart's number, which is not the axis' own)
+        if (!a.autoMax) a.max = m_max->value();
         a.majorUnit = m_autoMajor->isChecked() ? 0 : m_major->value();
         a.minorUnit = m_autoMinor->isChecked() ? 0 : m_minor->value();
         a.logBase = m_log->isChecked() ? std::round(m_logBase->value()) : 0;

@@ -78,6 +78,11 @@ public:
         const PictureItem *pic = selectedChart(m_ed);
         return pic ? pic->id : QString();
     }
+    QSizeF chartSize() override
+    {
+        const PictureItem *pic = selectedChart(m_ed);
+        return pic ? pic->rect.size() : ChartDesignHost::chartSize();
+    }
     office::Theme chartTheme() override
     {
         const PictureItem *pic = selectedChart(m_ed);

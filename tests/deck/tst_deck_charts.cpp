@@ -322,6 +322,8 @@ private Q_SLOTS:
         QCOMPARE(selectedChartInfo(ed).form, office::sheet::ChartForm::Line);
         // Format Axis: a lowest value for the vertical axis.
         withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
+            QVERIFY(d->findChild<QDoubleSpinBox *>(QStringLiteral("axisMax"))->value() > 0);   // (what the chart uses, though it is automatic)
+            QVERIFY(d->findChild<QDoubleSpinBox *>(QStringLiteral("axisMajor"))->value() > 0);
             d->findChild<QCheckBox *>(QStringLiteral("axisMinAuto"))->setChecked(false);
             d->findChild<QDoubleSpinBox *>(QStringLiteral("axisMin"))->setValue(-5);
         });
