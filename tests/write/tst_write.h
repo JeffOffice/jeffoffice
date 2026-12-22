@@ -950,6 +950,7 @@ private Q_SLOTS:
     void aPageShowingTheTotalIsMadeAgainWhenTheTotalChanges();
     void onlyThePagesInViewAreMade();
     void zoomRunsFromTenToFiveHundredPercent();
+    void aZoomTypedInTheStatusBarBoxIsTaken();
     void thePagesAreDrawnWithTheirText();
     void viewGridlinesDrawsTheEdgesOfCellsThatHaveNoLines();
     void draggingAColumnBorderSetsTheColumnsWidth();

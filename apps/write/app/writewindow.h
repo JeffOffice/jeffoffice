@@ -743,6 +743,7 @@ private:
     void showFontDialog();
     void showParagraphDialog();
     void showZoomDialog();
+    void showCustomZoom();
     void showContextMenu(const QPoint &globalPos);
     // Where a PDF is to be written: asked for, or what the stand-in (tests) gives. Empty when none was chosen.
     QString pdfPathToWrite(const QString &title);

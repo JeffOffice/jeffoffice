@@ -149,6 +149,11 @@
    "magnify",
    "scale"
   ],
+  "zoom.custom": [
+   "magnify",
+   "scale",
+   "percent"
+  ],
   "ribbon.cover": [
    "title page"
   ]

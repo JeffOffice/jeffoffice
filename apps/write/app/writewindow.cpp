@@ -71,6 +71,7 @@
 #include <cmath>
 #include <functional>
 #include "app/plaintext.h"
+#include "app/zoombox.h"
 
 namespace jp {
 
@@ -730,6 +731,7 @@ void WriteWindow::createViewActions()
     mk("zoom.multiplePages", tr("Multiple Pages"), "files", QKeySequence(), [v] { v->setZoomMode(write::PageView::ZoomMode::ManyPages, 2, 1); });
     mk("zoom.pageWidth", tr("Page Width"), "maximize-2", QKeySequence(), [v] { v->setZoomMode(write::PageView::ZoomMode::PageWidth); });
     mk("zoom.dialog", tr("Zoom…"), "zoom-in", QKeySequence(), [this] { showZoomDialog(); });
+    mk("zoom.custom", tr("Custom Zoom…"), "zoom-in", QKeySequence(), [this] { showCustomZoom(); });
 }
 
 void WriteWindow::showFontDialog()
@@ -749,6 +751,15 @@ void WriteWindow::showParagraphDialog()
 void WriteWindow::showZoomDialog()
 {
     write::zoomDialog(this, m_view);
+    m_view->setFocus(Qt::OtherFocusReason);
+}
+
+// A zoom typed as a percent, from the percent in the status bar (the same box as in the other apps).
+void WriteWindow::showCustomZoom()
+{
+    const int least = int(std::lround(write::PageView::kLeastZoom * 100)), most = int(std::lround(write::PageView::kMostZoom * 100));
+    const int typed = jp::askZoomPercent(this, std::clamp(int(std::lround(m_view->zoom() * 100)), least, most), least, most);
+    if (typed > 0) m_view->setZoom(typed / 100.0);
     m_view->setFocus(Qt::OtherFocusReason);
 }
 

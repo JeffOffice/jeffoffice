@@ -93,6 +93,11 @@
   "view.master": [
    "master"
   ],
+  "zoom.dialog": [
+   "magnify",
+   "scale",
+   "percent"
+  ],
   "zoom.page": [
    "fit page",
    "whole page"

@@ -34,6 +34,7 @@
 #include "app/equationedit.h"
 #include "wml/wmlmathedit.h"
 #include "app/widgets.h"
+#include "app/zoombox.h"
 #include "app/worksheetgrid.h"
 #include "canvas/canvas.h"
 #include "core/fonts.h"
@@ -1086,7 +1087,8 @@ void MainWindow::buildStatusBar()
     zi->setDefaultAction(act("zoom.in"));
     zi->setAutoRaise(true);
     sb->addPermanentWidget(zi);
-    m_zoomLabel = plainLabel(new QLabel(QStringLiteral("100%")));
+    m_zoomLabel = plainLabel(new jp::PercentLabel(QStringLiteral("100%"), act("zoom.dialog")));
+    m_zoomLabel->setObjectName(QStringLiteral("zoomPercent"));
     m_zoomLabel->setMinimumWidth(44);
     sb->addPermanentWidget(m_zoomLabel);
     mkBtn("zoom.page");
