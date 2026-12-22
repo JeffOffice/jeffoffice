@@ -39,6 +39,7 @@
 
 #include "../localepin.h"
 #include "../withdialog.h"
+#include "../zoomboxchecks.h"
 
 using namespace jp;
 using namespace crunchtest;
@@ -579,6 +580,18 @@ private Q_SLOTS:
         withDialog([&] { win.w.act("zoom.dialog")->trigger(); }, QStringLiteral("zoomDialog"), type(100, 67));
         QCOMPARE(shown->text(), QStringLiteral("67%"));
         QCOMPARE(v->zoom(), 0.85);
+    }
+
+    // The same typed zoom as in every app: 81 in the box the percent opens, with its limits of 10 and 400.
+    void aZoomTypedInTheBoxTakesWhatTheBoxAllows()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        auto *shown = win.w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(shown);
+        QCOMPARE(shown->toolTip(), QStringLiteral("Click to type a zoom."));
+        CHECK_TYPED_ZOOM(shown, win.w.view()->zoom(), 10, 400);
     }
 
     // Zoom to Selection makes the selected block as large as the window allows (whole percents, 10% to 400%) and brings its top left cell to the corner; 100% puts the zoom back.
