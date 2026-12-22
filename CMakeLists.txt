@@ -376,6 +376,7 @@ qt_add_executable(jptests
   tests/shell/tst_shell_packandgo.cpp
   tests/shell/tst_shell_shapetext.cpp
   tests/shell/tst_shell_proofing.cpp
+  tests/shell/tst_shell_endguard.cpp
   tests/shell/tst_shell_pasteoffer.cpp
   tests/shell/tst_shell_clipboardpane.cpp
   tests/shell/tst_shell_pastedefaults.cpp
@@ -395,6 +396,12 @@ target_link_libraries(jpcrashtest PRIVATE jeffoffice-common)
 set_target_properties(jpcrashtest PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
 add_dependencies(jptests jpcrashtest)
 target_compile_definitions(jptests PRIVATE JP_CRASHTEST="$<TARGET_FILE:jpcrashtest>")
+# A program that does not end, for the test of the guard at the end of every test program (QTEST_MAIN, so the guard's path for those is the one tried).
+qt_add_executable(jpendguardprobe tests/endguardprobe.cpp)
+target_link_libraries(jpendguardprobe PRIVATE Qt6::Test)
+set_target_properties(jpendguardprobe PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
+add_dependencies(jptests jpendguardprobe)
+target_compile_definitions(jptests PRIVATE JP_ENDGUARDPROBE="$<TARGET_FILE:jpendguardprobe>")
 # Loads fonts the way a program does, for the test of which fonts win.
 qt_add_executable(jpfonttest tests/fonttest.cpp)
 target_link_libraries(jpfonttest PRIVATE jeffoffice-common)
