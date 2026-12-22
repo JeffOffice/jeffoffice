@@ -427,24 +427,39 @@ bool aRunHasALanguageOrNoProof(WriteDoc &doc)
     return false;
 }
 
-// Whether the old place of a tracked move holds a comment (the start or end of its range, or the mark that refers to it). An .odt keeps a comment once, in the new place, so rejecting the move there takes it out.
-bool aMovedPlaceHoldsAComment(WriteDoc &doc)
+// The old places of the tracked moves that hold a comment (the start or end of its range, or the mark that refers to it).
+QVector<Revision> movesHoldingAComment(WriteDoc &doc)
 {
+    QVector<Revision> out;
     for (const Revision &r : revisionsIn(doc.story())) {
         if (r.kind != Revision::MovedFrom) continue;
-        for (QTextBlock b = doc.story()->findBlock(r.from); b.isValid() && b.position() <= r.to; b = b.next())
-            for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+        bool holds = false;
+        for (QTextBlock b = doc.story()->findBlock(r.from); b.isValid() && b.position() <= r.to && !holds; b = b.next())
+            for (QTextBlock::iterator it = b.begin(); !it.atEnd() && !holds; ++it) {
                 const QTextCharFormat cf = it.fragment().charFormat();
-                if (cf.hasProperty(prop::Atom) && storedBytes(cf, prop::Atom).contains("comment")) return true;
+                holds = cf.hasProperty(prop::Atom) && storedBytes(cf, prop::Atom).contains("comment");
             }
+        if (holds) out.push_back(r);
     }
-    return false;
+    return out;
 }
 
 } // namespace
 
 QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
 {
+    // An .odt can't hold the old place of a move for a comment (Reject would take the comment out with the moved text): a move of text that holds comments is saved as already made, from a copy, so
+    // that this document keeps its tracked move.
+    if (!movesHoldingAComment(*this).isEmpty()) {
+        std::unique_ptr<WriteDoc> applied = fromDocx(toDocx(error), error, nullptr, false);
+        if (applied) {
+            resolveRevisions(*applied, applied->story(), movesHoldingAComment(*applied), true);
+            if (movesHoldingAComment(*applied).isEmpty()) {
+                if (notes) *notes << QCoreApplication::translate("odt", "tracked moves of text that holds comments (saved as already moved)");
+                return applied->toOdt(error, notes);
+            }
+        }
+    }
     m_dropCapsAsFrames = false;
     const QByteArray docx = toDocx(error);
     m_dropCapsAsFrames = true;
@@ -456,7 +471,6 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
                 *notes << QCoreApplication::translate("odt", "drop caps (the letters are saved as ordinary ones)");
                 break;
             }
-        if (aMovedPlaceHoldsAComment(*this)) *notes << QCoreApplication::translate("odt", "comments in moved text (Reject takes them out with the moved text when the file is opened again)");
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
     }
