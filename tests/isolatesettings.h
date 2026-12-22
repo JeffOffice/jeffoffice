@@ -4,6 +4,8 @@
 // end of a run: a setting with a name no other program has is written the way the apps write theirs, and is found in the run's own folder and not in the person's. (A checksum of the
 // person's files would also change when another program, the person's own JeffWrite open beside the tests among them, saved its settings meanwhile.)
 
+#include "endguard.h"
+
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDateTime>

@@ -10,7 +10,7 @@ A program that truly cannot be isolated goes in ALLOWED below, with the reason.
 
     python3 tools/check_test_isolation.py
 
-Prints each program that lacks it, with what to add, and exits 1, or prints "test isolation ok" and exits 0.
+Every such program under tests/ must also reach tests/endguard.h, the guard that ends a program whose tests have finished and that does not end (isolatesettings.h includes it). Prints each program that lacks it, with what to add, and exits 1, or prints "test isolation ok" and exits 0.
 """
 import pathlib
 import re
@@ -18,6 +18,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = "isolatesettings.h"
+# (the guard at the end of every test program, tests/endguard.h: it ends a program whose tests have finished and that does not end. tests/isolatesettings.h includes it, so a program that
+# has the one has the other; the check below keeps it so, and a test program with a main of its own that reaches only the one is reported.)
+GUARD = "endguard.h"
 
 # path -> reason
 ALLOWED = {
@@ -33,16 +36,16 @@ def read(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def includes_header(path: pathlib.Path, seen: set) -> bool:
+def includes_header(path: pathlib.Path, seen: set, header: str = HEADER) -> bool:
     if path in seen or not path.is_file():
         return False
     seen.add(path)
     for name in INCLUDE.findall(read(path)):
-        if pathlib.PurePosixPath(name).name == HEADER:
+        if pathlib.PurePosixPath(name).name == header:
             return True
         for base in (path.parent, ROOT / "tests", ROOT / "tools"):
             cand = (base / name).resolve()
-            if cand.is_file() and ROOT in cand.parents and includes_header(cand, seen):
+            if cand.is_file() and ROOT in cand.parents and includes_header(cand, seen, header):
                 return True
     return False
 
@@ -59,6 +62,11 @@ def linked_with_runner(rel: str) -> bool:
 
 def main() -> int:
     bad = []
+    # the guard itself: isolatesettings.h must include it, and the shared runner must call it (it writes the file tools/ci_tests.sh waits for and arms the end of the run)
+    if not includes_header(ROOT / "tests" / HEADER, set(), GUARD):
+        bad.append(f"tests/{HEADER}: does not include {GUARD}: no test program is guarded against a hang at its end")
+    if "endguard::finished" not in read(ROOT / "tests" / "testrunner.cpp"):
+        bad.append("tests/testrunner.cpp: does not call jptest::endguard::finished(code) at the end of a run")
     for sub in ("tests", "tools"):
         for path in sorted((ROOT / sub).rglob("*.cpp")):
             rel = path.relative_to(ROOT).as_posix()
@@ -67,7 +75,12 @@ def main() -> int:
                 continue
             if sub == "tools" and not USES.search(text):
                 continue
-            if rel in ALLOWED or includes_header(path, set()) or linked_with_runner(rel):
+            if rel in ALLOWED:
+                continue
+            if sub == "tests" and not linked_with_runner(rel) and not includes_header(path, set(), GUARD):
+                bad.append(f'{rel}: no guard at its end (a program that hangs there holds up the job for 45 minutes); add #include "{HEADER if path.parent.name == "tests" else "../" + HEADER}", which brings tests/{GUARD}')
+                continue
+            if includes_header(path, set()) or linked_with_runner(rel):
                 continue
             inc = "../tests/" + HEADER if sub == "tools" else (HEADER if path.parent.name == "tests" else "../" + HEADER)
             bad.append(f'{rel}: no settings isolation; add #include "{inc}" (or list it in ALLOWED of tools/check_test_isolation.py with the reason)')
