@@ -135,7 +135,8 @@ xargs -P "$jobs" -L 1 bash -c 'id=$1; prog=$2; shard=$3; shift 3; started=$(date
     pid=$!
     # (the real status of the program is collected with wait on every path where it is gone, and is the code of the part; 97 = given up at exit, with a zero status. Many test programs
     # (QTEST_MAIN) never write a done file, so a missing one with status 0 is no failure, Dec 4 2026)
-    if bash tools/ci_wait_exit.sh "$pid" "$id" > "$id.stuck" 2>&1; then wait "$pid"; echo $? > "$id.code"
+    # (a program has a time limit by its name, tools/ci_limits.sh: one that has not ended when it has passed is ended with its process tree and fails as TIMED OUT: <program>, the others go on)
+    if bash tools/ci_wait_exit.sh "$pid" "$id" "$(bash tools/ci_limits.sh "$prog")" > "$id.stuck" 2>&1; then wait "$pid"; echo $? > "$id.code"
     else cat "$id.stuck" >> "$id.log"; c=$(cat "$id.done" 2>/dev/null); echo $(( ${c:-0} == 0 ? 97 : c )) > "$id.code"; fi
     echo "$id finished in $(( $(date +%s) - started )) s"' _ < "$parts"
 
@@ -151,6 +152,8 @@ while read -r ID N SHARD ARGS; do
     # (the seconds of each test class, to deal the classes by: WEIGHTS below)
     grep -a '^CLASSTIME ' "$ID.log" 2>/dev/null | tr -d '\r' | sort -k3 -n -r | head -12 | sed "s/^/$ID /"
     if [ "$ncode" -ne 0 ]; then echo "--- $ID.log (the end)"; tail -60 "$ID.log"; fi
+    # (the program was given up on: its name on a line of its own, for whoever reads the job's summary)
+    if grep -aq '^TIMED OUT: ' "$ID.log" 2>/dev/null; then echo "TIMED OUT: $N (part $ID)"; fi
     # (macOS test job only, JO_RETRY_ONCE=1: a program that failed runs ONE more time; passing the second time lists its first failures as RETRIED-PASSED
     # lines for the landing tools and the job summary, tools/ci_retry_once.sh)
     if [ "$ncode" -ne 0 ] && [ "${JO_RETRY_ONCE:-}" = 1 ]; then
@@ -164,7 +167,7 @@ while read -r ID N SHARD ARGS; do
     # crash is in the log; a crash can depend on the tests before it, so the part runs again as it did.
     failed=$(grep -oE 'Totals: [0-9]+ passed, [0-9]+ failed' "$ID-results.txt" 2>/dev/null | awk '{s += $4} END {print s + 0}')
     # (not for a program that was given up at exit: it ran to its end, and the debugger would wait for the same hang)
-    if [ "$ncode" -ne 0 ] && [ "$failed" -eq 0 ] && ! grep -aq 'STUCK AT EXIT' "$ID.log" 2>/dev/null; then
+    if [ "$ncode" -ne 0 ] && [ "$failed" -eq 0 ] && ! grep -aqE 'STUCK AT EXIT|^TIMED OUT: ' "$ID.log" 2>/dev/null; then
         echo "--- stack of the crash of $ID"
         if [ "$SHARD" != "-" ]; then export JO_APPCHECK_SHARD=$SHARD; else unset JO_APPCHECK_SHARD; fi
         # shellcheck disable=SC2086

@@ -1,10 +1,13 @@
 #!/bin/bash
-# Waits for a test program to end after its run is over (tools/ci_tests.sh): usage  ci_wait_exit.sh <pid> <part id>
+# Waits for a test program to end (tools/ci_tests.sh): usage  ci_wait_exit.sh <pid> <part id> [time limit in seconds]
+# With a time limit (CI_PROGRAM_LIMIT, set by tools/ci_tests.sh from what each program takes), a program still there when the limit has passed is given up whatever it is doing, before or
+# during its tests too (Dec 22 2026: one that did nothing for 40 minutes), with the line "TIMED OUT: <part id>". A program given up either way is ended with its whole process tree
+# (tools/ci_kill_tree.sh), so that the next program, and the next job, do not meet it.
 # The run is over when the program has written <id>.done (JP_DONE_FILE, tests/testrunner.cpp). The program is given up (exit status 1, the evidence
 # printed first) only when it has used NO CPU for CI_EXIT_IDLE_POLLS polls in a row (a program that is slow to end but working is waited for: a
 # loaded machine stretches a wall-clock limit), or is still there CI_EXIT_CAP_POLLS polls after its run ended (10 minutes at the defaults).
 # Exit status 0: the program ended.
-pid=$1; id=$2
+pid=$1; id=$2; limit=${3:-0}
 poll=${CI_EXIT_POLL:-2}; idle_limit=${CI_EXIT_IDLE_POLLS:-45}; cap=${CI_EXIT_CAP_POLLS:-300}
 os=$(uname -s)
 
@@ -43,14 +46,18 @@ evidence() {
         fi ;;
     *)
         w=$(winpid)
+        # (the stack of every thread, with the debugger that comes with the compiler on the CI machines: IQTA_TOOLS, as tools/ci_tests.sh uses it for a crash; nothing is added)
+        g=""; [ -n "${IQTA_TOOLS:-}" ] && g="$(cygpath -u "$IQTA_TOOLS" 2>/dev/null)/mingw1310_64/bin/gdb.exe"
+        if [ -n "$g" ] && [ -x "$g" ]; then timeout -k 5 90 "$g" -q -batch -p "$w" -ex "thread apply all bt 30" 2>&1 | grep -v '^\[' | tr -d '\r' | head -150; fi
         powershell -NoProfile -Command "\$q = Get-Process -Id $w; 'threads=' + \$q.Threads.Count + ' handles=' + \$q.HandleCount + ' cpu=' + \$q.TotalProcessorTime; \$q.Threads | ForEach-Object { 'tid=' + \$_.Id + ' state=' + \$_.ThreadState + ' wait=' + \$_.WaitReason + ' start=0x' + \$_.StartAddress.ToString('x') }" 2>&1 | tr -d '\r' | head -60
         dump=$(cygpath -w "$PWD/$id.dmp" 2>/dev/null || echo "$id.dmp")
         powershell -NoProfile -Command "\$j = Start-Process -FilePath rundll32.exe -ArgumentList 'C:\\Windows\\System32\\comsvcs.dll, MiniDump $w $dump full' -PassThru -WindowStyle Hidden; if (-not \$j.WaitForExit(60000)) { Stop-Process -Id \$j.Id -Force }; if (Test-Path '$dump') { 'minidump: ' + (Get-Item '$dump').Length + ' bytes in $dump' } else { 'no minidump' }" 2>&1 | tr -d '\r' ;;
     esac
 }
 
-last=""; same=0; n=0; reason=""; gaveup=0
+last=""; same=0; n=0; reason=""; gaveup=0; timedout=0; t0=$SECONDS
 while alive; do
+    if [ "$limit" -gt 0 ] && [ $((SECONDS - t0)) -ge "$limit" ]; then reason="was still running after its time limit of $limit s"; gaveup=1; timedout=1; break; fi
     if [ -f "$id.done" ]; then
         n=$((n + 1))
         c=$(cpu)
@@ -64,5 +71,7 @@ done
 # (only a program given up on is stuck: one that left the loop because it ended is never asked about again)
 [ "$gaveup" = 1 ] || exit 0
 evidence
-echo "$id: STUCK AT EXIT: the run finished (exit code $(cat "$id.done")) and process $pid $reason"
+bash "$(dirname "$0")/ci_kill_tree.sh" "$pid"
+if [ "$timedout" = 1 ]; then echo "TIMED OUT: $id: process $pid $reason"
+else echo "$id: STUCK AT EXIT: the run finished (exit code $(cat "$id.done")) and process $pid $reason"; fi
 exit 1
