@@ -14341,7 +14341,7 @@ private Q_SLOTS:
             SectionWindow s(heldDocx(what), SectionWindow::Package());
             QVERIFY2(bodyTexts(*s.m.doc).mid(0, 8).join(QLatin1Char('|')).remove(QChar::ObjectReplacementCharacter) == texts.join(QLatin1Char('|')), label);
             s.command("H1", true);
-            const bool recordedMove = what != Held::Comment;   // (a comment is not recorded in the copy as it is in the text: that section is moved as it is, and says so)
+            const bool recordedMove = true;
             QVERIFY2(recordedMove ? s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 : s.signals == 1 && s.m.count(Revision::MovedFrom) == 0, label);
             const bool accept = way % 2 == 0;
             std::unique_ptr<WriteDoc> reopened;
@@ -14366,6 +14366,149 @@ private Q_SLOTS:
     void aMovedSectionHoldingAFieldKeepsItOnce() { checkMovedSectionHolds(Held::Field, "field"); }
     void aMovedSectionHoldingAContentControlKeepsItOnce() { checkMovedSectionHolds(Held::Control, "content control"); }
     void aMovedSectionHoldingANoteReferenceKeepsItOnce() { checkMovedSectionHolds(Held::Note, "note reference"); }
+
+    // ---------------------------------------------------------------- a section with comments, moved as one tracked move
+    // The comments of a document and the words each covers, as text, in order of Id.
+    static QStringList commentSummary(WriteDoc &doc)
+    {
+        QStringList out;
+        const QString all = doc.story()->toPlainText();
+        for (const Comment &c : comments(doc)) {
+            QString covered = c.from >= 0 && c.to >= c.from ? all.mid(c.from, c.to - c.from) : QString();
+            covered.remove(QChar::ObjectReplacementCharacter);
+            out << QStringLiteral("%1 %2 [%3]").arg(c.id, 4).arg(c.text, covered);
+        }
+        out.sort();
+        return out;
+    }
+    // The body of the document: three sections, the middle one (H1) with `count` comments (1: one on "inside"; 2: a second in the paragraph before; 3: two in the same paragraph).
+    static QByteArray commentedBody(int count)
+    {
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        QByteArray first = para(run("B1a")), middle = para(run("before ") + commented(2, "inside") + run(" after"));
+        if (count == 2) first = para(run("B1a ") + commented(3, "second"));
+        if (count == 3) middle = para(run("before ") + commented(2, "inside") + run(" and ") + commented(3, "second") + run(" after"));
+        return head("H0") + para(run("B0")) + head("H1") + first + middle + para(run("B1c")) + head("H2") + para(run("B2")) + head("H3") + para(run("B3"));
+    }
+    static QByteArray commentedDocx(int count)
+    {
+        QByteArray list = commentElement(2, "Ann", "FIRSTWORDS", "10000001");
+        if (count > 1) list += commentElement(3, "Bo", "SECONDWORDS", "10000002");
+        return makeDocxWithComments(commentedBody(count), list);
+    }
+    // What the saved document holds of the comments: each Id's range start, range end, and reference once, in the new place of the move (between the marks of its range) when `marked`.
+    static void checkCommentsOnce(const QByteArray &zip, int count, bool marked, const QString &label)
+    {
+        const QByteArray x = documentXml(zip);
+        for (int id = 2; id < (count > 1 ? 4 : 3); ++id) {
+            const QByteArray n = QByteArray::number(id);
+            QVERIFY2(count_(x, "<w:commentRangeStart w:id=\"" + n + "\"/>") == 1 && count_(x, "<w:commentRangeEnd w:id=\"" + n + "\"/>") == 1 && count_(x, "<w:commentReference w:id=\"" + n + "\"/>") == 1, qPrintable(label + QStringLiteral(": comment %1 is not in the file once").arg(id)));
+            QVERIFY2(x.indexOf("<w:commentRangeStart w:id=\"" + n + "\"/>") < x.indexOf("<w:commentRangeEnd w:id=\"" + n + "\"/>") && x.indexOf("<w:commentRangeEnd w:id=\"" + n + "\"/>") < x.indexOf("<w:commentReference w:id=\"" + n + "\"/>"), qPrintable(label + QStringLiteral(": the marks of comment %1 are out of order").arg(id)));
+            if (marked) {
+                const int start = x.indexOf("<w:commentRangeStart w:id=\"" + n + "\"/>");
+                QVERIFY2(x.lastIndexOf("<w:moveToRangeStart", start) > x.lastIndexOf("<w:moveToRangeEnd", start), qPrintable(label + QStringLiteral(": comment %1 is not in the new place").arg(id)));
+            }
+        }
+        QVERIFY2(count_(partOf(zip, "/word/comments.xml"), "FIRSTWORDS") == 1 && count_(partOf(zip, "/word/comments.xml"), "SECONDWORDS") == (count > 1 ? 1 : 0), qPrintable(label + QStringLiteral(": the comments part")));
+    }
+    static int count_(const QByteArray &hay, const QByteArray &needle) { return int(hay.count(needle)); }
+    // Where the first comment's range starts, relative to the texts of two paragraphs: before the first, between them, or after the second.
+    static int placeOf(const QByteArray &zip, const char *a, const char *b)
+    {
+        const QByteArray x = documentXml(zip);
+        const int at = int(x.indexOf("<w:commentRangeStart w:id=\"2\"/>"));
+        return at < x.indexOf(QByteArray(">") + a + "</w:t>") ? 0 : at < x.indexOf(QByteArray(">") + b + "</w:t>") ? 1 : 2;
+    }
+    void checkMovedSectionWithComments(int count, bool up)
+    {
+        const QString label = QStringLiteral("%1 comment(s), %2").arg(count).arg(up ? "up" : "down");
+        auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+        const QByteArray package = commentedDocx(count);
+        const QStringList texts = {"H0", "B0", "H1", count == 2 ? "B1a second" : "B1a", count == 3 ? "before inside and second after" : "before inside after", "B1c", "H2", "B2", "H3", "B3"};
+        QStringList moved = up ? QStringList{texts[2], texts[3], texts[4], texts[5], texts[0], texts[1], texts[6], texts[7], texts[8], texts[9]} : QStringList{texts[0], texts[1], texts[6], texts[7], texts[2], texts[3], texts[4], texts[5], texts[8], texts[9]};
+        SectionWindow s(package, SectionWindow::Package());
+        auto plain = [&](WriteDoc &d) {
+            QStringList t = bodyTexts(d);
+            for (QString &x : t) x.remove(QChar::ObjectReplacementCharacter);
+            return t;
+        };
+        QVERIFY2(plain(*s.m.doc) == texts, note("start text"));
+        const QStringList list = commentSummary(*s.m.doc);
+        QVERIFY2(list.size() == (count > 1 ? 2 : 1), note("the comments are not read"));
+        s.command("H1", up);
+        QVERIFY2(s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 && s.m.count(Revision::MovedTo) > 0 && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0, note("not recorded as a move"));
+        const QStringList marked = plain(*s.m.doc);   // (both places show while the move is marked)
+        QVERIFY2(marked.size() > texts.size() && commentSummary(*s.m.doc) == list, note("moved: text or comments"));
+        const QVector<Revision::Kind> done = s.m.kinds();
+        QVERIFY2(s.m.doc->undo() && plain(*s.m.doc) == texts && commentSummary(*s.m.doc) == list, note("undo: text or comments"));
+        QVERIFY2(s.m.doc->redo() && plain(*s.m.doc) == marked && commentSummary(*s.m.doc) == list && s.m.kinds() == done, note("redo: text or comments"));
+        // Saved with the marks: each comment once, in the new place; opened again, it is as it was.
+        const QByteArray saved = savedByWindow(s.m.w);
+        QVERIFY2(packageProblem(saved).isEmpty(), note("the saved file has a problem"));
+        checkCommentsOnce(saved, count, true, label);
+        auto reopened = open(saved);
+        QVERIFY2(reopened && plain(*reopened) == marked && commentSummary(*reopened) == list, note("reopened: text or comments"));
+        QVector<Revision::Kind> kinds;
+        for (const Revision &r : revisionsIn(reopened->story())) kinds.push_back(r.kind);
+        QVERIFY2(kinds == done, note("reopened: the marks"));
+        QVERIFY2(documentXml(reopened->toDocx()) == documentXml(saved), note("saved again: not the same file"));
+        // Accept and Reject, in the file opened again and in the window: the text and the comments are all there, the comment at the new place after Accept and at the old one after Reject.
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QVERIFY2(plain(*kept) == moved && commentSummary(*kept) == list, note("accepted: text or comments"));
+        const QByteArray keptFile = kept->toDocx();
+        checkCommentsOnce(keptFile, count, false, label);
+        QVERIFY2(placeOf(keptFile, "H0", "H2") == (up ? 0 : 2), note("accepted: the comment is not at the new place"));
+        auto back = open(saved);
+        rejectAll(*back);
+        QVERIFY2(plain(*back) == texts && commentSummary(*back) == list, note("rejected: text or comments"));
+        const QByteArray backFile = back->toDocx();
+        checkCommentsOnce(backFile, count, false, label);
+        QVERIFY2(placeOf(backFile, "B0", "H2") == 1, note("rejected: the comment is not at the old place"));
+        QVERIFY2(acceptAll(*s.m.doc) > 0 && plain(*s.m.doc) == moved && commentSummary(*s.m.doc) == list, note("accepted in the window: text or comments"));
+        SectionWindow r(package, SectionWindow::Package());
+        r.command("H1", up);
+        QVERIFY2(rejectAll(*r.m.doc) > 0 && plain(*r.m.doc) == texts && commentSummary(*r.m.doc) == list, note("rejected in the window: text or comments"));
+        // An .odt keeps the changes, settles to the same words, and keeps the comments of what is accepted.
+        SectionWindow o(package, SectionWindow::Package());
+        o.command("H1", up);
+        QString err;
+        const QByteArray odt = o.m.doc->toOdt(&err);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        auto odtKept = WriteDoc::fromOdt(odt, &err), odtBack = WriteDoc::fromOdt(odt, &err);
+        QVERIFY2(odtKept && odtBack, note("the .odt does not open"));
+        acceptAll(*odtKept);
+        rejectAll(*odtBack);
+        auto words = [&](WriteDoc &d) {
+            QStringList t = plain(d);
+            t.removeAll(QString());
+            return t;
+        };
+        QVERIFY2(words(*odtKept) == moved && words(*odtBack) == texts, note("the .odt settles to other words"));
+        // (An .odt holds a comment once, in the new place, which Reject takes out with the text put there: only Accept keeps it.)
+        auto said = [](WriteDoc &d) {
+            QStringList t;
+            for (const Comment &c : comments(d)) t << c.text;
+            t.sort();
+            return t;
+        };
+        QVERIFY2(said(*odtKept) == said(*s.m.doc) && said(*odtKept).size() == list.size(), qPrintable(note("the .odt accepted: the comments") + said(*odtKept).join(QLatin1Char('|'))));
+    }
+    void aMovedSectionWithOneCommentIsOneTrackedMoveUp() { checkMovedSectionWithComments(1, true); }
+    void aMovedSectionWithOneCommentIsOneTrackedMoveDown() { checkMovedSectionWithComments(1, false); }
+    void aMovedSectionWithTwoCommentsIsOneTrackedMoveUp() { checkMovedSectionWithComments(2, true); }
+    void aMovedSectionWithTwoCommentsIsOneTrackedMoveDown() { checkMovedSectionWithComments(2, false); }
+    void aMovedSectionWithTwoCommentsInOneParagraphIsOneTrackedMove() { checkMovedSectionWithComments(3, true); checkMovedSectionWithComments(3, false); }
+    // A comment that starts in the section and ends outside it: the section does not move (it says so), and nothing is lost.
+    void aSectionWithHalfACommentRangeStaysWhereItIs()
+    {
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        const QByteArray body = head("H0") + para(run("B0")) + head("H1") + para("<w:commentRangeStart w:id=\"2\"/>" + run("B1")) + head("H2") + para(run("B2 ") + "<w:commentRangeEnd w:id=\"2\"/><w:r><w:commentReference w:id=\"2\"/></w:r>");
+        SectionWindow s(makeDocxWithComments(body, commentElement(2, "Ann", "FIRSTWORDS", "10000001")), SectionWindow::Package());
+        const QStringList before = bodyTexts(*s.m.doc), list = commentSummary(*s.m.doc);
+        s.command("H1", true);
+        QVERIFY(bodyTexts(*s.m.doc) == before && commentSummary(*s.m.doc) == list && s.m.count(Revision::MovedFrom) == 0 && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0);
+    }
 
     // ---------------------------------------------------------------- the paragraphs that end the document: which look each keeps
     // The look of each paragraph of a saved document (its words, style, alignment, and list), as text, in order.

@@ -512,6 +512,111 @@ void fillApplicationRunDefaults(office::wml::StyleSheet &sheet)
     if (!r.size) r.size = 20;
 }
 
+// The Id of the comment a mark of a comment (the start or end of its range, or its reference) is of; empty for any other piece.
+QString commentIdOf(const office::wml::Inline &a)
+{
+    using office::wml::Inline;
+    const bool range = a.kind == Inline::ParaAtom && a.role == Inline::Single && (a.tag == QLatin1String("commentRangeStart") || a.tag == QLatin1String("commentRangeEnd"));
+    if (!range && !(a.kind == Inline::RunAtom && a.tag == QLatin1String("commentReference"))) return QString();
+    const qsizetype at = a.raw.indexOf(":id=\""), to = at < 0 ? -1 : a.raw.indexOf('"', at + 5);
+    return to > at ? QString::fromLatin1(a.raw.mid(at + 5, to - at - 5)) : QString();
+}
+
+// A file holds a comment once, in the new place of a tracked move (its old place has none). In the window the comment is in both places, so that Reject puts it back in the old one and Accept leaves it
+// in the new one: the marks of each comment that is wholly in a move's new place are copied into the same place of the old one. Nothing is copied unless every paragraph of the two places has the same
+// length, so that no comment is left with half its marks.
+void putCommentsInOldPlace(office::wml::Document &d)
+{
+    using office::wml::Inline;
+    auto nameOf = [](const QByteArray &raw) {
+        const qsizetype at = raw.indexOf("w:name=\""), to = at < 0 ? -1 : raw.indexOf('"', at + 8);
+        return to > at ? QString::fromLatin1(raw.mid(at + 8, to - at - 8)) : QString();
+    };
+    // The paragraphs of each range of a move (0: the old place, 1: the new), by the move's name.
+    QHash<QString, QVector<int>> places[2];
+    QString open[2];
+    QHash<QString, int> everywhere;
+    for (int b = 0; b < int(d.body.size()); ++b) {
+        if (d.body[b].isRaw) continue;
+        bool in[2] = {!open[0].isEmpty(), !open[1].isEmpty()};
+        QString name[2] = {open[0], open[1]};
+        bool ends[2] = {false, false};
+        for (const Inline &a : std::as_const(d.body[b].para.content)) {
+            const QString id = commentIdOf(a);
+            if (!id.isEmpty()) ++everywhere[id];
+            if (a.kind != Inline::ParaAtom || a.role != Inline::Single) continue;
+            for (int k = 0; k < 2; ++k) {
+                if (a.tag == QLatin1String(k ? "moveToRangeStart" : "moveFromRangeStart")) name[k] = nameOf(a.raw), in[k] = true, ends[k] = false;
+                else if (a.tag == QLatin1String(k ? "moveToRangeEnd" : "moveFromRangeEnd")) ends[k] = true;
+            }
+        }
+        for (int k = 0; k < 2; ++k) {
+            if (in[k] && !name[k].isEmpty()) places[k][name[k]].push_back(b);
+            open[k] = ends[k] || !in[k] ? QString() : name[k];
+        }
+    }
+    auto weightOf = [](const Inline &a) { return a.kind == Inline::Text ? int(a.text.size()) : a.kind == Inline::RunAtom && commentIdOf(a).isEmpty() ? 1 : 0; };
+    for (auto it = places[1].cbegin(); it != places[1].cend(); ++it) {
+        const QVector<int> &now = it.value(), &was = places[0].value(it.key());
+        if (was.size() != now.size()) continue;
+        QHash<QString, int> inNew, inOld;
+        for (int b : now)
+            for (const Inline &a : std::as_const(d.body[b].para.content))
+                if (const QString id = commentIdOf(a); !id.isEmpty()) ++inNew[id];
+        for (int b : was)
+            for (const Inline &a : std::as_const(d.body[b].para.content))
+                if (const QString id = commentIdOf(a); !id.isEmpty()) ++inOld[id];
+        QVector<QVector<Inline>> made;
+        bool ok = true;
+        for (int k = 0; k < now.size() && ok; ++k) {
+            // The marks to copy, each with how many characters (and objects) come before it.
+            QVector<QPair<int, Inline>> marks;
+            int total = 0, oldTotal = 0;
+            for (const Inline &a : std::as_const(d.body[now[k]].para.content)) {
+                const QString id = commentIdOf(a);
+                if (!id.isEmpty() && inNew.value(id) == everywhere.value(id) && !inOld.contains(id)) marks.push_back({total, a});
+                total += weightOf(a);
+            }
+            QVector<Inline> out;
+            int cum = 0, wrapped = 0, next = 0;
+            auto flush = [&] {
+                while (wrapped > 0 && next < marks.size() && marks[next].first <= cum) out.push_back(marks[next++].second);
+            };
+            for (const Inline &a : std::as_const(d.body[was[k]].para.content)) {
+                const bool wrapper = a.kind == Inline::ParaAtom && a.tag == QLatin1String("moveFrom") && a.role != Inline::Single;
+                if (wrapper && a.role == Inline::Close) flush();
+                if (wrapper) wrapped = std::max(0, wrapped + (a.role == Inline::Open ? 1 : -1));
+                flush();
+                if (a.kind == Inline::Text && wrapped > 0) {
+                    int pos = 0;
+                    const int len = int(a.text.size());
+                    while (next < marks.size() && marks[next].first < cum + len) {
+                        const int upTo = marks[next].first - cum;
+                        if (upTo > pos) {
+                            Inline part = a;
+                            part.text = a.text.mid(pos, upTo - pos);
+                            out.push_back(part);
+                            pos = upTo;
+                        }
+                        out.push_back(marks[next++].second);
+                    }
+                    Inline rest = a;
+                    rest.text = a.text.mid(pos);
+                    if (!rest.text.isEmpty()) out.push_back(rest);
+                } else {
+                    out.push_back(a);
+                }
+                cum += weightOf(a);
+                oldTotal = cum;
+            }
+            ok = next == marks.size() && oldTotal == total;
+            made.push_back(out);
+        }
+        if (ok)
+            for (int k = 0; k < now.size(); ++k) d.body[was[k]].para.content = made[k];
+    }
+}
+
 } // namespace
 
 std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *error, QStringList *notes, bool fillDefaults)
@@ -520,6 +625,7 @@ std::unique_ptr<WriteDoc> WriteDoc::fromDocx(const QByteArray &zip, QString *err
     ReadNotes rn;
     if (!readDocx(zip, &d, error, &rn)) return nullptr;
     if (fillDefaults) fillApplicationRunDefaults(d.styles);
+    putCommentsInOldPlace(d);
     if (const int dropped = limitHeaderPictures(d); dropped > 0) {
         rn.notes << QCoreApplication::translate("jp::Editor", "Pictures in a header or footer after the first %1 of each were left out, because a header or footer shows no more than that.").arg(kMostPicturesInHeaderPart);
         rn.leftOut = true;
