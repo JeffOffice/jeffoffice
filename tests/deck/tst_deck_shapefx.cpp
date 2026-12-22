@@ -2,6 +2,8 @@
 #include <QDomDocument>
 #include <QTemporaryDir>
 #include "deckhelpers.h"
+#include "app/picturetools.h"
+#include "core/picturestyles.h"
 
 class DeckShapeEffectsTests : public QObject {
     Q_OBJECT
@@ -295,53 +297,6 @@ private Q_SLOTS:
         }
     }
 
-    // A strict-namespace file's effects are not kept (they would be written into a slide of the other namespace): they come from their values, as the writer writes them.
-    void effectsInTheStrictNamespaceAreWrittenFromTheirValues()
-    {
-        const QString strict = QStringLiteral("<a:effectLst xmlns:a=\"http://purl.oclc.org/ooxml/drawingml/main\"><a:glow rad=\"63500\"><a:srgbClr val=\"123456\"/></a:glow>"
-                                              "<a:prstShdw prst=\"shdw5\" dist=\"50800\" dir=\"2700000\"><a:srgbClr val=\"112233\"/></a:prstShdw></a:effectLst>");
-        for (Where where : {Shape, Picture, Grouped}) {
-            auto d = openWith(where, strict);
-            QVERIFY(d && theObject(*d));
-            QVERIFY(!hasKept(*theObject(*d)));
-            const QString raw = savedSlideXml(*d);
-            QVERIFY2(!raw.contains(QStringLiteral("purl.oclc.org")), "a foreign namespace was written");
-            if (theObject(*d)->fx.glow.on) QVERIFY(effectsIn(raw).contains(QStringLiteral("a:glow")));
-        }
-    }
-
-
-    // Kept markup that comes in through the native form (a native file, the clipboard) meets the checks the import has: the size bound, and no relationship ids.
-    void keptMarkupInTheNativeFormIsCheckedLikeTheImport()
-    {
-        auto d = openWith(Shape, listOf(glowXml() + shadowXml() + blurXml()));
-        QVERIFY(d && theObject(*d));
-        const QJsonObject good = theObject(*d)->toJson();
-        QVERIFY(good.contains(QStringLiteral("keptFx")) && good.contains(QStringLiteral("keptHeld")));
-        // As it is: kept.
-        QVERIFY(hasKept(*Item::fromJsonAny(good)));
-        const QString link = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
-        const QString bare = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
-        const QString huge = QStringLiteral("<a:blur xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\" x=\"") + QString(70 * 1024, QLatin1Char('x')) + QStringLiteral("\"/>");
-        for (const QString &bad : {link, bare, huge}) {
-            for (const char *key : {"keptFx", "keptShadow", "keptHeld"}) {
-                QJsonObject o = good;
-                if (QLatin1String(key) == QLatin1String("keptHeld")) o[QLatin1String(key)] = QJsonObject{{QStringLiteral("glow"), QJsonObject{{QStringLiteral("xml"), bad}, {QStringLiteral("value"), QJsonObject()}}}};
-                else o[QLatin1String(key)] = QStringLiteral("<a:effectLst>") + bad + QStringLiteral("</a:effectLst>");
-                if (QLatin1String(key) == QLatin1String("keptShadow")) o["keptShadowValue"] = QJsonObject{{QStringLiteral("on"), true}};
-                const ItemPtr it = Item::fromJsonAny(o);
-                QVERIFY(it);
-                QVERIFY2(!hasKept(*it), key);
-            }
-        }
-        // A table too (its bound is its own, and larger).
-        auto t = std::make_shared<TableItem>();
-        QJsonObject o = t->toJson();
-        o["keptFx"] = QStringLiteral("<a:effectLst>") + link + QStringLiteral("</a:effectLst>");
-        QVERIFY(!hasKept(*Item::fromJsonAny(o)));
-    }
-
-
     // Two effects of one kind in a list (an outer shadow beside an inner or a preset one): an untouched object keeps the whole list; a changed one is written from its value, and the
     // ones the values do not hold stay as the file had them.
     void twoShadowsAreSavedAsTheFileHadThem_data()
@@ -380,6 +335,123 @@ private Q_SLOTS:
         }
     }
 
+    // "No Shadow", "No Glow", "No Reflection", and "No Soft Edges" take the file's markup of their own kind with them (a preset shadow, a second glow, and the like), and no other.
+    void noEffectChoicesTakeTheKeptMarkupOfTheirKind_data()
+    {
+        QTest::addColumn<int>("where");
+        QTest::addColumn<QString>("kind");
+        for (const char *kind : {"Shadow", "Glow", "Reflection", "Soft Edges"}) {
+            QTest::newRow(qPrintable(QStringLiteral("%1 on a shape").arg(QLatin1String(kind)))) << int(Shape) << QString::fromLatin1(kind);
+            QTest::newRow(qPrintable(QStringLiteral("%1 on a picture").arg(QLatin1String(kind)))) << int(Picture) << QString::fromLatin1(kind);
+        }
+    }
+    void noEffectChoicesTakeTheKeptMarkupOfTheirKind()
+    {
+        QFETCH(int, where);
+        QFETCH(QString, kind);
+        struct Part { QString xml, text, kind; };
+        const QString secondGlow = swapped(glowXml(), QStringLiteral("63500"), QStringLiteral("12700"));
+        const QVector<Part> parts = {{glowXml(), QStringLiteral("a:glow"), QStringLiteral("Glow")}, {innerShadowXml(), QStringLiteral("a:innerShdw"), QStringLiteral("Shadow")},
+                                     {shadowXml(), QStringLiteral("a:outerShdw"), QStringLiteral("Shadow")}, {presetShadowXml(), QStringLiteral("a:prstShdw"), QStringLiteral("Shadow")},
+                                     {reflectionXml(), QStringLiteral("a:reflection"), QStringLiteral("Reflection")}, {softEdgeXml(), QStringLiteral("a:softEdge"), QStringLiteral("Soft Edges")}};
+        const QString all = glowXml() + innerShadowXml() + shadowXml() + presetShadowXml() + reflectionXml() + softEdgeXml();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const QString &children : {all, glowXml() + secondGlow, presetShadowXml() + glowXml() + softEdgeXml()}) {
+            const QString path = dir.filePath(QStringLiteral("t.pptx"));
+            {
+                QFile f(path);
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(pptxWith(Where(where), listOf(children)));
+            }
+            DeckWindow w;
+            QVERIFY(w.openFile(path));
+            Editor *ed = w.editor();
+            Item *o = theObject(*ed->doc());
+            QVERIFY(o);
+            ed->select(o->id);
+            QMenu menu;
+            if (where == Picture) jp::fillPictureEffectsMenu(&menu, ed);
+            else jp::fillShapeEffectsMenu(&menu, false, [ed](const QString &label, const EffectChange &change) { ed->forEachSelected(label, [change](Item *it) { it->changeEffects(change); }); });
+            QAction *choice = nullptr;
+            for (QAction *top : menu.actions())
+                if (top->menu() && top->text() == kind)
+                    for (QAction *a : top->menu()->actions())
+                        if (a->text() == QStringLiteral("No ") + kind) choice = a;
+            QVERIFY(choice);
+            choice->trigger();
+            const QString saved = effectsIn(savedSlideXml(*ed->doc()));
+            for (const Part &p : parts) {
+                if (p.kind == kind) QVERIFY2(!saved.contains(p.text), qPrintable(kind + QLatin1Char(' ') + saved));
+                else if (children.contains(p.xml.left(p.xml.indexOf(QLatin1Char(' '))))) QVERIFY2(saved.contains(asWritten(p.xml)), qPrintable(kind + QLatin1Char(' ') + saved));
+            }
+        }
+    }
+
+    // Reset Picture, and a picture style, say "no effects": nothing the file had stays. The same for a shape style and the format painter.
+    void resetPictureAndStylesTakeAllKeptEffects()
+    {
+        const QString all = blurXml() + glowXml() + innerShadowXml() + shadowXml() + presetShadowXml() + reflectionXml() + softEdgeXml();
+        auto d = openWith(Picture, listOf(all));
+        QVERIFY(d && theObject(*d));
+        auto *pic = dynamic_cast<PictureItem *>(theObject(*d));
+        QVERIFY(pic);
+        QVERIFY(hasKept(*pic));
+        QVERIFY(jp::resetPictureLook(pic, QSize(), false));
+        QVERIFY(!hasKept(*pic));
+        QCOMPARE(effectsIn(savedSlideXml(*d)), QStringLiteral("none"));
+        auto e = openWith(Picture, listOf(all));
+        auto *styled = dynamic_cast<PictureItem *>(theObject(*e));
+        QVERIFY(styled);
+        QVERIFY(jp::applyPictureStyle(styled, 0));
+        QVERIFY(!hasKept(*styled));
+        QVERIFY2(!effectsIn(savedSlideXml(*e)).contains(QStringLiteral("blur")), qPrintable(effectsIn(savedSlideXml(*e))));
+    }
+
+    // Kept markup that comes in through the native form (a native file, the clipboard) meets the checks the import has: the size bound, and no relationship ids.
+    void keptMarkupInTheNativeFormIsCheckedLikeTheImport()
+    {
+        auto d = openWith(Shape, listOf(glowXml() + shadowXml() + blurXml()));
+        QVERIFY(d && theObject(*d));
+        const QJsonObject good = theObject(*d)->toJson();
+        QVERIFY(good.contains(QStringLiteral("keptFx")) && good.contains(QStringLiteral("keptHeld")));
+        // As it is: kept.
+        QVERIFY(hasKept(*Item::fromJsonAny(good)));
+        const QString link = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
+        const QString bare = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
+        const QString huge = QStringLiteral("<a:blur xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\" x=\"") + QString(70 * 1024, QLatin1Char('x')) + QStringLiteral("\"/>");
+        for (const QString &bad : {link, bare, huge}) {
+            for (const char *key : {"keptFx", "keptShadow", "keptHeld"}) {
+                QJsonObject o = good;
+                if (QLatin1String(key) == QLatin1String("keptHeld")) o[QLatin1String(key)] = QJsonObject{{QStringLiteral("glow"), QJsonObject{{QStringLiteral("xml"), bad}, {QStringLiteral("value"), QJsonObject()}}}};
+                else o[QLatin1String(key)] = QStringLiteral("<a:effectLst>") + bad + QStringLiteral("</a:effectLst>");
+                if (QLatin1String(key) == QLatin1String("keptShadow")) o["keptShadowValue"] = QJsonObject{{QStringLiteral("on"), true}};
+                const ItemPtr it = Item::fromJsonAny(o);
+                QVERIFY(it);
+                QVERIFY2(!hasKept(*it), key);
+            }
+        }
+        // A table too (its bound is its own, and larger).
+        auto t = std::make_shared<TableItem>();
+        QJsonObject o = t->toJson();
+        o["keptFx"] = QStringLiteral("<a:effectLst>") + link + QStringLiteral("</a:effectLst>");
+        QVERIFY(!hasKept(*Item::fromJsonAny(o)));
+    }
+
+    // A strict-namespace file's effects are not kept (they would be written into a slide of the other namespace): they come from their values, as the writer writes them.
+    void effectsInTheStrictNamespaceAreWrittenFromTheirValues()
+    {
+        const QString strict = QStringLiteral("<a:effectLst xmlns:a=\"http://purl.oclc.org/ooxml/drawingml/main\"><a:glow rad=\"63500\"><a:srgbClr val=\"123456\"/></a:glow>"
+                                              "<a:prstShdw prst=\"shdw5\" dist=\"50800\" dir=\"2700000\"><a:srgbClr val=\"112233\"/></a:prstShdw></a:effectLst>");
+        for (Where where : {Shape, Picture, Grouped}) {
+            auto d = openWith(where, strict);
+            QVERIFY(d && theObject(*d));
+            QVERIFY(!hasKept(*theObject(*d)));
+            const QString raw = savedSlideXml(*d);
+            QVERIFY2(!raw.contains(QStringLiteral("purl.oclc.org")), "a foreign namespace was written");
+            if (theObject(*d)->fx.glow.on) QVERIFY(effectsIn(raw).contains(QStringLiteral("a:glow")));
+        }
+    }
 
     // A table in a group keeps its fill and its style flags (header row, banded rows, and the like) through a save.
     void aTableInAGroupKeepsItsFillAndStyleFlags()

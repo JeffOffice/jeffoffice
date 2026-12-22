@@ -428,9 +428,25 @@ bool writeKeptEffects(QXmlStreamWriter &w, const Item &t, const QByteArray &ownL
 {
     QVector<EffectChild> own;
     if (!ownList.isEmpty()) own = effectChildren(QString::fromUtf8(ownList), nullptr);
+    // What the person took off with a "No ..." choice is not written back: one list of the effects left, none for a graph of effects (it cannot be told apart).
+    const auto gone = [&t](const QString &name) {
+        return (t.keptGone & Item::KeptShadow && isShadowName(name)) || (t.keptGone & Item::KeptGlow && name == QLatin1String("glow"))
+            || (t.keptGone & Item::KeptReflection && name == QLatin1String("reflection")) || (t.keptGone & Item::KeptSoftEdge && name == QLatin1String("softEdge"));
+    };
     if (own.isEmpty()) {
         if (t.keptEffects.isEmpty()) return false;
-        writeKeptMarkup(w, t.keptEffects);
+        if (!t.keptGone) {
+            writeKeptMarkup(w, t.keptEffects);
+            return true;
+        }
+        QString root;
+        QVector<EffectChild> left = effectChildren(t.keptEffects, &root);
+        if (root != QLatin1String("effectLst")) return false;
+        left.removeIf([&gone](const EffectChild &c) { return gone(c.name); });
+        if (left.isEmpty()) return false;
+        w.writeStartElement(QStringLiteral("a:effectLst"));
+        for (const EffectChild &c : std::as_const(left)) writeKeptMarkup(w, c.xml);
+        w.writeEndElement();
         return true;
     }
     bool ownShadow = false;
@@ -453,7 +469,7 @@ bool writeKeptEffects(QXmlStreamWriter &w, const Item &t, const QByteArray &ownL
     for (const EffectChild &c : std::as_const(kept)) {
         // (An effect of a kind the object has its own of gives way to it, unless the file's own of that kind is the one the value holds: the file's others stay beside it.)
         const bool holdsOne = isShadowName(c.name) ? !t.keptShadow.isEmpty() : t.keptHeld.contains(c.name);
-        if ((!holdsOne && (isShadowName(c.name) ? ownShadow : ownNames.contains(c.name)))) continue;
+        if (gone(c.name) || (!holdsOne && (isShadowName(c.name) ? ownShadow : ownNames.contains(c.name)))) continue;
         for (; next < own.size() && effectRank(own[next].name) <= effectRank(c.name); ++next) writeKeptMarkup(w, own[next].xml);
         writeKeptMarkup(w, c.xml);
     }

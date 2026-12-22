@@ -177,6 +177,7 @@ void applyShapeStyle(Document &d, Item &it, const StyleRef &ref, const office::S
     }
     it.stroke = stroke;
     it.fx = look.fx;
+    it.forgetKeptEffects();
     it.styleRef = ref;
     // A shape with no words yet gets the place for them, in the style's text color, so that what is typed in it is that color (and keeps it in a file).
     if (it.type() == ItemType::Shape && static_cast<ShapeItem &>(it).storyId.isEmpty() && look.text.isValid()) {

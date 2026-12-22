@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 // Frames that sit on a page. All geometry is in points (1/72 inch), in page
 // coordinates. `rect` is the unrotated frame; rotation turns it about its center.
 
@@ -80,8 +81,13 @@ public:
     // The most characters of kept effect markup an object may hold, all its kinds together (the presentation import keeps no more: real objects use a few hundred; a table's bound is its own).
     static constexpr qint64 kMaxKeptEffectsChars = 64 << 10;
     static constexpr qint64 kMaxKeptTableEffectsChars = 1 << 20;
+    // The kinds of effect (KeptKind bits) the person took off with a "No ..." choice: what the file had of those kinds is not written back.
+    enum KeptKind { KeptShadow = 1, KeptGlow = 2, KeptReflection = 4, KeptSoftEdge = 8 };
+    int keptGone = 0;
     // Forgets what the file had (an object whose effects are no longer those of the file).
-    void forgetKeptEffects() { keptEffects.clear(); keptShadow.clear(); keptShadowValue = QJsonObject(); keptHeld = QJsonObject(); }
+    void forgetKeptEffects() { keptEffects.clear(); keptShadow.clear(); keptShadowValue = QJsonObject(); keptHeld = QJsonObject(); keptGone = 0; }
+    // Changes the effect values; the kinds the change turns off (a "No Shadow", "No Glow", "No Reflection", or "No Soft Edges") take what the file had of that kind with them.
+    void changeEffects(const std::function<void(Effects &)> &change);
     // Takes up the kept effects of a native form (`o`): what is past `limit` characters in all, or names a part of the file, is not taken, and the effects come from their values.
     void keptEffectsFromJson(const QJsonObject &o, qint64 limit);
     // The format styles of the theme the look above comes from, where it does (a Quick Style, or the style a file's shape refers to).

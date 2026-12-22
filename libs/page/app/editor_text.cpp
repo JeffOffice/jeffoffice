@@ -1402,7 +1402,10 @@ void Editor::applyCopiedFormatting(Item *it)
     const QJsonObject &f = painterItem;
     if (f.contains("fill")) it->fill = Fill::fromJson(f["fill"].toObject());
     if (f.contains("stroke")) it->stroke = Stroke::fromJson(f["stroke"].toObject());
-    if (f.contains("fx")) it->fx = Effects::fromJson(f["fx"].toObject());
+    if (f.contains("fx")) {
+        it->fx = Effects::fromJson(f["fx"].toObject());
+        it->forgetKeptEffects();
+    }
     if (!painterHasText) return;
     QString sid;
     if (it->type() == ItemType::Text) sid = m_doc->chainOf(it->id).value(0, static_cast<TextItem *>(it))->storyId;

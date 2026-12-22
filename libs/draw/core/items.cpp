@@ -114,7 +114,7 @@ void Item::copyBase(const Item &o)
     sourceId = 0;
     name = o.name; role = o.role; altText = o.altText; altTitle = o.altTitle; decorative = o.decorative; hidden = o.hidden; hyperlink = o.hyperlink; hoverLink = o.hoverLink; keptClick = o.keptClick; clickExtras = o.clickExtras; hoverExtras = o.hoverExtras; keptHover = o.keptHover;
     rect = o.rect; rotation = o.rotation; flipH = o.flipH; flipV = o.flipV; locked = o.locked; lockAspect = o.lockAspect;
-    fill = o.fill; stroke = o.stroke; fx = o.fx; keptEffects = o.keptEffects; keptShadow = o.keptShadow; keptShadowValue = o.keptShadowValue; keptHeld = o.keptHeld; styleRef = o.styleRef; wrap = o.wrap;
+    fill = o.fill; stroke = o.stroke; fx = o.fx; keptEffects = o.keptEffects; keptShadow = o.keptShadow; keptShadowValue = o.keptShadowValue; keptHeld = o.keptHeld; keptGone = o.keptGone; styleRef = o.styleRef; wrap = o.wrap;
 }
 
 // The effects a presentation file had (kept as markup) come in here from a native file or the clipboard under the checks the import has: the size bound, and no relationship ids.
@@ -124,6 +124,7 @@ void Item::keptEffectsFromJson(const QJsonObject &o, qint64 limit)
     keptShadow = o["keptShadow"].toString();
     keptShadowValue = keptShadow.isEmpty() ? QJsonObject() : o["keptShadowValue"].toObject();
     keptHeld = o["keptHeld"].toObject();
+    keptGone = o["keptGone"].toInt() & (KeptShadow | KeptGlow | KeptReflection | KeptSoftEdge);
     QStringList markup{keptEffects, keptShadow};
     for (const QJsonValue &v : std::as_const(keptHeld)) markup << v.toObject().value(QLatin1String("xml")).toString();
     qint64 size = 0;
@@ -133,6 +134,33 @@ void Item::keptEffectsFromJson(const QJsonObject &o, qint64 limit)
         if (xml.contains(QLatin1String("/relationships")) || xml.contains(QLatin1String(" r:"))) size = limit + 1;
     }
     if (size > limit) forgetKeptEffects();
+}
+
+void Item::changeEffects(const std::function<void(Effects &)> &change)
+{
+    // (What the change turns off is seen on a set of effects that has every kind on.)
+    Effects probe;
+    probe.shadow.on = probe.glow.on = probe.reflection.on = true;
+    probe.softEdge = 5;
+    change(probe);
+    if (!probe.shadow.on) {
+        keptGone |= KeptShadow;
+        keptShadow.clear();
+        keptShadowValue = QJsonObject();
+    }
+    if (!probe.glow.on) {
+        keptGone |= KeptGlow;
+        keptHeld.remove(QStringLiteral("glow"));
+    }
+    if (!probe.reflection.on) {
+        keptGone |= KeptReflection;
+        keptHeld.remove(QStringLiteral("reflection"));
+    }
+    if (probe.softEdge <= 0) {
+        keptGone |= KeptSoftEdge;
+        keptHeld.remove(QStringLiteral("softEdge"));
+    }
+    change(fx);
 }
 
 QJsonObject Item::toJson() const
@@ -169,6 +197,7 @@ QJsonObject Item::toJson() const
         o["keptShadowValue"] = keptShadowValue;
     }
     if (!keptHeld.isEmpty()) o["keptHeld"] = keptHeld;
+    if (keptGone) o["keptGone"] = keptGone;
     if (styleRef.on) o["style"] = styleRef.toJson();
     o["wrap"] = wrap.toJson();
     return o;
