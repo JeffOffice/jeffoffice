@@ -1072,6 +1072,76 @@ private Q_SLOTS:
         const QString out = qEnvironmentVariable("JC_SCREENSHOT_COND");
         if (!out.isEmpty()) QVERIFY(shot.save(out));
     }
+
+    // A number format with a locale tag (a date with German names, a currency with a symbol, and a tag the program does not know) is saved and opened again, as .xlsx and as .ods, through the
+    // window's own save and open: the code and the shown text are what they were, and a second save of the file read back writes the same parts as the first.
+    void aLocaleTaggedFormatSurvivesSaveAndOpen_data()
+    {
+        QTest::addColumn<QString>("ext");
+        QTest::addColumn<QString>("code");
+        QTest::addColumn<double>("value");
+        QTest::addColumn<QString>("shownText");
+        for (const char *ext : {"xlsx", "ods"}) {
+            const QString e = QString::fromLatin1(ext);
+            QTest::addRow("%s date", ext) << e << QStringLiteral("[$-407]dddd, d. mmmm yyyy") << 45000.0 << QString();
+            QTest::addRow("%s currency", ext) << e << QString::fromUtf8("[$\xe2\x82\xac-407]#,##0.00") << 1234.5 << QString();
+            QTest::addRow("%s unknown tag", ext) << e << QStringLiteral("[$-7F7F]0.00") << 1234.5 << QString();
+        }
+    }
+    void aLocaleTaggedFormatSurvivesSaveAndOpen()
+    {
+        QFETCH(QString, ext);
+        QFETCH(QString, code);
+        QFETCH(double, value);
+        QString escaped = code.toHtmlEscaped();
+        escaped.replace(QLatin1Char('"'), QLatin1String("&quot;"));
+        const QByteArray styles = stylesXml(QStringLiteral("<numFmt numFmtId=\"164\" formatCode=\"%1\"/>").arg(escaped), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"164\" applyNumberFormat=\"1\"/>"));
+        const QByteArray book = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"><v>%1</v></c></row>").arg(value, 0, 'g', 15))}, QByteArray(), QString(), QString(), styles);
+        auto bytesOf = [](const QString &path) {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        auto partsOf = [&](const QByteArray &bytes) {
+            QMap<QString, QByteArray> parts, kept;
+            jp::readZip(bytes, parts);
+            for (const QString &name : ext == QLatin1String("ods") ? QStringList{QStringLiteral("content.xml"), QStringLiteral("styles.xml")}
+                                                                    : QStringList{QStringLiteral("xl/styles.xml"), QStringLiteral("xl/worksheets/sheet1.xml")})
+                kept.insert(name, parts.value(name));
+            return kept;
+        };
+        EditWindow first;
+        QVERIFY(first.open(book));
+        QVERIFY(first.settle());
+        const QString shownBefore = first.shownAt(QStringLiteral("A1"));
+        QVERIFY2(!shownBefore.isEmpty(), "the cell shows something");
+        QCOMPARE(first.win.w.session()->formatCodeOf(0, 0, 0), code);
+        const QString one = first.folder.dir.filePath(QStringLiteral("one.") + ext);
+        QVERIFY(first.win.w.saveAs(one, true));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(one).size() > 0 && !first.win.w.isSaving(), 60000);
+        const QByteArray oneBytes = bytesOf(one);
+        QVERIFY(!oneBytes.isEmpty());
+
+        EditWindow second;
+        QVERIFY(second.open(oneBytes, QStringLiteral("book.") + ext));
+        QVERIFY(second.settle());
+        const QString codeBack = second.win.w.session()->formatCodeOf(0, 0, 0);
+        // (an .ods date style has no place for the tag yet: the German names come back as English ones; #496)
+        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the .ods writer drops the locale tag of a date format (odsformat.cpp odfDataStyles writes no number:language), so the reader gives the code without it", Continue);
+        QCOMPARE(codeBack, code);
+        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the date shows English names after the .ods round trip", Continue);
+        QCOMPARE(second.shownAt(QStringLiteral("A1")), shownBefore);
+        const QString two = second.folder.dir.filePath(QStringLiteral("two.") + ext);
+        QVERIFY(second.win.w.saveAs(two, true));
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(two).size() > 0 && !second.win.w.isSaving(), 60000);
+        const QMap<QString, QByteArray> a = partsOf(oneBytes), b = partsOf(bytesOf(two));
+        bool same = true;
+        for (auto it = a.begin(); it != a.end(); ++it) {
+            QVERIFY2(!it.value().isEmpty(), qPrintable(it.key()));
+            same = same && it.value() == b.value(it.key());
+        }
+        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the second save has no tag to write, so its content.xml differs from the first", Abort);
+        QVERIFY2(same, "the second save writes other parts than the first");
+    }
 };
 
 JP_TEST_CLASS(CrunchFormatTests)
