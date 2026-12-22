@@ -574,7 +574,9 @@ void DeckWindow::showHeaderFooter()
     deck::PrintHeaderFooter handoutsStart = deck::printHeaderFooter(*d, deck::PrintedPages::Handouts);
     // With no choice made for either (printing shows its own for each) or the same one for both there is one set; with two different ones, two sets,
     // and each stays as it was unless it is changed here.
-    const bool oneSet = (!hasNotes && !hasHandouts) || notesStart == handoutsStart;
+    // (words typed in the file's notes master, with no choice made to print them, are the notes pages' own too)
+    const bool notesWords = !hasNotes && !(notesStart == deck::PrintHeaderFooter());
+    const bool oneSet = (!hasNotes && !hasHandouts && !notesWords) || notesStart == handoutsStart;
     if (oneSet) notesStart = handoutsStart = hasNotes ? notesStart : handoutsStart;
     HeaderFooterDialog dlg(deck::footerOptions(*d), this, &notesStart, oneSet ? nullptr : &handoutsStart);
     if (dlg.exec() != QDialog::Accepted) return;
@@ -601,7 +603,13 @@ void DeckWindow::showHeaderFooter()
 void DeckWindow::showPrintHeaderFooter()
 {
     Document *d = m_ed->doc();
-    PrintHeaderFooterDialog dlg(deck::printHeaderFooter(*d, deck::hasPrintHeaderFooter(*d, deck::PrintedPages::Notes) ? deck::PrintedPages::Notes : deck::PrintedPages::Handouts), this);
+    const deck::PrintHeaderFooter notes = deck::printHeaderFooter(*d, deck::PrintedPages::Notes);
+    deck::PrintHeaderFooter start = deck::hasPrintHeaderFooter(*d, deck::PrintedPages::Notes) ? notes : deck::printHeaderFooter(*d, deck::PrintedPages::Handouts);
+    // (words typed in the file's notes master, with no choice made to print them, are there to be turned on)
+    if (start.headerText.isEmpty()) start.headerText = notes.headerText;
+    if (start.footerText.isEmpty()) start.footerText = notes.footerText;
+    if (start.dateText.isEmpty() && !start.date) start.dateText = notes.dateText;
+    PrintHeaderFooterDialog dlg(start, this);
     if (dlg.exec() != QDialog::Accepted) return;
     m_ed->endTextEdit();
     m_ed->beginChange(tr("Header & Footer"));

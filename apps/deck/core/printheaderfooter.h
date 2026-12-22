@@ -33,6 +33,9 @@ PrintHeaderFooter printHeaderFooter(const Document &d, PrintedPages pages);
 bool hasPrintHeaderFooter(const Document &d, PrintedPages pages);
 // Keeps the choice (no step of its own: the caller records one).
 void setPrintHeaderFooter(Document &d, PrintedPages pages, const PrintHeaderFooter &hf);
+// The header, footer, and date typed in a notes master that has no hf element: no choice to print them, but words of the file. With no choice made, printHeaderFooter() has them for the
+// notes pages with each turned off, so they are written back, and are there when one is turned on.
+void keepNotesMasterTexts(Document &d, const PrintHeaderFooter &texts);
 
 // The handout master a file had, kept to be written back as it was (its places, background, and the rest), with the choice it held when it was read. The choice is not there when the
 // master has no hf element. Only the hf element and the texts of its header, footer, and date places change, and only when the person changed the choice.
