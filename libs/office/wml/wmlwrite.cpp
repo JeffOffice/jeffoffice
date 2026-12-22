@@ -301,8 +301,10 @@ public:
         // found. A start that has no end, and an end that has no start, are left out. An Id used by two bookmarks is a mistake that a
         // program may have made (it is no use for telling them apart): the second bookmark stays and has an Id of its own; and so does the
         // second revision mark (w:ins, w:del) of an Id.
-        struct Event { QString kind, id; bool start; int block, inl; bool droppable; };
+        struct Event { QString kind, id; bool start; int block, inl; bool droppable; bool moved = false; };   // (moved: inside the old place of a tracked move)
         QVector<Event> events;
+        struct OldReference { QString id; int block, inl; };
+        QVector<OldReference> oldReferences;   // the references of comments in the old place of a tracked move
         long long mostId = 0;
         auto noteId = [&](const QString &id) {
             bool ok = false;
@@ -323,11 +325,11 @@ public:
         };
         auto isRevision = [](const QString &tag) { return tag == QLatin1String("ins") || tag == QLatin1String("del") || tag == QLatin1String("moveFrom") || tag == QLatin1String("moveTo"); };
         QVector<Event> revisions;
-        auto add = [&](const QString &tag, const QString &id, int block, int inl, bool droppable) {
+        auto add = [&](const QString &tag, const QString &id, int block, int inl, bool droppable, bool moved = false) {
             noteId(id);
             bool start = false;
             const QString kind = base(tag, &start);
-            if (!kind.isEmpty()) events.push_back({kind, id, start, block, inl, droppable});
+            if (!kind.isEmpty()) events.push_back({kind, id, start, block, inl, droppable, moved});
         };
         auto scanRaw = [&](const QByteArray &raw, int block) {
             if (!raw.contains("bookmark") && !raw.contains("commentRange") && !raw.contains("perm") && !raw.contains("moveFromRange") && !raw.contains("moveToRange") && !raw.contains("w:id")) return;
@@ -371,10 +373,15 @@ public:
                 }
                 continue;
             }
+            int movedAway = 0;
             for (int i = 0; i < blk.para.content.size(); ++i) {
                 const Inline &a = blk.para.content[i];
-                if (a.kind == Inline::ParaAtom && a.role == Inline::Single) {
-                    add(a.tag, a.key, b, i, true);
+                if (a.kind == Inline::ParaAtom && a.tag == QLatin1String("moveFrom") && a.role != Inline::Single) movedAway = std::max(0, movedAway + (a.role == Inline::Open ? 1 : -1));
+                if (a.kind == Inline::RunAtom && movedAway > 0 && a.tag == QLatin1String("commentReference")) {
+                    const qsizetype at = a.raw.indexOf(":id=\""), to = at < 0 ? -1 : a.raw.indexOf('"', at + 5);
+                    if (to > at) oldReferences.push_back({QString::fromLatin1(a.raw.mid(at + 5, to - at - 5)), b, i});
+                } else if (a.kind == Inline::ParaAtom && a.role == Inline::Single) {
+                    add(a.tag, a.key, b, i, true, movedAway > 0);
                 } else if (a.kind == Inline::ParaAtom && a.role == Inline::Open && isRevision(a.tag)) {
                     noteId(a.key);
                     revisions.push_back({a.tag, a.key, true, b, i, true});
@@ -405,6 +412,7 @@ public:
         }
         // A start with no end is left out (one inside a kept piece can't be).
         QHash<QString, QVector<int>> byId;
+        QSet<QString> keptOutsideOldPlace;
         for (int i = 0; i < pairs.size(); ++i) {
             const Pair &pr = pairs[i];
             if (!pr.end) {
@@ -419,6 +427,15 @@ public:
         for (auto it = byId.cbegin(); it != byId.cend(); ++it) {
             if (it->size() < 2) continue;
             int owner = it->first();
+            // (A comment is written once, in the new place of a tracked move: the old place has no range of it and no reference. Reading the file back puts the range into the old place again.)
+            const bool comment = it.key().startsWith(QLatin1String("commentRangeStart/"));
+            if (comment)
+                for (int i : it.value())
+                    if (!pairs[i].start.moved) {
+                        owner = i;
+                        break;
+                    }
+            if (comment && !pairs[owner].start.moved) keptOutsideOldPlace.insert(pairs[owner].start.id);
             for (int i : it.value())
                 if (!pairs[i].start.droppable || !pairs[i].end->droppable) {
                     owner = i;
@@ -437,6 +454,8 @@ public:
                 }
             }
         }
+        for (const OldReference &r : std::as_const(oldReferences))
+            if (keptOutsideOldPlace.contains(r.id)) m_inlines[r.block][r.inl] = false;
         // (An end that came for a start of a raw piece, and the like, that never ended, is the piece's own.)
         QSet<QString> usedRevisions;
         for (const Event &r : std::as_const(revisions)) {

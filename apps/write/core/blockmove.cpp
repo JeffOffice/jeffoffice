@@ -73,19 +73,6 @@ bool holdsHalfAPair(const QTextBlock &a, const QTextBlock &z)
     return broken || fieldDepth != 0 || bookmarks != bookmarkEnds || comments != commentEnds;
 }
 
-// Whether the paragraphs that begin in [from, stop) hold a comment (the start or end of its range, or the mark that refers to it).
-bool holdsAComment(QTextDocument *story, int from, int stop)
-{
-    for (QTextBlock b = story->findBlock(from); b.isValid() && b.position() < stop; b = b.next()) {
-        ++g_work;
-        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
-            const QTextCharFormat cf = it.fragment().charFormat();
-            if (cf.hasProperty(prop::Atom) && storedBytes(cf, prop::Atom).contains("comment")) return true;
-        }
-    }
-    return false;
-}
-
 // The elements kept as XML before or after a paragraph (packBlocks).
 QVector<office::wml::Block> rawOf(const QTextBlock &b, int key)
 {
@@ -273,8 +260,7 @@ bool moveBlocks(WriteDoc &doc, int first, int last, int before, QString *why, in
         const int stop = qGoes ? (hasPost ? post.position() : end) : s->findBlockByNumber(q0).position();
         const int to = qGoes ? s->findBlockByNumber(p0).position() : post.position();
         int landed = -1;
-        // (A comment is not recorded in the copy as it is in the text: the range goes to the copy and the mark that refers to it stays in the old place. Such a section is moved as it is.)
-        if (!holdsAComment(s, from, stop) && moveParagraphsAsMove(doc, from, stop, to, &landed, endsInBlank)) {
+        if (moveParagraphsAsMove(doc, from, stop, to, &landed, endsInBlank)) {
             *recorded = true;
             if (movedTo) *movedTo = qGoes == up ? landed : -1;   // (the neighbor moved, not the run: the run is where it was)
             return true;
