@@ -257,6 +257,25 @@ private Q_SLOTS:
         QVERIFY(!resultOf(done).changed);
     }
 
+    // A row typed with Tabs: Enter goes back to the column the row began in, with a date in the row too.
+    void enterAfterTabsAndADateGoesToTheStartOfTheRow()
+    {
+        Host h;
+        PageSheetEdit e;
+        QVERIFY(e.begin(&h.w, smallBook(), kW, kH, frameAt(QRect(100, 150, 300, 200))));
+        SheetPane *p = e.pane();
+        const auto type = [p](const QString &text, Qt::Key end) {
+            QTest::keyClick(p->view(), text.at(0).toLatin1());
+            if (text.size() > 1) QTest::keyClicks(p->editor(), text.mid(1));
+            QTest::keyClick(p->editor(), end);
+        };
+        select(p, QStringLiteral("B6"));
+        type(QStringLiteral("x"), Qt::Key_Tab);
+        type(QStringLiteral("2021-01-05"), Qt::Key_Tab);
+        type(QStringLiteral("b"), Qt::Key_Return);
+        QCOMPARE(p->view()->selectionName(), QStringLiteral("B7"));
+    }
+
     // A character of the second level (@, a euro sign) comes with Ctrl and Alt together (AltGr on Windows and Linux), or Option alone on a Mac: in a visit it starts an entry and goes into one that is open.
     void aCharacterOfTheSecondLevelTypesInAVisit()
     {

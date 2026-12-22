@@ -74,6 +74,10 @@ public:
     bool &finishing() { return m_finishing; }
     qint64 &tabOriginCol() { return m_tabOriginCol; }
     qint64 &tabRow() { return m_tabRow; }
+    // A run of Tabs moved the cursor: the run goes on from the cell it is in now.
+    void tabRunMoved();
+    // The grid said its selection changed: the run of Tabs ends if the cursor is not where the run is. (The grid says it when it is given its data again too, a wider column for one, with the selection as it was.)
+    void endTabRunIfLeft();
     EnterMove &enterMove() { return m_enterMove; }
     // Set by the window while it does an Undo or Redo: the cells that change are then shown (the cursor goes to the first).
     bool &undoing() { return m_undoing; }
@@ -210,6 +214,8 @@ private:
     EditState m_edit;
     bool m_syncing = false, m_finishing = false, m_undoing = false, m_barGreyed = false, m_takeBatches = false, m_connected = false, m_hosted = false;
     qint64 m_tabOriginCol = -1, m_tabRow = -1;
+    grid::Selection m_tabAt;   // where the run is: what was selected after its last Tab, and on which sheet
+    int m_tabSheet = -1;
     EnterMove m_enterMove = EnterMove::Down;
     int m_sheet = -1;
     QVector<int> m_tabSheets;

@@ -234,9 +234,7 @@ CrunchWindow::CrunchWindow(QWidget *parent) : AppWindow(parent)
         // (the zoom of the cells is kept with the sheet: in the view of the cells it is the sheet's zoom, in the page breaks view the zoom of that view)
         if (m_viewKind != 2 && !m_showingSheet && m_session && m_sheet >= 0) m_session->setSheetView(m_sheet, m_viewKind, int(std::lround(z * 100)));
     });
-    connect(m_view, &grid::GridView::selectionChanged, this, [this] {
-        if (!m_finishing) m_tabOriginCol = m_tabRow = -1;
-    });
+    connect(m_view, &grid::GridView::selectionChanged, &m_ctl, &crunch::SheetController::endTabRunIfLeft);
     // editing: a key that types starts an entry in the cell, F2 and a double click edit what it holds, Delete clears
     connect(m_view, &grid::GridView::typingStarted, this, [this](const QString &text) {
         // (a new workbook that is not ready yet keeps what is typed, and the entry begins with it when it is)
@@ -1358,7 +1356,7 @@ bool CrunchWindow::eventFilter(QObject *o, QEvent *e)
                 }
                 m_finishing = true;
                 m_view->moveAfterTab(k->key() == Qt::Key_Backtab || shift);
-                m_tabRow = m_view->selection().activeRow;
+                m_ctl.tabRunMoved();
                 m_finishing = false;
                 updateBars();
                 return true;
