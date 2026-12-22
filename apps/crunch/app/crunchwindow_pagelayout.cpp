@@ -255,8 +255,8 @@ void CrunchWindow::showZoomDialog()
     percent->setSuffix(QStringLiteral("%"));
     const int now = int(std::lround(viewZoom() * 100));
     percent->setValue(now);
-    form->addRow(tr("Percent:"), percent);
-    percent->setAccessibleName(fieldName(tr("Percent:")));
+    form->addRow(tr("Percent"), percent);
+    percent->setAccessibleName(fieldName(tr("Percent")));
     auto *buttons = new ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
