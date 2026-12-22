@@ -9,6 +9,7 @@
 #include "core/blockmove.h"
 #include "core/contentcontrolops.h"
 #include "core/proofops.h"
+#include "core/sectionmove.h"
 #include "core/textboxops.h"
 #include "core/threads.h"
 #include "app/writeinfo.h"
@@ -40,6 +41,7 @@
 #include "core/tablecolumnsettle.h"
 #include "core/trackedmove.h"
 #include "core/trackpolicy.h"
+#include "core/sectionmove.h"
 #include "core/writedoc.h"
 #include "core/writeprops.h"
 #include "io/zip.h"
@@ -14192,7 +14194,7 @@ private Q_SLOTS:
         s.command(heading, !up);
         QVERIFY2(s.signals == 0 && s.m.count(Revision::MovedFrom) > 0 && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0, note("a second move after Accept is not recorded"));
         rejectAll(*s.m.doc);
-        QVERIFY2(bodyTexts(*s.m.doc) == accepted, note("the second move rejected"));
+        QVERIFY2(bodyTexts(*s.m.doc) == accepted, qPrintable(QString::fromLatin1(label) + QStringLiteral(": the second move rejected: ") + bodyTexts(*s.m.doc).join(QLatin1Char('|')).left(300)));
         // Reject, then the same move again, and Accept.
         SectionWindow r(package, SectionWindow::Package());
         if (view >= 0) r.m.doc->setRevisionView(view);
@@ -14286,6 +14288,109 @@ private Q_SLOTS:
         checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()), "H1", true, {"H1", "B1", "", "H0", "B0"}, "blank last, last section up");
         checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + blank()), "H0", false, {"H1", "B1", "", "H0", "B0"}, "blank last, section above moves down");
         checkRecordedSectionMove(makeDocx(head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + head("H2") + para(run("B2")) + blank()), "H1", false, {"H0", "B0", "H2", "B2", "", "H1", "B1"}, "blank last, middle section down");
+    }
+
+    // ---------------------------------------------------------------- a section moved to the very end
+    // (A paragraph first: the section that moved to the end, moved up again, goes before the long one, not to the start of the text.)
+    // A small section (H0 and B0, the paragraph centered) and a long section after it (`tail` paragraphs, the last one right-aligned), then the page setup of the document.
+    static QByteArray longTailBody(int tail, const QByteArray &ending = QByteArray())
+    {
+        QByteArray body = para(run("Intro")) + para(run("H0"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B0"), "<w:jc w:val=\"center\"/>") + para(run("H1"), "<w:outlineLvl w:val=\"0\"/>");
+        for (int i = 0; i < tail; ++i) body += para(run(("T" + QByteArray::number(i)).constData()), i == tail - 1 ? "<w:jc w:val=\"right\"/>" : "");
+        return body + ending + "<w:sectPr><w:pgSz w:w=\"11111\" w:h=\"15555\"/></w:sectPr>";
+    }
+    static QStringList longTailAfter(int tail)
+    {
+        QStringList out = {"Intro", "H1"};
+        for (int i = 0; i < tail; ++i) out << QStringLiteral("T%1").arg(i);
+        return out + QStringList({"H0", "B0"});
+    }
+    static void centeredAndRight(WriteDoc &doc, const char *state)
+    {
+        for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+            if (b.text() == QLatin1String("B0")) QVERIFY2(b.blockFormat().alignment() == Qt::AlignHCenter, state);
+            if (b.text() == QLatin1String("T2000")) QVERIFY2(b.blockFormat().alignment() == Qt::AlignRight, state);
+        }
+    }
+    // The section of the heading moved down with Track Changes off: the file it gives.
+    static QByteArray savedAfterAnUntrackedMoveDown(const QByteArray &package, const char *heading)
+    {
+        MoveWindow m(package, false);
+        QString why;
+        moveSectionBy(*m.doc, headingPosition(*m.doc, QString::fromLatin1(heading)), false, &why);
+        return savedByWindow(m.w);
+    }
+
+    // The section goes down below a text too long to be recorded as the move of that text: it is the section that is recorded as moved, to the very end.
+    void aSmallSectionMovedBelowALongTextIsOneTrackedMove()
+    {
+        checkRecordedSectionMove(makeDocx(longTailBody(2001)), "H0", false, longTailAfter(2001), "long tail", centeredAndRight);
+    }
+
+    // The same below a table and a last paragraph (a tail the move of the tail does not take), with words and empty.
+    void aSmallSectionMovedBelowATableAndALastParagraphIsOneTrackedMove()
+    {
+        auto head = [](const char *t) { return para(run(t), "<w:outlineLvl w:val=\"0\"/>"); };
+        const QByteArray table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + para(run("cell")) + "</w:tc></w:tr></w:tbl>";
+        checkRecordedSectionMove(makeDocx(para(run("Intro")) + head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + table + para(run("last"))), "H0", false, {"Intro", "H1", "B1", "cell", "last", "H0", "B0"}, "table, last words");
+        checkRecordedSectionMove(makeDocx(para(run("Intro")) + head("H0") + para(run("B0")) + head("H1") + para(run("B1")) + table + para(QByteArray())), "H0", false, {"Intro", "H1", "B1", "cell", "", "H0", "B0"}, "table, empty last");
+    }
+
+    // What the saved file holds: one pair of move ranges, the last paragraph of the file without a mark of the move, the page setup after it; the same file again from the reopened one; Reject of the
+    // reopened one gives the file it was, and Accept the file that an untracked move gives.
+    void aSectionMovedToTheEndIsAMovePairWithTheLastParagraphMarkInPlace()
+    {
+        const QByteArray package = makeDocx(longTailBody(2001));
+        SectionWindow s(package, SectionWindow::Package());
+        s.command("H0", false);
+        QCOMPARE(s.signals, 0);
+        const QByteArray saved = savedByWindow(s.m.w);
+        QCOMPARE(packageProblem(saved), QString());
+        const QByteArray x = documentXml(saved);
+        QCOMPARE(count(x, "<w:moveFromRangeStart"), 1);
+        QCOMPARE(count(x, "<w:moveToRangeStart"), 1);
+        QCOMPARE(count(x, "<w:moveFromRangeEnd"), 1);
+        QCOMPARE(count(x, "<w:moveToRangeEnd"), 1);
+        const int sect = x.lastIndexOf("<w:sectPr");
+        QVERIFY(sect > 0 && x.mid(sect).contains("w:w=\"11111\""));
+        // (The last paragraph is the section's last: its words are the move's, its mark is the document's own, and it has no pPr of a move.)
+        const int lastP = std::max(x.lastIndexOf("<w:p>"), x.lastIndexOf("<w:p "));
+        const QByteArray last = x.mid(lastP, sect - lastP);
+        QVERIFY2(last.contains("B0") && last.contains("<w:moveTo "), last.constData());
+        const int pPr = last.indexOf("</w:pPr>");
+        QVERIFY2(pPr < 0 || !last.left(pPr).contains("moveTo"), last.constData());
+        auto again = open(saved);
+        QVERIFY(again);
+        QCOMPARE(documentXml(again->toDocx()), x);
+        auto back = open(saved);
+        rejectAll(*back);
+        auto first = open(package);
+        QCOMPARE(documentXml(back->toDocx()), documentXml(first->toDocx()));
+        auto kept = open(saved);
+        acceptAll(*kept);
+        QCOMPARE(documentXml(kept->toDocx()), documentXml(open(savedAfterAnUntrackedMoveDown(package, "H0"))->toDocx()));
+    }
+
+    // With Track Changes off the section goes to the end as it did: no marks, no notice.
+    void aSectionMovedToTheEndWithTrackingOffIsNotMarked()
+    {
+        MoveWindow m(makeDocx(longTailBody(5)), false);
+        QString why;
+        QVERIFY(moveSectionBy(*m.doc, headingPosition(*m.doc, QStringLiteral("H0")), false, &why));
+        QCOMPARE(revisionCount(m.doc->story()), 0);
+        QCOMPARE(bodyTexts(*m.doc), longTailAfter(5));
+    }
+
+    // A section with a section break in it is still refused at the end, with the message that says why.
+    void aSectionWithASectionBreakMovedToTheEndStaysRefused()
+    {
+        const QByteArray body = para(run("H0"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B0"), "<w:sectPr><w:pgSz w:w=\"9999\" w:h=\"9999\"/></w:sectPr>") + para(run("H1"), "<w:outlineLvl w:val=\"0\"/>") + para(run("B1"));
+        SectionWindow s(body);
+        const QStringList before = bodyTexts(*s.m.doc);
+        QString why;
+        QVERIFY(!moveSectionBy(*s.m.doc, headingPosition(*s.m.doc, QStringLiteral("H0")), false, &why));
+        QCOMPARE(why, QStringLiteral("This section includes a section break, and moving it would change the page layout of other text, so it can't be moved."));
+        QCOMPARE(bodyTexts(*s.m.doc), before);
     }
 
     // ---------------------------------------------------------------- what a moved section holds
