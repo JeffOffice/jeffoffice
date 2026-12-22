@@ -14023,7 +14023,7 @@ private Q_SLOTS:
         const QStringList before = bodyTexts(*s.m.doc);
         s.command("H3", true);
         s.again(true);
-        QCOMPARE(s.signals, 1);   // (the second press moves the copy of the first: that is no new record, and says so)
+        QCOMPARE(s.signals, 0);   // (the second press moves the copy of the first: the move stays one move, from the old place to where the copy lands)
         const QByteArray saved = savedByWindow(s.m.w);
         QCOMPARE(packageProblem(saved), QString());
         auto kept = open(saved);
@@ -14499,6 +14499,41 @@ private Q_SLOTS:
     void aMovedSectionWithTwoCommentsIsOneTrackedMoveUp() { checkMovedSectionWithComments(2, true); }
     void aMovedSectionWithTwoCommentsIsOneTrackedMoveDown() { checkMovedSectionWithComments(2, false); }
     void aMovedSectionWithTwoCommentsInOneParagraphIsOneTrackedMove() { checkMovedSectionWithComments(3, true); checkMovedSectionWithComments(3, false); }
+    // ---------------------------------------------------------------- a section moved again while its first move is still marked
+    void aSectionMovedAgainWhileItsFirstMoveIsMarkedIsOneMove()
+    {
+        struct Case {
+            const char *heading;
+            bool up;
+            QStringList accepted;
+        };
+        const Case cases[] = {{"H2", true, {"H2", "B2", "H0", "B0", "H1", "B1", "H3", "B3"}}, {"H0", false, {"H1", "B1", "H2", "B2", "H0", "B0", "H3", "B3"}}};
+        for (const Case &c : cases) {
+            const QString label = QStringLiteral("%1 %2 twice").arg(QLatin1String(c.heading), c.up ? "up" : "down");
+            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            SectionWindow s(fourSectionsBody());
+            const QStringList before = bodyTexts(*s.m.doc);
+            s.command(c.heading, c.up);
+            QVERIFY2(s.signals == 0 && s.m.count(Revision::MovedFrom) > 0, note("the first move"));
+            const int halves = s.m.count(Revision::MovedFrom) + s.m.count(Revision::MovedTo);
+            s.again(c.up);
+            QVERIFY2(s.signals == 0, note("not recorded: the notice was given"));
+            QVERIFY2(s.m.w.statusBar()->currentMessage() != untrackedNoticeText(), note("the notice is on the status bar"));
+            QVERIFY2(s.m.count(Revision::MovedFrom) + s.m.count(Revision::MovedTo) == halves && s.m.count(Revision::Deletion) + s.m.count(Revision::Insertion) == 0, note("not still one move"));
+            const QStringList &accepted = c.accepted;
+            const QByteArray saved = savedByWindow(s.m.w);
+            QVERIFY2(packageProblem(saved).isEmpty(), note("the saved file has a problem"));
+            auto kept = open(saved);
+            acceptAll(*kept);
+            QVERIFY2(bodyTexts(*kept) == accepted && revisionCount(kept->story()) == 0, note("accepted text"));
+            auto back = open(saved);
+            rejectAll(*back);
+            QVERIFY2(bodyTexts(*back) == before && revisionCount(back->story()) == 0, note("rejected text"));
+            QVERIFY2(s.m.doc->undo() && s.m.doc->undo() && bodyTexts(*s.m.doc) == before && revisionCount(s.m.doc->story()) == 0, note("two undos take it all back"));
+            QVERIFY2(s.m.doc->redo() && s.m.doc->redo(), note("two redos"));
+            QVERIFY2(rejectAll(*s.m.doc) > 0 && bodyTexts(*s.m.doc) == before, note("rejected text in the window"));
+        }
+    }
     // A comment that starts in the section and ends outside it: the section does not move (it says so), and nothing is lost.
     void aSectionWithHalfACommentRangeStaysWhereItIs()
     {
