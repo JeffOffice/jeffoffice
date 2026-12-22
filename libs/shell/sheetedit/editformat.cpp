@@ -1600,6 +1600,41 @@ EditSession::Outcome EditSession::mergeStyles(const StyleLooks &sources, Same sa
     return out;
 }
 
+EditSession::Outcome EditSession::applyLinkLook(int sheet, quint32 row, quint32 col, const QString &stepText)
+{
+    Outcome out;
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why)) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    }
+    FormatChange change;
+    {
+        // (the style is made with the worker held back: it reads the workbook's styles)
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        if (!hold) {
+            out.ok = false;
+            out.problem = tr("The workbook is busy. Try again in a moment.");
+            return out;
+        }
+        auto normalOf = [](const Styles &styles) {
+            for (const CellStyleName &n : styles.cellStyles)
+                if (n.builtin == 0) return qint32(n.xfId);
+            return qint32(-1);
+        };
+        const quint32 format = m_book->calc->content(sheet, row, col, false).style;
+        if (qint32(m_book->book->styles().format(format).xfId) != normalOf(m_book->book->styles())) return out;
+        const qint32 link = m_book->book->styleNamed(QStringLiteral("Hyperlink"));
+        const Styles &styles = m_book->book->styles();
+        const qint32 normal = normalOf(styles);
+        if (link < 0 || normal < 0 || normal >= styles.styleXfs.size()) return out;
+        change = changedFields(styles, fullFormatChange(styles, styles.styleXfs[normal]), fullFormatChange(styles, styles.format(format)));
+        change.namedStyle = quint32(link);
+    }
+    return formatCells(sheet, CellRange{row, col, row, col, true}, change, stepText);
+}
+
 EditSession::Outcome EditSession::removeLinksAndLook(int sheet, const CellRange &range, const QString &stepText)
 {
     Outcome out;
