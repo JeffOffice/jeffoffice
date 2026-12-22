@@ -20,6 +20,7 @@
 
 #include <QApplication>
 #include <QPainter>
+#include <QScreen>
 #include <QAbstractTextDocumentLayout>
 #include <QTextBlock>
 #include <QTextLayout>
@@ -1189,7 +1190,12 @@ private Q_SLOTS:
         QVERIFY(edit);
         QVERIFY(sheet.n > 100);
         const Stat typed = editorStat(edit);
-        QVERIFY(typed.n > 100);
+        // (what the editor looked like when it drew nothing: its box and mask, its parent, the frame on the sheet, the screen)
+        const auto rc = [](const QRect &r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
+        QScreen *scr = edit->screen();
+        QVERIFY2(typed.n > 100, qPrintable(QStringLiteral("ink %1; editor %2, mask %3, parent %4, shown %5, frame %6, screen %7 at %8")
+                 .arg(typed.n).arg(rc(edit->geometry()), rc(edit->mask().boundingRect()), rc(edit->parentWidget()->rect()), edit->isVisible() ? QStringLiteral("yes") : QStringLiteral("no"),
+                      rc(e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body)), scr ? rc(QRect(QPoint(), scr->size())) : QStringLiteral("none")).arg(edit->devicePixelRatio())));
         double turn = qAbs(typed.angle - sheet.angle);
         turn = std::min(turn, 180 - turn);
         QVERIFY2(turn < 5, qPrintable(QStringLiteral("ink runs at %1, the sheet's at %2").arg(typed.angle).arg(sheet.angle)));
