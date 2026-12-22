@@ -702,6 +702,38 @@ jobs:
         if: runner.os == 'Linux' && matrix.part == 'checks'
         run: python3 tools/check_feature_counts.py
 
+      # The dialog style: no group boxes, no label ending in a colon, standard buttons, plain message boxes.
+      - name: Dialog style check
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 tools/check_ui_style.py
+
+      # The copyright file of the Linux package names every third-party part that ships.
+      - name: Package copyright check
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 tools/check_deb_copyright.py
+
+      # Resource files keep the line endings their format needs.
+      - name: Resource line ending check
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 tools/check_resource_eol.py
+
+      # Every test program is in both lists that run them.
+      - name: Test list check
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        run: python3 tools/check_suite_lists.py
+
+      # Every check the gate script runs before a change is sent is also run here, so a change cannot pass these checks and fail that one.
+      - name: Gate checks are all run here
+        if: runner.os == 'Linux' && matrix.part == 'checks'
+        shell: bash
+        run: |
+          missing=0
+          for c in $(grep -oE '^for c in [a-z_ ]+;' tools/gate.sh | sed 's/^for c in //; s/;$//'); do
+            grep -q "tools/$c.py" .github/workflows/build.yml || { echo "::error::tools/$c.py is run by tools/gate.sh but not by this workflow"; missing=1; }
+          done
+          [ "$(grep -oE '^for c in [a-z_ ]+;' tools/gate.sh | wc -w)" -gt 10 ] || { echo "::error::the list of checks in tools/gate.sh was not found"; missing=1; }
+          exit $missing
+
       - name: Configure
         shell: bash
         run: |
