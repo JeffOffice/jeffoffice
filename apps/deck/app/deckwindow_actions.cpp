@@ -387,6 +387,7 @@ void DeckWindow::createViewActions()
             m_canvas->zoomToFit(Canvas::Fit::None);
             m_canvas->setZoom(pct / 100.0);
         });
+    mk("zoom.dialog", tr("Custom Zoom…"), "zoom-in", QKeySequence(), [this] { showZoomDialog(); });
 }
 
 // ---------------- what the commands do ----------------

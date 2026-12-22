@@ -130,6 +130,11 @@
    "undo ungroup",
    "rejoin objects"
   ],
+  "zoom.dialog": [
+   "magnify",
+   "scale",
+   "percent"
+  ],
   "ribbon.zoom": [
    "magnify",
    "scale"
