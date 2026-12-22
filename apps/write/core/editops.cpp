@@ -4259,13 +4259,13 @@ static void removeStrayParagraph(QTextDocument *story, int from, int to, int wan
     if (now.blockFormat() != look) QTextCursor(now).setBlockFormat(look);
 }
 
-bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt, bool endsInBlank)
+bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedAt, bool endsInBlank, bool toTheEnd)
 {
     QTextDocument *story = doc.story();
     if (!story || !doc.trackChanges() || untrackedDepth() != 0) return false;
-    const bool toEnd = endsInBlank ? wholeParagraphs(doc, from, end, true) : !wholeParagraphs(doc, from, end) && wholeParagraphs(doc, from, end, true);
+    const bool toEnd = !toTheEnd && (endsInBlank ? wholeParagraphs(doc, from, end, true) : !wholeParagraphs(doc, from, end) && wholeParagraphs(doc, from, end, true));
     if (!toEnd && !wholeParagraphs(doc, from, end)) return false;
-    if (to < 0 || to > editableEnd(story) || (to >= from && to <= end) || story->findBlock(to).position() != to || (toEnd && to >= from - 1)) return false;
+    if (toTheEnd ? (to != editableEnd(story) || to <= end) : (to < 0 || to > editableEnd(story) || (to >= from && to <= end) || story->findBlock(to).position() != to || (toEnd && to >= from - 1))) return false;
     // (Changes already in the paragraphs would be settled by the paste, not moved with them: that is not a move of them.)
     if (!revisionsIn(story, from, std::min(end + 1, story->characterCount())).isEmpty()) return false;
     if (isLocked(story->findBlock(to)) || !contentControlsAllow(doc, story, from, end, false) || !contentControlsAllow(doc, story, to, to, true)) return false;
@@ -4275,6 +4275,17 @@ bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedA
     Clip clip = copySelection(doc, sel);
     if (clip.isEmpty()) return false;
     if (toEnd) endClipWithAParagraph(clip);
+    if (toTheEnd) {
+        // (Below the last paragraph: the clip is a paragraph break and the paragraphs, without the one it ends with, so that the last of them takes the document's last mark. A clip with tables is not made so.)
+        if (!clip.tables.isEmpty() || !clip.fragmentForTables.isEmpty()) return false;
+        QTextDocument holder;
+        QTextCursor t(&holder);
+        t.insertFragment(clip.fragment);
+        t.deletePreviousChar();
+        t.setPosition(0);
+        t.insertBlock();
+        clip.fragment = QTextDocumentFragment(&holder);
+    }
     const int paragraphs = story->findBlock(end).blockNumber() - story->findBlock(from).blockNumber() + (toEnd ? 1 : 0);
     const bool hadSteps = doc.canUndo();
     const quint64 serial = doc.lastStepSerial();
@@ -4304,8 +4315,10 @@ bool moveParagraphsAsMove(WriteDoc &doc, int from, int end, int to, int *landedA
         dest.setPosition(at);
         pasteClip(doc, dest, clip);
         // (A list paragraph put at the start of a paragraph that is not in its list comes in after an empty paragraph the paste makes first: that one is taken out, so that the copy is the paragraphs that were cut.)
-        removeStrayParagraph(story, at, dest.position(), paragraphs);
-        recorded = recordParagraphMove(doc, cutFrom.position(), cutTo.position(), at, dest.position(), toEnd);
+        if (!toTheEnd) removeStrayParagraph(story, at, dest.position(), paragraphs);
+        // (Put in below the last paragraph, the first of them begins after the paragraph break the paste made first.)
+        if (toTheEnd) landing.setPosition(at + 1);
+        recorded = recordParagraphMove(doc, cutFrom.position(), cutTo.position(), toTheEnd ? at + 1 : at, dest.position(), toEnd, toTheEnd);
         edit.endEditBlock();
         if (recorded) at = landing.position();
     }

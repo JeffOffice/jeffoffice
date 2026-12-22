@@ -221,15 +221,18 @@ bool wholeParagraphs(const WriteDoc &doc, int from, int to, bool toEnd)
     return paragraphsOf(doc, from, to, &numbers, toEnd);
 }
 
-bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd)
+bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int insertedFrom, int insertedTo, bool deletedToEnd, bool insertedToEnd)
 {
     if (!doc.trackChanges() || (insertedFrom < deletedTo && deletedFrom < insertedTo)) return false;
     QVector<int> gone, put;
-    if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone, deletedToEnd) || !paragraphsOf(doc, insertedFrom, insertedTo, &put) || gone.size() != put.size()) return false;
+    if (!paragraphsOf(doc, deletedFrom, deletedTo, &gone, deletedToEnd) || !paragraphsOf(doc, insertedFrom, insertedTo, &put, insertedToEnd) || gone.size() != put.size()) return false;
     // (A cut that ends the document: its last paragraph's mark stays, and the mark before the first paragraph went with the words instead.)
     const QTextBlock atDeletedTo = doc.story()->findBlock(deletedTo);
     const bool tail = deletedToEnd && (atDeletedTo.position() != deletedTo || (atDeletedTo.length() == 1 && endsTheText(atDeletedTo)));
-    if (!allTheirs(doc, gone, true, tail) || !allTheirs(doc, put, false)) return false;
+    // (A paste that ends the document: the paragraph it was put after has its mark made inserted with the words, and the last paragraph's own mark is the document's, as it was.)
+    const QTextBlock atInsertedTo = doc.story()->findBlock(insertedTo);
+    const bool putTail = insertedToEnd && (atInsertedTo.position() != insertedTo || (atInsertedTo.length() == 1 && endsTheText(atInsertedTo)));
+    if (!allTheirs(doc, gone, true, tail) || !allTheirs(doc, put, false, putTail)) return false;
     // (The places are the cut's only while they hold what was cut: a paragraph rejected, reworded, and deleted again is another one.)
     for (int i = 0; i < gone.size(); ++i)
         if (wordsOf(doc, gone.at(i)) != wordsOf(doc, put.at(i))) return false;
@@ -245,20 +248,29 @@ bool recordParagraphMove(WriteDoc &doc, int deletedFrom, int deletedTo, int inse
         const int markAt = tail && last ? story->findBlockByNumber(gone.first() - 1).position() : from;
         makeMove(doc, from, markAt, name, true, first, last, &fromRange);
         const int to = story->findBlockByNumber(put.at(i)).position();   // (after the first half: its marks shift what follows them)
-        makeMove(doc, to, to, name, false, first, last, &toRange);
+        const int markTo = putTail && last ? story->findBlockByNumber(put.first() - 1).position() : to;
+        makeMove(doc, to, markTo, name, false, first, last, &toRange);
     }
     // (The paste puts the first paragraph in at the start of the paragraph it went before, which gives it that paragraph's look: it gets back its own, apart from where it is.)
     {
         const UntrackedEdit untracked;
-        const QTextBlock was = story->findBlockByNumber(gone.first()), now = story->findBlockByNumber(put.first());
-        QTextBlockFormat f = was.blockFormat();
-        const QTextBlockFormat here = now.blockFormat();
-        for (const int key : {int(prop::RawBefore), int(prop::RawAfter), int(prop::LastSection), int(prop::SectionData), int(flow::fp::SectionBreakAfter)}) {
-            if (here.hasProperty(key)) f.setProperty(key, here.property(key));
-            else f.clearProperty(key);
+        auto giveBack = [&](const QTextBlock &was, const QTextBlock &now) {
+            QTextBlockFormat f = was.blockFormat();
+            const QTextBlockFormat here = now.blockFormat();
+            for (const int key : {int(prop::RawBefore), int(prop::RawAfter), int(prop::LastSection), int(prop::SectionData), int(flow::fp::SectionBreakAfter)}) {
+                if (here.hasProperty(key)) f.setProperty(key, here.property(key));
+                else f.clearProperty(key);
+            }
+            f.setObjectIndex(here.objectIndex());
+            if (f != here) QTextCursor(now).setBlockFormat(f);
+        };
+        giveBack(story->findBlockByNumber(gone.first()), story->findBlockByNumber(put.first()));
+        // (Put in below the last paragraph, the last of them has the mark that was that paragraph's: it gets back the look of the paragraph it was, and the mark.)
+        if (putTail) {
+            const QTextBlock was = story->findBlockByNumber(gone.last()), now = story->findBlockByNumber(put.last());
+            giveBack(was, now);
+            if (markFormat(now) != markFormat(was)) setMarkFormat(now, markFormat(was));
         }
-        f.setObjectIndex(here.objectIndex());
-        if (f != here) QTextCursor(now).setBlockFormat(f);
     }
     return true;
 }
