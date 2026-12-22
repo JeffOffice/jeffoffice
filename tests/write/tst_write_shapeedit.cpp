@@ -675,6 +675,39 @@ private Q_SLOTS:
         WriteWindow w;
         shapesgallery::checkTheShapesGallery(&w, QStringLiteral("Callouts"));
     }
+
+    // The pictures of Line and Arrow in that gallery are straight: the ink of the left half, where neither has an arrowhead, stays in one thin row, and only the arrow is taller at the right.
+    void theShapesGalleryDrawsTheLineAndTheArrowStraight()
+    {
+        WriteWindow w;
+        GalleryButton *button = nullptr;
+        for (GalleryButton *b : w.findChildren<GalleryButton *>())
+            if (b->text() == QStringLiteral("Shapes")) button = b;
+        QVERIFY(button);
+        // The number of rows from the first with ink to the last, in one half of the picture.
+        const auto rowsOfInk = [](const QIcon &icon, bool right) {
+            const QImage im = icon.pixmap(QSize(48, 48), 1.0).toImage().convertToFormat(QImage::Format_ARGB32);
+            int first = -1, last = -1;
+            for (int y = 0; y < im.height(); ++y)
+                for (int x = right ? im.width() / 2 : 0; x < (right ? im.width() : im.width() / 2); ++x)
+                    if (qAlpha(im.pixel(x, y)) > 40) {
+                        if (first < 0) first = y;
+                        last = y;
+                    }
+            return first < 0 ? 0 : last - first + 1;
+        };
+        int found = 0;
+        for (const GalleryItem &g : button->items()) {
+            const bool line = g.id == QStringLiteral("line"), arrow = g.id == QStringLiteral("straightConnector1");
+            if (!line && !arrow) continue;
+            ++found;
+            const int left = rowsOfInk(g.icon, false), right = rowsOfInk(g.icon, true);
+            QVERIFY2(left >= 1 && left <= 6, qPrintable(QStringLiteral("%1: the left half's ink is %2 rows tall").arg(g.id).arg(left)));
+            if (line) QVERIFY2(right >= 1 && right <= 6, qPrintable(QStringLiteral("the line's right half is %1 rows tall").arg(right)));
+            else QVERIFY2(right >= 10, qPrintable(QStringLiteral("the arrow's head is %1 rows tall").arg(right)));
+        }
+        QCOMPARE(found, 2);
+    }
 };
 
 QTEST_MAIN(WriteShapeEditTests)
