@@ -1,4 +1,5 @@
 #include "../withdialog.h"
+#include "../zoomboxchecks.h"
 #include "../printpaperchecks.h"
 #include "core/booklet.h"
 #include "core/datafolder.h"
@@ -1750,6 +1751,18 @@ void WriteTests::zoomRunsFromTenToFiveHundredPercent()
     QVERIFY(view.pageRect(3).top() > view.pageRect(0).bottom());
 }
 
+
+// The same typed zoom as in every app: 81 in the box the percent opens, with the limits of 10 and 500.
+void WriteTests::aZoomTypedInTheStatusBarBoxIsTaken()
+{
+    WriteWindow w;
+    w.resize(1000, 700);
+    w.show();
+    auto *shown = w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+    QVERIFY(shown);
+    QCOMPARE(shown->toolTip(), QStringLiteral("Click to type a zoom."));
+    CHECK_TYPED_ZOOM(shown, w.view()->zoom(), 10, 500);
+}
 
 void WriteTests::thePagesAreDrawnWithTheirText()
 {

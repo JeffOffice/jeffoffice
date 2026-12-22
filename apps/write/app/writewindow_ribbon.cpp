@@ -13,6 +13,7 @@
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/widgets.h"
+#include "app/zoombox.h"
 #include "core/editops.h"
 #include "core/themeops.h"
 #include "core/wordformat.h"
@@ -379,7 +380,7 @@ void WriteWindow::buildStatusBar()
     connect(m_zoomSlider, &QSlider::valueChanged, this, [this](int v) { m_view->setZoom(std::pow(1.05, v)); });
     sb->addPermanentWidget(m_zoomSlider);
     button("zoom.in");
-    m_zoomLabel = plainLabel(new QLabel(QStringLiteral("100%")));
+    m_zoomLabel = plainLabel(new jp::PercentLabel(QStringLiteral("100%"), act("zoom.custom")));
     m_zoomLabel->setMinimumWidth(44);
     m_zoomLabel->setObjectName(QStringLiteral("zoomPercent"));
     sb->addPermanentWidget(m_zoomLabel);

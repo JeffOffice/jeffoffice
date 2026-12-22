@@ -2,6 +2,7 @@
 #include "pubhelpers.h"
 #include "../settingguard.h"
 #include "../withdialog.h"
+#include "../zoomboxchecks.h"
 
 #include "app/grammar.h"
 #include "render/renderer.h"
@@ -1113,6 +1114,18 @@ private Q_SLOTS:
         for (const char *w : {"happy", "Happy", "running", "houses", "quickly", "bigger"})
             QVERIFY2(!jp::thesaurusLookup(QString::fromLatin1(w)).isEmpty(), w);
         QVERIFY(jp::thesaurusLookup("zzxqv").isEmpty());
+    }
+
+    // The same typed zoom as in every app: 81 in the box the percent in the status bar opens, with the limits of 10 and 4000 (the canvas's own).
+    void aZoomTypedInTheStatusBarBoxIsTaken()
+    {
+        jp::MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        auto *shown = w.findChild<QLabel *>(QStringLiteral("zoomPercent"));
+        QVERIFY(shown);
+        QCOMPARE(shown->toolTip(), QStringLiteral("Click to type a zoom."));
+        CHECK_TYPED_ZOOM(shown, w.canvas()->zoom(), 10, 4000);
     }
 };
 

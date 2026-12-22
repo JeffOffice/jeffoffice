@@ -1,3 +1,4 @@
+#include "app/zoombox.h"
 #include "core/textdirection.h"
 #include <QDir>
 #include <QRegularExpression>
@@ -986,6 +987,11 @@ void MainWindow::createActions()
     mk("zoom.100", QStringLiteral("100%"), "scan", QKeySequence(Qt::Key_F9), [this] {
         if (std::abs(m_canvas->zoom() - 1.0) < 0.01) m_canvas->zoomToFit(Canvas::Fit::WholePage);
         else { m_canvas->zoomToFit(Canvas::Fit::None); m_canvas->setZoom(1.0); }
+    });
+    mk("zoom.dialog", tr("Custom Zoom…"), "zoom-in", QKeySequence(), [this] {
+        constexpr int kLeast = 10, kMost = 4000;   // (the canvas's own limits)
+        const int typed = askZoomPercent(this, std::clamp(int(std::lround(m_canvas->zoom() * 100)), kLeast, kMost), kLeast, kMost);
+        if (typed > 0) { m_canvas->zoomToFit(Canvas::Fit::None); m_canvas->setZoom(typed / 100.0); }
     });
     mk("zoom.page", tr("Whole Page"), "maximize", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L), [this] { m_canvas->zoomToFit(Canvas::Fit::WholePage); });
     mk("zoom.width", tr("Page Width"), "move-horizontal", QKeySequence(), [this] { m_canvas->zoomToFit(Canvas::Fit::PageWidth); });
