@@ -171,6 +171,21 @@ class SheetOdsChartTests : public QObject {
     Q_OBJECT
 
 private Q_SLOTS:
+    // The lines of a title stay lines.
+    void aTitleOfTwoLinesSurvivesInAnOds()
+    {
+        Chart c = modelOf(chartPart(QStringLiteral("lineChart"), twoSeries(), QStringLiteral("Sales")));
+        c.title.present = true;
+        c.title.text = QStringLiteral("Sales\nin 2025");
+        jp::office::sheet::ods::StyleStore store;
+        QString why;
+        const QByteArray doc = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
+        QVERIFY2(jp::office::sheet::odschart::parseStyles(doc, Limits(), &store, &why), qPrintable(why));
+        Chart back;
+        QStringList notes;
+        QVERIFY2(jp::office::sheet::odschart::chartFromOdf(doc, store, nullptr, &back, &why, &notes), qPrintable(why));
+        QCOMPARE(back.title.text, c.title.text);
+    }
     void aColumnChartSurvivesSaveAsOds() { roundTrip(QStringLiteral("barChart"), QStringLiteral("Sales by quarter")); }
     // A theme set in the session is the one a copy as .ods draws the chart's own colors from, not the one the package has from the last save.
     void aChartInACopyUsesTheThemeInForce()

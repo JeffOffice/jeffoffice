@@ -43,7 +43,7 @@ public:
     // Tells the person something (`warning`: a refusal, not just news).
     virtual void chartNotice(const QString &title, const QString &text, bool warning = true) = 0;
     // A short text (the words of a title, a format code); false when cancelled.
-    virtual bool askChartText(const QString &caption, const QString &prompt, QString *text);
+    virtual bool askChartText(const QString &caption, const QString &prompt, QString *text, bool lines = false);   // `lines`: the text may have line breaks
     // Whether the file the chart is in keeps a data table (an OpenDocument file does not: its charts are saved without one). The Data Table entries are off, with the reason, when not.
     virtual bool chartKeepsDataTable() const { return true; }
     // Whether the chart's cells are there to be named: titles and labels may follow cells, and error bars may read them. An app with none keeps its charts' data in the charts.
