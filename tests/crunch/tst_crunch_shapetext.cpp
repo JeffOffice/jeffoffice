@@ -18,6 +18,11 @@
 #include "text/hyphenation.h"
 
 #include <QApplication>
+#include <QPainter>
+#include <QAbstractTextDocumentLayout>
+#include <QTextBlock>
+#include <QTextLayout>
+#include <cmath>
 #include <QDir>
 #include <functional>
 #include <QCheckBox>
@@ -1069,6 +1074,179 @@ private Q_SLOTS:
         QCOMPARE(box.height() > box.width(), down);
         QTest::keyClicks(edit, QStringLiteral("xy"));
         QVERIFY2(edit->toPlainText().contains(QStringLiteral("xy")), qPrintable(edit->toPlainText()));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+    }
+
+    // ---- Words typed in a shape that is turned by its own angle (and flipped): the editor shows them as the sheet draws them.
+
+private:
+    struct Stat {
+        int n = 0;
+        QRectF box;
+        QPointF mean;
+        double angle = 0;   // the way the ink runs, in degrees from 0 to 180 (y down)
+    };
+    static Stat statOf(const QImage &img, const QRect &region, const QPoint &shift)
+    {
+        Stat st;
+        double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        const qreal r = img.devicePixelRatio();
+        QRect box;
+        for (int y = region.top(); y <= region.bottom(); ++y)
+            for (int x = region.left(); x <= region.right(); ++x) {
+                const QPoint p(qRound(x * r), qRound(y * r));
+                if (!img.rect().contains(p) || qGray(img.pixel(p)) > 110 || qBlue(img.pixel(p)) - qRed(img.pixel(p)) > 30) continue;
+                ++st.n;
+                const double X = x + shift.x(), Y = y + shift.y();
+                sx += X; sy += Y; sxx += X * X; syy += Y * Y; sxy += X * Y;
+                box = box.isNull() ? QRect(x, y, 1, 1) : box.united(QRect(x, y, 1, 1));
+            }
+        if (st.n == 0) return st;
+        st.box = QRectF(box).translated(shift);
+        st.mean = QPointF(sx / st.n, sy / st.n);
+        const double vx = sxx / st.n - st.mean.x() * st.mean.x(), vy = syy / st.n - st.mean.y() * st.mean.y(), c = sxy / st.n - st.mean.x() * st.mean.y();
+        st.angle = 0.5 * std::atan2(2 * c, vx - vy) * 180 / M_PI;
+        if (st.angle < 0) st.angle += 180;
+        return st;
+    }
+    static Stat sheetStat(EditWindow &e, int degrees)
+    {
+        e.win.w.objects()->layer()->prepareAll();
+        QApplication::processEvents();
+        e.view()->viewport()->repaint();
+        const QImage img = e.view()->viewport()->grab().toImage();
+        const QRect frame = e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body);
+        // (the box the turned frame covers: the words' ink is inside it, and so is nothing else but the shape's own handles)
+        QTransform turn;
+        turn.translate(frame.center().x() + 0.5, frame.center().y() + 0.5);
+        turn.rotate(degrees);
+        turn.translate(-(frame.center().x() + 0.5), -(frame.center().y() + 0.5));
+        return statOf(img, turn.mapRect(QRectF(frame)).toAlignedRect().adjusted(2, 2, -2, -2).intersected(e.view()->viewport()->rect()), QPoint());
+    }
+    static Stat editorStat(ShapeTextEdit *edit)
+    {
+        edit->viewport()->repaint();
+        QImage img(edit->size(), QImage::Format_RGB32);
+        img.fill(Qt::white);
+        {
+            QPainter p(&img);
+            edit->viewport()->render(&p);
+        }
+        return statOf(img, img.rect(), edit->geometry().topLeft());
+    }
+    static QString wrapped() { return QStringLiteral("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda omicron"); }
+    static ShapeTextEdit *openTurned(EditWindow &e, int degrees, const QString &flips, Stat *sheet)
+    {
+        const QString frame = QStringLiteral("rot=\"%1\" %2").arg(qint64(degrees) * 60000).arg(flips);
+        if (!open(e, boxBook(QString(), QString(), wrapped(), false, frame, white(), square(), {}, 1270000)) || !pick(e)) return nullptr;
+        *sheet = sheetStat(e, degrees);
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        return e.win.w.shapeEditor();
+    }
+    static void turnedRows()
+    {
+        QTest::addColumn<int>("degrees");
+        QTest::addColumn<QString>("flips");
+        QTest::newRow("30") << 30 << QString();
+        QTest::newRow("90") << 90 << QString();
+        QTest::newRow("180") << 180 << QString();
+        QTest::newRow("315") << 315 << QString();
+        QTest::newRow("30 flipped across") << 30 << QStringLiteral("flipH=\"1\"");
+        QTest::newRow("30 flipped down") << 30 << QStringLiteral("flipV=\"1\"");
+        QTest::newRow("30 flipped both ways") << 30 << QStringLiteral("flipH=\"1\" flipV=\"1\"");
+        QTest::newRow("level flipped down") << 0 << QStringLiteral("flipV=\"1\"");
+    }
+
+private Q_SLOTS:
+    void theEditorsWordsRunAlongTheLineTheSheetDrawsThem_data() { turnedRows(); }
+    void theEditorsWordsRunAlongTheLineTheSheetDrawsThem()
+    {
+        QFETCH(int, degrees);
+        QFETCH(QString, flips);
+        EditWindow e;
+        Stat sheet;
+        ShapeTextEdit *edit = openTurned(e, degrees, flips, &sheet);
+        QVERIFY(edit);
+        QVERIFY(sheet.n > 100);
+        const Stat typed = editorStat(edit);
+        QVERIFY(typed.n > 100);
+        double turn = qAbs(typed.angle - sheet.angle);
+        turn = std::min(turn, 180 - turn);
+        QVERIFY2(turn < 5, qPrintable(QStringLiteral("ink runs at %1, the sheet's at %2").arg(typed.angle).arg(sheet.angle)));
+        // (where the words are: the middle of the ink and its box, within a few pixels and a tenth of its size)
+        QVERIFY2(QLineF(typed.mean, sheet.mean).length() < 8, qPrintable(QStringLiteral("ink at %1,%2; the sheet's at %3,%4").arg(typed.mean.x()).arg(typed.mean.y()).arg(sheet.mean.x()).arg(sheet.mean.y())));
+        const double slack = 8 + 0.1 * std::max(sheet.box.width(), sheet.box.height());
+        QVERIFY2(qAbs(typed.box.left() - sheet.box.left()) < slack && qAbs(typed.box.right() - sheet.box.right()) < slack && qAbs(typed.box.top() - sheet.box.top()) < slack && qAbs(typed.box.bottom() - sheet.box.bottom()) < slack,
+                 qPrintable(QStringLiteral("box %1,%2 %3x%4 against the sheet's %5,%6 %7x%8").arg(typed.box.x()).arg(typed.box.y()).arg(typed.box.width()).arg(typed.box.height()).arg(sheet.box.x()).arg(sheet.box.y()).arg(sheet.box.width()).arg(sheet.box.height())));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+    }
+
+    void aClickAtADrawnLetterPutsTheCaretThere_data() { turnedRows(); }
+    void aClickAtADrawnLetterPutsTheCaretThere()
+    {
+        QFETCH(int, degrees);
+        QFETCH(QString, flips);
+        EditWindow e;
+        Stat sheet;
+        ShapeTextEdit *edit = openTurned(e, degrees, flips, &sheet);
+        QVERIFY(edit);
+        QTextDocument *story = edit->story();
+        const QTextBlock block = story->begin();
+        story->documentLayout()->documentSize();
+        QVERIFY(block.layout()->lineCount() >= 2);   // (the words break into lines: the second line's first letter is clicked too)
+        for (const int line : {0, 1}) {
+            const QTextLine l = block.layout()->lineAt(line);
+            const int at = line == 0 ? 2 : l.textStart();
+            // (a third of the way into the letter after the place wanted)
+            const double x0 = l.cursorToX(at), x1 = l.cursorToX(at + 1);
+            const QPointF inStory = block.layout()->position() + QPointF(x0 + (x1 - x0) / 3, l.y() + l.height() / 2);
+            const QPoint where = edit->storyToViewport().map(inStory).toPoint();
+            // (the letter is drawn where the sheet draws words: inside the ink's box, not at the level place)
+            QVERIFY2(sheet.box.adjusted(-8, -8, 8, 8).contains(QPointF(where + edit->geometry().topLeft())), qPrintable(QStringLiteral("%1,%2").arg(where.x()).arg(where.y())));
+            QTest::mousePress(edit->viewport(), Qt::LeftButton, {}, where);
+            QTest::mouseRelease(edit->viewport(), Qt::LeftButton, {}, where);
+            QCOMPARE(edit->textCursor().position(), at);
+        }
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+    }
+
+    void wordsTypedInATurnedShapeAreSavedAsTypedAndTheTurnStays_data() { turnedRows(); }
+    void wordsTypedInATurnedShapeAreSavedAsTypedAndTheTurnStays()
+    {
+        QFETCH(int, degrees);
+        QFETCH(QString, flips);
+        EditWindow e;
+        Stat sheet;
+        ShapeTextEdit *edit = openTurned(e, degrees, flips, &sheet);
+        QVERIFY(edit);
+        QTest::keyClick(edit, Qt::Key_Home, Qt::ControlModifier);
+        QTest::keyClicks(edit, QStringLiteral("xy "));
+        // (the arrow keys go along the words as they are read: Down goes to the next line, whatever the shape's turn)
+        QTest::keyClick(edit, Qt::Key_Down);
+        QVERIFY2(edit->textCursor().position() > 10, qPrintable(QString::number(edit->textCursor().position())));
+        QTest::keyClick(edit, Qt::Key_Up);
+        QVERIFY2(edit->textCursor().position() < 10, qPrintable(QString::number(edit->textCursor().position())));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(!e.win.w.shapeEditor());
+        const QString xml = elementOf(e, liveId(e));
+        QVERIFY2(xml.contains(QStringLiteral("xy Alpha beta")), qPrintable(xml));
+        QVERIFY2(xml.contains(QStringLiteral("rot=\"%1\"").arg(qint64(degrees) * 60000)) || degrees == 0, qPrintable(xml));
+    }
+
+    // A shape that is not turned is typed in as before: the editor is the frame itself, and nothing is shown through a turn.
+    void aLevelShapesEditorIsItsFrameAndNothingIsTurned()
+    {
+        EditWindow e;
+        Stat sheet;
+        ShapeTextEdit *edit = openTurned(e, 0, QString(), &sheet);
+        QVERIFY(edit);
+        QCOMPARE(edit->geometry(), e.win.w.objects()->layer()->deviceRect(liveId(e), grid::Pane::Body));
+        QVERIFY(edit->storyToViewport().isIdentity());
+        QVERIFY(edit->mask().isEmpty());
         QTest::keyClick(edit, Qt::Key_Escape);
         QVERIFY(e.settle());
     }
