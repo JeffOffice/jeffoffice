@@ -136,6 +136,7 @@ bool applyPictureStyle(PictureItem *pic, int k)
     pic->maskShape = QStringLiteral("rect");
     pic->stroke = Stroke::none();
     pic->fx = Effects();
+    pic->forgetKeptEffects();
     kStyles[k].apply(pic);
     return true;
 }
@@ -147,6 +148,7 @@ bool resetPictureLook(PictureItem *pic, const QSize &px, bool andSize)
     pic->maskShape = QStringLiteral("rect");
     pic->stroke = Stroke::none();
     pic->fx = Effects();
+    pic->forgetKeptEffects();
     pic->brightness = pic->contrast = 0;
     pic->recolor = PictureItem::NoRecolor;
     pic->recolorColor = ColorRef();

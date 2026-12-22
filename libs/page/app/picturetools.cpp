@@ -231,7 +231,7 @@ void fillPictureEffectsMenu(QMenu *menu, Editor *ed, const std::function<void()>
 {
     fillPictureEffectsMenu(menu, [ed](const QString &label, const EffectChange &change) {
         ed->forEachSelected(label, [change](Item *it) {
-            if (holdsPicture(it)) change(it->fx);
+            if (holdsPicture(it)) it->changeEffects(change);
         });
     }, options);
 }
