@@ -604,7 +604,7 @@ struct CannedLibraries {
 };
 
 // A document of "Before ", a 3-D model (a choice for newer programs) with a flat picture of it as its other form (40 by 20 pixels, set at 200 by 100 points), and " after"; the model is at position 7.
-QByteArray threeDModelDocx(const QByteArray &png, const QByteArray &model)
+QByteArray threeDModelDocx(const QByteArray &png, const QByteArray &model, bool withPicture = true)
 {
     const QByteArray modelNs = "http://schemas.microsoft.com/office/drawing/2017/model3d";
     const QByteArray frame = "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:docPr id=\"3\" name=\"Model 3\" descr=\"A cube\"/><wp:cNvGraphicFramePr/>";
@@ -619,7 +619,7 @@ QByteArray threeDModelDocx(const QByteArray &png, const QByteArray &model)
     w.addPart(QStringLiteral("/word/document.xml"),
               QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
                   " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><w:body><w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>"
-                  "<w:r><mc:AlternateContent><mc:Choice Requires=\"am3d\" xmlns:am3d=\"" + modelNs + "\">" + choice + "</mc:Choice><mc:Fallback>" + fallback + "</mc:Fallback></mc:AlternateContent></w:r>"
+                  "<w:r><mc:AlternateContent><mc:Choice Requires=\"am3d\" xmlns:am3d=\"" + modelNs + "\">" + choice + "</mc:Choice>" + (withPicture ? "<mc:Fallback>" + fallback + "</mc:Fallback>" : QByteArray()) + "</mc:AlternateContent></w:r>"
                   "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p></w:body></w:document>",
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     w.addPart(QStringLiteral("/word/media/model1.glb"), model, QStringLiteral("model/gltf.binary"));
@@ -14098,7 +14098,6 @@ private Q_SLOTS:
         const QString seen = QStringLiteral("selected %1, altText on %2, sizePosition on %3, picture at 7 valid %4")
                                  .arg(win.w.view()->selectedPicture()).arg(win.w.act("picture.altText")->isEnabled()).arg(win.w.act("picture.sizePosition")->isEnabled()).arg(pictureAt(*doc, doc->story(), 7).valid);
         const bool tools = win.w.view()->selectedPicture() == 7 && win.w.act("picture.altText")->isEnabled();
-        QEXPECT_FAIL("", "Write:460: the kept picture of a 3-D model is no picture object (pictureops.cpp drawingAtomOf takes only shape choices), so it is not selected and the picture tools are off; a fix selects it and writes each change to the model's drawing and the picture's", Continue);
         QVERIFY2(tools, qPrintable(seen));
         if (!tools) return;
         QVERIFY(setPictureAltText(*doc, 7, QStringLiteral("A blue cube")));
@@ -14113,6 +14112,180 @@ private Q_SLOTS:
         QVERIFY(pkg.read(saved));
         QCOMPARE(pkg.part(QStringLiteral("/word/media/model1.glb")), model);
         QCOMPARE(pkg.part(QStringLiteral("/word/media/image1.png")), png);
+    }
+
+    // The picture of a 3-D model, selected by the keyboard: the window's own picture state.
+    static void selectModelPicture(Win &win)
+    {
+        QTextCursor c(win.w.document()->story());
+        c.setPosition(7);
+        win.w.view()->setCursor(c);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_Right, Qt::ShiftModifier);
+        win.w.refreshNow();
+    }
+
+    // The kept picture of a 3-D model is set in the text, moved, and sent behind it like any picture, each in one step that undoes; the model's drawing takes every change, so that the file puts both in
+    // the same place; saved by the window and opened again, the model, its part, and its picture are all there.
+    void aThreeDModelsKeptPictureWrapsMovesAndSavesInBothDrawings()
+    {
+        const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win;
+        win.w.setDocument(open(threeDModelDocx(png, model)), QString());
+        WriteDoc *doc = win.w.document();
+        selectModelPicture(win);
+        QCOMPARE(win.w.view()->selectedPicture(), 7);
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::Square));
+        QVERIFY(setPictureBox(*doc, 7, 0, 0, QPointF(72, 144)));
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::BehindText));
+        QVERIFY(setPictureAltText(*doc, 7, QStringLiteral("A blue cube")));
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(xml.count("<wp:anchor"), 2);
+        QCOMPARE(xml.count("behindDoc=\"1\""), 2);
+        QCOMPARE(xml.count("<wp:posOffset>914400</wp:posOffset>"), 2);
+        QCOMPARE(xml.count("<wp:posOffset>1828800</wp:posOffset>"), 2);
+        QCOMPARE(xml.count("descr=\"A blue cube\""), 2);
+        // Undo takes each back in one step, in both drawings.
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()).count("descr=\"A cube\""), 2);
+        QVERIFY(doc->undo());
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()).count("<wp:posOffset>914400</wp:posOffset>"), 0);
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()).count("<wp:anchor"), 0);
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        const QString path = dir.filePath(QStringLiteral("model.docx"));
+        QVERIFY(win.w.saveTo(path, true));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray saved = f.readAll();
+        f.close();
+        office::Package pkg;
+        QVERIFY(pkg.read(saved));
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/model1.glb")), model);
+        QCOMPARE(pkg.part(QStringLiteral("/word/media/image1.png")), png);
+        const QByteArray again = pkg.part(QStringLiteral("/word/document.xml"));
+        QVERIFY(again.contains("rIdModel") && again.contains("<am3d:camera>") && again.contains("mc:Fallback"));
+        QCOMPARE(again.count("<wp:posOffset>914400</wp:posOffset>"), 2);
+        QCOMPARE(again.count("descr=\"A blue cube\""), 2);
+        auto reopened = open(saved);
+        QVERIFY(reopened);
+        const PictureInfo info = pictureAt(*reopened, reopened->story(), 7);
+        QVERIFY(info.valid);
+        QCOMPARE(info.wrap, PictureWrap::BehindText);
+        QCOMPARE(info.alt, QStringLiteral("A blue cube"));
+    }
+
+    // The kept picture of a 3-D model is chosen by a click, then sized by a handle and moved by dragging, each one step that undoes, and the model's drawing follows both.
+    void aThreeDModelsKeptPictureIsClickedSizedAndMovedWithTheMouse()
+    {
+        const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        Win win;
+        win.w.setDocument(open(threeDModelDocx(png, model)), QString());
+        WriteDoc *doc = win.w.document();
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::InFrontOfText));
+        QVERIFY(setPicturePlace(*doc, 7, 150, 200));
+        win.w.view()->refresh();
+        QWidget *vp = win.w.view()->viewport();
+        const double s = win.w.view()->zoom() * 96.0 / 72.0;
+        QRectF r;
+        QTRY_VERIFY(win.w.view()->pictureRect(7, &r));
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, r.center().toPoint());
+        QCOMPARE(win.w.view()->selectedPicture(), 7);
+        win.w.refreshNow();
+        QTRY_VERIFY(win.w.act("picture.altText")->isEnabled());
+        QPoint corner = r.bottomRight().toPoint();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, corner);
+        QTest::mouseMove(vp, corner + QPoint(int(15 * s), int(4 * s)));
+        QTest::mouseMove(vp, corner + QPoint(int(40 * s), 0));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, corner + QPoint(int(40 * s), 0));
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), 7).width - 240) < 1.5);
+        const QByteArray sized = documentXml(doc->toDocx());
+        QCOMPARE(sized.count("cx=\"2540000\""), 0);
+        // (The same width in all four places: the frame and the graphic, of the model and of its picture.)
+        QRegularExpression cxs(QStringLiteral("cx=\"([0-9]+)\""));
+        QStringList widths;
+        for (auto it = cxs.globalMatch(QString::fromUtf8(sized)); it.hasNext();) widths << it.next().captured(1);
+        QCOMPARE(widths.size(), 4);
+        QCOMPARE(widths.count(widths.first()), 4);
+        QVERIFY(doc->undo());
+        QCOMPARE(documentXml(doc->toDocx()).count("cx=\"2540000\""), 4);
+        // Dragged by its middle: the place moves in both.
+        win.w.view()->refresh();
+        QTRY_VERIFY(win.w.view()->pictureRect(7, &r));
+        const QPoint middle = r.center().toPoint();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, middle);
+        QTest::mouseMove(vp, middle + QPoint(int(10 * s), int(10 * s)));
+        QTest::mouseMove(vp, middle + QPoint(int(30 * s), int(20 * s)));
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, middle + QPoint(int(30 * s), int(20 * s)));
+        const PictureInfo moved = pictureAt(*doc, doc->story(), 7);
+        QVERIFY(std::abs(moved.left - 180) < 1.5 && std::abs(moved.top - 220) < 1.5);
+        const QByteArray xml = documentXml(doc->toDocx());
+        QRegularExpression offsets(QStringLiteral("<wp:posOffset>(-?[0-9]+)</wp:posOffset>"));
+        QStringList places;
+        for (auto it = offsets.globalMatch(QString::fromUtf8(xml)); it.hasNext();) places << it.next().captured(1);
+        QCOMPARE(places.size(), 4);
+        QCOMPARE(places[0], places[2]);
+        QCOMPARE(places[1], places[3]);
+        QVERIFY(std::abs(places[0].toDouble() / 12700 - 180) < 1.5);
+    }
+
+    // What the kept picture cannot take without the model coming apart from it is off, and refused by the commands themselves; Delete takes the model with its picture, and Copy and Paste keep the model.
+    void aThreeDModelsKeptPictureOffersOnlyWhatTheModelCanFollow()
+    {
+        const QByteArray png = pngOf(40, 20, QColor(30, 30, 200));
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        Win win;
+        win.w.setDocument(open(threeDModelDocx(png, model)), QString());
+        WriteDoc *doc = win.w.document();
+        selectModelPicture(win);
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::Square));
+        win.w.refreshNow();
+        for (const char *on : {"picture.altText", "picture.sizePosition", "picture.wrap.square", "picture.decorative"}) QVERIFY2(win.w.act(on)->isEnabled(), on);
+        for (const char *off : {"picture.crop", "picture.reset", "picture.change", "picture.compress", "picture.recolor.gray", "picture.correct.brightness.20", "picture.fill", "picture.fit", "picture.wrap.editPoints"})
+            QVERIFY2(!win.w.act(off)->isEnabled(), off);
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::Tight));
+        QCOMPARE(documentXml(doc->toDocx()).count("<wp:wrapTight"), 2);
+        QVERIFY(setPictureWrap(*doc, 7, PictureWrap::Square));
+        const QByteArray before = doc->toDocx();
+        QVERIFY(!setPictureCrop(*doc, 7, 0.1, 0.1, 0.1, 0.1));
+        QVERIFY(!setPictureRecolor(*doc, 7, PictureRecolor::Grayscale));
+        QVERIFY(!setPictureStyle(*doc, 7, 3));
+        QVERIFY(!setShapeRotation(*doc, 7, 30));
+        QVERIFY(changePictureFile(*doc, 7, png) != PictureResult::Ok);
+        QCOMPARE(documentXml(doc->toDocx()), documentXml(before));
+        // Copy and paste within the document keeps the model.
+        win.w.view()->copy();
+        QTextCursor end(doc->story());
+        end.setPosition(doc->story()->characterCount() - 1);
+        win.w.view()->setCursor(end);
+        win.w.view()->paste();
+        QCoreApplication::processEvents();
+        QCOMPARE(documentXml(doc->toDocx()).count("model3d:model3d") + documentXml(doc->toDocx()).count("<am3d:model3d"), 2);
+        // Delete takes the model with its picture.
+        selectModelPicture(win);
+        QTest::keyClick(win.w.view()->viewport(), Qt::Key_Delete);
+        QCOMPARE(documentXml(doc->toDocx()).count("<am3d:model3d"), 1);
+    }
+
+    // A model with no picture beside it is not a picture: nothing is selected and the picture tools stay off.
+    void aThreeDModelWithNoKeptPictureIsNotAPicture()
+    {
+        const QByteArray model = QByteArray("glTF") + QByteArray(64, '\x07');
+        Win win;
+        win.w.setDocument(open(threeDModelDocx(QByteArray(), model, false)), QString());
+        WriteDoc *doc = win.w.document();
+        selectModelPicture(win);
+        QCOMPARE(win.w.view()->selectedPicture(), -1);
+        QVERIFY(!pictureAt(*doc, doc->story(), 7).valid);
+        QVERIFY(!win.w.act("picture.altText")->isEnabled());
+        QVERIFY(documentXml(doc->toDocx()).contains("<am3d:model3d"));
     }
 
     // A diagram whose file keeps no drawing shows the picture that the older form of the object holds, or else a box that says what it is.

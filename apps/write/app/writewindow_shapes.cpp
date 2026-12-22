@@ -1340,8 +1340,9 @@ void WriteWindow::refreshShapeUi()
     // (A group is one object: its parts take no fill, line, or words through it; it moves, sizes, orders, and is taken apart.)
     const bool group = info.valid && write::isGroupAt(*m_doc, at);
     const bool editable = shape && info.editable && !group;
-    const bool drawn = info.valid && info.editable && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram && !group;
-    const bool picture = info.valid && info.kind == write::DrawnKind::Picture && info.editable;
+    // (The picture kept beside a 3-D model takes only the box commands, which the Picture tools and the size fields give it: what changes the picture itself would part it from the model.)
+    const bool drawn = info.valid && info.editable && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram && !group && !info.keptModel;
+    const bool picture = info.valid && info.kind == write::DrawnKind::Picture && info.editable && !info.keptModel;
     refreshShapeEffectsMenus();
     for (QAction *a : m_actions) {
         const QString name = a->objectName();
