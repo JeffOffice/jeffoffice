@@ -84,6 +84,7 @@ struct PictureInfo {
     bool valid = false;        // the character is a picture
     bool editable = false;     // the program can change it (see above)
     bool floating = false;
+    bool keptModel = false;    // the picture kept beside a 3-D model: the box (size, place, wrap, layer, words) is the model's too; its crop, colors, and file are not changed
     PictureWrap wrap = PictureWrap::Inline;
     PictureWrapSide wrapSide = PictureWrapSide::Both;
     double distTop = 0, distBottom = 0, distLeft = 0, distRight = 0;   // the room the wrapping text leaves, in points

@@ -387,8 +387,10 @@ bool parseDrawing(const QByteArray &raw, Model *m)
     const bool isChart = out.graphic.contains("drawingml/2006/chart") && out.graphic.contains("<c:chart");
     const bool isDiagram = out.graphic.contains("drawingml/2006/diagram") && out.graphic.contains("relIds");
     const bool isShape = out.graphic.contains("wsp") && !out.graphic.contains("<pic:pic");
+    // (A 3-D model's own drawing is read for its box, beside the picture kept for programs that cannot show it.)
+    const bool isModel = out.graphic.contains("model3d") && out.graphic.contains("r:embed");
     // (A line may have no height or no width, but not neither.)
-    if (out.graphic.isEmpty() || !(out.graphic.contains("blip") || isShape || isChart || isDiagram) || (isShape ? out.cx < 0 || out.cy < 0 || out.cx + out.cy <= 0 : out.cx <= 0 || out.cy <= 0)) return false;
+    if (out.graphic.isEmpty() || !(out.graphic.contains("blip") || isShape || isChart || isDiagram || isModel) || (isShape ? out.cx < 0 || out.cy < 0 || out.cx + out.cy <= 0 : out.cx <= 0 || out.cy <= 0)) return false;
     if (out.docPr.isEmpty()) out.docPr = {{"id", "\"1\""}, {"name", "\"Picture\""}};
     if (!out.floating) {
         out.wrap = PictureWrap::Inline;
@@ -485,9 +487,30 @@ qsizetype closingOfDrawing(const QByteArray &raw, qsizetype from)
     return -1;
 }
 
+// Where a 3-D model's two drawings are in the element a character keeps (a choice for newer programs, and the picture of the model beside it for the others): from, and one past the end.
+struct ModelSpans {
+    qsizetype choiceFrom = -1, choiceTo = -1, pictureFrom = -1, pictureTo = -1;
+};
+
+bool modelSpansOf(const QByteArray &raw, ModelSpans *out)
+{
+    const qsizetype choice = raw.indexOf("Choice");
+    const qsizetype choiceAt = choice < 0 ? -1 : raw.indexOf("<w:drawing", choice);
+    const qsizetype choiceEnd = choiceAt < 0 ? -1 : closingOfDrawing(raw, choiceAt);
+    if (choiceEnd < 0 || !raw.mid(choiceAt, choiceEnd - choiceAt).contains("model3d")) return false;
+    const qsizetype fallback = raw.indexOf("Fallback", choiceEnd);
+    const qsizetype pictureStart = fallback < 0 ? -1 : raw.indexOf("<w:drawing", fallback);
+    const qsizetype pictureEnd = pictureStart < 0 ? -1 : closingOfDrawing(raw, pictureStart);
+    if (pictureEnd < 0 || !raw.mid(pictureStart, pictureEnd - pictureStart).contains("<pic:pic")) return false;
+    *out = {choiceAt, choiceEnd + 12, pictureStart, pictureEnd + 12};
+    return true;
+}
+
 // The atom a character holds, if it is a drawing; empty otherwise.
 // `deletedToo`: the pictures of text that a tracked change deleted (or moved away) are drawings too, for the rows that look in every place; everything else leaves them as they are.
-bool drawingAtomOf(const QTextCharFormat &cf, Inline *atom, bool deletedToo = false)
+// `keptModel`: for the commands that work on the picture kept beside a 3-D model (its size, place, wrap, layer, and words) the atom is that picture's drawing, marked with the key "model3d"; changePicture writes
+// each change to the model's drawing as well. The others leave such a character alone.
+bool drawingAtomOf(const QTextCharFormat &cf, Inline *atom, bool deletedToo = false, bool keptModel = false)
 {
     if (!cf.hasProperty(prop::Atom) || (!deletedToo && cf.hasProperty(prop::TrackedDeleted))) return false;
     const QByteArray bytes = storedBytes(cf, prop::Atom);
@@ -500,6 +523,17 @@ bool drawingAtomOf(const QTextCharFormat &cf, Inline *atom, bool deletedToo = fa
         static const QRegularExpression shapeChoice(QStringLiteral("<(?:mc:)?Choice\\s[^>]*Requires=\"[^\"]*\\bwp[sg]\\b[^\"]*\""));
         const QString raw = QString::fromUtf8(a.raw);
         const QRegularExpressionMatch choice = shapeChoice.match(raw);
+        ModelSpans spans;
+        if (!choice.hasMatch() && keptModel && modelSpansOf(a.raw, &spans)) {
+            Model own, kept;
+            if (!parseDrawing(a.raw.mid(spans.choiceFrom, spans.choiceTo - spans.choiceFrom), &own) || !parseDrawing(a.raw.mid(spans.pictureFrom, spans.pictureTo - spans.pictureFrom), &kept)) return false;
+            Inline drawing = a;
+            drawing.tag = QStringLiteral("drawing");
+            drawing.key = QStringLiteral("model3d");
+            drawing.raw = a.raw.mid(spans.pictureFrom, spans.pictureTo - spans.pictureFrom);
+            *atom = drawing;
+            return true;
+        }
         if (!choice.hasMatch()) return false;
         const qsizetype from = a.raw.indexOf("<w:drawing", choice.capturedStart()), to = from < 0 ? -1 : closingOfDrawing(a.raw, from);
         if (from < 0 || to < 0) return false;
@@ -782,6 +816,14 @@ bool isShapeGraphic(const QByteArray &graphic)
     return picture < 0 || shape < picture;
 }
 
+QByteArray graphicWithSize(const QByteArray &graphic, qint64 cx, qint64 cy);
+
+// Whether `after` is `before` with no more changed in what is drawn than its size (the box: size, place, wrap, layer, and words, are outside the graphic).
+bool onlyBoxChanged(const Model &before, const Model &after)
+{
+    return after.graphic == before.graphic || (after.graphic == graphicWithSize(before.graphic, after.cx, after.cy) && (after.cx != before.cx || after.cy != before.cy));
+}
+
 // Gives the character after `position` the picture `change` makes of its model: the element written again and the form the pages show, as one change of its format.
 bool changePicture(WriteDoc &doc, int position, const std::function<bool(Model &)> &change, bool groupsToo = false, QTextDocument *where = nullptr, bool evenLocked = false, bool deletedToo = false)
 {
@@ -790,7 +832,7 @@ bool changePicture(WriteDoc &doc, int position, const std::function<bool(Model &
     if (!evenLocked && isLocked(story->findBlock(position))) return false;
     QTextCharFormat cf = formatAfter(story, position);
     Inline atom;
-    if (!drawingAtomOf(cf, &atom, deletedToo)) return false;
+    if (!drawingAtomOf(cf, &atom, deletedToo, true)) return false;
     Model m;
     if (!parseDrawing(atom.raw, &m)) return false;
     // (A group is changed as a whole by the few commands that say so: its size, place, wrap, layer, and alt text.)
@@ -798,6 +840,20 @@ bool changePicture(WriteDoc &doc, int position, const std::function<bool(Model &
     const Model before = m;
     if (!change(m)) return false;
     atom.raw = drawingXml(m);
+    if (atom.key == QLatin1String("model3d")) {
+        // The picture kept beside a 3-D model: only what is the same for the model (its box and its words) may change, and the model's drawing gets the same change, so that the two stay
+        // the same size, in the same place, with the same words. A change of the picture itself (its crop, colors, or file) is refused.
+        if (!onlyBoxChanged(before, m)) return false;
+        Inline whole = unpackAtom(storedBytes(cf, prop::Atom));
+        ModelSpans spans;
+        Model own;
+        if (!modelSpansOf(whole.raw, &spans) || !parseDrawing(whole.raw.mid(spans.choiceFrom, spans.choiceTo - spans.choiceFrom), &own)) return false;
+        const Model ownBefore = own;
+        if (!change(own) || !onlyBoxChanged(ownBefore, own)) return false;
+        whole.raw.replace(spans.pictureFrom, spans.pictureTo - spans.pictureFrom, atom.raw);
+        whole.raw.replace(spans.choiceFrom, spans.choiceTo - spans.choiceFrom, drawingXml(own));
+        atom = whole;
+    }
     if (cf.hasProperty(prop::TrackedDeleted)) {
         // (what a tracked change deleted is not shown: its drawing is only the file's text, which the same character keeps, written again)
         setStored(cf, prop::Atom, packAtom(atom));
@@ -894,7 +950,7 @@ bool isPictureAt(const QTextDocument *story, int position)
 {
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
     Inline atom;
-    if (!drawingAtomOf(formatAfter(story, position), &atom)) return false;
+    if (!drawingAtomOf(formatAfter(story, position), &atom, false, true)) return false;
     return isPictureShape(readShapes(atom.raw));
 }
 
@@ -937,9 +993,10 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
     PictureInfo info;
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return info;
     Inline atom;
-    if (!drawingAtomOf(formatAfter(story, position), &atom)) return info;
+    if (!drawingAtomOf(formatAfter(story, position), &atom, false, true)) return info;
     const QVector<Shape> shapes = readShapes(atom.raw);
     if (shapes.isEmpty()) return info;
+    info.keptModel = atom.key == QLatin1String("model3d");
     const Shape &s = shapes.first();
     info.kind = kindOfShape(s);
     info.valid = true;
@@ -1037,7 +1094,7 @@ bool isDrawnObjectAt(const QTextDocument *story, int position)
 {
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
     Inline atom;
-    if (!drawingAtomOf(formatAfter(story, position), &atom)) return false;
+    if (!drawingAtomOf(formatAfter(story, position), &atom, false, true)) return false;
     return !readShapes(atom.raw).isEmpty();
 }
 
@@ -1463,7 +1520,7 @@ QVector<Drawn> scanDrawings(WriteDoc &doc, bool floatingOnly, bool withNames)
         Inline atom;
         Model m;
         ++g_drawingsParsed;
-        if (!drawingAtomOf(formatAfter(story, p), &atom) || !parseDrawing(atom.raw, &m) || (floatingOnly && !m.floating)) continue;
+        if (!drawingAtomOf(formatAfter(story, p), &atom, false, true) || !parseDrawing(atom.raw, &m) || (floatingOnly && !m.floating)) continue;
         Drawn d;
         d.position = p;
         d.z = m.relativeHeight;
@@ -3827,7 +3884,7 @@ bool picturePositionAt(const WriteDoc &doc, const QTextDocument *story, int posi
     Q_UNUSED(doc);
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
     Inline atom;
-    if (!drawingAtomOf(formatAfter(story, position), &atom)) return false;
+    if (!drawingAtomOf(formatAfter(story, position), &atom, false, true)) return false;
     Model m;
     if (!parseDrawing(atom.raw, &m) || !m.floating) return false;
     const AxisPlace h = axisPlaceOf(m.posH, "column"), v = axisPlaceOf(m.posV, "paragraph");

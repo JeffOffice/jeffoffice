@@ -405,6 +405,7 @@ void WriteWindow::refreshPictureUi()
     act("picture.wrap.editPoints")->setEnabled(editable && info.floating && write::hasWrapPoints(info.kind) && (info.wrap == write::PictureWrap::Square || info.wrap == write::PictureWrap::Tight));
     if (!editable || !info.floating || !write::hasWrapPoints(info.kind) || (info.wrap != write::PictureWrap::Tight && info.wrap != write::PictureWrap::Square)) m_view->setEditWrap(false);
     act("picture.wrap.editPoints")->setChecked(m_view->editingWrap());
+    if (info.keptModel) act("picture.wrap.editPoints")->setEnabled(false);   // (the outline is made from the picture's own file, which a model keeps)
     for (const auto &w : wraps) act(QStringLiteral("picture.wrap.") + QLatin1String(w.first))->setChecked(editable && info.wrap == w.second);
     m_updatingFields = true;
     if (m_pictureFields.size() >= 2 && info.valid) {
