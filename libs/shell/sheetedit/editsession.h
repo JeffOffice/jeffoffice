@@ -860,6 +860,8 @@ public:
     // Remove Hyperlinks: the links the range touches are taken away, and the cells of those links that follow the Hyperlink style go back to the Normal style, as one step. Nothing is changed
     // (and the reason is told) for a protected sheet that does not allow links or formatting, or a locked cell on it.
     Outcome removeLinksAndLook(int sheet, const jp::office::sheet::CellRange &range, const QString &stepText);
+    // Gives the cell the look of a link: the Hyperlink style, with every part of the cell's own formatting kept over it (its font, size, or color). A cell of a style other than Normal keeps that style.
+    Outcome applyLinkLook(int sheet, quint32 row, quint32 col, const QString &stepText);
     // Takes the notes and the links off the cells of the range (what Clear All does besides the cells): one step; nothing to do is ok.
     Outcome clearNotesAndLinks(int sheet, const jp::office::sheet::CellRange &range, const QString &stepText);
     // The notes and links on the cells of the range, as a step's change to take them off.

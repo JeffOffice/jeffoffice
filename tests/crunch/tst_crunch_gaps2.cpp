@@ -1388,6 +1388,85 @@ private Q_SLOTS:
         QVERIFY2(look.second && look.first == 0x0000EEu, "a look made by hand is not the link's look");
     }
 
+    // ---- an address typed in a cell looks like the link it becomes
+    void aTypedAddressHasTheLookOfALink()
+    {
+        EditWindow e;
+        QVERIFY(e.open(styledBook()));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        crunch::EditSession *s = w.session();
+        const QString address = QStringLiteral("https://example.com/report");
+        auto fontAt = [](Window &win, const QString &ref) {
+            quint32 row = 0, col = 0;
+            jp::office::sheet::parseCellRef(ref, &row, &col);
+            auto hold = win.w.workbookLoader().hold();
+            const grid::GridSheet &gs = win.w.view()->sheet();
+            const jp::office::sheet::Styles &st = win.w.loaded()->book->styles();
+            return st.font(st.format(gs.styleOf(row, col, gs.cellAt(row, col))).font);
+        };
+        auto linkedAt = [&](const char *ref) {
+            const auto r = rangeOf(QString::fromLatin1(ref));
+            return s->anchors().linkAt(0, r.row1, r.col1) != nullptr;
+        };
+        // the look Insert Link gives, for the same address
+        jp::office::sheet::LinkSpec link;
+        link.target = address;
+        QVERIFY(s->setLink(0, rangeOf(QStringLiteral("F1")), link, QStringLiteral("Link")).ok);
+        QVERIFY(s->applyStyleNamed(0, rangeOf(QStringLiteral("F1")), QStringLiteral("Hyperlink"), QStringLiteral("Link look")).ok);
+        const auto plain = linkLookAt(e.win, QStringLiteral("F2")), given = linkLookAt(e.win, QStringLiteral("F1"));
+        QVERIFY(given.second && !plain.second && given.first != plain.first);
+        e.select(QStringLiteral("F2"));
+        e.enter(address.toUtf8().constData());
+        QVERIFY(e.settle());
+        QVERIFY(linkedAt("F2"));
+        QVERIFY(linkLookAt(e.win, QStringLiteral("F2")) == given);
+        // one Undo takes off the link and its look, and leaves the words; Redo puts both back
+        w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QVERIFY(!linkedAt("F2") && linkLookAt(e.win, QStringLiteral("F2")) == plain);
+        QCOMPARE(e.shownAt(QStringLiteral("F2")), address);
+        w.undoStack()->redo();
+        QVERIFY(linkedAt("F2") && linkLookAt(e.win, QStringLiteral("F2")) == given);
+        // what the cell's own formatting says stays: its size, its fill, and its color
+        FormatChange own = solidFill(0xFFFF00);
+        own.fontSize = 8;
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("F3:F4")), own, QStringLiteral("Own")).ok);
+        FormatChange red;
+        red.fontColor = ColorSpec::fromRgb(0xCC0000);
+        QVERIFY(s->formatCells(0, rangeOf(QStringLiteral("F4")), red, QStringLiteral("Own")).ok);
+        for (const char *ref : {"F3", "F4"}) {
+            const QString at = QString::fromLatin1(ref);
+            e.select(at);
+            e.enter(address.toUtf8().constData());
+            QVERIFY(e.settle());
+            QVERIFY(linkedAt(ref) && linkLookAt(e.win, at).second);
+            QCOMPARE(fontAt(e.win, at).size, 8.0);
+            QCOMPARE(fillAt(e.win, at), 0xFFFF00u);
+        }
+        QCOMPARE(linkLookAt(e.win, QStringLiteral("F3")).first, given.first);
+        QCOMPARE(linkLookAt(e.win, QStringLiteral("F4")).first, 0xCC0000u);
+        // a cell of another style keeps it, and other words get no look
+        QVERIFY(s->applyStyleNamed(0, rangeOf(QStringLiteral("F5")), QStringLiteral("Bad"), QStringLiteral("Bad")).ok);
+        const auto bad = linkLookAt(e.win, QStringLiteral("F5"));
+        e.select(QStringLiteral("F5"));
+        e.enter(address.toUtf8().constData());
+        e.select(QStringLiteral("F6"));
+        e.enter("see the report");
+        QVERIFY(e.settle());
+        QVERIFY(linkedAt("F5") && linkLookAt(e.win, QStringLiteral("F5")) == bad);
+        QVERIFY(!linkedAt("F6") && linkLookAt(e.win, QStringLiteral("F6")) == plain);
+        // the file has the look
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        const auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QVERIFY(linkLookAt(*again, QStringLiteral("F2")) == given);
+        QCOMPARE(fontAt(*again, QStringLiteral("F3")).size, 8.0);
+        QVERIFY(linkLookAt(*again, QStringLiteral("F3")) == given);
+    }
+
     void removeHyperlinksIsFoundBySearchAndIsOnTheClearMenu()
     {
         EditWindow e;

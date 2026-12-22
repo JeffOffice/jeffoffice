@@ -529,7 +529,11 @@ void CrunchWindow::linkEntry(const QString &text)
     link.target = address->with;
     link.display = text;
     if (m_session->anchors().linkAt(m_edit.sheet, m_edit.row, m_edit.col) || !m_session->checkLink(m_edit.sheet, link.range, link).ok) return;
-    m_session->setLink(m_edit.sheet, link.range, link, tr("Put In a Link"));
+    // (the link and its look are one step: Undo takes both off and leaves the words)
+    QUndoStack *u = m_session->undoStack();
+    u->beginMacro(tr("Put In a Link"));
+    if (m_session->setLink(m_edit.sheet, link.range, link, tr("Put In a Link")).ok) m_session->applyLinkLook(m_edit.sheet, m_edit.row, m_edit.col, tr("Put In a Link"));
+    u->endMacro();
 }
 
 void CrunchWindow::finishEdit(CellEditor::Way way)
