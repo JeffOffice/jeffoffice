@@ -700,6 +700,8 @@ void CrunchWindow::modifyCellStyleCommand()
 {
     if (m_edit.active && !commitEdit(CellEditor::Way::Stay)) return;
     if (!editingAllowed() || !m_session || !m_loaded || !m_loaded->book) return;
+    // (a workbook read from a file of another form is given its Normal style, which can be changed as any other)
+    if (auto hold = m_loader.hold()) m_loaded->book->makeStyleTables();
     QString name;
     if (m_styleNameAsker) {
         if (!m_styleNameAsker(&name)) return;

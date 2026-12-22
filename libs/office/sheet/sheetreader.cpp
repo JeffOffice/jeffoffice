@@ -3994,6 +3994,26 @@ quint32 Workbook::formatWithNumberFormat(quint32 base, int numFmtId)
     return findOrAddFormat(base, f);
 }
 
+FontSpec Workbook::changedFont(quint32 place, const FormatChange &c) const
+{
+    FontSpec font = m_styles.font(place);
+    // (a font of the theme is the one the person sees, the theme's: choosing the stored name of a font that shows another is a change, and the one it shows is not)
+    if (c.fontName && (font.scheme.isEmpty() ? font.name : m_styles.fontNameOf(font)) != *c.fontName) {
+        font.name = *c.fontName;
+        font.scheme.clear();   // (a font chosen by name is no longer the theme's own)
+    }
+    if (c.fontSize) font.size = *c.fontSize;
+    if (c.bold) font.bold = *c.bold;
+    if (c.italic) font.italic = *c.italic;
+    if (c.strike) font.strike = *c.strike;
+    if (c.underline) font.underline = *c.underline;
+    if (c.vertAlign) font.vertAlign = *c.vertAlign;
+    if (c.fontColor) font.color = *c.fontColor;
+    if (c.fontFamily) font.family = *c.fontFamily;
+    if (c.fontScheme) font.scheme = *c.fontScheme;
+    return font;
+}
+
 // The cell format `f` with the change put in: the fonts, fills, and borders it needs are found among the workbook's or added (the format itself is not put among the cell formats).
 CellFormat Workbook::changedFormat(CellFormat f, const FormatChange &c)
 {
@@ -4019,22 +4039,7 @@ CellFormat Workbook::changedFormat(CellFormat f, const FormatChange &c)
     }
     if (c.numberFormat) f.numFmtId = numberFormatId(*c.numberFormat);
     if (c.touchesFont()) {
-        FontSpec font = m_styles.font(f.font);
-        // (a font of the theme is the one the person sees, the theme's: choosing the stored name of a font that shows another is a change, and the one it shows is not)
-        if (c.fontName && (font.scheme.isEmpty() ? font.name : m_styles.fontNameOf(font)) != *c.fontName) {
-            font.name = *c.fontName;
-            font.scheme.clear();   // (a font chosen by name is no longer the theme's own)
-        }
-        if (c.fontSize) font.size = *c.fontSize;
-        if (c.bold) font.bold = *c.bold;
-        if (c.italic) font.italic = *c.italic;
-        if (c.strike) font.strike = *c.strike;
-        if (c.underline) font.underline = *c.underline;
-        if (c.vertAlign) font.vertAlign = *c.vertAlign;
-        if (c.fontColor) font.color = *c.fontColor;
-        if (c.fontFamily) font.family = *c.fontFamily;
-        if (c.fontScheme) font.scheme = *c.fontScheme;
-        f.font = fontPlace(font);
+        f.font = fontPlace(changedFont(f.font, c));
     }
     if (c.fill) f.fill = fillPlace(*c.fill);
     if (c.touchesBorder()) {
@@ -4211,6 +4216,38 @@ bool Workbook::setStyleLook(quint32 xfId, const CellFormat &look, CellFormat *be
         }
     m_stylesChanged.append({xfId, f});
     return true;
+}
+
+bool Workbook::setDefaultLook(const FontSpec &font, const CellFormat &format)
+{
+    seedMissingStyles();
+    if (m_styles.fonts.isEmpty() || m_styles.formats.isEmpty() || m_styles.cellXfs.isEmpty()) return false;
+    if (m_styles.fonts[0] != font) {
+        m_styles.fonts[0] = font;
+        if (m_fontsInFile == 0 && !m_fontsAdded.isEmpty()) m_fontsAdded[0] = font;
+        m_defaultFontChanged = true;
+        m_fontIndexMade = false;
+    }
+    if (m_styles.formats[0] != format) {
+        m_styles.formats[0] = format;
+        m_styles.cellXfs[0] = format.numFmtId;
+        if (m_formatsInFile == 0 && !m_formatsAdded.isEmpty()) m_formatsAdded[0].format = format;
+        m_defaultFormatChanged = true;
+        m_formatIndexMade = false;
+    }
+    return true;
+}
+
+std::optional<FontSpec> Workbook::changedDefaultFont() const
+{
+    if (!m_defaultFontChanged || m_fontsInFile == 0 || m_styles.fonts.isEmpty()) return std::nullopt;
+    return m_styles.fonts[0];
+}
+
+std::optional<CellFormat> Workbook::changedDefaultFormat() const
+{
+    if (!m_defaultFormatChanged || m_formatsInFile == 0 || m_styles.formats.isEmpty()) return std::nullopt;
+    return m_styles.formats[0];
 }
 
 bool Workbook::removeAddedStyle(const QString &name)
