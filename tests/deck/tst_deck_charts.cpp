@@ -882,7 +882,7 @@ private Q_SLOTS:
         QVERIFY(!jp::chartOwnData(chart, &out));
     }
 
-    // Title Text takes a line break: Enter starts a new line in its box, Tab goes on to the buttons, and the presentation keeps the lines.
+    // Title Text takes a line break: Enter starts a new line in its box, Ctrl+Enter is OK, Tab goes on to the buttons, and the presentation keeps the lines.
     void theTitleTextBoxTakesALineBreak()
     {
         DeckWindow w;
@@ -895,7 +895,7 @@ private Q_SLOTS:
         for (QAction *a : menu->findChildren<QAction *>())
             if (a->text() == QStringLiteral("Title Text…")) titleText = a;
         QVERIFY(titleText);
-        bool asked = false, leaves = false;
+        bool asked = false, leaves = false, byKey = false;
         QTimer poll;
         connect(&poll, &QTimer::timeout, this, [&] {
             auto *ask = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
@@ -908,13 +908,15 @@ private Q_SLOTS:
                 QTest::keyClick(box, Qt::Key_Return);
                 QTest::keyClicks(box, QStringLiteral("in 2025"));
                 leaves = box->tabChangesFocus();
+                QTest::keyClick(box, Qt::Key_Return, Qt::ControlModifier);
+                byKey = !ask->isVisible();
             }
-            ask->accept();
+            if (ask->isVisible()) ask->accept();
         });
         poll.start(20);
         titleText->trigger();
         poll.stop();
-        QVERIFY(asked && leaves);
+        QVERIFY(asked && leaves && byKey);
         QString err;
         auto back = deck::importPresentation(deck::exportPresentation(*ed->doc(), &err), &err);
         QVERIFY2(back, qPrintable(err));
