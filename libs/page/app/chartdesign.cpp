@@ -21,6 +21,7 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QInputDialog>
+#include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QMenu>
 #include <QEvent>
@@ -38,8 +39,20 @@ using namespace jp::office::sheet;
 
 ChartDesignHost::~ChartDesignHost() = default;
 
-bool ChartDesignHost::askChartText(const QString &caption, const QString &prompt, QString *text)
+bool ChartDesignHost::askChartText(const QString &caption, const QString &prompt, QString *text, bool lines)
 {
+    if (lines) {
+        QInputDialog ask(chartParent());
+        ask.setWindowTitle(caption);
+        ask.setLabelText(prompt);
+        ask.setOption(QInputDialog::UsePlainTextEditForTextInput);
+        ask.setTextValue(*text);
+        // (Enter starts a new line; Tab goes on to the buttons)
+        if (auto *box = ask.findChild<QPlainTextEdit *>()) box->setTabChangesFocus(true);
+        if (ask.exec() != QDialog::Accepted) return false;
+        *text = ask.textValue();
+        return true;
+    }
     bool ok = false;
     const QString typed = QInputDialog::getText(chartParent(), caption, prompt, QLineEdit::Normal, *text, &ok);
     if (ok) *text = typed;
@@ -77,7 +90,7 @@ QMenu *ChartDesign::elementsMenu(QWidget *owner)
             connect(a, &QAction::triggered, this, [this, caption, now, put] {
                 const bool cells = m_host->chartHasCells();
                 QString text = now.ref.isEmpty() || !cells ? now.text : QStringLiteral("=") + now.ref;
-                if (!m_host->askChartText(caption, cells ? tr("The words, or = and a cell such as =Sheet1!A1 to show what that cell holds:") : tr("The words:"), &text)) return;
+                if (!m_host->askChartText(caption, cells ? tr("The words, or = and a cell such as =Sheet1!A1 to show what that cell holds:") : tr("The words:"), &text, true)) return;
                 text = text.trimmed();
                 QString ref, words = text;
                 if (cells && text.startsWith(QLatin1Char('='))) {

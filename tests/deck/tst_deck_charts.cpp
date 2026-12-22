@@ -36,6 +36,8 @@
 #include "../chartfilehelpers.h"
 #include "../charttextrowshelpers.h"
 #include "../chartfilereference.h"
+#include <QPlainTextEdit>
+#include <QInputDialog>
 #include <QFile>
 #include <QRegularExpression>
 #include <limits>
@@ -878,6 +880,48 @@ private Q_SLOTS:
         QVERIFY(jp::chartOwnData(chart, &out));
         chart.plots[0].series[0].valueRef = QStringLiteral("Sheet1!$B$2:$B$4");
         QVERIFY(!jp::chartOwnData(chart, &out));
+    }
+
+    // Title Text takes a line break: Enter starts a new line in its box, Tab goes on to the buttons, and the presentation keeps the lines.
+    void theTitleTextBoxTakesALineBreak()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        QVERIFY(selectedChart(ed));
+        QMenu *menu = w.chartActions()->elementsMenu(&w);
+        QMetaObject::invokeMethod(menu, "aboutToShow", Qt::DirectConnection);
+        QAction *titleText = nullptr;
+        for (QAction *a : menu->findChildren<QAction *>())
+            if (a->text() == QStringLiteral("Title Text…")) titleText = a;
+        QVERIFY(titleText);
+        bool asked = false, leaves = false;
+        QTimer poll;
+        connect(&poll, &QTimer::timeout, this, [&] {
+            auto *ask = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+            auto *box = ask ? ask->findChild<QPlainTextEdit *>() : nullptr;
+            if (!ask) return;
+            asked = true;
+            if (box) {
+                box->selectAll();
+                QTest::keyClicks(box, QStringLiteral("Sales"));
+                QTest::keyClick(box, Qt::Key_Return);
+                QTest::keyClicks(box, QStringLiteral("in 2025"));
+                leaves = box->tabChangesFocus();
+            }
+            ask->accept();
+        });
+        poll.start(20);
+        titleText->trigger();
+        poll.stop();
+        QVERIFY(asked && leaves);
+        QString err;
+        auto back = deck::importPresentation(deck::exportPresentation(*ed->doc(), &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        office::Chart now, again;
+        QVERIFY(readChartOf(*ed->doc(), *selectedChart(ed), &now) && readChartOf(*back, *chartsOn(*back).first(), &again));
+        QCOMPARE(now.title.text, QStringLiteral("Sales\nin 2025"));
+        QCOMPARE(again.title.text, QStringLiteral("Sales\nin 2025"));
     }
 
     // The Chart Parts menu has a Data Table list: the table on and off, and its four options (alone, and only while the table is on); each is one step, drawn on the slide, and kept in the file.

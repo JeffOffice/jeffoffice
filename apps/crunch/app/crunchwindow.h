@@ -2016,7 +2016,7 @@ private:
     jp::office::Theme chartTheme() override;
     bool changeChart(const QString &label, const std::function<void(jp::office::Chart *)> &edit) override;
     void chartNotice(const QString &title, const QString &text, bool warning) override;
-    bool askChartText(const QString &caption, const QString &prompt, QString *text) override;
+    bool askChartText(const QString &caption, const QString &prompt, QString *text, bool lines = false) override;
     bool chartHasCells() const override { return true; }
     bool chartKeepsDataTable() const override { return !isOpenDocumentPath(m_path); }
     QString chartCellRef(const QString &typed, bool oneCell, const QString &caption) override;

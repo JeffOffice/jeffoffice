@@ -3188,6 +3188,12 @@ private Q_SLOTS:
         QVERIFY(fire({"Chart Title", "Title Text…"}));
         QCOMPARE(chartOf(e).title.text, QStringLiteral("Sales Plan"));
         QVERIFY(chartOf(e).title.present && chartOf(e).title.ref.isEmpty());
+        // a line break is kept
+        answer = QStringLiteral("Sales Plan\nfor 2026");
+        QVERIFY(fire({"Chart Title", "Title Text…"}));
+        QCOMPARE(chartOf(e).title.text, answer);
+        QVERIFY(save(e));
+        QCOMPARE(savedCharts(e.path)[0].chart.title.text, answer);
         answer = QStringLiteral("=Sheet1!A2");
         QVERIFY(fire({"Chart Title", "Title Text…"}));
         QCOMPARE(chartOf(e).title.ref, QStringLiteral("Sheet1!$A$2"));

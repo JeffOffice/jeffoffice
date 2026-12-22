@@ -902,13 +902,9 @@ bool CrunchWindow::changeChart(const QString &label, const std::function<void(Ch
 
 void CrunchWindow::chartNotice(const QString &title, const QString &text, bool warning) { notice(title, text, warning); }
 
-bool CrunchWindow::askChartText(const QString &caption, const QString &prompt, QString *text)
+bool CrunchWindow::askChartText(const QString &caption, const QString &prompt, QString *text, bool lines)
 {
-    if (m_chartTextAsker) return m_chartTextAsker(caption, text);
-    bool ok = false;
-    const QString typed = QInputDialog::getText(this, caption, prompt, QLineEdit::Normal, *text, &ok);
-    if (ok) *text = typed;
-    return ok;
+    return m_chartTextAsker ? m_chartTextAsker(caption, text) : ChartDesignHost::askChartText(caption, prompt, text, lines);
 }
 
 QString CrunchWindow::chartCellRef(const QString &typed, bool oneCell, const QString &caption)

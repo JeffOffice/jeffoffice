@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QTextLayout>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPolygonF>
@@ -400,6 +401,8 @@ private:
     // The plot the file fixes, as a rectangle of the chart, kept out of the legend's room.
     QRectF manualPlot() const;
     // A title of an axis: at `where` (its middle across, `vertical` of its height down from it), turned `usual` degrees unless the file turns it, or at the place its own layout gives it.
+    // The title with its words broken into lines that the chart has room for, for a title that is turned by `usual` when the file says nothing.
+    ChartTitle titleInRoom(const ChartTitle &t, const QFont &font, double usual, double most = 0) const;
     void drawAxisTitle(const ChartTitle &t, const QFont &font, const QColor &color, const QPointF &where, double vertical, double usual);
 
     // The plot with axes, once laid out.
@@ -2048,15 +2051,18 @@ void ChartPainter::paintAxes(const QRectF &outer)
         for (const QString &l : labels) w = std::max(w, widthOf(font, l));
         return w;
     };
-    auto titleOf = [&](const ChartAxis *a, QFont *font, QColor *color) {
+    auto titleOf = [&](const ChartAxis *a, double usual, ChartTitle *title, QFont *font, QColor *color) {
         if (!a || !a->title.present || a->title.text.isEmpty()) return 0.0;
         titleBlock(a->title, 10, font, color);
-        return heightOf(*font, int(a->title.text.count(QLatin1Char('\n')) + 1)) + 4;
+        *title = titleInRoom(a->title, *font, usual, usual == 0 ? outer.width() : outer.height());
+        return heightOf(*font, int(title->text.count(QLatin1Char('\n')) + 1)) + 4;
     };
+    const double catTurn = m_swap ? -90 : 0, valTurn = m_swap ? 0 : -90;
+    ChartTitle catTitle, valTitle, secondTitle;
     QFont catTitleFont, valTitleFont, secondTitleFont;
     QColor catTitleColor, valTitleColor, secondTitleColor;
-    const double catTitleH = titleOf(m_cat, &catTitleFont, &catTitleColor), valTitleH = titleOf(m_val, &valTitleFont, &valTitleColor);
-    const double secondTitleH = titleOf(m_val2, &secondTitleFont, &secondTitleColor);
+    const double catTitleH = titleOf(m_cat, catTurn, &catTitle, &catTitleFont, &catTitleColor), valTitleH = titleOf(m_val, valTurn, &valTitle, &valTitleFont, &valTitleColor);
+    const double secondTitleH = titleOf(m_val2, 90, &secondTitle, &secondTitleFont, &secondTitleColor);
     const double valLineH = heightOf(valFont), catLineH = heightOf(catFont);
     const QStringList cats = categoryLabels();
     // The table's size: a row for the categories and one for each series, and a column for the series' names (with their keys) on the left.
@@ -2351,14 +2357,14 @@ void ChartPainter::paintAxes(const QRectF &outer)
 
     // ---- axis titles
     if (catTitleH > 0) {
-        if (m_swap) drawAxisTitle(m_cat->title, catTitleFont, catTitleColor, QPointF(frame.left() + catTitleH / 2 - 2, m_inner.center().y()), 0.5, -90);
-        else drawAxisTitle(m_cat->title, catTitleFont, catTitleColor, QPointF(m_inner.center().x(), frame.bottom() - 1), 1.0, 0);
+        if (m_swap) drawAxisTitle(catTitle, catTitleFont, catTitleColor, QPointF(frame.left() + catTitleH / 2 - 2, m_inner.center().y()), 0.5, -90);
+        else drawAxisTitle(catTitle, catTitleFont, catTitleColor, QPointF(m_inner.center().x(), frame.bottom() - 1), 1.0, 0);
     }
     if (valTitleH > 0) {
-        if (m_swap) drawAxisTitle(m_val->title, valTitleFont, valTitleColor, QPointF(m_inner.center().x(), valueAxisAtTop ? frame.top() + 1 : frame.bottom() - 1), valueAxisAtTop ? 0.0 : 1.0, 0);
-        else drawAxisTitle(m_val->title, valTitleFont, valTitleColor, QPointF(frame.left() + valTitleH / 2 - 2, m_inner.center().y()), 0.5, -90);
+        if (m_swap) drawAxisTitle(valTitle, valTitleFont, valTitleColor, QPointF(m_inner.center().x(), valueAxisAtTop ? frame.top() + 1 : frame.bottom() - 1), valueAxisAtTop ? 0.0 : 1.0, 0);
+        else drawAxisTitle(valTitle, valTitleFont, valTitleColor, QPointF(frame.left() + valTitleH / 2 - 2, m_inner.center().y()), 0.5, -90);
     }
-    if (secondTitleH > 0 && !m_swap) drawAxisTitle(m_val2->title, secondTitleFont, secondTitleColor, QPointF(frame.right() - secondTitleH / 2 + 2, m_inner.center().y()), 0.5, 90);
+    if (secondTitleH > 0 && !m_swap) drawAxisTitle(secondTitle, secondTitleFont, secondTitleColor, QPointF(frame.right() - secondTitleH / 2 + 2, m_inner.center().y()), 0.5, 90);
 }
 
 // ---- the whole chart
@@ -2371,19 +2377,63 @@ QRectF ChartPainter::manualPlot() const
     return kept.width() >= 10 && kept.height() >= 10 ? kept : file;
 }
 
+ChartTitle ChartPainter::titleInRoom(const ChartTitle &t, const QFont &font, double usual, double most) const
+{
+    const double rad = (t.hasRotation ? t.rotation : usual) * kPi / 180;
+    const bool upright = std::fabs(std::sin(rad)) > std::fabs(std::cos(rad));
+    // (four fifths of the chart, as the common programs break it)
+    double room = 0.8 * (upright ? m_size.height() : m_size.width());
+    if (most > 0) room = std::min(room, most);
+    ChartTitle out = t;
+    out.text = writable(t.text, kMaxText);
+    const QStringList given = out.text.split(QLatin1Char('\n'));
+    QStringList lines;
+    for (const QString &line : given) {
+        if (room < 10 || widthOf(font, line) <= room) {
+            lines << line;
+            continue;
+        }
+        // Between words, and within one that is wider than the room or in a script that has no spaces.
+        QTextLayout layout(line, font, m_dev);
+        QTextOption option;
+        option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        layout.setTextOption(option);
+        layout.beginLayout();
+        for (QTextLine l = layout.createLine(); l.isValid(); l = layout.createLine()) {
+            l.setLineWidth(room);
+            lines << line.mid(l.textStart(), l.textLength()).trimmed();
+        }
+        layout.endLayout();
+    }
+    // The lines made here leave the plot its room: no more than a third of the chart, and the last says that there is more.
+    const int fit = std::max({1, int(given.size()), int((upright ? m_size.width() : m_size.height()) / 3 / std::max(1.0, heightOf(font)))});
+    if (lines.size() > fit) {
+        const QString rest = lines.mid(fit - 1).join(QLatin1Char(' '));
+        lines = lines.mid(0, fit - 1);
+        lines << QFontMetricsF(font, m_dev).elidedText(rest, Qt::ElideRight, room);
+    }
+    out.text = lines.join(QLatin1Char('\n'));
+    return out;
+}
+
 void ChartPainter::drawAxisTitle(const ChartTitle &t, const QFont &font, const QColor &color, const QPointF &where, double vertical, double usual)
 {
     const double angle = t.hasRotation ? t.rotation : usual;
-    if (!t.manual) {
-        drawText(t.text, font, color, where, 0.5, vertical, angle);
-        return;
-    }
-    // the file puts the title's box (as it is turned) at a corner of its own: the text is centered in that box
     double w = 0;
     const QStringList lines = writable(t.text, kMaxText).split(QLatin1Char('\n'));
     for (const QString &line : lines) w = std::max(w, widthOf(font, line));
     const double h = heightOf(font, int(lines.size()));
     const double rad = angle * kPi / 180, cs = std::fabs(std::cos(rad)), sn = std::fabs(std::sin(rad));
+    if (!t.manual) {
+        // (a level or upright title is centered on its plot, and moved along its axis when it would run past the chart's edge)
+        QPointF at = where;
+        auto inside = [w](double middle, double size) { return w < size ? std::clamp(middle, w / 2, size - w / 2) : middle; };
+        if (sn < 0.01) at.setX(inside(at.x(), m_size.width()));
+        else if (cs < 0.01) at.setY(inside(at.y(), m_size.height()));
+        drawText(t.text, font, color, at, 0.5, vertical, angle);
+        return;
+    }
+    // the file puts the title's box (as it is turned) at a corner of its own: the text is centered in that box
     const double boxW = w * cs + h * sn, boxH = w * sn + h * cs;
     drawText(t.text, font, color, QPointF(t.x * m_size.width() + boxW / 2, t.y * m_size.height() + boxH / 2), 0.5, 0.5, angle);
 }
@@ -2427,9 +2477,10 @@ void ChartPainter::paint()
         QFont font;
         QColor color;
         titleBlock(c.title, 18, &font, &color);
-        const double h = heightOf(font, int(c.title.text.count(QLatin1Char('\n')) + 1));
+        const ChartTitle title = titleInRoom(c.title, font, 0);
+        const double h = heightOf(font, int(title.text.count(QLatin1Char('\n')) + 1));
         // (across the top, or where the file puts its corner; the room it would take is kept either way, as the plot is laid out for it)
-        drawAxisTitle(c.title, font, color, QPointF(area.center().x(), area.top()), 0.0, 0);
+        drawAxisTitle(title, font, color, QPointF(area.center().x(), area.top()), 0.0, 0);
         if (!c.title.overlay) area.setTop(area.top() + h + margin * 0.6);
     }
 

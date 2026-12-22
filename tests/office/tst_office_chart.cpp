@@ -2843,6 +2843,64 @@ private Q_SLOTS:
         QCOMPARE(colorBounds(placed, blue, false), colorBounds(across, blue, false));
     }
 
+    // A title wider than the chart has room for goes on in more lines, inside the chart, and the plot makes room for them: the chart's own title and those of both axes. So does one with no spaces in it.
+    void aLongTitleGoesOnInMoreLines()
+    {
+        auto title = [](const QString &words, int size = 1400) {
+            return QStringLiteral("<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz=\"%2\"/></a:pPr><a:r><a:rPr lang=\"en-US\" sz=\"%2\"><a:solidFill><a:srgbClr val=\"FF00FF\"/></a:solidFill></a:rPr><a:t>%1</a:t></a:r></a:p></c:rich></c:tx><c:overlay val=\"0\"/></c:title>")
+                .arg(words).arg(size);
+        };
+        const QColor magenta(255, 0, 255), blue(0, 0, 255);
+        const QString words = QStringLiteral("Quarterly sales of the north and south regions, all products, 2020 to 2025");
+        const QSizeF size(400, 300);
+        const QRect page(0, 0, 800, 600), room = page.adjusted(40, 0, -40, 0);
+        const QString plot = oneSeriesPlot(QStringLiteral("0000FF"), {1, 0.5});
+        const QImage shortOne = renderChart(readOrFail(chartPart(plot, title(QStringLiteral("Sales")))), size, 2);
+        const QRect one = colorBounds(shortOne, magenta, false);
+        for (const QString &text : {words, QString(60, QChar(0x58F2)), QString(80, QLatin1Char('W'))}) {
+            const QImage img = renderChart(readOrFail(chartPart(plot, title(text))), size, 2);
+            const QRect at = colorBounds(img, magenta, false);
+            QVERIFY2(room.contains(at), qPrintable(QStringLiteral("%1: %2 to %3").arg(text.left(10)).arg(at.left()).arg(at.right())));
+            QVERIFY2(at.height() > one.height() * 3 / 2, qPrintable(QStringLiteral("%1 and %2 high").arg(at.height()).arg(one.height())));
+            QVERIFY2(colorBounds(img, blue, false).top() > at.bottom(), qPrintable(text.left(10)));
+        }
+        // every word is there, in order, and nothing is cut
+        QStringList drawn;
+        for (const QString &t : linesOf(chartSvg(readOrFail(chartPart(plot, title(words))), size)))
+            if (t.size() > 3 && words.contains(t)) drawn << t;
+        QCOMPARE(drawn.join(QLatin1Char(' ')), words);
+        // the titles of the axes: up the side, and along the bottom
+        for (const bool upright : {true, false}) {
+            const QString of = title(words + QLatin1Char(' ') + words, 1000);
+            const Chart c = readOrFail(chartPart(upright ? oneSeriesPlot(QStringLiteral("0000FF"), {1, 0.5}, words, of) : oneSeriesPlot(QStringLiteral("0000FF"), {1, 0.5}, QString(), QString(), of)));
+            const QImage img = renderChart(c, size, 2);
+            const QRect at = colorBounds(img, magenta, false), bars = colorBounds(img, blue, false);
+            QVERIFY2(page.adjusted(4, 4, -4, -4).contains(at), qPrintable(QStringLiteral("%1,%2 %3x%4").arg(at.left()).arg(at.top()).arg(at.width()).arg(at.height())));
+            QVERIFY(upright ? at.right() < bars.left() : at.top() > bars.bottom());
+        }
+    }
+
+    // A title that never ends leaves a small chart its plot, and says with an ellipsis that there is more. The line breaks a person typed are kept, however many.
+    void aTitleLeavesASmallChartItsPlot()
+    {
+        const QString plot = oneSeriesPlot(QStringLiteral("0000FF"), {1, 0.5});
+        Chart c = readOrFail(chartPart(plot));
+        c.title.present = true;
+        c.title.font.size = 10;
+        for (int i = 0; i < 100; ++i) c.title.text += QStringLiteral("word%1 ").arg(i);
+        const QSizeF size(160, 120);
+        const QImage img = renderChart(c, size, 2);
+        QVERIFY2(colorBounds(img, QColor(0, 0, 255), false).height() > 60, qPrintable(QString::number(colorBounds(img, QColor(0, 0, 255), false).height())));
+        bool more = false;
+        for (const QString &t : linesOf(chartSvg(c, size))) more = more || t.endsWith(QChar(0x2026));
+        QVERIFY(more);
+        c.title.text = QStringLiteral("one\ntwo\n\nfour\nfive");
+        QStringList drawn;
+        for (const QString &t : linesOf(chartSvg(c, size)))
+            if (c.title.text.split(QLatin1Char('\n')).contains(t)) drawn << t;
+        QCOMPARE(drawn, (QStringList{QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("four"), QStringLiteral("five")}));
+    }
+
     // A pie of negative values is drawn by their size, as the common programs draw it: the same as the pie of their absolute values.
     void aPieOfNegativeValuesIsDrawnByTheirSize()
     {
@@ -3184,6 +3242,13 @@ private:
             t.width = QFontMetricsF(f).horizontalAdvance(t.text);
             out << t;
         }
+        return out;
+    }
+    // Every line of text in a chart picture, in the order it is drawn (textsOf has the first of each group).
+    static QStringList linesOf(const QByteArray &svg)
+    {
+        QStringList out;
+        for (const QRegularExpressionMatch &m : QRegularExpression(QStringLiteral("<text [^>]*>([^<]+)</text>")).globalMatch(QString::fromUtf8(svg))) out << m.captured(1);
         return out;
     }
     static TextAt textNamed(const QVector<TextAt> &texts, const char *name)
