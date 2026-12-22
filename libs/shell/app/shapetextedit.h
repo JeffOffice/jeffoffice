@@ -41,6 +41,11 @@ struct ShapeTextLook {
     QString shape;
     QVector<double> adj;
     bool flipAcross = false;
+    // The shape's own turn and flips, as the page draws the shape: `angle` is in degrees clockwise about the frame's middle (the frame given to begin() is the box before the turn), `flipDown` is
+    // that it is mirrored top to bottom. The words are never mirrored; `flipTurnsV` is that a flip top to bottom alone turns them 180 degrees (a workbook's or slide's shape, unless its body says upright).
+    double angle = 0;
+    bool flipDown = false;
+    bool flipTurnsV = false;
     // How the page sets the words (its text engine's environment: fonts, line model): the editor sets its lines the way the page's layout does, so that a word does not move when the
     // edit begins. Empty: Qt's own lines.
     std::shared_ptr<const LayoutEnv> env;
@@ -114,6 +119,9 @@ public:
     void setNumberHooks(NumberHooks hooks) { m_numbers = std::move(hooks); viewport()->update(); }
     // Where the marker of a list item is, in the editor's viewport pixels (the box the click on it is taken in, and the highlight); empty for a paragraph that is no list item, and for words that run turned.
     QRectF markerRect(const QTextBlock &block) const;
+    // Where the story's own layout (its top left at the words' own origin) is in the viewport's pixels, when the words are shown turned (a quarter turn, the shape's angle, or a flip); the
+    // identity for words that run level in a shape that is not turned.
+    QTransform storyToViewport() const;
 
 Q_SIGNALS:
     // Esc: the host takes the story and writes it (`keep` is true: Esc keeps the words, as it does in every app).
@@ -149,6 +157,9 @@ private:
     void restoreLineHeights(QTextDocument *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
+    QTransform frameTransform() const;  // the frame's own axes to the editor's pixels (the shape's angle and flips)
+    void placeOver();
+    void wrapAt(int width);
     bool turnedViewportEvent(QEvent *e);
     void marksChanged();
     void mergeFormat(const QTextCharFormat &f);
@@ -165,6 +176,9 @@ private:
     int m_fitWidth = -1;
     std::optional<double> m_pageBaseline;   // the page's first baseline in the editor's pixels, as of the last fit
     double m_lineShift = 0;   // pixels: how far the editor's first baseline is moved to sit where the page's is (look.env)
+    QRect m_frame;          // the box given to begin(): the shape before its turn, in the parent's pixels
+    QRectF m_room;          // the room the outline gives the words, in the frame's own axes (the whole frame when it gives none)
+    bool m_own = false;     // the words are laid out in the frame's own axes and painted by the editor through a transform (a quarter turn, the shape's angle, or a flip down)
     QPointF m_turnOrigin;   // turned words: where the story's top left is, in the words' own axes (the insets, and the anchor's room)
     bool m_turnDragging = false;
     std::unique_ptr<QTextDocument> m_story;

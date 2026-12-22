@@ -1007,6 +1007,7 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
     if (const ItemPtr look = wspItem(s, doc.theme())) {
         if (const auto *shape = look->type() == ItemType::Shape ? static_cast<const ShapeItem *>(look.get()) : nullptr) {
             info.preset = shape->shape;
+            info.wordsUpright = shape->wordsUpright;
             if (shape->customPath.isEmpty()) {
                 info.textRoomPreset = shape->shape;
                 info.textRoomAdj = shape->adj;

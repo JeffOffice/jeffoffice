@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QTimer>
 #include "app/shapetextedit.h"
+#include "core/document.h"
 #include "core/spellcheck.h"
 #include "core/barcodeitem.h"
 #include "core/editops.h"
@@ -1724,6 +1725,9 @@ bool PageView::beginShapeTextEdit(const QString &typed)
     look.shape = info.textRoomPreset;   // (the words sit in the outline's text rectangle, as the page sets them)
     look.adj = info.textRoomAdj;
     look.flipAcross = info.flipH;
+    look.flipDown = info.flipV;
+    look.angle = std::fmod(info.rotation, 360.0);   // (the shape's own turn: its words are typed turned as the page draws them)
+    look.flipTurnsV = jp::Document::TextPolicy::sheet().shapeFlipVTurns && !info.wordsUpright;
     look.exactFrame = r;
     look.env = std::make_shared<const LayoutEnv>(m_doc->flow().env);   // (the lines are set as the page sets them)
     // (Words that run turned are typed turned: the editor lays them out and paints them as the page does, so they don't move when the edit ends.)
