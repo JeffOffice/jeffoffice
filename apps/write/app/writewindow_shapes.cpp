@@ -63,8 +63,8 @@ namespace {
 // The icon of a shape of the gallery: the shape library's own where it has one, else the paths of the preset's outline.
 QIcon presetIcon(const QString &preset)
 {
-    if (preset == QLatin1String("line")) return lineToolIcon(QStringLiteral("line"));
-    if (preset == QLatin1String("straightConnector1")) return lineToolIcon(QStringLiteral("arrow"));
+    if (preset == QLatin1String("line")) return icon(QStringLiteral("minus"));
+    if (preset == QLatin1String("straightConnector1")) return icon(QStringLiteral("move-right"));
     const QString library = office::shapeForPreset(preset);
     if (!library.isEmpty() && !office::prefersPresetGeometry(preset)) return shapeIcon(library);
     const QSizeF size(18, 18);
