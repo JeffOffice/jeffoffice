@@ -77,8 +77,13 @@ public:
     // The same for the other effects the shared value holds (glow, reflection, and soft edges, by the standard's name of each): {name: {"xml": the markup, "value": Effects::toJson of that
     // effect alone as it was read}}.
     QJsonObject keptHeld;
+    // The most characters of kept effect markup an object may hold, all its kinds together (the presentation import keeps no more: real objects use a few hundred; a table's bound is its own).
+    static constexpr qint64 kMaxKeptEffectsChars = 64 << 10;
+    static constexpr qint64 kMaxKeptTableEffectsChars = 1 << 20;
     // Forgets what the file had (an object whose effects are no longer those of the file).
     void forgetKeptEffects() { keptEffects.clear(); keptShadow.clear(); keptShadowValue = QJsonObject(); keptHeld = QJsonObject(); }
+    // Takes up the kept effects of a native form (`o`): what is past `limit` characters in all, or names a part of the file, is not taken, and the effects come from their values.
+    void keptEffectsFromJson(const QJsonObject &o, qint64 limit);
     // The format styles of the theme the look above comes from, where it does (a Quick Style, or the style a file's shape refers to).
     StyleRef styleRef;
     Wrap wrap;
