@@ -18,38 +18,11 @@
 #include <QString>
 #include <QThread>
 
+#include <QLibrary>
+
 #include <cstdio>
 #include <cstdlib>
-
-#ifdef Q_OS_WIN
-// (the Windows headers define words a test uses as names, such as near and far: they are given back as they were, so that this header changes nothing in the test that includes it)
-#pragma push_macro("near")
-#pragma push_macro("far")
-#pragma push_macro("small")
-#pragma push_macro("interface")
-#pragma push_macro("IN")
-#pragma push_macro("OUT")
-#pragma push_macro("OPTIONAL")
-#pragma push_macro("ERROR")
-#pragma push_macro("DELETE")
-#pragma push_macro("MessageBox")
-#pragma push_macro("GetObject")
-#include <qt_windows.h>
-#include <tlhelp32.h>
-#pragma pop_macro("near")
-#pragma pop_macro("far")
-#pragma pop_macro("small")
-#pragma pop_macro("interface")
-#pragma pop_macro("IN")
-#pragma pop_macro("OUT")
-#pragma pop_macro("OPTIONAL")
-#pragma pop_macro("ERROR")
-#pragma pop_macro("DELETE")
-#pragma pop_macro("MessageBox")
-#pragma pop_macro("GetObject")
-#else
-#include <sys/resource.h>
-#endif
+#include <ctime>
 
 namespace jptest {
 namespace endguard {
@@ -69,25 +42,35 @@ inline QByteArray &doneFile()
 inline QByteArray evidence()
 {
     QByteArray out;
-    double cpu = -1;
     int threads = 0;
 #ifdef Q_OS_WIN
-    FILETIME created, exited, kernel, user;
-    if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) {
-        auto sec = [](const FILETIME &t) { return double((quint64(t.dwHighDateTime) << 32) | t.dwLowDateTime) / 1e7; };
-        cpu = sec(kernel) + sec(user);
+    // (the system's functions are looked up by name, with no system header: a header that every test program includes must not bring in the platform's own, whose words (MoveWindow, near, ERROR) a test may use as names)
+    struct ThreadEntry {   // THREADENTRY32
+        quint32 size, usage, threadId, ownerProcessId;
+        qint32 basePri, deltaPri;
+        quint32 flags;
+    };
+    QLibrary kernel(QStringLiteral("kernel32"));
+    using Snapshot = void *(__stdcall *)(quint32, quint32);
+    using Next = int(__stdcall *)(void *, ThreadEntry *);
+    using Close = int(__stdcall *)(void *);
+    using ProcessId = quint32(__stdcall *)();
+    const auto snapshot = reinterpret_cast<Snapshot>(kernel.resolve("CreateToolhelp32Snapshot"));
+    const auto first = reinterpret_cast<Next>(kernel.resolve("Thread32First"));
+    const auto next = reinterpret_cast<Next>(kernel.resolve("Thread32Next"));
+    const auto close = reinterpret_cast<Close>(kernel.resolve("CloseHandle"));
+    const auto self = reinterpret_cast<ProcessId>(kernel.resolve("GetCurrentProcessId"));
+    if (snapshot && first && next && close && self) {
+        void *const snap = snapshot(0x4 /* TH32CS_SNAPTHREAD */, 0);
+        if (snap != reinterpret_cast<void *>(quintptr(-1))) {
+            ThreadEntry e{};
+            e.size = sizeof e;
+            for (int ok = first(snap, &e); ok; ok = next(snap, &e))
+                if (e.ownerProcessId == self()) ++threads;
+            close(snap);
+        }
     }
-    const HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if (snap != INVALID_HANDLE_VALUE) {
-        THREADENTRY32 e;
-        e.dwSize = sizeof e;
-        for (BOOL ok = Thread32First(snap, &e); ok; ok = Thread32Next(snap, &e))
-            if (e.th32OwnerProcessID == GetCurrentProcessId()) ++threads;
-        CloseHandle(snap);
-    }
-#else
-    rusage u;
-    if (getrusage(RUSAGE_SELF, &u) == 0) cpu = double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6;
+#endif
 #ifdef Q_OS_LINUX
     const QDir tasks(QStringLiteral("/proc/self/task"));
     for (const QString &t : tasks.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -99,7 +82,8 @@ inline QByteArray evidence()
         out += "\n  thread " + t.toLatin1() + " " + c + " waits in " + (w.isEmpty() ? QByteArray("(unknown)") : w);
     }
 #endif
-#endif
+    const std::clock_t used = std::clock();   // (the processor time of this process, the same call everywhere)
+    const double cpu = used == std::clock_t(-1) ? -1 : double(used) / double(CLOCKS_PER_SEC);
     return "threads=" + (threads > 0 ? QByteArray::number(threads) : QByteArray("?")) + " cpu=" + (cpu >= 0 ? QByteArray::number(cpu, 'f', 2) + "s" : QByteArray("?")) + out;
 }
 
@@ -107,7 +91,9 @@ inline QByteArray evidence()
 {
     std::fflush(nullptr);
 #ifdef Q_OS_WIN
-    TerminateProcess(GetCurrentProcess(), UINT(code));
+    QLibrary kernel(QStringLiteral("kernel32"));
+    using Terminate = int(__stdcall *)(void *, quint32);
+    if (const auto terminate = reinterpret_cast<Terminate>(kernel.resolve("TerminateProcess"))) terminate(reinterpret_cast<void *>(quintptr(-1)) /* the pseudo handle of this process */, quint32(code));
 #endif
     std::_Exit(code);
 }

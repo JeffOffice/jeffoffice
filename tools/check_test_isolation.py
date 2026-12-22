@@ -67,6 +67,12 @@ def main() -> int:
         bad.append(f"tests/{HEADER}: does not include {GUARD}: no test program is guarded against a hang at its end")
     if "endguard::finished" not in read(ROOT / "tests" / "testrunner.cpp"):
         bad.append("tests/testrunner.cpp: does not call jptest::endguard::finished(code) at the end of a run")
+    # the two headers every test program includes bring in no header of the platform (<windows.h>, <qt_windows.h>, <sys/...>, <unistd.h>): the words such a header defines (MoveWindow, near, ERROR)
+    # are names a test may use for its own things. Only Qt's class headers and the C++ library's (no dot in the name) are allowed; the platform's calls are looked up by name (QLibrary).
+    for name in (HEADER, GUARD):
+        for inc in re.findall(r"^\s*#\s*include\s*<([^>]+)>", read(ROOT / "tests" / name), re.M):
+            if "." in inc or "/" in inc:
+                bad.append(f"tests/{name}: includes <{inc}>, a header of the platform or of a library: every test program would get its words (MoveWindow, near, ERROR); look the call up by name with QLibrary instead")
     for sub in ("tests", "tools"):
         for path in sorted((ROOT / sub).rglob("*.cpp")):
             rel = path.relative_to(ROOT).as_posix()
