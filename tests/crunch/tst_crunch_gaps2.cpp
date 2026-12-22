@@ -1097,6 +1097,54 @@ private Q_SLOTS:
         QCOMPARE(numberFormatAt(*back, QStringLiteral("A1")), QStringLiteral("General"));
     }
 
+    // The widths of columns are counted in the digits of Normal's font, and a row with no height of its own is as high as that font needs: both follow it on every sheet, and a height a person
+    // gave a row or a sheet stays.
+    void theSizesOfColumnsAndRowsFollowNormalsFont()
+    {
+        const QString tall = QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"2\" ht=\"30\" customHeight=\"1\"><c r=\"A2\"><v>2</v></c></row>");
+        const QString columns = QStringLiteral("<cols><col min=\"2\" max=\"2\" width=\"20.7109375\" customWidth=\"1\"/></cols>");
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(tall, QString(), QStringLiteral("<sheetFormatPr defaultRowHeight=\"15\"/>") + columns), worksheet(tall, QString(), QStringLiteral("<sheetFormatPr defaultRowHeight=\"15\"/>")),
+                                  worksheet(tall, QString(), QStringLiteral("<sheetFormatPr defaultRowHeight=\"40.5\" customHeight=\"1\"/>"))},
+                                 QByteArray(), QString(), QString(), usualStyles())));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        // (the columns B and D and the rows 1, 2, and 9 of the sheet shown, in pixels)
+        auto sizes = [](Window &win) {
+            const auto &l = win.w.view()->sheet().layout();
+            return QList<int>{int(l.cols.size(1)), int(l.cols.size(3)), int(l.rows.size(0)), int(l.rows.size(1)), int(l.rows.size(8))};
+        };
+        const QList<int> before{145, 64, 20, 40, 20}, after{124, 56, 15, 40, 15};
+        QCOMPARE(sizes(e.win), before);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        const int steps = w.undoStack()->count();
+        QVERIFY(w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QTRY_COMPARE(sizes(e.win), after);
+        QCOMPARE(w.session()->sheetFormat(1).defaultRowHeight, 11.25);
+        QCOMPARE(w.session()->sheetFormat(2).defaultRowHeight, 40.5);
+        w.undoStack()->undo();
+        QTRY_COMPARE(sizes(e.win), before);
+        QCOMPARE(w.session()->sheetFormat(1).defaultRowHeight, 15.0);
+        w.undoStack()->redo();
+        QTRY_COMPARE(sizes(e.win), after);
+        int made = -1;
+        QVERIFY(w.session()->insertSheet(-1, QString(), &made).ok);
+        QCOMPARE(w.session()->sheetFormat(made).defaultRowHeight, 11.25);
+        QVERIFY(e.settle());
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QCOMPARE(sizes(*again).mid(0, 2), after.mid(0, 2));
+        QCOMPARE(again->w.session()->sheetFormat(0).defaultRowHeight, 11.25);
+        QCOMPARE(again->w.session()->sheetFormat(2).defaultRowHeight, 40.5);
+        QCOMPARE(again->w.session()->sheetFormat(made).defaultRowHeight, 11.25);
+    }
+
     // What the file says of the first font and the first cell format that this program does not hold stays in the file when Normal changes.
     void modifyingNormalKeepsWhatElseTheFileSaysOfItsFont()
     {

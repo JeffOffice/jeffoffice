@@ -1414,6 +1414,11 @@ public:
     bool hideStyleNamed(const QString &name, bool hidden);
     bool setStyleLookNow(quint32 xfId, const jp::office::sheet::CellFormat &look);
     bool setDefaultLookNow(const jp::office::sheet::FontSpec &font, const jp::office::sheet::CellFormat &format);
+    // The first font changed: the widths of columns are counted in its digits, so every sheet is laid out again.
+    void defaultFontChanged();
+    // The step that gives the rows with no height of their own the height the new first font needs (`before` and `after` are its height as drawn, in whole pixels): on every sheet whose
+    // default height is not one a person gave.
+    void pushDefaultHeights(int before, int after, const QString &text);
 
     // An object over the cells is taken away (Delete with it picked), put there, moved, or changed: one step, which Undo gives back. The hook (setObjectHook) is told the change when the step is
     // done, undone, and done again (`forward`: the object is to have the state after). A step that took an object away is like one that deleted rows: Undo goes back as far as the last such
