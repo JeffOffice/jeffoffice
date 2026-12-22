@@ -586,7 +586,10 @@ void putCommentsInOldPlace(office::wml::Document &d)
                 const bool wrapper = a.kind == Inline::ParaAtom && a.tag == QLatin1String("moveFrom") && a.role != Inline::Single;
                 if (wrapper && a.role == Inline::Close) flush();
                 if (wrapper) wrapped = std::max(0, wrapped + (a.role == Inline::Open ? 1 : -1));
+                // (A mark at the very start of the old words goes inside the wrapper that holds them, after its opening.)
+                if (wrapper && a.role == Inline::Open) out.push_back(a);
                 flush();
+                if (wrapper && a.role == Inline::Open) continue;
                 if (a.kind == Inline::Text && wrapped > 0) {
                     int pos = 0;
                     const int len = int(a.text.size());

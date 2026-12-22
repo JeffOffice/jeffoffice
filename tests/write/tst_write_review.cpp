@@ -14549,6 +14549,222 @@ private Q_SLOTS:
         for (int count : {1, 2, 3})
             for (bool up : {true, false}) checkMovedSectionWithCommentsInAnOdt(count, up);
     }
+    // ---------------------------------------------------------------- review of the move with comments: threads, a resolved comment, a comment on the heading, two moves in a row
+    // Every comment as "id parent done text [covered words] @paragraph", in order of Id.
+    static QStringList commentFacts(WriteDoc &doc)
+    {
+        QStringList out;
+        const QString all = doc.story()->toPlainText();
+        for (const Comment &c : comments(doc)) {
+            QString covered = c.from >= 0 && c.to >= c.from ? all.mid(c.from, c.to - c.from) : QString();
+            covered.remove(QChar::ObjectReplacementCharacter);
+            out << QStringLiteral("%1 %2 %3 %4 [%5] @%6").arg(c.id).arg(c.parent).arg(c.done).arg(c.text, covered).arg(doc.story()->findBlock(c.from).blockNumber());
+        }
+        return out;
+    }
+    // Facts without the paragraph number.
+    static QStringList withoutPlace(const QStringList &facts)
+    {
+        QStringList out;
+        for (const QString &f : facts) out << f.left(f.lastIndexOf(QLatin1Char('@')));
+        return out;
+    }
+    static QByteArray threadedDocx()
+    {
+        auto head = [](const QByteArray &content) { return para(content, "<w:outlineLvl w:val=\"0\"/>"); };
+        // H0; H1 (a comment on the heading); a comment with a reply on the same words; a resolved comment; H2; H3 with a comment
+        const QByteArray twice = "<w:commentRangeStart w:id=\"3\"/><w:commentRangeStart w:id=\"4\"/>" + run("alpha") + "<w:commentRangeEnd w:id=\"3\"/><w:r><w:commentReference w:id=\"3\"/></w:r><w:commentRangeEnd w:id=\"4\"/><w:r><w:commentReference w:id=\"4\"/></w:r>";
+        const QByteArray body = head(run("H0")) + para(run("B0")) + head(commented(2, "Head one")) + para(run("x ") + twice + run(" y")) + para(commented(5, "settled")) + head(run("H2")) + para(run("B2")) + head(run("H3")) + para(run("z ") + commented(6, "last"));
+        const QByteArray list = commentElement(2, "Ann", "TITLE", "0000000A") + commentElement(3, "Ann", "ASK", "0000000B") + commentElement(4, "Bo", "ANSWER", "0000000C") + commentElement(5, "Ann", "DONE", "0000000D") + commentElement(6, "Cy", "LAST", "0000000E");
+        const QByteArray ext = "<w15:commentEx w15:paraId=\"0000000A\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"0000000B\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"0000000C\" w15:paraIdParent=\"0000000B\" w15:done=\"0\"/>"
+                               "<w15:commentEx w15:paraId=\"0000000D\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"0000000E\" w15:done=\"0\"/>";
+        return makeDocxWithComments(body, list, ext);
+    }
+    // Each comment's three marks once in the file, and each comment once in the parts that name it.
+    static void checkThreadsOnce(const QByteArray &zip, const QString &label)
+    {
+        const QByteArray x = documentXml(zip);
+        for (int id = 2; id <= 6; ++id) {
+            const QByteArray n = QByteArray::number(id);
+            QVERIFY2(count_(x, "<w:commentRangeStart w:id=\"" + n + "\"/>") == 1 && count_(x, "<w:commentRangeEnd w:id=\"" + n + "\"/>") == 1 && count_(x, "<w:commentReference w:id=\"" + n + "\"/>") == 1, qPrintable(label + QStringLiteral(": comment %1 is not in the file once").arg(id)));
+        }
+        const QByteArray ext = partOf(zip, "/word/commentsExtended.xml");
+        QVERIFY2(count_(ext, "<w15:commentEx ") == 5 && count_(ext, "w15:done=\"1\"") == 1 && count_(ext, "w15:paraIdParent=") == 1, qPrintable(label + QStringLiteral(": the extensions")));
+        QVERIFY2(count_(partOf(zip, "/word/comments.xml"), "<w:comment ") == 5, qPrintable(label + QStringLiteral(": the comments part")));
+    }
+    void aMovedSectionWithAThreadAResolvedCommentAndAHeadingCommentLosesNone()
+    {
+        for (bool up : {true, false}) {
+            const QString label = up ? "up" : "down";
+            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            const QByteArray package = threadedDocx();
+            SectionWindow s(package, SectionWindow::Package());
+            const QStringList start = commentFacts(*s.m.doc);
+            QVERIFY2(start.size() == 5, note("not read"));
+            const QStringList startBodies = bodyTexts(*s.m.doc);
+            s.command(up ? "Head one" : "Head one", up);
+            QVERIFY2(s.signals == 0 && s.m.count(Revision::MovedFrom) > 0, note("not recorded"));
+            const QStringList marked = bodyTexts(*s.m.doc);
+            QVERIFY2(withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start), note("moved: the comments"));
+            QVERIFY2(s.m.doc->undo() && commentFacts(*s.m.doc) == start && bodyTexts(*s.m.doc) == startBodies, note("undo"));
+            QVERIFY2(s.m.doc->redo() && bodyTexts(*s.m.doc) == marked && withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start), note("redo"));
+            const QByteArray saved = savedByWindow(s.m.w);
+            QVERIFY2(packageProblem(saved).isEmpty(), note("saved file"));
+            checkThreadsOnce(saved, label);
+            auto again = open(saved);
+            QVERIFY2(again && bodyTexts(*again) == marked && commentFacts(*again) == commentFacts(*s.m.doc), note("reopened"));
+            QVERIFY2(documentXml(again->toDocx()) == documentXml(saved), note("saved again differs"));
+            auto kept = open(saved), back = open(saved);
+            acceptAll(*kept);
+            rejectAll(*back);
+            QVERIFY2(withoutPlace(commentFacts(*kept)) == withoutPlace(start) && commentFacts(*back) == start, note("accept or reject of the reopened file"));
+            checkThreadsOnce(kept->toDocx(), label + QStringLiteral(" accepted"));
+            checkThreadsOnce(back->toDocx(), label + QStringLiteral(" rejected"));
+            QVERIFY2(bodyTexts(*back) == startBodies, note("rejected text"));
+            QVERIFY2(rejectAll(*s.m.doc) > 0 && commentFacts(*s.m.doc) == start && bodyTexts(*s.m.doc) == startBodies, note("rejected in the window"));
+            SectionWindow t(package, SectionWindow::Package());
+            t.command("Head one", up);
+            QVERIFY2(acceptAll(*t.m.doc) > 0 && withoutPlace(commentFacts(*t.m.doc)) == withoutPlace(start), note("accepted in the window"));
+        }
+    }
+    void twoSectionsMovedOneAfterAnotherLoseNoComment()
+    {
+        const QByteArray package = threadedDocx();
+        SectionWindow s(package, SectionWindow::Package());
+        const QStringList start = commentFacts(*s.m.doc);
+        const QStringList startBodies = bodyTexts(*s.m.doc);
+        s.command("Head one", true);
+        s.command("H3", true);
+        QVERIFY2(s.signals == 0, "the second move was not recorded");
+        const QStringList marked = bodyTexts(*s.m.doc);
+        QVERIFY(withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start));
+        const QByteArray saved = savedByWindow(s.m.w);
+        checkThreadsOnce(saved, QStringLiteral("two moves"));
+        auto again = open(saved);
+        QVERIFY(again && bodyTexts(*again) == marked && commentFacts(*again) == commentFacts(*s.m.doc));
+        auto kept = open(saved), back = open(saved);
+        acceptAll(*kept);
+        rejectAll(*back);
+        QVERIFY(withoutPlace(commentFacts(*kept)) == withoutPlace(start));
+        QVERIFY2(commentFacts(*back) == start && bodyTexts(*back) == startBodies, "rejected");
+        QVERIFY(s.m.doc->undo() && s.m.doc->undo() && commentFacts(*s.m.doc) == start && bodyTexts(*s.m.doc) == startBodies);
+        QVERIFY(s.m.doc->redo() && s.m.doc->redo() && bodyTexts(*s.m.doc) == marked && withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start));
+        QVERIFY(rejectAll(*s.m.doc) > 0 && commentFacts(*s.m.doc) == start && bodyTexts(*s.m.doc) == startBodies);
+    }
+    // A section moved a second time: over a neighbor that has a change, and down over its own old place; Undo takes both moves back.
+    void aSecondMoveOverAChangedNeighborOrItsOwnOldPlaceKeepsEveryComment()
+    {
+        for (int way = 0; way < 2; ++way) {
+            const QString label = way == 0 ? "changed neighbor" : "own old place";
+            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            SectionWindow s(threadedDocx(), SectionWindow::Package());
+            const QStringList start = commentFacts(*s.m.doc);
+            const QStringList startBodies = bodyTexts(*s.m.doc);
+            if (way == 0) {
+                // The first move: "Head one" up over H0's section; then a tracked edit in H0's section, which the new place now has below it.
+                s.command("Head one", true);
+                QTextCursor c(s.m.doc->story());
+                c.setPosition(headingPosition(*s.m.doc, QStringLiteral("H0")));
+                c.movePosition(QTextCursor::NextBlock);
+                c.movePosition(QTextCursor::EndOfBlock);
+                insertText(*s.m.doc, c, QStringLiteral(" new"));
+                const QStringList before = bodyTexts(*s.m.doc);
+                s.command("Head one", false);   // down over the neighbor that now has a change
+                QVERIFY2(!s.m.doc->story()->toPlainText().isEmpty() && withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start), note("moved: the comments"));
+                Q_UNUSED(before);
+            } else {
+                s.command("Head one", true);
+                s.command("Head one", false);   // the new place down: over H0's section (no change)
+                const QStringList mid = bodyTexts(*s.m.doc);
+                s.again(false);                 // and again: over its own old place
+                QVERIFY2(withoutPlace(commentFacts(*s.m.doc)) == withoutPlace(start), note("moved: the comments"));
+                Q_UNUSED(mid);
+            }
+            const QByteArray saved = savedByWindow(s.m.w);
+            QVERIFY2(packageProblem(saved).isEmpty(), note("the saved file"));
+            checkThreadsOnce(saved, label);
+            auto back = open(saved), kept = open(saved);
+            rejectAll(*back);
+            acceptAll(*kept);
+            QVERIFY2(withoutPlace(commentFacts(*back)) == withoutPlace(start), note("rejected: the comments"));
+            QVERIFY2(withoutPlace(commentFacts(*kept)) == withoutPlace(start), note("accepted: the comments"));
+            int steps = 0;
+            while (steps < 20 && s.m.doc->undo()) ++steps;
+            QVERIFY2(commentFacts(*s.m.doc) == start && bodyTexts(*s.m.doc) == startBodies, note("undone across both moves"));
+        }
+    }
+    // A file from elsewhere with a tracked move: the comments inside are read as the file has them (the marks of a comment are copied to the old place only for a comment that is in the new place alone, and only when the two places are the same length).
+    static QByteArray movedBody(int comments, bool commentsInOld, bool sameId, bool shortOld)
+    {
+        QByteArray fresh, old;
+        for (int i = 0; i < comments; ++i) {
+            const QByteArray w = "w" + QByteArray::number(i) + " ";
+            fresh += "<w:commentRangeStart w:id=\"" + QByteArray::number(10 + i) + "\"/><w:r><w:t>" + w + "</w:t></w:r><w:commentRangeEnd w:id=\"" + QByteArray::number(10 + i) + "\"/><w:r><w:commentReference w:id=\"" + QByteArray::number(10 + i) + "\"/></w:r>";
+            const int id = sameId ? 10 + i : 5000 + i;
+            old += commentsInOld ? "<w:commentRangeStart w:id=\"" + QByteArray::number(id) + "\"/><w:r><w:delText>" + w + "</w:delText></w:r><w:commentRangeEnd w:id=\"" + QByteArray::number(id) + "\"/><w:r><w:commentReference w:id=\"" + QByteArray::number(id) + "\"/></w:r>"
+                                : "<w:r><w:delText>" + (shortOld ? QByteArray("w") : w) + "</w:delText></w:r>";
+        }
+        return para("<w:moveFromRangeStart w:id=\"1\" w:name=\"mv\"/><w:moveFrom" + rev(2) + ">" + old + "</w:moveFrom><w:moveFromRangeEnd w:id=\"1\"/>") + para(run("middle")) +
+               para("<w:moveToRangeStart w:id=\"3\" w:name=\"mv\"/><w:moveTo" + rev(4) + ">" + fresh + "</w:moveTo><w:moveToRangeEnd w:id=\"3\"/>");
+    }
+    static QByteArray movedComments(int comments, bool commentsInOld, bool sameId)
+    {
+        QByteArray list;
+        for (int i = 0; i < comments; ++i) {
+            list += commentElement(10 + i, "Ann", "N", "00000001");
+            if (commentsInOld && !sameId) list += commentElement(5000 + i, "Ann", "O", "00000002");
+        }
+        return list;
+    }
+    void aFileWithATrackedMoveAndCommentsInItIsReadAsItIs()
+    {
+        struct Case { int count; bool inOld, sameId, shortOld; int want; const char *label; };
+        const Case cases[] = {{2, false, false, false, 2, "comments in the new place only: marks copied, one list entry each"},
+                              {2, true, false, false, 4, "a comment in each place: both stay"},
+                              {2, true, true, false, 2, "the same Id in both places: one comment"},
+                              {2, false, false, true, 2, "places of other lengths: not copied, the comments are still there"}};
+        for (const Case &c : cases) {
+            const QByteArray package = makeDocxWithComments(movedBody(c.count, c.inOld, c.sameId, c.shortOld), movedComments(c.count, c.inOld, c.sameId));
+            QString err;
+            auto doc = WriteDoc::fromDocx(package, &err);
+            QVERIFY2(doc, c.label);
+            QVERIFY2(int(comments(*doc).size()) == c.want, c.label);
+            const QByteArray saved = doc->toDocx();
+            QVERIFY2(packageProblem(saved).isEmpty(), c.label);
+            auto again = open(saved);
+            QVERIFY2(again && int(comments(*again).size()) == c.want && bodyTexts(*again) == bodyTexts(*doc), c.label);
+            const QByteArray x = documentXml(saved);
+            for (int i = 0; i < c.count; ++i) QVERIFY2(count_(x, "<w:commentRangeStart w:id=\"" + QByteArray::number(10 + i) + "\"/>") == 1, c.label);
+        }
+    }
+    // A file with no move at all that uses one comment Id twice saves as before: the first pair stays, the second one's range marks are left out (its reference stays).
+    void aCommentIdUsedTwiceWithNoMoveKeepsTheFirstPair()
+    {
+        auto doc = open(makeDocxWithComments(para(commented(2, "first")) + para(commented(2, "second")), commentElement(2, "Ann", "N", "00000001")));
+        QVERIFY(doc);
+        const QByteArray x = documentXml(doc->toDocx());
+        QCOMPARE(count_(x, "<w:commentRangeStart w:id=\"2\"/>"), 1);
+        QCOMPARE(count_(x, "<w:commentRangeEnd w:id=\"2\"/>"), 1);
+        QVERIFY(x.indexOf("<w:commentRangeStart w:id=\"2\"/>") < x.indexOf(">first</w:t>"));
+        QVERIFY(x.indexOf("<w:commentRangeEnd w:id=\"2\"/>") < x.indexOf(">second</w:t>"));
+    }
+    // A file with thousands of comments in the new place of a move opens whole, and the old place gets each one's marks once; one with the places of other lengths stays as it is.
+    void aFileWithThousandsOfCommentsInAMoveIsBounded()
+    {
+        const int n = 4000;
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocxWithComments(movedBody(n, false, false, false), movedComments(n, false, false)), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(int(comments(*doc).size()), n);
+        const QString all = doc->story()->toPlainText();
+        QVERIFY2(all.count(QStringLiteral("w3999")) == 2, qPrintable(QStringLiteral("%1 in %2 characters").arg(all.count(QStringLiteral("w3999"))).arg(all.size())));   // (both places show: the old one by its deleted words)
+        const QByteArray saved = doc->toDocx();
+        QCOMPARE(count_(documentXml(saved), "<w:commentRangeStart "), n);
+        QCOMPARE(count_(documentXml(saved), "<w:commentReference "), n);
+        auto odd = WriteDoc::fromDocx(makeDocxWithComments(movedBody(n, false, false, true), movedComments(n, false, false)), &err);
+        QVERIFY2(odd, qPrintable(err));
+        QCOMPARE(int(comments(*odd).size()), n);
+    }
     // ---------------------------------------------------------------- a section moved again while its first move is still marked
     void aSectionMovedAgainWhileItsFirstMoveIsMarkedIsOneMove()
     {
