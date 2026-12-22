@@ -60,10 +60,12 @@
 #include <QTextList>
 #include <QXmlStreamWriter>
 #include <climits>
+#include <cmath>
 #include <cstring>
 #include <deque>
 #include <functional>
 #include <memory>
+#include <tuple>
 
 namespace jp::deck {
 
@@ -607,6 +609,7 @@ private:
     void writeSlide(int i);
     void writeNotesSlide(int slide, int number);
     void writeNotesMaster();
+    bool writeMasterParts(const QString &master, PrintedPages pages);
     void writeHandoutMaster();
     void writeProperties();
     void writePresentation();
@@ -1894,84 +1897,253 @@ static QString handoutExtensionXml(const HandoutMaster &m, const HandoutMaster &
         .arg(kHandoutExtUri, kDeckNs).arg(m.landscape ? 1 : 0).arg(m.area.x(), 0, 'f', 6).arg(m.area.y(), 0, 'f', 6).arg(m.area.width(), 0, 'f', 6).arg(m.area.height(), 0, 'f', 6);
 }
 
-// A handout master the file had, with its places and background changed to the layout the presentation has now: each of the header, date, footer, and number places whose place changed, the
-// background where it changed, and the extension that holds the rest. All else stays as it was.
-static QString editedHandoutLayout(const QByteArray &xml, const HandoutMaster &now, const HandoutMaster &was, const QSizeF &page, const HandoutMaster &standard)
-{
-    QDomDocument dom;
-    if (!dom.setContent(xml, true)) return QString::fromUtf8(xml);
-    const QString pns = QStringLiteral("http://schemas.openxmlformats.org/presentationml/2006/main"), ans = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main");
-    QDomElement root = dom.documentElement();
-    auto setPlace = [&](const char *type, const QRectF &place) {
-        const QDomNodeList shapes = dom.elementsByTagNameNS(pns, QStringLiteral("sp"));
+// A notes master or handout master the file had, being changed: each change is made in place, and all else stays as it was. A place the master has not is copied from `fresh`, the master as
+// it would be written new, when a change needs it.
+class MasterEdit {
+public:
+    MasterEdit(const QByteArray &kept, const QString &fresh) : m_kept(QString::fromUtf8(kept))
+    {
+        QString why;
+        m_ok = office::parseXml(kept, &m_dom, &why) && office::parseXml(fresh.toUtf8(), &m_fresh, &why);
+    }
+    QDomElement root() const { return m_dom.documentElement(); }
+    QDomDocument &dom() { return m_dom; }
+
+    // Which of the header, footer, date, and number are on, and the texts that changed.
+    void setChoice(const PrintHeaderFooter &was, const PrintHeaderFooter &now)
+    {
+        if (!m_ok) return;
+        m_changed = true;
+        // The hf element: in place, else after the color map.
+        QDomElement hf = office::child(root(), kP, QStringLiteral("hf"));
+        if (hf.isNull()) {
+            hf = m_dom.createElementNS(kP, QStringLiteral("p:hf"));
+            const QDomElement after = office::child(root(), kP, QStringLiteral("clrMap"));
+            if (after.isNull()) root().appendChild(hf);
+            else root().insertAfter(hf, after);
+        }
+        set(hf, "hdr", now.header ? QStringLiteral("1") : QStringLiteral("0"));
+        set(hf, "ftr", now.footer ? QStringLiteral("1") : QStringLiteral("0"));
+        set(hf, "dt", now.date ? QStringLiteral("1") : QStringLiteral("0"));
+        set(hf, "sldNum", now.pageNumber ? QStringLiteral("1") : QStringLiteral("0"));
+        if (now.headerText != was.headerText) setText("hdr", now.headerText, false);
+        if (now.footerText != was.footerText) setText("ftr", now.footerText, false);
+        if (now.dateText != was.dateText) setText("dt", now.dateText, true);
+        // (one turned on that the master has no place for)
+        if (now.header && !was.header) placeOf(m_dom, "hdr", true);
+        if (now.footer && !was.footer) placeOf(m_dom, "ftr", true);
+        if (now.date && !was.date) placeOf(m_dom, "dt", true);
+        if (now.pageNumber && !was.pageNumber) placeOf(m_dom, "sldNum", true);
+    }
+
+    // Where a place is, in points on the page. `make`: it is made when the master has it not.
+    void setPlace(const char *type, const QRectF &rect, bool make)
+    {
+        if (!m_ok) return;
+        const QDomElement sp = placeOf(m_dom, type, make);
+        QDomElement props = office::child(sp, kP, QStringLiteral("spPr"));
+        if (props.isNull()) return;
+        m_changed = true;
+        QDomElement xfrm = office::child(props, kA, QStringLiteral("xfrm"));
+        if (xfrm.isNull()) {
+            xfrm = m_dom.createElementNS(kA, QStringLiteral("a:xfrm"));
+            props.insertBefore(xfrm, props.firstChild());
+        }
+        while (!xfrm.firstChild().isNull()) xfrm.removeChild(xfrm.firstChild());
+        QDomElement off = m_dom.createElementNS(kA, QStringLiteral("a:off")), ext = m_dom.createElementNS(kA, QStringLiteral("a:ext"));
+        set(off, "x", QString::number(office::pointsToEmu(rect.x())));
+        set(off, "y", QString::number(office::pointsToEmu(rect.y())));
+        set(ext, "cx", QString::number(office::pointsToEmu(rect.width())));
+        set(ext, "cy", QString::number(office::pointsToEmu(rect.height())));
+        xfrm.appendChild(off);
+        xfrm.appendChild(ext);
+    }
+
+    void setBackground(const QColor &color)
+    {
+        if (!m_ok) return;
+        QDomElement slide = office::child(root(), kP, QStringLiteral("cSld"));
+        if (slide.isNull()) return;
+        m_changed = true;
+        QDomDocument piece;
+        piece.setContent(QStringLiteral("<r xmlns:p=\"%1\" xmlns:a=\"%2\">%3</r>").arg(kP, kA, backgroundXml(color)), QDomDocument::ParseOption::UseNamespaceProcessing);
+        const QDomNode made = m_dom.importNode(piece.documentElement().firstChildElement(), true);
+        const QDomElement bg = office::child(slide, kP, QStringLiteral("bg"));
+        if (bg.isNull()) slide.insertBefore(made, slide.firstChild());
+        else slide.replaceChild(made, bg);
+    }
+
+    void changed() { m_changed = m_ok; }
+
+    // The master now, without an XML declaration (the part is written with one of its own); as it was read when nothing changed.
+    QString xml() const
+    {
+        QString out = m_kept;
+        if (m_changed) {
+            out = office::standaloneXml(root());
+            // (only the declarations an element or attribute uses are written, and one may be named in a value: mc:Ignorable="x", Requires="x")
+            static const QRegularExpression rootTag(QStringLiteral("<[A-Za-z_][^>]*>")), declared(QStringLiteral("\\sxmlns:([\\w.-]+)=(\"[^\"]*\"|'[^']*')"));
+            const QString had = rootTag.match(m_kept).captured(0), has = rootTag.match(out).captured(0);
+            QString missing;
+            for (auto it = declared.globalMatch(had); it.hasNext();) {
+                const QRegularExpressionMatch m = it.next();
+                if (!has.contains(QStringLiteral(" xmlns:%1=").arg(m.captured(1)))) missing += m.captured(0);
+            }
+            const qsizetype at = out.indexOf(QRegularExpression(QStringLiteral("[\\s/>]")), 1);
+            out.insert(at, missing);
+        }
+        if (out.startsWith(QChar(0xFEFF))) out.remove(0, 1);
+        if (out.startsWith(QLatin1String("<?xml"))) out = out.mid(out.indexOf(QLatin1String("?>")) + 2).trimmed();
+        return out;
+    }
+
+private:
+    // (one set without its namespace has no local name, and would be written without a name)
+    static void set(QDomElement e, const char *name, const QString &value)
+    {
+        e.removeAttribute(QLatin1String(name));   // (one that was read is not found by the next line, and would be there twice)
+        e.setAttributeNS(QString(), QLatin1String(name), value);
+    }
+
+    // The first shape that is the place `type`.
+    QDomElement placeOf(QDomDocument &dom, const char *type, bool make)
+    {
+        const QDomNodeList shapes = dom.elementsByTagNameNS(kP, QStringLiteral("sp"));
         for (int i = 0; i < shapes.size(); ++i) {
             const QDomElement sp = shapes.at(i).toElement();
-            const QDomNodeList phs = sp.elementsByTagNameNS(pns, QStringLiteral("ph"));
-            if (phs.isEmpty() || phs.at(0).toElement().attribute(QStringLiteral("type")) != QLatin1String(type)) continue;
-            QDomElement shapeProps;
-            for (QDomElement c = sp.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
-                if (c.localName() == QLatin1String("spPr")) shapeProps = c;
-            if (shapeProps.isNull()) return;
-            QDomElement xfrm;
-            for (QDomElement c = shapeProps.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
-                if (c.localName() == QLatin1String("xfrm")) xfrm = c;
-            if (xfrm.isNull()) {
-                xfrm = dom.createElementNS(ans, QStringLiteral("a:xfrm"));
-                shapeProps.insertBefore(xfrm, shapeProps.firstChild());
+            const QDomNodeList phs = sp.elementsByTagNameNS(kP, QStringLiteral("ph"));
+            if (!phs.isEmpty() && phs.at(0).toElement().attribute(QStringLiteral("type")) == QLatin1String(type)) return sp;
+        }
+        if (!make) return {};
+        const QDomElement model = placeOf(m_fresh, type, false);
+        QDomElement tree = office::child(office::child(root(), kP, QStringLiteral("cSld")), kP, QStringLiteral("spTree"));
+        if (model.isNull() || tree.isNull()) return {};
+        qint64 last = 0;
+        for (const QDomNodeList named = m_dom.elementsByTagNameNS(kP, QStringLiteral("cNvPr")); const QDomNode &n : listOf(named)) last = std::max(last, office::parseInt(n.toElement().attribute(QStringLiteral("id"))));
+        QDomElement made = m_dom.importNode(model, true).toElement();
+        const QDomNodeList own = made.elementsByTagNameNS(kP, QStringLiteral("cNvPr"));
+        if (!own.isEmpty()) set(own.at(0).toElement(), "id", QString::number(last + 1));
+        const QDomElement extensions = office::child(tree, kP, QStringLiteral("extLst"));
+        if (extensions.isNull()) tree.appendChild(made);
+        else tree.insertBefore(made, extensions);
+        m_changed = true;
+        return made;
+    }
+    static QList<QDomNode> listOf(const QDomNodeList &nodes)
+    {
+        QList<QDomNode> out;
+        for (int i = 0; i < nodes.size(); ++i) out << nodes.at(i);
+        return out;
+    }
+
+    // The words of a place: one paragraph, with the look its first words had. An empty date is the one that updates.
+    void setText(const char *type, const QString &text, bool isDate)
+    {
+        QDomElement sp = placeOf(m_dom, type, !text.isEmpty());
+        if (sp.isNull()) return;
+        QDomElement body = office::child(sp, kP, QStringLiteral("txBody"));
+        if (body.isNull()) {
+            body = m_dom.importNode(office::child(placeOf(m_fresh, type, false), kP, QStringLiteral("txBody")), true).toElement();
+            if (body.isNull()) return;
+            const QDomElement extensions = office::child(sp, kP, QStringLiteral("extLst"));
+            if (extensions.isNull()) sp.appendChild(body);
+            else sp.insertBefore(body, extensions);
+        }
+        const QVector<QDomElement> paragraphs = office::children(body, kA, QStringLiteral("p"));
+        QDomElement look, paragraphLook;
+        if (!paragraphs.isEmpty()) paragraphLook = office::child(paragraphs.first(), kA, QStringLiteral("pPr")).cloneNode(true).toElement();
+        for (const QDomElement &p : paragraphs)
+            for (const QDomElement &run : office::children(p))
+                if (look.isNull()) look = office::child(run, kA, QStringLiteral("rPr")).cloneNode(true).toElement();
+        for (const QDomElement &p : paragraphs) body.removeChild(p);
+        if (look.isNull()) {
+            look = m_dom.createElementNS(kA, QStringLiteral("a:rPr"));
+            set(look, "lang", QStringLiteral("en-US"));
+        }
+        QDomElement p = m_dom.createElementNS(kA, QStringLiteral("a:p"));
+        if (!paragraphLook.isNull()) p.appendChild(paragraphLook);
+        if (text.isEmpty() && !isDate) {
+            p.appendChild(m_dom.createElementNS(kA, QStringLiteral("a:endParaRPr")));
+        } else {
+            QDomElement run = m_dom.createElementNS(kA, text.isEmpty() ? QStringLiteral("a:fld") : QStringLiteral("a:r")), t = m_dom.createElementNS(kA, QStringLiteral("a:t"));
+            if (text.isEmpty()) {
+                set(run, "id", QStringLiteral("{9A1B2C3D-0000-4000-8000-000000000004}"));
+                set(run, "type", QStringLiteral("datetimeFigureOut"));
             }
-            while (!xfrm.firstChild().isNull()) xfrm.removeChild(xfrm.firstChild());
-            QDomElement off = dom.createElementNS(ans, QStringLiteral("a:off")), ext = dom.createElementNS(ans, QStringLiteral("a:ext"));
-            off.setAttribute(QStringLiteral("x"), QString::number(office::pointsToEmu(place.x() * page.width())));
-            off.setAttribute(QStringLiteral("y"), QString::number(office::pointsToEmu(place.y() * page.height())));
-            ext.setAttribute(QStringLiteral("cx"), QString::number(office::pointsToEmu(place.width() * page.width())));
-            ext.setAttribute(QStringLiteral("cy"), QString::number(office::pointsToEmu(place.height() * page.height())));
-            xfrm.appendChild(off);
-            xfrm.appendChild(ext);
-            return;
+            t.appendChild(m_dom.createTextNode(text.isEmpty() ? QDate::currentDate().toString(Qt::ISODate) : text));
+            run.appendChild(look);
+            run.appendChild(t);
+            p.appendChild(run);
         }
-    };
-    if (now.header != was.header) setPlace("hdr", now.header);
-    if (now.date != was.date) setPlace("dt", now.date);
-    if (now.footer != was.footer) setPlace("ftr", now.footer);
-    if (now.number != was.number) setPlace("sldNum", now.number);
-    if (now.background.isValid() != was.background.isValid() || (now.background.isValid() && now.background.rgb() != was.background.rgb())) {
+        body.appendChild(p);
+    }
+
+    static inline const QString kP = QString(office::ns::P), kA = QString(office::ns::A);
+    QString m_kept;
+    QDomDocument m_dom, m_fresh;
+    bool m_ok = false, m_changed = false;
+};
+
+// The size kept with the layout of a master when it was read; `now` when there is none.
+static QSizeF keptSize(const QJsonObject &layout, const char *key, const QSizeF &now)
+{
+    const QJsonArray a = layout.value(QLatin1String(key)).toArray();
+    return a.size() == 2 ? QSizeF(a[0].toDouble(), a[1].toDouble()) : now;
+}
+static bool sameSize(const QSizeF &a, const QSizeF &b) { return std::abs(a.width() - b.width()) < 0.01 && std::abs(a.height() - b.height()) < 0.01; }
+static bool sameBackground(const QColor &a, const QColor &b) { return a.isValid() == b.isValid() && (!a.isValid() || a.rgb() == b.rgb()); }
+
+// The settings of our own in a handout master the file had: the extension is replaced where there, else made (the extension list is the last child).
+static void setHandoutExtension(MasterEdit *edit, const HandoutMaster &now, const HandoutMaster &standard)
+{
+    QDomElement root = edit->root();
+    if (root.isNull()) return;
+    edit->changed();
+    const QString pns = QString(office::ns::P);
+    QDomElement list = office::child(root, pns, QStringLiteral("extLst"));
+    if (list.isNull()) {
+        list = edit->dom().createElementNS(pns, QStringLiteral("p:extLst"));
+        root.appendChild(list);
+    }
+    for (const QDomElement &ext : office::children(list))
+        if (ext.attribute(QStringLiteral("uri")) == kHandoutExtUri) list.removeChild(ext);
+    if (const QString extXml = handoutExtensionXml(now, standard); !extXml.isEmpty()) {
         QDomDocument piece;
-        piece.setContent(QStringLiteral("<r xmlns:p=\"%1\" xmlns:a=\"%2\">%3</r>").arg(pns, ans, backgroundXml(now.background)), true);
-        for (QDomElement c = root.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
-            if (c.localName() != QLatin1String("cSld")) continue;
-            QDomElement bg;
-            for (QDomElement k = c.firstChildElement(); !k.isNull(); k = k.nextSiblingElement())
-                if (k.localName() == QLatin1String("bg")) bg = k;
-            const QDomNode made = dom.importNode(piece.documentElement().firstChildElement(), true);
-            if (bg.isNull()) c.insertBefore(made, c.firstChild());
-            else c.replaceChild(made, bg);
-            break;
-        }
+        piece.setContent(QStringLiteral("<r xmlns:p=\"%1\">%2</r>").arg(pns, extXml), QDomDocument::ParseOption::UseNamespaceProcessing);
+        list.appendChild(edit->dom().importNode(piece.documentElement().firstChildElement().firstChildElement(), true));
     }
-    if (now.landscape != was.landscape || now.area != was.area) {
-        // The extension with the settings of our own: replaced where there, else made (the extension list is the last child).
-        QDomElement list;
-        for (QDomElement c = root.firstChildElement(); !c.isNull(); c = c.nextSiblingElement())
-            if (c.localName() == QLatin1String("extLst")) list = c;
-        if (list.isNull()) {
-            list = dom.createElementNS(pns, QStringLiteral("p:extLst"));
-            root.appendChild(list);
-        }
-        for (QDomElement c = list.firstChildElement(); !c.isNull();) {
-            const QDomElement next = c.nextSiblingElement();
-            if (c.attribute(QStringLiteral("uri")) == kHandoutExtUri) list.removeChild(c);
-            c = next;
-        }
-        const QString extXml = handoutExtensionXml(now, standard);
-        if (!extXml.isEmpty()) {
-            QDomDocument piece;
-            piece.setContent(QStringLiteral("<r xmlns:p=\"%1\">%2</r>").arg(pns, extXml), true);
-            const QDomElement ext = piece.documentElement().firstChildElement().firstChildElement();
-            list.appendChild(dom.importNode(ext, true));
-        }
-        if (list.firstChildElement().isNull()) root.removeChild(list);
+    if (list.firstChildElement().isNull()) root.removeChild(list);
+}
+
+// The links a master of the file had, with the same ids, and the parts they lead to (its own theme, its pictures), under a free name where theirs is taken. Whether it has a theme.
+bool Exporter::writeMasterParts(const QString &master, PrintedPages pages)
+{
+    const QJsonObject kept = keptMasterParts(m_doc, pages), parts = kept.value(QStringLiteral("parts")).toObject();
+    // (the theme takes the name set aside for the theme of this master)
+    QHash<QString, QString> names;
+    QSet<QString> taken{m_notesThemePart.toLower(), m_handoutThemePart.toLower()};
+    for (const QJsonValue &v : kept.value(QStringLiteral("links")).toArray())
+        if (const QJsonObject o = v.toObject(); names.isEmpty() && o.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/theme")) && parts.contains(o.value(QStringLiteral("target")).toString()))
+            names.insert(o.value(QStringLiteral("target")).toString(), pages == PrintedPages::Notes ? m_notesThemePart : m_handoutThemePart);
+    for (const QString &key : parts.keys()) {
+        if (names.contains(key)) continue;
+        const qsizetype dot = key.lastIndexOf(QLatin1Char('.'));
+        QString name = key;
+        for (int n = 2; taken.contains(name.toLower()) || m_keptNames.contains(name.toLower()) || m_pkg.hasPart(name); ++n)
+            name = (dot > 0 ? key.left(dot) : key) + QStringLiteral("-h%1").arg(n) + (dot > 0 ? key.mid(dot) : QString());
+        taken.insert(name.toLower());
+        names.insert(key, name);
     }
-    return QString::fromUtf8(dom.toByteArray());
+    writeKeptParts(parts, names);
+    bool hasTheme = false;
+    for (const QJsonValue &v : kept.value(QStringLiteral("links")).toArray()) {
+        const QJsonObject o = v.toObject();
+        const QString type = o.value(QStringLiteral("type")).toString(), target = o.value(QStringLiteral("target")).toString();
+        const bool external = o.value(QStringLiteral("external")).toBool();
+        m_pkg.addRelationshipWithId(master, o.value(QStringLiteral("id")).toString(), type, external ? target : names.value(target), external);
+        hasTheme |= type.endsWith(QLatin1String("/theme"));
+    }
+    return hasTheme;
 }
 
 // The hf element of a notes master or handout master: which of its header, footer, date, and number are on.
@@ -1982,8 +2154,10 @@ static QString hfElement(const PrintHeaderFooter &hf)
 
 void Exporter::writeNotesMaster()
 {
-    m_pkg.addRelationship(kNotesMasterPart, kRelBase + QStringLiteral("theme"), m_notesThemePart);
-    m_pkg.addPart(m_notesThemePart, withStandardFontNames(m_themeXml), QStringLiteral("application/vnd.openxmlformats-officedocument.theme+xml"));
+    if (!writeMasterParts(kNotesMasterPart, PrintedPages::Notes)) {
+        m_pkg.addRelationship(kNotesMasterPart, kRelBase + QStringLiteral("theme"), m_notesThemePart);
+        m_pkg.addPart(m_notesThemePart, withStandardFontNames(m_themeXml), QStringLiteral("application/vnd.openxmlformats-officedocument.theme+xml"));
+    }
     // The places on the notes page, in the standard's proportions for the page's size.
     const qint64 nw = office::pointsToEmu(m_notesSize.width()), nh = office::pointsToEmu(m_notesSize.height());
     auto x = [&](qint64 v) { return v * nw / kNotesWidth; };
@@ -2051,124 +2225,37 @@ void Exporter::writeNotesMaster()
                               "<a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
                    .arg(i + 1).arg(457200 * i);
     xml += QStringLiteral("</p:notesStyle></p:notesMaster>");
-    add(kNotesMasterPart, kTypeBase + QStringLiteral("notesMaster+xml"), xml);
-}
-
-// A handout master the file had, with the choice changed in it: the hf element, and the text of each place whose text the person changed. All else stays as it was.
-static QString editedHandoutMaster(const QByteArray &kept, const PrintHeaderFooter &was, const PrintHeaderFooter &hf, bool hadChoice)
-{
-    QDomDocument dom;
-    if (!dom.setContent(kept, true)) return QString::fromUtf8(kept);
-    const QString pns = QStringLiteral("http://schemas.openxmlformats.org/presentationml/2006/main"), ans = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main");
-    QDomElement root = dom.documentElement();
-    // The hf element: in place, else after the color map.
-    QDomElement hfElement = root.firstChildElement();
-    while (!hfElement.isNull() && !(hfElement.localName() == QLatin1String("hf") && hfElement.namespaceURI() == pns)) hfElement = hfElement.nextSiblingElement();
-    if (hfElement.isNull()) {
-        hfElement = dom.createElementNS(pns, QStringLiteral("p:hf"));
-        QDomElement after = root.firstChildElement();
-        while (!after.isNull() && after.localName() != QLatin1String("clrMap")) after = after.nextSiblingElement();
-        if (after.isNull()) root.appendChild(hfElement);
-        else root.insertAfter(hfElement, after);
-    }
-    hfElement.setAttribute(QStringLiteral("hdr"), hf.header ? 1 : 0);
-    hfElement.setAttribute(QStringLiteral("ftr"), hf.footer ? 1 : 0);
-    hfElement.setAttribute(QStringLiteral("dt"), hf.date ? 1 : 0);
-    hfElement.setAttribute(QStringLiteral("sldNum"), hf.pageNumber ? 1 : 0);
-    // The texts that changed.
-    auto setText = [&](const char *type, const QString &text, bool isDate) {
-        const QDomNodeList shapes = dom.elementsByTagNameNS(pns, QStringLiteral("sp"));
-        for (int i = 0; i < shapes.size(); ++i) {
-            const QDomElement sp = shapes.at(i).toElement();
-            const QDomNodeList phs = sp.elementsByTagNameNS(pns, QStringLiteral("ph"));
-            if (phs.isEmpty() || phs.at(0).toElement().attribute(QStringLiteral("type")) != QLatin1String(type)) continue;
-            const QDomNodeList bodies = sp.elementsByTagNameNS(pns, QStringLiteral("txBody"));
-            if (bodies.isEmpty()) continue;
-            QDomElement body = bodies.at(0).toElement();
-            for (QDomElement p = body.firstChildElement(); !p.isNull();) {
-                const QDomElement next = p.nextSiblingElement();
-                if (p.localName() == QLatin1String("p") && p.namespaceURI() == ans) body.removeChild(p);
-                p = next;
-            }
-            QDomElement para = dom.createElementNS(ans, QStringLiteral("a:p"));
-            if (!text.isEmpty()) {
-                QDomElement run = dom.createElementNS(ans, QStringLiteral("a:r"));
-                QDomElement props = dom.createElementNS(ans, QStringLiteral("a:rPr"));
-                props.setAttribute(QStringLiteral("lang"), QStringLiteral("en-US"));
-                QDomElement t = dom.createElementNS(ans, QStringLiteral("a:t"));
-                t.appendChild(dom.createTextNode(text));
-                run.appendChild(props);
-                run.appendChild(t);
-                para.appendChild(run);
-            } else if (isDate) {
-                QDomElement field = dom.createElementNS(ans, QStringLiteral("a:fld"));
-                field.setAttribute(QStringLiteral("id"), QStringLiteral("{9A1B2C3D-0000-4000-8000-000000000004}"));
-                field.setAttribute(QStringLiteral("type"), QStringLiteral("datetimeFigureOut"));
-                QDomElement t = dom.createElementNS(ans, QStringLiteral("a:t"));
-                t.appendChild(dom.createTextNode(QDate::currentDate().toString(Qt::ISODate)));
-                field.appendChild(dom.createElementNS(ans, QStringLiteral("a:rPr")));
-                field.lastChildElement().setAttribute(QStringLiteral("lang"), QStringLiteral("en-US"));
-                field.appendChild(t);
-                para.appendChild(field);
-            } else {
-                para.appendChild(dom.createElementNS(ans, QStringLiteral("a:endParaRPr")));
-            }
-            body.appendChild(para);
-            return;
+    // The master the file had is written back as it was, with only what changed since changed in it.
+    if (const QByteArray kept = keptMaster(m_doc, PrintedPages::Notes); !kept.isEmpty()) {
+        MasterEdit edit(kept, xml);
+        if (masterEdited(m_doc, PrintedPages::Notes)) edit.setChoice(masterRead(m_doc, PrintedPages::Notes), hf);
+        const QJsonObject read = keptMasterLayout(m_doc, PrintedPages::Notes);
+        const NotesMaster was = notesMasterFromJson(read, layout), now = own ? layout : was;
+        // (the places are kept as shares of the page: on a page of another size, each is put where its share is)
+        const bool pageChanged = !sameSize(keptSize(read, "page", m_notesSize), m_notesSize), slideChanged = !sameSize(keptSize(read, "slide", slide), slide);
+        const NotesPageGeometry places = notesPageGeometry(now, m_notesSize, slide);
+        const std::tuple<NotesPart, const char *, QRectF> each[] = {{NotesPart::Header, "hdr", places.header}, {NotesPart::Date, "dt", places.date}, {NotesPart::SlideImage, "sldImg", places.slideImage},
+                                                                    {NotesPart::Body, "body", places.body}, {NotesPart::Footer, "ftr", places.footer}, {NotesPart::Number, "sldNum", places.number}};
+        for (const auto &[part, type, rect] : each) {
+            const bool moved = now.part(part) != was.part(part);
+            if (moved || pageChanged || (slideChanged && part == NotesPart::SlideImage)) edit.setPlace(type, rect, moved);
         }
-    };
-    if (hf.headerText != was.headerText || (!hadChoice && !hf.headerText.isEmpty())) setText("hdr", hf.headerText, false);
-    if (hf.footerText != was.footerText || (!hadChoice && !hf.footerText.isEmpty())) setText("ftr", hf.footerText, false);
-    if (hf.dateText != was.dateText || (!hadChoice && !hf.dateText.isEmpty())) setText("dt", hf.dateText, true);
-    return QString::fromUtf8(dom.toByteArray());
+        if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
+        xml = edit.xml();
+    }
+    add(kNotesMasterPart, kTypeBase + QStringLiteral("notesMaster+xml"), xml);
 }
 
 // The handout master: only where the presentation chose the header and footer of its handouts (the places are the standard's, for a page of the notes' size).
 void Exporter::writeHandoutMaster()
 {
     if (m_handoutMasterRel.isEmpty()) return;
-    // A master the file had keeps all it had: its relationships, with the same ids, and the parts they name (its own theme, its pictures), under a free name where theirs is taken.
-    const QJsonArray kept = keptHandoutRelationships(m_doc);
-    bool hasTheme = false;
-    QString keptXml = QString::fromUtf8(keptHandoutMaster(m_doc));
-    for (const QJsonValue &v : kept) {
-        const QJsonObject o = v.toObject();
-        QString target = o.value(QStringLiteral("target")).toString();
-        const bool external = o.value(QStringLiteral("external")).toBool();
-        if (!external) {
-            const QByteArray data = QByteArray::fromBase64(o.value(QStringLiteral("data")).toString().toLatin1());
-            if (!m_pkg.partData(target).isEmpty()) {
-                const int dot = target.lastIndexOf(QLatin1Char('.'));
-                for (int n = 2; !m_pkg.partData(target).isEmpty() || n == 2; ++n) {
-                    target = (dot > 0 ? target.left(dot) : target) + QStringLiteral("-h%1").arg(n) + (dot > 0 ? o.value(QStringLiteral("target")).toString().mid(dot) : QString());
-                    if (m_pkg.partData(target).isEmpty()) break;
-                }
-            }
-            m_pkg.addPart(target, data, o.value(QStringLiteral("contentType")).toString());
-        }
-        m_pkg.addRelationshipWithId(kHandoutMasterPart, o.value(QStringLiteral("id")).toString(), o.value(QStringLiteral("type")).toString(), target, external);
-        hasTheme |= o.value(QStringLiteral("type")).toString().endsWith(QLatin1String("/theme"));
-    }
-    if (!hasTheme) {
+    // (a master the file had keeps all it had)
+    if (!writeMasterParts(kHandoutMasterPart, PrintedPages::Handouts)) {
         m_pkg.addRelationship(kHandoutMasterPart, kRelBase + QStringLiteral("theme"), m_handoutThemePart);
         m_pkg.addPart(m_handoutThemePart, withStandardFontNames(m_themeXml), QStringLiteral("application/vnd.openxmlformats-officedocument.theme+xml"));
     }
-    Q_UNUSED(keptXml)
     const PrintHeaderFooter hf = printHeaderFooter(m_doc, PrintedPages::Handouts);
-    if (const QByteArray kept = keptHandoutMaster(m_doc); !kept.isEmpty()) {
-        QString xml = handoutMasterEdited(m_doc) ? editedHandoutMaster(kept, handoutMasterRead(m_doc), hf, m_doc.appData.contains(QStringLiteral("handoutMasterRead"))) : QString::fromUtf8(kept);
-        // (the places and the background, only where the person changed them)
-        if (hasHandoutMaster(m_doc)) {
-            const HandoutMaster now = handoutMasterOf(m_doc, m_notesSize);
-            HandoutMaster was = handoutMasterFromJson(m_doc.appData.value(QStringLiteral("handoutMasterReadLayout")).toObject(), defaultHandoutMaster(m_notesSize));
-            was.perPage = now.perPage;   // (how many slides a page holds is in the print settings, not in the master)
-            if (now != was) xml = editedHandoutLayout(xml.toUtf8(), now, was, m_notesSize, defaultHandoutMaster(m_notesSize));
-        }
-        // (the part is written with a declaration of its own)
-        if (xml.startsWith(QLatin1String("<?xml"))) xml = xml.mid(xml.indexOf(QLatin1String("?>")) + 2).trimmed();
-        add(kHandoutMasterPart, kTypeBase + QStringLiteral("handoutMaster+xml"), xml);
-        return;
-    }
     const bool own = hasHandoutMaster(m_doc);
     const HandoutMaster layout = handoutMasterOf(m_doc, m_notesSize);
     auto typed = [](const QString &text) {
@@ -2200,6 +2287,24 @@ void Exporter::writeHandoutMaster()
     xml += hfElement(hf);
     if (own) xml += handoutExtensionXml(layout, defaultHandoutMaster(notes));
     xml += QStringLiteral("</p:handoutMaster>");
+    // The master the file had is written back as it was, with only what changed since changed in it.
+    if (const QByteArray kept = keptMaster(m_doc, PrintedPages::Handouts); !kept.isEmpty()) {
+        MasterEdit edit(kept, xml);
+        if (masterEdited(m_doc, PrintedPages::Handouts)) edit.setChoice(masterRead(m_doc, PrintedPages::Handouts), hf);
+        const QJsonObject read = keptMasterLayout(m_doc, PrintedPages::Handouts);
+        const HandoutMaster was = handoutMasterFromJson(read, defaultHandoutMaster(notes)), now = own ? layout : was;
+        const bool pageChanged = !sameSize(keptSize(read, "page", notes), notes);
+        for (const auto &[part, type] : {std::pair{HandoutPart::Header, "hdr"}, std::pair{HandoutPart::Date, "dt"}, std::pair{HandoutPart::Footer, "ftr"}, std::pair{HandoutPart::Number, "sldNum"}}) {
+            const bool moved = now.part(part) != was.part(part);
+            if (moved || pageChanged) {
+                const QRectF &f = now.part(part);
+                edit.setPlace(type, QRectF(f.x() * notes.width(), f.y() * notes.height(), f.width() * notes.width(), f.height() * notes.height()), moved);
+            }
+        }
+        if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
+        if (now.landscape != was.landscape || now.area != was.area) setHandoutExtension(&edit, now, defaultHandoutMaster(notes));
+        xml = edit.xml();
+    }
     add(kHandoutMasterPart, kTypeBase + QStringLiteral("handoutMaster+xml"), xml);
 }
 
@@ -2448,7 +2553,7 @@ QByteArray Exporter::run(QString *error)
         m_slideRel << m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("slide"), QStringLiteral("/ppt/slides/slide%1.xml").arg(i + 1));
     m_notesMasterRel = m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("notesMaster"), kNotesMasterPart);
     // (a handout master the file had is written back; one is made only when the file had none and the person chose a header and footer)
-    if (hasPrintHeaderFooter(m_doc, PrintedPages::Handouts) || hasHandoutMaster(m_doc) || !keptHandoutMaster(m_doc).isEmpty()) m_handoutMasterRel = m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("handoutMaster"), kHandoutMasterPart);
+    if (hasPrintHeaderFooter(m_doc, PrintedPages::Handouts) || hasHandoutMaster(m_doc) || !keptMaster(m_doc, PrintedPages::Handouts).isEmpty()) m_handoutMasterRel = m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("handoutMaster"), kHandoutMasterPart);
     m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("presProps"), QStringLiteral("/ppt/presProps.xml"));
     m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("viewProps"), QStringLiteral("/ppt/viewProps.xml"));
     m_pkg.addRelationship(kPresentationPart, kRelBase + QStringLiteral("theme"), m_masters.front().themePart);

@@ -610,6 +610,193 @@ private Q_SLOTS:
         QVERIFY(again.zip.value(notesPart).contains("datetimeFigureOut"));
     }
 
+    // A presentation whose notes master was changed by hand: a header of two lines, one bold with a space of its own between two runs, no date place, a text box, a picture, a gradient
+    // behind the page, a shape another program alone knows, larger notes text, and a theme of its own that has a picture of its own.
+    static QByteArray withAChangedNotesMaster(QByteArray *master, QByteArray *theme, QByteArray *png, QString *err)
+    {
+        Exported e;
+        if (!unpack(deck::exportPresentation(*deck::newPresentation(), err), &e, err)) return {};
+        const QString name = QStringLiteral("ppt/notesMasters/notesMaster1.xml"), rels = QStringLiteral("ppt/notesMasters/_rels/notesMaster1.xml.rels");
+        const QString themeName = relationshipTargets(e, QLatin1Char('/') + name, QStringLiteral("/theme")).value(0).mid(1);
+        QMap<QString, QByteArray> parts = e.zip;
+        QString xml = QString::fromUtf8(parts.value(name));
+        const int from = int(xml.indexOf(QLatin1String("<a:p>"), xml.indexOf(QLatin1String("type=\"hdr\"")))), to = int(xml.indexOf(QLatin1String("</a:p>"), from)) + 6;
+        xml.replace(from, to - from, QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\" b=\"1\"/><a:t>First</a:t></a:r><a:r><a:rPr lang=\"en-US\"/><a:t> </a:t></a:r><a:r><a:rPr lang=\"en-US\"/><a:t>line</a:t></a:r></a:p>"
+                                                    "<a:p><a:r><a:rPr lang=\"en-US\"/><a:t>Second line</a:t></a:r></a:p>"));
+        const int date = int(xml.lastIndexOf(QLatin1String("<p:sp>"), xml.indexOf(QLatin1String("type=\"dt\"")))), dateEnd = int(xml.indexOf(QLatin1String("</p:sp>"), date)) + 7;
+        xml.remove(date, dateEnd - date);
+        xml.replace(QRegularExpression(QStringLiteral("<p:bg>.*</p:bg>")), QStringLiteral("<p:bg><p:bgPr><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FFEEDD\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"DDEEFF\"/></a:gs></a:gsLst>"
+                                                                                          "<a:lin ang=\"5400000\" scaled=\"0\"/></a:gradFill><a:effectLst/></p:bgPr></p:bg>"));
+        const QString box = QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"%1\" name=\"%2\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x=\"100\" y=\"100\"/><a:ext cx=\"500000\" cy=\"500000\"/></a:xfrm>"
+                                           "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"en-US\"/><a:t>%2</a:t></a:r></a:p></p:txBody></p:sp>");
+        xml.replace(QStringLiteral("</p:spTree>"), box.arg(90).arg(QStringLiteral("OurOwnBox"))
+            + QStringLiteral("<p:pic><p:nvPicPr><p:cNvPr id=\"91\" name=\"OurPicture\"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed=\"rId9\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
+                             "<p:spPr><a:xfrm><a:off x=\"200\" y=\"200\"/><a:ext cx=\"300000\" cy=\"300000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic>"
+                             "<mc:AlternateContent><mc:Choice Requires=\"x\">") + box.arg(92).arg(QStringLiteral("ChoiceShape")) + QStringLiteral("</mc:Choice></mc:AlternateContent></p:spTree>"));
+        xml.replace(QStringLiteral("<p:notesMaster "), QStringLiteral("<p:notesMaster xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:x=\"urn:example:unknown\" mc:Ignorable=\"x\" "));
+        xml.replace(QStringLiteral("<a:defRPr sz=\"1200\" kern=\"1200\">"), QStringLiteral("<a:defRPr sz=\"1700\" kern=\"1200\">"));
+        parts[name] = xml.toUtf8();
+        QImage picture(3, 2, QImage::Format_RGB32);
+        picture.fill(QColor(12, 200, 99));
+        QBuffer buffer(png);
+        buffer.open(QIODevice::WriteOnly);
+        picture.save(&buffer, "PNG");
+        parts[themeName].replace("</a:theme>", "<!--NOTES-OWN-THEME--></a:theme>");
+        const QByteArray image = "<Relationship Id=\"rId9\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/notesmasterpic.png\"/></Relationships>";
+        parts[rels].replace("</Relationships>", image);
+        parts[QStringLiteral("ppt/theme/_rels/") + themeName.section(QLatin1Char('/'), -1) + QStringLiteral(".rels")] =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + image;
+        parts[QStringLiteral("ppt/media/notesmasterpic.png")] = *png;
+        QByteArray &types = parts[QStringLiteral("[Content_Types].xml")];
+        if (!types.contains("Extension=\"png\"")) types.replace("</Types>", "<Default Extension=\"png\" ContentType=\"image/png\"/></Types>");
+        *master = parts.value(name);
+        *theme = parts.value(themeName);
+        ZipWriter zip;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) zip.add(it.key(), it.value(), true);
+        return zip.finish();
+    }
+
+    // The text between a place's type and the end of its shape, in a master.
+    static QString placeXml(const QString &master, const char *type)
+    {
+        const qsizetype at = master.indexOf(QStringLiteral("type=\"%1\"").arg(QLatin1String(type)));
+        return at < 0 ? QString() : master.mid(at, master.indexOf(QLatin1String("</p:sp>"), at) - at);
+    }
+
+    // A notes master the file had is kept as it was, with its theme and pictures, and a change made here changes only that in it.
+    void aNotesMasterOfTheFileIsKeptAndOnlyWhatWasChangedChanges()
+    {
+        QString err, why;
+        QByteArray master, theme, png;
+        const QByteArray file = withAChangedNotesMaster(&master, &theme, &png, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QString part = QStringLiteral("/ppt/notesMasters/notesMaster1.xml");
+        auto opened = [&] { return deck::importPresentation(file, &err); };
+        // Saves, and says what the notes master is then; every link must lead to a part, and the theme and pictures must be the file's own.
+        auto saved = [&](const Document &d) {
+            Exported e;
+            why.clear();
+            if (!unpack(deck::exportPresentation(d, &err), &e, &why)) return QString();
+            why = packageProblem(e);
+            const QString themePart = relationshipTargets(e, part, QStringLiteral("/theme")).value(0);
+            if (why.isEmpty() && e.zip.value(themePart.mid(1)) != theme) why = QStringLiteral("the theme is not the file's");
+            for (const QString &from : {part, themePart})
+                if (why.isEmpty() && e.zip.value(relationshipTargets(e, from, QStringLiteral("/image")).value(0).mid(1)) != png) why = QStringLiteral("no picture of ") + from;
+            const QString xml = QString::fromUtf8(e.zip.value(part.mid(1)));
+            for (const char *kept : {"OurOwnBox", "OurPicture", "ChoiceShape", "xmlns:x=\"urn:example:unknown\"", "sz=\"1700\"", "<a:t> </a:t>", "Second line"})
+                if (why.isEmpty() && !xml.contains(QLatin1String(kept))) why = QStringLiteral("lost: ") + QLatin1String(kept);
+            return xml;
+        };
+
+        // Nothing changed: the same bytes.
+        auto d = opened();
+        QVERIFY2(d, qPrintable(err));
+        QString out = saved(*d);
+        QVERIFY2(why.isEmpty(), qPrintable(why));
+        QCOMPARE(out, QString::fromUtf8(master));
+
+        // A footer typed and turned on: the header keeps its two lines and its bold.
+        deck::PrintHeaderFooter hf = deck::printHeaderFooter(*d, deck::PrintedPages::Notes);
+        hf.footer = true;
+        hf.footerText = QStringLiteral("New footer");
+        deck::setPrintHeaderFooter(*d, deck::PrintedPages::Notes, hf);
+        out = saved(*d);
+        QVERIFY2(why.isEmpty(), qPrintable(why));
+        QVERIFY(placeXml(out, "ftr").contains(QLatin1String("New footer")));
+        QVERIFY2(placeXml(out, "hdr").contains(QLatin1String("b=\"1\"")) && placeXml(out, "hdr").count(QRegularExpression(QStringLiteral("<a:p[ >]"))) == 2, qPrintable(placeXml(out, "hdr")));
+        QVERIFY(out.contains(QRegularExpression(QStringLiteral("<p:hf[^>]*ftr=\"1\""))) && out.contains(QLatin1String("gradFill")));
+        QVERIFY(!out.contains(QLatin1String("type=\"dt\"")));   // (a place the file has not is not made when nothing asks for it)
+
+        // The date turned on, which this master has no place for: it gets one.
+        hf.date = true;
+        hf.dateText = QStringLiteral("March 3, 2020");
+        deck::setPrintHeaderFooter(*d, deck::PrintedPages::Notes, hf);
+        out = saved(*d);
+        QVERIFY2(why.isEmpty(), qPrintable(why));
+        QVERIFY(placeXml(out, "dt").contains(QLatin1String("March 3, 2020")));
+        QStringList ids;
+        static const QRegularExpression shapeId(QStringLiteral("<p:cNvPr[^>]* id=\"(\\d+)\"|<p:cNvPr id=\"(\\d+)\""));
+        for (auto it = shapeId.globalMatch(out); it.hasNext();) {
+            const auto m = it.next();
+            ids << (m.captured(1).isEmpty() ? m.captured(2) : m.captured(1));
+        }
+        QCOMPARE(QSet<QString>(ids.cbegin(), ids.cend()).size(), ids.size());
+        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY(back && deck::printHeaderFooter(*back, deck::PrintedPages::Notes) == hf);
+
+        // The header typed new: it keeps the look the first words had.
+        hf.headerText = QStringLiteral("Other header");
+        deck::setPrintHeaderFooter(*d, deck::PrintedPages::Notes, hf);
+        Exported typed;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &typed, &why), qPrintable(why));
+        const QString header = placeXml(QString::fromUtf8(typed.zip.value(part.mid(1))), "hdr");
+        QVERIFY2(header.contains(QLatin1String("Other header")) && !header.contains(QLatin1String("Second line")) && header.contains(QLatin1String("b=\"1\"")), qPrintable(header));
+
+        // The background colored: the rest stays.
+        d = opened();
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        m.background = QColor(0x11, 0x22, 0x33);
+        deck::setNotesMaster(*d, m);
+        out = saved(*d);
+        QVERIFY2(why.isEmpty(), qPrintable(why));
+        QVERIFY(out.contains(QLatin1String("112233")) && !out.contains(QLatin1String("gradFill")));
+
+        // Reset: the standard's master again, with the words typed in it.
+        deck::clearNotesMaster(*d);
+        Exported reset;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &reset, &why), qPrintable(why));
+        QVERIFY2(packageProblem(reset).isEmpty(), qPrintable(packageProblem(reset)));
+        out = QString::fromUtf8(reset.zip.value(part.mid(1)));
+        QVERIFY(!out.contains(QLatin1String("OurOwnBox")) && out.contains(QLatin1String("Second line")));
+    }
+
+    // The places of a kept notes master: one moved here moves alone; a new slide size gives the slide's place its new shape; and a notes page turned on its side has them all on the page.
+    void thePlacesOfAKeptNotesMasterFollowTheChanges()
+    {
+        QString err, why;
+        QByteArray master, theme, png;
+        const QByteArray file = withAChangedNotesMaster(&master, &theme, &png, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        // (the place a master's shape has, in fractions of a page)
+        auto place = [&](const Document &d, const char *type, const QSizeF &page) {
+            Exported e;
+            if (!unpack(deck::exportPresentation(d, &err), &e, &why) || !packageProblem(e).isEmpty()) return QRectF();
+            const QString xml = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+            if (!xml.contains(QLatin1String("OurOwnBox"))) return QRectF();
+            static const QRegularExpression at(QStringLiteral("<a:off x=\"(\\d+)\" y=\"(\\d+)\"/>\\s*<a:ext cx=\"(\\d+)\" cy=\"(\\d+)\"/>|<a:off y=\"(\\d+)\" x=\"(\\d+)\"/>\\s*<a:ext cy=\"(\\d+)\" cx=\"(\\d+)\"/>"));
+            const auto f = at.match(placeXml(xml, type));
+            if (!f.hasMatch()) return QRectF();
+            const bool first = !f.captured(1).isEmpty();
+            const double x = f.captured(first ? 1 : 6).toDouble(), y = f.captured(first ? 2 : 5).toDouble(), w = f.captured(first ? 3 : 8).toDouble(), h = f.captured(first ? 4 : 7).toDouble();
+            return QRectF(x / 12700 / page.width(), y / 12700 / page.height(), w / 12700 / page.width(), h / 12700 / page.height());
+        };
+        const QSizeF upright(540, 720), across(720, 540);
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        const QRectF footer = place(*d, "ftr", upright), slide = place(*d, "sldImg", upright), body = place(*d, "body", upright);
+        QVERIFY(!footer.isEmpty() && !slide.isEmpty() && !body.isEmpty());
+        // The notes moved.
+        deck::NotesMaster m = deck::standardNotesMaster(d->pageSize());
+        m.body = QRectF(0.2, 0.6, 0.5, 0.25);
+        deck::setNotesMaster(*d, m);
+        QVERIFY(deck::nearly(place(*d, "body", upright), m.body, 1e-4));
+        QVERIFY(deck::nearly(place(*d, "ftr", upright), footer, 1e-4));
+        // Slides of another shape.
+        d = deck::importPresentation(file, &err);
+        d->setup.size = d->setup.sheet = QSizeF(720, 540);
+        const QRectF now = place(*d, "sldImg", upright);
+        QVERIFY2(std::abs(now.width() * 540 / (now.height() * 720) - 720.0 / 540.0) < 0.01, "the slide's place has the slide's shape");
+        QVERIFY(deck::nearly(place(*d, "body", upright), body, 1e-4));
+        // The page on its side.
+        d = deck::importPresentation(file, &err);
+        deck::setNotesPortrait(*d, false);
+        for (const char *type : {"hdr", "ftr", "sldNum", "sldImg", "body"}) {
+            const QRectF r = place(*d, type, across);
+            QVERIFY2(!r.isEmpty() && r.right() < 1.001 && r.bottom() < 1.001, type);
+        }
+        QVERIFY(deck::nearly(place(*d, "ftr", across), footer, 1e-4));
+    }
+
     // A handout master the file had is kept as it was: its places, background, and other shapes stay, and only the hf element and the texts the person changed are written new. One
     // is made only when the file had none and the person chose a header and footer.
     void aHandoutMasterOfTheFileIsKeptAndOnlyItsHeaderAndFooterChange()
@@ -2229,9 +2416,9 @@ private Q_SLOTS:
         auto read = deck::importPresentation(zip.finish(), &err);
         QVERIFY2(read, qPrintable(err));
         QVERIFY(deck::hasHandoutMaster(*read));
-        QVERIFY(!deck::keptHandoutMaster(*read).isEmpty());
+        QVERIFY(!deck::keptMaster(*read, deck::PrintedPages::Handouts).isEmpty());
         deck::clearHandoutMaster(*read);
-        QVERIFY(!deck::hasHandoutMaster(*read) && deck::keptHandoutMaster(*read).isEmpty());
+        QVERIFY(!deck::hasHandoutMaster(*read) && deck::keptMaster(*read, deck::PrintedPages::Handouts).isEmpty());
         QVERIFY(!read->appData.contains(QStringLiteral("handoutMasterReadLayout")));
         auto again = deck::importPresentation(deck::exportPresentation(*read, &err), &err);
         QVERIFY2(again, qPrintable(err));

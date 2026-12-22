@@ -64,33 +64,51 @@ QJsonObject toJson(const PrintHeaderFooter &hf)
     return QJsonObject{{QStringLiteral("date"), hf.date},       {QStringLiteral("dateText"), hf.dateText},     {QStringLiteral("header"), hf.header},   {QStringLiteral("headerText"), hf.headerText},
                        {QStringLiteral("footer"), hf.footer},   {QStringLiteral("footerText"), hf.footerText}, {QStringLiteral("pageNumber"), hf.pageNumber}};
 }
-const QString kMasterKey = QStringLiteral("handoutMasterXml"), kReadKey = QStringLiteral("handoutMasterRead");
+// The keys of what is kept of a master: notesMasterXml, handoutMasterXml, and so on.
+QString masterKey(PrintedPages pages, const char *what) { return (pages == PrintedPages::Notes ? QStringLiteral("notesMaster") : QStringLiteral("handoutMaster")) + QLatin1String(what); }
+constexpr const char *kXml = "Xml", *kRead = "Read", *kParts = "Parts", *kLayout = "ReadLayout";
 } // namespace
 
-void keepHandoutMaster(Document &d, const QByteArray &xml, const PrintHeaderFooter *read)
+void keepMaster(Document &d, PrintedPages pages, const QByteArray &xml, const PrintHeaderFooter *read)
 {
-    d.appData[kMasterKey] = QString::fromLatin1(xml.toBase64());
-    if (read) d.appData[kReadKey] = toJson(*read);
-    else d.appData.remove(kReadKey);
+    d.appData[masterKey(pages, kXml)] = QString::fromLatin1(xml.toBase64());
+    if (read) d.appData[masterKey(pages, kRead)] = toJson(*read);
+    else d.appData.remove(masterKey(pages, kRead));
 }
 
-void keepHandoutRelationships(Document &d, const QJsonArray &rels) { d.appData[QStringLiteral("handoutMasterRels")] = rels; }
-QJsonArray keptHandoutRelationships(const Document &d) { return d.appData.value(QStringLiteral("handoutMasterRels")).toArray(); }
+QByteArray keptMaster(const Document &d, PrintedPages pages) { return QByteArray::fromBase64(d.appData.value(masterKey(pages, kXml)).toString().toLatin1()); }
 
-QByteArray keptHandoutMaster(const Document &d) { return QByteArray::fromBase64(d.appData.value(kMasterKey).toString().toLatin1()); }
+void keepMasterParts(Document &d, PrintedPages pages, const QJsonObject &linksAndParts) { d.appData[masterKey(pages, kParts)] = linksAndParts; }
+QJsonObject keptMasterParts(const Document &d, PrintedPages pages) { return d.appData.value(masterKey(pages, kParts)).toObject(); }
 
-PrintHeaderFooter handoutMasterRead(const Document &d)
+void keepMasterLayout(Document &d, PrintedPages pages, QJsonObject layout, const QSizeF &page, const QSizeF &slide)
+{
+    layout[QStringLiteral("page")] = QJsonArray{page.width(), page.height()};
+    layout[QStringLiteral("slide")] = QJsonArray{slide.width(), slide.height()};
+    d.appData[masterKey(pages, kLayout)] = layout;
+}
+QJsonObject keptMasterLayout(const Document &d, PrintedPages pages) { return d.appData.value(masterKey(pages, kLayout)).toObject(); }
+
+PrintHeaderFooter masterRead(const Document &d, PrintedPages pages)
 {
     Document scratch;
-    scratch.appData[kKey] = QJsonObject{{keyOf(PrintedPages::Handouts), d.appData.value(kReadKey).toObject()}};
-    return printHeaderFooter(scratch, PrintedPages::Handouts);
+    const QString key = masterKey(pages, kRead);
+    // (a notes master with no choice in it still had its words)
+    if (pages == PrintedPages::Notes && !d.appData.contains(key)) scratch.appData[kNotesTextsKey] = d.appData.value(kNotesTextsKey);
+    else scratch.appData[kKey] = QJsonObject{{keyOf(pages), d.appData.value(key).toObject()}};
+    return printHeaderFooter(scratch, pages);
 }
 
-bool handoutMasterEdited(const Document &d)
+bool masterEdited(const Document &d, PrintedPages pages)
 {
-    if (!hasPrintHeaderFooter(d, PrintedPages::Handouts)) return false;
-    if (!d.appData.contains(kReadKey)) return true;
-    return !(printHeaderFooter(d, PrintedPages::Handouts) == handoutMasterRead(d));
+    if (!hasPrintHeaderFooter(d, pages)) return false;
+    if (!d.appData.contains(masterKey(pages, kRead))) return true;
+    return !(printHeaderFooter(d, pages) == masterRead(d, pages));
+}
+
+void forgetMaster(Document &d, PrintedPages pages)
+{
+    for (const char *what : {kXml, kRead, kParts, kLayout}) d.appData.remove(masterKey(pages, what));
 }
 
 } // namespace jp::deck

@@ -5,7 +5,8 @@
 
 #include "core/document.h"
 
-#include <QJsonArray>
+#include <QJsonObject>
+#include <QSizeF>
 #include <QString>
 
 namespace jp::deck {
@@ -37,16 +38,21 @@ void setPrintHeaderFooter(Document &d, PrintedPages pages, const PrintHeaderFoot
 // notes pages with each turned off, so they are written back, and are there when one is turned on.
 void keepNotesMasterTexts(Document &d, const PrintHeaderFooter &texts);
 
-// The handout master a file had, kept to be written back as it was (its places, background, and the rest), with the choice it held when it was read. The choice is not there when the
-// master has no hf element. Only the hf element and the texts of its header, footer, and date places change, and only when the person changed the choice.
-void keepHandoutMaster(Document &d, const QByteArray &xml, const PrintHeaderFooter *read);
-QByteArray keptHandoutMaster(const Document &d);
-// The relationships of the kept master and the parts they name (its theme, its pictures), as the file had them: each {id, type, target, external, contentType, data (base64)}.
-void keepHandoutRelationships(Document &d, const QJsonArray &rels);
-QJsonArray keptHandoutRelationships(const Document &d);
-// Whether the choice of the handouts now is not the one the kept master held (or the master held none and one was made).
-bool handoutMasterEdited(const Document &d);
+// The notes master or handout master a file had, kept to be written back as it was (its places, background, and the rest), with the choice it held when it was read. The choice is not
+// there when the master has no hf element. Only what the person changed is changed in it: the hf element, and the texts of its header, footer, and date places.
+void keepMaster(Document &d, PrintedPages pages, const QByteArray &xml, const PrintHeaderFooter *read);
+QByteArray keptMaster(const Document &d, PrintedPages pages);
+// The links of the kept master ("links": each {id, type, target, external}) and the parts they lead to, with the parts those lead to ("parts": name to {type, data (base64), rels}).
+void keepMasterParts(Document &d, PrintedPages pages, const QJsonObject &linksAndParts);
+QJsonObject keptMasterParts(const Document &d, PrintedPages pages);
+// The layout the kept master had when it was read (notesMasterJson() or handoutMasterJson()), with the page ("page") and the slide ("slide") it was for, each [width, height] in points.
+void keepMasterLayout(Document &d, PrintedPages pages, QJsonObject layout, const QSizeF &page, const QSizeF &slide);
+QJsonObject keptMasterLayout(const Document &d, PrintedPages pages);
+// Whether the choice now is not the one the kept master held (or the master held none and one was made).
+bool masterEdited(const Document &d, PrintedPages pages);
 // What the master held when it was read.
-PrintHeaderFooter handoutMasterRead(const Document &d);
+PrintHeaderFooter masterRead(const Document &d, PrintedPages pages);
+// Lets go of all that is kept of the master (it is written new then).
+void forgetMaster(Document &d, PrintedPages pages);
 
 } // namespace jp::deck

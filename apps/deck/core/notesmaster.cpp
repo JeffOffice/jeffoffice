@@ -1,4 +1,5 @@
 #include "core/notesmaster.h"
+#include "core/printheaderfooter.h"
 
 #include <QJsonArray>
 #include <algorithm>
@@ -219,13 +220,17 @@ void setHandoutMaster(Document &d, const HandoutMaster &m)
 }
 void setHandoutPerPage(Document &d, int perPage) { d.appData[kPerPageKey] = isHandoutCount(perPage) ? perPage : 6; }
 bool hasHandoutPerPage(const Document &d) { return d.appData.contains(kPerPageKey); }
-void clearNotesMaster(Document &d) { d.appData.remove(kNotesKey); }
+// (Reset puts the standard's places back: the master a file had goes too, with what it was read as, or it would only be written again and read again)
+void clearNotesMaster(Document &d)
+{
+    d.appData.remove(kNotesKey);
+    forgetMaster(d, PrintedPages::Notes);
+}
 void clearHandoutMaster(Document &d)
 {
     d.appData.remove(kHandoutKey);
     d.appData.remove(kPerPageKey);
-    // The master a file had goes too, with what it was read as: Reset puts the standard's places back, and a foreign master's would only be written again and read again.
-    for (const char *key : {"handoutMasterReadLayout", "handoutMasterXml", "handoutMasterRels", "handoutMasterRead"}) d.appData.remove(QLatin1String(key));
+    forgetMaster(d, PrintedPages::Handouts);
 }
 
 NotesPageGeometry notesPageGeometry(const NotesMaster &m, const QSizeF &paper, const QSizeF &slide)
