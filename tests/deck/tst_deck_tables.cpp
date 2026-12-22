@@ -3350,6 +3350,66 @@ private Q_SLOTS:
         QCOMPARE(xml.count(QStringLiteral("<a:glow")), 1);   // (the shape's)
     }
 
+    // Taking an effect off a table gives one saved result whichever way it is done: the Shape Effects menu's "No Glow", the Effects page's box, and (for a shadow) Table Design's No
+    // Shadow all take what the file had of that kind (an inner shadow beside the outer one), leave the other kinds, and Undo brings it back.
+    void everyWayOfTakingAnEffectOffATableTakesTheKeptMarkupOfItsKind_data()
+    {
+        QTest::addColumn<QString>("route");
+        QTest::addColumn<QString>("kind");
+        // (a table's shadows from its file are kept whole, so its Shadow box is never checked to be unchecked)
+        QTest::newRow("menu Glow") << QStringLiteral("menu") << QStringLiteral("Glow");
+        QTest::newRow("pane Glow") << QStringLiteral("pane") << QStringLiteral("Glow");
+        QTest::newRow("menu Shadow") << QStringLiteral("menu") << QStringLiteral("Shadow");
+        QTest::newRow("table design Shadow") << QStringLiteral("design") << QStringLiteral("Shadow");
+    }
+    void everyWayOfTakingAnEffectOffATableTakesTheKeptMarkupOfItsKind()
+    {
+        QFETCH(QString, route);
+        QFETCH(QString, kind);
+        OpenedTable o;
+        QVERIFY(openTableWith(o, QStringLiteral("<a:effectLst><a:blur rad=\"12700\"/><a:glow rad=\"63500\"><a:srgbClr val=\"112233\"/></a:glow>"
+                                                "<a:innerShdw blurRad=\"63500\" dist=\"25400\" dir=\"5400000\"><a:srgbClr val=\"778899\"/></a:innerShdw>"
+                                                "<a:outerShdw blurRad=\"50800\" dist=\"38100\" dir=\"2700000\"><a:srgbClr val=\"123456\"/></a:outerShdw></a:effectLst>")));
+        Editor *ed = o.w->editor();
+        const QString before = QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson());
+        const QString glowTag = QStringLiteral("<a:glow"), shadowTag = QStringLiteral("Shdw");
+        QVERIFY(savedSlideXml(*ed->doc()).count(glowTag) == 1 && savedSlideXml(*ed->doc()).count(shadowTag) == 4);
+        if (route == QLatin1String("design")) {
+            QAction *none = entryNamed(tableShadowMenu(*o.w), QStringLiteral("No Shadow"));
+            QVERIFY(none && none->isEnabled());
+            none->trigger();
+        } else if (route == QLatin1String("menu")) {
+            QMenu *menu = nullptr;
+            for (QToolButton *b : o.w->ribbon()->tab(QStringLiteral("Shape Format"))->findChildren<QToolButton *>())
+                if (b->text() == QLatin1String("Shape Effects") && b->menu()) menu = b->menu();
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            QAction *none = nullptr;
+            for (QAction *top : menu->actions())
+                if (top->menu() && top->text() == kind)
+                    for (QAction *a : top->menu()->actions())
+                        if (a->text() == QStringLiteral("No ") + kind) none = a;
+            QVERIFY(none);
+            none->trigger();
+        } else {
+            auto *on = effectsControl<QCheckBox>(*o.w, kind == QLatin1String("Glow") ? "glowOn" : "shadowOn");
+            QVERIFY(on);
+            QTRY_VERIFY(on->isChecked());
+            on->click();
+        }
+        const QString xml = savedSlideXml(*ed->doc());
+        if (kind == QLatin1String("Glow")) {
+            QVERIFY2(!xml.contains(glowTag) && xml.count(shadowTag) == 4 && xml.contains(QStringLiteral("<a:blur")), qPrintable(xml));
+        } else {
+            QVERIFY2(!xml.contains(shadowTag) && xml.count(glowTag) == 1 && xml.contains(QStringLiteral("<a:blur")), qPrintable(xml));
+        }
+        // (what the file had of the kind is not held any more: a glow set again later is written from its value)
+        if (kind == QLatin1String("Glow")) QVERIFY(!o.table()->keptHeld.contains(QStringLiteral("glow")));
+        ed->undo();
+        QCOMPARE(QString::fromUtf8(QJsonDocument(o.table()->toJson()).toJson()), before);
+        QCOMPARE(savedSlideXml(*ed->doc()).count(glowTag), 1);
+    }
+
     // The Effects page with a table that cannot take an effect and a shape selected together: what is set changes the shape, the table is left as read, and the preset boxes stay on for
     // the shape. The note shows with the text for what the table keeps, and hides when the selection moves to the shape.
     void formatPaneEffectsOnATableWithAGraphAndAShapeChangeOnlyTheShape()

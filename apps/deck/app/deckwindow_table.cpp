@@ -210,9 +210,7 @@ void DeckWindow::fillTableShadowMenu(QMenu *menu)
     fillShadowMenu(menu, tr("Shadow"), any, [s](const QString &label, const EffectChange &change) {
         s->apply(label, [change](Item &it) {
             if (it.type() != ItemType::Table) return;
-            auto &t = static_cast<TableItem &>(it);
-            office::takeShadowOffTable(t);
-            change(t.fx);
+            office::changeEffectsOf(it, change);
         }, FormatSession::Scope::Leaves);
     }, [this] { formatSelection(FormatPane::Tab::Effects); }, why);
     menu->setEnabled(selectedTable(m_ed) != nullptr);
