@@ -117,6 +117,24 @@ void Item::copyBase(const Item &o)
     fill = o.fill; stroke = o.stroke; fx = o.fx; keptEffects = o.keptEffects; keptShadow = o.keptShadow; keptShadowValue = o.keptShadowValue; keptHeld = o.keptHeld; styleRef = o.styleRef; wrap = o.wrap;
 }
 
+// The effects a presentation file had (kept as markup) come in here from a native file or the clipboard under the checks the import has: the size bound, and no relationship ids.
+void Item::keptEffectsFromJson(const QJsonObject &o, qint64 limit)
+{
+    keptEffects = o["keptFx"].toString();
+    keptShadow = o["keptShadow"].toString();
+    keptShadowValue = keptShadow.isEmpty() ? QJsonObject() : o["keptShadowValue"].toObject();
+    keptHeld = o["keptHeld"].toObject();
+    QStringList markup{keptEffects, keptShadow};
+    for (const QJsonValue &v : std::as_const(keptHeld)) markup << v.toObject().value(QLatin1String("xml")).toString();
+    qint64 size = 0;
+    for (const QString &xml : std::as_const(markup)) {
+        size += xml.size();
+        // (a prefix with no declaration is as much a relationship id as one with it)
+        if (xml.contains(QLatin1String("/relationships")) || xml.contains(QLatin1String(" r:"))) size = limit + 1;
+    }
+    if (size > limit) forgetKeptEffects();
+}
+
 QJsonObject Item::toJson() const
 {
     QJsonObject o;
@@ -183,10 +201,7 @@ void Item::fromJson(const QJsonObject &o)
     fill = Fill::fromJson(o["fill"].toObject());
     stroke = Stroke::fromJson(o["stroke"].toObject());
     fx = Effects::fromJson(o["fx"].toObject());
-    keptEffects = o["keptFx"].toString();
-    keptShadow = o["keptShadow"].toString();
-    keptShadowValue = keptShadow.isEmpty() ? QJsonObject() : o["keptShadowValue"].toObject();
-    keptHeld = o["keptHeld"].toObject();
+    keptEffectsFromJson(o, type() == ItemType::Table ? kMaxKeptTableEffectsChars : kMaxKeptEffectsChars);
     styleRef = StyleRef::fromJson(o["style"].toObject());
     wrap = Wrap::fromJson(o["wrap"].toObject());
 }

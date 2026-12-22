@@ -310,6 +310,37 @@ private Q_SLOTS:
     }
 
 
+    // Kept markup that comes in through the native form (a native file, the clipboard) meets the checks the import has: the size bound, and no relationship ids.
+    void keptMarkupInTheNativeFormIsCheckedLikeTheImport()
+    {
+        auto d = openWith(Shape, listOf(glowXml() + shadowXml() + blurXml()));
+        QVERIFY(d && theObject(*d));
+        const QJsonObject good = theObject(*d)->toJson();
+        QVERIFY(good.contains(QStringLiteral("keptFx")) && good.contains(QStringLiteral("keptHeld")));
+        // As it is: kept.
+        QVERIFY(hasKept(*Item::fromJsonAny(good)));
+        const QString link = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
+        const QString bare = QStringLiteral("<a:glow xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\"><a:blip r:embed=\"rId9\"/></a:glow>");
+        const QString huge = QStringLiteral("<a:blur xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" rad=\"1\" x=\"") + QString(70 * 1024, QLatin1Char('x')) + QStringLiteral("\"/>");
+        for (const QString &bad : {link, bare, huge}) {
+            for (const char *key : {"keptFx", "keptShadow", "keptHeld"}) {
+                QJsonObject o = good;
+                if (QLatin1String(key) == QLatin1String("keptHeld")) o[QLatin1String(key)] = QJsonObject{{QStringLiteral("glow"), QJsonObject{{QStringLiteral("xml"), bad}, {QStringLiteral("value"), QJsonObject()}}}};
+                else o[QLatin1String(key)] = QStringLiteral("<a:effectLst>") + bad + QStringLiteral("</a:effectLst>");
+                if (QLatin1String(key) == QLatin1String("keptShadow")) o["keptShadowValue"] = QJsonObject{{QStringLiteral("on"), true}};
+                const ItemPtr it = Item::fromJsonAny(o);
+                QVERIFY(it);
+                QVERIFY2(!hasKept(*it), key);
+            }
+        }
+        // A table too (its bound is its own, and larger).
+        auto t = std::make_shared<TableItem>();
+        QJsonObject o = t->toJson();
+        o["keptFx"] = QStringLiteral("<a:effectLst>") + link + QStringLiteral("</a:effectLst>");
+        QVERIFY(!hasKept(*Item::fromJsonAny(o)));
+    }
+
+
     // A table in a group keeps its fill and its style flags (header row, banded rows, and the like) through a save.
     void aTableInAGroupKeepsItsFillAndStyleFlags()
     {

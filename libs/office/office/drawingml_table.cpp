@@ -33,7 +33,7 @@ constexpr int kMaxCells = kMostTableCells;
 constexpr int kTableCells = kTableCellsCost;
 constexpr double kMaxPoint = 1e6;   // points: the farthest a position or a size is taken to be
 constexpr qint64 kMaxKeptMarkup = 1 << 20;   // bytes of a table's effects and its cells' bevels kept to be written back, all together (real tables: a few hundred bytes)
-constexpr qint64 kMaxKeptObjectMarkup = 64 << 10;   // bytes of a shape's or a picture's effects kept to be written back (real objects: a few hundred bytes); the file's bound below holds for all together
+constexpr qint64 kMaxKeptObjectMarkup = Item::kMaxKeptEffectsChars;   // bytes of a shape's or a picture's effects kept to be written back (real objects: a few hundred bytes); the file's bound below holds for all together
 constexpr qint64 kMaxKeptTableBytes = 16 << 20;   // the same for all the tables of a file (real files: a few kilobytes)
 
 const QLatin1String kTableUri("http://schemas.openxmlformats.org/drawingml/2006/table");
