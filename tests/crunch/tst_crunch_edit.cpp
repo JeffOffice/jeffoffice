@@ -1495,6 +1495,55 @@ void CrunchEditTests::enterAfterMovingByTabsGoesBackToTheStartColumn()
 }
 
 
+// An entry that widens its column (a date does) leaves the run of Tabs as it was, typed or moved: Enter goes to the column the row began in.
+void CrunchEditTests::anEntryThatWidensItsColumnKeepsTheRunOfTabs()
+{
+    EditWindow e;
+    QVERIFY(e.open(editBook()));
+    const auto width = [&e](int col) { return e.view()->sheet().layout().cols.size(col); };
+    const auto before = width(8);
+    e.select(QStringLiteral("H12"));
+    e.type(QStringLiteral("x"));
+    e.key(Qt::Key_Tab);
+    e.type(QStringLiteral("2021-01-05"));
+    e.key(Qt::Key_Tab);
+    QVERIFY(width(8) > before);
+    e.type(QStringLiteral("b"));
+    e.key(Qt::Key_Return);
+    QCOMPARE(e.selected(), QStringLiteral("H13"));
+    // the last entry of the row widens, and Tab on the grid began the run
+    QTest::keyClick(e.view(), Qt::Key_Tab);
+    QTest::keyClick(e.view(), Qt::Key_Tab);
+    QCOMPARE(e.selected(), QStringLiteral("J13"));
+    const auto last = width(9);
+    e.type(QStringLiteral("2021-01-06"));
+    e.key(Qt::Key_Return);
+    QVERIFY(width(9) > last);
+    QCOMPARE(e.selected(), QStringLiteral("H14"));
+}
+
+
+// Another sheet with the cursor in the same cell is another place: the run of Tabs ends there.
+void CrunchEditTests::aRunOfTabsStaysOnItsSheet()
+{
+    EditWindow e;
+    QVERIFY(e.open(buildXlsx({worksheet(QString()), worksheet(QString())}, QByteArray(), QString(), QString(), QByteArray(), {QStringLiteral("One"), QStringLiteral("Two")})));
+    auto &w = e.win.w;
+    w.setActiveSheet(1);
+    e.select(QStringLiteral("D3"));
+    w.setActiveSheet(0);
+    e.select(QStringLiteral("C3"));
+    e.type(QStringLiteral("1"));
+    e.key(Qt::Key_Tab);
+    QCOMPARE(e.selected(), QStringLiteral("D3"));
+    w.setActiveSheet(1);
+    QCOMPARE(e.selected(), QStringLiteral("D3"));
+    e.type(QStringLiteral("2"));
+    e.key(Qt::Key_Return);
+    QCOMPARE(e.selected(), QStringLiteral("D4"));
+}
+
+
 // F2 and a double click edit what the cell holds, in the cell, with the cursor at the end; the arrows then move in the text (they do not finish the entry), and F2 changes that.
 void CrunchEditTests::f2AndADoubleClickEditWhatTheCellHolds()
 {

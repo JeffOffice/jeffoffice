@@ -100,6 +100,8 @@ private Q_SLOTS:
     void theColumnListIsInSortOrderInAnyLanguage();
     void enterAfterTabsGoesBackToTheStartColumn();
     void enterAfterMovingByTabsGoesBackToTheStartColumn();
+    void anEntryThatWidensItsColumnKeepsTheRunOfTabs();
+    void aRunOfTabsStaysOnItsSheet();
     void f2AndADoubleClickEditWhatTheCellHolds();
     void theFormulaBarEdits();
     void anEntryThatWasNotChangedCommitsNothing();

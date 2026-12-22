@@ -75,6 +75,7 @@ void SheetController::setSession(EditSession *session, WorkbookLoader *loader, b
     m_loaded = loader ? loader->result() : nullptr;
     m_takeBatches = takeBatches;
     m_note.clear();
+    m_tabOriginCol = m_tabRow = -1;   // (a run of Tabs is of the workbook that was open)
     if (!takeBatches) return;
     if (loader) connect(loader, &WorkbookLoader::calcBatch, this, &SheetController::onBatch);
     if (session) {
@@ -131,7 +132,7 @@ void SheetController::wireHosted()
     m_hosted = true;
     grid::GridView *v = m_p.view;
     connect(v, &grid::GridView::selectionChanged, this, [this] {
-        if (!m_finishing) m_tabOriginCol = m_tabRow = -1;
+        endTabRunIfLeft();
         showName();
         if (!m_edit.active) refreshBar();
     });
@@ -635,8 +636,22 @@ void SheetController::moveAfterEntry(CellEditor::Way way, quint32 row, quint32 c
     }
     if (backToOrigin && m_p.view->selection().isOneCell()) m_p.view->selectCell(m_p.view->selection().activeRow, origin);
     if (way != Way::Tab && way != Way::ShiftTab) m_tabOriginCol = m_tabRow = -1;
-    else m_tabRow = m_p.view->selection().activeRow;
+    else tabRunMoved();
     m_finishing = false;
+}
+
+void SheetController::tabRunMoved()
+{
+    m_tabAt = m_p.view->selection();
+    m_tabRow = m_tabAt.activeRow;
+    m_tabSheet = m_p.view->sheet().data().sheetIndex;
+}
+
+void SheetController::endTabRunIfLeft()
+{
+    if (m_finishing || m_tabOriginCol < 0) return;
+    if (m_p.view->sheet().data().sheetIndex == m_tabSheet && m_p.view->selection() == m_tabAt) return;
+    m_tabOriginCol = m_tabRow = -1;
 }
 
 bool SheetController::undoRedo(bool redo, QString *what)
