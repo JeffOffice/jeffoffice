@@ -30,6 +30,7 @@
 #include <QUndoStack>
 #include <QTranslator>
 
+#include "savedok.h"
 #include "../testrunner.h"
 #include "../localepin.h"
 
@@ -119,6 +120,42 @@ void copyToOther(EditWindow &from, EditWindow &to, int sheet)
     from.win.w.sheetTabs()->selectOnly(sheet);
     from.win.w.setActiveSheet(sheet);
     from.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+}
+
+// The window saved under the name, and the file read again (false when the save failed).
+bool saveWindowAs(CrunchWindow &w, const QString &path)
+{
+    QSignalSpy saved(&w, &CrunchWindow::saved);
+    return w.saveAs(path) && savedOk(saved);
+}
+
+// The protection a saved file holds for its sheet.
+SheetProtection protectionIn(const QString &path, int sheet)
+{
+    Saved f;
+    Sheet s;
+    if (!f.open(path) || !f.book.readSheet(sheet, &s)) return SheetProtection();
+    return s.protection;
+}
+
+// The settings a sheet is protected with in the tests of what a copy carries: a password kept as the file stores it, a few things allowed, and a range left open.
+SheetProtection sampleProtection()
+{
+    SheetProtection p;
+    p.enabled = true;
+    p.objects = false;
+    p.allowFormatCells = true;
+    p.allowSort = true;
+    p.allowSelectLocked = false;
+    p.password.algorithm = QStringLiteral("SHA-512");
+    p.password.hash = QStringLiteral("aGFzaC1ieXRlcy1ub3QtYS1yZWFsLXBhc3N3b3Jk");
+    p.password.salt = QStringLiteral("c2FsdHNhbHQ=");
+    p.password.spin = 100000;
+    EditRange r;
+    r.title = QStringLiteral("Inputs");
+    r.sqref = QStringLiteral("A1:B2");
+    p.editRanges.push_back(r);
+    return p;
 }
 
 // The new windows of the program that are not in `before`.
@@ -985,6 +1022,44 @@ private Q_SLOTS:
         QCOMPARE(two->loaded()->book->info().order.size(), 1);
         QTRY_VERIFY(src.win.w.loaded()->book->info().sheets[1].deleted);
         delete two.data();
+    }
+
+    // Protection goes with the sheet: what stays allowed, the stored proof of the password as it is, and the ranges left open. To an open workbook and to a new one, one step of Undo there, saved and read again.
+    void aSheetKeepsItsProtectionInAnotherWorkbook()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(dataBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const SheetProtection wanted = sampleProtection();
+        QVERIFY(src.win.w.session()->setSheetProtection(0, wanted, QStringLiteral("Protect")).ok);
+        const int dstSteps = dst.win.w.undoStack()->index();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        QVERIFY(!src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("rotection")));
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        QVERIFY(dst.win.w.session()->protectionOf(2) == wanted);
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 2);
+        dst.win.w.undoStack()->redo();
+        QVERIFY(dst.settle());
+        QVERIFY(dst.win.w.session()->protectionOf(2) == wanted);
+        QVERIFY(saveNow(dst));
+        QVERIFY(protectionIn(dst.path, 2) == wanted);
+        // a new workbook
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> made = newWindows(before).first();
+        QCOMPARE(made->undoStack()->count(), 1);
+        const int place = made->loaded()->book->info().order[0];
+        QVERIFY(made->session()->protectionOf(place) == wanted);
+        const QString path = src.folder.dir.filePath(QStringLiteral("fresh.xlsx"));
+        QVERIFY(saveWindowAs(*made, path));
+        QVERIFY(protectionIn(path, 0) == wanted);
+        delete made.data();
     }
 
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
