@@ -202,6 +202,15 @@ QVector<BuiltinStyle> makeAll()
         s.underline = Underline::Single;
         s.fontColor = theme(11);
     }
+    // the styles of an outline's summary rows (id 1) and summary columns (id 2), one for each of its seven levels: the outermost is bold, the next italic, and the deeper ones plain
+    for (int id = 1; id <= 2; ++id)
+        for (int level = 0; level < 7; ++level) {
+            BuiltinStyle &s = add("", id, 5);
+            s.name = QStringLiteral("%1Level_%2").arg(id == 1 ? QLatin1String("Row") : QLatin1String("Col")).arg(level + 1);
+            s.level = quint8(level);
+            s.bold = level == 0;
+            s.italic = level == 1;
+        }
     return all;
 }
 

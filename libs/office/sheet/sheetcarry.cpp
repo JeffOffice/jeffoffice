@@ -251,10 +251,12 @@ QByteArray skeletonWithExtras(const QByteArray &skeleton, const SheetExtras &x, 
                 merged = theirs;
                 const qsizetype first = merged.indexOf('>');
                 QByteArray start = first < 0 ? merged : merged.left(first + 1);
-                for (const char *attribute : {"summaryBelow", "summaryRight"}) {
+                for (const char *attribute : {"applyStyles", "summaryBelow", "summaryRight"}) {
                     qsizetype vs = 0, ve = 0, os = 0, oe = 0;
-                    if (!xmlscan::attributeValue(ourTag, attribute, &os, &oe)) continue;
-                    const QByteArray value = ourTag.mid(os, oe - os);
+                    const bool said = xmlscan::attributeValue(ourTag, attribute, &os, &oe);
+                    if (!said && qstrcmp(attribute, "applyStyles") != 0) continue;
+                    const QByteArray value = said ? ourTag.mid(os, oe - os) : QByteArray("0");   // (the skeleton leaves out applyStyles when it is off: the file's says so)
+                    if (!said && !xmlscan::attributeValue(start, attribute, &vs, &ve)) continue;
                     if (xmlscan::attributeValue(start, attribute, &vs, &ve)) {
                         start.replace(vs, ve - vs, value);
                     } else {
