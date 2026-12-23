@@ -136,6 +136,9 @@ struct CellFormat {
     QString language;
     bool noProof = false;
     quint32 xfId = 0;                // the named style the format follows (its place among the style formats, for a workbook of the XML form)
+    // For a named style (a style format of the XML form): which parts of a cell's look it gives a cell it is applied to (kApply...); the file's `applyNumberFormat` and the others say it. Not part of what makes two formats equal.
+    static constexpr quint8 kApplyNumberFormat = 1, kApplyFont = 2, kApplyFill = 4, kApplyBorder = 8, kApplyAlignment = 16, kApplyProtection = 32, kApplyAll = 63;
+    quint8 applies = kApplyAll;
     // For a workbook of the old binary form, which keeps the formats of its named styles among the cell formats: the style format this one follows (its place in `formats`), and
     // whether this is the format of a named style (and not of cells).
     static constexpr quint32 kNoParent = 0xFFFFFFFF;

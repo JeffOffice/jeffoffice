@@ -483,6 +483,15 @@ bool readStyles(QIODevice *in, const Limits &limits, Styles *out, QString *error
                 f.xfId = attribute(r, "xfId").toUInt(&ok);
                 if (!ok) f.xfId = 0;
                 f.quotePrefix = parseBool(attribute(r, "quotePrefix").toString());
+                if (where == Where::StyleXfs) {
+                    // (a style says which parts it gives by an apply attribute that is "0" for each it does not)
+                    const std::pair<const char *, quint8> parts[] = {{"applyNumberFormat", CellFormat::kApplyNumberFormat}, {"applyFont", CellFormat::kApplyFont}, {"applyFill", CellFormat::kApplyFill},
+                                                                     {"applyBorder", CellFormat::kApplyBorder}, {"applyAlignment", CellFormat::kApplyAlignment}, {"applyProtection", CellFormat::kApplyProtection}};
+                    for (const auto &part : parts) {
+                        const QString v = attribute(r, part.first).toString().trimmed();
+                        if (!v.isEmpty() && !parseBool(v)) f.applies &= quint8(~part.second);
+                    }
+                }
                 if (where == Where::CellXfs) {
                     out->cellXfs.append(f.numFmtId);
                     out->formats.append(f);
@@ -4023,20 +4032,46 @@ CellFormat Workbook::changedFormat(CellFormat f, const FormatChange &c)
         const quint32 style = *c.namedStyle;
         if (style >= quint32(m_styles.styleXfs.size())) return f;
         const CellFormat &sf = m_styles.styleXfs[int(style)];
-        // the look of the style: its number format, font, fill, border, alignment, and protection (the font, fill, and border are places in the workbook's lists, as the style's own are)
-        f.numFmtId = sf.numFmtId;
-        f.font = sf.font;
-        f.fill = sf.fill;
-        f.border = sf.border;
-        f.horizontal = sf.horizontal;
-        f.vertical = sf.vertical;
-        f.wrap = sf.wrap;
-        f.shrink = sf.shrink;
-        f.indent = sf.indent;
-        f.rotation = sf.rotation;
-        f.readingOrder = sf.readingOrder;
-        f.locked = sf.locked;
-        f.formulaHidden = sf.formulaHidden;
+        // the look of the style: its number format, font, fill, border, alignment, and protection, those of them it gives (the font, fill, and border are places in the workbook's lists, as the style's own are)
+        if (sf.applies & CellFormat::kApplyNumberFormat) f.numFmtId = sf.numFmtId;
+        if (sf.applies & CellFormat::kApplyFont) {
+            bool outlineStyle = false;   // (the style of an outline's summary line: it sets only what its font has that the workbook's first font does not, and the cell keeps the rest of its own font)
+            for (const CellStyleName &n : std::as_const(m_styles.cellStyles))
+                if (n.xfId == style && (n.builtin == 1 || n.builtin == 2)) outlineStyle = true;
+            if (!outlineStyle) {
+                f.font = sf.font;
+            } else {
+                const FontSpec base = m_styles.font(0), given = m_styles.font(sf.font);
+                FontSpec font = m_styles.font(f.font);
+                if (given.name != base.name || given.scheme != base.scheme) {
+                    font.name = given.name;
+                    font.scheme = given.scheme;
+                }
+                if (given.size != base.size) font.size = given.size;
+                if (given.bold != base.bold) font.bold = given.bold;
+                if (given.italic != base.italic) font.italic = given.italic;
+                if (given.strike != base.strike) font.strike = given.strike;
+                if (given.underline != base.underline) font.underline = given.underline;
+                if (given.vertAlign != base.vertAlign) font.vertAlign = given.vertAlign;
+                if (given.color != base.color) font.color = given.color;
+                f.font = fontPlace(font);
+            }
+        }
+        if (sf.applies & CellFormat::kApplyFill) f.fill = sf.fill;
+        if (sf.applies & CellFormat::kApplyBorder) f.border = sf.border;
+        if (sf.applies & CellFormat::kApplyAlignment) {
+            f.horizontal = sf.horizontal;
+            f.vertical = sf.vertical;
+            f.wrap = sf.wrap;
+            f.shrink = sf.shrink;
+            f.indent = sf.indent;
+            f.rotation = sf.rotation;
+            f.readingOrder = sf.readingOrder;
+        }
+        if (sf.applies & CellFormat::kApplyProtection) {
+            f.locked = sf.locked;
+            f.formulaHidden = sf.formulaHidden;
+        }
         f.xfId = style;
     }
     if (c.numberFormat) f.numFmtId = numberFormatId(*c.numberFormat);
@@ -4149,6 +4184,7 @@ qint32 Workbook::styleNamed(const QString &name)
     f.font = fontPlace(font);
     f.fill = fillPlace(def.fill);
     f.border = borderPlace(def.border);
+    f.applies = def.applies;
     m_styles.styleXfs.append(f);
     CellStyleName n;
     n.name = def.name;

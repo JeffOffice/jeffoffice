@@ -210,6 +210,7 @@ QVector<BuiltinStyle> makeAll()
             s.level = quint8(level);
             s.bold = level == 0;
             s.italic = level == 1;
+            s.applies = CellFormat::kApplyFont;
         }
     return all;
 }

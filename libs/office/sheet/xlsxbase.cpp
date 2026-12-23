@@ -194,7 +194,16 @@ QByteArray xfElement(const CellFormat &f, int xfId, bool cellFormat)
 {
     QByteArray e = "<xf" + attr("numFmtId", num(f.numFmtId)) + attr("fontId", num(f.font)) + attr("fillId", num(f.fill)) + attr("borderId", num(f.border)) + attr("xfId", num(xfId));
     if (cellFormat) e += attr("applyNumberFormat", "1") + attr("applyFont", "1") + attr("applyFill", "1") + attr("applyBorder", "1") + attr("applyAlignment", "1");
-    if (!f.locked || f.formulaHidden) e += attr("applyProtection", "1");
+    if (!cellFormat) {
+        // (a style says which parts it gives a cell: those it does not are "0")
+        if (!(f.applies & CellFormat::kApplyNumberFormat)) e += attr("applyNumberFormat", "0");
+        if (!(f.applies & CellFormat::kApplyFont)) e += attr("applyFont", "0");
+        if (!(f.applies & CellFormat::kApplyFill)) e += attr("applyFill", "0");
+        if (!(f.applies & CellFormat::kApplyBorder)) e += attr("applyBorder", "0");
+        if (!(f.applies & CellFormat::kApplyAlignment)) e += attr("applyAlignment", "0");
+    }
+    if (!cellFormat && !(f.applies & CellFormat::kApplyProtection)) e += attr("applyProtection", "0");
+    else if (!f.locked || f.formulaHidden) e += attr("applyProtection", "1");
     if (f.quotePrefix) e += attr("quotePrefix", "1");
     QByteArray inner;
     const char *h = horizontalName(f.horizontal);
@@ -570,7 +579,7 @@ public:
         if (m_sheet.transitionEntry) transition += attr("transitionEntry", "1");
         QByteArray outline;
         if (!m_sheet.format.summaryBelow || !m_sheet.format.summaryRight || m_sheet.format.applyStyles)
-            outline = "<outlinePr" + attr("applyStyles", m_sheet.format.applyStyles ? "1" : "0") + attr("summaryBelow", m_sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", m_sheet.format.summaryRight ? "1" : "0") + "/>";
+            outline = "<outlinePr" + (m_sheet.format.applyStyles ? attr("applyStyles", "1") : QByteArray()) + attr("summaryBelow", m_sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", m_sheet.format.summaryRight ? "1" : "0") + "/>";
         if (!m_sheet.codeName.isEmpty()) transition = attrText("codeName", m_sheet.codeName) + transition;
         if (!tab.isEmpty() || !outline.isEmpty() || !fit.isEmpty() || !transition.isEmpty()) m_out += "<sheetPr" + transition + ">" + tab + outline + fit + "</sheetPr>";
         if (m_sheet.dimension.valid) m_out += "<dimension" + attr("ref", rangeName(m_sheet.dimension).toLatin1()) + "/>";
