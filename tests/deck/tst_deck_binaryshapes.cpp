@@ -1932,7 +1932,7 @@ private Q_SLOTS:
             }
             return found;
         };
-        auto check = [&](const Document &doc) {
+        auto check = [&](const Document &doc, bool throughOdp = false) {
             const QMap<QString, Bullet> b = bulletsOf(doc);
             QCOMPARE(int(b.size()), 5);
             QCOMPARE(b["GreenA"].picture, green);
@@ -1940,7 +1940,7 @@ private Q_SLOTS:
             QCOMPARE(b["Orange"].picture, orange);
             QVERIFY(b["GreenA"].drawn && b["GreenB"].drawn && b["Orange"].drawn);
             QVERIFY(b["GreenA"].size > 0);
-            QVERIFY(!(b["GreenB"].size > 0));
+            QVERIFY(throughOdp || !(b["GreenB"].size > 0));   // (an .odp bullet has a size of its own, the text's where none was said)
             QVERIFY(b["Missing"].list && b["Missing"].picture.isEmpty());
             QVERIFY(b["NotPicture"].list && b["NotPicture"].picture.isEmpty());
         };
@@ -1968,6 +1968,30 @@ private Q_SLOTS:
             QVERIFY(third.openFile(thirdPath));
             check(*third.editor()->doc());
         }
+        // The same deck through an .odp and back to a .pptx: the pictures (same bytes), the bullet's size to within the rounding of centimeters, and the plain bullets.
+        const QString odpPath = dir.filePath(QStringLiteral("round.odp")), backPath = dir.filePath(QStringLiteral("back.pptx"));
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(newPath));
+            QString saveErr;
+            QVERIFY2(deck::saveAnyPresentationFile(*w.editor()->doc(), odpPath, &saveErr), qPrintable(saveErr));
+        }
+        {
+            DeckWindow viaOdp;
+            QVERIFY(viaOdp.openFile(odpPath));
+            check(*viaOdp.editor()->doc(), true);
+            QVERIFY(std::abs(bulletsOf(*viaOdp.editor()->doc())["GreenA"].size - sizeBefore) < 0.5);
+            QString saveErr;
+            QVERIFY2(deck::saveAnyPresentationFile(*viaOdp.editor()->doc(), backPath, &saveErr), qPrintable(saveErr));
+        }
+        {
+            DeckWindow back;
+            QVERIFY(back.openFile(backPath));
+            check(*back.editor()->doc(), true);
+            QVERIFY(std::abs(bulletsOf(*back.editor()->doc())["GreenA"].size - sizeBefore) < 0.5);
+        }
+        Settings::get().removeRecentFile(odpPath);
+        Settings::get().removeRecentFile(backPath);
         Exported saved;
         QString why;
         QVERIFY2(unpack(fileBytes(newPath), &saved, &why), qPrintable(why));
@@ -1983,6 +2007,127 @@ private Q_SLOTS:
         Settings::get().removeRecentFile(oldPath);
         Settings::get().removeRecentFile(newPath);
         Settings::get().removeRecentFile(thirdPath);
+    }
+
+    // An .odp whose list levels are images: the picture is the bullet of a paragraph at each of two levels (one picture file for both), its size is the share of the
+    // text's that the level's width and height make, it is drawn, and it stays through a save as .odp and as .pptx and a reopen.
+    void odpImageListLevelsAreReadAsPictureBullets()
+    {
+        const QByteArray green = odptest::png(9, 9, QColor(0, 160, 0));
+        const QString styles = QStringLiteral("<style:style style:name=\"P1\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"20pt\"/></style:style>")
+            + QStringLiteral("<text:list-style style:name=\"PB\"><text:list-level-style-image text:level=\"1\" xlink:href=\"Pictures/a.png\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\">"
+                             "<style:list-level-properties text:space-before=\"0.5cm\" text:min-label-width=\"1cm\" fo:width=\"1cm\" fo:height=\"1cm\"/></text:list-level-style-image>"
+                             "<text:list-level-style-image text:level=\"2\" xlink:href=\"Pictures/a.png\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\">"
+                             "<style:list-level-properties text:space-before=\"1.5cm\" text:min-label-width=\"1cm\" fo:width=\"0.5cm\" fo:height=\"0.5cm\"/></text:list-level-style-image></text:list-style>");
+        const QString page = QStringLiteral("<draw:page draw:name=\"p1\" draw:master-page-name=\"Default\"><draw:frame draw:layer=\"layout\" svg:width=\"20cm\" svg:height=\"8cm\" svg:x=\"1cm\" svg:y=\"1cm\"><draw:text-box>"
+                                            "<text:list text:style-name=\"PB\"><text:list-item><text:p text:style-name=\"P1\">Top</text:p><text:list><text:list-item><text:p text:style-name=\"P1\">Sub</text:p></text:list-item></text:list></text:list-item></text:list>"
+                                            "</draw:text-box></draw:frame></draw:page>");
+        QString err;
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(styles, page), odptest::odpStyles(), {{QStringLiteral("Pictures/a.png"), green}}), &err);
+        QVERIFY2(d, qPrintable(err));
+        struct Bullet { QByteArray picture; double size = 0; bool drawn = false; };
+        auto bulletsOf = [](const Document &doc) {
+            QMap<QString, Bullet> found;
+            for (const auto &it : doc.pages[0]->items) {
+                if (it->type() != ItemType::Text) continue;
+                const QTextDocument *story = doc.storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+                for (QTextBlock b = story ? story->firstBlock() : QTextBlock(); b.isValid(); b = b.next()) {
+                    if (!b.textList()) continue;
+                    Bullet x;
+                    x.picture = b.textList()->format().property(jp::tp::BulletPicture).toByteArray();
+                    x.size = b.textList()->format().property(jp::tp::BulletSize).toDouble();
+                    x.drawn = !jp::bulletPictureImage(x.picture).isNull();
+                    found.insert(b.text(), x);
+                }
+            }
+            return found;
+        };
+        auto check = [&](const Document &doc) {
+            const QMap<QString, Bullet> b = bulletsOf(doc);
+            QCOMPARE(int(b.size()), 2);
+            for (const QString &text : {QStringLiteral("Top"), QStringLiteral("Sub")}) {
+                QCOMPARE(b[text].picture, green);
+                QVERIFY(b[text].drawn);
+            }
+            QVERIFY(std::abs(b["Top"].size - 28.35) < 0.5);   // 1 cm
+            QVERIFY(std::abs(b["Sub"].size - 14.17) < 0.5);   // half a centimeter
+        };
+        check(*d);
+        // (the picture is one image of the deck, read once for both levels: the lists share the bytes)
+        QString whyOdp, whyPptx;
+        const QByteArray odp = deck::exportOdp(*d, false, &whyOdp);
+        QVERIFY2(!odp.isEmpty(), qPrintable(whyOdp));
+        auto again = deck::importOdp(odp, &whyOdp);
+        QVERIFY2(again, qPrintable(whyOdp));
+        check(*again);
+        const QByteArray pptx = deck::exportPresentation(*d, &whyPptx);
+        QVERIFY2(!pptx.isEmpty(), qPrintable(whyPptx));
+        auto viaPptx = deck::importPresentation(pptx, &whyPptx);
+        QVERIFY2(viaPptx, qPrintable(whyPptx));
+        check(*viaPptx);
+    }
+
+    // What an .odp may name as a bullet's picture and cannot give: a missing file, a file that is not a picture, a path that leaves the package, an address, and a
+    // picture whose header declares more pixels than a bullet may have are each the plain bullet (never a failure, never a fetch); a huge declared width is a bullet at
+    // four times the text's size; and past 256 different pictures the rest are plain bullets.
+    void odpImageListLevelsThatCannotBePicturesAreThePlainBullet()
+    {
+        QImage bombImage(3000, 3000, QImage::Format_Mono);
+        bombImage.fill(1);
+        QByteArray bomb;
+        QBuffer bombBuffer(&bomb);
+        bombBuffer.open(QIODevice::WriteOnly);
+        bombImage.save(&bombBuffer, "PNG");
+        const QByteArray green = odptest::png(9, 9, QColor(0, 160, 0));
+        const QMap<QString, QByteArray> extra = {{QStringLiteral("Pictures/ok.png"), green}, {QStringLiteral("Pictures/text.png"), QByteArray("not a picture at all")}, {QStringLiteral("Pictures/bomb.png"), bomb}};
+        // (name, href, width): each one list of its own, whose text is its name
+        const QVector<std::tuple<QString, QString, QString>> cases = {
+            {QStringLiteral("Good"), QStringLiteral("Pictures/ok.png"), QStringLiteral("1cm")}, {QStringLiteral("Missing"), QStringLiteral("Pictures/none.png"), QStringLiteral("1cm")},
+            {QStringLiteral("NotPicture"), QStringLiteral("Pictures/text.png"), QStringLiteral("1cm")}, {QStringLiteral("Outside"), QStringLiteral("../ok.png"), QStringLiteral("1cm")},
+            {QStringLiteral("Address"), QStringLiteral("http://127.0.0.1:9/ok.png"), QStringLiteral("1cm")}, {QStringLiteral("Bomb"), QStringLiteral("Pictures/bomb.png"), QStringLiteral("1cm")},
+            {QStringLiteral("Huge"), QStringLiteral("Pictures/ok.png"), QStringLiteral("100000cm")}};
+        QString styles = QStringLiteral("<style:style style:name=\"P1\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"20pt\"/></style:style>"), lists;
+        auto levelStyle = [&](int n, const QString &href, const QString &width) {
+            return QStringLiteral("<text:list-style style:name=\"L%1\"><text:list-level-style-image text:level=\"1\" xlink:href=\"%2\" xlink:type=\"simple\"><style:list-level-properties text:space-before=\"0cm\""
+                                  " text:min-label-width=\"1cm\" fo:width=\"%3\" fo:height=\"%3\"/></text:list-level-style-image></text:list-style>").arg(n).arg(href, width);
+        };
+        QMap<QString, QByteArray> files = extra;
+        for (int i = 0; i < int(cases.size()); ++i) {
+            styles += levelStyle(i, std::get<1>(cases[i]), std::get<2>(cases[i]));
+            lists += QStringLiteral("<text:list text:style-name=\"L%1\"><text:list-item><text:p text:style-name=\"P1\">%2</text:p></text:list-item></text:list>").arg(i).arg(std::get<0>(cases[i]));
+        }
+        // 300 different pictures, a list of each: 256 are kept
+        for (int i = 0; i < 300; ++i) {
+            const QString name = QStringLiteral("Pictures/many%1.png").arg(i);
+            files.insert(name, odptest::png(2 + i % 40, 2 + i / 40, QColor(i % 256, 10, 10)));
+            styles += levelStyle(100 + i, name, QStringLiteral("1cm"));
+            lists += QStringLiteral("<text:list text:style-name=\"L%1\"><text:list-item><text:p text:style-name=\"P1\">Many%2</text:p></text:list-item></text:list>").arg(100 + i).arg(i);
+        }
+        const QString page = QStringLiteral("<draw:page draw:name=\"p1\" draw:master-page-name=\"Default\"><draw:frame draw:layer=\"layout\" svg:width=\"20cm\" svg:height=\"8cm\" svg:x=\"1cm\" svg:y=\"1cm\"><draw:text-box>")
+            + lists + QStringLiteral("</draw:text-box></draw:frame></draw:page>");
+        QString err;
+        auto d = deck::importOdp(odptest::odpZip(odptest::odpContent(styles, page), odptest::odpStyles(), files), &err);
+        QVERIFY2(d, qPrintable(err));
+        QMap<QString, QPair<bool, double>> found;   // text -> (a picture, its size)
+        int pictured = 0;
+        for (const auto &it : d->pages[0]->items) {
+            if (it->type() != ItemType::Text) continue;
+            const QTextDocument *story = d->storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+            for (QTextBlock b = story ? story->firstBlock() : QTextBlock(); b.isValid(); b = b.next()) {
+                if (!b.textList()) continue;
+                const bool picture = !b.textList()->format().property(jp::tp::BulletPicture).toByteArray().isEmpty();
+                found.insert(b.text(), {picture, b.textList()->format().property(jp::tp::BulletSize).toDouble()});
+                if (b.text().startsWith(QLatin1String("Many")) && picture) ++pictured;
+            }
+        }
+        QVERIFY(found["Good"].first);
+        for (const char *plain : {"Missing", "NotPicture", "Outside", "Address", "Bomb"}) {
+            QVERIFY2(found.contains(QString::fromLatin1(plain)), plain);
+            QVERIFY2(!found[QString::fromLatin1(plain)].first, plain);
+        }
+        QVERIFY(found["Huge"].first);
+        QVERIFY(std::abs(found["Huge"].second - 80) < 0.01);   // four times the 20-point text
+        QCOMPARE(pictured, 255);   // (256 pictures were kept: the 255 here and the one of "Good" and "Huge")
     }
 
     // A picture bullet in a layout placeholder's list style and in the master's body style is still one after a save and an open.
@@ -2146,10 +2291,15 @@ private Q_SLOTS:
         QVERIFY(m.hasMatch());
         QVERIFY(m.captured(1).toDouble() > 0.9);   // (150% of 20 points: a little over a centimeter)
         QVERIFY(QString::fromUtf8(zip.value(QStringLiteral("META-INF/manifest.xml"))).contains(QStringLiteral("manifest:full-path=\"%1\" manifest:media-type=\"image/png\"").arg(picturePart)));
-        // The file opens (the bullet comes back as the plain one: the reader does not read an image bullet).
+        // The file opens and its bullets are the picture, at the size they had.
         DeckWindow back;
         QVERIFY(back.openFile(odp));
-        QCOMPARE(int(bulletsOf(*back.editor()->doc(), QStringLiteral("Pic")).size()), 4);
+        const auto reopened = bulletsOf(*back.editor()->doc(), QStringLiteral("Pic"));
+        QCOMPARE(int(reopened.size()), 4);
+        for (const auto &b : reopened) {
+            QCOMPARE(b.first, green);
+            QVERIFY(std::abs(b.second - before[0].second) < 0.5);
+        }
         Settings::get().removeRecentFile(odp);
     }
 

@@ -136,6 +136,30 @@ void Reader::buildLinks()
             ++count;
         }
     }
+    // The pictures of image list levels, as parts that DrawingML's picture bullets name by relationship: each distinct picture of a kind a bullet can use, once.
+    constexpr int kMostBulletPictures = 256;                   // real decks use a handful
+    constexpr qint64 kMostBulletPictureBytes = 4 << 20, kMostBulletPictureTotal = 64 << 20;
+    qint64 total = 0;
+    int pictures = 0;
+    QSet<QString> tried;
+    for (QDomDocument *d : {&m_contentDom, &m_stylesDom}) {
+        const QDomNodeList list = d->elementsByTagNameNS(QStringLiteral("urn:oasis:names:tc:opendocument:xmlns:text:1.0"), QStringLiteral("list-level-style-image"));
+        for (int i = 0; i < list.size() && i < 100000; ++i) {
+            const QString href = list.item(i).toElement().attributeNS(QStringLiteral("http://www.w3.org/1999/xlink"), QStringLiteral("href"));
+            const QString part = href.isEmpty() || href.contains(QLatin1String("://")) ? QString() : office::resolvePartName(QStringLiteral("/"), href);
+            const QString key = QStringLiteral("bullet-picture:") + part.toLower();
+            if (part.isEmpty() || tried.contains(key) || !m_pkg.hasPart(part)) continue;
+            tried.insert(key);
+            if (m_pkg.partSize(part) > kMostBulletPictureBytes || total + m_pkg.partSize(part) > kMostBulletPictureTotal || pictures >= kMostBulletPictures) continue;
+            const QByteArray bytes = m_pkg.part(part);
+            const QString kind = office::imageFormat(bytes);
+            if ((kind != QLatin1String("png") && kind != QLatin1String("jpeg")) || !bulletPictureFits(bytes)) continue;
+            total += bytes.size();
+            const QString name = QStringLiteral("/bullet%1.%2").arg(++pictures).arg(kind == QLatin1String("jpeg") ? QStringLiteral("jpg") : kind);
+            w.addPart(name, bytes, QStringLiteral("image/") + kind);
+            m_linkIds.insert(key, w.addRelationship(QStringLiteral("/links.xml"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"), name));
+        }
+    }
     m_links.read(w.finish());
 }
 
