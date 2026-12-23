@@ -83,6 +83,8 @@ WriteWindow::WriteWindow(QWidget *parent) : AppWindow(parent)
 {
     setObjectName(QStringLiteral("writeWindow"));
     setAcceptDrops(true);
+    // (a color button of the ribbon that is not given colors of its own offers the open file's)
+    ColorButton::setSchemeSource(this, [this] { return m_doc ? m_doc->flow().env.colors : builtinColorSchemes().value(0); });
     setWindowIcon(drawnIcon([](QPainter *p, const QRectF &r) {
         p->setPen(Qt::NoPen);
         p->setBrush(appInfo().accent);
