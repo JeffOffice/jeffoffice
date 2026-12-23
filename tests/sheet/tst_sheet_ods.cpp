@@ -5,12 +5,14 @@
 
 #include "calc/numfmt.h"
 #include "io/zip.h"
+#include "office/packageprops.h"
 #include "sheet/ods.h"
 #include "sheet/externalbooks.h"
 #include "sheet/foreignbook.h"
 #include "sheet/odsformat.h"
 #include "sheet/odsformula.h"
 #include "sheet/oldsave.h"
+#include "odt/odtcommon.h"
 #include "sheet/xlsxbase.h"
 
 class SheetOdsTests : public QObject {
@@ -1015,6 +1017,157 @@ private Q_SLOTS:
         QVERIFY(qAbs(b.format.defaultColWidth - 144.0 / 7.0) < 0.1);   // (the three columns share a width, which is the sheet's)
         QCOMPARE(back.info().definedNames.size(), 1);
         QCOMPARE(back.info().definedNames[0].ref, QStringLiteral("S!$A$1:$B$1"));
+    }
+
+    // An .xlsx workbook with these document properties (the three property parts, related to the package as a program that wrote them does).
+    static QByteArray xlsxWithProperties(const PackageProps &props)
+    {
+        QMap<QString, QByteArray> parts;
+        jp::readZip(sheettest::buildXlsx({sheettest::worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))}), parts);
+        parts[QStringLiteral("docProps/core.xml")] = writeCoreProps(QByteArray(), props);
+        parts[QStringLiteral("docProps/app.xml")] = writeAppProps(QByteArray(), props);
+        parts[QStringLiteral("docProps/custom.xml")] = writeCustomProps(QByteArray(), props);
+        parts[QStringLiteral("[Content_Types].xml")].replace("</Types>", QByteArray("<Override PartName=\"/docProps/core.xml\" ContentType=\"") + kCorePartType + "\"/><Override PartName=\"/docProps/app.xml\" ContentType=\""
+                                                                              + kAppPartType + "\"/><Override PartName=\"/docProps/custom.xml\" ContentType=\"" + kCustomPartType + "\"/></Types>");
+        parts[QStringLiteral("_rels/.rels")].replace("</Relationships>", QByteArray("<Relationship Id=\"rIdP1\" Type=\"") + kCoreRelationship + "\" Target=\"docProps/core.xml\"/><Relationship Id=\"rIdP2\" Type=\"" + kAppRelationship
+                                                                          + "\" Target=\"docProps/app.xml\"/><Relationship Id=\"rIdP3\" Type=\"" + kCustomRelationship + "\" Target=\"docProps/custom.xml\"/></Relationships>");
+        jp::ZipWriter z;
+        for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+        return z.finish();
+    }
+    static PackageProps someProperties()
+    {
+        PackageProps p;
+        p.title = QStringLiteral("Q3 <budget> & \"plan\"");
+        p.subject = QStringLiteral("Sales & costs");
+        p.creator = QStringLiteral("Ada <ada@example.org>");
+        p.lastModifiedBy = QStringLiteral("Grace");
+        p.keywords = QStringLiteral("a, b & c");
+        p.comments = QStringLiteral("Line one\nLine two ]]> done");
+        p.revision = QStringLiteral("7");
+        p.created = QDateTime(QDate(2024, 3, 5), QTime(10, 20, 30), QTimeZone::UTC);
+        p.modified = QDateTime(QDate(2025, 6, 7), QTime(8, 9, 10), QTimeZone::UTC);
+        p.printed = QDateTime(QDate(2025, 6, 8), QTime(1, 2, 3), QTimeZone::UTC);
+        p.totalMinutes = 135;
+        p.pages = 3;
+        p.words = 42;
+        auto custom = [&](const char *name, const char *type, const QString &value) {
+            CustomProperty c;
+            c.name = QString::fromLatin1(name);
+            c.type = QString::fromLatin1(type);
+            c.value = value;
+            p.custom.push_back(c);
+        };
+        custom("Project <X>", "lpwstr", QStringLiteral("a & b < c > \"d\""));
+        custom("Count", "i4", QStringLiteral("12"));
+        custom("Ratio", "r8", QStringLiteral("2.5"));
+        custom("Reviewed", "bool", QStringLiteral("true"));
+        custom("Due", "filetime", QStringLiteral("2026-01-02T03:04:05Z"));
+        return p;
+    }
+    static void compareStandard(const PackageProps &got, const PackageProps &want)
+    {
+        QCOMPARE(got.title, want.title);
+        QCOMPARE(got.subject, want.subject);
+        QCOMPARE(got.creator, want.creator);
+        QCOMPARE(got.lastModifiedBy, want.lastModifiedBy);
+        QCOMPARE(got.keywords, want.keywords);
+        QCOMPARE(got.comments, want.comments);
+        QCOMPARE(got.revision, want.revision);
+        QCOMPARE(got.created, want.created);
+        QCOMPARE(got.modified, want.modified);
+        QCOMPARE(got.printed, want.printed);
+        QCOMPARE(got.totalMinutes, want.totalMinutes);
+        QCOMPARE(got.pages, want.pages);
+        QCOMPARE(got.words, want.words);
+        QCOMPARE(got.custom.size(), want.custom.size());
+        for (int i = 0; i < want.custom.size(); ++i) {
+            QCOMPARE(got.custom[i].name, want.custom[i].name);
+            QCOMPARE(got.custom[i].type, want.custom[i].type);
+            QCOMPARE(got.custom[i].value, want.custom[i].value);
+        }
+    }
+
+    // A copy saved as .ods holds the workbook's document properties (listed in the manifest, characters that need escaping escaped), and they come back through the reader and through an .xlsx saved
+    // from the .ods copy: nothing the file holds is lost.
+    void documentPropertiesGoThroughAnOdsCopyAndBack()
+    {
+        const PackageProps want = someProperties();
+        Package package;
+        Workbook wb;
+        QString why;
+        QVERIFY2(package.readLazy(xlsxWithProperties(want), &why) && wb.open(package, &why), qPrintable(why));
+        QByteArray ods;
+        CopyReport report;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(ods, parts));
+        const QByteArray meta = parts.value(QStringLiteral("meta.xml"));
+        QVERIFY2(meta.contains("<dc:title>Q3 &lt;budget&gt; &amp; \"plan\"</dc:title>"), meta.constData());
+        QVERIFY2(meta.contains("meta:name=\"Project &lt;X&gt;\" meta:value-type=\"string\">a &amp; b &lt; c &gt; \"d\"</meta:user-defined>"), meta.constData());
+        QVERIFY(meta.contains("meta:value-type=\"float\">12<"));
+        QVERIFY(meta.contains("meta:value-type=\"boolean\">true<"));
+        QVERIFY(meta.contains("meta:value-type=\"date\">2026-01-02T03:04:05<"));
+        QVERIFY(parts.value(QStringLiteral("META-INF/manifest.xml")).contains("manifest:full-path=\"meta.xml\""));
+        QVERIFY(report.notKept.isEmpty());
+        // (the .ods file read again)
+        Workbook back = open(ods);
+        compareStandard(back.documentProperties(), want);
+        // (and saved as an .xlsx)
+        QByteArray xlsx;
+        QVERIFY2(writeBaseXlsx(back, &xlsx, &why), qPrintable(why));
+        Workbook again;
+        QVERIFY2(openBytes(xlsx, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
+        compareStandard(again.documentProperties(), want);
+    }
+
+    // A properties value the format has no place for is named in the copy's notes, and what it holds a place for is still written.
+    void propertiesWithNoPlaceInOdsAreNamed()
+    {
+        PackageProps want = someProperties();
+        want.category = QStringLiteral("Finance");
+        want.company = QStringLiteral("Example Co");
+        CustomProperty list;
+        list.name = QStringLiteral("Tags");
+        list.type = QStringLiteral("vector");
+        list.raw = "<property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"9\" name=\"Tags\"><vt:vector xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\" size=\"1\" baseType=\"lpstr\"><vt:lpstr>x</vt:lpstr></vt:vector></property>";
+        want.custom.push_back(list);
+        Package package;
+        Workbook wb;
+        QString why;
+        QVERIFY2(package.readLazy(xlsxWithProperties(want), &why) && wb.open(package, &why), qPrintable(why));
+        QByteArray ods;
+        CopyReport report;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        const QString notes = report.notKept.join(QLatin1Char('\n'));
+        QVERIFY2(notes.contains(QStringLiteral("category, company")) && !notes.contains(QStringLiteral("manager")), qPrintable(notes));
+        QVERIFY2(notes.contains(QStringLiteral(": 1 left out")), qPrintable(notes));
+        want.custom.pop_back();
+        compareStandard(open(ods).documentProperties(), want);
+    }
+
+    // A document with no meta.xml opens as before, with no properties, and an .xlsx saved from it has none; a meta.xml with more custom properties than are kept keeps the first ones and says so.
+    void anOdsWithoutMetaOpensAndOneWithTooManyKeepsSome()
+    {
+        const QByteArray content = contentXml(table(QStringLiteral("S"), row(stringCell(QStringLiteral("x")))), QString(), QString());
+        Workbook plain = open(buildOds(content));
+        QVERIFY(plain.documentProperties().title.isEmpty() && plain.documentProperties().custom.isEmpty());
+        QByteArray xlsx;
+        QString why;
+        QVERIFY2(writeBaseXlsx(plain, &xlsx, &why), qPrintable(why));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(xlsx, parts));
+        QVERIFY(!parts.contains(QStringLiteral("docProps/core.xml")) && !parts.contains(QStringLiteral("docProps/custom.xml")));
+
+        QByteArray meta = "<?xml version=\"1.0\"?><office:document-meta xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\"><office:meta>";
+        const int many = jp::office::odt::kMostCustomProperties + 5;
+        for (int i = 0; i < many; ++i) meta += "<meta:user-defined meta:name=\"p" + QByteArray::number(i) + "\">v</meta:user-defined>";
+        meta += "</office:meta></office:document-meta>";
+        QMap<QString, QByteArray> extra;
+        extra.insert(QStringLiteral("meta.xml"), meta);
+        Workbook big = open(buildOds(content, QString(), QByteArray(), extra));
+        QCOMPARE(big.documentProperties().custom.size(), qsizetype(jp::office::odt::kMostCustomProperties));
+        QVERIFY(big.foreignBook()->changed().join(QLatin1Char('\n')).contains(QStringLiteral(": 5 left out")));
     }
 };
 
