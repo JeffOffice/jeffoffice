@@ -1329,6 +1329,58 @@ private Q_SLOTS:
         for (const QString &name : names) expectPartOnce(bare, name, 0);
     }
 
+    // The editing duration keeps its seconds (and reads days), through a copy saved as .ods.
+    void theEditingDurationKeepsItsSeconds()
+    {
+        auto minutes = [](const char *span, int *seconds) {
+            const PackageProps p = open(odsWithMeta(QByteArray("<meta:editing-duration>") + span + "</meta:editing-duration>")).documentProperties();
+            *seconds = p.editingSeconds;
+            return p.totalMinutes;
+        };
+        int seconds = -1;
+        QCOMPARE(minutes("PT1H2M45S", &seconds), qint64(62));
+        QCOMPARE(seconds, 45);
+        QCOMPARE(minutes("P1DT2H", &seconds), qint64(26 * 60));
+        QCOMPARE(minutes("PT45.9S", &seconds), qint64(0));
+        QCOMPARE(seconds, 45);
+        QCOMPARE(minutes("PT", &seconds), qint64(-1));
+        Workbook wb = open(odsWithMeta("<meta:editing-duration>PT1H2M45S</meta:editing-duration>"));
+        QByteArray ods;
+        QString why;
+        CopyReport report;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(ods, parts));
+        QVERIFY2(parts.value(QStringLiteral("meta.xml")).contains("<meta:editing-duration>PT1H2M45S</meta:editing-duration>"), parts.value(QStringLiteral("meta.xml")).constData());
+    }
+
+    // A custom property name used twice keeps the first value and counts the rest as left out.
+    void aRepeatedCustomPropertyNameKeepsTheFirst()
+    {
+        Workbook wb = open(odsWithMeta("<meta:user-defined meta:name=\"Team\">Blue</meta:user-defined><meta:user-defined meta:name=\"Other\">x</meta:user-defined>"
+                                       "<meta:user-defined meta:name=\"Team\">Red</meta:user-defined>"));
+        const PackageProps got = wb.documentProperties();
+        QCOMPARE(got.custom.size(), 2);
+        QCOMPARE(got.custom[0].value, QStringLiteral("Blue"));
+        QVERIFY(wb.foreignBook()->changed().join(QLatin1Char('\n')).contains(QStringLiteral(": 1 left out")));
+    }
+
+    // A tab or a line break in a custom property's name comes back the same from an .ods copy and from an .xlsx saved from it.
+    void aCustomPropertyNameWithATabAndALineBreakRoundTrips()
+    {
+        const QString name = QStringLiteral("Line\none\ttab\rend");
+        Workbook wb = open(odsWithMeta("<meta:user-defined meta:name=\"Line&#10;one&#9;tab&#13;end\">v</meta:user-defined>"));
+        QCOMPARE(wb.documentProperties().custom.value(0).name, name);
+        QByteArray ods, xlsx;
+        QString why;
+        CopyReport report;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        QCOMPARE(open(ods).documentProperties().custom.value(0).name, name);
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
+        Workbook again;
+        QVERIFY2(openBytes(xlsx, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
+        QCOMPARE(again.documentProperties().custom.value(0).name, name);
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)

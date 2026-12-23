@@ -4,6 +4,8 @@
 #include "sheet/odsstyles.h"
 
 #include <QRegularExpression>
+#include <QSet>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -320,7 +322,10 @@ QByteArray userDefinedXml(const QVector<CustomProperty> &custom, int *leftOut)
             continue;
         }
         ++written;
-        x += "<meta:user-defined meta:name=\"" + esc(c.name) + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
+        // (a tab or line break in an attribute is read back as a space unless it is written as a character reference)
+        QByteArray name = esc(c.name);
+        name.replace('\t', "&#9;").replace('\n', "&#10;").replace('\r', "&#13;");
+        x += "<meta:user-defined meta:name=\"" + name + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
     }
     if (leftOut) *leftOut = out;
     return x;
@@ -345,7 +350,7 @@ QByteArray metaElementsXml(const PackageProps &p)
     when("dc:date", p.modified);
     when("meta:print-date", p.printed);
     text("meta:editing-cycles", p.revision);
-    if (p.totalMinutes >= 0) text("meta:editing-duration", QStringLiteral("PT%1H%2M0S").arg(p.totalMinutes / 60).arg(p.totalMinutes % 60));
+    if (p.totalMinutes >= 0) text("meta:editing-duration", QStringLiteral("PT%1H%2M%3S").arg(p.totalMinutes / 60).arg(p.totalMinutes % 60).arg(std::clamp(p.editingSeconds, 0, 59)));
     if (p.pages >= 0 || p.words >= 0 || p.characters >= 0 || p.paragraphs >= 0) {
         x += "<meta:document-statistic";
         auto count = [&](const char *name, int v) {
@@ -378,6 +383,7 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut, bool *no
         const int n = o.at(c, name).trimmed().toInt(&ok);
         return ok && n >= 0 ? n : -1;
     };
+    QSet<QString> names;
     // (a standard field longer than a custom value may be is not kept)
     auto field = [&](int c) {
         const QString v = t.text(c);
@@ -388,8 +394,11 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut, bool *no
     for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
         if (o.is(c, "meta:user-defined")) {
             const CustomProperty cp = p.custom.size() < kMostCustomProperties ? userDefinedProperty(o, c) : CustomProperty();
-            if (!cp.name.isEmpty()) p.custom.push_back(cp);
-            else if (customLeftOut) ++*customLeftOut;
+            // (a name used twice keeps its first value: the part a copy is written with does too)
+            if (!cp.name.isEmpty() && !names.contains(cp.name)) {
+                names.insert(cp.name);
+                p.custom.push_back(cp);
+            } else if (customLeftOut) ++*customLeftOut;
         } else if (o.is(c, "dc:title")) p.title = field(c);
         else if (o.is(c, "dc:description")) p.comments = field(c);
         else if (o.is(c, "dc:subject")) p.subject = field(c);
@@ -405,9 +414,14 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut, bool *no
         else if (o.is(c, "meta:print-date")) p.printed = odfDateTime(t.text(c));
         else if (o.is(c, "meta:editing-cycles")) p.revision = field(c);
         else if (o.is(c, "meta:editing-duration")) {
-            static const QRegularExpression span(QStringLiteral("^PT(?:(\\d{1,9})H)?(?:(\\d{1,9})M)?(?:\\d+(?:\\.\\d+)?S)?$"));
+            // (days, hours, minutes, and seconds, as xsd:duration has them; a part of a second is not kept)
+            static const QRegularExpression span(QStringLiteral("^P(?:(\\d{1,6})D)?(?:T(?:(\\d{1,9})H)?(?:(\\d{1,9})M)?(?:(\\d{1,9})(?:\\.\\d+)?S)?)?$"));
             const QRegularExpressionMatch m = span.match(t.text(c).trimmed());
-            if (m.hasMatch()) p.totalMinutes = m.captured(1).toLongLong() * 60 + m.captured(2).toLongLong();
+            if (m.hasMatch() && !(m.captured(1).isEmpty() && m.captured(2).isEmpty() && m.captured(3).isEmpty() && m.captured(4).isEmpty())) {
+                const qint64 seconds = m.captured(1).toLongLong() * 86400 + m.captured(2).toLongLong() * 3600 + m.captured(3).toLongLong() * 60 + m.captured(4).toLongLong();
+                p.totalMinutes = seconds / 60;
+                p.editingSeconds = int(seconds % 60);
+            }
         } else if (o.is(c, "meta:document-statistic")) {
             p.pages = count(c, "meta:page-count");
             p.words = count(c, "meta:word-count");
