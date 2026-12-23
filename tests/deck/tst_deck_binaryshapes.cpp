@@ -1875,6 +1875,195 @@ private Q_SLOTS:
         QCOMPARE(jp::bulletPicturePixelsDecoded() - before, qint64(0));
     }
 
+    // A .pptx's picture bullets go through the window's own save and open: the picture's bytes, the bullet's size, and the drawing as a picture stay, a picture
+    // used by several paragraphs is one part, and a bullet whose picture is missing or is no picture is a plain bullet (never a crash).
+    void pptxPictureBulletsSurviveSaveAndOpen()
+    {
+        auto png = [&](QRgb color) {
+            QImage image(9, 9, QImage::Format_ARGB32);
+            image.fill(color);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        const QByteArray green = png(qRgb(0, 160, 0)), orange = png(qRgb(240, 130, 0));
+        Parts parts = samplePptx();
+        auto paragraph = [&](const QString &rId, const QString &size, const QString &text) {
+            return QStringLiteral("<a:p><a:pPr marL=\"342900\" indent=\"-342900\">%3<a:buBlip><a:blip r:embed=\"%1\"/></a:buBlip></a:pPr><a:r><a:rPr lang=\"en-US\"/><a:t>%2</a:t></a:r></a:p>")
+                .arg(rId, text, size);
+        };
+        const QString box = QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"20\" name=\"Bullets\"/><p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr><p:spPr>") + xfrm(914400, 914400, 3048000, 1828800)
+                            + QStringLiteral("</p:spPr><p:txBody><a:bodyPr wrap=\"square\"/><a:lstStyle/>")
+                            + paragraph(QStringLiteral("rId4"), QStringLiteral("<a:buSzPct val=\"150000\"/>"), QStringLiteral("GreenA")) + paragraph(QStringLiteral("rId4"), QString(), QStringLiteral("GreenB"))
+                            + paragraph(QStringLiteral("rId5"), QString(), QStringLiteral("Orange")) + paragraph(QStringLiteral("rId22"), QString(), QStringLiteral("Missing"))
+                            + paragraph(QStringLiteral("rId6"), QString(), QStringLiteral("NotPicture")) + QStringLiteral("</p:txBody></p:sp>");
+        parts.data["/ppt/slides/slide1.xml"].xml.replace("</p:spTree>", (box + QStringLiteral("</p:spTree>")).toUtf8());
+        parts.data["/ppt/media/bullet1.png"] = {QStringLiteral("image/png"), green};
+        parts.data["/ppt/media/bullet2.png"] = {QStringLiteral("image/png"), orange};
+        parts.data["/ppt/media/notes.xml"] = {QStringLiteral("application/xml"), QByteArray("<a/>")};
+        parts.rels << Rel{"/ppt/slides/slide1.xml", "image", "/ppt/media/bullet1.png"} << Rel{"/ppt/slides/slide1.xml", "image", "/ppt/media/bullet2.png"}
+                   << Rel{"/ppt/slides/slide1.xml", "image", "/ppt/media/notes.xml"};
+        QTemporaryDir dir;
+        const QString oldPath = dir.filePath(QStringLiteral("in.pptx")), newPath = dir.filePath(QStringLiteral("out.pptx")), thirdPath = dir.filePath(QStringLiteral("again.pptx"));
+        {
+            QFile out(oldPath);
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(pack(parts));
+        }
+        struct Bullet { QByteArray picture; double size = 0; bool list = false; bool drawn = false; };
+        auto bulletsOf = [&](const Document &doc) {
+            QMap<QString, Bullet> found;
+            for (const auto &it : doc.pages[0]->items) {
+                if (it->type() != ItemType::Text) continue;
+                const QTextDocument *story = doc.storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+                for (QTextBlock b = story ? story->firstBlock() : QTextBlock(); b.isValid(); b = b.next()) {
+                    if (b.text() != QLatin1String("GreenA") && b.text() != QLatin1String("GreenB") && b.text() != QLatin1String("Orange") && b.text() != QLatin1String("Missing") && b.text() != QLatin1String("NotPicture")) continue;
+                    Bullet x;
+                    if (b.textList()) {
+                        x.list = true;
+                        x.picture = b.textList()->format().property(jp::tp::BulletPicture).toByteArray();
+                        x.size = b.textList()->format().property(jp::tp::BulletSize).toDouble();
+                        x.drawn = !jp::bulletPictureImage(x.picture).isNull();
+                    }
+                    found.insert(b.text(), x);
+                }
+            }
+            return found;
+        };
+        auto check = [&](const Document &doc) {
+            const QMap<QString, Bullet> b = bulletsOf(doc);
+            QCOMPARE(int(b.size()), 5);
+            QCOMPARE(b["GreenA"].picture, green);
+            QCOMPARE(b["GreenB"].picture, green);
+            QCOMPARE(b["Orange"].picture, orange);
+            QVERIFY(b["GreenA"].drawn && b["GreenB"].drawn && b["Orange"].drawn);
+            QVERIFY(b["GreenA"].size > 0);
+            QVERIFY(!(b["GreenB"].size > 0));
+            QVERIFY(b["Missing"].list && b["Missing"].picture.isEmpty());
+            QVERIFY(b["NotPicture"].list && b["NotPicture"].picture.isEmpty());
+        };
+        double sizeBefore = 0;
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(oldPath));
+            check(*w.editor()->doc());
+            sizeBefore = bulletsOf(*w.editor()->doc())["GreenA"].size;
+            w.setSavePathChooser([&](const QString &, const QString &) { return newPath; });
+            QVERIFY(w.saveAs());
+            w.editor()->markSaved();
+        }
+        {
+            DeckWindow again;
+            QVERIFY(again.openFile(newPath));
+            check(*again.editor()->doc());
+            QCOMPARE(bulletsOf(*again.editor()->doc())["GreenA"].size, sizeBefore);
+            again.setSavePathChooser([&](const QString &, const QString &) { return thirdPath; });
+            QVERIFY(again.saveAs());
+            again.editor()->markSaved();
+        }
+        {
+            DeckWindow third;
+            QVERIFY(third.openFile(thirdPath));
+            check(*third.editor()->doc());
+        }
+        Exported saved;
+        QString why;
+        QVERIFY2(unpack(fileBytes(newPath), &saved, &why), qPrintable(why));
+        QVERIFY2(packageProblem(saved).isEmpty(), qPrintable(packageProblem(saved)));
+        int greens = 0, oranges = 0;
+        for (auto it = saved.zip.constBegin(); it != saved.zip.constEnd(); ++it) {
+            if (!it.key().startsWith(QLatin1String("ppt/media/"))) continue;
+            greens += it.value() == green;
+            oranges += it.value() == orange;
+        }
+        QCOMPARE(greens, 1);   // (written once, though two paragraphs use it)
+        QCOMPARE(oranges, 1);
+        Settings::get().removeRecentFile(oldPath);
+        Settings::get().removeRecentFile(newPath);
+        Settings::get().removeRecentFile(thirdPath);
+    }
+
+    // A picture bullet in a layout placeholder's list style and in the master's body style is still one after a save and an open.
+    void pptxPictureBulletsOfLayoutsAndMastersSurviveSaveAndOpen()
+    {
+        auto png = [&](QRgb color) {
+            QImage image(9, 9, QImage::Format_ARGB32);
+            image.fill(color);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        const QByteArray green = png(qRgb(0, 160, 0)), orange = png(qRgb(240, 130, 0));
+        Parts parts = samplePptx();
+        const QString level = QStringLiteral("<a:lvl1pPr marL=\"342900\" indent=\"-342900\"><a:buSzPct val=\"150000\"/><a:buBlip><a:blip r:embed=\"%1\"/></a:buBlip><a:defRPr sz=\"2000\"/></a:lvl1pPr>");
+        // (the layout's relationships hold the master, as rId1; the master's the two layouts, and the theme)
+        QByteArray &layout = parts.data["/ppt/slideLayouts/slideLayout2.xml"].xml;
+        const QByteArray at = "name=\"Content Placeholder 2\"";
+        const qsizetype in = layout.indexOf(at);
+        QVERIFY(in > 0);
+        const qsizetype lst = layout.indexOf("<a:lstStyle/>", in);
+        QVERIFY(lst > 0);
+        layout.replace(lst, 13, ("<a:lstStyle>" + level.arg(QStringLiteral("rId2")) + "</a:lstStyle>").toUtf8());
+        QByteArray &master = parts.data["/ppt/slideMasters/slideMaster1.xml"].xml;
+        const QByteArray old = "<a:lvl1pPr marL=\"228600\" indent=\"-228600\"><a:buChar char=\"&#8226;\"/><a:defRPr sz=\"2800\"/></a:lvl1pPr>";
+        QVERIFY(master.contains(old));
+        master.replace(old, level.arg(QStringLiteral("rId4")).toUtf8());
+        parts.data["/ppt/media/layoutbullet.png"] = {QStringLiteral("image/png"), green};
+        parts.data["/ppt/media/masterbullet.png"] = {QStringLiteral("image/png"), orange};
+        parts.rels << Rel{"/ppt/slideLayouts/slideLayout2.xml", "image", "/ppt/media/layoutbullet.png"} << Rel{"/ppt/slideMasters/slideMaster1.xml", "image", "/ppt/media/masterbullet.png"};
+        QTemporaryDir dir;
+        const QString oldPath = dir.filePath(QStringLiteral("in.pptx")), newPath = dir.filePath(QStringLiteral("out.pptx"));
+        {
+            QFile out(oldPath);
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(pack(parts));
+        }
+        // What the first paragraph of the text "Click to edit Master text styles" of each page of masters holds: its bullet's picture and size.
+        auto bulletsOf = [&](const Document &doc) {
+            QVector<QPair<QByteArray, double>> found;
+            for (const auto &m : doc.masters)
+                for (const auto &it : m->items) {
+                    if (it->type() != ItemType::Text) continue;
+                    const QTextDocument *story = doc.storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+                    for (QTextBlock b = story ? story->firstBlock() : QTextBlock(); b.isValid(); b = b.next())
+                        if (b.text() == QLatin1String("Click to edit Master text styles"))
+                            found.append({b.textList() ? b.textList()->format().property(jp::tp::BulletPicture).toByteArray() : QByteArray(), b.textList() ? b.textList()->format().property(jp::tp::BulletSize).toDouble() : 0.0});
+                }
+            return found;
+        };
+        QVector<QPair<QByteArray, double>> before;
+        {
+            DeckWindow w;
+            QVERIFY(w.openFile(oldPath));
+            before = bulletsOf(*w.editor()->doc());
+            w.setSavePathChooser([&](const QString &, const QString &) { return newPath; });
+            QVERIFY(w.saveAs());
+            w.editor()->markSaved();
+        }
+        QVERIFY(!before.isEmpty());
+        int pictures = 0;
+        for (const auto &b : before) pictures += b.first == green || b.first == orange;
+        QVERIFY2(pictures >= 1, "the reader reads the picture bullets of a layout or a master");
+        DeckWindow again;
+        QVERIFY(again.openFile(newPath));
+        QCOMPARE(bulletsOf(*again.editor()->doc()), before);
+        Exported saved;
+        QString why;
+        QVERIFY2(unpack(fileBytes(newPath), &saved, &why), qPrintable(why));
+        int inLayouts = 0, inMasters = 0;
+        for (auto it = saved.zip.constBegin(); it != saved.zip.constEnd(); ++it) {
+            if (it.key().startsWith(QLatin1String("ppt/slideLayouts/slideLayout"))) inLayouts += it.value().count("<a:buBlip>");
+            if (it.key().startsWith(QLatin1String("ppt/slideMasters/slideMaster"))) inMasters += it.value().count("<a:buBlip>");
+        }
+        QVERIFY2(inLayouts >= 1 && inMasters >= 1, qPrintable(QStringLiteral("layouts %1, masters %2").arg(inLayouts).arg(inMasters)));
+        Settings::get().removeRecentFile(oldPath);
+        Settings::get().removeRecentFile(newPath);
+    }
+
     // A level's picture bullet and a bullet character are two ways to set the same thing, and the more specific layer wins whichever it sets: a
     // presentation-wide picture for the body's first level, under a master that gives the level a bullet character, shows the character.
     void importBinaryAMastersBulletCharacterBeatsTheDocumentsPicture()
