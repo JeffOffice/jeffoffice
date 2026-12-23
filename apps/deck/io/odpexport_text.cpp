@@ -7,11 +7,13 @@
 #include "core/items.h"
 
 #include "core/fonts.h"
+#include "office/drawingml_style.h"
 #include "core/texteffects.h"
 #include "text/textengine.h"
 #include "text/textprops.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QDate>
 #include <QDateTime>
@@ -342,6 +344,19 @@ QString Exporter::listLevelXml(int level, const QTextBlockFormat &bf, const QTex
         share = std::clamp(size / firstSize, 0.25, 4.0);
         if (std::fabs(share - size / firstSize) > 0.001)
             sayOnce(QStringLiteral("labelSize"), QCoreApplication::translate("OdpExport", "A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file."));
+    }
+    // A picture bullet is a list level that is an image (a picture of a kind this file keeps; any other is the bullet's character). The format has no size for it but its own: the bullet's size, or the text's.
+    if (bullet) {
+        const QByteArray picture = lf.property(tp::BulletPicture).toByteArray();
+        const QString kind = picture.isEmpty() ? QString() : office::imageFormat(picture);
+        if ((kind == QLatin1String("png") || kind == QLatin1String("jpeg"))) {
+            const QString part = addPictureBytes(QStringLiteral("bullet:") + QString::fromLatin1(QCryptographicHash::hash(picture, QCryptographicHash::Sha1).toHex()), picture, kind == QLatin1String("jpeg") ? QStringLiteral("jpg") : kind);
+            if (!part.isEmpty()) {
+                const double side = std::clamp(share * (firstSize > 0 ? firstSize : 18.0), 1.0, 400.0);
+                return QStringLiteral("<text:list-level-style-image text:level=\"%1\" xlink:href=\"%2\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\">").arg(level).arg(part)
+                    + QStringLiteral("<style:list-level-properties text:space-before=\"%1\" text:min-label-width=\"%2\" fo:width=\"%3\" fo:height=\"%3\"/></text:list-level-style-image>").arg(cm(std::max(0.0, labelAt)), cm(labelWidth), cm(side));
+            }
+        }
     }
     if (bullet) {
         if (custom.isEmpty()) custom = style == QTextListFormat::ListCircle ? QStringLiteral("\u25E6") : style == QTextListFormat::ListSquare ? QStringLiteral("\u25AA") : QStringLiteral("\u2022");

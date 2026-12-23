@@ -170,7 +170,7 @@ private:
     QByteArray thumbnail() const;
     QString addPicture(const QString &imageId);
     // A picture of bytes the document doesn't hold (a barcode's PNG), kept in the package once for its key.
-    QString addPictureBytes(const QString &key, const QByteArray &bytes);
+    QString addPictureBytes(const QString &key, const QByteArray &bytes, const QString &ext = QStringLiteral("png"));
     // The same, with the changes of a picture fill's colors made in it (the other suite has no way to say them); the picture as it is if there are none.
     QString addPictureChanged(const QString &imageId, const QVector<BlipEffect> &effects);
     // The picture with the background taken off, as a picture of its own (the file format has no place for the mask).
