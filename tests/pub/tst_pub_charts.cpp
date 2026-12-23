@@ -309,6 +309,43 @@ private Q_SLOTS:
         });
     }
 
+    // Format Axis shows the numbers the chart uses for what is automatic, no unit on a logarithmic scale, and what is automatic stays so.
+    void formatAxisShowsTheNumbersTheChartUses()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        ed->setDocument(publicationWithWorkbookChart());
+        ed->setCurrentPage(0);
+        ed->select(chartsOn(*ed->doc()).first()->id);
+        w.chartActions()->refresh();
+        QVERIFY(w.act(QStringLiteral("chartdesign.axisV"))->isEnabled());
+        withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
+            auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+            auto check = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+            QVERIFY(box("axisMax")->value() > 0);
+            const double major = box("axisMajor")->value();
+            QVERIFY(major > 0);
+            QVERIFY(box("axisMinor")->value() > 0 && box("axisMinor")->value() < major);
+            QVERIFY(!box("axisMajor")->isEnabled());
+            check("axisLog")->setChecked(true);
+            QCOMPARE(box("axisMajor")->text(), QString());
+            QCOMPARE(box("axisMinor")->text(), QString());
+            check("axisLog")->setChecked(false);
+            QCOMPARE(box("axisMajor")->value(), major);
+            check("axisMaxAuto")->setChecked(false);
+            box("axisMax")->setValue(1000);
+            QVERIFY(box("axisMajor")->value() > major);   // (the automatic unit follows)
+        });
+        office::Chart c;
+        QVERIFY(jp::readChartOf(*ed->doc(), *chartsOn(*ed->doc()).first(), &c));
+        const office::ChartAxis *axis = office::sheet::primaryAxis(c, false);
+        QVERIFY(axis);
+        QVERIFY(axis->autoMin && !axis->autoMax);
+        QCOMPARE(axis->max, 1000.0);
+        QCOMPARE(axis->majorUnit, 0.0);
+        QCOMPARE(axis->logBase, 0.0);
+    }
+
     // Edit Data on a chart that reads a workbook is the grid of the cells: the numbers and names go into the workbook and the chart as ONE step, and the commands that would add or take away a
     // row or column say why they are off.
     void aChartWithItsWorkbookIsEditedInTheGridAsOneStep()

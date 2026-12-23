@@ -393,6 +393,7 @@ int chartDrawnLevel(const Chart &chart, const QSizeF &size);
 // The scale chartSvg draws a value axis with: its ends and the steps of its marks, whether the axis gives them or they are automatic. (On a logarithmic scale the steps are its base.)
 struct ChartAxisScale {
     double min = 0, max = 1, major = 0.2, minor = 0.04;
+    bool logarithmic = false;   // (an axis with a base is drawn on a linear scale all the same where its numbers have no logarithm)
 };
 // The scale of the value axis `axisId` in the chart drawn at that size and `level` (chartDrawnLevel); empty for an axis that has none (of categories, or of a chart that draws no such axis).
 std::optional<ChartAxisScale> chartAxisScale(const Chart &chart, const QSizeF &size, qint64 axisId, int level = 0);
