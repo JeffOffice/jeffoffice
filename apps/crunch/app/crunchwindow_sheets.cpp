@@ -43,13 +43,16 @@ namespace crunch {
 
 // One object over the cells of a sheet, as a copy to another workbook takes it: the object as the clipboard holds it, where it is, and the marks a person gave it.
 struct CarriedObject {
-    ObjectClip clip;                  // a picture, shape, group, or connector
+    ObjectClip clip;                  // a picture, shape, group, or connector (a chart has none: see `chart`)
+    std::optional<jp::office::Chart> chart;   // a chart, with what it reads as the first workbook has it and what it showed
+    QString name, description;
     DrawingAnchor anchor;
     int prints = -1, locked = -1, hidden = -1;
 };
 
 // The objects of a sheet to put in another workbook, in the order they are drawn (the first is at the back), and what could not come, in words.
 struct SheetCarry {
+    QString sheetName;                // the sheet's name in the first workbook (what a chart's references name)
     std::vector<CarriedObject> objects;
     QStringList left;
 };
@@ -58,6 +61,7 @@ struct SheetCarry {
 struct CarryBudget {
     int objects = jp::office::sheet::kMaxAddedObjects;
     qint64 bytes = jp::office::sheet::kMaxAddedBytes;
+    qint64 points = 400000;   // (the numbers and words of the charts: what a workbook holds of the charts made since its last save, SheetObjects::Limits)
 };
 
 } // namespace crunch
@@ -523,13 +527,40 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
     auto add = [&out](const QString &what) {
         if (!out->left.contains(what)) out->left << what;
     };
+    if (m_loaded && m_loaded->book && sheet >= 0 && sheet < m_loaded->book->info().sheets.size()) out->sheetName = m_loaded->book->info().sheets[sheet].name;
     if (!m_objects) return out;
     // (objects of the drawing that are not listed: one that can't be drawn, or more anchors than are read)
     const crunch::DrawingCounts counts = m_objects->counts(sheet);
     if (counts.leftOut > 0 || counts.truncated) add(tr("other objects over the cells"));
     for (const crunch::SheetObjects::ObjectInfo &o : m_objects->describe(sheet)) {
         switch (o.kind) {
-        case Kind::Chart: add(tr("charts")); continue;
+        case Kind::Chart: {
+            crunch::CarriedObject item;
+            QString why;
+            if (budget->objects <= 0 || !m_objects->canEditChart(sheet, o.id, &why)) {
+                add(tr("charts that JeffCrunch can't copy yet"));
+                continue;
+            }
+            jp::office::Chart chart = m_objects->chartNow(sheet, o.id);
+            const qint64 points = m_objects->pointsOf(sheet, chart);
+            if (points > budget->points) {
+                add(tr("charts that JeffCrunch can't copy yet"));
+                continue;
+            }
+            budget->objects -= 1;
+            budget->points -= points;
+            chart.clearPartLinks();
+            item.chart = std::move(chart);
+            item.name = o.name;
+            item.description = o.description;
+            item.anchor = m_objects->anchorOf(sheet, o.id);
+            const crunch::ObjectState state = m_objects->stateOf(sheet, o.id);
+            item.prints = state.prints;
+            item.locked = state.locked;
+            item.hidden = state.hidden;
+            out->objects.push_back(std::move(item));
+            continue;
+        }
         case Kind::Diagram: add(tr("diagrams")); continue;
         case Kind::Other: add(tr("other objects over the cells")); continue;
         default: break;
@@ -573,8 +604,6 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
 // Puts the objects on the sheet (new, in this workbook), as one step of Undo; answers what could not be put in (empty: all of it).
 QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates)
 {
-    Q_UNUSED(name)
-    Q_UNUSED(mates)
     if (carry.objects.empty()) return QString();
     if (!m_objects || !m_session) return tr("pictures and shapes (this workbook can't hold them now)");
     std::vector<crunch::ObjectEdit> edits;
@@ -583,7 +612,26 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
     QString why;
     for (const crunch::CarriedObject &item : carry.objects) {
         QString problem;
-        const int id = m_objects->makeElement(sheet, item.clip, item.anchor, &problem);
+        int id = -1;
+        if (item.chart) {
+            // what a chart reads on the sheet itself, or on a sheet that comes with it, is read on the copy; what it reads on any other sheet of the first workbook is not read here at all: the chart keeps the
+            // numbers and words it showed, as a chart put in another workbook does (a link to the first workbook's file is for cells, and a chart has none)
+            jp::office::Chart chart = *item.chart;
+            auto follow = [&](QString *ref) {
+                if (ref->isEmpty()) return;
+                SheetLinkFacts facts;
+                const QString text = linkSheetsInFormula(*ref, carry.sheetName, name, 1, &facts, jp::calc::ParseLimits(), &mates);
+                *ref = facts.readsOthers || facts.threeD || facts.readsLinks || facts.unreadable ? QString() : text;
+            };
+            for (jp::office::ChartPlot &p : chart.plots)
+                for (jp::office::ChartSeries &s : p.series)
+                    for (QString *ref : {&s.nameRef, &s.categoryRef, &s.valueRef, &s.xRef, &s.sizeRef}) follow(ref);
+            follow(&chart.title.ref);
+            for (jp::office::ChartAxis &a : chart.axes) follow(&a.title.ref);
+            id = m_objects->makeChart(sheet, chart, item.anchor, &problem);
+        } else {
+            id = m_objects->makeElement(sheet, item.clip, item.anchor, &problem);
+        }
         if (id < 0) {
             ++refused;
             if (why.isEmpty()) why = problem;
@@ -599,11 +647,18 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
         if (item.locked >= 0) e.before.locked = e.after.locked = item.locked;
         if (item.hidden >= 0) e.after.hidden = item.hidden;
         if (item.prints >= 0) e.after.prints = item.prints;
-        // (Redo makes it again when it makes the sheet again)
-        qint64 held = item.clip.elementXml.size() + item.clip.namespaces.size();
-        for (const crunch::ClipMedia &m : item.clip.media) held += m.bytes.size();
-        e.after.remake = std::make_shared<const crunch::ObjectClip>(item.clip);
-        e.after.remakeBytes = held;
+        if (!item.chart) {
+            // (Redo makes it again when it makes the sheet again)
+            qint64 held = item.clip.elementXml.size() + item.clip.namespaces.size();
+            for (const crunch::ClipMedia &m : item.clip.media) held += m.bytes.size();
+            e.after.remake = std::make_shared<const crunch::ObjectClip>(item.clip);
+            e.after.remakeBytes = held;
+        }
+        if (item.chart) {
+            if (!item.name.isEmpty()) e.after.name = item.name;
+            e.after.describes = true;
+            e.after.description = item.description;
+        }
         edits.push_back(std::move(e));
     }
     if (!edits.empty()) {
