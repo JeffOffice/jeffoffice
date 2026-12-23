@@ -180,7 +180,7 @@ QStringList objectsOf(CrunchWindow &w, int sheet)
 }
 
 // The drawing a saved file holds for a sheet: its text, and the bytes of each picture it names.
-bool drawingIn(const QString &path, int sheet, QString *xml, QList<QByteArray> *pictures)
+bool drawingIn(const QString &path, int sheet, QString *xml, QList<QByteArray> *pictures, QList<QByteArray> *charts = nullptr)
 {
     Saved f;
     if (!f.open(path)) return false;
@@ -189,6 +189,8 @@ bool drawingIn(const QString &path, int sheet, QString *xml, QList<QByteArray> *
     if (drawings.isEmpty()) return false;
     *xml = QString::fromUtf8(f.package.part(drawings.first().target));
     for (const jp::office::Relationship &r : f.package.relationshipsOfType(drawings.first().target, QStringLiteral("/image"))) *pictures << f.package.part(r.target);
+    if (charts)
+        for (const jp::office::Relationship &r : f.package.relationshipsOfType(drawings.first().target, QStringLiteral("/chart"))) *charts << f.package.part(r.target);
     return true;
 }
 
@@ -203,6 +205,36 @@ void checkDrawnFile(const QString &path, int sheet)
     QVERIFY2(logo >= 0 && note > logo, "both are there, the picture at the back");
     QCOMPARE(pictures.size(), 1);
     QCOMPARE(pictures.first(), drawtest::pngBytes(8, 8, Qt::red));
+}
+
+// Data (a table of three columns, see drawtest::dataSheet) with a chart, and Other with three numbers. The chart has a series that reads Data and one that reads Other.
+QByteArray chartedBook()
+{
+    drawtest::SeriesSpec own;
+    own.nameRef = QStringLiteral("Data!$B$1");
+    own.name = QStringLiteral("East");
+    own.catRef = QStringLiteral("Data!$A$2:$A$4");
+    own.categories = QStringList({QStringLiteral("Q1"), QStringLiteral("Q2"), QStringLiteral("Q3")});
+    own.valRef = QStringLiteral("Data!$B$2:$B$4");
+    own.values = {10, 20, 30};
+    drawtest::SeriesSpec far;
+    far.name = QStringLiteral("Elsewhere");
+    far.catRef = QStringLiteral("Data!$A$2:$A$4");
+    far.categories = own.categories;
+    far.valRef = QStringLiteral("Other!$A$1:$A$3");
+    far.values = {7, 8, 9};
+    const QString anchors = drawtest::twoCell(4, 1, 10, 12, drawtest::chartFrame(2, QStringLiteral("rIdC1"), QStringLiteral("Sales chart")));
+    const QByteArray other = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("7"))) + row(2, cell(QStringLiteral("A2"), QStringLiteral("8"))) + row(3, cell(QStringLiteral("A3"), QStringLiteral("9"))));
+    return drawtest::bookWithDrawing({drawtest::dataSheet(), other}, drawtest::drawingPart(anchors), {drawtest::chartTarget(QStringLiteral("rIdC1"), 1, drawtest::chartPart(QStringLiteral("barChart"), {own, far}))},
+                                     QStringList({QStringLiteral("Data"), QStringLiteral("Other")}));
+}
+
+// The first chart of a sheet, as the window has it now.
+jp::office::Chart chartOn(CrunchWindow &w, int sheet)
+{
+    for (const crunch::SheetObjects::ObjectInfo &o : w.objects()->describe(sheet))
+        if (o.kind == jp::office::sheet::ObjectKind::Chart) return w.objects()->chartNow(sheet, o.id);
+    return jp::office::Chart();
 }
 
 // The new windows of the program that are not in `before`.
@@ -1185,6 +1217,68 @@ private Q_SLOTS:
         const QString told = src.win.told.join(QLatin1Char('|'));
         QVERIFY2(told.contains(QStringLiteral("Shapes, text boxes, and lines")), qPrintable(told));
         QCOMPARE(int(objectsOf(dst.win.w, 2).size()), int(jp::office::sheet::kMaxAddedObjects));
+    }
+
+    // A chart goes with its sheet whole: what it reads on the sheet is read on the copy (whatever the copy is called), and what it reads on another sheet of the first workbook is not read at all but keeps the
+    // numbers it showed, as a chart put in another workbook does; but a sheet that goes with it keeps being read, as its copy. One step of Undo, saved and read again.
+    void aSheetKeepsItsChartInAnotherWorkbook()
+    {
+        EditWindow src, dst, both;
+        QVERIFY(src.open(chartedBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(both.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QVERIFY(both.settle());
+        const int dstSteps = dst.win.w.undoStack()->index();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(!told.contains(QStringLiteral("hart"), Qt::CaseInsensitive), qPrintable(told));
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        const int made = 2;
+        QCOMPARE(objectsOf(dst.win.w, made), objectsOf(src.win.w, 0));
+        auto check = [&](CrunchWindow &w, const QString &own, int sheet) {
+            const jp::office::Chart chart = chartOn(w, sheet);
+            QVERIFY(!chart.plots.isEmpty() && chart.plots[0].series.size() == 2);
+            const jp::office::ChartSeries &a = chart.plots[0].series[0], &b = chart.plots[0].series[1];
+            QCOMPARE(a.valueRef, own + QStringLiteral("!$B$2:$B$4"));
+            QCOMPARE(a.nameRef, own + QStringLiteral("!$B$1"));
+            QVERIFY2(b.valueRef.isEmpty(), "a range on another sheet is not read");
+            QCOMPARE(b.values, QVector<double>({7, 8, 9}));
+        };
+        check(dst.win.w, QStringLiteral("'Data (2)'"), made);
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 2);
+        dst.win.w.undoStack()->redo();
+        QVERIFY(dst.settle());
+        check(dst.win.w, QStringLiteral("'Data (2)'"), made);
+        QVERIFY(saveNow(dst));
+        {
+            QString xml;
+            QList<QByteArray> pictures, charts;
+            QVERIFY(drawingIn(dst.path, made, &xml, &pictures, &charts));
+            QCOMPARE(charts.size(), 1);
+            const QString part = QString::fromUtf8(charts.first());
+            QVERIFY2(part.contains(QStringLiteral("'Data (2)'!$B$2:$B$4")) && !part.contains(QStringLiteral("Other!")), qPrintable(part));
+            QVERIFY(part.contains(QStringLiteral("<c:v>9</c:v>")));
+        }
+        // a new workbook
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> fresh = newWindows(before).first();
+        QCOMPARE(fresh->undoStack()->count(), 1);
+        check(*fresh, QStringLiteral("Data"), fresh->loaded()->book->info().order[0]);
+        delete fresh.data();
+        // both sheets together: the series that read Other read its copy
+        copyManyToOther(src, &both, {0, 1});
+        QVERIFY(both.settle());
+        QCOMPARE(both.win.w.loaded()->book->info().sheets[3].name, QStringLiteral("Other (2)"));
+        const jp::office::Chart together = chartOn(both.win.w, 2);
+        QCOMPARE(together.plots[0].series[1].valueRef, QStringLiteral("'Other (2)'!$A$1:$A$3"));
+        QCOMPARE(both.win.w.undoStack()->count(), 1);
     }
 
 
