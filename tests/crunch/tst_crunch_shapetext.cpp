@@ -1089,7 +1089,7 @@ private:
         QPointF mean;
         double angle = 0;   // the way the ink runs, in degrees from 0 to 180 (y down)
     };
-    static Stat statOf(const QImage &img, const QRect &region, const QPoint &shift)
+    static Stat statOf(const QImage &img, const QRect &region, const QPoint &shift, bool colored = false)
     {
         Stat st;
         double sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
@@ -1100,8 +1100,9 @@ private:
                 const QPoint p(qRound(x * r), qRound(y * r));
                 if (!img.rect().contains(p) || qGray(img.pixel(p)) > 110) continue;
                 // (the words are black: the shape's green handles and outline, and the blue of a selection, are not ink)
+                // (the editor's own picture holds only its words, and a machine whose font settings ask for colored edges draws them with colored edges: those count too)
                 const QRgb c = img.pixel(p);
-                if (std::max({qRed(c), qGreen(c), qBlue(c)}) - std::min({qRed(c), qGreen(c), qBlue(c)}) > 24) continue;
+                if (!colored && std::max({qRed(c), qGreen(c), qBlue(c)}) - std::min({qRed(c), qGreen(c), qBlue(c)}) > 24) continue;
                 ++st.n;
                 const double X = x + shift.x(), Y = y + shift.y();
                 sx += X; sy += Y; sxx += X * X; syy += Y * Y; sxy += X * Y;
@@ -1146,7 +1147,7 @@ private:
             QPainter p(&img);
             edit->render(&p);   // (the editor with its viewport: a level editor's words are set in from its edge)
         }
-        return statOf(img, img.rect(), edit->geometry().topLeft());
+        return statOf(img, img.rect(), edit->geometry().topLeft(), true);
     }
     static QString wrapped() { return QStringLiteral("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda omicron"); }
     static ShapeTextEdit *openTurned(EditWindow &e, int degrees, const QString &flips, Stat *sheet)
