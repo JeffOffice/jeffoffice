@@ -1,5 +1,6 @@
 #include "sheet/odsformat.h"
 
+#include <QRegularExpression>
 #include <QStringList>
 #include <QVector>
 
@@ -507,6 +508,23 @@ static bool dataStylesOf(const QString &code, const QString &baseName, OdfDataSt
     return true;
 }
 
+bool odfLocaleOf(quint32 lcid, QString *language, QString *country)
+{
+    static const struct {
+        quint16 id;
+        const char *language, *country;
+    } table[] = {{0x409, "en", "US"}, {0x809, "en", "GB"}, {0xC09, "en", "AU"}, {0x1009, "en", "CA"}, {0x407, "de", "DE"}, {0x807, "de", "CH"}, {0xC07, "de", "AT"}, {0x40C, "fr", "FR"}, {0x80C, "fr", "BE"},
+                 {0xC0C, "fr", "CA"}, {0x100C, "fr", "CH"}, {0x40A, "es", "ES"}, {0xC0A, "es", "ES"}, {0x80A, "es", "MX"}, {0x410, "it", "IT"}, {0x810, "it", "CH"}, {0x416, "pt", "BR"}, {0x816, "pt", "PT"},
+                 {0x413, "nl", "NL"}, {0x813, "nl", "BE"}};
+    for (const auto &e : table)
+        if (e.id == (lcid & 0xFFFF)) {
+            *language = QLatin1String(e.language);
+            *country = QLatin1String(e.country);
+            return true;
+        }
+    return false;
+}
+
 bool odfDataStyles(const QString &code, const QString &baseName, OdfDataStyles *out)
 {
     if (!dataStylesOf(code, baseName, out)) return false;
@@ -514,6 +532,15 @@ bool odfDataStyles(const QString &code, const QString &baseName, OdfDataStyles *
     const QString marker = QStringLiteral(" style:name=\"%1\"").arg(out->mainName);
     const qsizetype at = out->mainName.isEmpty() ? -1 : out->xml.indexOf(marker);
     if (at >= 0) out->xml.insert(at + marker.size(), QStringLiteral(" jo:code=\"%1\"").arg(escAttribute(code)));
+    // a date or time style says the language and country of its tag ([$-407]: German, Germany), where the other program's files say it; a tag this table does not have is left to jo:code
+    static const QRegularExpression tag(QStringLiteral("\\[\\$[^\\]\"-]*-([0-9A-Fa-f]{1,8})\\]"));
+    const QRegularExpressionMatch m = tag.match(code);
+    QString language, country;
+    bool ok = false;
+    const quint32 lcid = m.hasMatch() ? m.captured(1).toUInt(&ok, 16) : 0;
+    const QString dateMarker = QStringLiteral("<number:date-style style:name=\"%1\"").arg(out->mainName), timeMarker = QStringLiteral("<number:time-style style:name=\"%1\"").arg(out->mainName);
+    const qsizetype where = out->xml.indexOf(dateMarker) >= 0 ? out->xml.indexOf(dateMarker) + dateMarker.size() : out->xml.indexOf(timeMarker) >= 0 ? out->xml.indexOf(timeMarker) + timeMarker.size() : -1;
+    if (ok && where >= 0 && odfLocaleOf(lcid, &language, &country)) out->xml.insert(where, QStringLiteral(" number:language=\"%1\" number:country=\"%2\"").arg(language, country));
     return true;
 }
 

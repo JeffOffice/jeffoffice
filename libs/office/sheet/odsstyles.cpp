@@ -1,6 +1,7 @@
 #include "sheet/odsstyles.h"
 
 #include "calc/numfmt.h"
+#include "sheet/odsformat.h"
 
 #include <QCoreApplication>
 #include <QRegularExpression>
@@ -258,6 +259,18 @@ bool showsTheSame(const QString &a, const QString &b)
     return fa.formatText(QStringLiteral("Ab")).text == fb.formatText(QStringLiteral("Ab")).text;
 }
 
+// Whether the style's language and country are those of the tag the code it was written from starts with, and the style, given that tag, shows what the code does: the tag is the style's own, and is kept.
+bool styleCarriesTag(const DataStyle &style, const QString &written, const QString &code)
+{
+    static const QRegularExpression tag(QStringLiteral("\\[\\$[^\\]\"-]*-([0-9A-Fa-f]{1,8})\\]"));
+    const QRegularExpressionMatch m = tag.match(written);
+    QString language, country;
+    bool ok = false;
+    const quint32 lcid = m.hasMatch() ? m.captured(1).toUInt(&ok, 16) : 0;
+    if (!ok || style.language.isEmpty() || !odfLocaleOf(lcid, &language, &country) || language != style.language || country != style.country) return false;
+    return showsTheSame(written, QStringLiteral("[$-") + m.captured(1) + QLatin1Char(']') + code);
+}
+
 } // namespace
 
 QString StyleStore::dataStyleCode(const QString &name) const
@@ -266,7 +279,7 @@ QString StyleStore::dataStyleCode(const QString &name) const
     if (cached != m_codes.constEnd()) return cached.value();
     QString code = dataStyleCodeDepth(name, 0);
     const auto style = m_data.constFind(name);
-    if (style != m_data.constEnd() && !style->writtenCode.isEmpty() && style->writtenCode != code && showsTheSame(style->writtenCode, code)) code = style->writtenCode;
+    if (style != m_data.constEnd() && !style->writtenCode.isEmpty() && style->writtenCode != code && (showsTheSame(style->writtenCode, code) || styleCarriesTag(*style, style->writtenCode, code))) code = style->writtenCode;
     m_codes.insert(name, code);
     return code;
 }

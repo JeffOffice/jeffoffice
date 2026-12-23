@@ -15,4 +15,8 @@ struct OdfDataStyles {
 // `baseName` is the name of the style (and the start of the names of the styles it maps to). False if the code uses something OpenDocument's data styles cannot say; then nothing is set.
 bool odfDataStyles(const QString &code, const QString &baseName, OdfDataStyles *out);
 
+// The language and country (as OpenDocument names them: "de", "DE") of a locale id of a format code's tag ([$-407]); false for one this table does not have. Only the low 16 bits are read: a calendar or
+// a digit choice in the upper half has no place in a data style, and is kept only by the code the style carries (jo:code).
+bool odfLocaleOf(quint32 lcid, QString *language, QString *country);
+
 } // namespace jp::office::sheet
