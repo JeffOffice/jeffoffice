@@ -1130,8 +1130,8 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
         }
     }
     if (!flat) m.package = std::make_shared<Package>(package);
-    // (the properties: a meta.xml larger than a content part may be is not read)
-    if (!flat && package.hasPart(QStringLiteral("/meta.xml")) && package.partSize(QStringLiteral("/meta.xml")) <= limits.odsContentBytes)
+    // (the properties: a meta.xml larger than a real one could be is not read)
+    if (!flat && package.hasPart(QStringLiteral("/meta.xml")) && package.partSize(QStringLiteral("/meta.xml")) <= odt::kMaxMetaBytes)
         m.props = odt::readMetaXml(package.part(QStringLiteral("/meta.xml")), &m.propsLeftOut);
     if (!flat && package.hasPart(QStringLiteral("/META-INF/manifest.xml")) && package.partSize(QStringLiteral("/META-INF/manifest.xml")) <= (qint64(16) << 20))
         m.manifestTypes = ole::odfManifestTypes(package.part(QStringLiteral("/META-INF/manifest.xml")));

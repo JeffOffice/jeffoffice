@@ -374,21 +374,28 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut)
         const int n = o.at(c, name).trimmed().toInt(&ok);
         return ok && n >= 0 ? n : -1;
     };
+    // (a standard field longer than a custom value may be is not kept)
+    auto field = [&](int c) {
+        const QString v = t.text(c);
+        return v.size() <= kLongestPropertyValue ? v : QString();
+    };
     for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
         if (o.is(c, "meta:user-defined")) {
             const CustomProperty cp = p.custom.size() < kMostCustomProperties ? userDefinedProperty(o, c) : CustomProperty();
             if (!cp.name.isEmpty()) p.custom.push_back(cp);
             else if (customLeftOut) ++*customLeftOut;
-        } else if (o.is(c, "dc:title")) p.title = t.text(c);
-        else if (o.is(c, "dc:description")) p.comments = t.text(c);
-        else if (o.is(c, "dc:subject")) p.subject = t.text(c);
-        else if (o.is(c, "meta:keyword")) p.keywords += (p.keywords.isEmpty() ? QString() : QStringLiteral(", ")) + t.text(c);
-        else if (o.is(c, "meta:initial-creator")) p.creator = t.text(c);
-        else if (o.is(c, "dc:creator")) p.lastModifiedBy = t.text(c);
+        } else if (o.is(c, "dc:title")) p.title = field(c);
+        else if (o.is(c, "dc:description")) p.comments = field(c);
+        else if (o.is(c, "dc:subject")) p.subject = field(c);
+        else if (o.is(c, "meta:keyword")) {
+            const QString word = field(c);
+            if (!word.isEmpty() && p.keywords.size() + word.size() + 2 <= kLongestPropertyValue) p.keywords += (p.keywords.isEmpty() ? QString() : QStringLiteral(", ")) + word;
+        } else if (o.is(c, "meta:initial-creator")) p.creator = field(c);
+        else if (o.is(c, "dc:creator")) p.lastModifiedBy = field(c);
         else if (o.is(c, "meta:creation-date")) p.created = odfDateTime(t.text(c));
         else if (o.is(c, "dc:date")) p.modified = odfDateTime(t.text(c));
         else if (o.is(c, "meta:print-date")) p.printed = odfDateTime(t.text(c));
-        else if (o.is(c, "meta:editing-cycles")) p.revision = t.text(c);
+        else if (o.is(c, "meta:editing-cycles")) p.revision = field(c);
         else if (o.is(c, "meta:editing-duration")) {
             static const QRegularExpression span(QStringLiteral("^PT(?:(\\d{1,9})H)?(?:(\\d{1,9})M)?(?:\\d+(?:\\.\\d+)?S)?$"));
             const QRegularExpressionMatch m = span.match(t.text(c).trimmed());

@@ -1220,6 +1220,35 @@ private Q_SLOTS:
         QCOMPARE(got.custom[0].name, QStringLiteral("name"));
         QCOMPARE(got.custom[0].value, QStringLiteral("val"));
     }
+
+    // A meta.xml is read up to the most a real one holds, and no further; a standard field longer than a custom value may be is not kept.
+    void aLargeMetaXmlIsNotReadAndAnOverlongFieldIsNotKept()
+    {
+        using namespace jp::office::odt;
+        const QByteArray small = "<dc:title>kept</dc:title>";
+        // (padded with white space after the root, to exactly the bound, and one byte more)
+        auto padded = [&](qint64 total) {
+            QByteArray meta = odsWithMeta(small);
+            QMap<QString, QByteArray> parts;
+            jp::readZip(meta, parts);
+            QByteArray xml = parts.value(QStringLiteral("meta.xml"));
+            xml += QByteArray(int(total - xml.size()), ' ');
+            parts[QStringLiteral("meta.xml")] = xml;
+            jp::ZipWriter z;
+            for (auto it = parts.begin(); it != parts.end(); ++it) z.add(it.key(), it.value(), true);
+            return z.finish();
+        };
+        QCOMPARE(open(padded(kMaxMetaBytes)).documentProperties().title, QStringLiteral("kept"));
+        QVERIFY(open(padded(kMaxMetaBytes + 1)).documentProperties().title.isEmpty());
+
+        const QString longest(kLongestPropertyValue, QLatin1Char('a'));
+        QByteArray body = "<dc:title>" + longest.toUtf8() + "</dc:title><dc:subject>" + longest.toUtf8() + "a</dc:subject><meta:initial-creator>" + longest.toUtf8() + "a</meta:initial-creator>";
+        body += "<meta:keyword>" + longest.left(kLongestPropertyValue - 10).toUtf8() + "</meta:keyword><meta:keyword>0123456789 and more</meta:keyword>";
+        const PackageProps got = open(odsWithMeta(body)).documentProperties();
+        QCOMPARE(got.title.size(), qsizetype(kLongestPropertyValue));
+        QVERIFY(got.subject.isEmpty() && got.creator.isEmpty());
+        QCOMPARE(got.keywords.size(), qsizetype(kLongestPropertyValue - 10));
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)

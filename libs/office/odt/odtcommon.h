@@ -78,6 +78,9 @@ QByteArray esc(const QString &text, bool attribute = true);
 constexpr int kMostCustomProperties = 1000;
 constexpr int kLongestPropertyName = 255;
 constexpr int kLongestPropertyValue = 32768;
+// The most a meta.xml may hold, read at all: real ones are a few thousand bytes (a few hundred kilobytes with a thousand properties of ordinary length), so this is about 10 times more than
+// those need. A larger one is not read, and its properties are left out.
+constexpr qint64 kMaxMetaBytes = qint64(4) << 20;
 
 // A date or date and time as the standard writes them (xsd:date, or xsd:dateTime with or without a zone): in UTC, a time with no zone taken as UTC, so that no time zone or daylight saving rule of this computer changes it. Invalid for what is neither.
 QDateTime odfDateTime(const QString &text);
