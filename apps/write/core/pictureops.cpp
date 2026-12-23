@@ -1228,6 +1228,18 @@ bool changeBarcode(WriteDoc &doc, int position, const QJsonObject &settings)
     }, true);
 }
 
+// How much of the size (in points) a picture of the story the picture commands act on is given: all of it in the text; in a header or footer, what keeps it no wider than its page and no taller
+// than the share of it that fitted() gives a new picture there.
+static double sidePictureScale(const WriteDoc &doc, double width, double height)
+{
+    const QTextDocument *story = doc.pictureStory();
+    if (story == doc.story() || !doc.isHeaderFooterStory(story)) return 1;
+    int sectionIndex = 0;
+    doc.headerFooterSlotOf(story, &sectionIndex, nullptr, nullptr);
+    const flow::Section &sec = doc.flow().section(sectionIndex);
+    return std::min({1.0, sec.pageSize().width() / width, (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) * kHeaderPictureHeightShare / height});
+}
+
 bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue)
 {
     if (!std::isfinite(width) || !std::isfinite(height)) return false;
@@ -1235,15 +1247,9 @@ bool setPictureBox(WriteDoc &doc, int position, double width, double height, con
     const bool keepSize = width <= 0 || height <= 0;
     // (A picture in a header or footer is no wider than its page and no taller than the share Insert Picture gives it, as fitted() does at insert.)
     if (!keepSize) {
-        const QTextDocument *story = doc.pictureStory();
-        if (story != doc.story() && doc.isHeaderFooterStory(story)) {
-            int sectionIndex = 0;
-            doc.headerFooterSlotOf(story, &sectionIndex, nullptr, nullptr);
-            const flow::Section &sec = doc.flow().section(sectionIndex);
-            const double scale = std::min({1.0, sec.pageSize().width() / width, (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) * kHeaderPictureHeightShare / height});
-            width *= scale;
-            height *= scale;
-        }
+        const double scale = sidePictureScale(doc, width, height);
+        width *= scale;
+        height *= scale;
     }
     return changePicture(doc, position, [&](Model &m) {
         bool changed = false;
@@ -5191,12 +5197,12 @@ bool setPictureRecolor(WriteDoc &doc, int position, PictureRecolor recolor)
 
 namespace {
 
-// The picture the filters work from: its original in the file's parts (no linked picture, graphic, or barcode: those are not filtered).
-QImage filterSourceOf(const WriteDoc &doc, const QByteArray &graphic, QString *originalRid, QString *key, bool *has)
+// The picture the filters work from: its original in the file's parts, under an Id of `part` (no linked picture, graphic, or barcode: those are not filtered).
+QImage filterSourceOf(const WriteDoc &doc, const QString &part, const QByteArray &graphic, QString *originalRid, QString *key, bool *has)
 {
     office::PictureFxBlip blip;
     if (!office::readPictureFxBlip(graphic, &blip) || !isBlipPicture(graphic) || blip.shownRid.isEmpty()) return QImage();
-    const QByteArray bytes = doc.relatedPartData(blip.originalRid);
+    const QByteArray bytes = doc.partMediaData(part, blip.originalRid);
     if (bytes.isEmpty() || svg::startsLikeSvg(bytes) || !blipRefsOf(graphic).svg.isEmpty()) return QImage();
     if (originalRid) *originalRid = blip.originalRid;
     const QImage image = jp::decodePictureWithinLimits(bytes);
@@ -5209,23 +5215,23 @@ QImage filterSourceOf(const WriteDoc &doc, const QByteArray &graphic, QString *o
 
 QImage pictureOriginalAt(const WriteDoc &doc, int position, QString *key)
 {
-    const QTextDocument *story = doc.story();
+    const QTextDocument *story = doc.pictureStory();
     Inline atom;
     Model m;
     if (!story || position < 0 || position + 1 > story->characterCount() - 1 || !drawingAtomOf(formatAfter(story, position), &atom) || !parseDrawing(atom.raw, &m)) return QImage();
-    return filterSourceOf(doc, m.graphic, nullptr, key, nullptr);
+    return filterSourceOf(doc, doc.partOfPictureAt(story, position), m.graphic, nullptr, key, nullptr);
 }
 
 QImage pictureWholeImageAt(const WriteDoc &doc, int position)
 {
-    const QTextDocument *story = doc.story();
+    const QTextDocument *story = doc.pictureStory();
     Inline atom;
     Model m;
     if (!story || position < 0 || position + 1 > story->characterCount() - 1 || !drawingAtomOf(formatAfter(story, position), &atom) || !parseDrawing(atom.raw, &m)) return QImage();
     if (!isBlipPicture(m.graphic) || m.graphic.contains("r:link")) return QImage();
     const BlipRefs refs = blipRefsOf(m.graphic);
     if (refs.png.isEmpty() || !refs.svg.isEmpty()) return QImage();
-    const QByteArray bytes = doc.relatedPartData(refs.png);
+    const QByteArray bytes = doc.partMediaData(doc.partOfPictureAt(story, position), refs.png);
     if (bytes.isEmpty() || svg::startsLikeSvg(bytes)) return QImage();
     return jp::decodePictureWithinLimits(bytes);
 }
@@ -5234,7 +5240,7 @@ namespace {
 
 // The picture's filters made `filters`: the blip shows the finished picture (or the original, with none), and the extension keeps the settings. `letGo` is the finished picture it showed before.
 // False where nothing changes.
-bool applyFilters(WriteDoc &doc, Model &m, const QVector<BlipEffect> &wanted, QString *letGo, QString *madeRid)
+bool applyFilters(WriteDoc &doc, const QString &part, Model &m, const QVector<BlipEffect> &wanted, QString *letGo, QString *madeRid)
 {
     QVector<BlipEffect> filters = blipFilters(wanted);
     if (!blipEffectsChange(filters)) filters.clear();
@@ -5248,14 +5254,14 @@ bool applyFilters(WriteDoc &doc, Model &m, const QVector<BlipEffect> &wanted, QS
         return true;
     }
     QString original, key;
-    const QImage source = filterSourceOf(doc, m.graphic, &original, &key, nullptr);
+    const QImage source = filterSourceOf(doc, part, m.graphic, &original, &key, nullptr);
     if (source.isNull()) return false;
     const QByteArray png = office::pictureFxFinishedPng(source, filters, key);
     if (png.isEmpty()) return false;
     bool added = false;
-    const QString shown = doc.addMedia(png, QStringLiteral("png"), QStringLiteral("image/png"), &added);
+    const QString shown = doc.addPartMedia(part, png, QStringLiteral("png"), QStringLiteral("image/png"), &added);
     if (added && doc.mediaBytes() > doc.mediaLimit) {
-        doc.removeMedia(shown);
+        doc.removePartMedia(part, shown);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
         return false;
     }
@@ -5269,26 +5275,27 @@ bool applyFilters(WriteDoc &doc, Model &m, const QVector<BlipEffect> &wanted, QS
 
 bool setPictureFilters(WriteDoc &doc, int position, const QVector<BlipEffect> &filters)
 {
+    const QString part = doc.partOfPictureAt(doc.pictureStory(), position);
     QString letGo, made;
-    const bool changed = changePicture(doc, position, [&](Model &m) { return applyFilters(doc, m, filters, &letGo, &made); });
+    const bool changed = changePicture(doc, position, [&](Model &m) { return applyFilters(doc, part, m, filters, &letGo, &made); });
     if (!changed) {
-        if (!made.isEmpty()) doc.removeMedia(made);
+        if (!made.isEmpty()) doc.removePartMedia(part, made);
         return false;
     }
-    if (!letGo.isEmpty()) doc.letGoOfMediaIfUnused(letGo);
+    if (!letGo.isEmpty()) doc.letGoOfPartMediaIfUnused(part, letGo);
     return true;
 }
 
 namespace {
 
 // The size of the picture file a blip names, in pixels (empty when it can't be read: a linked picture, one of a kind Qt does not read).
-QSize blipPixelSize(WriteDoc &doc, const QByteArray &graphic)
+QSize blipPixelSize(WriteDoc &doc, const QString &part, const QByteArray &graphic)
 {
     BlipSpot b;
     if (!findBlip(graphic, &b)) return {};
     const QByteArray embed = attributeValue(attributesOf(b.startTag), "r:embed");
     if (embed.isEmpty()) return {};
-    QByteArray bytes = doc.relatedPartData(QString::fromLatin1(embed));
+    QByteArray bytes = doc.partMediaData(part, QString::fromLatin1(embed));
     if (bytes.isEmpty()) return {};
     QBuffer buffer(&bytes);
     buffer.open(QIODevice::ReadOnly);
@@ -5298,14 +5305,15 @@ QSize blipPixelSize(WriteDoc &doc, const QByteArray &graphic)
 
 bool resetPictureOf(WriteDoc &doc, int position, bool andSize)
 {
+    const QString part = doc.partOfPictureAt(doc.pictureStory(), position);
     return changePicture(doc, position, [&](Model &m) {
         if (!m.graphic.contains("blip")) return false;
         bool changed = applyCut(m, std::array<double, 4>{0, 0, 0, 0}.data());
         changed = applyColors(m, 0, 0, PictureRecolor::None) || changed;
         QString letGo, made;
-        if (applyFilters(doc, m, {}, &letGo, &made)) {
+        if (applyFilters(doc, part, m, {}, &letGo, &made)) {
             changed = true;
-            doc.letGoOfMediaIfUnused(letGo);
+            doc.letGoOfPartMediaIfUnused(part, letGo);
         }
         SpPr sp;
         if (splitSpPr(m.graphic, &sp)) {
@@ -5334,9 +5342,12 @@ bool resetPictureOf(WriteDoc &doc, int position, bool andSize)
         }
         if (andSize) {
             // The size the picture has in its file (96 pixels to the inch).
-            const QSize px = blipPixelSize(doc, m.graphic);
+            const QSize px = blipPixelSize(doc, part, m.graphic);
             if (!px.isEmpty()) {
                 double wp = px.width() * 0.75, hp = px.height() * 0.75;
+                const double scale = sidePictureScale(doc, wp, hp);   // (a header has no room for a page)
+                wp *= scale;
+                hp *= scale;
                 clampKeepingRatio(&wp, &hp);
                 const qint64 w = qint64(std::llround(wp * kEmuPerPoint)), h = qint64(std::llround(hp * kEmuPerPoint));
                 if (w != m.cx || h != m.cy) {
@@ -5396,9 +5407,10 @@ bool setPictureCropAspect(WriteDoc &doc, int position, double width, double heig
 
 bool setPictureCropFill(WriteDoc &doc, int position, bool fill)
 {
+    const QString part = doc.partOfPictureAt(doc.pictureStory(), position);
     return changePicture(doc, position, [&](Model &m) {
         if (!m.graphic.contains("blip") || m.graphic.contains("wsp")) return false;
-        const QSize px = blipPixelSize(doc, m.graphic);
+        const QSize px = blipPixelSize(doc, part, m.graphic);
         if (px.isEmpty()) return false;
         const QSizeF frame(double(m.cx), double(m.cy)), whole(px);
         return applyCropPlan(m, fill ? planCropFill(frame, whole) : planCropFit(frame, whole, true));
@@ -5409,15 +5421,17 @@ PictureResult changePictureFile(WriteDoc &doc, int position, const QByteArray &b
 {
     Prepared p;
     if (const PictureResult r = prepare(bytes, &p); r != PictureResult::Ok) return r;
-    QTextDocument *story = doc.story();
+    QTextDocument *story = doc.pictureStory();
     if (!isPictureAt(story, position) || position + 1 > story->characterCount() - 1) return PictureResult::Refused;
+    // (The new picture is kept under an Id of the part that holds the old one: a header has its own.)
+    const QString part = doc.partOfPictureAt(story, position);
     bool added = false;
-    const QString rid = doc.addMedia(p.bytes, p.extension, p.contentType, &added);
+    const QString rid = doc.addPartMedia(part, p.bytes, p.extension, p.contentType, &added);
     bool svgAdded = false;
-    const QString svgRid = p.svg.isEmpty() ? QString() : doc.addMedia(p.svg, QStringLiteral("svg"), QStringLiteral("image/svg+xml"), &svgAdded);
+    const QString svgRid = p.svg.isEmpty() ? QString() : doc.addPartMedia(part, p.svg, QStringLiteral("svg"), QStringLiteral("image/svg+xml"), &svgAdded);
     if ((added || svgAdded) && doc.mediaBytes() > doc.mediaLimit) {
-        if (added) doc.removeMedia(rid);
-        if (svgAdded) doc.removeMedia(svgRid);
+        if (added) doc.removePartMedia(part, rid);
+        if (svgAdded) doc.removePartMedia(part, svgRid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
         return PictureResult::TooLarge;
     }
@@ -5452,16 +5466,19 @@ PictureResult changePictureFile(WriteDoc &doc, int position, const QByteArray &b
         m.graphic = withBlip(m.graphic, b);
         if (same) return true;
         const qint64 h = std::clamp<qint64>(qint64(std::llround(double(m.cx) * p.size.height() / std::max(1.0, p.size.width()))), qint64(kLeastPictureSize * kEmuPerPoint), qint64(kMostPictureSize * kEmuPerPoint));
-        m.graphic = graphicWithSize(m.graphic, m.cx, h);
-        m.cy = h;
+        // (In a header or footer a tall one is made small enough for it, as one that is put in there is.)
+        const double scale = sidePictureScale(doc, double(m.cx) / kEmuPerPoint, double(h) / kEmuPerPoint);
+        m.cx = qint64(std::llround(double(m.cx) * scale));
+        m.cy = qint64(std::llround(double(h) * scale));
+        m.graphic = graphicWithSize(m.graphic, m.cx, m.cy);
         return true;
     });
     if (!changed) {
-        if (added) doc.removeMedia(rid);
-        if (svgAdded) doc.removeMedia(svgRid);
+        if (added) doc.removePartMedia(part, rid);
+        if (svgAdded) doc.removePartMedia(part, svgRid);
         return PictureResult::Refused;
     }
-    if (!oldSvg.isEmpty()) doc.letGoOfMediaIfUnused(oldSvg);
+    if (!oldSvg.isEmpty()) doc.letGoOfPartMediaIfUnused(part, oldSvg);
     return PictureResult::Ok;
 }
 
@@ -5564,13 +5581,14 @@ qint64 compressPictures(WriteDoc &doc, double ppi, const QVector<int> &positions
     qint64 saved = 0;
     const WriteDoc::StepGroup group(doc);
     for (const int position : positions) {
-        if (!isPictureAt(doc.story(), position)) continue;
+        if (!isPictureAt(doc.pictureStory(), position)) continue;
+        const QString part = doc.partOfPictureAt(doc.pictureStory(), position);
         QString oldId, filteredOld;
         qint64 oldSize = 0, newSize = 0;
-        const bool changed = changePicture(doc, position, [&](Model &m) { return compressGraphic(doc, QString(), m.graphic, double(m.cx) / kEmuPerPoint, ppi, deleteCropped, &oldId, &filteredOld, &oldSize, &newSize); });
+        const bool changed = changePicture(doc, position, [&](Model &m) { return compressGraphic(doc, part, m.graphic, double(m.cx) / kEmuPerPoint, ppi, deleteCropped, &oldId, &filteredOld, &oldSize, &newSize); });
         if (!changed) continue;
-        doc.letGoOfMediaIfUnused(oldId);
-        if (!filteredOld.isEmpty()) doc.letGoOfMediaIfUnused(filteredOld);
+        doc.letGoOfPartMediaIfUnused(part, oldId);
+        if (!filteredOld.isEmpty()) doc.letGoOfPartMediaIfUnused(part, filteredOld);
         saved += oldSize - newSize;
     }
     return saved;

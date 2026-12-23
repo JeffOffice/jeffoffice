@@ -809,16 +809,16 @@ void WriteWindow::createPictureAdjustActions()
     static const int steps[] = {-40, -20, 20, 40};
     for (const int v : steps) {
         mk(QStringLiteral("picture.correct.brightness.%1").arg(v), v < 0 ? tr("Brightness: %1%").arg(v) : tr("Brightness: +%1%").arg(v), "sun", QKeySequence(), [this, v] {
-            const int at = m_view->selectedPicture();
+            const int at = m_view->selectedPictureForCommands();
             if (!m_doc || at < 0) return;
-            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
             m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setPictureCorrections(d, position, v / 100.0, info.contrast); });
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
         mk(QStringLiteral("picture.correct.contrast.%1").arg(v), v < 0 ? tr("Contrast: %1%").arg(v) : tr("Contrast: +%1%").arg(v), "contrast", QKeySequence(), [this, v] {
-            const int at = m_view->selectedPicture();
+            const int at = m_view->selectedPictureForCommands();
             if (!m_doc || at < 0) return;
-            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
             m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setPictureCorrections(d, position, info.brightness, v / 100.0); });
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
@@ -857,10 +857,10 @@ void WriteWindow::createPictureAdjustActions()
 
 void WriteWindow::changePictureFilters(const std::function<void(PictureItem &)> &change)
 {
-    const int at = m_view ? m_view->selectedPicture() : -1;
+    const int at = m_view ? m_view->selectedPictureForCommands() : -1;
     if (!m_doc || at < 0 || refuseIfReadOnly()) return;
     PictureItem probe;
-    probe.blipEffects = write::pictureAt(*m_doc, m_doc->story(), at).filters;
+    probe.blipEffects = write::pictureAt(*m_doc, m_doc->pictureStory(), at).filters;
     change(probe);
     const QVector<BlipEffect> filters = blipFilters(probe.blipEffects);
     QString key;
@@ -879,9 +879,9 @@ void WriteWindow::changePictureFilters(const std::function<void(PictureItem &)> 
 
 void WriteWindow::cropSelectedPicture()
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
-    const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+    const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
     QDialog dlg(this);
     dlg.setObjectName(QStringLiteral("cropDialog"));
     dlg.setWindowTitle(tr("Crop Picture"));
@@ -917,7 +917,7 @@ void WriteWindow::cropSelectedPicture()
 
 void WriteWindow::changeSelectedPicture()
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
     QString path;
     if (m_pictureChooser) {
@@ -946,7 +946,7 @@ void WriteWindow::changeSelectedPicture()
 // Change Picture > From Clipboard: the picture on the clipboard takes the place of the selected one, as a file's does.
 void WriteWindow::changeSelectedPictureFromClipboard()
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
     bool tooLarge = false;
     // (As a picture from a file is held to, with the message its route gives.)
@@ -980,9 +980,10 @@ qint64 WriteWindow::compressPictures(double ppi, bool all, bool deleteCropped, i
     if (!m_doc || refuseIfReadOnly()) return 0;
     QVector<int> at;
     if (!all) {
-        for (const int p : m_view->selectedObjects())
-            if (write::isPictureAt(m_doc->story(), p)) at << p;
-        if (at.isEmpty() && m_view->selectedPicture() >= 0) at << m_view->selectedPicture();
+        if (!m_view->inHeaderFooter())
+            for (const int p : m_view->selectedObjects())
+                if (write::isPictureAt(m_doc->story(), p)) at << p;
+        if (at.isEmpty() && m_view->selectedPictureForCommands() >= 0) at << m_view->selectedPictureForCommands();
     }
     qint64 saved = 0;
     m_view->changeObjects([&](write::WriteDoc &d) {
@@ -1053,7 +1054,7 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     parts.widgets[QStringLiteral("artisticEffectsButton")] = [this]() -> QWidget * {
         return artisticEffectsButton(
             [this] {
-                const int at = m_view ? m_view->selectedPicture() : -1;
+                const int at = m_view ? m_view->selectedPictureForCommands() : -1;
                 return m_doc && at >= 0 ? write::pictureOriginalAt(*m_doc, at, nullptr) : QImage();
             },
             [this](int style) {
@@ -1342,7 +1343,10 @@ void WriteWindow::refreshShapeUi()
     const bool editable = shape && info.editable && !group;
     // (The picture kept beside a 3-D model takes only the box commands, which the Picture tools and the size fields give it: what changes the picture itself would part it from the model.)
     const bool drawn = info.valid && info.editable && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram && !group && !info.keptModel;
-    const bool picture = info.valid && info.kind == write::DrawnKind::Picture && info.editable && !info.keptModel;
+    // (The commands that change the picture itself are for one in a header or footer too.)
+    const int pictureAt = m_doc ? m_view->selectedPictureForCommands() : -1;
+    const write::PictureInfo pic = pictureAt >= 0 ? write::pictureAt(*m_doc, m_doc->pictureStory(), pictureAt) : write::PictureInfo();
+    const bool picture = pic.valid && pic.kind == write::DrawnKind::Picture && pic.editable && !pic.keptModel;
     refreshShapeEffectsMenus();
     for (QAction *a : m_actions) {
         const QString name = a->objectName();
@@ -1362,16 +1366,16 @@ void WriteWindow::refreshShapeUi()
     }
     if (picture) {
         for (const int v : {-40, -20, 20, 40}) {
-            act(QStringLiteral("picture.correct.brightness.%1").arg(v))->setChecked(std::abs(info.brightness - v / 100.0) < 0.01);
-            act(QStringLiteral("picture.correct.contrast.%1").arg(v))->setChecked(std::abs(info.contrast - v / 100.0) < 0.01);
+            act(QStringLiteral("picture.correct.brightness.%1").arg(v))->setChecked(std::abs(pic.brightness - v / 100.0) < 0.01);
+            act(QStringLiteral("picture.correct.contrast.%1").arg(v))->setChecked(std::abs(pic.contrast - v / 100.0) < 0.01);
         }
         // (There is nothing to take off a picture that is as it came.)
-        const bool corrected = std::abs(info.brightness) > 0.000005 || std::abs(info.contrast) > 0.000005;
+        const bool corrected = std::abs(pic.brightness) > 0.000005 || std::abs(pic.contrast) > 0.000005;
         act("picture.correct.none")->setEnabled(corrected);
-        act("picture.reset")->setEnabled(corrected || info.grayscale || info.blackWhite || info.lineWeight > 0 || std::abs(info.cropLeft) + std::abs(info.cropTop) + std::abs(info.cropRight) + std::abs(info.cropBottom) > 0.000005);
-        act("picture.recolor.none")->setChecked(!info.grayscale && !info.blackWhite);
-        act("picture.recolor.gray")->setChecked(info.grayscale);
-        act("picture.recolor.bw")->setChecked(info.blackWhite);
+        act("picture.reset")->setEnabled(corrected || pic.grayscale || pic.blackWhite || pic.lineWeight > 0 || std::abs(pic.cropLeft) + std::abs(pic.cropTop) + std::abs(pic.cropRight) + std::abs(pic.cropBottom) > 0.000005);
+        act("picture.recolor.none")->setChecked(!pic.grayscale && !pic.blackWhite);
+        act("picture.recolor.gray")->setChecked(pic.grayscale);
+        act("picture.recolor.bw")->setChecked(pic.blackWhite);
     }
     {
         // Group needs two or more objects selected together that can join; Ungroup, a group that can be taken apart.
