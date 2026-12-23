@@ -41,6 +41,7 @@
 
 #include <functional>
 #include <map>
+#include <tuple>
 #include <mutex>
 #include <optional>
 #include <memory>
@@ -1118,6 +1119,11 @@ public:
     };
     Outcome autoOutline(int sheet, AutoOutlineReport *report = nullptr, bool replace = false, qint64 maxFormulas = kMaxAutoOutlineFormulas);
     Outcome clearOutline(int sheet);
+    // Gives the summary rows and summary columns of the outline their level styles (RowLevel_1, ColLevel_1, and so on: level 1 is the outermost; a line that sums up groups of two levels
+    // takes the outer one): those of the groups that have a line in the range, or of the whole sheet when the range is one cell. The places come from the outline and the sheet's summary
+    // settings. One step of Undo; `styled` is the number of rows and columns given a style (0 when nothing is grouped, and then nothing is done).
+    Outcome applyOutlineStyles(int sheet, const jp::office::sheet::CellRange &range, const QString &text, int *styled = nullptr);
+    static constexpr qint64 kMaxOutlineStyled = 20000;   // the most summary rows and columns styled at once (a real outline has a few hundred)
     static constexpr qint64 kMaxAutoOutlineFormulas = 1000000;
     // The most lines a group made by Auto Outline may have (a longer run, as one that reads to the bottom of the sheet, is not a group a person made).
     static constexpr qint64 kMaxAutoOutlineLines = 100000;
@@ -1144,7 +1150,7 @@ public:
     Outcome setDefaultSizes(int sheet, std::optional<double> columnWidth, std::optional<double> rowHeight, const QString &text);
     // Where the outline of a sheet puts its summary lines: below the rows it sums up or above them, and right of the columns or left of them. One step of Undo (called `text`); nothing is
     // done when they are there already.
-    Outcome setOutlineDirection(int sheet, bool summaryBelow, bool summaryRight, const QString &text, bool bySubtotal = false);
+    Outcome setOutlineDirection(int sheet, bool summaryBelow, bool summaryRight, const QString &text, bool bySubtotal = false, std::optional<bool> applyStyles = std::nullopt);
     // What Subtotal remembers of the rows' summary places, for Remove All: they were `was` before the first Subtotal that changed them to `now`. Any change of the places that is not Subtotal's or Remove All's (`bySubtotal`)
     // forgets it; it is given back only while the sheet still has `now`.
     void noteSubtotalDirection(int sheet, bool was, bool now) { m_subtotalDirection[sheet] = std::make_pair(was, now); }
@@ -1935,7 +1941,7 @@ private:
     mutable qint64 m_outlinesBuilt = 0;
     qint64 m_outlineRevision = 0;
     std::map<int, std::pair<bool, bool>> m_subtotalDirection;   // by sheet: the rows' summary place before Subtotal changed it, and the place Subtotal gave
-    std::map<int, std::pair<bool, bool>> m_summaryOnDisk;   // by sheet: where the file puts the outline's summary lines (below the rows, right of the columns), for a sheet whose step changed them since it was read or saved
+    std::map<int, std::tuple<bool, bool, bool>> m_summaryOnDisk;   // by sheet: where the file puts the outline's summary lines (below the rows, right of the columns) and whether it applies the level styles, for a sheet whose step changed them since it was read or saved
     std::set<int> m_formatsChanged;  // the sheets whose default sizes a step changed since the file was read or saved
     bool m_sheetsListed = false;                          // a step changed the list of sheets since the file was read or saved
     std::set<int> m_sheetsRestyled;                       // the sheets a step gave the format of very many cells (drawn again whole)

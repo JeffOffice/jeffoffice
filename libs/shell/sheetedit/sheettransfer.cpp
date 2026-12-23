@@ -350,7 +350,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     out.view.paneRow = out.view.frozen ? out.view.frozenRows : 0;
     out.view.paneCol = out.view.frozen ? out.view.frozenCols : 0;
     out.format = s.format;
-    out.format.summaryEdited = !out.format.summaryBelow || !out.format.summaryRight;
+    out.format.summaryEdited = !out.format.summaryBelow || !out.format.summaryRight || out.format.applyStyles;
     // what the copy will not have
     QStringList left = notCopiedKinds(sheet);
     left.removeAll(tr("notes"));   // (carried below: only what could not be is told)

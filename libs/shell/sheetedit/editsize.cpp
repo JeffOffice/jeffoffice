@@ -260,6 +260,16 @@ static EditSession::Outcome bothOutlines(EditSession *s, QUndoStack *undo, int s
     return out;
 }
 
+namespace {
+
+// A step that changes nothing, and is not kept: pushed after a step was undone, it takes what could be redone off the stack.
+class ForgetStep : public QUndoCommand {
+public:
+    ForgetStep() { setObsolete(true); }
+};
+
+} // namespace
+
 static bool hasGroups(const Outline &o)
 {
     return std::any_of(o.lines().begin(), o.lines().end(), [](const OutlineLine &l) { return l.level > 0 || l.collapsed; });
@@ -350,7 +360,20 @@ EditSession::Outcome EditSession::autoOutline(int sheet, AutoOutlineReport *repo
         out.problem = tr("This sheet has an outline. Replace it with one made from the formulas?");
         return out;
     }
-    out = bothOutlines(this, &m_undo, sheet, rows, columns, tr("Auto Outline"));
+    if (m_book->calc->sheetFormatOf(sheet).applyStyles) {
+        // (the outline and the styles of its summary lines are one step)
+        const int start = m_undo.index();
+        m_undo.beginMacro(tr("Auto Outline"));
+        out = bothOutlines(this, &m_undo, sheet, rows, columns, tr("Auto Outline"));
+        if (out.ok) out = applyOutlineStyles(sheet, CellRange(), tr("Auto Outline"));
+        m_undo.endMacro();
+        if (!out.ok) {
+            if (m_undo.index() > start) m_undo.undo();
+            m_undo.push(new ForgetStep);
+        }
+    } else {
+        out = bothOutlines(this, &m_undo, sheet, rows, columns, tr("Auto Outline"));
+    }
     rep.changed = out.ok;
     return out;
 }
@@ -365,6 +388,71 @@ EditSession::Outcome EditSession::clearOutline(int sheet)
         return out;
     }
     return bothOutlines(this, &m_undo, sheet, outlineOf(sheet, false).clearAll(), outlineOf(sheet, true).clearAll(), tr("Clear Outline"));
+}
+
+namespace {
+
+// The summary lines of the groups of the outline that have a line in [from, to], each with the level of the outermost group it sums up (1 to 7).
+std::map<quint32, int> summaryLevels(const Outline &outline, quint32 from, quint32 to)
+{
+    std::map<quint32, int> levels;
+    for (const Outline::Group &g : outline.groups(from, to))
+        if (g.summary >= 0) levels.emplace(quint32(g.summary), std::min(g.level, kMaxOutlineLevel));   // (outer groups come first)
+    return levels;
+}
+
+} // namespace
+
+EditSession::Outcome EditSession::applyOutlineStyles(int sheet, const CellRange &range, const QString &text, int *styled)
+{
+    if (styled) *styled = 0;
+    Outcome out;
+    QString why;
+    if (!canEdit(&why) || !canEditSheet(sheet, &why) || !allows(sheet, Allow::FormatCells, &why)) {
+        out.ok = false;
+        out.problem = why;
+        return out;
+    }
+    const bool whole = !range.valid || (range.row1 == range.row2 && range.col1 == range.col2);
+    const auto rows = summaryLevels(outlineOf(sheet, false), whole ? 0 : range.row1, whole ? 0xFFFFFFFFu : range.row2);
+    const auto columns = summaryLevels(outlineOf(sheet, true), whole ? 0 : range.col1, whole ? 0xFFFFFFFFu : range.col2);
+    if (rows.empty() && columns.empty()) return out;
+    if (qint64(rows.size() + columns.size()) > kMaxOutlineStyled) {
+        out.ok = false;
+        out.problem = tr("This outline has more summary rows and columns than are given their styles at once (%1). Select fewer rows or columns, and try again.").arg(QLocale().toString(kMaxOutlineStyled));
+        return out;
+    }
+    const int start = m_undo.index();
+    m_undo.beginMacro(text);
+    int done = 0;
+    for (const auto &row : rows) {
+        if (!out.ok) break;
+        CellRange r;
+        r.valid = true;
+        r.row1 = r.row2 = row.first;
+        r.col1 = 0;
+        r.col2 = quint32(kMaxColumns) - 1;
+        out = applyStyleNamed(sheet, r, QStringLiteral("RowLevel_%1").arg(row.second), text);
+        ++done;
+    }
+    for (const auto &col : columns) {
+        if (!out.ok) break;
+        CellRange r;
+        r.valid = true;
+        r.col1 = r.col2 = col.first;
+        r.row1 = 0;
+        r.row2 = quint32(kMaxRows) - 1;
+        out = applyStyleNamed(sheet, r, QStringLiteral("ColLevel_%1").arg(col.second), text);
+        ++done;
+    }
+    m_undo.endMacro();
+    if (!out.ok) {
+        if (m_undo.index() > start) m_undo.undo();
+        m_undo.push(new ForgetStep);
+        return out;
+    }
+    if (styled) *styled = done;
+    return out;
 }
 
 Outline EditSession::outlineOf(int sheet, bool columns) const
@@ -447,7 +535,7 @@ std::vector<OutlineChange> collapsedMarksMoved(const Outline &now, bool after, q
 
 } // namespace
 
-EditSession::Outcome EditSession::setOutlineDirection(int sheet, bool summaryBelow, bool summaryRight, const QString &text, bool bySubtotal)
+EditSession::Outcome EditSession::setOutlineDirection(int sheet, bool summaryBelow, bool summaryRight, const QString &text, bool bySubtotal, std::optional<bool> applyStyles)
 {
     Outcome out;
     QString why;
@@ -463,7 +551,8 @@ EditSession::Outcome EditSession::setOutlineDirection(int sheet, bool summaryBel
     e.after = e.before;
     e.after.summaryBelow = summaryBelow;
     e.after.summaryRight = summaryRight;
-    if (e.after.summaryBelow == e.before.summaryBelow && e.after.summaryRight == e.before.summaryRight) return out;   // (nothing to change)
+    e.after.applyStyles = applyStyles.value_or(e.before.applyStyles);
+    if (e.after.summaryBelow == e.before.summaryBelow && e.after.summaryRight == e.before.summaryRight && e.after.applyStyles == e.before.applyStyles) return out;   // (nothing to change)
     // (a group that is collapsed stays so: its mark goes to its new summary line)
     std::vector<OutlineChange> rows, columns;
     if (summaryBelow != e.before.summaryBelow) rows = collapsedMarksMoved(outlineOf(sheet, false), summaryBelow, quint32(kMaxRows));

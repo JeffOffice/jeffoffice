@@ -598,6 +598,8 @@ public:
     void setOutlineReplaceAsker(const std::function<bool()> &asker) { m_outlineReplaceAsker = asker; }
     // Outline Settings: a test answers here (the places now, which the answer changes; false: cancelled).
     void setOutlineSettingsAsker(const std::function<bool(bool *summaryBelow, bool *summaryRight)> &asker) { m_outlineSettingsAsker = asker; }
+    // The same box's other answers: whether the outline's summary lines take the level styles by themselves (the setting now, which the answer changes), and whether Apply Styles was pressed.
+    void setOutlineStylesAsker(const std::function<void(bool *automaticStyles, bool *applyNow)> &asker) { m_outlineStylesAsker = asker; }
     // Merge Styles with styles of the same name that look different: whether to replace them (a test answers here; `count` is how many).
     void setStyleMergeAsker(const std::function<bool(int count)> &asker) { m_styleMergeAsker = asker; }
     void setWindowPicker(const std::function<int(const QStringList &)> &picker) { m_windowPicker = picker; }
@@ -999,6 +1001,7 @@ private:
     std::function<bool(const QString &, const QString &, int)> m_ruleAsker;
     std::function<bool(const QString &)> m_bigStepAsker;
     std::function<bool(bool *, bool *)> m_outlineSettingsAsker;
+    std::function<void(bool *, bool *)> m_outlineStylesAsker;
     std::function<bool()> m_outlineReplaceAsker;   // test hook: Auto Outline on a sheet that has an outline (true: replace it)
     // Does an edit that moves cells with the window saying it is working (the wait cursor, and the status), and, if the step is too big for Undo to hold, asks first.
     crunch::EditSession::Outcome doStructural(const std::function<crunch::EditSession::Outcome()> &edit);

@@ -216,9 +216,10 @@ void CrunchWindow::outlineSettings()
     if (m_edit.active) commitEdit(CellEditor::Way::Stay);
     if (m_edit.active || !editingAllowed()) return;
     const jp::office::sheet::SheetFormat now = m_session->sheetFormat(m_sheet);
-    bool below = now.summaryBelow, right = now.summaryRight;
+    bool below = now.summaryBelow, right = now.summaryRight, styles = now.applyStyles, applyNow = false;
     if (m_outlineSettingsAsker) {
         if (!m_outlineSettingsAsker(&below, &right)) return;
+        if (m_outlineStylesAsker) m_outlineStylesAsker(&styles, &applyNow);
     } else {
         QDialog dialog(this);
         dialog.setObjectName(QStringLiteral("outlineSettingsDialog"));
@@ -234,18 +235,41 @@ void CrunchWindow::outlineSettings()
         columns->setChecked(right);
         layout->addWidget(rows);
         layout->addWidget(columns);
+        auto *automatic = new QCheckBox(tr("Automatic styles"), &dialog);
+        automatic->setObjectName(QStringLiteral("outlineAutomaticStyles"));
+        automatic->setChecked(styles);
+        layout->addWidget(automatic);
+        auto *apply = new QPushButton(tr("Apply Styles"), &dialog);
+        apply->setObjectName(QStringLiteral("outlineApplyStyles"));
+        apply->setAutoDefault(false);
+        layout->addWidget(apply, 0, Qt::AlignLeft);
         layout->addSpacing(8);
         auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        connect(apply, &QPushButton::clicked, &dialog, [&dialog, &applyNow] {
+            applyNow = true;
+            dialog.accept();
+        });
         if (dialog.exec() != QDialog::Accepted) return;
         below = rows->isChecked();
         right = columns->isChecked();
+        styles = automatic->isChecked();
     }
-    if (below == now.summaryBelow && right == now.summaryRight) return;
-    const crunch::EditSession::Outcome o = m_session->setOutlineDirection(m_sheet, below, right, tr("Outline Settings"));
+    if (below != now.summaryBelow || right != now.summaryRight || styles != now.applyStyles) {
+        const crunch::EditSession::Outcome o = m_session->setOutlineDirection(m_sheet, below, right, tr("Outline Settings"), false, styles);
+        if (!o.ok) {
+            notice(tr("Outline"), o.problem);
+            return;
+        }
+    }
+    if (!applyNow) return;
+    int styled = 0;
+    const crunch::EditSession::Outcome o = m_session->applyOutlineStyles(m_sheet, selectedRange(), tr("Apply Styles"), &styled);
     if (!o.ok) notice(tr("Outline"), o.problem);
+    else if (styled == 0) notice(tr("Outline"), tr("There are no grouped rows or columns here. Group some, and try again."));
+    else updateFormatState();
 }
 
 bool CrunchWindow::askReplaceOutline()
