@@ -53,6 +53,7 @@ struct CarriedObject {
 // The objects of a sheet to put in another workbook, in the order they are drawn (the first is at the back), and what could not come, in words.
 struct SheetCarry {
     QString sheetName;                // the sheet's name in the first workbook (what a chart's references name)
+    QStringList names;                // the names of the sheet that go with it (a chart that reads one reads its copy)
     std::vector<CarriedObject> objects;
     QStringList left;
 };
@@ -65,6 +66,26 @@ struct CarryBudget {
 };
 
 } // namespace crunch
+
+namespace {
+
+// Whether a reference of a chart has more in it than cells: a name (or a function) of the first workbook.
+bool readsAName(const QString &ref)
+{
+    std::vector<jp::calc::ReferenceAt> found;
+    if (!jp::calc::findReferences(ref, jp::calc::ParseOptions(), &found, true)) return true;
+    QString rest;
+    int at = 0;
+    for (const jp::calc::ReferenceAt &r : found) {
+        if (r.isName) return true;
+        rest += ref.mid(at, r.start - at);
+        at = r.end;
+    }
+    rest += ref.mid(at);
+    return rest.contains(QRegularExpression(QStringLiteral("[\\p{L}_\\\\]")));
+}
+
+} // namespace
 
 QVector<int> CrunchWindow::selectedSheets() const
 {
@@ -462,6 +483,7 @@ bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, Crunc
     for (const int s : sheets) {
         carried->push_back(carryObjectsOf(s, &budget));
         taken->push_back(m_session->exportSheet(s, filePath(), carried->back() ? carried->back()->left : QStringList(), travelsWith(sheets, s)));
+        for (const crunch::EditSession::SheetExport::OwnName &n : taken->back().ownNames) carried->back()->names << n.name;
         const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken->back(), move) : crunch::EditSession::checkImportNew(taken->back(), move);
         if (!o.ok || !taken->back().ok) {
             notice(title, sheets.size() > 1 ? m_loaded->book->info().sheets[s].name + QStringLiteral(": ") + o.problem : o.problem);
@@ -619,6 +641,19 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
             jp::office::Chart chart = *item.chart;
             auto follow = [&](QString *ref) {
                 if (ref->isEmpty()) return;
+                // a name goes only if it is one of this sheet's that go with it (as the names do for formulas: the others are the first workbook's, and here may be none or mean something else)
+                for (const QString &n : carry.names) {
+                    const QRegularExpression own(QStringLiteral("^=?(?:(?:'%1'|%1)!)?%2$").arg(QRegularExpression::escape(QString(carry.sheetName).replace(QLatin1Char('\''), QStringLiteral("''"))), QRegularExpression::escape(n)),
+                                                 QRegularExpression::CaseInsensitiveOption);
+                    if (own.match(*ref).hasMatch()) {
+                        *ref = renameSheetInFormula(*ref, carry.sheetName, name, nullptr, true);
+                        return;
+                    }
+                }
+                if (readsAName(*ref)) {
+                    ref->clear();
+                    return;
+                }
                 SheetLinkFacts facts;
                 const QString text = linkSheetsInFormula(*ref, carry.sheetName, name, 1, &facts, jp::calc::ParseLimits(), &mates);
                 *ref = facts.readsOthers || facts.threeD || facts.readsLinks || facts.unreadable ? QString() : text;

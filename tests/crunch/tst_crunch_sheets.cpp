@@ -237,6 +237,33 @@ jp::office::Chart chartOn(CrunchWindow &w, int sheet)
     return jp::office::Chart();
 }
 
+// A chart of the sheet made from the first one with `change` applied, put on the sheet as a step (the chart it was made from stays); its place.
+int addChartLike(CrunchWindow &w, int sheet, const std::function<void(jp::office::Chart *)> &change)
+{
+    jp::office::Chart chart = chartOn(w, sheet);
+    change(&chart);
+    const jp::office::sheet::DrawingAnchor anchor = w.objects()->anchorOf(sheet, w.objects()->describe(sheet).front().id);
+    QString why;
+    const int id = w.objects()->makeChart(sheet, chart, anchor, &why);
+    if (id < 0) return -1;
+    crunch::ObjectEdit e;
+    e.sheet = sheet;
+    e.id = id;
+    e.before = w.objects()->stateOf(sheet, id);
+    e.after = e.before;
+    e.after.deleted = false;
+    return w.session()->changeObjects({e}, QStringLiteral("Chart")).ok ? id : -1;
+}
+
+// The last chart of a sheet, as the window has it now.
+jp::office::Chart lastChartOn(CrunchWindow &w, int sheet)
+{
+    jp::office::Chart out;
+    for (const crunch::SheetObjects::ObjectInfo &o : w.objects()->describe(sheet))
+        if (o.kind == jp::office::sheet::ObjectKind::Chart) out = w.objects()->chartNow(sheet, o.id);
+    return out;
+}
+
 // The new windows of the program that are not in `before`.
 QList<CrunchWindow *> newWindows(const QSet<QWidget *> &before)
 {
@@ -1344,6 +1371,43 @@ private Q_SLOTS:
         QVERIFY(g.open(path));
         QCOMPARE(int(g.book.tables().size()), 1);
         QCOMPARE(g.formula(0, QStringLiteral("E1")), QStringLiteral("SUM(Table1[East])"));
+    }
+
+    // A chart series that reads a name: the name travels with the sheet only when it belongs to that sheet (as the names of a sheet do), and then the chart follows it; a name of the whole workbook is not
+    // followed (the other workbook may have none, or one that means something else), so the series keeps the numbers it showed.
+    void aChartThatReadsANameFollowsOnlyTheNamesThatTravel()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(chartedBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::EditSession::NameDraft local, wide;
+        local.name = QStringLiteral("Local");
+        local.scope = 0;
+        local.text = QStringLiteral("=Data!$B$2:$B$4");
+        wide.name = QStringLiteral("Sales");
+        wide.text = QStringLiteral("=Data!$B$2:$B$4");
+        QVERIFY(src.win.w.session()->defineName(local).ok);
+        QVERIFY(src.win.w.session()->defineName(wide).ok);
+        wide.text = QStringLiteral("=Data!$C$2:$C$4");   // (the other workbook has a Sales that means other cells)
+        QVERIFY(dst.win.w.session()->defineName(wide).ok);
+        QVERIFY(addChartLike(src.win.w, 0, [](jp::office::Chart *c) {
+            c->plots[0].series[0].valueRef = QStringLiteral("Local");
+            c->plots[0].series[1].valueRef = QStringLiteral("Sales");
+            c->plots[0].series[1].categoryRef = QStringLiteral("Data!Sales");
+        }) >= 0);
+        QVERIFY(src.settle());
+        const QVector<double> shown = lastChartOn(src.win.w, 0).plots[0].series[1].values;   // (what the name stands for in the first workbook)
+        QVERIFY(!shown.isEmpty());
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const jp::office::Chart chart = lastChartOn(dst.win.w, 2);
+        QVERIFY(!chart.plots.isEmpty() && chart.plots[0].series.size() == 2);
+        QCOMPARE(chart.plots[0].series[0].valueRef, QStringLiteral("Local"));
+        QVERIFY2(chart.plots[0].series[1].valueRef.isEmpty(), qPrintable(chart.plots[0].series[1].valueRef));
+        QVERIFY(chart.plots[0].series[1].categoryRef.isEmpty());
+        QCOMPARE(chart.plots[0].series[1].values, shown);
     }
 
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
