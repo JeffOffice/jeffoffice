@@ -1115,6 +1115,7 @@ bool PageView::setCropMode(bool on)
         const bool was = m_cropMode;
         m_cropMode = false;
         m_cropPosition = -1;
+        m_cropStory = nullptr;
         m_cropWhole = QImage();
         if (was) {
             viewport()->update();
@@ -1122,12 +1123,14 @@ bool PageView::setCropMode(bool on)
         }
         return true;
     }
-    const int position = selectedPicture();
-    if (!m_doc || position < 0 || m_hf.active || m_note.active || editsBlockedAtSelection()) return false;
-    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    const int position = selectedPictureForCommands();
+    if (!m_doc || position < 0 || m_note.active || editsBlockedAtSelection()) return false;
+    const PictureInfo info = pictureAt(*m_doc, commandStory(), position);
+    if (m_hf.active && info.floating) return false;   // (a picture set at a place in a header has no frame to pull there)
     if (!info.valid || !info.editable || info.kind != DrawnKind::Picture || std::abs(std::remainder(info.rotation, 360.0)) > 0.01 || info.flipH || info.flipV) return false;
     m_cropMode = true;
     m_cropPosition = position;
+    m_cropStory = commandStory();
     m_cropWhole = pictureWholeImageAt(*m_doc, position);
     viewport()->update();
     Q_EMIT caretChanged();
@@ -1139,8 +1142,8 @@ bool PageView::beginCropDrag(QMouseEvent *e)
     if (!cropOn() || e->button() != Qt::LeftButton) return false;
     const QPoint pos = e->position().toPoint();
     QRectF r;
-    if (!pictureRect(m_cropPosition, &r)) return false;
-    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), m_cropPosition);
+    if (!commandPictureRect(m_cropPosition, &r)) return false;
+    const PictureInfo info = pictureAt(*m_doc, commandStory(), m_cropPosition);
     jp::CropView view = jp::cropViewOf(r.size(), jp::CropShares{info.cropLeft, info.cropTop, info.cropRight, info.cropBottom});
     view.frame.translate(r.topLeft());
     view.image.translate(r.topLeft());
@@ -1188,7 +1191,7 @@ void PageView::endCropDrag(const QPoint &pos)
     const CropDrag d = m_cropDrag;
     m_cropDrag = CropDrag();
     viewport()->update();
-    if (!d.moved || !m_doc || d.position != selectedPicture()) return;
+    if (!d.moved || !m_doc || d.position != selectedPictureForCommands()) return;
     const jp::CropPlan plan = jp::cropPlanOf(d.now);
     if (!plan.valid) return;
     const WriteDoc::StepName stepName(*m_doc, tr("Crop"));
@@ -1210,7 +1213,7 @@ void PageView::endCropDrag(const QPoint &pos)
 void PageView::paintCropHandles(QPainter &p, const QRectF &frame)
 {
     const int position = m_cropPosition;
-    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    const PictureInfo info = pictureAt(*m_doc, commandStory(), position);
     jp::CropView view = m_cropDrag.active ? m_cropDrag.now : jp::cropViewOf(frame.size(), jp::CropShares{info.cropLeft, info.cropTop, info.cropRight, info.cropBottom});
     if (!m_cropDrag.active) {
         view.frame.translate(frame.topLeft());
@@ -1257,6 +1260,10 @@ void PageView::paintPictureHandles(QPainter &p)
         const int side = selectedSidePicture();
         QRectF r;
         if (side < 0 || !sidePictureRect(side, &r)) return;
+        if (cropOn()) {
+            paintCropHandles(p, r);
+            return;
+        }
         p.save();
         p.setRenderHint(QPainter::Antialiasing, false);
         const QColor accent = uiAccent();

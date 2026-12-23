@@ -2313,6 +2313,120 @@ private Q_SLOTS:
         QVERIFY(std::abs(pictureAt(*w.document(), story, w.view()->selectedSidePicture() >= 0 ? w.view()->selectedSidePicture() : at).width - was) < 0.01);
     }
 
+    // Crop (by its handles and by percent), Fill, Fit, Aspect Ratio, Change Picture, Reset Picture, the colors, and Compress Pictures work for a picture in a header: they change that picture, not
+    // one in the text, and a new file is kept by the header's own part, so that it is there when the document is opened again.
+    void aHeaderPictureIsCroppedChangedResetAndCompressed()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString first = dir.filePath(QStringLiteral("first.png")), body = dir.filePath(QStringLiteral("body.png")), second = dir.filePath(QStringLiteral("second.png")),
+                      tall = dir.filePath(QStringLiteral("tall.png"));
+        QVERIFY(headerPictureFile(first, 400, 100, QColor(200, 60, 20)));
+        QVERIFY(headerPictureFile(body, 90, 90, QColor(10, 150, 40)));
+        QVERIFY(headerPictureFile(second, 800, 200, QColor(20, 30, 210)));
+        QVERIFY(headerPictureFile(tall, 100, 900, QColor(120, 30, 110)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString file = body;
+        w.setPictureChooser([&file] { return file; });
+        w.act("insert.picture")->trigger();
+        w.view()->paginateAll();
+        const int inText = w.view()->selectedPicture();
+        QVERIFY(inText >= 0);
+        WriteDoc *doc = w.document();
+        const double textWidth = pictureAt(*doc, doc->story(), inText).width;
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        file = first;
+        w.act("insert.picture")->trigger();
+        const int at = w.view()->selectedSidePicture();
+        QVERIFY(at >= 0);
+        w.refreshNow();
+        for (const char *id : {"picture.crop", "picture.cropHandles", "picture.fill", "picture.fit", "picture.aspect.1x1", "picture.change", "picture.compress", "picture.recolor.gray"}) {
+            QVERIFY2(w.act(id)->isEnabled(), id);
+            QVERIFY2(!w.act(id)->toolTip().contains(QStringLiteral("is off for")), id);
+        }
+        auto info = [&] { return pictureAt(*doc, story, at); };
+        const double whole = info().width, high = info().height;
+        QCOMPARE(whole, 300.0);
+        // By its handles: the right one in by 60 points.
+        w.act("picture.cropHandles")->trigger();
+        QVERIFY(w.view()->cropMode());
+        QRectF r;
+        QVERIFY(w.view()->sidePictureRect(at, &r));
+        const double s = w.view()->zoom() * 96.0 / 72.0;
+        const QPoint from = QPointF(r.right(), r.center().y()).toPoint(), to = QPointF(r.right() - 60 * s, r.center().y()).toPoint();
+        QWidget *vp = w.view()->viewport();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(vp, from + (to - from) / 2);
+        QTest::mouseMove(vp, to);
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, to);
+        QVERIFY2(std::abs(info().cropRight - 60 / whole) < 0.01, qPrintable(QString::number(info().cropRight)));
+        QVERIFY(std::abs(info().width - (whole - 60)) < 1.0);
+        QCOMPARE(info().height, high);
+        QVERIFY(w.view()->cropMode());
+        QTest::keyClick(vp, Qt::Key_Escape);
+        QVERIFY(!w.view()->cropMode());
+        QVERIFY(w.view()->headerFooterEdit().active);
+        // Reset gives the whole picture back.
+        w.refreshNow();
+        QVERIFY(w.act("picture.reset")->isEnabled());
+        w.act("picture.reset")->trigger();
+        QCOMPARE(info().cropRight, 0.0);
+        QVERIFY(std::abs(info().width - whole) < 0.1);
+        // By percent, in the box, which begins with what the header's picture has.
+        withDialog([&] { w.act("picture.crop")->trigger(); }, QStringLiteral("cropDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QDoubleSpinBox *>(QStringLiteral("cropRight"))->value(), 0.0);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("cropLeft"))->setValue(25);
+        });
+        QVERIFY(std::abs(info().cropLeft - 0.25) < 0.0001);
+        // Aspect Ratio cuts what shows to a square, off the middle of the picture now; Fill takes the middle, and Fit gives the whole picture again, in its own shape. (Both need the size of the
+        // header's file.)
+        w.act("picture.aspect.1x1")->trigger();
+        QVERIFY(std::abs(info().width - info().height) < 0.1);
+        QVERIFY(std::abs(info().cropLeft - 0.5) < 0.001);
+        w.act("picture.fill")->trigger();
+        QVERIFY2(std::abs(info().cropLeft - 0.375) < 0.001 && std::abs(info().cropRight - 0.375) < 0.001, qPrintable(QString::number(info().cropLeft)));
+        w.act("picture.fit")->trigger();
+        QVERIFY(std::abs(info().cropLeft) < 0.001 && std::abs(info().width / info().height - 4) < 0.05);
+        w.act("picture.reset")->trigger();
+        // Its colors.
+        w.act("picture.recolor.gray")->trigger();
+        QVERIFY(info().grayscale);
+        w.act("picture.recolor.none")->trigger();
+        QVERIFY(!info().grayscale);
+        // Another file: a tall one is made to fit the header.
+        file = tall;
+        w.act("picture.change")->trigger();
+        const flow::Section &sec = doc->flow().section(0);
+        QVERIFY2(info().height <= (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) / 4 + 0.1, qPrintable(QString::number(info().height)));
+        QVERIFY(std::abs(info().height / info().width - 9) < 0.1);
+        w.act("edit.undo")->trigger();
+        w.view()->selectSidePicture(at);
+        file = second;
+        w.act("picture.change")->trigger();
+        // Compress Pictures, for the selected one: it is the header's that is made smaller.
+        QCOMPARE(w.view()->selectedSidePicture(), at);
+        QVERIFY(w.compressPictures(30, false, false) > 0);
+        QCOMPARE(pictureAt(*doc, doc->story(), inText).width, textWidth);
+        // Saved and opened again: each picture is its own, and none of the files that were let go of is left.
+        auto back = WriteDoc::fromDocx(doc->toDocx());
+        QVERIFY(back);
+        QTextDocument *header = back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+        QVERIFY(header);
+        back->setPictureStory(header);
+        const QImage kept = pictureWholeImageAt(*back, at);
+        QVERIFY(!kept.isNull());
+        QVERIFY2(kept.width() < 800, qPrintable(QString::number(kept.width())));
+        const QColor color = kept.pixelColor(kept.width() / 2, kept.height() / 2);
+        QVERIFY2(color.blue() > 150 && color.red() < 80, qPrintable(color.name()));
+        back->setPictureStory(nullptr);
+        QCOMPARE(pictureWholeImageAt(*back, inText).size(), QSize(90, 90));
+    }
+
     // A Picture Format command that stays off for a header picture says why in its tip, and has its own tip again once the selection is elsewhere.
     void aCommandOffForAHeaderPictureSaysWhy()
     {

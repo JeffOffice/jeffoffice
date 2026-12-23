@@ -371,7 +371,7 @@ void WriteWindow::refreshPictureUi()
     act("insert.onlinePicture")->setEnabled(sidePicture);
     act("insert.icons")->setEnabled(body);
     act("insert.barcode")->setEnabled(body);
-    // (A picture in line with the words of a header or footer being edited has the tab's size, alt text, and decorative commands; the others are for the text's pictures.)
+    // (A picture in line with the words of a header or footer being edited has the commands of the tab that change the picture itself, its size, and its words; the others are for the text's pictures.)
     const bool inSide = m_doc && m_view->inHeaderFooter();
     const int at = m_doc ? m_view->selectedPictureForCommands() : -1;
     const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->pictureStory(), at) : write::PictureInfo();
@@ -418,7 +418,11 @@ void WriteWindow::refreshPictureUi()
         const QString id = a->objectName();
         if (!id.startsWith(QLatin1String("picture."))) continue;
         // (A picture of a header or footer that is set at a place has its Size and Position, as one in the text has.)
-        const bool off = inSide && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")
+        // (Neither are the commands that change the picture itself and not its place among the words off there: its crop, colors, file, and size in bytes.)
+        const bool own = id.startsWith(QLatin1String("picture.crop")) || id.startsWith(QLatin1String("picture.aspect.")) || id == QLatin1String("picture.fill") || id == QLatin1String("picture.fit") ||
+                         id.startsWith(QLatin1String("picture.change")) || id.startsWith(QLatin1String("picture.reset")) || id == QLatin1String("picture.compress") ||
+                         id.startsWith(QLatin1String("picture.recolor.")) || id.startsWith(QLatin1String("picture.correct."));
+        const bool off = inSide && !own && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")
                          && !(id == QLatin1String("picture.sizePosition") && info.valid && info.floating && info.editable);
         if (off) {
             a->setEnabled(false);
