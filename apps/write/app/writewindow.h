@@ -826,6 +826,8 @@ private:
     QList<ColorButton *> m_pageColorButtons;   // (Design > Page Color)
     QList<MeasureSpin *> m_indentFields;
     QWidget *m_styleGallery = nullptr;
+    QPointer<write::WriteDoc> m_galleryDoc;   // the document, and the state of its styles, that the gallery's tiles were made of
+    quint64 m_galleryStyles = 0;
     std::function<void(const QString &)> m_linkOpener;
     std::function<QString(const QString &)> m_fieldCodeAsker;
     std::function<bool(double &, int &)> m_hyphenationAsker;

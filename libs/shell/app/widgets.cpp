@@ -587,6 +587,7 @@ Gallery::Gallery(const QSize &itemSize, int visibleColumns, QWidget *parent) : Q
     m_list->setAccessibleDescription(tr("Choose from the gallery: the arrow keys move in it, and Enter chooses."));
     m_list->setWhatsThis(tr("Choose from the gallery: the arrow keys move in it, and Enter chooses."));
     m_list->installEventFilter(this);
+    m_list->viewport()->installEventFilter(this);
     m_list->setMouseTracking(true);
     m_list->setStyleSheet(QStringLiteral("QListWidget{background:transparent; border:none;}"));
     m_list->setItemDelegate(new TileDelegate(m_list));
@@ -648,18 +649,44 @@ bool Gallery::eventFilter(QObject *o, QEvent *e)
             return true;
         }
     }
+    if (o == m_list->viewport() && (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick)) m_pressed = true;
+    if (o == m_list->viewport() && e->type() == QEvent::MouseButtonRelease) {
+        // (the click is told while the list handles the release, which comes after this: its tiles are made again once that is over)
+        QMetaObject::invokeMethod(this, [this] {
+            m_pressed = false;
+            if (m_stale) refresh();
+        }, Qt::QueuedConnection);
+    }
     return QFrame::eventFilter(o, e);
 }
 
 void Gallery::reload()
 {
+    m_stale = false;
     if (m_provider) setItems(m_provider());
+}
+
+void Gallery::refresh()
+{
+    m_stale = true;
+    if (m_pressed || !isVisible()) return;
+    const QString at = m_list->currentItem() ? m_list->currentItem()->data(Qt::UserRole).toString() : QString();
+    const int scrolled = m_list->verticalScrollBar()->value();
+    reload();
+    for (int i = 0; i < m_list->count() && !at.isEmpty(); ++i)
+        if (m_list->item(i)->data(Qt::UserRole).toString() == at) {
+            m_list->setCurrentRow(i, QItemSelectionModel::NoUpdate);
+            break;
+        }
+    m_list->doItemsLayout();   // (the room to scroll in is known once the tiles are laid out)
+    m_list->verticalScrollBar()->setValue(scrolled);
 }
 
 void Gallery::showEvent(QShowEvent *e)
 {
     QFrame::showEvent(e);
-    if (m_items.isEmpty()) reload();
+    if (m_stale) refresh();
+    else if (m_items.isEmpty()) reload();
 }
 
 void Gallery::setCurrent(const QString &id)
