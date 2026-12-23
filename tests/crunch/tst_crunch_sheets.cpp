@@ -1562,6 +1562,61 @@ private Q_SLOTS:
         QVERIFY(dst.win.w.objects()->describe(2).empty());
     }
 
+    // The copied sheet with each kind of object, saved as the older binary form and as the open form, and opened again: what a form holds comes back, and the explanation before the save names each kind it cannot hold.
+    void theCopiedObjectsInTheOtherFormsAreHeldOrNamed()
+    {
+        auto run = [&](const QByteArray &book, const QString &ending, const QList<int> &held) {
+            const bool drawn = book == drawnBook();
+            EditWindow src, dst;
+            QVERIFY(src.open(book));
+            QVERIFY(dst.open(dataBook()));
+            QVERIFY(src.settle());
+            QVERIFY(dst.settle());
+            QVERIFY(src.win.w.session()->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+            QVERIFY(src.win.w.session()->setSheetProtection(0, sampleProtection(), QStringLiteral("Protect")).ok);
+            QVERIFY(src.settle());
+            copyToOther(src, dst, 0);
+            QVERIFY(dst.settle());
+            const QString path = QFileInfo(dst.path).absolutePath() + QStringLiteral("/forms.") + ending;
+            QSignalSpy copied(&dst.win.w, &CrunchWindow::copyExported);
+            dst.win.w.setSavePicker([&](const QString &, const QString &) { return path; });
+            dst.win.told.clear();
+            QVERIFY(dst.win.w.saveCopy());
+            QVERIFY(copied.count() > 0 || copied.wait(60000));
+            QVERIFY(copied.first().at(1).toBool());
+            const QString warning = dst.win.told.join(QLatin1Char('|'));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            EditWindow again;
+            QVERIFY(again.open(f.readAll(), QStringLiteral("forms.") + ending));
+            QVERIFY(again.settle());
+            int pictures = 0, shapes = 0, charts = 0;
+            for (const crunch::SheetObjects::ObjectInfo &o : again.win.w.objects()->describe(2)) {
+                pictures += o.kind == jp::office::sheet::ObjectKind::Picture;
+                shapes += o.kind == jp::office::sheet::ObjectKind::Shape;
+                charts += o.kind == jp::office::sheet::ObjectKind::Chart;
+            }
+            int tables = 0;
+            for (const Table &t : again.win.w.loaded()->book->tables()) tables += t.sheet == 2;
+            const bool protectedSheet = again.win.w.session()->protectionOf(2).enabled;
+            // what the form holds comes back whole; each kind it can't hold is named before the save (and a form that holds a kind is not said to lose it)
+            QCOMPARE(QList<int>({pictures, shapes, charts, tables}), held);
+            const QStringList kinds = {QStringLiteral("pictures"), QStringLiteral("shapes"), QStringLiteral("charts"), QStringLiteral("tables")};
+            const QList<int> had = {drawn ? 1 : 0, drawn ? 1 : 0, drawn ? 0 : 1, 1};
+            for (int i = 0; i < 4; ++i) {
+                if (had[i] > 0 && held[i] == 0) QVERIFY2(warning.contains(kinds[i]), qPrintable(kinds[i] + QStringLiteral(": ") + warning));
+                if (held[i] > 0) QVERIFY2(!warning.contains(kinds[i]), qPrintable(kinds[i] + QStringLiteral(": ") + warning));
+            }
+            QVERIFY2(warning.contains(QStringLiteral("protection")), qPrintable(warning));   // (the open form keeps that a sheet is protected, not everything it allows)
+            QVERIFY(protectedSheet || ending == QLatin1String("xls"));
+            QVERIFY(!protectedSheet || ending == QLatin1String("ods"));
+        };
+        run(drawnBook(), QStringLiteral("xls"), {0, 0, 0, 0});
+        run(drawnBook(), QStringLiteral("ods"), {1, 1, 0, 0});
+        run(chartedBook(), QStringLiteral("xls"), {0, 0, 0, 0});
+        run(chartedBook(), QStringLiteral("ods"), {0, 0, 1, 0});
+    }
+
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
     void aNewWorkbookIsRefusedBeforeAWindowIsMade()
     {
