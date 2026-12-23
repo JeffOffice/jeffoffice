@@ -156,6 +156,8 @@ struct PrintJobOptions;
 struct PrintViewSizes;
 class SheetObjects;
 struct ObjectClip;
+struct SheetCarry;
+struct CarryBudget;
 struct ControlOperation;
 enum class ObjectAlign;
 class SheetTabBar;
@@ -606,8 +608,9 @@ public:
     void copySheetsToWorkbook(const MoveCopyRequest &request);
     // Puts the sheets taken from this workbook into `target` as one step of Undo there (all or none; the first `blank` sheets of a new workbook are then taken out), and for a move takes them out of this
     // one as one step here. Tells what was left behind.
-    bool putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank);
-    bool takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken);
+    // (`carried`: the objects over the cells of each sheet taken, in the same order, put in with it)
+    bool putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, std::vector<std::shared_ptr<crunch::SheetCarry>> carried, bool move, int blank);
+    bool takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken, std::vector<std::shared_ptr<crunch::SheetCarry>> *carried);
     void setMoveCopyAsker(const std::function<bool(MoveCopyRequest *)> &asker) { m_moveCopyAsker = asker; }
     // The sheets the tabs have picked (their places in the workbook), the one with the cursor among them.
     QVector<int> selectedSheets() const;
@@ -1558,8 +1561,10 @@ private:
     QString htmlOfClip(const crunch::ClipData &clip) const;
     void freezeAtSelection();
     void syncPanes();
-    // What the drawing layer holds on a sheet (made in this session or read), as words, for what a copy to another workbook leaves out.
-    QStringList drawnKindsOn(int sheet);
+    // The objects over the cells of a sheet (made in this session or read) as a copy to another workbook takes them, with what of them can't come as words; `budget` is what is left of what a batch
+    // may hold (the most one save writes of them), and is spent. And the putting in: the objects made on a sheet of this workbook as one step, answering what could not be put in.
+    std::shared_ptr<crunch::SheetCarry> carryObjectsOf(int sheet, crunch::CarryBudget *budget);
+    QString putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates);
     QStringList travelsWith(const QVector<int> &sheets, int sheet) const;
     void toggleSplit();
     // the sheets (crunchwindow_sheets.cpp): the tabs, and the commands that add, copy, rename, delete, move, hide, and color them

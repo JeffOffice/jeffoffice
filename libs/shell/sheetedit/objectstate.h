@@ -20,6 +20,8 @@
 
 namespace jp::crunch {
 
+struct ObjectClip;
+
 // An anchor a person gave an object, after `at` of the edits to rows and columns made since the file was read or saved.
 struct AnchorPlacement {
     int at = 0;
@@ -80,6 +82,8 @@ struct ObjectState {
     bool madeHere = false;                            // a person made the object here (a chart, a pasted picture): it is written again from what the program holds of it
     std::vector<AnchorPlacement> placements;          // where it was put, in the order it was put there (the file's anchor, moved by the edits, is where it begins)
     std::shared_ptr<const jp::office::Chart> chart;   // a chart's model (null: whatever the object has; for a picture or shape)
+    std::shared_ptr<const ObjectClip> remake;         // a picture, shape, group, or connector put on a sheet that a step made (a sheet copied from another workbook): what makes it again when Redo makes the sheet again
+    qint64 remakeBytes = 0;                           // what `remake` holds, for the bytes Undo keeps
     std::vector<RefPlacement> refs;                   // what the chart reads, as given by a person
     QString name;                                     // its name (empty: whatever it has)
     bool describes = false;                           // `description` is set (it may be empty: no alternative text)
@@ -107,7 +111,7 @@ struct ObjectEdit {
 // About how many bytes a state holds that a step of Undo keeps: the numbers and words of a chart's series (a chart made from many cells is a large thing), and its references.
 inline qint64 approxBytes(const ObjectState &st)
 {
-    qint64 n = qint64(sizeof(ObjectState)) + st.heldBytes + qint64(st.placements.size()) * qint64(sizeof(AnchorPlacement)) + (st.revive ? st.revive->bytes() : 0);
+    qint64 n = qint64(sizeof(ObjectState)) + st.heldBytes + st.remakeBytes + qint64(st.placements.size()) * qint64(sizeof(AnchorPlacement)) + (st.revive ? st.revive->bytes() : 0);
     if (st.embed && st.embed->object) n += qint64(sizeof(EmbedState)) + st.embed->object->partBytes.size() + st.embed->object->previewPng.size();
     for (const RefPlacement &r : st.refs) n += 64 + qint64(r.refs.size()) * 96;
     if (st.chart)
