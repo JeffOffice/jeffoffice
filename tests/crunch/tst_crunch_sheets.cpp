@@ -1410,6 +1410,37 @@ private Q_SLOTS:
         QCOMPARE(chart.plots[0].series[1].values, shown);
     }
 
+    // A chart that follows a pivot table, or holds the first workbook's file name, comes as a plain chart of the numbers it showed: nothing of the first workbook's name is written in the other.
+    void aPivotChartComesWithoutTheFirstWorkbooksName()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(chartedBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QVERIFY(addChartLike(src.win.w, 0, [](jp::office::Chart *c) {
+            c->pivotName = QStringLiteral("[book.xlsx]Data!PivotSecret");
+            c->pivotFmtId = 7;
+            c->pivotButtons.set = true;
+            c->pivotButtons.filterNames = QStringList({QStringLiteral("SecretField")});
+        }) >= 0);
+        QVERIFY(src.settle());
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const jp::office::Chart chart = lastChartOn(dst.win.w, 2);
+        QVERIFY(!chart.plots.isEmpty());
+        QVERIFY(chart.pivotName.isEmpty() && chart.pivotTable < 0);
+        QVERIFY(saveNow(dst));
+        QString xml;
+        QList<QByteArray> pictures, charts;
+        QVERIFY(drawingIn(dst.path, 2, &xml, &pictures, &charts));
+        QCOMPARE(charts.size(), 2);
+        for (const QByteArray &part : charts) {
+            const QString text = QString::fromUtf8(part);
+            QVERIFY2(!text.contains(QStringLiteral("book.xlsx")) && !text.contains(QStringLiteral("PivotSecret")) && !text.contains(QStringLiteral("pivot")), qPrintable(text));
+        }
+    }
+
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
     void aNewWorkbookIsRefusedBeforeAWindowIsMade()
     {
