@@ -279,7 +279,7 @@ private:
     QAction *mk(const QString &id, const QString &text, const QString &iconName, const QKeySequence &key, const std::function<void()> &fn,
                 bool checkable = false);
 
-    Editor *m_ed;
+    Editor *m_ed = nullptr;
     QPointer<PageAccessibilityPane> m_accessPane;
     QPointer<SelectionPane> m_selectionPane;
     Canvas *m_canvas;

@@ -15,6 +15,7 @@
 #include "render/shapes.h"
 
 #include <QMimeData>
+#include "../colorschemeguard.h"
 #include <QDir>
 #include <QScopeGuard>
 #include <QScrollBar>
@@ -539,6 +540,41 @@ private Q_SLOTS:
     }
 
     // ---- Effects
+
+    // The pane's Fill, Line, Shadow, and Glow color buttons offer the colors of the presentation (a presentation with colors of its own), and a pick from the row is the color drawn and the
+    // theme color with its tint in the shape. A button added to the pane without them fails the walk.
+    void everyColorButtonOfTheWindowOffersThePresentationsColors()
+    {
+        PaneGuard guard;
+        DeckWindow w;
+        w.show();
+        const ColorScheme file = colorschemeguard::fileScheme();
+        w.editor()->doc()->colors = file;
+        w.editor()->clearSelection();
+        QVERIFY(!w.findChildren<ColorButton *>().isEmpty());
+        VERIFY_COLOR_BUTTONS_OFFER(&w, file);
+    }
+
+    void everyColorButtonOfThePaneOffersThePresentationsColors()
+    {
+        Rig r(1);
+        const ColorScheme file = colorschemeguard::fileScheme();
+        r.ed.doc()->colors = file;
+        r.select({0});
+        pane_page(r, FormatPane::Tab::Effects);
+        QStringList names;
+        for (const ColorButton *b : r.pane->findChildren<ColorButton *>()) names << colorschemeguard::nameOf(b);
+        for (const char *want : {"fillColor", "lineColor", "shadowColor", "glowColor"})
+            QVERIFY2(names.contains(QLatin1String(want)), want);
+        VERIFY_COLOR_BUTTONS_OFFER(r.pane.get(), file);
+        r.find<QComboBox>("shadowPreset")->setCurrentIndex(2);   // (a preset switches the effect on, and its color well with it)
+        r.find<QComboBox>("glowPreset")->setCurrentIndex(2);
+        const ColorRef ref = ColorRef::scheme(Accent3, 60);
+        VERIFY_PICK_DRAWN(r.find<ColorButton>("shadowColor"), ref, ref.resolve(file));
+        VERIFY_PICK_DRAWN(r.find<ColorButton>("glowColor"), ref, ref.resolve(file));
+        QCOMPARE(r.shape(0)->fx.shadow.color, ref);
+        QCOMPARE(r.shape(0)->fx.glow.color, ref);
+    }
 
     // A shadow: switched on with a preset, then its color, transparency, size, blur, angle, and distance, each one step; shadows that differ show
     // blank and keep their own; both files keep it.

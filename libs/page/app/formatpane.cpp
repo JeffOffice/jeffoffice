@@ -71,6 +71,8 @@ void FormatSession::refresh()
 FormatPane::FormatPane(Editor *ed, QWidget *parent) : QWidget(parent), m_ed(ed)
 {
     setObjectName(QStringLiteral("formatPane"));
+    // (every color button of the pane offers the colors of the document being formatted, whichever it is and however they change)
+    ColorButton::setSchemeSource(this, [this] { return m_ed->doc()->colors; });
     m_session = new FormatSession(ed, this);
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);

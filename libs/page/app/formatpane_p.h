@@ -139,7 +139,6 @@ inline void bindColor(FormatPane *pane, ColorButton *well, const QString &label,
             }
         }
         well->setEnabled(any);
-        well->setScheme(pane->editor()->doc()->colors);
         if (!any) return;
         if (mixed) well->setMixed(true);
         else well->setCurrent(first);
