@@ -63,6 +63,8 @@ QString relate(DrawingWriteContext &ctx, const QString &type, const QString &tar
 QString relatePicture(DrawingWriteContext &ctx, const QString &imageId);
 // The same for picture bytes with no image id (a picture bullet's): stored once however many paragraphs use them.
 QString relatePictureBytes(DrawingWriteContext &ctx, const QByteArray &bytes);
+// A picture bullet's a:buBlip element (the picture stored once); false, with nothing written, where there is no picture or it can't be stored.
+bool writePictureBullet(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QByteArray &picture);
 // The relationship to a picture's SVG (stored once for an image id, beside the
 // PNG relatePicture stores for it); empty when the picture is not an SVG, or
 // the context has no package.

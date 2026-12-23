@@ -2059,6 +2059,18 @@ private Q_SLOTS:
             if (it.key().startsWith(QLatin1String("ppt/slideLayouts/slideLayout"))) inLayouts += it.value().count("<a:buBlip>");
             if (it.key().startsWith(QLatin1String("ppt/slideMasters/slideMaster"))) inMasters += it.value().count("<a:buBlip>");
         }
+        // The levels' own styles (what a new slide's text takes) hold the picture too, not only the placeholders' paragraphs: the master's body style, and the layout's list style.
+        int inBodyStyle = 0, inListStyle = 0;
+        for (auto it = saved.zip.constBegin(); it != saved.zip.constEnd(); ++it) {
+            const QString xml = QString::fromUtf8(it.value());
+            if (it.key().startsWith(QLatin1String("ppt/slideMasters/slideMaster")) && xml.contains(QLatin1String("<p:bodyStyle>")))
+                inBodyStyle += xml.mid(xml.indexOf(QLatin1String("<p:bodyStyle>")), xml.indexOf(QLatin1String("</p:bodyStyle>")) - xml.indexOf(QLatin1String("<p:bodyStyle>"))).count(QLatin1String("<a:buBlip>"));
+            if (it.key().startsWith(QLatin1String("ppt/slideLayouts/slideLayout"))) {
+                for (qsizetype at = xml.indexOf(QLatin1String("<a:lstStyle>")); at >= 0; at = xml.indexOf(QLatin1String("<a:lstStyle>"), at + 1))
+                    inListStyle += xml.mid(at, xml.indexOf(QLatin1String("</a:lstStyle>"), at) - at).count(QLatin1String("<a:buBlip>"));
+            }
+        }
+        QVERIFY2(inBodyStyle >= 1 && inListStyle >= 1, qPrintable(QStringLiteral("body style %1, list styles %2").arg(inBodyStyle).arg(inListStyle)));
         QVERIFY2(inLayouts >= 1 && inMasters >= 1, qPrintable(QStringLiteral("layouts %1, masters %2").arg(inLayouts).arg(inMasters)));
         Settings::get().removeRecentFile(oldPath);
         Settings::get().removeRecentFile(newPath);
