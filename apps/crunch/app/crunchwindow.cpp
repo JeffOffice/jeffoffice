@@ -162,6 +162,8 @@ CrunchWindow::CrunchWindow(QWidget *parent) : AppWindow(parent)
     AppWindow::guardQuit();
     setObjectName(QStringLiteral("crunchWindow"));
     setAcceptDrops(true);
+    // (every color button of the window's ribbon offers the colors of the workbook shown, however the file or its theme changes)
+    ColorButton::setSchemeSource(this, [this] { return workbookColors(); });
     setWindowIcon(drawnIcon([](QPainter *p, const QRectF &r) {
         p->setPen(Qt::NoPen);
         p->setBrush(appInfo().accent);

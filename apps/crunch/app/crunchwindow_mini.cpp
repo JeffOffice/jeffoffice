@@ -153,8 +153,6 @@ QFrame *CrunchWindow::makeMiniBar(bool inCells, QWidget *parent)
     }
     auto *bar = new MiniToolbar(parent, std::move(target));
     refreshMiniBar(bar);
-    if (bar->colorButton()) bar->colorButton()->setScheme(workbookColors());
-    if (bar->fillButton()) bar->fillButton()->setScheme(workbookColors());
     return bar;
 }
 
@@ -181,10 +179,6 @@ void CrunchWindow::addMiniToolbarTo(QMenu *menu)
         });
     }
     refreshMiniBar(m_miniCells);
-    if (auto *bar = static_cast<MiniToolbar *>(m_miniCells.data()); bar->colorButton()) {
-        bar->colorButton()->setScheme(workbookColors());
-        bar->fillButton()->setScheme(workbookColors());
-    }
     auto *holder = new BarHolder(menu, m_miniCells, this);
     static_cast<CellMenu *>(menu)->holder = holder;
     menu->addAction(holder);

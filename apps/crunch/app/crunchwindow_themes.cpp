@@ -119,8 +119,6 @@ void CrunchWindow::onThemeChanged()
 {
     if (m_objects) m_objects->themeChanged();
     m_tableSwatches.clear();
-    if (m_fillButton) m_fillButton->setScheme(workbookColors());
-    if (m_fontColorButton) m_fontColorButton->setScheme(workbookColors());
     refreshStripes();
     updateFormatState();
     m_view->viewport()->update();

@@ -3,6 +3,7 @@
 // person changed (so that cells that differ from it are left as they are in what was not touched): a FormatChange for the font, number format, alignment, fill, and protection, a list of
 // border lines for the edges of the block (the outside, the lines between its cells, the diagonals), and whether to merge or unmerge.
 
+#include "core/color.h"
 #include "calc/dates.h"
 #include "calc/numfmt.h"
 #include "sheet/styles.h"
@@ -71,6 +72,7 @@ public:
         bool oneCell = true;          // the selection is one cell (the lines between cells are not offered)
         bool ruleLook = false;        // the box is for the look of a rule: only what a rule can carry (the number format, the font style and color, the thin kinds of border, and the fill)
         QVector<QColor> palette;      // the workbook's theme colors for the color buttons (the first is the text color, then six accents); empty for the usual ones
+        QColor (*paletteShade)(const QColor &base, int lighten, int darken) = nullptr;   // how a tint is made of them (the workbook's way); null: the usual
     };
 
     // One line to put on some of the edges of the block (the bits of EditSession::BorderEdge); a line of no style takes them away.
@@ -114,6 +116,7 @@ private:
     jp::office::sheet::BorderSide currentLine() const;
     jp::office::sheet::ColorSpec specOf(const QColor &c) const;
     QColor colorOf(ColorButton *b) const;
+    ColorScheme schemeOfFile() const;   // the colors the color buttons offer: the workbook's, or the usual
 
     Input m_in;
     QTabWidget *m_tabs = nullptr;

@@ -47,10 +47,13 @@ class JO_COMMON_EXPORT ColorButton : public QToolButton {
     Q_OBJECT
 public:
     ColorButton(const QString &iconName, const QString &text, bool allowNone, const QString &noneLabel, QWidget *parent = nullptr);
-    void setScheme(const ColorScheme &s) { m_scheme = s; refreshIcon(); }
+    // A button given a scheme here keeps it. One that is not takes the scheme of its window or pane (setSchemeSource on an ancestor), asked again whenever it is drawn or opened, so a new button
+    // needs no call and a file's colors changing needs none either.
+    void setScheme(const ColorScheme &s) { m_explicit = true; m_scheme = s; refreshIcon(); }
+    static void setSchemeSource(QWidget *root, std::function<ColorScheme()> source);
     void setCurrent(const ColorRef &c) { m_current = c; m_mixed = false; refreshIcon(); }
     ColorRef current() const { return m_current; }
-    const ColorScheme &scheme() const { return m_scheme; }
+    const ColorScheme &scheme() const;
     // The things it colors don't agree: a well shows a blank swatch and no name until a color is picked or set.
     void setMixed(bool on) { m_mixed = on; update(); }
     bool isMixed() const { return m_mixed; }
@@ -66,16 +69,21 @@ Q_SIGNALS:
 protected:
     void paintEvent(QPaintEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    bool event(QEvent *e) override;
 
 private:
     void refreshIcon();
     void openPopup();
+    bool sourceScheme(ColorScheme &out) const;
+    void syncScheme();
     bool m_well = false;
     bool m_mixed = false;
     QString m_icon;
     bool m_allowNone;
     QString m_noneLabel;
-    ColorScheme m_scheme;
+    mutable ColorScheme m_scheme;
+    ColorScheme m_iconScheme;   // the scheme the icon was made with
+    bool m_explicit = false;
     ColorRef m_current;
     QList<QAction *> m_extra;
 };

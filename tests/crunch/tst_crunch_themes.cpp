@@ -15,6 +15,8 @@
 #include "sheet/sheetreader.h"
 #include "savedok.h"
 #include "app/widgets.h"
+#include "app/formatdialog.h"
+#include "../colorschemeguard.h"
 #include "io/zip.h"
 #include "../sheet/drawinghelpers.h"
 #include "../chartmenu.h"
@@ -774,6 +776,66 @@ private Q_SLOTS:
         QVERIFY(saveNow(e));
         const QByteArray styles = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
         QVERIFY2(styles.contains("theme=\"6\"") && styles.contains("tint=\"0.6\"") && styles.contains("theme=\"7\"") && styles.contains("FF123456"), styles.constData());
+    }
+
+    // Every color button of the window (Home, Shape Format, Picture Format) and of the Format Cells box offers the workbook's colors, not black or the usual ones: its Scheme Colors row is the
+    // theme's, a color picked from it is the color drawn, and what reaches the cells is that color with its tint. A button made later without colors of its own fails the walk.
+    void everyColorButtonOffersTheWorkbooksThemeColors()
+    {
+        const Theme ours = ourTheme();
+        EditWindow e;
+        QVERIFY(e.open(themedBook(ours)));
+        QVERIFY(e.settle());
+        const ColorScheme file = e.win.w.themeColors();
+        QCOMPARE(file.c[Accent1], ours.colors[Theme::Accent1]);
+        QVERIFY(file.c[Accent1] != builtinColorSchemes().first().c[Accent1]);
+        const QList<ColorButton *> buttons = e.win.w.findChildren<ColorButton *>();
+        QStringList names;
+        for (const ColorButton *b : buttons) names << colorschemeguard::nameOf(b);
+        for (const char *want : {"fmt.fillColor", "fmt.fontColor", "object.fillColor", "object.outlineColor", "object.pictureBorder"})
+            QVERIFY2(names.contains(QLatin1String(want)), want);
+        VERIFY_COLOR_BUTTONS_OFFER(&e.win.w, file);
+        // a pick from each of Shape Fill, Shape Outline, and Picture Border is the color drawn, as the theme has it with the tint
+        for (const char *name : {"object.fillColor", "object.outlineColor", "object.pictureBorder"}) {
+            auto *b = e.win.w.findChild<ColorButton *>(QString::fromLatin1(name));
+            QSignalSpy picked(b, &ColorButton::colorPicked);
+            const ColorRef ref = ColorRef::scheme(Accent2, 40);
+            VERIFY_PICK_DRAWN(b, ref, ref.resolve(file));
+            QCOMPARE(picked.count(), 1);
+            QCOMPARE(picked.first().first().value<ColorRef>(), ref);
+        }
+        // the colors follow a theme change and another workbook, with no call made for them
+        const ThemeColors set = builtinThemeColors().at(1);
+        auto *colors = e.win.w.findChild<QMenu *>(QStringLiteral("themeColorsMenu"));
+        Q_EMIT colors->aboutToShow();
+        entry(colors, set.name)->trigger();
+        VERIFY_COLOR_BUTTONS_OFFER(&e.win.w, e.win.w.themeColors());
+        QCOMPARE(e.win.w.findChild<ColorButton *>(QStringLiteral("fmt.fillColor"))->scheme().c[Accent1], set.colors[Theme::Accent1]);
+    }
+
+    // The Format Cells box: its five color buttons (Font Color, Line Color, Background Color, Pattern Color, Second Color) offer the workbook's colors, and a pick from the row reaches the cells as the
+    // color drawn.
+    void theFormatCellsBoxColorButtonsOfferTheWorkbooksThemeColors()
+    {
+        const ColorScheme file = colorschemeguard::fileScheme();
+        FormatCellsDialog::Input in;
+        in.locale = QLocale(QLocale::English, QLocale::UnitedStates);
+        in.palette = {file.c[Main], file.c[Accent1], file.c[Accent2], file.c[Accent3], file.c[Accent4], file.c[Accent5], file.c[Hyperlink], file.c[Followed]};
+        FormatCellsDialog d(in);
+        for (int tab : {FormatCellsDialog::FontTab, FormatCellsDialog::BorderTab, FormatCellsDialog::FillTab}) d.showTab(tab);
+        QStringList names;
+        for (const ColorButton *b : d.findChildren<ColorButton *>()) names << colorschemeguard::nameOf(b);
+        names.sort();
+        QCOMPARE(names, (QStringList{"fillColor", "fontColor", "gradientColor", "lineColor", "patternColor"}));
+        VERIFY_COLOR_BUTTONS_OFFER(&d, file);
+        d.show();
+        d.showTab(FormatCellsDialog::FillTab);
+        auto *fill = d.findChild<ColorButton *>(QStringLiteral("fillColor"));
+        const ColorRef ref = ColorRef::scheme(Accent3, 60);
+        VERIFY_PICK_DRAWN(fill, ref, ref.resolve(file));
+        const FormatCellsDialog::Result r = d.result();
+        QVERIFY(r.change.fill);
+        QCOMPARE(QColor::fromRgb(r.change.fill->fg.rgb).rgb(), ref.resolve(file).rgb());
     }
 
     // The Standard Colors row of the color pickers gives a plain color (the swatch's own), and More Colors opens the colors dialog and gives the one chosen there; both are saved as plain colors.

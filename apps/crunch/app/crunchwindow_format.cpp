@@ -425,6 +425,7 @@ FormatCellsDialog::Input CrunchWindow::formatInput() const
     }
     const ColorScheme scheme = workbookColors();
     in.palette = {scheme.c[Main], scheme.c[Accent1], scheme.c[Accent2], scheme.c[Accent3], scheme.c[Accent4], scheme.c[Accent5], scheme.c[Hyperlink], scheme.c[Followed]};
+    in.paletteShade = scheme.shade;
     return in;
 }
 
