@@ -1727,10 +1727,10 @@ bool EditSession::apply(Step *step, bool forward)
     }
     for (const FormatEdit &f : step->formats) {
         SheetFormat now = forward ? f.after : f.before;
-        if (f.before.summaryBelow != f.after.summaryBelow || f.before.summaryRight != f.after.summaryRight) {
+        if (f.before.summaryBelow != f.after.summaryBelow || f.before.summaryRight != f.after.summaryRight || f.before.applyStyles != f.after.applyStyles) {
             // (what the file has: the places the sheet had before the first step since it was read or saved, done or undone; the save writes them again only if they are not those)
             const SheetFormat &left = forward ? f.before : f.after;
-            m_summaryOnDisk.emplace(f.sheet, std::make_pair(left.summaryBelow, left.summaryRight));
+            m_summaryOnDisk.emplace(f.sheet, std::make_tuple(left.summaryBelow, left.summaryRight, left.applyStyles));
             now.summaryEdited = true;
             ++m_outlineRevision;
         }
@@ -2305,7 +2305,7 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
         sc.replaceFormat = true;
         sc.format = calc->sheetFormatOf(sheet);
         const auto onDisk = m_summaryOnDisk.find(sheet);
-        sc.format.summaryEdited = onDisk != m_summaryOnDisk.end() && onDisk->second != std::make_pair(sc.format.summaryBelow, sc.format.summaryRight);
+        sc.format.summaryEdited = onDisk != m_summaryOnDisk.end() && onDisk->second != std::make_tuple(sc.format.summaryBelow, sc.format.summaryRight, sc.format.applyStyles);
         // (how deep the outline of the rows and of the columns goes: the buttons in the margins show that many levels)
         sc.formatOutline = true;
         sc.format.outlineLevelRow = 0;
