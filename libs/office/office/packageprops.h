@@ -21,6 +21,7 @@ struct PackageProps {
     // The counts the extended part holds; -1 is "not known", and a count that is -1 is left as the part has it when written.
     int pages = -1, words = -1, characters = -1, charactersWithSpaces = -1, lines = -1, paragraphs = -1;
     qint64 totalMinutes = -1;
+    int editingSeconds = 0;   // the seconds past totalMinutes (0 to 59) when the file the time came from gave them; the extended part holds minutes only
     QVector<CustomProperty> custom;
     // A part had more than this program reads (a cap was reached): what was read is only some of it, and writing it back would lose the rest. The writers leave the parts as they were.
     bool truncated = false;

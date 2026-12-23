@@ -14,6 +14,9 @@
 #include "sheet/oldsave.h"
 #include "odt/odtcommon.h"
 #include "sheet/xlsxbase.h"
+#include "sheet/xlsxsave.h"
+
+#include <QXmlStreamReader>
 
 class SheetOdsTests : public QObject {
     Q_OBJECT
@@ -1168,6 +1171,54 @@ private Q_SLOTS:
         Workbook big = open(buildOds(content, QString(), QByteArray(), extra));
         QCOMPARE(big.documentProperties().custom.size(), qsizetype(jp::office::odt::kMostCustomProperties));
         QVERIFY(big.foreignBook()->changed().join(QLatin1Char('\n')).contains(QStringLiteral(": 5 left out")));
+    }
+
+    // An .ods whose meta.xml holds `body` inside office:meta.
+    static QByteArray odsWithMeta(const QByteArray &body)
+    {
+        const QByteArray content = contentXml(table(QStringLiteral("S"), row(stringCell(QStringLiteral("x")))), QString(), QString());
+        QMap<QString, QByteArray> extra;
+        extra.insert(QStringLiteral("meta.xml"), QByteArray("<?xml version=\"1.0\"?><office:document-meta xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
+                                                          "xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\"><office:meta>") + body + "</office:meta></office:document-meta>");
+        return buildOds(content, QString(), QByteArray(), extra);
+    }
+    static bool wellFormed(const QByteArray &xml)
+    {
+        QXmlStreamReader r(xml);
+        while (!r.atEnd()) r.readNext();
+        return !r.hasError();
+    }
+
+    // Characters XML 1.0 has no place for in a property of an .ods file are not written into any part of a copy (.xlsx or .ods), and a name that is only such characters is left out and counted.
+    void controlCharactersInOdsPropertiesNeverReachAWrittenPart()
+    {
+        const QByteArray meta = "<dc:title>a&#1;b&#xFFFF;c</dc:title><meta:keyword>k&#8;1</meta:keyword><meta:user-defined meta:name=\"n&#2;ame\">v&#3;al</meta:user-defined>"
+                                "<meta:user-defined meta:name=\"&#4;&#xFFFE;\">gone</meta:user-defined>";
+        Workbook wb = open(odsWithMeta(meta));
+        QVERIFY(wb.foreignBook()->changed().join(QLatin1Char('\n')).contains(QStringLiteral(": 1 left out")));
+        QByteArray xlsx, ods;
+        QString why;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why), qPrintable(why));
+        CopyReport report;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        for (const QByteArray &file : {xlsx, ods}) {
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(file, parts));
+            const bool isOds = parts.contains(QStringLiteral("meta.xml"));
+            for (const QString &name : isOds ? QStringList{QStringLiteral("meta.xml")} : QStringList{QStringLiteral("docProps/core.xml"), QStringLiteral("docProps/custom.xml")}) {
+                QVERIFY2(parts.contains(name), qPrintable(name));
+                QVERIFY2(wellFormed(parts.value(name)), qPrintable(name));
+            }
+        }
+        // (and what is kept reads back without them)
+        Workbook again;
+        QVERIFY2(openBytes(xlsx, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
+        const PackageProps got = again.documentProperties();
+        QCOMPARE(got.title, QStringLiteral("abc"));
+        QCOMPARE(got.keywords, QStringLiteral("k1"));
+        QCOMPARE(got.custom.size(), 1);
+        QCOMPARE(got.custom[0].name, QStringLiteral("name"));
+        QCOMPARE(got.custom[0].value, QStringLiteral("val"));
     }
 };
 
