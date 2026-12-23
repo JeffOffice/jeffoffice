@@ -259,11 +259,13 @@ EditSession::Outcome applySubtotals(EditSession &session, int sheet, CellRange r
         const auto changes = outline.group(first, last);
         if (!changes.empty()) out = session.changeOutline(sheet, false, changes, QCoreApplication::translate("jp::crunch::Subtotal", "Subtotal"));
     }
+    QString stylesNote;
     if (out.ok && !runs.empty() && session.sheetFormat(sheet).applyStyles) {
         // (the sheet gives an outline's summary lines their level styles: the subtotal rows are those lines)
         CellRange area = region;
         area.row2 = lastData + quint32(runs.size()) + 1;
-        out = session.applyOutlineStyles(sheet, area, QCoreApplication::translate("jp::crunch::Subtotal", "Subtotal"));
+        const EditSession::Outcome styled = session.applyOutlineStyles(sheet, area, QCoreApplication::translate("jp::crunch::Subtotal", "Subtotal"), nullptr, true);
+        stylesNote = styled.ok ? styled.note : styled.problem;   // (the subtotals stay whatever becomes of the styles)
     }
     if (out.ok && spec.pageBreaks && !runs.empty()) {
         PageSetup setup = session.pages().sheet(sheet);
@@ -293,7 +295,9 @@ EditSession::Outcome applySubtotals(EditSession &session, int sheet, CellRange r
         return out;
     }
     if (groups) *groups = int(runs.size());
-    return EditSession::Outcome();
+    EditSession::Outcome done;
+    done.note = stylesNote;
+    return done;
 }
 
 } // namespace jp::crunch

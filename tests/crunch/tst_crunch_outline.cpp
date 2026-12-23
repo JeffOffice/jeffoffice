@@ -141,6 +141,74 @@ void groupBoth(crunch::EditSession *s)
     QVERIFY(s->changeOutline(0, true, s->outlineOf(0, true).group(2, 3), QStringLiteral("Group Columns")).ok);
 }
 
+// A workbook of one sheet with level styles in mind: style 1 is a currency with a green fill (as a total has), the workbook has fonts, fills, and a list of named styles, and `cellStyleXfs` and
+// `cellStyles` add to the ones it has (Normal).
+QByteArray levelBook(const QString &rows, const QString &sheetPr, const QString &styleXfs = QString(), const QString &cellStyles = QString(), int styleCount = 1)
+{
+    const QString styles = QStringLiteral(
+                               "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                               "<numFmts count=\"1\"><numFmt numFmtId=\"164\" formatCode=\"&quot;$&quot;#,##0.00\"/></numFmts>"
+                               "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"14\"/><color rgb=\"FFC00000\"/><name val=\"Calibri\"/></font></fonts>"
+                               "<fills count=\"4\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
+                               "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFFFFF00\"/></patternFill></fill><fill><patternFill patternType=\"solid\"><fgColor rgb=\"FF00FF00\"/></patternFill></fill></fills>"
+                               "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+                               "<cellStyleXfs count=\"%1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/>%2</cellStyleXfs>"
+                               "<cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
+                               "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"3\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFill=\"1\"/></cellXfs>"
+                               "<cellStyles count=\"%1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/>%3</cellStyles></styleSheet>")
+                               .arg(styleCount)
+                               .arg(styleXfs, cellStyles);
+    return buildXlsx({worksheet(rows, QString(), sheetPr)}, QByteArray(), QString(), QString(), styles.toUtf8());
+}
+
+// Rows 1 to 3 (the first level of an outline when `levels`) and a total below them, all in the currency style 1.
+QString totalRows(bool levels)
+{
+    const QString level = levels ? QStringLiteral(" outlineLevel=\"1\"") : QString();
+    return QStringLiteral("<row r=\"1\"%1><c r=\"A1\" s=\"1\"><v>10</v></c></row><row r=\"2\"%1><c r=\"A2\" s=\"1\"><v>20</v></c></row><row r=\"3\"%1><c r=\"A3\" s=\"1\"><v>30</v></c></row>"
+                          "<row r=\"4\"><c r=\"A4\" s=\"1\"><f>SUM(A1:A3)</f><v>60</v></c></row>")
+        .arg(level);
+}
+
+// What a cell looks like: its number format, fill, whether its font is bold, its font size, and the name of its style.
+struct Look {
+    qint32 numFmt = 0;
+    quint32 fill = 0;
+    bool bold = false;
+    double size = 0;
+    QString style;
+    bool operator==(const Look &o) const { return numFmt == o.numFmt && fill == o.fill && bold == o.bold && size == o.size && style == o.style; }
+};
+
+Look lookAt(EditWindow &e, quint32 row, quint32 col = 0)
+{
+    const jp::office::sheet::Styles &st = e.win.w.session()->workbook()->styles();
+    const quint32 at = e.win.w.session()->calculation()->content(0, row, col, false).style;
+    Look l;
+    if (at >= quint32(st.formats.size())) return l;
+    const auto &f = st.formats[int(at)];
+    l.numFmt = f.numFmtId;
+    l.fill = f.fill;
+    l.bold = st.font(f.font).bold;
+    l.size = st.font(f.font).size;
+    l.style = styleNameOf(e, at);
+    return l;
+}
+
+// A sheet of `groups` groups of two rows of numbers with a total below each, the rows' outline levels in the file (or, without them, the totals as formulas for Auto Outline to find).
+QString groupRows(int groups, bool levels)
+{
+    QString rows;
+    rows.reserve(groups * 200);
+    for (int g = 0; g < groups; ++g) {
+        const int r = g * 3 + 1;
+        const QString level = levels ? QStringLiteral(" outlineLevel=\"1\"") : QString();
+        rows += QStringLiteral("<row r=\"%1\"%4><c r=\"A%1\"><v>1</v></c></row><row r=\"%2\"%4><c r=\"A%2\"><v>2</v></c></row><row r=\"%3\"><c r=\"A%3\"><f>SUM(A%1:A%2)</f><v>3</v></c></row>")
+                    .arg(r).arg(r + 1).arg(r + 2).arg(level);
+    }
+    return rows;
+}
+
 } // namespace
 
 class CrunchOutlineTests : public QObject {
@@ -968,7 +1036,7 @@ private Q_SLOTS:
         QVERIFY(e.win.w.saveCopy());
         QTRY_COMPARE_WITH_TIMEOUT(made.count(), 1, 20000);
         QVERIFY(made.first().at(1).toBool());
-        QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("level styles")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("automatic styles")), qPrintable(e.win.told.join(QLatin1Char('|'))));
         EditWindow again;
         QVERIFY(again.open(fileBytes(copy), QStringLiteral("levels.ods")));
         QVERIFY(again.settle());
@@ -981,6 +1049,273 @@ private Q_SLOTS:
         QVERIFY(fontOf(5).bold && !fontOf(5).italic);
         QVERIFY(fontOf(4).italic && !fontOf(4).bold);
         QVERIFY(!fontOf(0).bold && !fontOf(0).italic);
+    }
+
+    // A level style gives a summary cell only the font look it sets (bold, italic): the cell keeps its number format, fill, border, and alignment, and its own font size, whichever way the
+    // styles are made, and after a save and an open.
+    void aLevelStyleKeepsTheLookOfTheSummaryCells()
+    {
+        const QString on = QStringLiteral("<sheetPr><outlinePr applyStyles=\"1\"/></sheetPr>");
+        const Look plain = {164, 3, false, 11, QStringLiteral("Normal")};
+        auto isStyled = [&](EditWindow &e, quint32 row) {
+            const Look l = lookAt(e, row);
+            return l.numFmt == 164 && l.fill == 3 && l.bold && l.size == 11 && l.style == QLatin1String("RowLevel_1");
+        };
+        // Apply Styles, and the file saved and opened again
+        {
+            EditWindow e;
+            QVERIFY(e.open(levelBook(totalRows(true), on)));
+            QVERIFY(e.settle());
+            QCOMPARE(lookAt(e, 3), (Look{164, 3, false, 11, QStringLiteral("Normal")}));
+            e.select(QStringLiteral("A1"));
+            answerSettings(e.win.w, std::nullopt, true);
+            e.win.w.act(QStringLiteral("outline.settings"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(isStyled(e, 3), qPrintable(lookAt(e, 3).style));
+            QCOMPARE(lookAt(e, 0), plain);
+            e.win.w.setOutlineSettingsAsker(nullptr);
+            e.win.w.setOutlineStylesAsker(nullptr);
+            QVERIFY2(saveNow(e), "the save failed");
+            EditWindow again;
+            QVERIFY(again.open(fileBytes(e.path)));
+            QVERIFY(again.settle());
+            QVERIFY2(isStyled(again, 3), qPrintable(lookAt(again, 3).style));
+            QCOMPARE(lookAt(again, 1), plain);
+            // applied again to the file as it was saved: the same
+            QVERIFY(again.win.w.session()->applyOutlineStyles(0, CellRange(), QStringLiteral("Apply Styles")).ok);
+            QVERIFY2(isStyled(again, 3), qPrintable(lookAt(again, 3).style));
+        }
+        // Auto Outline
+        {
+            EditWindow e;
+            QVERIFY(e.open(levelBook(totalRows(false), on)));
+            QVERIFY(e.settle());
+            e.win.w.act(QStringLiteral("outline.auto"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY2(isStyled(e, 3), qPrintable(lookAt(e, 3).style));
+            QCOMPARE(lookAt(e, 2), plain);
+            QCOMPARE(e.win.w.undoStack()->undoText(), QStringLiteral("Auto Outline"));
+        }
+        // Subtotal: the subtotal cells look as they do with the setting off, and are bold
+        Look subtotalOn, subtotalOff;
+        for (const bool setting : {true, false}) {
+            EditWindow e;
+            const QString rows = QStringLiteral("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Region</t></is></c><c r=\"B1\" t=\"inlineStr\"><is><t>Sales</t></is></c></row>"
+                                                "<row r=\"2\"><c r=\"A2\" t=\"inlineStr\"><is><t>East</t></is></c><c r=\"B2\" s=\"1\"><v>10</v></c></row>"
+                                                "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t>East</t></is></c><c r=\"B3\" s=\"1\"><v>20</v></c></row>"
+                                                "<row r=\"4\"><c r=\"A4\" t=\"inlineStr\"><is><t>West</t></is></c><c r=\"B4\" s=\"1\"><v>5</v></c></row>");
+            QVERIFY(e.open(levelBook(rows, setting ? on : QString())));
+            QVERIFY(e.settle());
+            e.select(QStringLiteral("A2"));
+            QVERIFY(e.win.w.subtotalIn(0, 9, {1}, true, false, true));
+            QVERIFY(e.settle());
+            (setting ? subtotalOn : subtotalOff) = lookAt(e, 3, 1);
+            if (setting) QCOMPARE(lookAt(e, 3, 1).style, QStringLiteral("RowLevel_1"));
+        }
+        QVERIFY(subtotalOn.bold);
+        QCOMPARE(subtotalOn.numFmt, subtotalOff.numFmt);
+        QCOMPARE(subtotalOn.fill, subtotalOff.fill);
+        QCOMPARE(subtotalOn.size, subtotalOff.size);
+        // the other built-in styles are as they were: one that sets a fill, and one that sets a number format
+        {
+            EditWindow e;
+            QVERIFY(e.open(levelBook(totalRows(false), QString())));
+            QVERIFY(e.settle());
+            QVERIFY(e.win.w.session()->applyStyleNamed(0, rangeOf(QStringLiteral("A1")), QStringLiteral("Percent"), QStringLiteral("Cell Style")).ok);
+            QCOMPARE(lookAt(e, 0).numFmt, 9);
+            QCOMPARE(lookAt(e, 0).fill, 0u);   // (as before: a built-in style gives every part, so the style's own plain fill replaces the cell's)
+            QVERIFY(e.win.w.session()->applyStyleNamed(0, rangeOf(QStringLiteral("A2")), QStringLiteral("Good"), QStringLiteral("Cell Style")).ok);
+            QVERIFY(lookAt(e, 1).fill != 3u);   // (a style that sets a fill replaces it)
+            QCOMPARE(lookAt(e, 1).style, QStringLiteral("Good"));
+        }
+    }
+
+    // A workbook's own RowLevel_1 with a custom look gives what its flags say (here, all of it): it is found by name, kept by a save and an open, and used again by Apply Styles. A file that
+    // gives huge, negative, or no number as its level does not break the open.
+    void aWorkbooksOwnLevelStyleIsKeptAndUsed()
+    {
+        const QString on = QStringLiteral("<sheetPr><outlinePr applyStyles=\"1\"/></sheetPr>");
+        const QString custom = QStringLiteral("<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\"/>");
+        const QString named = QStringLiteral("<cellStyle name=\"RowLevel_1\" xfId=\"1\" builtinId=\"1\"/>");
+        EditWindow e;
+        QVERIFY(e.open(levelBook(totalRows(true), on, custom, named, 2)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->applyOutlineStyles(0, CellRange(), QStringLiteral("Apply Styles")).ok);
+        const Look l = lookAt(e, 3);
+        QCOMPARE(l.style, QStringLiteral("RowLevel_1"));
+        QCOMPARE(l.fill, 2u);   // (its own fill, as its flags give the fill)
+        QCOMPARE(l.size, 14.0);
+        QVERIFY(l.bold);
+        QCOMPARE(l.numFmt, 0);   // (and its own number format: General)
+        QCOMPARE(int(s->workbook()->styles().styleXfs.size()), 2);
+        QVERIFY2(saveNow(e), "the save failed");
+        const QByteArray styles = partOfFile(e.path, QStringLiteral("xl/styles.xml"));
+        QCOMPARE(int(styles.count("name=\"RowLevel_1\"")), 1);
+        EditWindow again;
+        QVERIFY(again.open(fileBytes(e.path)));
+        QVERIFY(again.settle());
+        QCOMPARE(int(again.win.w.session()->workbook()->styles().styleXfs.size()), 2);
+        QCOMPARE(lookAt(again, 3), l);
+        QVERIFY(again.win.w.session()->applyOutlineStyles(0, CellRange(), QStringLiteral("Apply Styles")).ok);
+        QCOMPARE(int(again.win.w.session()->workbook()->styles().styleXfs.size()), 2);
+        QCOMPARE(lookAt(again, 3), l);
+        // an iLevel that is huge, negative, not a number, or missing
+        for (const QString &level : {QStringLiteral(" iLevel=\"99999999999999\""), QStringLiteral(" iLevel=\"-5\""), QStringLiteral(" iLevel=\"1000\""), QStringLiteral(" iLevel=\"abc\""), QString(), QStringLiteral(" iLevel=\"6\"")}) {
+            EditWindow h;
+            QVERIFY(h.open(levelBook(totalRows(true), on, custom, QStringLiteral("<cellStyle name=\"RowLevel_1\" xfId=\"1\" builtinId=\"1\"%1/>").arg(level), 2)));
+            QVERIFY2(h.settle(), qPrintable(level));
+            for (const auto &n : h.win.w.session()->workbook()->styles().cellStyles) QVERIFY2(n.level <= 6, qPrintable(level));
+            QVERIFY2(h.win.w.session()->applyOutlineStyles(0, CellRange(), QStringLiteral("Apply Styles")).ok, qPrintable(level));
+            QCOMPARE(lookAt(h, 3).style, QStringLiteral("RowLevel_1"));
+            QVERIFY2(saveNow(h), qPrintable(level));
+        }
+    }
+
+    // The setting is kept by the older binary form too, and a file that never had it is written as it was: a sheet with the summary rows above and no setting has the same outline element
+    // the program wrote before the setting was known.
+    void theSettingIsKeptByTheOlderBinaryFormAndAbsentIsWrittenAsBefore()
+    {
+        for (const bool setting : {true, false}) {
+            EditWindow e;
+            const QString pr = setting ? QStringLiteral("<sheetPr><outlinePr summaryBelow=\"0\" applyStyles=\"1\"/></sheetPr>") : QStringLiteral("<sheetPr><outlinePr summaryBelow=\"0\"/></sheetPr>");
+            QVERIFY(e.open(outlineSheetWith(pr)));
+            QVERIFY(e.settle());
+            QCOMPARE(e.win.w.session()->sheetFormat(0).applyStyles, setting);
+            const QString xls = e.folder.dir.filePath(QStringLiteral("copy.xls"));
+            {
+                QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+                QVERIFY(e.win.w.saveAs(xls, true));
+                QVERIFY(exported.count() > 0 || exported.wait(20000));
+                QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            }
+            QVERIFY2(!e.win.told.join(QLatin1Char('|')).contains(QLatin1String("automatic styles")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            Window old;
+            QVERIFY(old.open(xls));
+            QCOMPARE(old.w.session()->sheetFormat(0).applyStyles, setting);
+            QVERIFY(!old.w.session()->sheetFormat(0).summaryBelow);
+            // (a workbook that was read from the older form is written in full: its outline element)
+            const QString back = e.folder.dir.filePath(QStringLiteral("back.xlsx"));
+            QSignalSpy exported(&old.w, &CrunchWindow::copyExported);
+            QVERIFY(old.w.saveAs(back, true));
+            QVERIFY(exported.count() > 0 || exported.wait(20000));
+            QVERIFY(exported.first().at(1).toBool());
+            const QByteArray xml = partOfFile(back, QStringLiteral("xl/worksheets/sheet1.xml"));
+            const qsizetype at = xml.indexOf("<outlinePr");
+            QVERIFY2(at >= 0, xml.left(600).constData());
+            const QByteArray element = xml.mid(at, xml.indexOf("/>", at) + 2 - at);
+            QCOMPARE(element, setting ? QByteArray("<outlinePr applyStyles=\"1\" summaryBelow=\"0\" summaryRight=\"1\"/>") : QByteArray("<outlinePr summaryBelow=\"0\" summaryRight=\"1\"/>"));
+        }
+    }
+
+    // Apply Styles after a change of the setting in the box is one step of Undo, and Undo puts back both.
+    void applyStylesAfterASettingChangeIsOneStep()
+    {
+        EditWindow e;
+        QVERIFY(e.open(levelBook(totalRows(true), QString())));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        e.select(QStringLiteral("A1"));
+        answerSettings(w, true, true);
+        const int steps = w.undoStack()->count();
+        w.act(QStringLiteral("outline.settings"))->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QCOMPARE(w.undoStack()->undoText(), QStringLiteral("Apply Styles"));
+        QVERIFY(w.session()->sheetFormat(0).applyStyles);
+        QCOMPARE(lookAt(e, 3).style, QStringLiteral("RowLevel_1"));
+        pressUndo(&w);
+        QVERIFY(e.settle());
+        QVERIFY(!w.session()->sheetFormat(0).applyStyles);
+        QCOMPARE(lookAt(e, 3).style, QStringLiteral("Normal"));
+        w.setOutlineSettingsAsker(nullptr);
+        w.setOutlineStylesAsker(nullptr);
+    }
+
+    // A workbook with no list of named styles: Auto Outline and Subtotal keep what they make and leave the styles, saying why; Apply Styles says why, and changes nothing.
+    void aWorkbookWithNoNamedStylesKeepsTheOutline()
+    {
+        {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=1", "A2=2", "A3=3", "A4==SUM(A1:A3)"})));
+            QVERIFY(e.settle());
+            CrunchWindow &w = e.win.w;
+            QVERIFY(w.session()->setOutlineDirection(0, true, true, QStringLiteral("Outline Settings"), false, true).ok);
+            const int steps = w.undoStack()->count();
+            w.act(QStringLiteral("outline.auto"))->trigger();
+            const QString said = w.statusText();   // (before the sheet is calculated again: that says "Ready")
+            QVERIFY(e.settle());
+            QCOMPARE(w.undoStack()->count(), steps + 1);
+            QVERIFY(w.session()->outlineOf(0, false).deepest() > 0);
+            QCOMPARE(rowStyle(e, 3), QStringLiteral("Normal"));
+            QVERIFY2(said.contains(QLatin1String("no place to keep the style")), qPrintable(said));
+            // Apply Styles: said, and nothing done
+            answerSettings(w, std::nullopt, true);
+            e.select(QStringLiteral("A1"));
+            e.win.told.clear();
+            w.act(QStringLiteral("outline.settings"))->trigger();
+            QCOMPARE(w.undoStack()->count(), steps + 1);
+            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QLatin1String("no place to keep the style")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            w.setOutlineSettingsAsker(nullptr);
+            w.setOutlineStylesAsker(nullptr);
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(sheetOf({"A1=Region", "B1=Sales", "A2=East", "B2=10", "A3=East", "B3=20", "A4=West", "B4=5"})));
+            QVERIFY(e.settle());
+            CrunchWindow &w = e.win.w;
+            QVERIFY(w.session()->setOutlineDirection(0, true, true, QStringLiteral("Outline Settings"), false, true).ok);
+            e.select(QStringLiteral("A2"));
+            QVERIFY(w.subtotalIn(0, 9, {1}, true, false, true));
+            const QString said = w.statusText();
+            QVERIFY(e.settle());
+            QVERIFY(w.session()->outlineOf(0, false).deepest() > 0);
+            QCOMPARE(rowStyle(e, 3), QStringLiteral("Normal"));
+            QVERIFY2(said.contains(QLatin1String("no place to keep the style")), qPrintable(said));
+        }
+    }
+
+    // Past the most summary lines styled at once (kMaxOutlineStyled): Auto Outline keeps its outline and skips the styles, saying nothing about selecting; Apply Styles says so. The styling of a
+    // sheet that reaches the limit takes the time printed.
+    void pastTheLimitAutoOutlineKeepsTheOutlineAndSkipsTheStyles()
+    {
+        const QString on = QStringLiteral("<sheetPr><outlinePr applyStyles=\"1\"/></sheetPr>");
+        const int limit = int(crunch::EditSession::kMaxOutlineStyled);
+        {
+            EditWindow e;
+            QVERIFY(e.open(levelBook(groupRows(limit + 1, false), on)));
+            QVERIFY(e.settle());
+            CrunchWindow &w = e.win.w;
+            e.win.told.clear();
+            w.act(QStringLiteral("outline.auto"))->trigger();
+            QVERIFY(e.settle());
+            QVERIFY(w.session()->outlineOf(0, false).deepest() > 0);
+            QCOMPARE(rowStyle(e, 2), QStringLiteral("Normal"));
+            QVERIFY2(!w.statusText().contains(QLatin1String("Select")) && e.win.told.isEmpty(), qPrintable(w.statusText() + e.win.told.join(QLatin1Char('|'))));
+            QVERIFY(w.statusText().contains(QLatin1String("Outline made")));
+            // Apply Styles keeps its message
+            answerSettings(w, std::nullopt, true);
+            e.select(QStringLiteral("A1"));
+            const int steps = w.undoStack()->count();
+            w.act(QStringLiteral("outline.settings"))->trigger();
+            QCOMPARE(w.undoStack()->count(), steps);
+            QVERIFY2(e.win.told.join(QLatin1Char('|')).contains(QLatin1String("Select fewer")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+            w.setOutlineSettingsAsker(nullptr);
+            w.setOutlineStylesAsker(nullptr);
+        }
+        {
+            EditWindow e;
+            QVERIFY(e.open(levelBook(groupRows(limit, true), on)));
+            QVERIFY(e.settle());
+            QElapsedTimer clock;
+            clock.start();
+            int styled = 0;
+            QVERIFY(e.win.w.session()->applyOutlineStyles(0, CellRange(), QStringLiteral("Apply Styles"), &styled).ok);
+            qInfo("styling %d summary lines took %.2f seconds", styled, clock.elapsed() / 1000.0);
+            QCOMPARE(styled, limit);
+            QCOMPARE(rowStyle(e, 2), QStringLiteral("RowLevel_1"));
+            QCOMPARE(rowStyle(e, 3 * (limit - 1) + 2), QStringLiteral("RowLevel_1"));
+        }
     }
 
     // A sheet whose summaries are above the rows (and to the left of the columns) has the buttons on the line before a group.
