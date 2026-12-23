@@ -1217,34 +1217,8 @@ QByteArray Writer::metaXml()
         if (!custom.isEmpty() && m_pkg.hasPart(custom.first().target)) {
             const QByteArray bytes = m_pkg.part(custom.first().target);
             const PackageProps read = readPackageProps({}, {}, bytes);
-            int written = 0, leftOut = 0;
-            for (const CustomProperty &c : read.custom) {
-                const char *kind = nullptr;
-                QString value = c.value;
-                // (The marks of ours that the document is final and that it opens for reading only are not kept: the program says so itself.)
-                if (c.name == QLatin1String(kMarkAsFinalName) || c.name == QLatin1String(kAlwaysOpenReadOnlyName)) continue;
-                bool ok = false;
-                if (!c.raw.isEmpty() || c.name.isEmpty() || c.name.size() > kLongestPropertyName || c.value.size() > kLongestPropertyValue) kind = nullptr;
-                else if (c.type == QLatin1String("lpwstr")) kind = "string";
-                else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) {
-                    const double d = c.value.trimmed().toDouble(&ok);
-                    if (ok && std::isfinite(d)) kind = "float", value = c.value.trimmed();
-                } else if (c.type == QLatin1String("bool")) {
-                    // (the schema's true and false, or its 1 and 0: the format's own spelling is the first pair)
-                    const QString v = c.value.trimmed().toLower();
-                    if (v == QLatin1String("true") || v == QLatin1String("1")) kind = "boolean", value = QStringLiteral("true");
-                    else if (v == QLatin1String("false") || v == QLatin1String("0")) kind = "boolean", value = QStringLiteral("false");
-                } else if (c.type == QLatin1String("filetime")) {
-                    const QDateTime when = odfDateTime(c.value);
-                    if (when.isValid()) kind = "date", value = jp::fixedText(when, QStringLiteral("yyyy-MM-ddTHH:mm:ss"));
-                }
-                if (!kind || written >= kMostCustomProperties) {
-                    ++leftOut;
-                    continue;
-                }
-                ++written;
-                x += "<meta:user-defined meta:name=\"" + esc(c.name) + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
-            }
+            int leftOut = 0;
+            x += userDefinedXml(read.custom, &leftOut);
             // (a part too long to read through: the count of the rest is of its properties, not an exact one)
             if (read.truncated) leftOut += std::max<int>(1, int(bytes.count("<property ")) - int(read.custom.size()));
             if (leftOut > 0)

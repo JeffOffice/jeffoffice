@@ -956,47 +956,6 @@ QDateTime odfDateTime(const QString &text)
     return QDateTime(date, time, QTimeZone::UTC).addSecs(-offset);   // (the time as written, less how far ahead of UTC it says it is)
 }
 
-namespace {
-
-// A meta:user-defined element as a custom property (no name when it has none, or one that is too long or that is for the program's own use, or a value that is too long): a number is a number, a date a date, true or false so, and the rest text.
-CustomProperty userDefinedProperty(const Odf &o, int node)
-{
-    CustomProperty p;
-    const QString name = o.at(node, "meta:name");
-    // (the marks that a document is final and that it always opens for reading only are the program's own: a file from elsewhere does not set them)
-    if (name.isEmpty() || name.size() > kLongestPropertyName || name == QLatin1String(kMarkAsFinalName) || name == QLatin1String(kAlwaysOpenReadOnlyName)) return p;
-    QString value = o.tree().text(node);
-    if (value.size() > kLongestPropertyValue) return p;
-    const QString kind = o.at(node, "meta:value-type");
-    p.name = name;
-    p.type = QStringLiteral("lpwstr");
-    p.value = value;
-    if (kind == QLatin1String("float")) {
-        bool ok = false;
-        const double d = value.trimmed().toDouble(&ok);
-        if (ok && std::isfinite(d)) {
-            bool whole = false;
-            const int n = value.trimmed().toInt(&whole);
-            p.type = whole ? QStringLiteral("i4") : QStringLiteral("r8");
-            p.value = whole ? QString::number(n) : value.trimmed();
-        }
-    } else if (kind == QLatin1String("boolean")) {
-        const QString v = value.trimmed();
-        if (v == QLatin1String("true") || v == QLatin1String("false")) {
-            p.type = QStringLiteral("bool");
-            p.value = v;
-        }
-    } else if (kind == QLatin1String("date")) {
-        const QDateTime dt = odfDateTime(value);
-        if (dt.isValid()) {
-            p.type = QStringLiteral("filetime");
-            p.value = jp::fixedText(dt, QStringLiteral("yyyy-MM-ddTHH:mm:ssZ"));
-        }
-    }
-    return p;
-}
-
-} // namespace
 
 bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
 {

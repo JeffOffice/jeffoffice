@@ -4,6 +4,8 @@
 #include "sheet/htmlbook.h"
 #include "wml/wmlhtmlread.h"
 #include "sheet/sheetreader.h"
+#include "office/packageprops.h"
+#include "sheet/foreignbook.h"
 #include "sheet/odspivot.h"
 
 #include "office/macroparts.h"
@@ -3351,6 +3353,12 @@ std::vector<ExternalLinkInfo> Workbook::convertedLinks() const
     if (m_foreign)
         for (const QString &target : m_foreign->externalTargets()) out.push_back({target, QStringList()});
     return out;
+}
+
+office::PackageProps Workbook::documentProperties() const
+{
+    if (m_foreign && !m_package.hasPart(QStringLiteral("/docProps/core.xml"))) return m_foreign->properties();
+    return readPackageProps(m_package);
 }
 
 QString Workbook::convertedKind() const { return m_xls ? QStringLiteral(".xls") : m_foreign ? m_foreign->kind() : QString(); }

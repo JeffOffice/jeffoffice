@@ -1,5 +1,6 @@
 #include "odt/odtcommon.h"
 
+#include "core/syslocale.h"
 #include "sheet/odsstyles.h"
 
 #include <QRegularExpression>
@@ -250,6 +251,155 @@ QString sniffExtension(const QByteArray &b)
 QByteArray esc(const QString &text, bool attribute)
 {
     return wml::escapeXml(xmlSafeText(text), attribute);
+}
+
+CustomProperty userDefinedProperty(const Odf &o, int node)
+{
+    CustomProperty p;
+    const QString name = o.at(node, "meta:name");
+    // (the marks that a document is final and that it always opens for reading only are the program's own: a file from elsewhere does not set them)
+    if (name.isEmpty() || name.size() > kLongestPropertyName || name == QLatin1String(kMarkAsFinalName) || name == QLatin1String(kAlwaysOpenReadOnlyName)) return p;
+    QString value = o.tree().text(node);
+    if (value.size() > kLongestPropertyValue) return p;
+    const QString kind = o.at(node, "meta:value-type");
+    p.name = name;
+    p.type = QStringLiteral("lpwstr");
+    p.value = value;
+    if (kind == QLatin1String("float")) {
+        bool ok = false;
+        const double d = value.trimmed().toDouble(&ok);
+        if (ok && std::isfinite(d)) {
+            bool whole = false;
+            const int n = value.trimmed().toInt(&whole);
+            p.type = whole ? QStringLiteral("i4") : QStringLiteral("r8");
+            p.value = whole ? QString::number(n) : value.trimmed();
+        }
+    } else if (kind == QLatin1String("boolean")) {
+        const QString v = value.trimmed();
+        if (v == QLatin1String("true") || v == QLatin1String("false")) {
+            p.type = QStringLiteral("bool");
+            p.value = v;
+        }
+    } else if (kind == QLatin1String("date")) {
+        const QDateTime dt = odfDateTime(value);
+        if (dt.isValid()) {
+            p.type = QStringLiteral("filetime");
+            p.value = jp::fixedText(dt, QStringLiteral("yyyy-MM-ddTHH:mm:ssZ"));
+        }
+    }
+    return p;
+}
+
+QByteArray userDefinedXml(const QVector<CustomProperty> &custom, int *leftOut)
+{
+    QByteArray x;
+    int written = 0, out = 0;
+    for (const CustomProperty &c : custom) {
+        const char *kind = nullptr;
+        QString value = c.value;
+        // (The marks of ours that the document is final and that it opens for reading only are not kept: the program says so itself.)
+        if (c.name == QLatin1String(kMarkAsFinalName) || c.name == QLatin1String(kAlwaysOpenReadOnlyName)) continue;
+        bool ok = false;
+        if (!c.raw.isEmpty() || c.name.isEmpty() || c.name.size() > kLongestPropertyName || c.value.size() > kLongestPropertyValue) kind = nullptr;
+        else if (c.type == QLatin1String("lpwstr")) kind = "string";
+        else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) {
+            const double d = c.value.trimmed().toDouble(&ok);
+            if (ok && std::isfinite(d)) kind = "float", value = c.value.trimmed();
+        } else if (c.type == QLatin1String("bool")) {
+            // (the schema's true and false, or its 1 and 0: the format's own spelling is the first pair)
+            const QString v = c.value.trimmed().toLower();
+            if (v == QLatin1String("true") || v == QLatin1String("1")) kind = "boolean", value = QStringLiteral("true");
+            else if (v == QLatin1String("false") || v == QLatin1String("0")) kind = "boolean", value = QStringLiteral("false");
+        } else if (c.type == QLatin1String("filetime")) {
+            const QDateTime when = odfDateTime(c.value);
+            if (when.isValid()) kind = "date", value = jp::fixedText(when, QStringLiteral("yyyy-MM-ddTHH:mm:ss"));
+        }
+        if (!kind || written >= kMostCustomProperties) {
+            ++out;
+            continue;
+        }
+        ++written;
+        x += "<meta:user-defined meta:name=\"" + esc(c.name) + "\" meta:value-type=\"" + kind + "\">" + esc(value, false) + "</meta:user-defined>";
+    }
+    if (leftOut) *leftOut = out;
+    return x;
+}
+
+QByteArray metaElementsXml(const PackageProps &p)
+{
+    QByteArray x;
+    auto text = [&](const char *tag, const QString &v) {
+        if (!v.isEmpty()) x += "<" + QByteArray(tag) + ">" + esc(v, false) + "</" + tag + ">";
+    };
+    auto when = [&](const char *tag, const QDateTime &d) {
+        if (d.isValid()) text(tag, jp::fixedText(d.toUTC(), QStringLiteral("yyyy-MM-ddTHH:mm:ss")));
+    };
+    text("dc:title", p.title);
+    text("dc:description", p.comments);
+    text("dc:subject", p.subject);
+    text("meta:keyword", p.keywords);
+    text("meta:initial-creator", p.creator);
+    when("meta:creation-date", p.created);
+    text("dc:creator", p.lastModifiedBy);
+    when("dc:date", p.modified);
+    when("meta:print-date", p.printed);
+    text("meta:editing-cycles", p.revision);
+    if (p.totalMinutes >= 0) text("meta:editing-duration", QStringLiteral("PT%1H%2M0S").arg(p.totalMinutes / 60).arg(p.totalMinutes % 60));
+    if (p.pages >= 0 || p.words >= 0 || p.characters >= 0 || p.paragraphs >= 0) {
+        x += "<meta:document-statistic";
+        auto count = [&](const char *name, int v) {
+            if (v >= 0) x += " meta:" + QByteArray(name) + "=\"" + QByteArray::number(v) + "\"";
+        };
+        count("page-count", p.pages);
+        count("word-count", p.words);
+        count("character-count", p.characters);
+        count("paragraph-count", p.paragraphs);
+        x += "/>";
+    }
+    return x;
+}
+
+PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut)
+{
+    PackageProps p;
+    wml::XmlTree t;
+    if (customLeftOut) *customLeftOut = 0;
+    if (!t.parse(metaXml, nullptr)) return p;
+    const Odf o(t);
+    const int meta = o.child(t.root(), "office:meta");
+    if (meta < 0) return p;
+    auto count = [&](int c, const char *name) {
+        bool ok = false;
+        const int n = o.at(c, name).trimmed().toInt(&ok);
+        return ok && n >= 0 ? n : -1;
+    };
+    for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
+        if (o.is(c, "meta:user-defined")) {
+            const CustomProperty cp = p.custom.size() < kMostCustomProperties ? userDefinedProperty(o, c) : CustomProperty();
+            if (!cp.name.isEmpty()) p.custom.push_back(cp);
+            else if (customLeftOut) ++*customLeftOut;
+        } else if (o.is(c, "dc:title")) p.title = t.text(c);
+        else if (o.is(c, "dc:description")) p.comments = t.text(c);
+        else if (o.is(c, "dc:subject")) p.subject = t.text(c);
+        else if (o.is(c, "meta:keyword")) p.keywords += (p.keywords.isEmpty() ? QString() : QStringLiteral(", ")) + t.text(c);
+        else if (o.is(c, "meta:initial-creator")) p.creator = t.text(c);
+        else if (o.is(c, "dc:creator")) p.lastModifiedBy = t.text(c);
+        else if (o.is(c, "meta:creation-date")) p.created = odfDateTime(t.text(c));
+        else if (o.is(c, "dc:date")) p.modified = odfDateTime(t.text(c));
+        else if (o.is(c, "meta:print-date")) p.printed = odfDateTime(t.text(c));
+        else if (o.is(c, "meta:editing-cycles")) p.revision = t.text(c);
+        else if (o.is(c, "meta:editing-duration")) {
+            static const QRegularExpression span(QStringLiteral("^PT(?:(\\d{1,9})H)?(?:(\\d{1,9})M)?(?:\\d+(?:\\.\\d+)?S)?$"));
+            const QRegularExpressionMatch m = span.match(t.text(c).trimmed());
+            if (m.hasMatch()) p.totalMinutes = m.captured(1).toLongLong() * 60 + m.captured(2).toLongLong();
+        } else if (o.is(c, "meta:document-statistic")) {
+            p.pages = count(c, "meta:page-count");
+            p.words = count(c, "meta:word-count");
+            p.characters = count(c, "meta:character-count");
+            p.paragraphs = count(c, "meta:paragraph-count");
+        }
+    }
+    return p;
 }
 
 } // namespace jp::office::odt

@@ -34,6 +34,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace jp::office { struct PackageProps; }
+
 namespace jp::office::sheet {
 
 struct HeldObject;   // (sheet/drawing.h)
@@ -320,6 +322,8 @@ public:
     std::vector<ExternalLinkInfo> convertedLinks() const;
     // The reader of a file that is neither of the XML form nor the older binary form (an OpenDocument spreadsheet, a file of delimited values), or null.
     const ForeignBook *foreignBook() const { return m_foreign.get(); }
+    // The document properties of the workbook: those of the package's core, extended, and custom parts, or what the reader of a file with no such parts found (an .ods file's meta.xml).
+    office::PackageProps documentProperties() const;
     QStringList skippedFeatures() const;
     // The history of tracked changes of an .ods or an old .xls, held as it came to be written in a copy of the same kind (trackedchanges.h); null if the workbook has none. A workbook made
     // from the .xlsx that a copy goes through is given it by carryHistoryToCopy, and its writer writes it.

@@ -3,6 +3,7 @@
 // delimited values (.csv, .tsv, .txt). Such a file is read into the same model the other readers fill, and is saved as an .xlsx written from that model, as a workbook of the
 // older binary form is (see xlsxbase.h). A reader of one kind gives Workbook its sheets, strings, and styles when the file is opened, and the cells of a sheet when asked.
 
+#include "office/packageprops.h"
 #include "sheet/odspivot.h"
 #include "sheet/sheetreader.h"
 
@@ -45,6 +46,8 @@ public:
         if (least) *least = false;
         return 0;
     }
+    // The document properties the file holds (title, author, dates, custom properties...), as an .xlsx file would have them; empty for a kind of file that has none.
+    virtual office::PackageProps properties() const { return {}; }
     // The name of the kind of file, as the person is told it (".ods", ".csv").
     virtual QString kind() const = 0;
 };
