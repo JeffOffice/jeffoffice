@@ -91,11 +91,11 @@ void PageView::undo()
     viewport()->update();
     if (m_hf.active && m_doc->isPendingHeaderFooter(m_hf.story)) leaveHeaderFooter();   // (an empty one shown to be typed in has no step to take back)
     QTextCursor at;
-    const int picture = selectedPicture();
+    const int picture = selectedPictureForCommands();
+    const QTextDocument *const of = m_cursor.document();
     if (QTextDocument *story = m_doc->undo(&at)) {
         followHistory(story, at);
-        // (A picture that was selected stays selected through a step that changed it.)
-        if (picture >= 0 && selectedPicture() < 0 && m_cursor.position() >= picture && m_cursor.position() <= picture + 1) selectPicture(picture);
+        keepPictureSelected(picture, of);
     }
 }
 
@@ -116,12 +116,20 @@ void PageView::redo()
     viewport()->update();
     if (m_hf.active && m_doc->isPendingHeaderFooter(m_hf.story)) leaveHeaderFooter();
     QTextCursor at;
-    const int picture = selectedPicture();
+    const int picture = selectedPictureForCommands();
+    const QTextDocument *const of = m_cursor.document();
     if (QTextDocument *story = m_doc->redo(&at)) {
         followHistory(story, at);
-        // (A picture that was selected stays selected through a step that changed it.)
-        if (picture >= 0 && selectedPicture() < 0 && m_cursor.position() >= picture && m_cursor.position() <= picture + 1) selectPicture(picture);
+        keepPictureSelected(picture, of);
     }
+}
+
+// A picture that was selected, in the text or in the header or footer being edited, stays selected through a step of Undo or Redo that changed it.
+void PageView::keepPictureSelected(int picture, const QTextDocument *of)
+{
+    if (picture < 0 || m_cursor.document() != of || selectedPictureForCommands() >= 0 || m_cursor.position() < picture || m_cursor.position() > picture + 1) return;
+    if (m_hf.active) selectSidePicture(picture);
+    else selectPicture(picture);
 }
 
 // A table the selection held whole that goes as its words (and not as a table) is said, with why.

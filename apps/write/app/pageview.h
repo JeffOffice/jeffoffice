@@ -989,6 +989,7 @@ private:
     QImage m_cropWhole;   // the whole picture of the crop in hand (null where there are no pixels to show), drawn faded where the frame cuts it off
     QPointer<QTextDocument> m_cropStory;   // the story the picture is in: the text's, or that of the header or footer being edited
     bool cropOn() const { return m_cropMode && m_cropPosition >= 0 && !m_note.active && m_cropStory == commandStory() && selectedPictureForCommands() == m_cropPosition; }
+    void keepPictureSelected(int picture, const QTextDocument *of);
     // The story of the picture that selectedPictureForCommands() is in, and where that picture is drawn, in the window's pixels.
     QTextDocument *commandStory() const { return m_hf.active ? m_hf.story : m_doc ? m_doc->story() : nullptr; }
     bool commandPictureRect(int position, QRectF *rect) { return m_hf.active ? sidePictureRect(position, rect) : pictureRect(position, rect); }

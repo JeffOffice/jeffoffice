@@ -1357,7 +1357,7 @@ void WriteWindow::refreshShapeUi()
         if (name.startsWith(QLatin1String("arrange."))) a->setEnabled(drawn);
         if (name == QLatin1String("picture.crop") || name == QLatin1String("picture.cropHandles") || name == QLatin1String("picture.reset") || name == QLatin1String("picture.change") || name == QLatin1String("picture.compress") || name.startsWith(QLatin1String("picture.correct.")) ||
             name.startsWith(QLatin1String("picture.recolor.")) || name.startsWith(QLatin1String("picture.aspect.")) || name == QLatin1String("picture.fill") || name == QLatin1String("picture.fit"))
-            a->setEnabled(picture);
+            a->setEnabled(picture && !(name == QLatin1String("picture.cropHandles") && pic.floating && m_view->inHeaderFooter()));   // (refreshPictureUi says why in its tip)
     }
     {
         // Merge Shapes needs two or more shapes or text boxes set at a place on one page (what the command would refuse stays off).
