@@ -1251,6 +1251,19 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
     const bool project = !projectBytes.isEmpty(), storages = !storageBytes.isEmpty();
     if (project) zip.add(QStringLiteral("xl/vbaProject.bin"), projectBytes, true);
     if (storages) zip.add(QStringLiteral("xl/oldStorages.bin"), storageBytes, true);
+    // the document properties a file of another kind held (an OpenDocument file's meta.xml): the core part, and the extended and custom parts when there is something for them
+    QByteArray coreProps, appProps, customProps;
+    if (book.foreignBook()) {
+        const PackageProps held = book.foreignBook()->properties();
+        const bool anyStandard = !(held.title.isEmpty() && held.subject.isEmpty() && held.creator.isEmpty() && held.keywords.isEmpty() && held.comments.isEmpty() && held.lastModifiedBy.isEmpty() && held.revision.isEmpty()
+                                   && !held.created.isValid() && !held.modified.isValid() && !held.printed.isValid());
+        if (anyStandard) coreProps = writeCoreProps(QByteArray(), held);
+        if (held.pages >= 0 || held.words >= 0 || held.characters >= 0 || held.paragraphs >= 0 || held.totalMinutes >= 0) appProps = writeAppProps(QByteArray(), held);
+        if (!held.custom.isEmpty()) customProps = writeCustomProps(QByteArray(), held);
+        if (!coreProps.isEmpty()) zip.add(QStringLiteral("docProps/core.xml"), coreProps, true);
+        if (!appProps.isEmpty()) zip.add(QStringLiteral("docProps/app.xml"), appProps, true);
+        if (!customProps.isEmpty()) zip.add(QStringLiteral("docProps/custom.xml"), customProps, true);
+    }
     // [Content_Types].xml and the relationships
     {
         QByteArray types = kXmlHead;
@@ -1274,13 +1287,19 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             }
         if (anyNotes) types += "<Default Extension=\"vml\" ContentType=\"application/vnd.openxmlformats-officedocument.vmlDrawing\"/>";
         for (int c = 1; c <= charts; ++c) types += "<Override PartName=\"/xl/charts/chart" + num(c) + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>";
+        if (!coreProps.isEmpty()) types += "<Override PartName=\"/docProps/core.xml\" ContentType=\"" + QByteArray(kCorePartType) + "\"/>";
+        if (!appProps.isEmpty()) types += "<Override PartName=\"/docProps/app.xml\" ContentType=\"" + QByteArray(kAppPartType) + "\"/>";
+        if (!customProps.isEmpty()) types += "<Override PartName=\"/docProps/custom.xml\" ContentType=\"" + QByteArray(kCustomPartType) + "\"/>";
         if (project) types += "<Override PartName=\"/xl/vbaProject.bin\" ContentType=\"application/vnd.ms-office.vbaProject\"/>";
         if (storages) types += "<Override PartName=\"/xl/oldStorages.bin\" ContentType=\"" + QByteArray(kOldKeptContentType) + "\"/>";
         types += "</Types>";
         zip.add(QStringLiteral("[Content_Types].xml"), types, true);
         zip.add(QStringLiteral("_rels/.rels"),
                 QByteArray(kXmlHead) + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" + kRelNs
-                    + "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>",
+                    + "/officeDocument\" Target=\"xl/workbook.xml\"/>"
+                    + (coreProps.isEmpty() ? QByteArray() : "<Relationship Id=\"rIdCore\" Type=\"" + QByteArray(kCoreRelationship) + "\" Target=\"docProps/core.xml\"/>")
+                    + (appProps.isEmpty() ? QByteArray() : "<Relationship Id=\"rIdApp\" Type=\"" + QByteArray(kAppRelationship) + "\" Target=\"docProps/app.xml\"/>")
+                    + (customProps.isEmpty() ? QByteArray() : "<Relationship Id=\"rIdCustom\" Type=\"" + QByteArray(kCustomRelationship) + "\" Target=\"docProps/custom.xml\"/>") + "</Relationships>",
                 true);
         QByteArray rels = kXmlHead;
         rels += "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";

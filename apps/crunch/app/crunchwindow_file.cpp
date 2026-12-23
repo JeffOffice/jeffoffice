@@ -427,12 +427,12 @@ void CrunchWindow::onFinished(bool ok, const QString &message)
     }
     // A workbook marked as final opens for reading only (the Info page lets it be edited again).
     m_readOnlyByChoice = false;
-    if (m_openHow == OpenHow::Normal && !m_blank && repairedName.isEmpty() && !m_path.isEmpty() && m_loaded->book && office::isMarkedFinal(office::readPackageProps(m_loaded->book->package()).custom)) {
+    if (m_openHow == OpenHow::Normal && !m_blank && repairedName.isEmpty() && !m_path.isEmpty() && m_loaded->book && office::isMarkedFinal(m_loaded->book->documentProperties().custom)) {
         setReadOnlyWhy(ReadOnlyWhy::Final);
         setReadOnly(true);
     }
     // A workbook set to always open for reading only does (the Info page lets it be edited).
-    else if (m_openHow == OpenHow::Normal && !m_blank && repairedName.isEmpty() && !m_path.isEmpty() && m_loaded->book && office::isAlwaysOpenReadOnly(office::readPackageProps(m_loaded->book->package()).custom)) {
+    else if (m_openHow == OpenHow::Normal && !m_blank && repairedName.isEmpty() && !m_path.isEmpty() && m_loaded->book && office::isAlwaysOpenReadOnly(m_loaded->book->documentProperties().custom)) {
         setReadOnlyWhy(ReadOnlyWhy::ByChoice);
         setReadOnly(true);
         m_readOnlyByChoice = true;

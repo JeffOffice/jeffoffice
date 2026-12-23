@@ -47,7 +47,7 @@ private:
 office::PackageProps CrunchWindow::properties() const
 {
     if (m_editedProps) return *m_editedProps;
-    if (m_loaded && m_loaded->book) return office::readPackageProps(m_loaded->book->package());
+    if (m_loaded && m_loaded->book) return m_loaded->book->documentProperties();
     return {};
 }
 

@@ -42,6 +42,8 @@ public:
     static std::shared_ptr<const OdsBook> open(const QByteArray &file, bool flat, const Limits &limits, WorkbookInfo *info, SharedStrings *shared, Styles *styles, QString *error);
     bool readSheet(int index, const Limits &limits, const std::function<bool(qint64)> &progress, qint64 stopAfterRow, qint64 screenRows, Sheet *out) const override;
     QStringList skipped() const override { return m_skipped; }
+    // The properties of meta.xml (the standard ones and the user-defined ones, at most odt::kMostCustomProperties of them).
+    office::PackageProps properties() const override;
     std::shared_ptr<const KeptHistory> keptHistory() const override { return m_history; }
     QStringList changed() const override;
     std::vector<OdsPivotDef> pivotDefinitions() const override;
