@@ -5,6 +5,7 @@
 
 #include "calc/numfmt.h"
 #include "io/zip.h"
+#include "io/zipindex.h"
 #include "office/packageprops.h"
 #include "sheet/ods.h"
 #include "sheet/externalbooks.h"
@@ -1268,6 +1269,64 @@ private Q_SLOTS:
         // (a title too long)
         const QByteArray longTitle = odsWithMeta("<dc:title>" + QByteArray(jp::office::odt::kLongestPropertyValue + 1, 'a') + "</dc:title>");
         QVERIFY2(notes(longTitle).contains(note), qPrintable(notes(longTitle)));
+    }
+
+    // How many times a part is in the file's directory, in its list of types, and in the package's relationships (each must be once for a part that is there, and never for one that is not).
+    static void expectPartOnce(const QByteArray &file, const QString &name, int times)
+    {
+        QVector<jp::ZipEntry> directory;
+        QVERIFY(jp::readZipDirectory(file, &directory));
+        int entries = 0;
+        for (const jp::ZipEntry &e : directory) entries += e.name == name;
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(file, parts));
+        QCOMPARE(entries, times);
+        QCOMPARE(parts.value(QStringLiteral("[Content_Types].xml")).count("PartName=\"/" + name.toUtf8() + "\""), times);
+        QCOMPARE(parts.value(QStringLiteral("_rels/.rels")).count("Target=\"" + name.toUtf8() + "\""), times);
+    }
+
+    // The save the program makes (with the properties the Info page sets) of a workbook from an .ods file, and of an .xlsx that has the property parts already, has each of the core, extended, and
+    // custom parts once, each listed once in the types and the relationships; a workbook that holds no properties and is saved with none set gets none of them (as before properties were read).
+    void savingWithPropertiesWritesEachPartOnce()
+    {
+        PackageProps set = someProperties();
+        set.title = QStringLiteral("Changed title");
+        SaveChanges changes;
+        changes.setProperties = true;
+        changes.properties = set;
+        const QStringList names = {QStringLiteral("docProps/core.xml"), QStringLiteral("docProps/app.xml"), QStringLiteral("docProps/custom.xml")};
+        QString why;
+
+        // (from an .ods file that holds properties)
+        QByteArray body;
+        body = "<dc:title>From the file</dc:title><meta:document-statistic meta:page-count=\"2\"/><meta:user-defined meta:name=\"Team\">Blue</meta:user-defined>";
+        Workbook fromOds = open(odsWithMeta(body));
+        QByteArray saved;
+        QVERIFY2(saveXlsx(fromOds, changes, &saved, &why), qPrintable(why));
+        for (const QString &name : names) expectPartOnce(saved, name, 1);
+        Workbook again;
+        QVERIFY2(openBytes(saved, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
+        compareStandard(again.documentProperties(), set);
+        // (and with no change to the properties: what the file held is written, once)
+        QByteArray plainSave;
+        QVERIFY2(saveXlsx(fromOds, SaveChanges(), &plainSave, &why), qPrintable(why));
+        expectPartOnce(plainSave, QStringLiteral("docProps/core.xml"), 1);
+        expectPartOnce(plainSave, QStringLiteral("docProps/app.xml"), 1);
+        expectPartOnce(plainSave, QStringLiteral("docProps/custom.xml"), 1);
+
+        // (from an .xlsx that has them)
+        Package package;
+        Workbook fromXlsx;
+        QVERIFY2(package.readLazy(xlsxWithProperties(someProperties()), &why) && fromXlsx.open(package, &why), qPrintable(why));
+        QByteArray resaved;
+        QVERIFY2(saveXlsx(fromXlsx, changes, &resaved, &why), qPrintable(why));
+        for (const QString &name : names) expectPartOnce(resaved, name, 1);
+
+        // (a workbook with no properties, saved with none set)
+        Workbook none = open(simple(table(QStringLiteral("S"), row(stringCell(QStringLiteral("x"))))));
+        QByteArray bare;
+        QVERIFY2(saveXlsx(none, SaveChanges(), &bare, &why), qPrintable(why));
+        for (const QString &name : names) expectPartOnce(bare, name, 0);
     }
 
 };
