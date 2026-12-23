@@ -6,6 +6,7 @@
 #include "calc/dates.h"
 #include "io/zipindex.h"
 #include "office/mathobject.h"
+#include "odt/odtcommon.h"
 #include "office/package.h"
 #include "office/xmlstream.h"
 #include "sheet/cellref.h"
@@ -984,6 +985,8 @@ struct OdsBook::Impl {
     mutable QHash<int, qint64> condPast;       // by sheet: the rules or ranges past the most a sheet keeps, left out
     mutable QVector<signed char> hasNotes;     // by sheet: 1 if the sheet read whole has a note, 0 if it has none, -1 if it is not known (not read whole yet)
     mutable QVector<qint64> drawnObjects, drawnBytes, drawnCharts, drawnFormulas, drawnFormulaBytes, drawnOle, drawnOleBytes, drawnOleBinary;   // by sheet: the drawing objects and the picture bytes it holds, when it has been read whole (a sheet read again is counted once)
+    office::PackageProps props;                // the document properties of meta.xml
+    int propsLeftOut = 0;                      // the user-defined properties it held that are not kept
     std::shared_ptr<Package> package;          // (the pictures of the sheets' drawings are in it)
     QHash<QString, QString> manifestTypes;     // the media types the package's manifest gives its parts (the other embedded objects are told apart by them)
     bool chartDocuments = false;               // the package has documents of embedded objects (the charts)
@@ -1127,6 +1130,9 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
         }
     }
     if (!flat) m.package = std::make_shared<Package>(package);
+    // (the properties: a meta.xml larger than a content part may be is not read)
+    if (!flat && package.hasPart(QStringLiteral("/meta.xml")) && package.partSize(QStringLiteral("/meta.xml")) <= limits.odsContentBytes)
+        m.props = odt::readMetaXml(package.part(QStringLiteral("/meta.xml")), &m.propsLeftOut);
     if (!flat && package.hasPart(QStringLiteral("/META-INF/manifest.xml")) && package.partSize(QStringLiteral("/META-INF/manifest.xml")) <= (qint64(16) << 20))
         m.manifestTypes = ole::odfManifestTypes(package.part(QStringLiteral("/META-INF/manifest.xml")));
     // ---- the first pass: styles, settings, and content (the sheets' names, the names, the notes of what is skipped)
@@ -2994,9 +3000,16 @@ bool OdsBook::mayHaveNotes(int index) const
     return QByteArrayView(m->content).mid(r.from, r.to - r.from).indexOf(QByteArrayView("annotation")) >= 0;
 }
 
+office::PackageProps OdsBook::properties() const
+{
+    return m->props;
+}
+
 QStringList OdsBook::changed() const
 {
     QStringList out;
+    if (m->propsLeftOut > 0)
+        out << QCoreApplication::translate("odt", "custom properties that can't be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out").arg(m->propsLeftOut);
     if (m->renamedSheets > 0)
         out << QCoreApplication::translate("jp::office::sheet::Ods", "%n sheet name(s), made valid for an .xlsx file", nullptr, m->renamedSheets);
     if (m->droppedNames > 0)
