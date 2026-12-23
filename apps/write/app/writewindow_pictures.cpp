@@ -424,13 +424,16 @@ void WriteWindow::refreshPictureUi()
                          id.startsWith(QLatin1String("picture.recolor.")) || id.startsWith(QLatin1String("picture.correct."));
         const bool off = inSide && !own && id != QLatin1String("picture.altText") && id != QLatin1String("picture.decorative") && id != QLatin1String("picture.lockAspect")
                          && !(id == QLatin1String("picture.sizePosition") && info.valid && info.floating && info.editable);
-        if (off) {
+        // (One set at a place there has no handles to pull: its crop is by percent.)
+        const bool noHandles = inSide && info.valid && info.floating && id == QLatin1String("picture.cropHandles");
+        if (off || noHandles) {
             a->setEnabled(false);
             if (!a->property("tipBeforeSidePicture").isValid()) a->setProperty("tipBeforeSidePicture", a->toolTip());
             QString name = a->text();
             name.remove(QLatin1Char('&'));
             if (name.endsWith(QChar(0x2026))) name.chop(1);
-            a->setToolTip(jp::plainToolTip(tr("%1 is off for a picture in a header or footer, because it stays in line with the words there.").arg(name)));
+            a->setToolTip(jp::plainToolTip(noHandles ? tr("Crop with handles is off for a picture that is set at a place in a header or footer. Use Crop by Percent.")
+                                                     : tr("%1 is off for a picture in a header or footer, because it stays in line with the words there.").arg(name)));
         } else if (a->property("tipBeforeSidePicture").isValid()) {
             // plain: reviewed: the tip this action had before, set by the program
             a->setToolTip(a->property("tipBeforeSidePicture").toString());

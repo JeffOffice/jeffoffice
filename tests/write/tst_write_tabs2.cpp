@@ -157,6 +157,43 @@ QByteArray makeDocx(const QByteArray &body, const QByteArray &settings)
     return w.finish();
 }
 
+// A document whose header, or whose only endnote, holds the picture `side` under an Id that the document's own part uses for the picture `body` (none, when that is empty). The header's is set at a
+// place on the page, and the endnote's is in line with the words.
+QByteArray notePictureDocx(const QByteArray &body, const QByteArray &side, bool header)
+{
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/"), type = QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.");
+    const QByteArray head("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n");
+    const QByteArray ns = QByteArray(kNs) + " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""
+                                            " xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+    auto drawing = [](bool placed) {
+        const QByteArray size = "cx=\"1270000\" cy=\"635000\"", open = "distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"";
+        const QByteArray graphic = "<wp:docPr id=\"1\" name=\"P\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr>"
+                                   "<pic:cNvPr id=\"1\" name=\"P\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId1\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr>"
+                                   "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext " + size + "/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>";
+        if (!placed) return "<w:r><w:drawing><wp:inline " + open + "><wp:extent " + size + "/>" + graphic + "</wp:inline></w:drawing></w:r>";
+        return "<w:r><w:drawing><wp:anchor " + open + " simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>"
+               "<wp:positionH relativeFrom=\"page\"><wp:posOffset>1270000</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>317500</wp:posOffset></wp:positionV><wp:extent " + size +
+               "/><wp:wrapNone/>" + graphic + "</wp:anchor></w:drawing></w:r>";
+    };
+    const QString document = QStringLiteral("/word/document.xml"), part = header ? QStringLiteral("/word/header1.xml") : QStringLiteral("/word/endnotes.xml");
+    const QByteArray text = "<w:p><w:r><w:t>Words</w:t></w:r>" + (body.isEmpty() ? QByteArray() : drawing(false)) + (header ? QByteArray() : QByteArray("<w:r><w:endnoteReference w:id=\"2\"/></w:r>")) + "</w:p>";
+    w.addPart(document, head + "<w:document " + ns + "><w:body>" + text + (header ? "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdSide\"/></w:sectPr>" : "") + "</w:body></w:document>", type + QStringLiteral("document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), document);
+    w.addPart(part,
+              header ? head + "<w:hdr " + ns + "><w:p>" + drawing(true) + "<w:r><w:t>Head</w:t></w:r></w:p></w:hdr>"
+                     : head + "<w:endnotes " + ns + "><w:endnote w:id=\"2\"><w:p><w:r><w:endnoteRef/></w:r>" + drawing(false) + "</w:p></w:endnote></w:endnotes>",
+              type + (header ? QStringLiteral("header+xml") : QStringLiteral("endnotes+xml")));
+    w.addRelationshipWithId(document, QStringLiteral("rIdSide"), rel + (header ? QStringLiteral("header") : QStringLiteral("endnotes")), part);
+    if (!body.isEmpty()) {
+        w.addPart(QStringLiteral("/word/media/image1.png"), body, QStringLiteral("image/png"));
+        w.addRelationshipWithId(document, QStringLiteral("rId1"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+    }
+    w.addPart(QStringLiteral("/word/media/image2.png"), side, QStringLiteral("image/png"));
+    w.addRelationshipWithId(part, QStringLiteral("rId1"), rel + QStringLiteral("image"), QStringLiteral("/word/media/image2.png"));
+    return w.finish();
+}
+
 QByteArray settingsXml(const QByteArray &zip)
 {
     office::Package p;
@@ -2360,6 +2397,7 @@ private Q_SLOTS:
         const double s = w.view()->zoom() * 96.0 / 72.0;
         const QPoint from = QPointF(r.right(), r.center().y()).toPoint(), to = QPointF(r.right() - 60 * s, r.center().y()).toPoint();
         QWidget *vp = w.view()->viewport();
+        const qsizetype uncropped = doc->undoNames(100).size();
         QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
         QTest::mouseMove(vp, from + (to - from) / 2);
         QTest::mouseMove(vp, to);
@@ -2371,6 +2409,13 @@ private Q_SLOTS:
         QTest::keyClick(vp, Qt::Key_Escape);
         QVERIFY(!w.view()->cropMode());
         QVERIFY(w.view()->headerFooterEdit().active);
+        QCOMPARE(doc->undoNames(100).size(), uncropped + 1);
+        w.act("edit.undo")->trigger();
+        QCOMPARE(info().cropRight, 0.0);
+        QCOMPARE(w.view()->selectedSidePicture(), at);
+        w.act("edit.redo")->trigger();
+        QVERIFY(std::abs(info().cropRight - 60 / whole) < 0.01);
+        QCOMPARE(w.view()->selectedSidePicture(), at);
         // Reset gives the whole picture back.
         w.refreshNow();
         QVERIFY(w.act("picture.reset")->isEnabled());
@@ -2400,12 +2445,31 @@ private Q_SLOTS:
         QVERIFY(!info().grayscale);
         // Another file: a tall one is made to fit the header.
         file = tall;
+        const qsizetype steps = doc->undoNames(100).size();
+        const double highBefore = info().height;
         w.act("picture.change")->trigger();
         const flow::Section &sec = doc->flow().section(0);
         QVERIFY2(info().height <= (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) / 4 + 0.1, qPrintable(QString::number(info().height)));
         QVERIFY(std::abs(info().height / info().width - 9) < 0.1);
-        w.act("edit.undo")->trigger();
-        w.view()->selectSidePicture(at);
+        // One step, which Undo takes back and Redo does again: the header stays the one being edited, with the picture selected.
+        QCOMPARE(doc->undoNames(100).size(), steps + 1);
+        const double tallHigh = info().height;
+        for (int round = 0; round < 2; ++round) {
+            w.act("edit.undo")->trigger();
+            QVERIFY(w.view()->headerFooterEdit().active);
+            QCOMPARE(w.view()->headerFooterEdit().story, story);
+            QCOMPARE(w.view()->selectedSidePicture(), at);
+            QCOMPARE(doc->undoNames(100).size(), steps);
+            QCOMPARE(info().height, highBefore);
+            QCOMPARE(pictureWholeImageAt(*doc, at).size(), QSize(400, 100));
+            if (round == 1) break;
+            w.act("edit.redo")->trigger();
+            QVERIFY(w.view()->headerFooterEdit().active);
+            QCOMPARE(w.view()->selectedSidePicture(), at);
+            QCOMPARE(doc->undoNames(100).size(), steps + 1);
+            QCOMPARE(info().height, tallHigh);
+            QCOMPARE(pictureWholeImageAt(*doc, at).size(), QSize(100, 900));
+        }
         file = second;
         w.act("picture.change")->trigger();
         // Compress Pictures, for the selected one: it is the header's that is made smaller.
@@ -2425,6 +2489,160 @@ private Q_SLOTS:
         QVERIFY2(color.blue() > 150 && color.red() < 80, qPrintable(color.name()));
         back->setPictureStory(nullptr);
         QCOMPARE(pictureWholeImageAt(*back, inText).size(), QSize(90, 90));
+    }
+
+    void whatIsDoneToAPictureOfAHeaderOrFooterIsSaved_data()
+    {
+        QTest::addColumn<bool>("footer");
+        QTest::addColumn<int>("slot");
+        QTest::newRow("header") << false << int(WriteDoc::kDefaultSlot);
+        QTest::newRow("footer") << true << int(WriteDoc::kDefaultSlot);
+        QTest::newRow("first page's header") << false << int(WriteDoc::kFirstSlot);
+        QTest::newRow("first page's footer") << true << int(WriteDoc::kFirstSlot);
+    }
+    // The crop, the shape Aspect Ratio gives, a reset picture, another file, the colors, and the filters are in the file when it is opened again, for a header, a footer, and those of a first page.
+    void whatIsDoneToAPictureOfAHeaderOrFooterIsSaved()
+    {
+        QFETCH(bool, footer);
+        QFETCH(int, slot);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString first = dir.filePath(QStringLiteral("first.png")), second = dir.filePath(QStringLiteral("second.png"));
+        QVERIFY(headerPictureFile(first, 96, 48, QColor(200, 60, 20)));
+        QVERIFY(headerPictureFile(second, 120, 30, QColor(20, 30, 210)));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString file;
+        w.setPictureChooser([&file] { return file; });
+        w.view()->paginateAll();
+        WriteDoc *doc = w.document();
+        if (slot == WriteDoc::kFirstSlot) doc->setDifferentFirstPage(0, true);
+        QVERIFY(w.view()->enterHeaderFooterFor(0, footer, slot, 0, true));
+        w.refreshNow();
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        // seven pictures, and what is done to each
+        const QVector<QByteArrayList> done{{"crop"}, {"picture.aspect.1x1"}, {"crop", "picture.reset"}, {"change"}, {"picture.correct.brightness.20", "picture.correct.contrast.-20"}, {"picture.recolor.bw"}, {"pic.sharpen.50", "pic.temperature.50"}};
+        for (int i = 0; i < done.size(); ++i) {
+            QTextCursor end(story);
+            end.movePosition(QTextCursor::End);
+            w.view()->setCursor(end);
+            file = first;
+            w.act("insert.picture")->trigger();
+            QCOMPARE(w.view()->selectedSidePicture(), i);
+            w.refreshNow();
+            for (const QByteArray &id : done[i]) {
+                if (id == "crop") {
+                    withDialog([&] { w.act("picture.crop")->trigger(); }, QStringLiteral("cropDialog"), [&](QDialog *d) { d->findChild<QDoubleSpinBox *>(QStringLiteral("cropLeft"))->setValue(25); });
+                } else if (id == "change") {
+                    file = second;
+                    w.act("picture.change")->trigger();
+                } else {
+                    QVERIFY2(w.act(id.constData())->isEnabled(), id.constData());
+                    w.act(id.constData())->trigger();
+                }
+                QCOMPARE(w.view()->selectedSidePicture(), i);
+                w.refreshNow();
+            }
+        }
+        QVector<PictureInfo> were;
+        for (int i = 0; i < done.size(); ++i) were << pictureAt(*doc, story, i);
+        auto back = WriteDoc::fromDocx(doc->toDocx());
+        QVERIFY(back);
+        QTextDocument *side = back->editableHeaderFooter(0, footer, slot);
+        QVERIFY(side);
+        back->setPictureStory(side);
+        for (int i = 0; i < done.size(); ++i) {
+            const PictureInfo now = pictureAt(*back, side, i);
+            QVERIFY2(now.valid, qPrintable(QString::number(i)));
+            QVERIFY2(std::abs(now.width - were[i].width) < 0.1 && std::abs(now.height - were[i].height) < 0.1, qPrintable(QString::number(i)));
+            QVERIFY(std::abs(now.cropLeft - were[i].cropLeft) < 0.0001 && std::abs(now.cropRight - were[i].cropRight) < 0.0001);
+            QCOMPARE(pictureWholeImageAt(*back, i).size(), i == 3 ? QSize(120, 30) : QSize(96, 48));
+        }
+        auto of = [&](int i) { return pictureAt(*back, side, i); };
+        QVERIFY(std::abs(of(0).cropLeft - 0.25) < 0.0001 && std::abs(of(0).width - 54) < 0.1 && std::abs(of(0).height - 36) < 0.1);
+        QVERIFY(std::abs(of(1).width - of(1).height) < 0.1 && std::abs(of(1).cropLeft - 0.25) < 0.001 && std::abs(of(1).cropRight - 0.25) < 0.001);
+        QVERIFY(of(2).cropLeft == 0 && std::abs(of(2).width - 72) < 0.1 && std::abs(of(2).height - 36) < 0.1);
+        QVERIFY(std::abs(of(3).width / of(3).height - 4) < 0.02);   // (the new file's own shape)
+        QVERIFY(std::abs(of(4).brightness - 0.2) < 0.001 && std::abs(of(4).contrast + 0.2) < 0.001);
+        QVERIFY(of(5).blackWhite && !of(4).blackWhite);
+        QVERIFY(of(6).filters.size() == 2 && of(5).filters.isEmpty());
+        QCOMPARE(pictureOriginalAt(*back, 6, nullptr).size(), QSize(96, 48));
+    }
+
+    // A picture set at a place in a header has no handles to pull: Crop is off for it and its tip says why, and the crop by percent works.
+    void cropWithHandlesIsOffForAPictureSetAtAPlaceInAHeader()
+    {
+        QImage image(40, 20, QImage::Format_ARGB32);
+        image.fill(QColor(200, 60, 20));
+        QByteArray png;
+        QBuffer buffer(&png);
+        QVERIFY(buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        auto doc = WriteDoc::fromDocx(notePictureDocx({}, png, true));
+        QVERIFY(doc);
+        w.setDocument(std::move(doc), QString());
+        w.view()->paginateAll();
+        const QString own = w.act("picture.cropHandles")->toolTip();
+        QVERIFY(w.view()->enterHeaderFooter(0, false, true));
+        QTextDocument *story = w.view()->headerFooterEdit().story;
+        int at = -1;
+        for (int i = 0; i < story->characterCount() - 1 && at < 0; ++i)
+            if (isPictureAt(story, i)) at = i;
+        QVERIFY(at >= 0);
+        QVERIFY(pictureAt(*w.document(), story, at).floating);
+        w.view()->selectSidePicture(at);
+        QCOMPARE(w.view()->selectedSidePicture(), at);
+        w.refreshNow();
+        QVERIFY(!w.act("picture.cropHandles")->isEnabled());
+        QVERIFY2(w.act("picture.cropHandles")->toolTip().contains(QStringLiteral("Crop by Percent")), qPrintable(w.act("picture.cropHandles")->toolTip()));
+        QVERIFY(w.act("picture.crop")->isEnabled());
+        withDialog([&] { w.act("picture.crop")->trigger(); }, QStringLiteral("cropDialog"), [&](QDialog *d) { d->findChild<QDoubleSpinBox *>(QStringLiteral("cropLeft"))->setValue(25); });
+        QVERIFY(std::abs(pictureAt(*w.document(), story, at).cropLeft - 0.25) < 0.0001);
+        w.view()->leaveHeaderFooter();
+        w.refreshNow();
+        QCOMPARE(w.act("picture.cropHandles")->toolTip(), own);
+    }
+
+    // A picture in an endnote is found by the endnotes part's own Ids, which the document's part can use for another picture.
+    void thePictureOfAnEndnoteIsTheNotesPartsOwn()
+    {
+        auto pngOf = [](int width, int height, const QColor &color) {
+            QImage image(width, height, QImage::Format_ARGB32);
+            image.fill(color);
+            QByteArray png;
+            QBuffer buffer(&png);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return png;
+        };
+        auto doc = WriteDoc::fromDocx(notePictureDocx(pngOf(40, 20, QColor(200, 60, 20)), pngOf(30, 60, QColor(20, 30, 210)), false));
+        QVERIFY(doc);
+        auto places = [](WriteDoc &d) {
+            QVector<int> at;
+            for (int i = 0; i < d.story()->characterCount() - 1; ++i)
+                if (isPictureAt(d.story(), i)) at << i;
+            return at;
+        };
+        const QVector<int> at = places(*doc);
+        QCOMPARE(at.size(), 2);   // (the text's, then the note's)
+        QCOMPARE(pictureWholeImageAt(*doc, at[0]).size(), QSize(40, 20));
+        QCOMPARE(pictureWholeImageAt(*doc, at[1]).size(), QSize(30, 60));
+        QCOMPARE(pictureOriginalAt(*doc, at[1], nullptr).size(), QSize(30, 60));
+        // A picture of the notes is not changed by the picture commands: one that is refused leaves both pictures, and no new file, behind.
+        const qint64 bytes = doc->mediaBytes();
+        QCOMPARE(changePictureFile(*doc, at[1], pngOf(50, 25, QColor(10, 150, 40))), PictureResult::Refused);
+        QCOMPARE(doc->mediaBytes(), bytes);
+        auto back = WriteDoc::fromDocx(doc->toDocx());
+        QVERIFY(back);
+        const QVector<int> now = places(*back);
+        QCOMPARE(now.size(), 2);
+        QCOMPARE(pictureWholeImageAt(*back, now[0]).size(), QSize(40, 20));
+        QCOMPARE(pictureWholeImageAt(*back, now[1]).size(), QSize(30, 60));
     }
 
     // A Picture Format command that stays off for a header picture says why in its tip, and has its own tip again once the selection is elsewhere.
