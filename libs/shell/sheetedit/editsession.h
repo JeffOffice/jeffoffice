@@ -1223,6 +1223,7 @@ public:
         };
         std::vector<OwnName> ownNames;
         QVector<jp::office::sheet::SparklineGroup> sparks, sparksResolved;   // the sparklines that read only the sheet itself (and the sheets it goes with), also with the colors given as the colors they show
+        std::vector<jp::office::sheet::Table> tables;   // the tables on the sheet (their parts and ids are the other workbook's to make); a formula that names one of them follows its new name
         QVector<jp::office::sheet::IgnoredError> ignoredErrors;              // the cells left out of Error Checking
         jp::office::sheet::ScenarioList scenarios;
         jp::office::sheet::SheetProtection protection;   // the sheet's protection as held: what stays allowed, the stored proof of the password, and the ranges left open (put on last, so the copy is filled first)
@@ -1839,6 +1840,7 @@ private:
     void applyTableEdits(Step *step, bool forward, jp::office::sheet::Calculation *calc, jp::office::sheet::Workbook &book, std::set<int> *sheets);
     void applyPivotEdits(Step *step, bool forward, jp::office::sheet::Workbook &book);
     Outcome pushTableStep(Step step, const QString &text);
+    bool tableCopiesOf(const std::vector<const jp::office::sheet::Table *> &from, int toSheet, bool sameWorkbook, std::vector<TableEdit> *out, std::vector<std::pair<QString, QString>> *renames, QString *why) const;
     // The work a change of pivot tables is: the tables as they are to be, and the cache when it is read again.
     struct PivotChange {
         int table = -1;
