@@ -107,10 +107,33 @@ QByteArray rewrite(const QByteArray &existing, const QString &rootNs, const QStr
     return out;
 }
 
+// The text without the characters that XML 1.0 has no place for (control characters but tab, line feed, and carriage return; a surrogate with no partner; U+FFFE and U+FFFF): a property
+// read from a file of another kind may hold them, and a part written with one is not well formed.
+QString xmlChars(const QString &text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const ushort u = text[i].unicode();
+        if ((u < 0x20 && u != 0x9 && u != 0xA && u != 0xD) || u == 0xFFFE || u == 0xFFFF) continue;
+        if (QChar::isHighSurrogate(u)) {
+            if (i + 1 < text.size() && QChar::isLowSurrogate(text[i + 1].unicode())) {
+                out += text[i];
+                out += text[++i];
+            }
+            continue;
+        }
+        if (QChar::isLowSurrogate(u)) continue;
+        out += text[i];
+    }
+    return out;
+}
+
 void textElement(QXmlStreamWriter &w, const QString &ns, const QString &local, const QString &text)
 {
-    if (text.isEmpty()) return;
-    w.writeTextElement(ns, local, text);
+    const QString safe = xmlChars(text);
+    if (safe.isEmpty()) return;
+    w.writeTextElement(ns, local, safe);
 }
 
 void dateElement(QXmlStreamWriter &w, const QString &local, const QDateTime &d, bool terms)
@@ -368,13 +391,14 @@ QByteArray writeCustomProps(const QByteArray &existing, const PackageProps &p)
             out += c.raw;
             continue;
         }
-        if (c.name.isEmpty() || !validType(c.type) || seen.contains(c.name)) continue;
-        seen.insert(c.name);
+        const QString name = xmlChars(c.name);
+        if (name.isEmpty() || !validType(c.type) || seen.contains(name)) continue;
+        seen.insert(name);
         const QString tag = vtPrefix.isEmpty() ? c.type : vtPrefix + QLatin1Char(':') + c.type;
         QString element = QStringLiteral("<property fmtid=\"%1\" pid=\"%2\" name=\"%3\"><%4%5>%6</%4></property>")
-                              .arg(c.fmtid.isEmpty() ? kFmtid : c.fmtid.toHtmlEscaped())
+                              .arg(c.fmtid.isEmpty() ? kFmtid : xmlChars(c.fmtid).toHtmlEscaped())
                               .arg(c.pid > 0 ? c.pid : nextPid++)
-                              .arg(c.name.toHtmlEscaped(), tag, vtPrefix.isEmpty() ? QStringLiteral(" xmlns=\"%1\"").arg(kVt) : QString(), c.value.toHtmlEscaped());
+                              .arg(name.toHtmlEscaped(), tag, vtPrefix.isEmpty() ? QStringLiteral(" xmlns=\"%1\"").arg(kVt) : QString(), xmlChars(c.value).toHtmlEscaped());
         out += element.toUtf8();
     }
     out += tail.toUtf8();

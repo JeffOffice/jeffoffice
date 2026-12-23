@@ -257,8 +257,9 @@ CustomProperty userDefinedProperty(const Odf &o, int node)
 {
     CustomProperty p;
     const QString name = o.at(node, "meta:name");
+    // (a name that is only characters XML has no place for is no name: it would be written as an empty one)
     // (the marks that a document is final and that it always opens for reading only are the program's own: a file from elsewhere does not set them)
-    if (name.isEmpty() || name.size() > kLongestPropertyName || name == QLatin1String(kMarkAsFinalName) || name == QLatin1String(kAlwaysOpenReadOnlyName)) return p;
+    if (xmlSafeText(name).isEmpty() || name.size() > kLongestPropertyName || name == QLatin1String(kMarkAsFinalName) || name == QLatin1String(kAlwaysOpenReadOnlyName)) return p;
     QString value = o.tree().text(node);
     if (value.size() > kLongestPropertyValue) return p;
     const QString kind = o.at(node, "meta:value-type");
@@ -300,7 +301,7 @@ QByteArray userDefinedXml(const QVector<CustomProperty> &custom, int *leftOut)
         // (The marks of ours that the document is final and that it opens for reading only are not kept: the program says so itself.)
         if (c.name == QLatin1String(kMarkAsFinalName) || c.name == QLatin1String(kAlwaysOpenReadOnlyName)) continue;
         bool ok = false;
-        if (!c.raw.isEmpty() || c.name.isEmpty() || c.name.size() > kLongestPropertyName || c.value.size() > kLongestPropertyValue) kind = nullptr;
+        if (!c.raw.isEmpty() || xmlSafeText(c.name).isEmpty() || c.name.size() > kLongestPropertyName || c.value.size() > kLongestPropertyValue) kind = nullptr;
         else if (c.type == QLatin1String("lpwstr")) kind = "string";
         else if (c.type == QLatin1String("i4") || c.type == QLatin1String("r8")) {
             const double d = c.value.trimmed().toDouble(&ok);
