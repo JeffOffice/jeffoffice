@@ -902,9 +902,9 @@ public:
     // ---- Find and Replace (editfind.cpp)
     // What a cell shows, as text: its value through its number format (the person's marks for the decimal and the digits), a text as it is, TRUE and FALSE, an error's name; empty for no cell.
     QString displayText(int sheet, quint32 row, quint32 col) const;
-    // The text of the first cell with something usable in it, for the name Save As offers: the first visible worksheet only (a chart sheet there gives none), its cells row by row and in each row from the
+    // The text of the first cell that holds words (a text value, typed or the text a formula gives; a number, a date, a yes or no, an error, and a formula that gives one of them are passed over, but a number typed as text is words), for the name Save As offers: the first visible worksheet only (a chart sheet there gives none), its cells row by row and in each row from the
     // left, as displayText shows them. Only kMostNameRows rows and kMostNameColumns columns are looked at (a name comes from the top corner; real sheets start in their first few rows), and no cell is worked
-    // out: a formula shows the value it holds. An error, an empty text, and a text `usable` refuses are not usable; the search goes on past them. Empty when none is found.
+    // out: a formula shows the value it holds. An empty text and a text `usable` refuses are not usable; the search goes on past them. Empty when none is found.
     static constexpr quint32 kMostNameRows = 100, kMostNameColumns = 26;
     QString firstUsableText(const std::function<bool(const QString &)> &usable) const;
     // The same as a file writes it, with no language in it ("1,234.50", "1/15/2024"): what the lists of a filter are kept in, so that a file filtered in one language is filtered in another.

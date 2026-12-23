@@ -51,7 +51,7 @@ QString EditSession::firstUsableText(const std::function<bool(const QString &)> 
             for (quint32 col = 0; col < kMostNameColumns; ++col) {
                 if (!m_book->calc->sheet(i).cells.find(row, col)) continue;
                 const Value v = valueAt(i, row, col);
-                if (v.kind() == Value::Kind::Empty || v.kind() == Value::Kind::Error || v.kind() == Value::Kind::Array) continue;
+                if (v.kind() != Value::Kind::Text) continue;
                 const QString text = displayText(i, row, col);
                 if (!text.trimmed().isEmpty() && usable(text)) return text;
             }
