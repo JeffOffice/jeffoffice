@@ -60,6 +60,11 @@ if(APPLE)
 else()
   list(APPEND _args -DJO_BERGAMOT_ARCH=${JO_BERGAMOT_ARCH})
 endif()
+if(WIN32)
+  # One archive at a time in the engine's build (issue 478): with about 30 small archives made at once in one folder, ar.exe or ranlib.exe now and then stopped
+  # with "could not create temporary file whilst writing archive". Every link there is a static library, so compiling stays parallel.
+  list(APPEND _args -DCMAKE_JOB_POOLS=jo_ar=1 -DCMAKE_JOB_POOL_LINK=jo_ar)
+endif()
 foreach(_v IN LISTS _forward)
   if(DEFINED ${_v} AND NOT "${${_v}}" STREQUAL "")
     list(APPEND _args -D${_v}=${${_v}})
