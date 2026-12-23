@@ -1562,6 +1562,40 @@ private Q_SLOTS:
         QVERIFY(dst.win.w.objects()->describe(2).empty());
     }
 
+    // What the box says is left behind is worked out once while it is open, not again at each choice of workbook or each tick of the copy box.
+    void theMoveOrCopyBoxWorksOutWhatStaysBehindOnce()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(drawnBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        bool seen = false;
+        QTimer poll;
+        poll.setInterval(20);
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!box) return;
+            auto *to = box->findChild<QComboBox *>(QStringLiteral("toBook"));
+            auto *copy = box->findChild<QCheckBox *>(QStringLiteral("makeCopy"));
+            if (!to || !copy) return;
+            poll.stop();
+            seen = true;
+            to->setCurrentIndex(1);
+            for (int i = 0; i < 4; ++i) copy->toggle();
+            to->setCurrentIndex(2);
+            copy->toggle();
+            box->reject();
+        });
+        poll.start();
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        poll.stop();
+        QVERIFY(seen);
+        QCOMPARE(src.win.w.carriesMade(), 1);
+    }
+
     // The copied sheet with each kind of object, saved as the older binary form and as the open form, and opened again: what a form holds comes back, and the explanation before the save names each kind it cannot hold.
     void theCopiedObjectsInTheOtherFormsAreHeldOrNamed()
     {

@@ -613,6 +613,8 @@ public:
     // (`carried`: the objects over the cells of each sheet taken, in the same order, put in with it)
     bool putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, std::vector<std::shared_ptr<crunch::SheetCarry>> carried, bool move, int blank);
     bool takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken, std::vector<std::shared_ptr<crunch::SheetCarry>> *carried);
+    // How many sheets have had their objects looked at for a copy to another workbook (what the box says is left behind is worked out once, not at each choice).
+    int carriesMade() const { return m_carriesMade; }
     void setMoveCopyAsker(const std::function<bool(MoveCopyRequest *)> &asker) { m_moveCopyAsker = asker; }
     // The sheets the tabs have picked (their places in the workbook), the one with the cursor among them.
     QVector<int> selectedSheets() const;
@@ -1567,6 +1569,7 @@ private:
     // may hold (the most one save writes of them), and is spent. And the putting in: the objects made on a sheet of this workbook as one step, answering what could not be put in.
     std::shared_ptr<crunch::SheetCarry> carryObjectsOf(int sheet, crunch::CarryBudget *budget);
     crunch::CarryBudget carryBudget() const;
+    int m_carriesMade = 0;
     QString putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates);
     QStringList travelsWith(const QVector<int> &sheets, int sheet) const;
     void toggleSplit();
