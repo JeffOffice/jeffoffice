@@ -155,6 +155,7 @@ struct NamedStyle {
     QString name;
     qint32 builtin = -1;
     quint32 format = 0;
+    quint8 level = 0;   // of an outline's row or column style (RowLevel_n, ColLevel_n): the level less one, `iLevel` in the file
 };
 
 // A named style of a workbook of the XML form: its name, the number of the built-in style it is (-1 for one a person named), and the place of its format among the style formats
@@ -164,6 +165,7 @@ struct CellStyleName {
     qint32 builtin = -1;
     quint32 xfId = 0;
     bool hidden = false;
+    quint8 level = 0;   // of an outline's row or column style (RowLevel_n, ColLevel_n): the level less one, `iLevel` in the file
 };
 
 // What a formatting command changes in a cell format: each field that is set is put in, and the rest stays as the cell has it. The borders are changed side by side, so that a command

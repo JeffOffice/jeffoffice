@@ -368,7 +368,7 @@ QByteArray tabColorFromChange(const QByteArray &head, const ColorSpec &color, co
 
 // The head of a sheet with the places of its outline's summary lines (`summaryBelow` and `summaryRight` of `outlinePr`) said: the attributes of the file's element set (a head that already
 // says so is not touched), or the element put in `sheetPr` after the tab color (which is made, first in the sheet, if the file has none).
-QByteArray outlinePrFromChange(const QByteArray &head, bool below, bool right, const QByteArray &defaultPrefix)
+QByteArray outlinePrFromChange(const QByteArray &head, bool below, bool right, bool applyStyles, const QByteArray &defaultPrefix)
 {
     Tag t;
     qsizetype pos = 0, rootEnd = -1, sheetPrStart = -1, sheetPrEnd = -1, outStart = -1, outEnd = -1, tabEnd = -1;
@@ -418,12 +418,17 @@ QByteArray outlinePrFromChange(const QByteArray &head, bool below, bool right, c
             const QString v = QString::fromUtf8(tag.mid(vs, ve - vs)).trimmed();
             return v.isEmpty() || jp::office::parseBool(v);   // (as the reader takes it)
         };
-        if (says("summaryBelow") == below && says("summaryRight") == right) return head;
+        auto styled = [&] {
+            if (!xmlscan::attributeValue(tag, "applyStyles", &vs, &ve)) return false;   // (not said: no)
+            return jp::office::parseBool(QString::fromUtf8(tag.mid(vs, ve - vs)).trimmed());
+        };
+        if (says("summaryBelow") == below && says("summaryRight") == right && styled() == applyStyles) return head;
+        if (styled() != applyStyles) setAttr(&tag, "applyStyles", applyStyles ? "1" : "0");   // (an element that does not say it is not made to)
         setAttr(&tag, "summaryBelow", below ? "1" : "0");
         setAttr(&tag, "summaryRight", right ? "1" : "0");
         return head.left(outStart) + tag + head.mid(outEnd);
     }
-    QByteArray element = "<" + prefix + "outlinePr summaryBelow=\"" + (below ? "1" : "0") + "\" summaryRight=\"" + (right ? "1" : "0") + "\"/>";
+    QByteArray element = "<" + prefix + "outlinePr summaryBelow=\"" + (below ? "1" : "0") + "\" summaryRight=\"" + (right ? "1" : "0") + "\"" + (applyStyles ? " applyStyles=\"1\"" : "") + "/>";
     if (sheetPrStart < 0) return head.left(rootEnd) + "<" + prefix + "sheetPr>" + element + "</" + prefix + "sheetPr>" + head.mid(rootEnd);
     if (sheetPrSelf) {
         QByteArray open = head.mid(sheetPrStart, sheetPrEnd - sheetPrStart);
@@ -2607,7 +2612,7 @@ private:
         QByteArray before = m_buf.left(dataStart);
         if (dimStart >= 0 && !m_cells.empty()) before = withDimension(before, dimStart, dimEnd);
         if (m_tabColor) before = tabColorFromChange(before, *m_tabColor, m_prefix);
-        if (m_format && m_format->summaryEdited) before = outlinePrFromChange(before, m_format->summaryBelow, m_format->summaryRight, m_prefix);
+        if (m_format && m_format->summaryEdited) before = outlinePrFromChange(before, m_format->summaryBelow, m_format->summaryRight, m_format->applyStyles, m_prefix);
         if (m_filterMode >= 0) before = filterModeFromChange(before, m_filterMode != 0, m_prefix);
         if (m_tabSelected >= 0) before = tabSelectedFromChange(before, m_tabSelected != 0, m_prefix);
         if (m_viewKind >= 0) before = viewKindFromChange(before, m_viewKind, m_viewZoom, m_viewNormalZoom, m_prefix);

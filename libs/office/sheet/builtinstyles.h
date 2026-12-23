@@ -20,8 +20,9 @@ struct BuiltinStyle {
     FillSpec fill;
     BorderSpec border;
     qint32 numFmtId = 0;          // a number format built into the file form (percent 9, comma 43, ...)
-    // Where it is in the gallery: 0 good, bad, and neutral; 1 data and model; 2 titles and headings; 3 themed styles; 4 number formats.
+    // Where it is in the gallery: 0 good, bad, and neutral; 1 data and model; 2 titles and headings; 3 themed styles; 4 number formats; 5 not in the gallery (the level styles of an outline).
     int group = 0;
+    quint8 level = 0;             // of an outline's styles: the level less one (RowLevel_1 is 0)
 };
 
 // The names of the built-in styles in the order a gallery shows them, with the group each is in (see BuiltinStyle::group).

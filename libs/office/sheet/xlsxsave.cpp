@@ -876,7 +876,7 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
         qint64 at = changes.styleXfsBefore;
         for (const SaveChanges::StyleAdded &s : changes.newStyles) {
             xfs += prefixed(xfXml(s.format, 0, false), p);
-            names += prefixed("<cellStyle name=\"" + xmlscan::escapeAttribute(s.name.name) + "\" xfId=\"" + QByteArray::number(at++) + "\"" + (s.name.builtin >= 0 ? " builtinId=\"" + QByteArray::number(s.name.builtin) + "\"" : QByteArray()) + "/>", p);
+            names += prefixed("<cellStyle name=\"" + xmlscan::escapeAttribute(s.name.name) + "\" xfId=\"" + QByteArray::number(at++) + "\"" + (s.name.builtin >= 0 ? " builtinId=\"" + QByteArray::number(s.name.builtin) + "\"" : QByteArray()) + (s.name.level > 0 && (s.name.builtin == 1 || s.name.builtin == 2) ? " iLevel=\"" + QByteArray::number(s.name.level) + "\"" : QByteArray()) + "/>", p);
         }
         if (!appendToList(&result, "cellStyleXfs", xfs, changes.newStyles.size())) return bad();
         if (!appendToList(&result, "cellStyles", names, changes.newStyles.size())) return bad();

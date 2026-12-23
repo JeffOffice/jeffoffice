@@ -520,6 +520,7 @@ bool readStyles(QIODevice *in, const Limits &limits, Styles *out, QString *error
                     n.xfId = attribute(r, "xfId").toUInt(&ok);
                     if (!ok) n.xfId = 0;
                     n.hidden = parseBool(attribute(r, "hidden").toString());
+                    n.level = quint8(std::lround(boundedNumber(attribute(r, "iLevel"), 0, 6, 0)));
                     out->cellStyles.append(n);
                 }
             } else if (depth == 3 && where == Where::Fonts && isElement(r, "font")) {
@@ -2265,6 +2266,7 @@ bool SheetReader::read(QIODevice *in)
                 const QString below = attribute(r, "summaryBelow").toString().trimmed(), right = attribute(r, "summaryRight").toString().trimmed();
                 m_sheet.format.summaryBelow = below.isEmpty() || parseBool(below);
                 m_sheet.format.summaryRight = right.isEmpty() || parseBool(right);
+                m_sheet.format.applyStyles = parseBool(attribute(r, "applyStyles").toString());
             } else if (depth == 3 && inSheetPr && isElement(r, "pageSetUpPr")) {
                 readFitToPageAttributes(r.attributes(), &m_sheet.page);
             } else if (depth == 3 && inHeaderFooter) {
@@ -4151,6 +4153,7 @@ qint32 Workbook::styleNamed(const QString &name)
     CellStyleName n;
     n.name = def.name;
     n.builtin = def.builtinId;
+    n.level = def.level;
     n.xfId = quint32(m_styles.styleXfs.size() - 1);
     m_styles.cellStyles.append(n);
     m_stylesAdded.append({f, n});

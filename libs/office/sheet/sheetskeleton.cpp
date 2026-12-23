@@ -407,7 +407,7 @@ QByteArray newSheetSkeleton(const Sheet &sheet, const std::function<qint32(qint3
     if (sheet.transitionEvaluation) transition += attr("transitionEvaluation", "1");
     if (sheet.transitionEntry) transition += attr("transitionEntry", "1");
     QByteArray outline;
-    if (sheet.format.summaryEdited) outline = "<outlinePr" + attr("summaryBelow", sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", sheet.format.summaryRight ? "1" : "0") + "/>";
+    if (sheet.format.summaryEdited) outline = "<outlinePr" + attr("summaryBelow", sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", sheet.format.summaryRight ? "1" : "0") + (sheet.format.applyStyles ? attr("applyStyles", "1") : QByteArray()) + "/>";
     if (!tab.isEmpty() || !outline.isEmpty() || !transition.isEmpty()) o += "<sheetPr" + transition + ">" + tab + outline + "</sheetPr>";
     QByteArray view = "<sheetView";
     if (!v.showGridLines) view += attr("showGridLines", "0");

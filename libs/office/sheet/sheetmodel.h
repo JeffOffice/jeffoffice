@@ -1514,6 +1514,7 @@ struct SheetFormat {
     quint8 outlineLevelRow = 0;     // the deepest outline levels of the rows and of the columns (what the buttons of the outline show)
     quint8 outlineLevelCol = 0;
     bool summaryBelow = true, summaryRight = true;   // the lines that sum up an outline's groups are below the rows and to the right of the columns (`outlinePr` of `sheetPr`)
+    bool applyStyles = false;       // an outline's summary rows and columns take the level styles (`applyStyles` of `outlinePr`)
     bool summaryEdited = false;     // a person changed those places in this session (they are then written whole, whatever the file said; else the file's element stays as it is)
 };
 

@@ -269,6 +269,7 @@ QByteArray stylesPart(const Styles &st, qsizetype formatCount, const QSet<int> &
         if (ns.builtin == 0) normal = at;
         named += "<cellStyle" + attrText("name", ns.name) + attr("xfId", num(at));
         if (ns.builtin >= 0) named += attr("builtinId", num(ns.builtin));
+        if (ns.level > 0 && (ns.builtin == 1 || ns.builtin == 2)) named += attr("iLevel", num(ns.level));
         named += "/>";
     }
     if (styleFormats.isEmpty()) {   // (a file has a Normal style)
@@ -568,7 +569,8 @@ public:
         if (m_sheet.transitionEvaluation) transition += attr("transitionEvaluation", "1");
         if (m_sheet.transitionEntry) transition += attr("transitionEntry", "1");
         QByteArray outline;
-        if (!m_sheet.format.summaryBelow || !m_sheet.format.summaryRight) outline = "<outlinePr" + attr("summaryBelow", m_sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", m_sheet.format.summaryRight ? "1" : "0") + "/>";
+        if (!m_sheet.format.summaryBelow || !m_sheet.format.summaryRight || m_sheet.format.applyStyles)
+            outline = "<outlinePr" + attr("applyStyles", m_sheet.format.applyStyles ? "1" : "0") + attr("summaryBelow", m_sheet.format.summaryBelow ? "1" : "0") + attr("summaryRight", m_sheet.format.summaryRight ? "1" : "0") + "/>";
         if (!m_sheet.codeName.isEmpty()) transition = attrText("codeName", m_sheet.codeName) + transition;
         if (!tab.isEmpty() || !outline.isEmpty() || !fit.isEmpty() || !transition.isEmpty()) m_out += "<sheetPr" + transition + ">" + tab + outline + fit + "</sheetPr>";
         if (m_sheet.dimension.valid) m_out += "<dimension" + attr("ref", rangeName(m_sheet.dimension).toLatin1()) + "/>";

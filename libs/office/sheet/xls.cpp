@@ -1714,6 +1714,7 @@ private:
             NamedStyle ns;
             ns.format = mapXf(rs.xf, count);
             ns.builtin = rs.builtin;
+            ns.level = quint8(std::clamp(rs.level, 0, 6));
             if (rs.builtin >= 0) {
                 static const char *const names[] = {"Normal", nullptr, nullptr, "Comma", "Currency", "Percent", "Comma [0]", "Currency [0]", "Hyperlink", "Followed Hyperlink"};
                 if (rs.builtin == 1) ns.name = QStringLiteral("RowLevel_%1").arg(rs.level + 1);
