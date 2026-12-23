@@ -617,7 +617,7 @@ void CrunchWindow::createActions()
         const QString kind = saveKind();
         const QString shown = m_path.isEmpty() && kind == QLatin1String("xltx") ? QStringLiteral("xlsx") : m_path.isEmpty() && kind == QLatin1String("xltm") ? QStringLiteral("xlsm") : kind;
         // (a workbook open for reading only is never offered its own name: Save there is a way to make a copy, not to write over it)
-        const QString start = isReadOnly() ? tr("%1 copy").arg(displayName()) + QLatin1Char('.') + shown : m_path.isEmpty() ? displayName() + QLatin1Char('.') + shown : m_path;
+        const QString start = isReadOnly() ? tr("%1 copy").arg(displayName()) + QLatin1Char('.') + shown : m_path.isEmpty() ? suggestedName() + QLatin1Char('.') + shown : m_path;
         const QString filter = crunch::workbookKindFilter(shown) + QStringLiteral(";;") + crunch::copyFilters() + QStringLiteral(";;") + crunch::csvFilter() + QStringLiteral(";;") + crunch::tabFilter();
         const QString p = askForSavePath(tr("Save Workbook As"), start, filter);
         if (!p.isEmpty()) saveAs(p);
@@ -1240,6 +1240,17 @@ void CrunchWindow::updateTitle()
 {
     const QString name = m_path.isEmpty() ? m_untitled : QFileInfo(m_path).fileName();
     setWindowTitle(name.isEmpty() ? appInfo().name : QStringLiteral("%1[*]%3 - %2").arg(name, appInfo().name, isReadOnly() ? tr(" (Read-Only)") : QString()));
+}
+
+QString CrunchWindow::suggestedName() const
+{
+    if (!m_path.isEmpty() || m_untitled != m_defaultUntitled || !m_session) return displayName();
+    QString name;
+    m_session->firstUsableText([&](const QString &text) {
+        name = fileNameFromText(text);
+        return !name.isEmpty();
+    });
+    return name.isEmpty() ? displayName() : name;
 }
 
 QString CrunchWindow::displayName() const { return m_path.isEmpty() ? m_untitled : QFileInfo(m_path).completeBaseName(); }

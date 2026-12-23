@@ -236,6 +236,8 @@ public:
     // in plain words that workbooks are saved as .xlsx and the file is not changed, and asked for the name (the file dialog, or the picker a test sets); the file it was read from is never
     // the answer. Empty if there is no workbook or the person cancels.
     QString pathToSave();
+    // The name Save As starts with for a workbook that has no file: the first cell with usable text (the default name when there is none); the workbook's own name once it has one.
+    QString suggestedName() const;
     // The loader that reads the workbook and works it out (a test holds its worker back to make what it checks independent of speed).
     crunch::WorkbookLoader &workbookLoader() { return m_loader; }
     bool isCalculating() const { return m_calculating; }
@@ -2113,6 +2115,7 @@ private:
     bool m_skipLinksOnOpen = false;        // a workbook this program made for sheets from another (its links are the ones it made itself: the first look at them asks nothing)
     bool m_linksOnOpenPending = false;     // the links of a file that was just opened are looked at once its calculation is done
     bool m_refreshOnOpenPending = false;   // pivot tables that say so are read again once the calculation of a file that was just opened is done
+    QString m_defaultUntitled;                   // the name newBlank gave a workbook with no file ("Book1"): a workbook still under it has no name of its own yet
     int m_sheet = -1;                            // the sheet in the grid, by its place in the workbook
     QVector<int> m_tabSheets;                    // the workbook's place of each tab
     QHash<int, grid::GridView::ViewState> m_views;   // what was done in each sheet, kept when another is shown

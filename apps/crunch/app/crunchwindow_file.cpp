@@ -123,7 +123,7 @@ void CrunchWindow::dropWorkbook()
 bool CrunchWindow::newBlank()
 {
     if (m_loaded || m_loading) return false;
-    if (m_untitled.isEmpty()) m_untitled = nextUntitledName();
+    if (m_untitled.isEmpty()) m_untitled = m_defaultUntitled = nextUntitledName();
     m_blank = true;
     m_loading = true;
     m_haveFirstScreen = m_haveCalc = false;
