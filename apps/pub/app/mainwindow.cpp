@@ -983,12 +983,53 @@ bool MainWindow::saveCopy(const QString &pathIn)
     return saveTo(path, true);
 }
 
+namespace {
+// The most pages, and the most objects in all, looked through for the first text box (a name comes from the top of the first page; a real first box is among its first few objects), and how
+// deep in groups.
+constexpr int kMostNamePages = 10, kMostNameObjects = 500, kMostNameGroupDepth = 8;
+
+// The name made from the first line of the first text box whose words can be a name, pages in order and each page's objects in their stacking order (as JeffDeck takes its first title); the master
+// pages are not looked at. `budget` counts the objects looked at.
+QString firstNameIn(const Document &d, const ItemList &items, int depth, int *budget)
+{
+    for (const auto &it : items) {
+        if (--*budget < 0) return QString();
+        if (it->type() == ItemType::Group && depth < kMostNameGroupDepth) {
+            const QString inner = firstNameIn(d, static_cast<const GroupItem *>(it.get())->children, depth + 1, budget);
+            if (!inner.isEmpty()) return inner;
+        } else if (it->type() == ItemType::Text) {
+            const QTextDocument *sd = d.storyDoc(static_cast<const TextItem *>(it.get())->storyId);
+            int blocks = 0;
+            for (QTextBlock b = sd ? sd->begin() : QTextBlock(); b.isValid() && ++blocks <= 50; b = b.next())
+                if (!b.text().trimmed().isEmpty()) {
+                    const QString name = fileNameFromText(b.text());
+                    if (!name.isEmpty()) return name;
+                    break;
+                }
+        }
+    }
+    return QString();
+}
+} // namespace
+
+QString MainWindow::suggestedName() const
+{
+    const QString shown = m_ed->displayName();
+    if (!m_ed->filePath().isEmpty() || !m_ed->untitledName().isEmpty() || !m_ed->doc()->props.title.isEmpty()) return shown;
+    int budget = kMostNameObjects;
+    for (int p = 0; p < m_ed->doc()->pages.size() && p < kMostNamePages && budget > 0; ++p) {
+        const QString name = firstNameIn(*m_ed->doc(), m_ed->doc()->pages[p]->items, 0, &budget);
+        if (!name.isEmpty()) return name;
+    }
+    return shown;
+}
+
 bool MainWindow::saveAs(const QString &format)
 {
     const QString from = m_ed->filePath().isEmpty() ? m_recoveredFrom : m_ed->filePath();
     // (a publication open for reading only is offered a name of its own, not the file's)
     const QString copyOf = isReadOnly() ? tr("%1 copy") : QStringLiteral("%1");
-    QString dir = from.isEmpty() ? defaultFolder() + "/" + copyOf.arg(m_ed->displayName())
+    QString dir = from.isEmpty() ? defaultFolder() + "/" + copyOf.arg(suggestedName())
                                  : QFileInfo(from).absolutePath() + "/" + copyOf.arg(QFileInfo(from).completeBaseName());
     // The dialog hands back the filter text it showed, so the choice is
     // recognized by comparing with these same (translated) texts.

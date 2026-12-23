@@ -109,6 +109,8 @@ public:
     int autoRecoverInterval() const { return m_recoverTimer.interval(); }   // ms
     bool save();
     bool saveAs(const QString &format = QString());
+    // The name Save As starts with for a publication that has no file: the first words of its first text box that has some (looked for in the first pages only), the plain default name when there are none.
+    QString suggestedName() const;
     // Save a Copy: asks for a name (or takes `path`), writes the publication there, and goes on with the original (its name and unsaved changes).
     bool saveCopy(const QString &path = QString());
     void runSaveCopy() override { saveCopy(); }
