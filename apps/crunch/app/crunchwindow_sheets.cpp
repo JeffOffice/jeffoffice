@@ -572,6 +572,14 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
             budget->objects -= 1;
             budget->points -= points;
             chart.clearPartLinks();
+            // (a chart that follows a pivot table names the first workbook's file and a table that is not there: it comes as a plain chart of the numbers it showed)
+            chart.pivotName.clear();
+            chart.pivotFmtId = 0;
+            chart.pivotSourceExt.clear();
+            chart.pivotFmts.clear();
+            chart.pivotButtons = jp::office::Chart::PivotButtons();
+            chart.pivotTable = -1;
+            chart.externalAutoUpdate = false;
             item.chart = std::move(chart);
             item.name = o.name;
             item.description = o.description;
