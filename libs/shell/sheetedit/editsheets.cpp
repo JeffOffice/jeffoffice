@@ -273,6 +273,62 @@ EditSession::Outcome EditSession::insertSheetOfKind(int before, const QString &n
     return pushSheetEdit(e, chartSheet ? tr("Insert Chart Sheet") : tr("Insert Sheet"));
 }
 
+// The copies of tables for the sheet `toSheet`: each with a name no table or defined name has, an id, and a part of its own, in the places after the tables there are; `renames` gets each old name and
+// the new one, and the formulas the copies hold for their columns follow. A copy in the same workbook is always named anew (Sales2) and is made from the part of the table it copies; a table
+// from another workbook keeps its name when that is free, and is written from the model.
+bool EditSession::tableCopiesOf(const std::vector<const jp::office::sheet::Table *> &from, int toSheet, bool sameWorkbook, std::vector<TableEdit> *out, std::vector<std::pair<QString, QString>> *renames, QString *why) const
+{
+    if (from.empty()) return true;
+    const Workbook &book = *m_book->book;
+    QSet<QString> taken;   // (the names of tables and of defined names, in lower case)
+    for (const Table &t : book.tables()) taken.insert(t.name.toLower());
+    for (int id = 0; id < m_nameTable.slots(); ++id)
+        if (m_nameTable.at(id).alive) taken.insert(m_nameTable.at(id).name.toLower());
+    QSet<QString> usedParts;
+    for (const QString &n : book.package().partNames()) usedParts.insert(n.toLower());
+    for (const Table &t : book.tables()) usedParts.insert(t.part.toLower());
+    int nextId = book.freshTableId(), nextPart = 1;
+    const int existing = int(book.tables().size());
+    std::vector<TableEdit> copies;
+    for (const Table *t : from) {
+        if (qint64(book.tables().size()) + qint64(copies.size()) >= 20000) {
+            if (why) *why = tr("The workbook has as many tables as JeffCrunch works with.");
+            return false;
+        }
+        Table c = *t;
+        c.sheet = toSheet;
+        if (sameWorkbook || taken.contains(t->name.toLower())) {
+            int n = 2;
+            while (taken.contains((t->name + QString::number(n)).toLower())) ++n;
+            c.name = t->name + QString::number(n);
+        }
+        taken.insert(c.name.toLower());
+        QString part;
+        do part = QStringLiteral("/xl/tables/table%1.xml").arg(nextPart++);
+        while (usedParts.contains(part.toLower()));
+        usedParts.insert(part.toLower());
+        c.part = part;
+        c.id = nextId++;
+        c.copyOfPart = sameWorkbook ? (t->copyOfPart.isEmpty() ? t->part : t->copyOfPart) : QString();
+        c.fileSignature.clear();
+        if (renames && c.name != t->name) renames->emplace_back(t->name, c.name);
+        TableEdit te;
+        te.kind = TableEdit::Kind::Insert;
+        te.index = existing + int(copies.size());
+        te.after = c;
+        copies.push_back(std::move(te));
+    }
+    if (renames)
+        for (TableEdit &te : copies)
+            for (TableColumnInfo &ci : te.after.info)
+                for (const auto &r : *renames) {
+                    ci.calcFormula = jp::office::sheet::renameTableInFormula(ci.calcFormula, r.first, r.second);
+                    ci.totalsFormula = jp::office::sheet::renameTableInFormula(ci.totalsFormula, r.first, r.second);
+                }
+    for (TableEdit &te : copies) out->push_back(std::move(te));
+    return true;
+}
+
 EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString &name, int *made)
 {
     Outcome out;
@@ -306,49 +362,15 @@ EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString
     // the tables on the sheet are copied with it: each has a name, an id, and a part of its own, and the copy's formulas name the copies
     std::vector<TableEdit> copies;
     {
-        QSet<QString> taken;   // (the names of tables and of defined names, in lower case)
-        for (const Table &t : book.tables()) taken.insert(t.name.toLower());
-        for (int id = 0; id < m_nameTable.slots(); ++id)
-            if (m_nameTable.at(id).alive) taken.insert(m_nameTable.at(id).name.toLower());
-        QSet<QString> usedParts;
-        for (const QString &n : book.package().partNames()) usedParts.insert(n.toLower());
-        for (const Table &t : book.tables()) usedParts.insert(t.part.toLower());
-        int nextId = book.freshTableId(), nextPart = 1;
-        const int existing = int(book.tables().size());
-        for (const Table &t : book.tables()) {
-            if (t.sheet != sheet) continue;
-            if (qint64(book.tables().size()) + qint64(copies.size()) >= 20000) {
-                out.ok = false;
-                out.problem = tr("The workbook has as many tables as JeffCrunch works with.");
-                return out;
-            }
-            Table c = t;
-            c.sheet = e.sheet;
-            int n = 2;
-            while (taken.contains((t.name + QString::number(n)).toLower())) ++n;
-            c.name = t.name + QString::number(n);
-            taken.insert(c.name.toLower());
-            QString part;
-            do part = QStringLiteral("/xl/tables/table%1.xml").arg(nextPart++);
-            while (usedParts.contains(part.toLower()));
-            usedParts.insert(part.toLower());
-            c.part = part;
-            c.id = nextId++;
-            c.copyOfPart = t.copyOfPart.isEmpty() ? t.part : t.copyOfPart;
-            c.fileSignature.clear();
-            e.tableRenames.emplace_back(t.name, c.name);
-            TableEdit te;
-            te.kind = TableEdit::Kind::Insert;
-            te.index = existing + int(copies.size());
-            te.after = c;
-            copies.push_back(std::move(te));
+        std::vector<const jp::office::sheet::Table *> mine;
+        for (const Table &t : book.tables())
+            if (t.sheet == sheet) mine.push_back(&t);
+        QString tablesWhy;
+        if (!tableCopiesOf(mine, e.sheet, true, &copies, &e.tableRenames, &tablesWhy)) {
+            out.ok = false;
+            out.problem = tablesWhy;
+            return out;
         }
-        for (TableEdit &te : copies)
-            for (TableColumnInfo &ci : te.after.info)
-                for (const auto &r : e.tableRenames) {
-                    ci.calcFormula = jp::office::sheet::renameTableInFormula(ci.calcFormula, r.first, r.second);
-                    ci.totalsFormula = jp::office::sheet::renameTableInFormula(ci.totalsFormula, r.first, r.second);
-                }
     }
     if (made) *made = e.sheet;
     const QString note = out.problem;

@@ -8,6 +8,7 @@
 #include "sheet/externalbooks.h"
 #include "sheet/namerefs.h"
 #include "sheet/refshift.h"
+#include "sheet/structref.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -33,6 +34,20 @@ using jp::calc::Value;
 namespace {
 
 std::atomic<qint64> g_transferCap{0};
+
+// Whether a formula that refers to the columns of tables (Sales[Amount]) or to a spilled range (A1#) names only tables of `own` (lower case): no spilled range, and each name in front of a bracket is one.
+bool namesOnlyTables(const QString &formula, const QSet<QString> &own)
+{
+    static const QRegularExpression spill(QStringLiteral("[A-Za-z0-9$]#"));
+    static const QRegularExpression named(QStringLiteral("([\\p{L}_\\\\][\\p{L}\\p{N}_.\\\\]*)\\["));
+    if (own.isEmpty() || formula.contains(spill)) return false;
+    bool any = false;
+    for (auto it = named.globalMatch(formula); it.hasNext();) {
+        any = true;
+        if (!own.contains(it.next().captured(1).toCaseFolded())) return false;
+    }
+    return any;
+}
 
 qint64 transferCap() { return g_transferCap.load() > 0 ? g_transferCap.load() : kMaxCellsPerEdit; }
 
@@ -152,8 +167,24 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     out.themeKey = themeKeyOf(styles);
     out.date1904 = book.info().dateSystem == DateSystem::Date1904;
     out.bookChanged = isModified();
+    // the tables on the sheet come with it (their parts and ids are made in the other workbook); a formula that names one of them follows its new name there, and one that names the table of another
+    // sheet comes as the value it shows
+    QSet<QString> ownTables;
     for (const Table &t : book.tables())
-        if (t.sheet == sheet) return refuse(tr("This sheet has a table. JeffCrunch does not yet copy tables to another workbook."));
+        if (t.sheet == sheet) {
+            Table c = t;
+            c.part.clear();
+            c.copyOfPart.clear();
+            c.fileSignature.clear();
+            c.sheet = -1;
+            // (written in the other workbook from the model, as a table made there is: what the file had of its own is not carried)
+            c.fileRow1 = c.fileCol1 = c.fileRow2 = c.fileCol2 = 0;
+            c.fileTotalsRows = 0;
+            c.fileColumns.clear();
+            for (TableColumnInfo &ci : c.info) ci.src = -1;
+            ownTables.insert(t.name.toCaseFolded());
+            out.tables.push_back(std::move(c));
+        }
     const std::shared_ptr<void> held = holdForReads();   // (the nodes of the cells are read: a result a formula keeps)
     const Sheet &s = calc->sheet(sheet);
     const qint64 cap = transferCap();
@@ -213,7 +244,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
                 tc.freeze = kindUnreadable = true;
             } else if (parsed.program->external) {
                 tc.freeze = kindLinks = true;   // (a link to a third workbook: its value comes, the link does not yet)
-            } else if (parsed.program->structured) {
+            } else if (parsed.program->structured && !namesOnlyTables(c.formula, ownTables)) {
                 tc.freeze = kindTables = true;
             } else if (!names.isEmpty()) {
                 // (each word of the formula is looked up among the names: the work is the formula's length, not the number of names)
@@ -722,7 +753,27 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
         for (const QString &mate : data.together)
             for (size_t k = 0; k < count; ++k)
                 if (k != i && batch[k]->sheetName.compare(mate, Qt::CaseInsensitive) == 0) mates.insert(mate.toCaseFolded(), names[int(k)]);
-        auto own = [&](const QString &formula) { return formula.isEmpty() ? formula : linkSheetsInFormula(formula, data.sheetName, nm, link, nullptr, jp::calc::ParseLimits(), &mates); };
+        // the tables of the sheet: copies with names no table or name here has (a name that is free is kept), and what names a table of the sheet names its copy
+        std::vector<TableEdit> tableSteps;
+        std::vector<std::pair<QString, QString>> tableNames;
+        {
+            std::vector<const Table *> from;
+            for (const Table &t : data.tables) from.push_back(&t);
+            QString tablesWhy;
+            if (!tableCopiesOf(from, sheet, false, &tableSteps, &tableNames, &tablesWhy)) return giveUp(tablesWhy);
+        }
+        auto own = [&](const QString &formula) {
+            if (formula.isEmpty()) return formula;
+            QString text = linkSheetsInFormula(formula, data.sheetName, nm, link, nullptr, jp::calc::ParseLimits(), &mates);
+            for (const auto &rename : tableNames) text = renameTableInFormula(text, rename.first, rename.second);
+            return text;
+        };
+        // (the tables first: the formulas that name them are put in after)
+        if (!tableSteps.empty()) {
+            Step tables;
+            tables.tables = std::move(tableSteps);
+            pushNoGrowth(std::move(tables), tr("Copy Sheet to Another Workbook"));
+        }
         // the cells that hold something, and the merged cells, as one step (the sheet is new and empty)
         Step step;
         {

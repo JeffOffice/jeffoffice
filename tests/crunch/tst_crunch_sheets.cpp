@@ -1281,6 +1281,70 @@ private Q_SLOTS:
         QCOMPARE(both.win.w.undoStack()->count(), 1);
     }
 
+    // A table goes with its sheet instead of making the copy refuse: its name (the next free one when the other workbook has it), its columns and range, and the formulas of the copy that name it.
+    // A formula that names the table of another sheet comes as the value it shows. One step of Undo, saved and read again.
+    void aSheetKeepsItsTablesInAnotherWorkbook()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(buildXlsx({drawtest::dataSheet(), drawtest::dataSheet()})));
+        QVERIFY(dst.open(buildXlsx({drawtest::dataSheet()})));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::EditSession *s = src.win.w.session();
+        QVERIFY(s->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        QVERIFY(s->makeTable(1, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        QVERIFY(s->type(0, 0, 4, QStringLiteral("=SUM(Table1[East])")).ok);
+        QVERIFY(s->type(0, 1, 4, QStringLiteral("=SUM(Table2[East])")).ok);
+        QVERIFY(dst.win.w.session()->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);   // (this workbook has a Table1 too)
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QCOMPARE(valueOf(src, 0, QStringLiteral("E1")), QStringLiteral("n:60"));
+        const int dstSteps = dst.win.w.undoStack()->index();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        const int made = 1;
+        auto tablesOn = [](CrunchWindow &w, int sheet) {
+            QStringList out;
+            for (const Table &t : w.loaded()->book->tables())
+                if (t.sheet == sheet) out << t.name + QLatin1Char(':') + t.columns.join(QLatin1Char(',')) + QLatin1Char(':') + QString::number(t.row2 - t.row1 + 1);
+            return out;
+        };
+        QCOMPARE(tablesOn(dst.win.w, made), QStringList({QStringLiteral("Table12:Region,East,West:4")}));
+        QCOMPARE(textOf(dst, made, QStringLiteral("E1")), QStringLiteral("=SUM(Table12[East])"));
+        QCOMPARE(valueOf(dst, made, QStringLiteral("E1")), QStringLiteral("n:60"));
+        QCOMPARE(textOf(dst, made, QStringLiteral("E2")), QStringLiteral("60"));   // (it named a table of another sheet: the value it shows)
+        QCOMPARE(int(dst.win.w.loaded()->book->tables().size()), 2);
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(int(dst.win.w.loaded()->book->tables().size()), 1);
+        dst.win.w.undoStack()->redo();
+        QVERIFY(dst.settle());
+        QCOMPARE(tablesOn(dst.win.w, made), QStringList({QStringLiteral("Table12:Region,East,West:4")}));
+        QVERIFY(saveNow(dst));
+        {
+            Saved f;
+            QVERIFY(f.open(dst.path));
+            QStringList names;
+            for (const Table &t : f.book.tables()) names << t.name;
+            QCOMPARE(names, QStringList({QStringLiteral("Table1"), QStringLiteral("Table12")}));
+            QCOMPARE(f.formula(made, QStringLiteral("E1")), QStringLiteral("SUM(Table12[East])"));
+        }
+        // a new workbook: the name is kept
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> fresh = newWindows(before).first();
+        QCOMPARE(fresh->undoStack()->count(), 1);
+        QCOMPARE(tablesOn(*fresh, fresh->loaded()->book->info().order[0]), QStringList({QStringLiteral("Table1:Region,East,West:4")}));
+        const QString path = src.folder.dir.filePath(QStringLiteral("fresh-table.xlsx"));
+        QVERIFY(saveWindowAs(*fresh, path));
+        delete fresh.data();
+        Saved g;
+        QVERIFY(g.open(path));
+        QCOMPARE(int(g.book.tables().size()), 1);
+        QCOMPARE(g.formula(0, QStringLiteral("E1")), QStringLiteral("SUM(Table1[East])"));
+    }
 
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
     void aNewWorkbookIsRefusedBeforeAWindowIsMade()
