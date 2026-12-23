@@ -318,6 +318,7 @@ qt_add_executable(jptests
   tests/pub/tst_pub_charts.cpp
   tests/pub/tst_pub_commands.cpp
   tests/pub/tst_pub_templateopen.cpp
+  tests/pub/tst_pub_savename.cpp
   tests/pub/tst_pub_dict.cpp
   tests/pub/tst_pub_drawshared.cpp
   tests/pub/tst_pub_embedobj.cpp
