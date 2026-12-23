@@ -2990,6 +2990,8 @@ private Q_SLOTS:
         };
         const qint64 before = crunch::SheetEmbeds::previewReads();
         OldWindow o;
+        // (the window draws nothing of its own meanwhile: on a slow machine it would draw the objects, and so decode them, before the count is looked at)
+        o.win.w.view()->setUpdatesEnabled(false);
         QVERIFY(o.open(oldBookWithOles(jpeg, 5, 4)));
         crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
         QTRY_COMPARE(embeds->countOf(0), 4);
@@ -3013,6 +3015,7 @@ private Q_SLOTS:
         pressStandard(&o.win.w, QKeySequence::Save);
         QVERIFY2(savedOk(saved), "the save failed");
         Window second;
+        second.w.view()->setUpdatesEnabled(false);
         QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
         crunch::SheetEmbeds *again = second.w.objects()->embeds();
         QTRY_COMPARE(again->countOf(0), 4);
