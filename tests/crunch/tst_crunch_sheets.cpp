@@ -1441,6 +1441,127 @@ private Q_SLOTS:
         }
     }
 
+    // A move that can't put the objects in (the other workbook holds the most it may) is refused whole: the other workbook is exactly as it was (no sheet, step, table, name, or object more) and this one keeps the sheet.
+    void aMoveThatFailsMidwayLeavesBothWorkbooksAsTheyWere()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(drawnBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        QVERIFY(src.win.w.session()->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        crunch::EditSession::NameDraft own;
+        own.name = QStringLiteral("Mine");
+        own.scope = 0;
+        own.text = QStringLiteral("=Data!$A$1");
+        QVERIFY(src.win.w.session()->defineName(own).ok);
+        crunch::SheetObjects::Limits full;
+        full.maxAdded = 1;
+        dst.win.w.objects()->setLimits(full);
+        QVERIFY(dst.win.w.insertShape(QStringLiteral("rect")));
+        QVERIFY(dst.settle());
+        const int steps = dst.win.w.undoStack()->index(), sheets = dst.win.w.calculation()->sheetCount(), tables = int(dst.win.w.loaded()->book->tables().size());
+        auto aliveNames = [&] {
+            int n = 0;
+            for (int id = 0; id < dst.win.w.session()->names().slots(); ++id) n += dst.win.w.session()->names().at(id).alive;
+            return n;
+        };
+        const int names = aliveNames(), objects = int(dst.win.w.objects()->describe(0).size());
+        const int srcSteps = src.win.w.undoStack()->index();
+        src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+            r->copy = false;
+            r->before = -1;
+            r->toBook = &dst.win.w;
+            return true;
+        });
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        src.win.told.clear();
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        QVERIFY(dst.settle());
+        QVERIFY2(src.win.told.join(QLatin1Char('|')).contains(QStringLiteral("Nothing was changed")), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(dst.win.w.undoStack()->index(), steps);
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), sheets);
+        QCOMPARE(int(dst.win.w.loaded()->book->tables().size()), tables);
+        QCOMPARE(aliveNames(), names);
+        QCOMPARE(int(dst.win.w.objects()->describe(0).size()), objects);
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(src.win.w.undoStack()->index(), srcSteps);
+        QCOMPARE(int(src.win.w.objects()->describe(0).size()), 2);
+    }
+
+    // Two sheets that each hold a table, copied together: every table in the other workbook has its own name and id, and the formulas of each copy name the table of that copy.
+    void twoSheetsWithTablesCopiedTogetherKeepTheirTablesApart()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(buildXlsx({drawtest::dataSheet(), drawtest::dataSheet()})));
+        QVERIFY(dst.open(buildXlsx({drawtest::dataSheet()})));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::EditSession *s = src.win.w.session();
+        QVERIFY(s->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        QVERIFY(s->makeTable(1, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        QVERIFY(s->type(0, 0, 4, QStringLiteral("=SUM(Table1[East])")).ok);
+        QVERIFY(s->type(1, 0, 4, QStringLiteral("=SUM(Table2[East])")).ok);
+        QVERIFY(dst.win.w.session()->makeTable(0, rangeOf(QStringLiteral("A1:C4")), true, QString()).ok);
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        copyManyToOther(src, &dst, QSet<int>({0, 1}));
+        QVERIFY(dst.settle());
+        QSet<QString> names;
+        QSet<int> ids;
+        QCOMPARE(int(dst.win.w.loaded()->book->tables().size()), 3);
+        QStringList onSheet[3];
+        for (const Table &t : dst.win.w.loaded()->book->tables()) {
+            names.insert(t.name.toCaseFolded());
+            ids.insert(int(t.id));
+            if (t.sheet >= 1 && t.sheet <= 2) onSheet[t.sheet] << t.name;
+        }
+        QCOMPARE(names.size(), 3);
+        QCOMPARE(ids.size(), 3);
+        QCOMPARE(onSheet[1].size(), 1);
+        QCOMPARE(onSheet[2].size(), 1);
+        QCOMPARE(textOf(dst, 1, QStringLiteral("E1")), QStringLiteral("=SUM(%1[East])").arg(onSheet[1].first()));
+        QCOMPARE(textOf(dst, 2, QStringLiteral("E1")), QStringLiteral("=SUM(%1[East])").arg(onSheet[2].first()));
+        QCOMPARE(valueOf(dst, 1, QStringLiteral("E1")), QStringLiteral("n:60"));
+    }
+
+    // The most bytes of pictures a copy puts in is reached: what is past it stays behind and is named, and what comes is whole.
+    void thePictureBytesAreLimited()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(drawnBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::SheetObjects::Limits few;
+        few.maxBytes = 10;   // (the picture is larger than this, the shape holds none)
+        src.win.w.objects()->setLimits(few);
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("pictures"), Qt::CaseInsensitive), qPrintable(told));
+        QCOMPARE(objectsOf(dst.win.w, 2), QStringList({objectsOf(src.win.w, 0).last()}));
+    }
+
+    // (the same for the points of charts)
+    void theChartPointsAreLimited()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(chartedBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        crunch::SheetObjects::Limits few;
+        few.maxPoints = 1;
+        src.win.w.objects()->setLimits(few);
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("charts that JeffCrunch can't copy yet"), Qt::CaseInsensitive), qPrintable(told));
+        QVERIFY(dst.win.w.objects()->describe(2).empty());
+    }
+
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
     void aNewWorkbookIsRefusedBeforeAWindowIsMade()
     {

@@ -58,11 +58,11 @@ struct SheetCarry {
     QStringList left;
 };
 
-// What a batch of sheets may take of objects: no more than one save of the other workbook writes (the same limits as for objects put in by hand), counted over all the sheets.
+// What a batch of sheets may take of objects: no more than one save of the other workbook writes (the limits of objects put in by hand, SheetObjects::Limits), counted over all the sheets.
 struct CarryBudget {
     int objects = jp::office::sheet::kMaxAddedObjects;
     qint64 bytes = jp::office::sheet::kMaxAddedBytes;
-    qint64 points = 400000;   // (the numbers and words of the charts: what a workbook holds of the charts made since its last save, SheetObjects::Limits)
+    qint64 points = 400000;
 };
 
 } // namespace crunch
@@ -341,7 +341,7 @@ void CrunchWindow::moveCopyCommand()
                     return;
                 }
                 syncPanes();
-                crunch::CarryBudget budget;
+                crunch::CarryBudget budget = carryBudget();
                 for (const int s : request.sheets) {
                     const std::shared_ptr<crunch::SheetCarry> carried = carryObjectsOf(s, &budget);
                     const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), carried ? carried->left : QStringList(), travelsWith(request.sheets, s));
@@ -479,7 +479,7 @@ bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, Crunc
         }
     }
     syncPanes();   // (the panes of the sheet in view are what the window shows now)
-    crunch::CarryBudget budget;
+    crunch::CarryBudget budget = carryBudget();
     for (const int s : sheets) {
         carried->push_back(carryObjectsOf(s, &budget));
         taken->push_back(m_session->exportSheet(s, filePath(), carried->back() ? carried->back()->left : QStringList(), travelsWith(sheets, s)));
@@ -537,6 +537,17 @@ QStringList CrunchWindow::travelsWith(const QVector<int> &sheets, int sheet) con
     for (const int s : sheets)
         if (s != sheet && s >= 0 && s < info.sheets.size()) out << info.sheets[s].name;
     return out;
+}
+
+crunch::CarryBudget CrunchWindow::carryBudget() const
+{
+    crunch::CarryBudget budget;
+    if (m_objects) {
+        budget.objects = m_objects->limits().maxAdded;
+        budget.bytes = m_objects->limits().maxBytes;
+        budget.points = m_objects->limits().maxPoints;
+    }
+    return budget;
 }
 
 // The pictures, shapes, text boxes, groups, and lines of the sheet, each as the clipboard holds it, with where it is and its marks. What can't come is named as the notes of a copy name it: a diagram
