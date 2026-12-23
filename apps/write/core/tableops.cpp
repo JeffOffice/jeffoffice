@@ -839,6 +839,19 @@ void addRow(WriteDoc &doc, View &v, int ref, bool below)
 
 } // namespace
 
+CellRoom cellRoomAt(WriteDoc &doc, QTextDocument *story, int position)
+{
+    CellRoom room;
+    const TableStoryScope inStory(doc, story);
+    const auto v = viewAt(doc, position);
+    const int i = v ? v->layout->cellOfPosition(position) : -1;
+    if (i < 0) return room;
+    const flow::TableLayout::Cell &cell = v->layout->cell(i);
+    room.width = std::max(kLeastCellRoom, v->layout->innerWidth(cell));
+    room.turned = cell.rec->cell.direction != flow::CellDirection::Horizontal;
+    return room;
+}
+
 CellPlace cellPlace(WriteDoc &doc, const QTextCursor &c)
 {
     CellPlace p;
@@ -2894,11 +2907,8 @@ constexpr double kNarrowestNestedColumn = 18.0;
 // The width in points a table made in the cell at `position` has to be in (the cell's, less its margins).
 double roomInCell(WriteDoc &doc, int position)
 {
-    if (const auto outer = viewAt(doc, position)) {
-        const int li = outer->layout->cellOfPosition(position);
-        if (li >= 0) return std::max(36.0, outer->layout->cell(li).w - outer->layout->cell(li).margins.left() - outer->layout->cell(li).margins.right());
-    }
-    return textWidthAt(doc, position);
+    const CellRoom room = cellRoomAt(doc, tableStory(doc), position);
+    return room.width > 0 ? room.width : textWidthAt(doc, position);
 }
 
 // Whether a table of `columns` columns may be made in the cell at `position`: it is no deeper than a saved file reads as tables (office::wml::kMaxTableDepth, so that it opens again as the

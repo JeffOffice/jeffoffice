@@ -1727,6 +1727,7 @@ private Q_SLOTS:
     static QString longText();
     void aPictureInsertedFromAFileIsOneStepAndSavesAndOpensTheSame();
     void aPictureLargerThanTheColumnIsMadeToFitIt();
+    void aPicturePutInATableCellIsMadeToFitTheCell();
     void aPictureFromAnImageIsKeptAsPngAndSavesAndOpensTheSame();
     void eachWrapOfAPictureShowsOnThePageIsOneStepAndSavesAndOpensTheSame();
     void aWrapSideAndTheRoomRoundAPictureAreOneStepEachAndSave();

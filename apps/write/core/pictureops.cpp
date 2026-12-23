@@ -15,6 +15,7 @@
 #include "core/connsites.h"
 #include "app/iconpicker.h"
 #include "core/editops.h"
+#include "core/tableops.h"
 #include "core/textboxops.h"
 #include "app/compresspictures.h"
 #include "office/barcodemarker.h"
@@ -701,17 +702,22 @@ PictureResult prepare(const QByteArray &input, Prepared *out)
 // The most of the page's text a picture in a header or footer may be tall (a logo or a rule, not a page; the person sizes it from there).
 constexpr double kHeaderPictureHeightShare = 0.25;
 
-// The size a new picture is made at: the one it asks for, no wider than the column or taller than the page's text (a quarter of it in a header or footer, which is of `story`).
-QSizeF fitted(WriteDoc &doc, int position, QSizeF size, const QTextDocument *story = nullptr)
+// The size a new picture is made at: the one it asks for, no wider than the column, or the cell of a table it goes in, or taller than the page's text (a quarter of it in a header or footer, which is of `story`).
+QSizeF fitted(WriteDoc &doc, int position, QSizeF size, QTextDocument *story = nullptr)
 {
     int sectionIndex = 0;
     const bool side = story && story != doc.story();
     if (side) doc.headerFooterSlotOf(story, &sectionIndex, nullptr, nullptr);
     else sectionIndex = doc.sectionAt(position);
     const flow::Section &sec = doc.flow().section(sectionIndex);
-    const double maxW = std::max(kLeastPictureSize, std::min(sec.columnWidth(), kMostPictureSize));
+    double maxW = std::max(kLeastPictureSize, std::min(sec.columnWidth(), kMostPictureSize));
     const double text = sec.pageSize().height() - sec.margins.top() - sec.margins.bottom();
-    const double maxH = std::max(kLeastPictureSize, std::min(side ? text * kHeaderPictureHeightShare : text, kMostPictureSize));
+    double maxH = std::max(kLeastPictureSize, std::min(side ? text * kHeaderPictureHeightShare : text, kMostPictureSize));
+    // (In turned text the picture is turned with the lines, and its height goes across the cell.)
+    if (const CellRoom cell = cellRoomAt(doc, story ? story : doc.story(), position); cell.width > 0) {
+        double &across = cell.turned ? maxH : maxW;
+        across = std::min(across, cell.width);
+    }
     double scale = 1;
     if (size.width() > maxW) scale = std::min(scale, maxW / size.width());
     if (size.height() > maxH) scale = std::min(scale, maxH / size.height());
