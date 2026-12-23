@@ -187,6 +187,26 @@ class OdsWriter {
 public:
     OdsWriter(const Workbook &book, CopyReport *report, const std::function<bool()> &cancelled) : m_book(book), m_theme(book.hasTheme() ? book.theme() : jp::office::Theme()), m_report(report), m_cancelled(cancelled), m_features(book, CopyKind::Ods) {}
 
+    // meta.xml: every property the workbook holds that the format has a place for (what has none is said in the notes of the copy)
+    QByteArray metaXml()
+    {
+        const office::PackageProps props = m_book.documentProperties();
+        int customLeftOut = 0;
+        const QByteArray custom = odt::userDefinedXml(props.custom, &customLeftOut);
+        if (props.truncated) ++customLeftOut;   // (a part with more than is read: the rest is not known)
+        if (m_report) {
+            QStringList nameless;
+            if (!props.category.isEmpty()) nameless << QCoreApplication::translate("Sheet", "category");
+            if (!props.company.isEmpty()) nameless << QCoreApplication::translate("Sheet", "company");
+            if (!props.manager.isEmpty()) nameless << QCoreApplication::translate("Sheet", "manager");
+            if (!nameless.isEmpty()) m_report->notKept << QCoreApplication::translate("Sheet", "document properties this format has no place for (%1)").arg(nameless.join(QStringLiteral(", ")));
+            if (customLeftOut > 0)
+                m_report->notKept << QCoreApplication::translate("odt", "custom properties that can't be kept (a kind of value this format has no place for, such as a list, or more than %1): %2 left out").arg(odt::kMostCustomProperties).arg(customLeftOut);
+        }
+        return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-meta") + kNamespaces + " office:version=\"1.2\"><office:meta><meta:generator>JeffCrunch</meta:generator>" + odt::metaElementsXml(props) + custom
+               + "</office:meta></office:document-meta>";
+    }
+
     bool run(QByteArray *out, QString *error)
     {
         m_written = oldsave::sheetsToWrite(m_book, kMaxSheets, 255, m_report);
@@ -234,8 +254,7 @@ public:
             if (!part.path.endsWith(QLatin1Char('/'))) zip.add(part.path, part.bytes, part.compress);
         zip.add(QStringLiteral("styles.xml"), stylesXml().toUtf8(), true);
         zip.add(QStringLiteral("settings.xml"), settingsXml().toUtf8(), true);
-        zip.add(QStringLiteral("meta.xml"), (QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-meta") + QLatin1String(kNamespaces)
-                                              + QStringLiteral(" office:version=\"1.2\"><office:meta><meta:generator>JeffCrunch</meta:generator></office:meta></office:document-meta>")).toUtf8(), true);
+        zip.add(QStringLiteral("meta.xml"), metaXml(), true);
         zip.add(QStringLiteral("META-INF/manifest.xml"),
                 QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">"
                            "<manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.2\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/>"

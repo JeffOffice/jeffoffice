@@ -2,6 +2,8 @@
 // What the OpenDocument reader and writer share: the names of the standard's namespaces, an element and attribute lookup by the standard's own prefixes (whatever prefix a file
 // chose), and the conversions of lengths, colors, and names. Internal to libs/office/odt.
 
+#include "office/customprop.h"
+#include "office/packageprops.h"
 #include "wml/xmltree.h"
 
 #include <QByteArray>
@@ -79,5 +81,16 @@ constexpr int kLongestPropertyValue = 32768;
 
 // A date or date and time as the standard writes them (xsd:date, or xsd:dateTime with or without a zone): in UTC, a time with no zone taken as UTC, so that no time zone or daylight saving rule of this computer changes it. Invalid for what is neither.
 QDateTime odfDateTime(const QString &text);
+
+// A meta:user-defined element as a custom property (an empty name when it is not kept: no name, a name or value too long, or a name the program keeps for itself).
+CustomProperty userDefinedProperty(const Odf &o, int node);
+// The meta:user-defined elements for custom properties: a name, a kind of value the format has (text, number, true or false, date), and the value. `leftOut` (if given) is made the count
+// of those the format has no place for (a kind of value it lacks, such as a list; a name or value longer than is read back; a number or date that is not one; more than are kept).
+QByteArray userDefinedXml(const QVector<CustomProperty> &custom, int *leftOut);
+// The standard properties of `p` as the elements of office:meta (title, description, subject, keywords, who made and last changed it, dates, revision, time spent, counts). Not in the
+// format: the category, the company, the manager, the count of characters with spaces, and the count of lines.
+QByteArray metaElementsXml(const PackageProps &p);
+// The properties a meta.xml holds (empty for one that does not parse); `customLeftOut` (if given) is made the count of user-defined elements not kept.
+PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut = nullptr);
 
 } // namespace jp::office::odt
