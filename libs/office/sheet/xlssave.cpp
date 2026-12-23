@@ -957,7 +957,7 @@ private:
         {
             const SheetFormat &f = sheet.format;
             put(&out, 0x0225, W().u16((f.customHeight ? 1 : 0) | (f.zeroHeight ? 2 : 0)).u16(int(std::lround(std::max(1.0, std::min(f.defaultRowHeight, 409.0)) * 20))));
-            int ws = 0x0001 | 0x0400 | (f.summaryBelow ? 0x40 : 0) | (f.summaryRight ? 0x80 : 0) | (rowLevel > 0 || colLevel > 0 ? 0x200 : 0) | (sheet.page.fitToPage ? 0x100 : 0);
+            int ws = 0x0001 | 0x0400 | (f.applyStyles ? 0x20 : 0) | (f.summaryBelow ? 0x40 : 0) | (f.summaryRight ? 0x80 : 0) | (rowLevel > 0 || colLevel > 0 ? 0x200 : 0) | (sheet.page.fitToPage ? 0x100 : 0);
             if (sheet.transitionEvaluation) ws |= 0x4000;
             if (sheet.transitionEntry) ws |= 0x8000;
             put(&out, 0x0081, W().u16(ws));
