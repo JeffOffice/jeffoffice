@@ -470,6 +470,112 @@ private Q_SLOTS:
         QCOMPARE(keptWorkbooksIn(*back->doc()).workbooks, 1);
     }
 
+    // A chart with no categories shows the places 1, 2, 3 in the grid; its numbers edited there with those left as they were, it still has none, in the chart, in the saved part, and after a reopen.
+    void aChartWithNoCategoriesKeepsNoneWhenItsNumbersAreEditedInDeck()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        QVERIFY(selectedChart(ed));
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("No Categories"), [](office::Chart &c) {
+            for (office::ChartPlot &p : c.plots)
+                for (office::ChartSeries &s : p.series) {
+                    s.categories.clear();
+                    s.categoryRef.clear();
+                }
+            return true;
+        }));
+        office::sheet::ChartData data = selectedChartInfo(ed).data;
+        QCOMPARE(data.categories, QStringList({"1", "2", "3"}));
+        data.values[0][1] = 9.5;
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return office::sheet::chartSetData(c, data, office::defaultTheme()); }));
+        auto categoriesOf = [](Editor *e) {
+            office::Chart c;
+            return jp::readChartOf(*e->doc(), *selectedChart(e), &c) && !c.plots.isEmpty() && !c.plots[0].series.isEmpty() ? c.plots[0].series[0].categories.size() : -1;
+        };
+        QCOMPARE(categoriesOf(ed), 0);
+        QCOMPARE(selectedChartInfo(ed).data.values[0][1], 9.5);
+        QVERIFY(!selectedChart(ed)->chartXml.contains("<c:cat>"));
+        // a label the person changes is a category
+        office::sheet::ChartData named = data;
+        named.categories[1] = QStringLiteral("Two");
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return office::sheet::chartSetData(c, named, office::defaultTheme()); }));
+        QVERIFY(selectedChart(ed)->chartXml.contains("<c:cat>"));
+        ed->undo();
+        QCOMPARE(categoriesOf(ed), 0);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("nocat.pptx"));
+        QVERIFY(w.saveTo(path));
+        DeckWindow second;
+        QVERIFY(second.openFile(path));
+        Editor *back = second.editor();
+        QVERIFY(!chartsOn(*back->doc(), back->currentPage()).isEmpty());
+        back->select(chartsOn(*back->doc(), back->currentPage()).first()->id);
+        QVERIFY(!selectedChart(back)->chartXml.contains("<c:cat>"));
+        QCOMPARE(categoriesOf(back), 0);
+        QCOMPARE(selectedChartInfo(back).data.categories, QStringList({"1", "2", "3"}));
+        QCOMPARE(selectedChartInfo(back).data.values[0][1], 9.5);
+    }
+
+    // A negative zero keeps its sign in the numbers saved with a chart (the part says -0, and a reopen reads it back as -0) while the cell of the chart's own sheet holds 0.
+    void aNegativeZeroKeepsItsSignInTheChartAndIsZeroInItsSheetInDeck()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.act(QStringLiteral("insert.chart.column"))->trigger();
+        QVERIFY(selectedChart(ed));
+        office::sheet::ChartData data = selectedChartInfo(ed).data;
+        data.values[0][0] = -0.0;
+        data.values[0][1] = 0.0;
+        QVERIFY(std::signbit(data.values[0][0]));
+        QVERIFY(changeSelectedChart(ed, QStringLiteral("Edit Data"), [&](office::Chart &c) { return office::sheet::chartSetData(c, data, office::defaultTheme()); }));
+        auto signsOf = [](Editor *e, bool *first, bool *second) {
+            office::Chart c;
+            if (!jp::readChartOf(*e->doc(), *selectedChart(e), &c) || c.plots.isEmpty() || c.plots[0].series.isEmpty() || c.plots[0].series[0].values.size() < 2) return false;
+            *first = std::signbit(c.plots[0].series[0].values[0]);
+            *second = std::signbit(c.plots[0].series[0].values[1]);
+            return true;
+        };
+        bool negative = false, positive = true;
+        QVERIFY(signsOf(ed, &negative, &positive));
+        QVERIFY(negative);
+        QVERIFY(!positive);
+        QVERIFY(selectedChart(ed)->chartXml.contains("<c:v>-0</c:v>"));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("negzero.pptx"));
+        QVERIFY(w.saveTo(path));
+        office::Package pkg;
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY(pkg.read(f.readAll()));
+        }
+        QStringList charts, books;
+        for (const QString &name : pkg.partNames()) {
+            if (name.startsWith(QLatin1String("/ppt/charts/chart")) && name.endsWith(QLatin1String(".xml"))) charts << name;
+            if (name.startsWith(QLatin1String("/ppt/embeddings/"))) books << name;
+        }
+        QCOMPARE(charts.size(), 1);
+        QCOMPARE(books.size(), 1);
+        QVERIFY(pkg.part(charts[0]).contains("<c:v>-0</c:v>"));
+        const QMap<QString, QString> cells = sheetCells(pkg.part(books[0]));
+        QVERIFY2(cells.contains(QStringLiteral("B2")), "the sheet has no B2");
+        QCOMPARE(cells.value(QStringLiteral("B2")), QStringLiteral("<v>0</v>"));
+        QCOMPARE(cells.value(QStringLiteral("B3")), QStringLiteral("<v>0</v>"));
+        DeckWindow second;
+        QVERIFY(second.openFile(path));
+        Editor *back = second.editor();
+        QVERIFY(!chartsOn(*back->doc(), back->currentPage()).isEmpty());
+        back->select(chartsOn(*back->doc(), back->currentPage()).first()->id);
+        negative = false;
+        positive = true;
+        QVERIFY(signsOf(back, &negative, &positive));
+        QVERIFY(negative);
+        QVERIFY(!positive);
+    }
+
     // A presentation of a hundred charts made here: asking of each whether it is ours (select it, refresh the commands, read what it says) makes one workbook for each the first time, none the second
     // time through (the answer is kept by content, and the lists hold as many as a file has charts), and an edit of one makes the one workbook its own change needs.
     void aHundredMadeChartsAreAskedAboutOnceAndAnEditMakesOneWorkbook()
