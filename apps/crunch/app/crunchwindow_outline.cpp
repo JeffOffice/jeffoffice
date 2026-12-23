@@ -274,14 +274,15 @@ void CrunchWindow::outlineSettings()
     // (the setting and the styling of one click are one step of Undo)
     QUndoStack *undo = m_session->undoStack();
     const int start = undo->index();
-    if (applyNow) undo->beginMacro(tr("Apply Styles"));
+    const bool oneStep = applyNow && changed;   // (styling alone is a step of its own)
+    if (oneStep) undo->beginMacro(tr("Apply Styles"));
     crunch::EditSession::Outcome o;
     if (changed) o = m_session->setOutlineDirection(m_sheet, below, right, tr("Outline Settings"), false, styles);
     int styled = 0;
     if (o.ok && applyNow) o = m_session->applyOutlineStyles(m_sheet, selectedRange(), tr("Apply Styles"), &styled);
-    if (applyNow) undo->endMacro();
+    if (oneStep) undo->endMacro();
     if (!o.ok) {
-        if (applyNow && undo->index() > start) {   // (a refused click leaves nothing done, and nothing to redo)
+        if (oneStep && undo->index() > start) {   // (a refused click leaves nothing done, and nothing to redo)
             undo->undo();
             undo->push(new ForgetStep);
         }
