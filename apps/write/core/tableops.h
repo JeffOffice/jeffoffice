@@ -33,6 +33,14 @@ struct CellPlace {
     int rows = 0, columns = 0;          // the table's
 };
 CellPlace cellPlace(WriteDoc &doc, const QTextCursor &c);
+// The room for what is put in the innermost cell that has the position (in the text, a header, or a footer): how wide the cell is inside its margins, in points, and whether its text is turned,
+// so that its lines stack across that width. A sliver of a cell counts as kLeastCellRoom wide. No width (0) for a place that is not in a table.
+constexpr double kLeastCellRoom = 36;
+struct CellRoom {
+    double width = 0;
+    bool turned = false;
+};
+CellRoom cellRoomAt(WriteDoc &doc, QTextDocument *story, int position);
 
 // A selection that has more than one cell in it, or a cell and what is outside it: deleted a cell at a time, the tables it holds whole taken out. False (nothing
 // done) for a selection that is not like that.

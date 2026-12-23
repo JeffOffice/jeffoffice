@@ -625,6 +625,81 @@ void WriteTests::aPictureLargerThanTheColumnIsMadeToFitIt()
 }
 
 
+// A picture put in a cell of a table is no wider than the cell inside its margins, in the text, in a cell joined across columns, in a table in a cell, and in a header; in turned text, whose
+// lines stack across the cell, it is no taller than that.
+void WriteTests::aPicturePutInATableCellIsMadeToFitTheCell()
+{
+    auto doc = textDoc({"x"});
+    QTextCursor c(doc->story());
+    NewTable table;
+    table.rows = 3;
+    table.columns = 3;
+    table.columnWidth = 150;
+    QVERIFY(insertTable(*doc, c, table));
+    const double inside = 150 - doc->flow().tables.get(cellKeyOf(c.block()))->table->margins.left() - doc->flow().tables.get(cellKeyOf(c.block()))->table->margins.right();
+    QVERIFY(inside > 100 && inside < 150);
+    auto cellAt = [](QTextDocument *story, int number) {
+        QTextBlock b = story->begin();
+        int key = 0;
+        for (int seen = -1; b.isValid(); b = b.next()) {
+            if (cellKeyOf(b) && cellKeyOf(b) != key) {
+                key = cellKeyOf(b);
+                if (++seen == number) break;
+            }
+        }
+        return QTextCursor(b);
+    };
+    auto put = [](WriteDoc &d, QTextCursor at, const QByteArray &bytes) {
+        const int place = at.position();
+        return insertPicture(d, at, bytes) == PictureResult::Ok ? pictureAt(d, at.document(), place) : PictureInfo();
+    };
+    const PictureInfo photo = put(*doc, cellAt(doc->story(), 0), pngOf(600, 840));   // 450 by 630 points as it asks
+    QVERIFY(photo.valid);
+    QVERIFY2(std::abs(photo.width - inside) < 0.1, qPrintable(QString::number(photo.width)));
+    QVERIFY2(std::abs(photo.height - inside * 1.4) < 0.1, qPrintable(QString::number(photo.height)));
+    // One that has room keeps its size.
+    QCOMPARE(put(*doc, cellAt(doc->story(), 1), pngOf(96, 48)).width, 72.0);
+    // In turned text it is the height that goes across the cell.
+    QTextCursor turned = cellAt(doc->story(), 2);
+    setCellTextDirection(*doc, turned, flow::CellDirection::BottomToTop);
+    const PictureInfo onItsSide = put(*doc, cellAt(doc->story(), 2), pngOf(400, 400));
+    QVERIFY2(std::abs(onItsSide.height - inside) < 0.1, qPrintable(QString::number(onItsSide.height)));
+    // A table in a cell: the inner cell is the one that counts.
+    NewTable inner;
+    inner.columns = 2;
+    inner.nested = true;
+    QTextCursor nest = cellAt(doc->story(), 4);
+    QVERIFY(insertTable(*doc, nest, inner));
+    const double narrow = put(*doc, nest, pngOf(600, 840)).width;
+    QVERIFY2(narrow > 36 && narrow < inside / 2, qPrintable(QString::number(narrow)));
+    // Two cells joined have the room of both.
+    {
+        auto wide = textDoc({"x"});
+        QTextCursor w(wide->story());
+        QVERIFY(insertTable(*wide, w, table));
+        QTextCursor both = cellAt(wide->story(), 0);
+        both.setPosition(cellAt(wide->story(), 1).position(), QTextCursor::KeepAnchor);
+        QVERIFY(mergeCells(*wide, both));
+        const double joined = put(*wide, cellAt(wide->story(), 0), pngOf(600, 300)).width;
+        QVERIFY2(std::abs(joined - (inside + 150)) < 0.1, qPrintable(QString::number(joined)));
+        // Outside the table the column counts, as before.
+        QTextCursor after(wide->story());
+        after.movePosition(QTextCursor::End);
+        QVERIFY(!inTable(after.block()));
+        QVERIFY(put(*wide, after, pngOf(3000, 1500)).width > inside + 150);
+    }
+    // In a header's table too.
+    auto letter = textDoc({"x"});
+    QVERIFY(letter->createHeaderFooter(0, false, WriteDoc::kDefaultSlot));
+    QTextDocument *header = letter->headerFooterStory(0, false, WriteDoc::kDefaultSlot);
+    QVERIFY(header);
+    QTextCursor h(header);
+    QVERIFY(insertTable(*letter, h, table));
+    const PictureInfo logo = put(*letter, cellAt(header, 0), pngOf(800, 80));   // 600 by 60 points: wide, and no taller than a header's share
+    QVERIFY2(std::abs(logo.width - inside) < 0.1, qPrintable(QString::number(logo.width)));
+}
+
+
 void WriteTests::aPictureFromAnImageIsKeptAsPngAndSavesAndOpensTheSame()
 {
     QImage image(30, 20, QImage::Format_ARGB32);
