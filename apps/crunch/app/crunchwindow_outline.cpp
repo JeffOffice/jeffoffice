@@ -207,8 +207,19 @@ void CrunchWindow::autoOutlineSheet(bool make)
     QString said = tr("Outline made from the formulas.");
     if (report.tooDeep) said += QLatin1Char(' ') + tr("Some groups were left out because an outline has at most %1 levels.").arg(crunch::kMaxOutlineLevel);
     if (report.tooLong > 0) said += QLatin1Char(' ') + tr("Groups of more than %1 rows were left out.").arg(QLocale().toString(crunch::EditSession::kMaxAutoOutlineLines));
+    if (!o.note.isEmpty()) said += QLatin1Char(' ') + o.note;
     setStatus(said);
 }
+
+namespace {
+
+// A step that changes nothing and is not kept: pushed after a step was undone, it takes what could be redone off the stack.
+class ForgetStep : public QUndoCommand {
+public:
+    ForgetStep() { setObsolete(true); }
+};
+
+} // namespace
 
 // Outline Settings: whether the lines that sum up a group are below its rows and right of its columns, or above and left. The outline's groups stay where they are, and one step of Undo.
 void CrunchWindow::outlineSettings()
@@ -238,6 +249,7 @@ void CrunchWindow::outlineSettings()
         auto *automatic = new QCheckBox(tr("Automatic styles"), &dialog);
         automatic->setObjectName(QStringLiteral("outlineAutomaticStyles"));
         automatic->setChecked(styles);
+        automatic->setToolTip(tr("Summary rows and columns get a style for their level when an outline is made."));
         layout->addWidget(automatic);
         auto *apply = new QPushButton(tr("Apply Styles"), &dialog);
         apply->setObjectName(QStringLiteral("outlineApplyStyles"));
@@ -257,18 +269,27 @@ void CrunchWindow::outlineSettings()
         right = columns->isChecked();
         styles = automatic->isChecked();
     }
-    if (below != now.summaryBelow || right != now.summaryRight || styles != now.applyStyles) {
-        const crunch::EditSession::Outcome o = m_session->setOutlineDirection(m_sheet, below, right, tr("Outline Settings"), false, styles);
-        if (!o.ok) {
-            notice(tr("Outline"), o.problem);
-            return;
+    const bool changed = below != now.summaryBelow || right != now.summaryRight || styles != now.applyStyles;
+    if (!changed && !applyNow) return;
+    // (the setting and the styling of one click are one step of Undo)
+    QUndoStack *undo = m_session->undoStack();
+    const int start = undo->index();
+    if (applyNow) undo->beginMacro(tr("Apply Styles"));
+    crunch::EditSession::Outcome o;
+    if (changed) o = m_session->setOutlineDirection(m_sheet, below, right, tr("Outline Settings"), false, styles);
+    int styled = 0;
+    if (o.ok && applyNow) o = m_session->applyOutlineStyles(m_sheet, selectedRange(), tr("Apply Styles"), &styled);
+    if (applyNow) undo->endMacro();
+    if (!o.ok) {
+        if (applyNow && undo->index() > start) {   // (a refused click leaves nothing done, and nothing to redo)
+            undo->undo();
+            undo->push(new ForgetStep);
         }
+        notice(tr("Outline"), o.problem);
+        return;
     }
     if (!applyNow) return;
-    int styled = 0;
-    const crunch::EditSession::Outcome o = m_session->applyOutlineStyles(m_sheet, selectedRange(), tr("Apply Styles"), &styled);
-    if (!o.ok) notice(tr("Outline"), o.problem);
-    else if (styled == 0) notice(tr("Outline"), tr("There are no grouped rows or columns here. Group some, and try again."));
+    if (styled == 0) notice(tr("Outline"), tr("There are no grouped rows or columns here. Group some, and try again."));
     else updateFormatState();
 }
 

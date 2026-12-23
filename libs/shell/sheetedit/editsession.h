@@ -467,6 +467,7 @@ public:
         bool ok = true;
         QString problem;      // a sentence for the person, when not ok
         int problemAt = -1;   // and the character of what was typed it is about, or -1
+        QString note;         // for an edit that was done: a sentence about a part of it that was left out, or empty
         jp::office::sheet::CellRange range;   // for a paste: the cells it covered
         // A rule of validation does not allow what was entered (`problem` is the rule's message, or one of ours): its style (Validation::Style: 0 stop, 1 warning, 2 information) and title. A
         // stop is refused; for the others the person is asked, and the same is done again with the rule left out (`checkRule` false). Only what is typed is held to the rules: a paste is not.
@@ -1122,8 +1123,10 @@ public:
     // Gives the summary rows and summary columns of the outline their level styles (RowLevel_1, ColLevel_1, and so on: level 1 is the outermost; a line that sums up groups of two levels
     // takes the outer one): those of the groups that have a line in the range, or of the whole sheet when the range is one cell. The places come from the outline and the sheet's summary
     // settings. One step of Undo; `styled` is the number of rows and columns given a style (0 when nothing is grouped, and then nothing is done).
-    Outcome applyOutlineStyles(int sheet, const jp::office::sheet::CellRange &range, const QString &text, int *styled = nullptr);
-    static constexpr qint64 kMaxOutlineStyled = 20000;   // the most summary rows and columns styled at once (a real outline has a few hundred)
+    // With `lenient` (Auto Outline and Subtotal, which have made the outline already): a sheet that cannot be given the styles, or has more lines than `kMaxOutlineStyled`, is left unstyled, with
+    // `note` telling why when the person can do something about it, and no step is undone.
+    Outcome applyOutlineStyles(int sheet, const jp::office::sheet::CellRange &range, const QString &text, int *styled = nullptr, bool lenient = false);
+    static constexpr qint64 kMaxOutlineStyled = 1000;   // the most summary rows and columns styled at once (a real outline has a few hundred; this many take about a second, and the time grows with the square)
     static constexpr qint64 kMaxAutoOutlineFormulas = 1000000;
     // The most lines a group made by Auto Outline may have (a longer run, as one that reads to the bottom of the sheet, is not a group a person made).
     static constexpr qint64 kMaxAutoOutlineLines = 100000;

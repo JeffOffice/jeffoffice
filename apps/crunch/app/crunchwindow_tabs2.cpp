@@ -341,6 +341,7 @@ bool CrunchWindow::subtotalIn(int changeColumn, int function, const std::vector<
     }
     QString said = summaryBelow ? tr("Subtotals added under %1 groups of equal entries.").arg(groups) : tr("Subtotals added above %1 groups of equal entries.").arg(groups);
     if (movesOwnGroups) said += QLatin1Char(' ') + (summaryBelow ? tr("The summary rows of your own groups are now below their rows.") : tr("The summary rows of your own groups are now above their rows."));
+    if (!o.note.isEmpty()) said += QLatin1Char(' ') + o.note;
     setStatus(said);
     return true;
 }

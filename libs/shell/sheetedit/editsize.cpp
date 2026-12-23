@@ -365,7 +365,11 @@ EditSession::Outcome EditSession::autoOutline(int sheet, AutoOutlineReport *repo
         const int start = m_undo.index();
         m_undo.beginMacro(tr("Auto Outline"));
         out = bothOutlines(this, &m_undo, sheet, rows, columns, tr("Auto Outline"));
-        if (out.ok) out = applyOutlineStyles(sheet, CellRange(), tr("Auto Outline"));
+        if (out.ok) {
+            // (the outline stays whatever becomes of the styles)
+            const Outcome styled = applyOutlineStyles(sheet, CellRange(), tr("Auto Outline"), nullptr, true);
+            out.note = styled.ok ? styled.note : styled.problem;
+        }
         m_undo.endMacro();
         if (!out.ok) {
             if (m_undo.index() > start) m_undo.undo();
@@ -403,7 +407,7 @@ std::map<quint32, int> summaryLevels(const Outline &outline, quint32 from, quint
 
 } // namespace
 
-EditSession::Outcome EditSession::applyOutlineStyles(int sheet, const CellRange &range, const QString &text, int *styled)
+EditSession::Outcome EditSession::applyOutlineStyles(int sheet, const CellRange &range, const QString &text, int *styled, bool lenient)
 {
     if (styled) *styled = 0;
     Outcome out;
@@ -418,9 +422,21 @@ EditSession::Outcome EditSession::applyOutlineStyles(int sheet, const CellRange 
     const auto columns = summaryLevels(outlineOf(sheet, true), whole ? 0 : range.col1, whole ? 0xFFFFFFFFu : range.col2);
     if (rows.empty() && columns.empty()) return out;
     if (qint64(rows.size() + columns.size()) > kMaxOutlineStyled) {
+        if (lenient) return out;
         out.ok = false;
         out.problem = tr("This outline has more summary rows and columns than are given their styles at once (%1). Select fewer rows or columns, and try again.").arg(QLocale().toString(kMaxOutlineStyled));
         return out;
+    }
+    {
+        // (the first style is made now, so that a workbook with no place for styles is found out before anything is done)
+        std::unique_ptr<WorkbookLoader::Hold> hold = m_loader->hold();
+        const QString first = rows.empty() ? QStringLiteral("ColLevel_1") : QStringLiteral("RowLevel_1");
+        if (!hold || m_book->book->styleNamed(first) < 0) {
+            out.ok = lenient;
+            out.problem = hold ? tr("This workbook has no place to keep the style \"%1\".").arg(first) : tr("The workbook is busy. Try again in a moment.");
+            if (lenient) out.note = out.problem;
+            return out;
+        }
     }
     const int start = m_undo.index();
     m_undo.beginMacro(text);
@@ -446,7 +462,11 @@ EditSession::Outcome EditSession::applyOutlineStyles(int sheet, const CellRange 
         ++done;
     }
     m_undo.endMacro();
-    if (!out.ok) {
+    if (!out.ok && lenient) {   // (inside the step of the outline: what was styled stays, and is said)
+        out.note = out.problem;
+        out.ok = true;
+        out.problem.clear();
+    } else if (!out.ok) {
         if (m_undo.index() > start) m_undo.undo();
         m_undo.push(new ForgetStep);
         return out;
