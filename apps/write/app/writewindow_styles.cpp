@@ -154,6 +154,12 @@ void WriteWindow::refreshStyleGallery()
 {
     auto *gallery = qobject_cast<Gallery *>(m_styleGallery);
     if (!gallery) return;
+    // (the tiles are made again only when the styles, or the document, are not those they were made of)
+    if (m_galleryDoc != m_doc.get() || (m_doc && m_galleryStyles != m_doc->styleSheetRevision())) {
+        m_galleryDoc = m_doc.get();
+        m_galleryStyles = m_doc ? m_doc->styleSheetRevision() : 0;
+        gallery->refresh();
+    }
     QString id;
     if (m_doc && !m_view->shapeEditor()) {
         QTextCursor letter(m_view->cursor());   // (a cursor's format is that of the letter before it: the first one selected, not the one before the selection)

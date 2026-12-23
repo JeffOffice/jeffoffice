@@ -27,6 +27,7 @@
 #include <QListWidget>
 #include <QMimeDatabase>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -292,6 +293,97 @@ private Q_SLOTS:
         QCOMPARE(picked(), QStringLiteral("p:Normal"));
         select(body + 8, body + 5);
         QCOMPARE(picked(), QStringLiteral("p:Normal"));
+    }
+
+    // Issue 491. The row of tiles is that of the styles the document has now: a new one, a changed one, one taken back by Undo, and those of a file opened in a new window.
+    void theStylesGalleryHasTheStylesOfTheDocumentAsTheyAre()
+    {
+        auto w = styleWindow();
+        QVERIFY(w);
+        Gallery *gallery = nullptr;
+        for (Gallery *g : w->ribbon()->findChildren<Gallery *>())
+            if (g->accessibleName() == QLatin1String("Styles")) gallery = g;
+        QVERIFY(gallery);
+        QVERIFY(gallery->isVisible());
+        QListWidget *list = gallery->findChild<QListWidget *>();
+        QVERIFY(list);
+        const auto tile = [&](const QString &id) -> QListWidgetItem * {
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole).toString() == id) return list->item(i);
+            return nullptr;
+        };
+        const auto picture = [&](const QString &id) { return tile(id) ? tile(id)->icon().pixmap(QSize(70, 46)).toImage() : QImage(); };
+        const int before = list->count();
+        write::WriteDoc &doc = *w->document();
+        QTextCursor c = w->view()->cursor();
+        office::wml::Style def = write::styleFromSelection(doc, c, QStringLiteral("Mine"));
+        def.qFormat = true;
+        const QString id = write::createStyle(doc, c, def, nullptr, true);
+        QVERIFY(!id.isEmpty());
+        w->refreshNow();
+        const QString mine = QStringLiteral("p:") + id;
+        QVERIFY2(tile(mine), "the new style has no tile in the row");
+        QCOMPARE(list->count(), before + 1);
+        QCOMPARE(list->selectedItems(), QList<QListWidgetItem *>{tile(mine)});
+        // Nothing changed: the tiles are the same ones, and not made again.
+        const QListWidgetItem *same = tile(mine);
+        w->refreshNow();
+        QCOMPARE(tile(mine), same);
+        // The keyboard's place in the row, and the row that shows, are kept when the tiles are made again; a changed style has a new picture.
+        list->setCurrentItem(tile(QStringLiteral("p:Heading2")), QItemSelectionModel::NoUpdate);
+        list->verticalScrollBar()->setValue(list->verticalScrollBar()->maximum());
+        const int scrolled = list->verticalScrollBar()->value();
+        QVERIFY(scrolled > 0);
+        const QImage old = picture(mine);
+        QVERIFY(!old.isNull());
+        def = *write::styleOfDocument(doc, id);
+        def.rPr.bold = true;
+        def.rPr.size = 72;
+        QVERIFY(write::modifyStyle(doc, c, id, def));
+        w->refreshNow();
+        QVERIFY(picture(mine) != old);
+        QCOMPARE(list->currentItem(), tile(QStringLiteral("p:Heading2")));
+        QCOMPARE(list->verticalScrollBar()->value(), scrolled);
+        // While a tile is pressed the tiles stay, so that the click is one on it; they are made again after it.
+        list->scrollToItem(tile(QStringLiteral("p:Heading1")));
+        const QPoint at = list->visualItemRect(tile(QStringLiteral("p:Heading1"))).center();
+        QTest::mousePress(list->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+        office::wml::Style other = write::styleFromSelection(doc, c, QStringLiteral("Other"));
+        other.qFormat = true;
+        const QString second = QStringLiteral("p:") + write::createStyle(doc, c, other);
+        w->refreshNow();
+        QVERIFY(!tile(second));
+        QTest::mouseRelease(list->viewport(), Qt::LeftButton, Qt::NoModifier, at);
+        QCOMPARE(styleAtCaret(*w), QStringLiteral("Heading1"));
+        QTRY_VERIFY(tile(second));
+        // Out of sight they wait until the gallery shows again.
+        gallery->hide();
+        w->act(QStringLiteral("edit.undo"))->trigger();   // (the click)
+        w->act(QStringLiteral("edit.undo"))->trigger();   // (Other)
+        w->refreshNow();
+        QVERIFY(tile(second));
+        gallery->show();
+        QVERIFY(!tile(second));
+        QVERIFY(tile(mine));
+        // A new window's tiles are those of the file that is opened in it.
+        static QTemporaryDir dir;
+        const QString path = putFile(dir, QStringLiteral("mine.docx"), doc.toDocx());
+        WriteWindow fresh;
+        fresh.resize(1500, 800);
+        fresh.show();
+        fresh.refreshNow();
+        const auto offers = [&] {
+            for (Gallery *g : fresh.ribbon()->findChildren<Gallery *>())
+                if (g->accessibleName() == QLatin1String("Styles"))
+                    for (int i = 0; i < g->findChild<QListWidget *>()->count(); ++i)
+                        if (g->findChild<QListWidget *>()->item(i)->data(Qt::UserRole).toString() == mine) return true;
+            return false;
+        };
+        QVERIFY(!offers());
+        QVERIFY(fresh.openFile(path));
+        QVERIFY(fresh.filePath() == path);   // (in the same window)
+        fresh.refreshNow();
+        QVERIFY(offers());
     }
 
     void aStyleIsAppliedByTypingItsNameInTheCommandSearch()
