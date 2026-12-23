@@ -329,7 +329,8 @@ void CrunchWindow::moveCopyCommand()
             toNote->setWordWrap(true);
             layout->addWidget(toNote);
             // (said before it happens: what the copy will not have, what becomes a link, and what a move does here)
-            auto explain = [&, toBook, toNote] {
+            const auto exported = std::make_shared<std::vector<crunch::EditSession::SheetExport>>();
+            auto explain = [&, toBook, toNote, exported] {
                 const int at = toBook->currentIndex() - 1;
                 const bool fresh = at == int(others.size());
                 toNote->clear();
@@ -340,11 +341,18 @@ void CrunchWindow::moveCopyCommand()
                     toNote->setText(tr("That workbook has been closed."));
                     return;
                 }
-                syncPanes();
-                crunch::CarryBudget budget = carryBudget();
-                for (const int s : request.sheets) {
-                    const std::shared_ptr<crunch::SheetCarry> carried = carryObjectsOf(s, &budget);
-                    const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), carried ? carried->left : QStringList(), travelsWith(request.sheets, s));
+                // (what the sheets come to, and what is left behind, does not depend on the workbook they go to: taken once, when the box first needs it, and kept while it is open)
+                if (exported->empty()) {
+                    syncPanes();
+                    crunch::CarryBudget budget = carryBudget();
+                    for (const int s : request.sheets) {
+                        const std::shared_ptr<crunch::SheetCarry> carried = carryObjectsOf(s, &budget);
+                        exported->push_back(m_session->exportSheet(s, filePath(), carried ? carried->left : QStringList(), travelsWith(request.sheets, s)));
+                    }
+                }
+                for (size_t i = 0; i < exported->size(); ++i) {
+                    const int s = request.sheets[int(i)];
+                    const crunch::EditSession::SheetExport &data = (*exported)[i];
                     const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::checkImportNew(data, !copy->isChecked()) : others[at]->m_session->checkImport(data, !copy->isChecked());
                     const QString what = o.problem;
                     if (!what.isEmpty()) said << (request.sheets.size() > 1 ? info.sheets[s].name + QStringLiteral(": ") : QString()) + what;
@@ -557,6 +565,7 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
 {
     using Kind = jp::office::sheet::ObjectKind;
     auto out = std::make_shared<crunch::SheetCarry>();
+    ++m_carriesMade;
     auto add = [&out](const QString &what) {
         if (!out->left.contains(what)) out->left << what;
     };
