@@ -430,6 +430,55 @@ private Q_SLOTS:
         QVERIFY2(win.w.statusText().contains(QLatin1String("\"nowhere at all\"")), qPrintable(win.w.statusText()));
     }
 
+    // Going to whole rows brings the first of them into view, up or down only, and to whole columns sideways only, from the Name Box and from Go To.
+    void goingToWholeRowsOrColumnsScrollsToThem()
+    {
+        Folder folder;
+        Window win;
+        QVERIFY(win.open(folder.write(QStringLiteral("budget.xlsx"), budgetWorkbook())));
+        win.w.resize(1000, 700);
+        grid::GridView *v = win.w.view();
+        const grid::GridLayout &L = v->sheet().layout();
+        auto shows = [v](qint64 row, qint64 col) {   // (a cell out of sight has no rectangle)
+            const QRect r = v->cellRect(row, col);
+            return !r.isEmpty() && v->viewport()->rect().contains(r);
+        };
+        auto nameBox = [&](const QString &text) {
+            win.w.nameBox()->setText(text);
+            QTest::keyClick(win.w.nameBox(), Qt::Key_Return);
+        };
+        auto goTo = [&](const QString &text) { QVERIFY(win.w.goToReference(text)); };
+        const std::function<void(const QString &)> ways[] = {nameBox, goTo};
+        for (const auto &go : ways) {
+            v->horizontalScrollBar()->setValue(0);
+            v->verticalScrollBar()->setValue(0);
+            QVERIFY(!shows(899, 0));
+            go(QStringLiteral("900:910"));
+            QCOMPARE(v->rangeName(), QStringLiteral("900:910"));
+            QVERIFY(shows(899, 0));
+            QCOMPARE(L.scrollX(), qint64(0));
+            const qint64 down = L.scrollY();
+            QVERIFY(down > 0);
+            go(QStringLiteral("CA:CC"));
+            QCOMPARE(v->rangeName(), QStringLiteral("CA:CC"));
+            QVERIFY(shows(899, 78));
+            QCOMPARE(L.scrollY(), down);
+            const qint64 right = L.scrollX();
+            QVERIFY(right > 0);
+            // back up, the columns staying where they are; and rows that are in view already move nothing
+            go(QStringLiteral("5:6"));
+            QVERIFY(shows(4, 78));
+            QCOMPARE(L.scrollX(), right);
+            const qint64 up = L.scrollY();
+            go(QStringLiteral("7:7"));
+            QCOMPARE(L.scrollY(), up);
+            // the first of a list
+            go(QStringLiteral("700:701,D4"));
+            QVERIFY(shows(699, 78));
+            QCOMPARE(L.scrollX(), right);
+        }
+    }
+
     // One click in the name box selects the address there, so what is typed replaces it (click, type, Enter); a click once the box has the cursor places it.
     void oneClickInTheNameBoxSelectsTheAddressToTypeOver()
     {
