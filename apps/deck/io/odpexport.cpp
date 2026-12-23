@@ -332,12 +332,12 @@ QString Exporter::addPicture(const QString &imageId)
     return name;
 }
 
-QString Exporter::addPictureBytes(const QString &key, const QByteArray &bytes)
+QString Exporter::addPictureBytes(const QString &key, const QByteArray &bytes, const QString &ext)
 {
     if (bytes.isEmpty()) return QString();
     if (const auto it = m_pictureNames.constFind(key); it != m_pictureNames.cend()) return it.value();
-    const QString name = QStringLiteral("Pictures/image%1.png").arg(m_pictureNames.size() + 1);
-    addFile(name, bytes, QStringLiteral("image/png"), false);
+    const QString name = QStringLiteral("Pictures/image%1.%2").arg(m_pictureNames.size() + 1).arg(ext);
+    addFile(name, bytes, mediaTypeOf(ext), false);
     m_pictureNames.insert(key, name);
     return name;
 }
