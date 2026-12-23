@@ -176,6 +176,8 @@ private Q_SLOTS:
 
     void aSpellerReadsAnotherAppsChangeWithoutARestartAndTellsThePages()
     {
+        // (the other app's change arrives by the system's watch on the file, which on a busy machine has taken 8 seconds: the wait ends as soon as it arrives)
+        constexpr int kOtherAppWaitMs = 60000;
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("words.txt"));
         Speller a(path), b(path);
@@ -183,12 +185,12 @@ private Q_SLOTS:
         const int revision = b.revision();
         QVERIFY(b.check(kEn, QStringLiteral("house")));
         QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
-        QTRY_VERIFY(b.isExcluded(QStringLiteral("house")));
+        QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), kOtherAppWaitMs);
         QVERIFY(!b.check(kEn, QStringLiteral("house")));
         QVERIFY(b.revision() > revision);
         QVERIFY(told.count() >= 1);
         QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
-        QTRY_VERIFY(b.check(kEn, QStringLiteral("zzlater")));
+        QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), kOtherAppWaitMs);
     }
 
     // The speller's file watcher has a helper thread. A library's statics are destroyed at the end of ExitProcess on Windows, when every other thread has been ended, and Qt's destructor of the
