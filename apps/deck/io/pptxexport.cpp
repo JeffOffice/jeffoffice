@@ -219,6 +219,7 @@ struct Level {
     QString bulletFont;            // a typeface of its own; empty for the text's
     QColor bulletColor;            // a color of its own; invalid for the text's
     double bulletSize = 0;         // points; 0 for the text's
+    QByteArray bulletPicture;      // a picture that is the bullet (PNG or JPEG); empty for a character
 };
 
 QString alignName(Qt::Alignment a)
@@ -285,6 +286,7 @@ QVector<Level> levelsOf(const QTextDocument *doc, bool heading, const office::Th
             l.bulletFont = lf.stringProperty(tp::BulletFont);
             if (const ColorRef color = ColorRef::fromString(lf.stringProperty(tp::BulletColor)); color.kind() == ColorRef::Rgb) l.bulletColor = color.rgbValue();
             l.bulletSize = lf.property(tp::BulletSize).toDouble();
+            l.bulletPicture = lf.property(tp::BulletPicture).toByteArray();
         }
     }
     if (said) *said = found;
@@ -306,7 +308,7 @@ QVector<Level> levelsOf(const QTextDocument *doc, bool heading, const office::Th
 }
 
 // `inList`: the level of a shape's list style, which says nothing where the paragraph had none (no margin: none, and no hanging indent).
-QString levelXml(int level, const Level &l, const office::Theme &theme, bool dark, bool heading, bool body, double defaultSize, bool inList = false, bool *labelClamped = nullptr)
+QString levelXml(int level, const Level &l, const office::Theme &theme, bool dark, bool heading, bool body, double defaultSize, bool inList = false, bool *labelClamped = nullptr, office::DrawingWriteContext *ctx = nullptr)
 {
     const double marL = l.marL >= 0 ? l.marL : inList ? 0 : body ? 18 + 36 * level : (heading ? 0 : 36 * level);
     const double indent = l.marL >= 0 || !body ? l.indent : inList ? 0 : -18;
@@ -338,7 +340,11 @@ QString levelXml(int level, const Level &l, const office::Theme &theme, bool dar
             out += QStringLiteral("<a:buFont typeface=\"%1\" pitchFamily=\"2\" charset=\"2\"/>").arg(esc(l.bulletFont));
         else
             out += QStringLiteral("<a:buFont typeface=\"%1\"/>").arg(esc(l.bulletFont));
-        out += QStringLiteral("<a:buChar char=\"%1\"/>").arg(esc(l.bulletChar));
+        // (a picture is the bullet where it can be stored: the paragraphs' own code writes it)
+        QByteArray picture;
+        if (ctx && !l.bulletPicture.isEmpty()) picture = fragment([&](QXmlStreamWriter &w) { office::dmlwrite::writePictureBullet(w, *ctx, l.bulletPicture); });
+        if (!picture.isEmpty()) out += QString::fromUtf8(picture);
+        else out += QStringLiteral("<a:buChar char=\"%1\"/>").arg(esc(l.bulletChar));
     } else {
         out += QStringLiteral("<a:buNone/>");
     }
@@ -599,7 +605,7 @@ private:
     QString withSoundParts(const QString &timing, const QString &part);
     QString background(const PageBase &page, const QString &part, bool required, const QString &where);
     QString textStyles(const MasterOut &master);
-    QString withLevelStyles(const QString &xml, const MasterPage &page, const MasterOut &master);
+    QString withLevelStyles(const QString &xml, const MasterPage &page, const MasterOut &master, const QString &part);
     QString titleOf(const Page &slide, int number) const;
     QByteArray thumbnail() const;
     void note(const QString &text) { m_skipped << text; }
@@ -1616,11 +1622,12 @@ QString Exporter::textStyles(const MasterOut &master)
         if (!titleDoc && (type == QLatin1String("title") || type == QLatin1String("ctrTitle"))) titleDoc = sd;
         else if (!bodyDoc && (type == QLatin1String("body") || type == QLatin1String("obj"))) bodyDoc = sd;
     }
+    office::DrawingWriteContext ctx = context(master.part);
     const QVector<Level> title = levelsOf(titleDoc, true, master.theme), body = levelsOf(bodyDoc, false, master.theme);
     static const double bodySizes[9] = {28, 24, 20, 18, 18, 18, 18, 18, 18};
     const bool dark = isDarkBackground(master.page->background);
     QString out = QStringLiteral("<p:txStyles><p:titleStyle>") + levelXml(0, title[0], master.theme, dark, true, false, 44) + QStringLiteral("</p:titleStyle><p:bodyStyle>");
-    for (int i = 0; i < 9; ++i) out += levelXml(i, body[i], master.theme, dark, false, true, bodySizes[i], false, &m_labelClamped);
+    for (int i = 0; i < 9; ++i) out += levelXml(i, body[i], master.theme, dark, false, true, bodySizes[i], false, &m_labelClamped, &ctx);
     return out + QStringLiteral("</p:bodyStyle>") + plainLevels("p:otherStyle", 18) + QStringLiteral("</p:txStyles>");
 }
 
@@ -1679,7 +1686,7 @@ void Exporter::writeMaster(int i)
 // A layout's text placeholders say how each level of their text looks (the list style of the shape), so the slides on the layout take what was set for a level here
 // where the layout's text styles differ from the master's: a level the placeholder has a paragraph for is written, from that paragraph. Shapes are matched to the layout's
 // placeholders in order; if their numbers differ, the file is left as it is.
-QString Exporter::withLevelStyles(const QString &xml, const MasterPage &page, const MasterOut &master)
+QString Exporter::withLevelStyles(const QString &xml, const MasterPage &page, const MasterOut &master, const QString &part)
 {
     QVector<const TextItem *> bodies;
     for (const ItemPtr &it : page.items) {
@@ -1715,6 +1722,7 @@ QString Exporter::withLevelStyles(const QString &xml, const MasterPage &page, co
     }
     const bool dark = isDarkBackground(page.background);
     static const double bodySizes[9] = {28, 24, 20, 18, 18, 18, 18, 18, 18};
+    office::DrawingWriteContext ctx = context(part);
     QString out = xml;
     for (int k = int(lists.size()) - 1; k >= 0; --k) {   // (from the last, so that the places found stay where they are)
         // The shape's text is the layout's placeholder with the same number (idx), whatever else the layout has.
@@ -1728,7 +1736,7 @@ QString Exporter::withLevelStyles(const QString &xml, const MasterPage &page, co
         const QVector<Level> levels = levelsOf(m_doc.storyDoc(body->storyId), false, master.theme, &said);
         QString inner;
         for (int i = 0; i < 9; ++i)
-            if (said[i] && (levels[i].bullet || levels[i].marL >= 0)) inner += levelXml(i, levels[i], master.theme, dark, false, true, bodySizes[i], true, &m_labelClamped);
+            if (said[i] && (levels[i].bullet || levels[i].marL >= 0)) inner += levelXml(i, levels[i], master.theme, dark, false, true, bodySizes[i], true, &m_labelClamped, &ctx);
         if (!inner.isEmpty()) out.replace(lists[k].at, int(QLatin1String("<a:lstStyle/>").size()), QStringLiteral("<a:lstStyle>") + inner + QStringLiteral("</a:lstStyle>"));
     }
     return out;
@@ -1751,7 +1759,7 @@ void Exporter::writeLayout(int i)
     const QString fill = background(page, layout.part, false, where);
     xml += fill + tree(page, layout.part, where, nullptr) + QStringLiteral("</p:cSld>");
     xml += QStringLiteral("<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>");
-    xml = withLevelStyles(xml, page, m_masters[layout.master]);
+    xml = withLevelStyles(xml, page, m_masters[layout.master], layout.part);
     add(layout.part, kTypeBase + QStringLiteral("slideLayout+xml"), xml);
 }
 

@@ -435,16 +435,7 @@ void writeBullet(QXmlStreamWriter &w, const QTextBlock &b, QTextList *list, Draw
         w.writeEndElement();
     }
     // A picture bullet is its picture; where the picture can't be stored, the bullet is its character.
-    if (const QByteArray picture = lf.property(tp::BulletPicture).toByteArray(); !picture.isEmpty()) {
-        if (const QString rId = relatePictureBytes(ctx, picture); !rId.isEmpty()) {
-            begin(w, "a:buBlip");
-            begin(w, "a:blip");
-            attribute(w, "r:embed", rId);
-            w.writeEndElement();
-            w.writeEndElement();
-            return;
-        }
-    }
+    if (dmlwrite::writePictureBullet(w, ctx, lf.property(tp::BulletPicture).toByteArray())) return;
     QString custom = bf.stringProperty(tp::BulletChar);
     if (custom.isEmpty()) custom = lf.stringProperty(tp::BulletChar);
     const QTextListFormat::Style style = lf.style();
@@ -561,6 +552,24 @@ void writeParagraph(QXmlStreamWriter &w, const QTextBlock &b, DrawingWriteContex
 }
 
 } // namespace
+
+namespace dmlwrite {
+
+// A picture bullet's element, its picture stored once in the package; false (nothing written) when there is no picture or it can't be stored.
+bool writePictureBullet(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QByteArray &picture)
+{
+    if (picture.isEmpty()) return false;
+    const QString rId = relatePictureBytes(ctx, picture);
+    if (rId.isEmpty()) return false;
+    begin(w, "a:buBlip");
+    begin(w, "a:blip");
+    attribute(w, "r:embed", rId);
+    w.writeEndElement();
+    w.writeEndElement();
+    return true;
+}
+
+} // namespace dmlwrite
 
 void writeParagraphs(QXmlStreamWriter &w, const QTextDocument *doc, DrawingWriteContext &ctx)
 {
