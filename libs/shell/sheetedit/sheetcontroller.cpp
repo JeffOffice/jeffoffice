@@ -678,16 +678,22 @@ void SheetController::redo()
     undoRedo(true);
 }
 
+// Going to a place shows its first cell, the one that takes what is typed; to whole rows the first row, up or down only, and to whole columns the first column, sideways only.
+static void showTarget(grid::GridView *view, const GoToTarget &t)
+{
+    if (t.wholeRows) view->ensureRowVisible(t.range.row1);
+    else if (t.wholeColumns) view->ensureColumnVisible(t.range.col1);
+    else view->ensureVisible(view->selection().activeRow, view->selection().activeCol);
+}
+
 void SheetController::selectTarget(const GoToTarget &t)
 {
     if (!m_p.view) return;
     if (t.wholeRows) m_p.view->selectRows(t.range.row1, t.range.row2);
     else if (t.wholeColumns) m_p.view->selectColumns(t.range.col1, t.range.col2);
-    else {
-        m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
-        // (selecting a range keeps its far corner in view, as a Shift+click does; going to one shows its first cell, the one that takes what is typed)
-        m_p.view->ensureVisible(m_p.view->selection().activeRow, m_p.view->selection().activeCol);
-    }
+    else m_p.view->selectRange(t.range.row1, t.range.col1, t.range.row2, t.range.col2);
+    // (selecting a range keeps its far corner in view, as a Shift+click does, and selecting whole rows or columns scrolls nothing, as a click on a heading does)
+    showTarget(m_p.view, t);
 }
 
 void SheetController::selectTargets(const QVector<GoToTarget> &targets)
@@ -701,7 +707,7 @@ void SheetController::selectTargets(const QVector<GoToTarget> &targets)
         ranges.push_back(grid::GridRange{qint64(r.row1), qint64(r.col1), qint64(r.row2), qint64(r.col2)});
     }
     m_p.view->selectRanges(ranges);
-    m_p.view->ensureVisible(m_p.view->selection().activeRow, m_p.view->selection().activeCol);
+    showTarget(m_p.view, targets.first());
 }
 
 bool SheetController::goTo(const QString &text, const std::function<void(int)> &setSheet)

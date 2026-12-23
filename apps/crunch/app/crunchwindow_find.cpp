@@ -462,7 +462,6 @@ bool CrunchWindow::goToReference(const QString &text)
         if (m_sheet != t.sheet) return false;
     }
     m_ctl.selectTargets(t.targets);
-    m_view->ensureVisible(t.targets.first().range.row1, t.targets.first().range.col1);   // (whole rows and columns too, which are not scrolled to when they are selected)
     m_view->setFocus(Qt::OtherFocusReason);
     return true;
 }

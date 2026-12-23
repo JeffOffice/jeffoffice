@@ -461,6 +461,26 @@ bool GridView::ensureVisible(qint64 row, qint64 col)
     return true;
 }
 
+bool GridView::ensureLineVisible(bool isRow, qint64 index)
+{
+    GridLayout &L = m_sheet.layout();
+    const Axis &axis = isRow ? L.rows : L.cols;
+    if (index < 0 || index >= axis.count()) return false;
+    if (axis.isHidden(index)) {
+        index = axis.nextVisible(index);
+        if (index < 0 || index >= axis.count()) return false;
+    }
+    // (the part before a split is brought back to a line it has scrolled past, as for a cell)
+    const bool brought = (isRow ? L.splitHeight() : L.splitWidth()) > 0 && index < axis.skipped() && L.scrollSplitStart(isRow, index);
+    if (brought) layoutChanged();
+    // (the scroll the other way that the first cell of the line would take is let go)
+    qint64 x = L.scrollX(), y = L.scrollY();
+    L.scrollToShow(isRow ? index : 0, isRow ? 0 : index, &x, &y);
+    if (isRow ? y == L.scrollY() : x == L.scrollX()) return brought;
+    scrollTo(isRow ? L.scrollX() : x, isRow ? y : L.scrollY());
+    return true;
+}
+
 void GridView::setZoom(double z)
 {
     GridLayout &L = m_sheet.layout();

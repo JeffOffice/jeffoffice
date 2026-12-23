@@ -229,6 +229,16 @@ private Q_SLOTS:
         p.nameBox()->setText(QStringLiteral("A2:B3"));
         QTest::keyClick(p.nameBox(), Qt::Key_Return);
         QCOMPARE(p.view()->rangeName(), QStringLiteral("A2:B3"));
+        // whole rows and columns are scrolled to
+        p.nameBox()->setText(QStringLiteral("900:910"));
+        QTest::keyClick(p.nameBox(), Qt::Key_Return);
+        QCOMPARE(p.view()->rangeName(), QStringLiteral("900:910"));
+        QVERIFY(!p.view()->cellRect(899, 0).isEmpty());
+        p.nameBox()->setText(QStringLiteral("CA:CC"));
+        QTest::keyClick(p.nameBox(), Qt::Key_Return);
+        QVERIFY(!p.view()->cellRect(899, 78).isEmpty());
+        p.nameBox()->setText(QStringLiteral("A2:B3"));
+        QTest::keyClick(p.nameBox(), Qt::Key_Return);
         // a name that stands for nothing is refused, in words, through the signal
         QSignalSpy refused(&p, &SheetPane::notice);
         p.nameBox()->setText(QStringLiteral("not a place"));

@@ -167,6 +167,9 @@ public:
 
     // Scrolls so that the cell is in view; true if it moved.
     bool ensureVisible(qint64 row, qint64 col);
+    // The same for a whole row, up or down only, and for a whole column, sideways only. Where it is hidden, the next one that shows is.
+    bool ensureRowVisible(qint64 row) { return ensureLineVisible(true, row); }
+    bool ensureColumnVisible(qint64 col) { return ensureLineVisible(false, col); }
     // The shown rows that are whole in the part of the grid that scrolls (at least one): what Page Down moves by.
     int wholeRowsInView() const;
     void invalidateValues();
@@ -464,6 +467,7 @@ private:
     void updateScrollBars();
     void barsFollowData();   // (the bars when the cells in use reach further or less far)
     void scrollTo(qint64 x, qint64 y);
+    bool ensureLineVisible(bool isRow, qint64 index);
     void scrollRows(int rows);
     void scrollColumns(int columns);
     void setSelectionInternal(const Selection &s, bool keepActiveInView = true);
