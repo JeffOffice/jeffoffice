@@ -394,11 +394,14 @@ QByteArray writeCustomProps(const QByteArray &existing, const PackageProps &p)
         const QString name = xmlChars(c.name);
         if (name.isEmpty() || !validType(c.type) || seen.contains(name)) continue;
         seen.insert(name);
+        // (a tab or line break in an attribute is read back as a space unless it is written as a character reference)
+        QString attributeName = name.toHtmlEscaped();
+        attributeName.replace(QLatin1Char('\t'), QLatin1String("&#9;")).replace(QLatin1Char('\n'), QLatin1String("&#10;")).replace(QLatin1Char('\r'), QLatin1String("&#13;"));
         const QString tag = vtPrefix.isEmpty() ? c.type : vtPrefix + QLatin1Char(':') + c.type;
         QString element = QStringLiteral("<property fmtid=\"%1\" pid=\"%2\" name=\"%3\"><%4%5>%6</%4></property>")
                               .arg(c.fmtid.isEmpty() ? kFmtid : xmlChars(c.fmtid).toHtmlEscaped())
                               .arg(c.pid > 0 ? c.pid : nextPid++)
-                              .arg(name.toHtmlEscaped(), tag, vtPrefix.isEmpty() ? QStringLiteral(" xmlns=\"%1\"").arg(kVt) : QString(), xmlChars(c.value).toHtmlEscaped());
+                              .arg(attributeName, tag, vtPrefix.isEmpty() ? QStringLiteral(" xmlns=\"%1\"").arg(kVt) : QString(), xmlChars(c.value).toHtmlEscaped());
         out += element.toUtf8();
     }
     out += tail.toUtf8();
