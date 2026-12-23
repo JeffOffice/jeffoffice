@@ -160,8 +160,8 @@ inline CellRange rangeOf(const QString &ref)
 }
 
 // A sheet from the cells' texts: "A1=1" a number, "B2=text", "C3==A1*2" a formula, "D4=@2024-01-15" a date (with the date format, style 1), "E5=%0.25" a number with the percent format
-// (style 2). The cells come in any order.
-inline QByteArray sheetOf(const QStringList &specs)
+// (style 2). The cells come in any order. `withCellStyles` gives the workbook a list of named cell styles (Normal), as a real file has, so that a built-in style can be added to it.
+inline QByteArray sheetOf(const QStringList &specs, bool withCellStyles = false)
 {
     struct Item {
         quint32 row, col;
@@ -199,7 +199,8 @@ inline QByteArray sheetOf(const QStringList &specs)
         for (; i < items.size() && items[i].row == row; ++i) rows += items[i].xml;
         rows += QStringLiteral("</row>");
     }
-    const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"14\" applyNumberFormat=\"1\"/><xf numFmtId=\"9\" applyNumberFormat=\"1\"/>"));
+    const QByteArray styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"14\" applyNumberFormat=\"1\"/><xf numFmtId=\"9\" applyNumberFormat=\"1\"/>"),
+                                     withCellStyles ? QStringLiteral("<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>") : QString());
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
 }
 
