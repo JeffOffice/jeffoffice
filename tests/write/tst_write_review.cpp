@@ -14208,7 +14208,7 @@ private Q_SLOTS:
     // `look` is called with each state ("marked", "unchanged", "accepted", "rejected"), the document in it, to check what the case is about; `view` is the view of changes the window starts in (-1: as it is).
     void checkRecordedSectionMove(const QByteArray &package, const char *heading, bool up, const QStringList &accepted, const char *label, const std::function<void(WriteDoc &, const char *)> &look = {}, int view = -1)
     {
-        auto note = [&](const char *what) { return qPrintable(QString::fromLatin1(label) + QStringLiteral(": ") + QLatin1String(what)); };
+        auto note = [&](const char *what) { return (QString::fromLatin1(label) + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
         auto looked = [&](WriteDoc &doc, const char *state) {
             if (look) look(doc, state);
         };
@@ -14590,7 +14590,7 @@ private Q_SLOTS:
     void checkMovedSectionWithComments(int count, bool up)
     {
         const QString label = QStringLiteral("%1 comment(s), %2").arg(count).arg(up ? "up" : "down");
-        auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+        auto note = [&](const char *what) { return (label + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
         const QByteArray package = commentedDocx(count);
         const QStringList texts = {"H0", "B0", "H1", count == 2 ? "B1a second" : "B1a", count == 3 ? "before inside and second after" : "before inside after", "B1c", "H2", "B2", "H3", "B3"};
         QStringList moved = up ? QStringList{texts[2], texts[3], texts[4], texts[5], texts[0], texts[1], texts[6], texts[7], texts[8], texts[9]} : QStringList{texts[0], texts[1], texts[6], texts[7], texts[2], texts[3], texts[4], texts[5], texts[8], texts[9]};
@@ -14691,7 +14691,7 @@ private Q_SLOTS:
     void checkMovedSectionWithCommentsInAnOdt(int count, bool up)
     {
         const QString label = QStringLiteral("%1 comment(s), %2").arg(count).arg(up ? "up" : "down");
-        auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+        auto note = [&](const char *what) { return (label + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
         SectionWindow start(commentedDocx(count), SectionWindow::Package());
         const QStringList before = commentsWithoutPlace(*start.m.doc);
         const QStringList texts = bodyTexts(*start.m.doc);
@@ -14789,7 +14789,7 @@ private Q_SLOTS:
     {
         for (bool up : {true, false}) {
             const QString label = up ? "up" : "down";
-            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            auto note = [&](const char *what) { return (label + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
             const QByteArray package = threadedDocx();
             SectionWindow s(package, SectionWindow::Package());
             const QStringList start = commentFacts(*s.m.doc);
@@ -14849,7 +14849,7 @@ private Q_SLOTS:
     {
         for (int way = 0; way < 2; ++way) {
             const QString label = way == 0 ? "changed neighbor" : "own old place";
-            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            auto note = [&](const char *what) { return (label + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
             SectionWindow s(threadedDocx(), SectionWindow::Package());
             const QStringList start = commentFacts(*s.m.doc);
             const QStringList startBodies = bodyTexts(*s.m.doc);
@@ -14969,7 +14969,7 @@ private Q_SLOTS:
         const Case cases[] = {{"H2", true, {"H2", "B2", "H0", "B0", "H1", "B1", "H3", "B3"}}, {"H0", false, {"H1", "B1", "H2", "B2", "H0", "B0", "H3", "B3"}}};
         for (const Case &c : cases) {
             const QString label = QStringLiteral("%1 %2 twice").arg(QLatin1String(c.heading), c.up ? "up" : "down");
-            auto note = [&](const char *what) { return qPrintable(label + QStringLiteral(": ") + QLatin1String(what)); };
+            auto note = [&](const char *what) { return (label + QStringLiteral(": ") + QLatin1String(what)).toLocal8Bit(); };   // (the bytes themselves: a pointer into a temporary would be read after it is gone)
             SectionWindow s(fourSectionsBody());
             const QStringList before = bodyTexts(*s.m.doc);
             s.command(c.heading, c.up);
