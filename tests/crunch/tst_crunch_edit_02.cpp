@@ -2511,7 +2511,7 @@ void CrunchEditTests::saveOnANewWorkbookGoesToSaveAs()
     e.select(QStringLiteral("B1"));
     e.enter(QStringLiteral("=A1+1"));
     QVERIFY(e.settle());
-    const QString name = e.win.w.displayName();
+    const QString name = QStringLiteral("12");   // (the name offered comes from the first filled cell)
     const QString target = e.folder.dir.filePath(QStringLiteral("made"));   // (no ending: .xlsx is added)
     QString startName;
     e.win.w.setSavePicker([&](const QString &start, const QString &) {
