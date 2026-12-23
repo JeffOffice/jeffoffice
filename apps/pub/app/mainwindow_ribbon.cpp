@@ -1309,7 +1309,6 @@ void MainWindow::refreshUi()
         s->setEnabled(textish);
         s->setSize(textish ? (cf.hasProperty(QTextFormat::FontPointSize) ? cf.fontPointSize() : 11) : 0);
     }
-    for (ColorButton *c : m_colorButtons) c->setScheme(d->colors);
     const QRectF b = ed->selectionBounds();
     for (MeasureSpin *s : m_widthSpins) { s->setEnabled(sel); s->setPoints(b.width()); }
     for (MeasureSpin *s : m_heightSpins) { s->setEnabled(sel); s->setPoints(b.height()); }

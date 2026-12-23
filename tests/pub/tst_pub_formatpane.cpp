@@ -14,6 +14,7 @@
 #include "canvas/canvas.h"
 #include "render/renderer.h"
 #include "app/lossywarning.h"
+#include "../colorschemeguard.h"
 #include <QAbstractItemView>
 #include <QAccessible>
 #include <QContextMenuEvent>
@@ -1819,6 +1820,52 @@ private Q_SLOTS:
         QCOMPARE(pic->recolorColor, red);
         box->setCurrentIndex(3);
         QVERIFY(!tint->isEnabled());
+    }
+
+    // Every color button of the Format pane (Fill, Line, Shadow, Glow, and Tint) offers the colors of the document being formatted, not black or the usual ones, and a color picked from the row is
+    // the color drawn. A button added to the pane later without colors of its own fails the walk.
+    void everyColorButtonOfThePaneOffersTheDocumentsColors()
+    {
+        WindowPaneGuard guard;
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        const jp::ColorScheme file = colorschemeguard::fileScheme();
+        ed->doc()->colors = file;
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(72, 72, 120, 90);
+        ed->addItem(pic, false);
+        ed->select(pic->id);
+        w.formatSelection(jp::FormatPane::Tab::Picture);
+        QVERIFY(w.formatPane());
+        QStringList names;
+        for (const jp::ColorButton *b : w.formatPane()->findChildren<jp::ColorButton *>()) names << colorschemeguard::nameOf(b);
+        for (const char *want : {"fillColor", "lineColor", "shadowColor", "glowColor", "imageTint"})
+            QVERIFY2(names.contains(QLatin1String(want)), want);
+        VERIFY_COLOR_BUTTONS_OFFER(w.formatPane(), file);
+        VERIFY_COLOR_BUTTONS_OFFER(&w, file);   // (the ribbon and the mini toolbar too)
+        // a pick reaches the model as the theme color with its tint, and is the color drawn
+        auto *shadow = paneChild<jp::ColorButton>(w, "shadowColor");
+        auto *glow = paneChild<jp::ColorButton>(w, "glowColor");
+        auto *tint = paneChild<jp::ColorButton>(w, "imageTint");
+        QVERIFY(shadow && glow && tint);
+        w.formatSelection(jp::FormatPane::Tab::Effects);
+        QVERIFY(paneChild<QComboBox>(w, "shadowPreset") && paneChild<QComboBox>(w, "glowPreset"));
+        paneChild<QComboBox>(w, "shadowPreset")->setCurrentIndex(2);   // (a preset switches the effect on, and its color well with it)
+        paneChild<QComboBox>(w, "glowPreset")->setCurrentIndex(2);
+        const jp::ColorRef ref = jp::ColorRef::scheme(jp::Accent2, 40);
+        VERIFY_PICK_DRAWN(shadow, ref, ref.resolve(file));
+        VERIFY_PICK_DRAWN(glow, ref, ref.resolve(file));
+        QCOMPARE(pic->fx.shadow.color, ref);
+        QCOMPARE(pic->fx.glow.color, ref);
+        w.formatSelection(jp::FormatPane::Tab::Picture);
+        auto *box = paneChild<QComboBox>(w, "imageRecolor");
+        QVERIFY(box);
+        box->setCurrentIndex(5);
+        VERIFY_PICK_DRAWN(tint, ref, ref.resolve(file));
+        QCOMPARE(pic->recolorColor, ref);
+        QVERIFY(ref.resolve(file) != QColor(Qt::black));
     }
 
     // The two notices of a text box that goes on in another box are set in the pane.

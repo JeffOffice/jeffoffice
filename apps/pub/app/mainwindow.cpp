@@ -131,6 +131,8 @@ namespace jp {
 
 MainWindow::MainWindow(QWidget *parent) : AppWindow(parent)
 {
+    // (every color button of the window offers the colors of the publication shown, whichever it is and however they change)
+    ColorButton::setSchemeSource(this, [this] { return m_ed && m_ed->doc() ? m_ed->doc()->colors : builtinColorSchemes().first(); });
     setWindowIcon(drawnIcon([](QPainter *p, const QRectF &r) {
         p->setPen(Qt::NoPen);
         p->setBrush(QColor(0x9E, 0x1F, 0x63));

@@ -62,6 +62,8 @@ namespace jp {
 DeckWindow::DeckWindow(QWidget *parent) : AppWindow(parent)
 {
     setObjectName(QStringLiteral("deckWindow"));
+    // (every color button of the window offers the colors of the presentation shown, whichever it is and however they change)
+    ColorButton::setSchemeSource(this, [this] { return m_ed && m_ed->doc() ? m_ed->doc()->colors : builtinColorSchemes().first(); });
     setWindowIcon(drawnIcon([](QPainter *p, const QRectF &r) {
         p->setPen(Qt::NoPen);
         p->setBrush(appInfo().accent);
@@ -504,7 +506,6 @@ void DeckWindow::refreshUi()
         sz->setEnabled(textish);
         sz->setSize(textish ? (cf.hasProperty(QTextFormat::FontPointSize) ? cf.fontPointSize() : 11) : 0);
     }
-    for (ColorButton *c : m_colorButtons) c->setScheme(d->colors);
     for (ColorButton *c : m_colorButtons) c->setEnabled(c->objectName() == QLatin1String("textColor") ? textish : sel);
 
     // While the caret is in the notes under the slide only words are edited there: no pictures, shapes, tables, media, or other objects go in (the Insert commands
