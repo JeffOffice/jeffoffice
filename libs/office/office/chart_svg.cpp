@@ -3103,7 +3103,7 @@ std::optional<ChartAxisScale> chartAxisScale(const Chart &chartWithFilters, cons
     // (the usual minor step is a fifth of the major one)
     const ChartAxis *axis = chart.axis(axisId);
     const double minor = axis && axis->minorUnit > 0 ? axis->minorUnit : scale->logBase >= 2 ? scale->logBase : scale->major / 5;
-    return ChartAxisScale{scale->min, scale->max, scale->major, minor};
+    return ChartAxisScale{scale->min, scale->max, scale->major, minor, scale->logBase >= 2};
 }
 
 QByteArray chartSvgTuned(const Chart &chartWithFilters, const QSizeF &size, int separateLines, int segmentsPerPath, int separateMarkers)

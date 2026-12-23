@@ -13556,6 +13556,41 @@ private Q_SLOTS:
         QCOMPARE(info().data.values.value(0).value(0), 99.0);
     }
 
+    // Format Axis shows the numbers the chart uses for what is automatic, no unit on a logarithmic scale, and what is automatic stays so.
+    void formatAxisShowsTheNumbersTheChartUses()
+    {
+        Win win;
+        win.w.act("insert.chart.column")->trigger();
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        QTRY_VERIFY(win.w.act("chartdesign.axisV")->isEnabled());
+        withDialog([&] { win.w.act("chartdesign.axisV")->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
+            auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+            auto check = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+            QVERIFY(box("axisMax")->value() > 0);
+            const double major = box("axisMajor")->value();
+            QVERIFY(major > 0);
+            QVERIFY(box("axisMinor")->value() > 0 && box("axisMinor")->value() < major);
+            QVERIFY(!box("axisMajor")->isEnabled());
+            check("axisLog")->setChecked(true);
+            QCOMPARE(box("axisMajor")->text(), QString());
+            QCOMPARE(box("axisMinor")->text(), QString());
+            check("axisLog")->setChecked(false);
+            QCOMPARE(box("axisMajor")->value(), major);
+            check("axisMaxAuto")->setChecked(false);
+            box("axisMax")->setValue(1000);
+            QVERIFY(box("axisMajor")->value() > major);   // (the automatic unit follows)
+        });
+        office::Chart c;
+        QVERIFY(readChartAt(*win.w.document(), at, &c));
+        const office::ChartAxis *axis = office::sheet::primaryAxis(c, false);
+        QVERIFY(axis);
+        QVERIFY(axis->autoMin && !axis->autoMax);
+        QCOMPARE(axis->max, 1000.0);
+        QCOMPARE(axis->majorUnit, 0.0);
+        QCOMPARE(axis->logBase, 0.0);
+    }
+
     // A chart's right-click menu has the chart entries JeffDeck's and JeffCrunch's have, by the same names; a picture's has none; and the Chart Parts menu has the Data Table list.
     void aChartsRightClickMenuHasTheChartEntriesAndPartsHasADataTable()
     {

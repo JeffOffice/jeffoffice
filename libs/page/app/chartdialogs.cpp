@@ -1008,9 +1008,30 @@ public:
     {
         QLocale l = locale();
         l.setNumberOptions(QLocale::OmitGroupSeparator);
-        return l.toString(v == 0 ? 0.0 : v, 'f', QLocale::FloatingPointShortest);   // (never "-0")
+        return m_blank ? QString() : l.toString(v == 0 ? 0.0 : v, 'f', QLocale::FloatingPointShortest);   // (never "-0")
     }
+    // The number the axis has. The box rounds it to its decimals and its range; one that is still what the box made of it is given back as it was.
+    void give(double number)
+    {
+        setValue(number);
+        m_given = number;
+        m_shown = value();
+    }
+    double kept() const { return value() == m_shown ? m_given : value(); }
+    // Shows nothing (an automatic unit where the scale has none).
+    void setBlank(bool blank)
+    {
+        if (blank == m_blank) return;
+        m_blank = blank;
+        setSuffix(suffix());   // (makes the text again)
+    }
+
+private:
+    double m_given = 0, m_shown = 0;
+    bool m_blank = false;
 };
+
+double keptNumber(const QDoubleSpinBox *box) { return static_cast<const AxisNumberBox *>(box)->kept(); }
 
 } // namespace
 
@@ -1034,7 +1055,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     const bool numbers = axis.kind == jp::office::ChartAxis::Value;
     auto spin = [this](double value) {
         auto *box = new AxisNumberBox(this);
-        box->setValue(value);
+        box->give(value);
         return box;
     };
     // a number that is automatic or set: a box to turn the automatic on, and the number beside it
@@ -1064,12 +1085,13 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_log = new QCheckBox(tr("Logarithmic scale, base"), this);
     m_log->setObjectName(QStringLiteral("axisLog"));
     m_log->setChecked(axis.logBase >= 2);
-    m_logBase = new QDoubleSpinBox(this);
+    auto *base = new AxisNumberBox(this);
+    m_logBase = base;
     m_logBase->setDecimals(0);
     m_logBase->setObjectName(QStringLiteral("axisLogBase"));
     m_logBase->setAccessibleName(tr("Logarithmic scale, base"));
     m_logBase->setRange(2, 1000);
-    m_logBase->setValue(axis.logBase >= 2 ? axis.logBase : 10);
+    base->give(axis.logBase >= 2 ? axis.logBase : 10);
     m_logBase->setEnabled(axis.logBase >= 2);
     connect(m_log, &QCheckBox::toggled, m_logBase, &QWidget::setEnabled);
     if (axis.kind == jp::office::ChartAxis::Value) form->addRow(m_log, m_logBase);
@@ -1134,6 +1156,7 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     m_angle = spin(axis.labelRotation);
     m_angle->setAccessibleName(tr("Turn the labels"));
     m_angle->setRange(-90, 90);
+    static_cast<AxisNumberBox *>(m_angle)->give(axis.labelRotation);   // (as the range has it)
     m_angle->setSuffix(QString::fromUtf8("\xC2\xB0"));
     m_angle->setEnabled(axis.hasRotation);
     connect(m_rotate, &QCheckBox::toggled, m_angle, &QWidget::setEnabled);
@@ -1163,13 +1186,16 @@ void FormatAxisDialog::showAutomatic()
     show(m_autoMax, m_max, now->max);
     show(m_autoMajor, m_major, now->major);
     show(m_autoMinor, m_minor, now->minor);
+    // (the marks of a logarithmic scale are at the powers of its base: it has no unit to show. One that is set is shown, and is used once the scale is not logarithmic)
+    static_cast<AxisNumberBox *>(m_major)->setBlank(now->logarithmic && m_autoMajor->isChecked());
+    static_cast<AxisNumberBox *>(m_minor)->setBlank(now->logarithmic && m_autoMinor->isChecked());
 }
 
 QString FormatAxisDialog::problem() const
 {
     if (m_axis.kind == jp::office::ChartAxis::Value) {
-        if (!m_autoMajor->isChecked() && m_major->value() <= 0) return tr("The major unit has to be more than 0, or Automatic.");
-        if (!m_autoMinor->isChecked() && m_minor->value() <= 0) return tr("The minor unit has to be more than 0, or Automatic.");
+        if (!m_autoMajor->isChecked() && keptNumber(m_major) <= 0) return tr("The major unit has to be more than 0, or Automatic.");
+        if (!m_autoMinor->isChecked() && keptNumber(m_minor) <= 0) return tr("The minor unit has to be more than 0, or Automatic.");
     }
     return jp::office::sheet::axisFormatProblem(result());
 }
@@ -1189,18 +1215,18 @@ jp::office::ChartAxis FormatAxisDialog::result() const
     if (a.kind == jp::office::ChartAxis::Value) {
         a.autoMin = m_autoMin->isChecked();
         a.autoMax = m_autoMax->isChecked();
-        if (!a.autoMin) a.min = m_min->value();   // (an automatic box shows the chart's number, which is not the axis' own)
-        if (!a.autoMax) a.max = m_max->value();
-        a.majorUnit = m_autoMajor->isChecked() ? 0 : m_major->value();
-        a.minorUnit = m_autoMinor->isChecked() ? 0 : m_minor->value();
-        a.logBase = m_log->isChecked() ? std::round(m_logBase->value()) : 0;
+        if (!a.autoMin) a.min = keptNumber(m_min);   // (an automatic box shows the chart's number, which is not the axis' own)
+        if (!a.autoMax) a.max = keptNumber(m_max);
+        a.majorUnit = m_autoMajor->isChecked() ? 0 : keptNumber(m_major);
+        a.minorUnit = m_autoMinor->isChecked() ? 0 : keptNumber(m_minor);
+        a.logBase = m_log->isChecked() ? keptNumber(m_logBase) : 0;
         a.dispUnit = m_units->currentData().toString();
         a.dispUnitShowLabel = m_unitLabel->isChecked();
     }
     a.reversed = m_reversed->isChecked();
     const QString crosses = m_crosses->currentData().toString();
     a.hasCrossesAt = crosses == QLatin1String("at");
-    if (a.hasCrossesAt) a.crossesAt = m_crossAt->value();
+    if (a.hasCrossesAt) a.crossesAt = keptNumber(m_crossAt);
     else a.crosses = crosses;
     a.formatLinked = m_linked->isChecked();
     if (!a.formatLinked) a.format = m_format->text().isEmpty() ? QStringLiteral("General") : m_format->text();
@@ -1208,7 +1234,7 @@ jp::office::ChartAxis FormatAxisDialog::result() const
     a.minorTick = m_minorTick->currentData().toString();
     a.labelPosition = m_labels->currentData().toString();
     a.hasRotation = m_rotate->isChecked();
-    if (a.hasRotation) a.labelRotation = m_angle->value();
+    if (a.hasRotation) a.labelRotation = keptNumber(m_angle);
     return a;
 }
 

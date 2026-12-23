@@ -2419,6 +2419,78 @@ private Q_SLOTS:
         QCOMPARE(axis->minorUnit, 0.0);
     }
 
+    // OK with nothing touched leaves every number the axis has as it was, also one with more decimals than the box shows or past its range; one that is typed is taken.
+    void theFormatAxisBoxKeepsTheNumbersNotTouched()
+    {
+        ChartAxis axis;
+        axis.kind = ChartAxis::Value;
+        axis.autoMin = axis.autoMax = false;
+        axis.min = 0.12345678901234567;
+        axis.max = 3e15;
+        axis.majorUnit = 1.0 / 3;
+        axis.minorUnit = 2e-12;   // (0 in the box)
+        axis.hasCrossesAt = true;
+        axis.crossesAt = 2.0 / 3;
+        axis.hasRotation = true;
+        axis.labelRotation = 12.123456789012345;
+        FormatAxisDialog d(axis, QStringLiteral("Format Axis"));
+        QVERIFY2(d.problem().isEmpty(), qPrintable(d.problem()));
+        ChartAxis made = d.result();
+        QVERIFY(made.min == axis.min);
+        QVERIFY(made.max == axis.max);
+        QVERIFY(made.majorUnit == axis.majorUnit);
+        QVERIFY(made.minorUnit == axis.minorUnit);
+        QVERIFY(made.crossesAt == axis.crossesAt);
+        QVERIFY(made.labelRotation == axis.labelRotation);
+        d.findChild<QDoubleSpinBox *>(QStringLiteral("axisMajor"))->setValue(0.25);
+        made = d.result();
+        QCOMPARE(made.majorUnit, 0.25);
+        QVERIFY(made.min == axis.min);
+        // the base of a logarithmic scale too
+        axis = ChartAxis();
+        axis.kind = ChartAxis::Value;
+        axis.logBase = 2.5;
+        FormatAxisDialog log(axis, QStringLiteral("Format Axis"));
+        QVERIFY(log.result().logBase == 2.5);
+        log.findChild<QDoubleSpinBox *>(QStringLiteral("axisLogBase"))->setValue(5);
+        QCOMPARE(log.result().logBase, 5.0);
+    }
+
+    // The marks of a logarithmic scale are at the powers of its base, so its automatic units are empty boxes, not the base; they have their numbers again on a linear scale.
+    void theFormatAxisBoxShowsNoUnitOfALogarithmicScale()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("chartdesign.axisV"))->isEnabled());
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
+            auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+            auto check = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+            QCOMPARE(box("axisMajor")->text(), QStringLiteral("5"));
+            check("axisLog")->setChecked(true);
+            QCOMPARE(box("axisMin")->text(), QStringLiteral("10"));
+            QCOMPARE(box("axisMax")->text(), QStringLiteral("100"));
+            QCOMPARE(box("axisMajor")->text(), QString());
+            QCOMPARE(box("axisMinor")->text(), QString());
+            // one that is set has its number
+            check("axisMajorAuto")->setChecked(false);
+            QVERIFY(!box("axisMajor")->text().isEmpty());
+            QVERIFY(box("axisMajor")->value() > 0);
+            QCOMPARE(box("axisMinor")->text(), QString());
+            check("axisMajorAuto")->setChecked(true);
+            QCOMPARE(box("axisMajor")->text(), QString());
+            check("axisLog")->setChecked(false);
+            QCOMPARE(box("axisMajor")->text(), QStringLiteral("5"));
+            QCOMPARE(box("axisMinor")->text(), QStringLiteral("1"));
+            check("axisLog")->setChecked(true);
+        });
+        const Chart now = chartOf(e);
+        QCOMPARE(primaryAxis(now, false)->logBase, 10.0);
+        QCOMPARE(primaryAxis(now, false)->majorUnit, 0.0);
+        QCOMPARE(primaryAxis(now, false)->minorUnit, 0.0);
+    }
+
     // Display units are chosen in the Format Axis box (a value axis only), kept through Undo and the file, and the labels show the numbers divided.
     void displayUnitsAreChosenInTheFormatAxisBox()
     {
