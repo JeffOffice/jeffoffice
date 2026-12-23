@@ -1930,6 +1930,7 @@ private Q_SLOTS:
     void paintedBordersSurviveSaveAndOpenInEveryFormat();
     void paintingBordersWithTrackChangesOnIsRecordedAsTheOtherBorderCommandsAre();
     void theBorderPainterIsInTheTableDesignTabAndTheCellMenu();
+    void theBordersMenuDrawsThePensLine();
     void aTableHandleAtTheCornerMovesTheTableWhenPulledAndSelectsItWhenClicked();
     void movingATableKeepsItsCellsAndBordersThroughEveryFormat();
     void moveTableUpAndDownGoPastOneParagraphEach();
