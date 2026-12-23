@@ -1,4 +1,4 @@
-// Save As in JeffCrunch starts with a name made from the first filled cell of a workbook that has never been saved under a name; the rest of the rule is the shared one (see tests/shell/tst_shell_filenames.cpp).
+// Save As in JeffCrunch starts with a name made from the first cell that holds words in a workbook that has never been saved under a name; the rest of the rule is the shared one (see tests/shell/tst_shell_filenames.cpp).
 #include "app/crunchwindow.h"
 #include "crunchwindowhelpers.h"
 #include "editwindow.h"
@@ -37,7 +37,7 @@ private Q_SLOTS:
     void init() { m_pin = std::make_unique<PinnedLocale>(); }
     void cleanup() { m_pin.reset(); }
 
-    void theFirstFilledCellNamesTheFile_data()
+    void theFirstCellWithWordsNamesTheFile_data()
     {
         QTest::addColumn<QString>("typed");
         QTest::addColumn<QString>("expected");
@@ -45,13 +45,16 @@ private Q_SLOTS:
         QTest::newRow("characters not allowed") << QStringLiteral("Q3: plan/draft? <v2>") << QStringLiteral("Q3 plan draft v2");
         QTest::newRow("very long") << QString(QStringLiteral("word ")).repeated(60) << QString(QStringLiteral("word ")).repeated(16).trimmed();
         QTest::newRow("only spaces") << QStringLiteral("     ") << QStringLiteral("Book1");
-        QTest::newRow("a number") << QStringLiteral("42") << QStringLiteral("42");
+        QTest::newRow("a number") << QStringLiteral("42") << QStringLiteral("Book1");
+        QTest::newRow("a yes or no") << QStringLiteral("=TRUE") << QStringLiteral("Book1");
+        QTest::newRow("a number typed as text") << QStringLiteral("'42") << QStringLiteral("42");
+        QTest::newRow("a formula that gives text") << QStringLiteral("=\"Plan\"&\" B\"") << QStringLiteral("Plan B");
         QTest::newRow("an error") << QStringLiteral("=1/0") << QStringLiteral("Book1");
-        QTest::newRow("a formula") << QStringLiteral("=1+2") << QStringLiteral("3");
+        QTest::newRow("a formula that gives a number") << QStringLiteral("=1+2") << QStringLiteral("Book1");
         QTest::newRow("a device name") << QStringLiteral("CON") << QStringLiteral("Book1");
         QTest::newRow("right to left") << QString::fromUtf8("\xd7\xa9\xd7\x9c\xd7\x95\xd7\x9d \xd7\xa2\xd7\x95\xd7\x9c\xd7\x9d") << QString::fromUtf8("\xd7\xa9\xd7\x9c\xd7\x95\xd7\x9d \xd7\xa2\xd7\x95\xd7\x9c\xd7\x9d");
     }
-    void theFirstFilledCellNamesTheFile()
+    void theFirstCellWithWordsNamesTheFile()
     {
         QFETCH(QString, typed);
         QFETCH(QString, expected);
@@ -63,14 +66,17 @@ private Q_SLOTS:
         e.win.w.setWindowModified(false);
     }
 
-    void aDateIsNamedAsItIsShown()
+    void numbersAndDatesArePassedOverForTheFirstWords()
     {
         EditWindow e;
         QVERIFY(e.openBlank());
         QVERIFY(fill(e, 0, 0, QStringLiteral("1/15/2024")));
-        const QString shown = e.win.w.session()->displayText(0, 0, 0);
-        QVERIFY(shown.contains(QLatin1String("2024")));
-        QCOMPARE(startOf(e), shown.simplified().replace(QLatin1Char('/'), QLatin1Char(' ')));
+        QVERIFY(fill(e, 0, 1, QStringLiteral("12")));
+        QCOMPARE(startOf(e), e.win.w.displayName());   // (only a date and a number: the default name)
+        QVERIFY(fill(e, 0, 2, QStringLiteral("Sales by Region")));
+        QCOMPARE(startOf(e), QStringLiteral("Sales by Region"));
+        QVERIFY(fill(e, 0, 3, QStringLiteral("Later words")));
+        QCOMPARE(startOf(e), QStringLiteral("Sales by Region"));
         e.win.w.setWindowModified(false);
     }
 
