@@ -2125,8 +2125,8 @@ private Q_SLOTS:
         checkView(back.view, back.format, QStringLiteral("in the saved file"));
     }
 
-    // A shape made in this session, not yet in any file, is named in the box like one the file had.
-    void aShapeMadeInThisSessionIsNamedBeforeTheCopy()
+    // A shape made in this session, not yet in any file, goes with the sheet like one the file had, and the box does not name it.
+    void aShapeMadeInThisSessionGoesWithTheCopy()
     {
         EditWindow src, dst;
         QVERIFY(src.open(dataBook()));
@@ -2140,7 +2140,9 @@ private Q_SLOTS:
         QVERIFY(src.win.w.insertShape(QStringLiteral("rect")));
         QVERIFY(src.settle());
         copyToOther(src, dst, 0);
-        QVERIFY2(src.win.told.size() == 1 && src.win.told.last().contains(QStringLiteral("shapes, text boxes, and lines"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QVERIFY(dst.settle());
+        QVERIFY2(!src.win.told.last().contains(QStringLiteral("shapes"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(objectsOf(dst.win.w, 2).size(), 1);
     }
 
     // The direction of a diagonal border goes with its look, into the second workbook and through its save.
