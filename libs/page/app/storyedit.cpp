@@ -485,7 +485,17 @@ bool StoryEdit::event(QEvent *e)
         const QPointF at = m->position() - QPointF(viewport()->pos());
         if (at.x() < 0 || at.x() >= viewport()->width()) {
             if (at.y() >= 0 && at.y() < viewport()->height()) {
-                const QPointF edge(std::clamp(at.x(), 0.0, double(viewport()->width() - 1)), at.y());
+                // (a click right of the view is on the words' side of a right-to-left item's margin, where its first line can start past the view's right edge: it is sent to that line's own edge)
+                double edgeX = at.x() < 0 ? 0.0 : double(viewport()->width() - 1);
+                if (at.x() >= 0) {
+                    const QTextCursor beside = cursorForPosition(QPoint(viewport()->width() - 1, int(at.y())));
+                    const QTextBlock b = beside.block();
+                    if (b.isValid() && b.layout() && b.layout()->lineCount() > 0) {
+                        const QTextLine line = b.layout()->lineForTextPosition(beside.positionInBlock());
+                        if (line.isValid()) edgeX = std::max(edgeX, line.naturalTextRect().right() + b.layout()->position().x() - horizontalScrollBar()->value() - 1);
+                    }
+                }
+                const QPointF edge(edgeX, at.y());
                 QMouseEvent inside(m->type(), edge, m->scenePosition(), m->globalPosition(), m->button(), m->buttons(), m->modifiers(), m->pointingDevice());
                 QApplication::sendEvent(viewport(), &inside);
             }
