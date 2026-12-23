@@ -537,9 +537,6 @@ void CrunchWindow::afterSheetShown(int sheetIndex, bool inPlace)
     updateCondActions();
     if (!inPlace) {
         m_view->setShowFormulas(act("view.formulas")->isChecked());
-        // (the colors the buttons of the ribbon offer are the workbook's theme)
-        if (m_fillButton) m_fillButton->setScheme(workbookColors());
-        if (m_fontColorButton) m_fontColorButton->setScheme(workbookColors());
     }
     prepareObjects(sheetIndex);
     refreshOutline();

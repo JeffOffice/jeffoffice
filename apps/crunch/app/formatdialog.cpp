@@ -191,6 +191,8 @@ FormatCellsDialog::FormatCellsDialog(const Input &input, QWidget *parent) : QDia
 {
     setObjectName(QStringLiteral("formatCellsDialog"));
     setWindowTitle(m_in.ruleLook ? tr("Custom Format") : tr("Format Cells"));
+    // (every color button of the dialog offers the file's colors; colorOf reads a pick with the same ones)
+    ColorButton::setSchemeSource(this, [this] { return schemeOfFile(); });
     auto *layout = new QVBoxLayout(this);
     m_tabs = new QTabWidget(this);
     m_tabs->setObjectName(QStringLiteral("formatTabs"));
@@ -226,20 +228,26 @@ void FormatCellsDialog::showTab(int tab) { m_tabs->setCurrentIndex(std::max(0, s
 
 ColorSpec FormatCellsDialog::specOf(const QColor &c) const { return ColorSpec::fromRgb(quint32(c.rgb() & 0xFFFFFF)); }
 
-QColor FormatCellsDialog::colorOf(ColorButton *b) const
+ColorScheme FormatCellsDialog::schemeOfFile() const
 {
-    const ColorRef ref = b->current();
-    if (ref.isNone()) return QColor();
     ColorScheme scheme;
     if (!m_in.palette.isEmpty()) {
         scheme.c[Main] = m_in.palette.value(0, Qt::black);
         for (int i = 0; i < 5; ++i) scheme.c[Accent1 + i] = m_in.palette.value(1 + i, Qt::gray);
         scheme.c[Hyperlink] = m_in.palette.value(6, Qt::blue);
         scheme.c[Followed] = m_in.palette.value(7, Qt::magenta);
+        scheme.shade = m_in.paletteShade;
     } else {
         scheme = builtinColorSchemes().first();
     }
-    return ref.resolve(scheme);
+    return scheme;
+}
+
+QColor FormatCellsDialog::colorOf(ColorButton *b) const
+{
+    const ColorRef ref = b->current();
+    if (ref.isNone()) return QColor();
+    return ref.resolve(schemeOfFile());
 }
 
 // ---------------------------------------------------------------- the Number tab

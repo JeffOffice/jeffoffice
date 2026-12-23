@@ -284,8 +284,71 @@ void ColorButton::keyPressEvent(QKeyEvent *e)
     QToolButton::keyPressEvent(e);
 }
 
+namespace {
+
+// The holder of a window's or pane's scheme source: a child of the widget it serves, so it goes with it.
+class SchemeSourceHolder : public QObject {
+public:
+    SchemeSourceHolder(QWidget *root, std::function<ColorScheme()> source) : QObject(root), fn(std::move(source)) { setObjectName(name()); }
+    static QString name() { return QStringLiteral("colorSchemeSource"); }
+    static SchemeSourceHolder *of(const QWidget *w)
+    {
+        return static_cast<SchemeSourceHolder *>(w->findChild<QObject *>(name(), Qt::FindDirectChildrenOnly));
+    }
+    std::function<ColorScheme()> fn;
+};
+
+bool sameScheme(const ColorScheme &a, const ColorScheme &b)
+{
+    if (a.shade != b.shade) return false;
+    for (int i = 0; i < SlotCount; ++i)
+        if (a.c[i] != b.c[i]) return false;
+    return true;
+}
+
+} // namespace
+
+void ColorButton::setSchemeSource(QWidget *root, std::function<ColorScheme()> source)
+{
+    if (!root) return;
+    delete SchemeSourceHolder::of(root);
+    new SchemeSourceHolder(root, std::move(source));
+}
+
+bool ColorButton::sourceScheme(ColorScheme &out) const
+{
+    if (m_explicit) return false;
+    for (const QWidget *w = parentWidget(); w; w = w->parentWidget()) {
+        if (auto *h = SchemeSourceHolder::of(w)) {
+            out = h->fn();
+            return true;
+        }
+    }
+    return false;
+}
+
+const ColorScheme &ColorButton::scheme() const
+{
+    ColorScheme s;
+    if (sourceScheme(s)) m_scheme = s;
+    return m_scheme;
+}
+
+void ColorButton::syncScheme()
+{
+    scheme();
+    if (!sameScheme(m_scheme, m_iconScheme)) refreshIcon();
+}
+
+bool ColorButton::event(QEvent *e)
+{
+    if (e->type() == QEvent::ParentChange || e->type() == QEvent::Show) syncScheme();
+    return QToolButton::event(e);
+}
+
 void ColorButton::refreshIcon()
 {
+    m_iconScheme = m_scheme;
     setIcon(colorBarIcon(m_icon, m_current.isNone() ? QColor(Qt::transparent) : m_current.resolve(m_scheme)));
 }
 
@@ -310,6 +373,7 @@ QSize ColorButton::sizeHint() const
 
 void ColorButton::paintEvent(QPaintEvent *e)
 {
+    syncScheme();
     if (!m_well) return QToolButton::paintEvent(e);
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
@@ -354,6 +418,7 @@ void ColorButton::paintEvent(QPaintEvent *e)
 
 void ColorButton::openPopup()
 {
+    syncScheme();
     auto *pop = new ColorPopup(m_scheme, m_allowNone, m_noneLabel, this);
     if (!m_extra.isEmpty()) {
         for (QAction *a : m_extra) {
