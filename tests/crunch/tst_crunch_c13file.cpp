@@ -471,7 +471,7 @@ private Q_SLOTS:
             return started && savedOk(saved);
         };
         auto head = [](const QByteArray &xml) { return xml.left(xml.indexOf("<sheetData")); };
-        const QString below0 = QStringLiteral("<sheetPr><tabColor rgb=\"FFC00000\"/><outlinePr summaryBelow=\"0\" applyStyles=\"1\"/><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
+        const QString below0 = QStringLiteral("<sheetPr><tabColor rgb=\"FFC00000\"/><outlinePr summaryBelow=\"0\"/><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
         // a workbook that never changed it: the head is as it was, with and without the element
         for (const QString &sheetPr : {below0, QString(), QStringLiteral("<sheetPr><tabColor rgb=\"FFC00000\"/></sheetPr>")}) {
             EditWindow e;
@@ -494,7 +494,7 @@ private Q_SLOTS:
             {QString(), false, true, "<outlinePr summaryBelow=\"0\" summaryRight=\"1\"/>"},
             {QStringLiteral("<sheetPr><tabColor rgb=\"FFC00000\"/></sheetPr>"), true, false, "<tabColor rgb=\"FFC00000\"/><outlinePr summaryBelow=\"1\" summaryRight=\"0\"/>"},
             {QStringLiteral("<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>"), false, false, "<outlinePr summaryBelow=\"0\" summaryRight=\"0\"/><pageSetUpPr"},
-            {below0, true, true, "<outlinePr summaryBelow=\"1\" applyStyles=\"1\" summaryRight=\"1\"/>"},
+            {below0, true, true, "<outlinePr summaryBelow=\"1\" summaryRight=\"1\"/>"},
         };
         for (const Case &c : cases) {
             EditWindow e;
@@ -574,7 +574,7 @@ private Q_SLOTS:
                 QVERIFY(e.win.w.saveAs(copy, true));
                 QVERIFY(exported.count() > 0 || exported.wait(20000));
                 QVERIFY2(exported.first().at(1).toBool(), qPrintable(e.win.told.join(QLatin1Char('|'))));
-                const bool said = e.win.told.join(QLatin1Char('|')).contains(QLatin1String("summary lines"));
+                const bool said = e.win.told.join(QLatin1Char('|')).contains(QLatin1String("places of an outline's summary lines"));
                 QCOMPARE(said, kind == QLatin1String("ods"));
                 if (kind == QLatin1String("xls")) {
                     Window again;

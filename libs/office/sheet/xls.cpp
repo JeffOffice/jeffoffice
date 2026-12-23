@@ -2618,6 +2618,7 @@ private:
                 m_s.transitionEntry = v & 0x8000;
                 m_format.summaryBelow = v & 0x40;
                 m_format.summaryRight = v & 0x80;
+                m_format.applyStyles = v & 0x20;
             }
             readXlsPrintRecord(r.id, m_d, r.pos, r.len, m_b8, [this](const char *p, int n) { return text(p, n); }, &m_s.page);   // (and the page's fit to pages)
             return true;
