@@ -407,7 +407,10 @@ public:
     // The workbook's base look (Modify of the Normal style): the first font, which the widths of columns are measured in, and the first cell format, which every cell with no format of its
     // own has. Each is changed where it stands, so that all that names it follows, and is written in its place in the file.
     bool setDefaultLook(const FontSpec &font, const CellFormat &format);
-    // The two as they are to be written, when they were changed (nothing for one that is still to be added to the file, which is written as added).
+    // Whether either is another than the workbook was opened with (not after Undo). A workbook made from this one to be written in another form is told it.
+    bool defaultLookChanged() const;
+    void setDefaultLookChanged(bool on) { m_toldDefaultLookChanged = on; }
+    // The two as they are to be written, when they are not the file's own (nothing for one that is still to be added to the file, which is written as added).
     std::optional<FontSpec> changedDefaultFont() const;
     std::optional<CellFormat> changedDefaultFormat() const;
     // A named style's look changed: the style format at `xfId` among the style formats becomes `look` (as it follows its own style, as it did). The look it had is put in *before. False, and
@@ -416,8 +419,9 @@ public:
     struct ChangedStyle {
         quint32 xfId = 0;
         CellFormat format;
+        CellFormat was;   // (as the file has it)
     };
-    QVector<ChangedStyle> changedStyles() const { return m_stylesChanged; }
+    QVector<ChangedStyle> changedStyles() const;   // (not one that has the file's look again)
     // Whether a format (a cell format, a font, a fill, or a border) was wanted since `clearFormatLimit` that the workbook could take no more of: the caller then says so, and does not go
     // on with what it was doing with `base`.
     bool formatLimitHit() const { return m_formatLimitHit; }
@@ -655,7 +659,10 @@ private:
     QVector<FillSpec> m_fillsAdded;
     QVector<BorderSpec> m_bordersAdded;
     QVector<AddedStyle> m_stylesAdded;
-    bool m_defaultFontChanged = false, m_defaultFormatChanged = false;   // (setDefaultLook)
+    // The first font and the first cell format as the file has them, and as the workbook was opened with them (set when setDefaultLook first changes one).
+    std::optional<FontSpec> m_fileFont, m_openedFont;
+    std::optional<CellFormat> m_fileFormat, m_openedFormat;
+    bool m_toldDefaultLookChanged = false;
     QVector<ChangedStyle> m_stylesChanged;   // the styles of the file whose look was changed, by place (the latest look of each)
     QVector<QPair<QString, bool>> m_stylesVisibility;
     QVector<DifferentialFormat> m_dxfsAdded;
