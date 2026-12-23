@@ -40,6 +40,26 @@ QString EditSession::shownText(int sheet, quint32 row, quint32 col, bool neutral
 
 QString EditSession::displayText(int sheet, quint32 row, quint32 col) const { return shownText(sheet, row, col, false); }
 
+QString EditSession::firstUsableText(const std::function<bool(const QString &)> &usable) const
+{
+    if (!m_book || !m_book->calc || !m_book->book) return {};
+    const WorkbookInfo &info = m_book->book->info();
+    for (const int i : info.order) {
+        if (i < 0 || i >= info.sheets.size() || info.sheets[i].deleted || info.sheets[i].state != SheetState::Visible) continue;
+        if (info.sheets[i].kind != SheetKind::Worksheet || i >= m_book->calc->sheetCount()) return {};
+        for (quint32 row = 0; row < kMostNameRows; ++row)
+            for (quint32 col = 0; col < kMostNameColumns; ++col) {
+                if (!m_book->calc->sheet(i).cells.find(row, col)) continue;
+                const Value v = valueAt(i, row, col);
+                if (v.kind() == Value::Kind::Empty || v.kind() == Value::Kind::Error || v.kind() == Value::Kind::Array) continue;
+                const QString text = displayText(i, row, col);
+                if (!text.trimmed().isEmpty() && usable(text)) return text;
+            }
+        return {};
+    }
+    return {};
+}
+
 QString EditSession::neutralText(int sheet, quint32 row, quint32 col) const { return shownText(sheet, row, col, true); }
 
 QString EditSession::searchText(int sheet, quint32 row, quint32 col) const
