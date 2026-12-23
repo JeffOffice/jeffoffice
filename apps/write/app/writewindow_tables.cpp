@@ -204,7 +204,7 @@ void WriteWindow::createTableActions()
     cmd(QStringLiteral("table.direction.across"), tr("Text Across"), "text", [](write::WriteDoc &d, QTextCursor &c) { write::setCellTextDirection(d, c, flow::CellDirection::Horizontal); });
     cmd(QStringLiteral("table.direction.down"), tr("Rotate Text Down"), "arrow-down-wide-narrow", [](write::WriteDoc &d, QTextCursor &c) { write::setCellTextDirection(d, c, flow::CellDirection::TopToBottom); });
     cmd(QStringLiteral("table.direction.up"), tr("Rotate Text Up"), "arrow-up-wide-narrow", [](write::WriteDoc &d, QTextCursor &c) { write::setCellTextDirection(d, c, flow::CellDirection::BottomToTop); });
-    // Borders: the sides of the cells selected, in a single line (or none).
+    // Borders: the sides of the cells selected, in the pen's line (or none). A pen that erases (No Border) says so only to the border painter: a command that names a border draws the pen's last line.
     struct Border { const char *id; const char *text; const char *iconName; int sides; bool none; };
     const Border borders[] = {{"bottom", QT_TR_NOOP("Bottom Border"), "panel-bottom", write::BorderSide::Bottom, false},
                               {"top", QT_TR_NOOP("Top Border"), "panel-top", write::BorderSide::Top, false},
@@ -219,13 +219,8 @@ void WriteWindow::createTableActions()
     for (const Border &b : borders) {
         const int sides = b.sides;
         const bool none = b.none;
-        cmd(QStringLiteral("table.border.") + QLatin1String(b.id), tr(b.text), b.iconName, [sides, none](write::WriteDoc &d, QTextCursor &c) {
-            flow::TableLine line;
-            if (!none) {
-                line.style = flow::TableLine::Style::Single;
-                line.width = 0.5;
-            }
-            write::setBorders(d, c, sides, line);
+        cmd(QStringLiteral("table.border.") + QLatin1String(b.id), tr(b.text), b.iconName, [this, sides, none](write::WriteDoc &d, QTextCursor &c) {
+            write::setBorders(d, c, sides, none ? flow::TableLine() : m_penLine);
         });
     }
     mk("table.bordersShading", tr("Borders and Shading…"), "paint-bucket", QKeySequence(), [this] {
@@ -392,7 +387,7 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
         m_colorButtons << b;
         return b;
     };
-    // The pen of the border painter.
+    // The pen of the border painter and of the Borders menu.
     parts.widgets[QStringLiteral("penColor")] = [this]() -> QWidget * {
         auto *color = new ColorButton(QStringLiteral("pen-line"), tr("Pen Color"), false, QString());
         color->setText(tr("Pen Color"));
@@ -417,7 +412,7 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
         }
         auto *b = new QToolButton();
         b->setText(tr("Pen Weight"));
-        b->setToolTip(tr("Pen Weight: how thick the lines are that the Border Painter draws."));
+        b->setToolTip(tr("Pen Weight: how thick the lines are that Borders and the Border Painter draw."));
         b->setIcon(icon("minus"));
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         b->setPopupMode(QToolButton::InstantPopup);
@@ -441,7 +436,7 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
         }
         auto *b = new QToolButton();
         b->setText(tr("Pen Style"));
-        b->setToolTip(tr("Pen Style: the kind of line the Border Painter draws. No Border makes it erase borders."));
+        b->setToolTip(tr("Pen Style: the kind of line that Borders and the Border Painter draw. No Border makes the Border Painter erase borders."));
         b->setIcon(icon("minus"));
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         b->setPopupMode(QToolButton::InstantPopup);

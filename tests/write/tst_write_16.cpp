@@ -405,6 +405,63 @@ void WriteTests::theBorderPainterIsInTheTableDesignTabAndTheCellMenu()
     QVERIFY(ids.contains(QStringLiteral("table.moveUp")) && ids.contains(QStringLiteral("table.moveDown")));
 }
 
+// The Borders menu draws the line set by Pen Style, Pen Weight, and Pen Color (it always drew a thin black one), and records it with Track Changes on; before a pen is set, the line is thin and automatic.
+void WriteTests::theBordersMenuDrawsThePensLine()
+{
+    TailWin win;
+    WriteDoc *doc = win.w.document();
+    win.w.ribbon()->buildAllTabs();
+    const auto pen = [&](const char *button, const QString &choice) {
+        for (QToolButton *b : win.w.ribbon()->findChildren<QToolButton *>())
+            if (b->text() == QLatin1String(button) && b->menu())
+                for (QAction *a : b->menu()->actions())
+                    if (a->text() == choice) {
+                        a->trigger();
+                        return true;
+                    }
+        return false;
+    };
+    const auto cellOf = [&](const char *text) { return doc->flow().tables.get(cellKeyOf(doc->story()->findBlock(positionOf(*doc, QLatin1String(text)))))->cell; };
+    const auto put = [&](const char *command, const char *from, const char *to) {
+        QTextCursor c(doc->story());
+        c.setPosition(positionOf(*doc, QLatin1String(from)));
+        c.setPosition(positionOf(*doc, QLatin1String(to)) + 1, QTextCursor::KeepAnchor);   // (past its letter: a selection that ends where a cell begins is not in it)
+        win.w.view()->setCursor(c);
+        win.w.act(QLatin1String(command))->trigger();
+    };
+    using Line = flow::TableLine;
+    put("table.border.bottom", "a", "a");
+    QVERIFY(cellOf("a").bottom);
+    QVERIFY(*cellOf("a").bottom == (Line{Line::Style::Single, 0.5, QColor()}));
+
+    const QColor red(0xE0, 0x10, 0x20);
+    ColorButton *color = nullptr;
+    for (ColorButton *b : win.w.ribbon()->findChildren<ColorButton *>())
+        if (b->text() == QStringLiteral("Pen Color")) color = b;
+    QVERIFY(color);
+    Q_EMIT color->colorPicked(ColorRef::rgb(red));
+    QVERIFY(pen("Pen Weight", QStringLiteral("3 pt")));
+    QVERIFY(pen("Pen Style", QStringLiteral("Dashed")));
+    const Line line{Line::Style::Dashed, 3, red};
+    doc->setTrackChanges(true);
+    put("table.border.all", "a", "d");
+    for (const char *cell : {"a", "b", "c", "d"}) {
+        const auto now = cellOf(cell);
+        for (const auto &side : {now.left, now.top, now.right, now.bottom}) QVERIFY2(side && *side == line, cell);
+    }
+    QVERIFY(documentXml(doc->toDocx()).contains("<w:tcPrChange"));
+    QVERIFY(doc->trackNotice.isEmpty());
+    doc->undo();
+    QVERIFY(*cellOf("a").bottom == (Line{Line::Style::Single, 0.5, QColor()}));
+    doc->setTrackChanges(false);
+    // The pen style No Border is the border painter's eraser: a command that names a border still draws one, and No Border takes it off.
+    QVERIFY(pen("Pen Style", QStringLiteral("No Border")));
+    put("table.border.right", "d", "d");
+    QVERIFY(cellOf("d").right && *cellOf("d").right == line);
+    put("table.border.none", "d", "d");
+    QVERIFY(!cellOf("d").right || !cellOf("d").right->visible());
+}
+
 void WriteTests::aTableHandleAtTheCornerMovesTheTableWhenPulledAndSelectsItWhenClicked()
 {
     TailWin win;

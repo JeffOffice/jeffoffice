@@ -817,7 +817,7 @@ private:
     QList<FontCombo *> m_fontCombos;
     QList<SizeCombo *> m_sizeCombos;
     QList<ColorButton *> m_colorButtons;
-    flow::TableLine m_penLine{flow::TableLine::Style::Single, 0.5, QColor()};   // the border painter's line (Table Design: Pen Style, Pen Weight, Pen Color); no Border is erasing
+    flow::TableLine m_penLine{flow::TableLine::Style::Single, 0.5, QColor()};   // the line of the border painter and of the Borders menu (Table Design: Pen Style, Pen Weight, Pen Color)
     bool m_penErases = false;
     void applyBorderPen();
     QList<ColorButton *> m_fontColorButtons;   // (the ones that set the font color: their palette makes a tint as the file does)
