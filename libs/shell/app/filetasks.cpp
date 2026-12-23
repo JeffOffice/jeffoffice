@@ -214,6 +214,8 @@ QString fileNameFromText(const QString &text, const QString &fallback)
     out.reserve(line.size());
     for (const QChar c : line) {
         if (c == QChar::ObjectReplacementCharacter) continue;   // (where a picture or a field sits in the text)
+        // (the marks that turn the direction of the letters after them: with one, a name can be shown with its ending in another place than it has)
+        if ((c.unicode() >= 0x202a && c.unicode() <= 0x202e) || (c.unicode() >= 0x2066 && c.unicode() <= 0x2069)) continue;
         const bool bad = c.unicode() < 0x20 || c.unicode() == 0x7f || c.category() == QChar::Other_Control || QStringLiteral("\\/:*?\"<>|").contains(c);
         out += bad || c.isSpace() ? QLatin1Char(' ') : c;
     }
