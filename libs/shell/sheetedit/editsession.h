@@ -1258,7 +1258,10 @@ public:
     // Several snapshots as one step of Undo, all or none: the sheets are made first (so that they read each other), then filled. `names` gives a name each (empty: the sheet's own, made fit); `made`
     // gets their places; `thenDelete` are sheets of this workbook taken out when the others are in (the blank sheets of a new workbook). With `strict` nothing is left out: a part this workbook
     // refuses that checkImport did not say (it is `move`: the first workbook is about to lose the sheet) undoes everything and is refused, with no step left to redo.
-    Outcome importSheets(const std::vector<const SheetExport *> &data, int before, const QStringList &names, QVector<int> *made, bool strict, const QVector<int> &thenDelete = QVector<int>());
+    // `carry`, when given, is asked for each sheet once its cells and the rest are in (the sheet's place in `data`, its place here, its name here, and the names here of the sheets it travels with, by the names they had, in lower case) and puts in what the session does not hold, the objects
+    // over the cells, as steps of the same Undo; it answers what it could not put in, as words (empty: all of it), and a move that is told something here is undone whole.
+    using CarryObjects = std::function<QString(size_t index, int sheet, const QString &name, const QHash<QString, QString> &mates)>;
+    Outcome importSheets(const std::vector<const SheetExport *> &data, int before, const QStringList &names, QVector<int> *made, bool strict, const QVector<int> &thenDelete = QVector<int>(), const CarryObjects &carry = CarryObjects());
     // Deletes a sheet (the last that is shown can't be); the sheet and everything in it, its tables too, are kept for Undo, and what named a table of it on another sheet is #REF!.
     Outcome deleteSheet(int sheet);
     Outcome renameSheet(int sheet, const QString &name);

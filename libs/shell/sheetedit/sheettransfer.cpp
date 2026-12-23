@@ -354,6 +354,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     // what the copy will not have
     QStringList left = notCopiedKinds(sheet);
     left.removeAll(tr("notes"));   // (carried below: only what could not be is told)
+    left.removeAll(tr("pictures and charts"));   // (the window's drawing layer says which of them could not come: `drawn`)
     left.removeAll(tr("names that belong to the sheet alone (a print area, say)"));
     auto add = [&left](const QString &what) {
         if (!left.contains(what)) left << what;
@@ -601,7 +602,7 @@ EditSession::Outcome EditSession::importSheet(const SheetExport &data, int befor
     return out;
 }
 
-EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExport *> &batch, int before, const QStringList &given, QVector<int> *made, bool strict, const QVector<int> &thenDelete)
+EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExport *> &batch, int before, const QStringList &given, QVector<int> *made, bool strict, const QVector<int> &thenDelete, const CarryObjects &carry)
 {
     Outcome out;
     auto refuse = [&](const QString &why) {
@@ -908,6 +909,10 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 d.hidden = n.hidden;
                 const Outcome done = defineName(d);
                 if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, inParentheses(done.problem));
+            }
+            if (carry) {
+                const QString left = carry(i, sheet, nm, mates);
+                if (!left.isEmpty()) notPut << left;
             }
             // (last: a protected sheet takes no more of the steps above)
             if (data.protection != SheetProtection()) {

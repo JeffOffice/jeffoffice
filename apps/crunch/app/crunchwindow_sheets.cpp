@@ -10,6 +10,10 @@
 #include "app/ribbonbuilder.h"
 #include "app/sheettabs.h"
 #include "core/sheetobjects.h"
+#include "office/barcodemarker.h"
+#include "sheet/drawingadd.h"
+#include "sheet/drawingsave.h"
+#include "sheet/refshift.h"
 
 #include <QAction>
 #include <QApplication>
@@ -22,16 +26,41 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
 #include <QWidgetAction>
 
 #include <algorithm>
+#include <optional>
 
 namespace jp {
 
 using namespace jp::office::sheet;
+
+namespace crunch {
+
+// One object over the cells of a sheet, as a copy to another workbook takes it: the object as the clipboard holds it, where it is, and the marks a person gave it.
+struct CarriedObject {
+    ObjectClip clip;                  // a picture, shape, group, or connector
+    DrawingAnchor anchor;
+    int prints = -1, locked = -1, hidden = -1;
+};
+
+// The objects of a sheet to put in another workbook, in the order they are drawn (the first is at the back), and what could not come, in words.
+struct SheetCarry {
+    std::vector<CarriedObject> objects;
+    QStringList left;
+};
+
+// What a batch of sheets may take of objects: no more than one save of the other workbook writes (the same limits as for objects put in by hand), counted over all the sheets.
+struct CarryBudget {
+    int objects = jp::office::sheet::kMaxAddedObjects;
+    qint64 bytes = jp::office::sheet::kMaxAddedBytes;
+};
+
+} // namespace crunch
 
 QVector<int> CrunchWindow::selectedSheets() const
 {
@@ -287,8 +316,10 @@ void CrunchWindow::moveCopyCommand()
                     return;
                 }
                 syncPanes();
+                crunch::CarryBudget budget;
                 for (const int s : request.sheets) {
-                    const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(request.sheets, s));
+                    const std::shared_ptr<crunch::SheetCarry> carried = carryObjectsOf(s, &budget);
+                    const crunch::EditSession::SheetExport data = m_session->exportSheet(s, filePath(), carried ? carried->left : QStringList(), travelsWith(request.sheets, s));
                     const crunch::EditSession::Outcome o = fresh ? crunch::EditSession::checkImportNew(data, !copy->isChecked()) : others[at]->m_session->checkImport(data, !copy->isChecked());
                     const QString what = o.problem;
                     if (!what.isEmpty()) said << (request.sheets.size() > 1 ? info.sheets[s].name + QStringLiteral(": ") : QString()) + what;
@@ -353,9 +384,10 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
         }
     }
     std::vector<crunch::EditSession::SheetExport> taken;
-    if (!takeSheetsToMove(request.sheets, move, target, &taken)) return;
+    std::vector<std::shared_ptr<crunch::SheetCarry>> carried;
+    if (!takeSheetsToMove(request.sheets, move, target, &taken, &carried)) return;
     if (target) {
-        putSheetsInto(target, request.sheets, std::move(taken), move, 0);
+        putSheetsInto(target, request.sheets, std::move(taken), std::move(carried), move, 0);
         return;
     }
     // a new workbook: made, and shown only when the sheets are in; the sheets are taken again then (what is on them at that moment goes), and a refusal then leaves no window
@@ -376,6 +408,7 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
         if (*once || !into || !into->m_session || !into->m_loaded || !into->m_haveCalc) return;
         *once = true;
         std::vector<crunch::EditSession::SheetExport> now;
+        std::vector<std::shared_ptr<crunch::SheetCarry>> nowCarried;
         const int blank = into->m_loaded->book->info().order.size();
         if (!from) {
             into->deleteLater();
@@ -392,7 +425,7 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
                 if (s < 0 || s >= info.sheets.size() || info.sheets[s].deleted) same = false;
             if (!same) from->notice(title, tr("A sheet was deleted while the new workbook was opening, so %1. Nothing in this workbook was changed.").arg(done));
         }
-        if (same && from->takeSheetsToMove(sheets, move, nullptr, &now) && from->putSheetsInto(into, sheets, std::move(now), move, blank)) into->show();
+        if (same && from->takeSheetsToMove(sheets, move, nullptr, &now, &nowCarried) && from->putSheetsInto(into, sheets, std::move(now), std::move(nowCarried), move, blank)) into->show();
         else into->deleteLater();
     };
     connect(fresh, &CrunchWindow::calculationFinished, fresh, go);
@@ -401,7 +434,7 @@ void CrunchWindow::copySheetsToWorkbook(const MoveCopyRequest &request)
 }
 
 // The sheets as they are now, each looked at against the workbook they go to (a new one when `target` is null) before anything is changed; false, with the person told, when one can't go.
-bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken)
+bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, CrunchWindow *target, std::vector<crunch::EditSession::SheetExport> *taken, std::vector<std::shared_ptr<crunch::SheetCarry>> *carried)
 {
     const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
     if (move) {
@@ -421,8 +454,10 @@ bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, Crunc
         }
     }
     syncPanes();   // (the panes of the sheet in view are what the window shows now)
+    crunch::CarryBudget budget;
     for (const int s : sheets) {
-        taken->push_back(m_session->exportSheet(s, filePath(), drawnKindsOn(s), travelsWith(sheets, s)));
+        carried->push_back(carryObjectsOf(s, &budget));
+        taken->push_back(m_session->exportSheet(s, filePath(), carried->back() ? carried->back()->left : QStringList(), travelsWith(sheets, s)));
         const crunch::EditSession::Outcome o = target ? target->m_session->checkImport(taken->back(), move) : crunch::EditSession::checkImportNew(taken->back(), move);
         if (!o.ok || !taken->back().ok) {
             notice(title, sheets.size() > 1 ? m_loaded->book->info().sheets[s].name + QStringLiteral(": ") + o.problem : o.problem);
@@ -432,7 +467,7 @@ bool CrunchWindow::takeSheetsToMove(const QVector<int> &sheets, bool move, Crunc
     return true;
 }
 
-bool CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, bool move, int blank)
+bool CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheets, std::vector<crunch::EditSession::SheetExport> taken, std::vector<std::shared_ptr<crunch::SheetCarry>> carried, bool move, int blank)
 {
     const QString title = move ? tr("Move Sheet") : tr("Copy Sheet");
     std::vector<const crunch::EditSession::SheetExport *> batch;
@@ -441,7 +476,9 @@ bool CrunchWindow::putSheetsInto(CrunchWindow *target, const QVector<int> &sheet
     const QVector<int> blanks = blank > 0 ? target->m_session->sheetOrder() : QVector<int>();
     QVector<int> made;
     // all of them or none; a move puts nothing in that the other workbook can't take whole (the sheets here are taken out only when all of them are in there)
-    const crunch::EditSession::Outcome o = target->m_session->importSheets(batch, -1, QStringList(), &made, move, blanks);
+    const crunch::EditSession::Outcome o = target->m_session->importSheets(batch, -1, QStringList(), &made, move, blanks, [&](size_t index, int sheet, const QString &name, const QHash<QString, QString> &mates) {
+        return index < carried.size() && carried[index] ? target->putCarriedObjects(*carried[index], sheet, name, mates) : QString();
+    });
     if (!o.ok) {
         notice(title, o.problem);
         return false;
@@ -476,27 +513,107 @@ QStringList CrunchWindow::travelsWith(const QVector<int> &sheets, int sheet) con
     return out;
 }
 
-// What the drawing layer has on the sheet (read from the file or made since), named as the notes of a copy name them.
-QStringList CrunchWindow::drawnKindsOn(int sheet)
+// The pictures, shapes, text boxes, groups, and lines of the sheet, each as the clipboard holds it, with where it is and its marks. What can't come is named as the notes of a copy name it: a diagram
+// or another kind of object, one that uses something that is no picture of the workbook (a link), one too large, and what is past the most a save of the other workbook writes. A shape that
+// shows a cell's text and a barcode that reads a cell come with what they show and no link: the cell they read is named by this workbook's sheet, which the other has not.
+std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crunch::CarryBudget *budget)
 {
     using Kind = jp::office::sheet::ObjectKind;
-    QStringList out;
+    auto out = std::make_shared<crunch::SheetCarry>();
     auto add = [&out](const QString &what) {
-        if (!out.contains(what)) out << what;
+        if (!out->left.contains(what)) out->left << what;
     };
     if (!m_objects) return out;
+    // (objects of the drawing that are not listed: one that can't be drawn, or more anchors than are read)
+    const crunch::DrawingCounts counts = m_objects->counts(sheet);
+    if (counts.leftOut > 0 || counts.truncated) add(tr("other objects over the cells"));
     for (const crunch::SheetObjects::ObjectInfo &o : m_objects->describe(sheet)) {
         switch (o.kind) {
-        case Kind::Chart:
-        case Kind::Picture: add(tr("pictures and charts")); break;
-        case Kind::Shape:
-        case Kind::Group:
-        case Kind::Connector: add(tr("shapes, text boxes, and lines")); break;
-        case Kind::Diagram: add(tr("diagrams")); break;
-        case Kind::Other: add(tr("other objects over the cells")); break;
+        case Kind::Chart: add(tr("charts")); continue;
+        case Kind::Diagram: add(tr("diagrams")); continue;
+        case Kind::Other: add(tr("other objects over the cells")); continue;
+        default: break;
         }
+        const QString what = o.kind == Kind::Picture ? tr("pictures") : tr("shapes, text boxes, and lines");
+        crunch::CarriedObject item;
+        if (budget->objects <= 0 || !m_objects->copyElement(sheet, o.id, &item.clip, nullptr)) {
+            add(what);
+            continue;
+        }
+        qint64 bytes = 0;
+        for (const crunch::ClipMedia &m : std::as_const(item.clip.media)) bytes += m.bytes.size();
+        if (bytes > budget->bytes) {
+            add(what);
+            continue;
+        }
+        budget->objects -= 1;
+        budget->bytes -= bytes;
+        if (QString::fromUtf8(item.clip.elementXml).contains(QRegularExpression(QStringLiteral("textlink=[\"'][^\"']")))) {
+            item.clip.elementXml = withFirstObjectTextLink(item.clip.elementXml, QString(), QString(), false);
+            add(tr("links from shapes to cells"));
+        }
+        {
+            jp::office::BarcodeMarker marker = jp::office::readBarcodeMarkerXml(item.clip.elementXml, item.clip.namespaces);
+            if (!marker.isEmpty() && marker.settings.contains(QStringLiteral("cell"))) {
+                marker.settings.remove(QStringLiteral("cell"));
+                item.clip.elementXml = withFirstObjectBarcodeMarker(item.clip.elementXml, jp::office::barcodeMarkerExtXml(marker.settings, marker.pngHash, marker.svgHash));
+                add(tr("links from barcodes to cells"));
+            }
+        }
+        const crunch::ObjectState state = m_objects->stateOf(sheet, o.id);
+        item.anchor = m_objects->anchorOf(sheet, o.id);
+        item.prints = state.prints;
+        item.locked = state.locked;
+        item.hidden = state.hidden;
+        out->objects.push_back(std::move(item));
     }
     return out;
+}
+
+// Puts the objects on the sheet (new, in this workbook), as one step of Undo; answers what could not be put in (empty: all of it).
+QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates)
+{
+    Q_UNUSED(name)
+    Q_UNUSED(mates)
+    if (carry.objects.empty()) return QString();
+    if (!m_objects || !m_session) return tr("pictures and shapes (this workbook can't hold them now)");
+    std::vector<crunch::ObjectEdit> edits;
+    std::vector<int> made;
+    int refused = 0;
+    QString why;
+    for (const crunch::CarriedObject &item : carry.objects) {
+        QString problem;
+        const int id = m_objects->makeElement(sheet, item.clip, item.anchor, &problem);
+        if (id < 0) {
+            ++refused;
+            if (why.isEmpty()) why = problem;
+            continue;
+        }
+        made.push_back(id);
+        crunch::ObjectEdit e;
+        e.sheet = sheet;
+        e.id = id;
+        e.before = m_objects->stateOf(sheet, id);
+        e.after = e.before;
+        e.after.deleted = false;
+        if (item.locked >= 0) e.before.locked = e.after.locked = item.locked;
+        if (item.hidden >= 0) e.after.hidden = item.hidden;
+        if (item.prints >= 0) e.after.prints = item.prints;
+        // (Redo makes it again when it makes the sheet again)
+        qint64 held = item.clip.elementXml.size() + item.clip.namespaces.size();
+        for (const crunch::ClipMedia &m : item.clip.media) held += m.bytes.size();
+        e.after.remake = std::make_shared<const crunch::ObjectClip>(item.clip);
+        e.after.remakeBytes = held;
+        edits.push_back(std::move(e));
+    }
+    if (!edits.empty()) {
+        const crunch::EditSession::Outcome o = m_session->changeObjects(std::move(edits), tr("Copy Sheet to Another Workbook"));
+        if (!o.ok) {
+            for (const int id : made) m_objects->discardMade(sheet, id);
+            return tr("pictures and shapes (%1)").arg(o.problem);
+        }
+    }
+    return refused > 0 ? tr("pictures and shapes that this workbook can't hold (%1)").arg(why) : QString();
 }
 
 void CrunchWindow::hideSheetsCommand()

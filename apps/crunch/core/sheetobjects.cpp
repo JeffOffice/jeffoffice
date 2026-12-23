@@ -2547,6 +2547,11 @@ void SheetObjects::applyState(int sheet, int id, const ObjectState &st)
         if (makeChart(sheet, *st.chart, st.placements.back().anchor) != id) return;
         o = find(sheet, id);
     }
+    if (!o && !st.deleted && st.remake && st.madeHere && !st.placements.empty() && m_book && sheet >= 0 && size_t(sheet) < m_sheets.size() && m_sheets[size_t(sheet)].nextId == id) {
+        // (a picture or shape put on a sheet that was made here, and the sheet was taken away by Undo and is back by Redo: it is made again from what the step holds)
+        if (makeElement(sheet, *st.remake, st.placements.back().anchor) != id) return;
+        o = find(sheet, id);
+    }
     if (!o) return;
     // (a state of before a save that followed edits to rows and columns has places that are of other rows and columns: what it says of them is not used)
     const bool placed = st.epoch == m_epoch;

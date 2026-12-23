@@ -2,6 +2,8 @@
 // Undo, the formulas that name a sheet following it, the names a sheet may have, and what is refused. The workbook is built here.
 #include "app/crunchwindow.h"
 #include "core/fonts.h"
+#include "core/sheetobjects.h"
+#include "sheet/drawingadd.h"
 #include "core/datafolder.h"
 #include "crunchbooks.h"
 #include "crunchwindowhelpers.h"
@@ -158,6 +160,51 @@ SheetProtection sampleProtection()
     return p;
 }
 
+// Data, with a picture and a shape that holds words (the picture is under the shape), and Other with one number.
+QByteArray drawnBook(int extraShapes = 0)
+{
+    QString anchors = drawtest::twoCell(0, 6, 3, 10, drawtest::pictureElement(2, QStringLiteral("rIdP1"), QStringLiteral("Logo")))
+                      + drawtest::twoCell(4, 1, 7, 4, drawtest::shapeElement(3, QStringLiteral("Note box"), QStringLiteral("rect"), QStringLiteral("Hello there")));
+    for (int i = 0; i < extraShapes; ++i)
+        anchors += drawtest::twoCell(8, 12, 9, 13, drawtest::shapeElement(10 + i, QStringLiteral("Extra %1").arg(i)));
+    return drawtest::bookWithDrawing({drawtest::dataSheet(), worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("100"))))}, drawtest::drawingPart(anchors),
+                                     {drawtest::imageTarget(QStringLiteral("rIdP1"), 1, drawtest::pngBytes(8, 8, Qt::red))}, QStringList({QStringLiteral("Data"), QStringLiteral("Other")}));
+}
+
+// What the objects of a sheet are now, in the order they are drawn: kind and name.
+QStringList objectsOf(CrunchWindow &w, int sheet)
+{
+    QStringList out;
+    for (const crunch::SheetObjects::ObjectInfo &o : w.objects()->describe(sheet)) out << QStringLiteral("%1:%2").arg(int(o.kind)).arg(o.name);
+    return out;
+}
+
+// The drawing a saved file holds for a sheet: its text, and the bytes of each picture it names.
+bool drawingIn(const QString &path, int sheet, QString *xml, QList<QByteArray> *pictures)
+{
+    Saved f;
+    if (!f.open(path)) return false;
+    const QString part = f.book.info().sheets[sheet].part;
+    const QVector<jp::office::Relationship> drawings = f.package.relationshipsOfType(part, QStringLiteral("/drawing"));
+    if (drawings.isEmpty()) return false;
+    *xml = QString::fromUtf8(f.package.part(drawings.first().target));
+    for (const jp::office::Relationship &r : f.package.relationshipsOfType(drawings.first().target, QStringLiteral("/image"))) *pictures << f.package.part(r.target);
+    return true;
+}
+
+// Whether the saved drawing holds the picture and the shape with their words, the picture below the shape, and the picture's own bytes.
+void checkDrawnFile(const QString &path, int sheet)
+{
+    QString xml;
+    QList<QByteArray> pictures;
+    QVERIFY2(drawingIn(path, sheet, &xml, &pictures), "the sheet has a drawing");
+    QVERIFY(xml.contains(QStringLiteral("Hello there")));
+    const int logo = xml.indexOf(QStringLiteral("name=\"Logo\"")), note = xml.indexOf(QStringLiteral("name=\"Note box\""));
+    QVERIFY2(logo >= 0 && note > logo, "both are there, the picture at the back");
+    QCOMPARE(pictures.size(), 1);
+    QCOMPARE(pictures.first(), drawtest::pngBytes(8, 8, Qt::red));
+}
+
 // The new windows of the program that are not in `before`.
 QList<CrunchWindow *> newWindows(const QSet<QWidget *> &before)
 {
@@ -241,7 +288,7 @@ void dressDataSheet(EditWindow &src)
     link.range = rangeOf(QStringLiteral("A3"));
     link.target = QStringLiteral("https://example.org/");
     QVERIFY(s->setLink(0, link.range, link, QStringLiteral("Link")).ok);
-    PageSetup page = s->pages().sheet(0);
+    jp::office::sheet::PageSetup page = s->pages().sheet(0);
     page.orientation = PageOrientation::Landscape;
     page.scale = 80;
     page.printArea.append(rangeOf(QStringLiteral("A1:B3")));
@@ -1061,6 +1108,85 @@ private Q_SLOTS:
         QVERIFY(protectionIn(path, 0) == wanted);
         delete made.data();
     }
+
+    // The pictures and shapes of a sheet go with it: where they are, what they say, their pictures' own bytes, and which is in front. To an open workbook and to a new one, one step of Undo there (Redo
+    // brings them back), saved and read again; a move leaves the first workbook with them after its Undo. The box no longer says they are left behind.
+    void aSheetKeepsItsPicturesAndShapesInAnotherWorkbook()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(drawnBook()));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        const QStringList wanted = objectsOf(src.win.w, 0);
+        QCOMPARE(wanted.size(), 2);
+        const DrawingAnchor logoAt = src.win.w.objects()->anchorOf(0, src.win.w.objects()->describe(0)[0].id);
+        const int dstSteps = dst.win.w.undoStack()->index();
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(!told.contains(QStringLiteral("icture"), Qt::CaseInsensitive) && !told.contains(QStringLiteral("hape")), qPrintable(told));
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps + 1);
+        const int made = 2;
+        QCOMPARE(objectsOf(dst.win.w, made), wanted);
+        QCOMPARE(dst.win.w.objects()->anchorOf(made, dst.win.w.objects()->describe(made)[0].id).from.row, logoAt.from.row);
+        dst.win.w.undoStack()->undo();
+        QVERIFY(dst.settle());
+        QCOMPARE(dst.win.w.calculation()->sheetCount(), 2);
+        QCOMPARE(dst.win.w.undoStack()->index(), dstSteps);
+        dst.win.w.undoStack()->redo();
+        QVERIFY(dst.settle());
+        QCOMPARE(objectsOf(dst.win.w, made), wanted);
+        QVERIFY(saveNow(dst));
+        checkDrawnFile(dst.path, made);
+        // a new workbook
+        const QSet<QWidget *> before = windowsNow();
+        sendToNew(src, {0}, true);
+        QTRY_VERIFY_WITH_TIMEOUT(!newWindows(before).isEmpty() && newWindows(before).first()->isVisible(), 20000);
+        QPointer<CrunchWindow> fresh = newWindows(before).first();
+        QCOMPARE(fresh->undoStack()->count(), 1);
+        QCOMPARE(objectsOf(*fresh, fresh->loaded()->book->info().order[0]), wanted);
+        const QString path = src.folder.dir.filePath(QStringLiteral("fresh-drawn.xlsx"));
+        QVERIFY(saveWindowAs(*fresh, path));
+        checkDrawnFile(path, 0);
+        delete fresh.data();
+        // a move: the sheet and its objects go there, and Undo here brings them back
+        EditWindow to;
+        QVERIFY(to.open(dataBook()));
+        QVERIFY(to.settle());
+        src.win.w.setMoveCopyAsker([&](CrunchWindow::MoveCopyRequest *r) {
+            r->copy = false;
+            r->before = -1;
+            r->toBook = &to.win.w;
+            return true;
+        });
+        src.win.w.sheetTabs()->selectOnly(0);
+        src.win.w.setActiveSheet(0);
+        src.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        QVERIFY(to.settle());
+        QVERIFY(src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(objectsOf(to.win.w, 2), wanted);
+        src.win.w.undoStack()->undo();
+        QVERIFY(src.settle());
+        QVERIFY(!src.win.w.loaded()->book->info().sheets[0].deleted);
+        QCOMPARE(objectsOf(src.win.w, 0), wanted);
+    }
+
+    // More objects than one save of the other workbook writes are not all sent: what is past the most is left out and said, not a failure of the whole copy.
+    void aSheetWithTooManyShapesLeavesTheRestOutAndSaysSo()
+    {
+        EditWindow src, dst;
+        QVERIFY(src.open(drawnBook(jp::office::sheet::kMaxAddedObjects)));
+        QVERIFY(dst.open(dataBook()));
+        QVERIFY(src.settle());
+        QVERIFY(dst.settle());
+        copyToOther(src, dst, 0);
+        QVERIFY(dst.settle());
+        const QString told = src.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("Shapes, text boxes, and lines")), qPrintable(told));
+        QCOMPARE(int(objectsOf(dst.win.w, 2).size()), int(jp::office::sheet::kMaxAddedObjects));
+    }
+
 
     // What the new workbook can't take is said before any window is made, and a refusal leaves no window and no step: a sheet that reads others of a workbook never saved, and dates from 1904.
     void aNewWorkbookIsRefusedBeforeAWindowIsMade()
