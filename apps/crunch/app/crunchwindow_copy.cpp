@@ -226,6 +226,7 @@ bool CrunchWindow::exportCopy(const QString &path)
             // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
             if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
+            made.setDefaultLookChanged(snapshot->changes.defaultLookChanged);
             // (the history of an .ods or an old .xls is written in a copy of the same kind while it still fits the sheets; any other copy says it does not have it)
             const QStringList historyLost = ok ? office::sheet::carryHistoryToCopy(*book, snapshot->changes, &made, xls, !secret->isEmpty()) : QStringList();
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, nullptr, *secret) : office::sheet::saveOds(made, &copy, &copyReport, &message);
@@ -303,6 +304,7 @@ void CrunchWindow::findCopyLosses(bool xls, const CompatDone &done)
             // (the project is read from the part only when the workbook is one the older form's own storages were kept from: a file that has such a part is not a place a project comes from)
             if (book->isBinary() && book->oldKept()) made.readOldStorages();
             ok = package.readLazy(xlsx, &message) && made.open(package, &message);
+            made.setDefaultLookChanged(snapshot->changes.defaultLookChanged);
             const QStringList historyLost = ok ? office::sheet::carryHistoryToCopy(*book, snapshot->changes, &made, xls, passwordSet) : QStringList();
             if (ok) ok = xls ? office::sheet::saveXls(made, &copy, &copyReport, &message, stopped) : office::sheet::saveOds(made, &copy, &copyReport, &message, stopped);
             if (ok) addOldKeptLosses(*book, &copyReport, xls);

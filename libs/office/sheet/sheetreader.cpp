@@ -4214,8 +4214,18 @@ bool Workbook::setStyleLook(quint32 xfId, const CellFormat &look, CellFormat *be
             c.format = f;
             return true;
         }
-    m_stylesChanged.append({xfId, f});
+    CellFormat was = old;
+    was.quotePrefix = false;
+    m_stylesChanged.append({xfId, f, was});
     return true;
+}
+
+QVector<Workbook::ChangedStyle> Workbook::changedStyles() const
+{
+    QVector<ChangedStyle> out;
+    for (const ChangedStyle &c : m_stylesChanged)
+        if (c.format != c.was) out.append(c);
+    return out;
 }
 
 bool Workbook::setDefaultLook(const FontSpec &font, const CellFormat &format)
@@ -4223,30 +4233,38 @@ bool Workbook::setDefaultLook(const FontSpec &font, const CellFormat &format)
     seedMissingStyles();
     if (m_styles.fonts.isEmpty() || m_styles.formats.isEmpty() || m_styles.cellXfs.isEmpty()) return false;
     if (m_styles.fonts[0] != font) {
+        if (!m_fileFont) m_fileFont = m_styles.fonts[0];
+        if (!m_openedFont) m_openedFont = m_styles.fonts[0];
         m_styles.fonts[0] = font;
         if (m_fontsInFile == 0 && !m_fontsAdded.isEmpty()) m_fontsAdded[0] = font;
-        m_defaultFontChanged = true;
         m_fontIndexMade = false;
     }
     if (m_styles.formats[0] != format) {
+        if (!m_fileFormat) m_fileFormat = m_styles.formats[0];
+        if (!m_openedFormat) m_openedFormat = m_styles.formats[0];
         m_styles.formats[0] = format;
         m_styles.cellXfs[0] = format.numFmtId;
         if (m_formatsInFile == 0 && !m_formatsAdded.isEmpty()) m_formatsAdded[0].format = format;
-        m_defaultFormatChanged = true;
         m_formatIndexMade = false;
     }
     return true;
 }
 
+bool Workbook::defaultLookChanged() const
+{
+    return m_toldDefaultLookChanged || (m_openedFont && !m_styles.fonts.isEmpty() && m_styles.fonts[0] != *m_openedFont)
+           || (m_openedFormat && !m_styles.formats.isEmpty() && m_styles.formats[0] != *m_openedFormat);
+}
+
 std::optional<FontSpec> Workbook::changedDefaultFont() const
 {
-    if (!m_defaultFontChanged || m_fontsInFile == 0 || m_styles.fonts.isEmpty()) return std::nullopt;
+    if (!m_fileFont || m_fontsInFile == 0 || m_styles.fonts.isEmpty() || m_styles.fonts[0] == *m_fileFont) return std::nullopt;
     return m_styles.fonts[0];
 }
 
 std::optional<CellFormat> Workbook::changedDefaultFormat() const
 {
-    if (!m_defaultFormatChanged || m_formatsInFile == 0 || m_styles.formats.isEmpty()) return std::nullopt;
+    if (!m_fileFormat || m_formatsInFile == 0 || m_styles.formats.isEmpty() || m_styles.formats[0] == *m_fileFormat) return std::nullopt;
     return m_styles.formats[0];
 }
 
@@ -4626,6 +4644,9 @@ void Workbook::savedTo(const Package &package, const SavedCounts &counts)
     m_formatsAdded = m_formatsAdded.mid(cellFormats);
     m_fontsAdded = m_fontsAdded.mid(counts.fonts);
     m_fontFileNames.clear();   // (the file has the names the fonts have now)
+    m_fileFont.reset();        // (and the base look, and the looks of its styles, as they are now)
+    m_fileFormat.reset();
+    m_stylesChanged.clear();
     m_fontTextRenames.clear();
     m_themeMajorInFile = m_styles.majorFont;
     m_themeMinorInFile = m_styles.minorFont;

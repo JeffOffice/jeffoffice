@@ -467,9 +467,9 @@ private:
     bool isPlain(const CellFormat &f) const
     {
         const Styles &st = m_book.styles();
-        // (the style named Default gives the usual font's name and size only: see stylesXml)
+        // (the style named Default gives the usual font's name and size only: see stylesXml. A base look nobody changed is written as it always was)
         const FontSpec &font = st.font(0);
-        if (font.bold || font.italic || font.strike || font.underline != Underline::None || font.vertAlign != 0 || st.resolve(font.color, 0) != 0) return false;
+        if (m_book.defaultLookChanged() && (font.bold || font.italic || font.strike || font.underline != Underline::None || font.vertAlign != 0 || st.resolve(font.color, 0) != 0)) return false;
         return f.font == 0 && st.fill(f.fill).pattern == PatternKind::None && st.border(f.border) == BorderSpec() && f.horizontal == HAlign::General && f.vertical == VAlign::Bottom && !f.wrap && !f.shrink
                && f.indent == 0 && f.rotation == 0 && f.locked && !f.formulaHidden && f.language.isEmpty() && !f.noProof && (f.numFmtId == 0 || st.formatCode(quint32(&f - st.formats.constData()), QLocale::c()) == QLatin1String("General"));
     }
@@ -1507,9 +1507,10 @@ private:
                 if (start <= to) out.push_back({start, to, 0});
                 return out;
             };
-            // (the empty cells of a column with no format of its own have the workbook's base look, which is named only when it is not the plain one)
+            // (the empty cells of a column with no format of its own have the workbook's base look, which is named only when it was changed and is not the plain one)
+            const bool baseNamed = m_book.defaultLookChanged() && !cellStyleFor(0).isEmpty();
             auto cellStyleOfColumn = [&](quint32 xf) {
-                const QString name = cellStyleFor(xf);
+                const QString name = xf || baseNamed ? cellStyleFor(xf) : QString();
                 return name.isEmpty() ? QString() : QStringLiteral(" table:default-cell-style-name=\"%1\"").arg(name);
             };
             auto gap = [&](quint32 until) {
@@ -1543,7 +1544,7 @@ private:
                 at = last + 1;
                 closeTitles();
             }
-            gap(cellStyleFor(0).isEmpty() ? lastCol + 1 : 16384);
+            gap(baseNamed ? 16384 : lastCol + 1);
             if (tcOpen) columns += QStringLiteral("</table:table-header-columns>");
         }
         // print areas: the ranges the sheet prints (the head of the table is complete with them, and goes out with the columns before the rows)
@@ -1564,7 +1565,7 @@ private:
         spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
         QMap<quint32, RowSpec> specs;
         for (const RowSpec &s : sheet.placedRowSpecs()) specs.insert(s.row, s);
-        m_explicitDefault = !cellStyleFor(0).isEmpty();
+        m_explicitDefault = m_book.defaultLookChanged() && !cellStyleFor(0).isEmpty();
         for (const ColumnSpan &c : sheet.columns)
             if (c.style && !cellStyleFor(c.style).isEmpty()) m_explicitDefault = true;
         for (const RowSpec &r : specs)

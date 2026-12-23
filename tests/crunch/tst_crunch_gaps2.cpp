@@ -1119,6 +1119,71 @@ private Q_SLOTS:
         QCOMPARE(styles.count("<font>"), 1);   // (changed where it stands: none is added)
     }
 
+    // The styles a file has are written only where they are changed: a workbook with another change is saved with the styles part it had, and so is one whose Normal was changed and changed back.
+    void theStylesStayTheFilesOwnWhenNormalIsNotChangedOrIsChangedBack()
+    {
+        QByteArray xml = usualStyles();
+        const QByteArray font = "<font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>";
+        QVERIFY(xml.contains(font));
+        xml.replace(font, "<font><b/><shadow/><sz val=\"11\"/><color rgb=\"FF112233\"/><name val=\"Calibri\"/><family val=\"2\"/><scheme val=\"minor\"/></font>");
+        for (const bool modified : {false, true}) {
+            EditWindow e;
+            // (no cell with a format of its own: the format such a cell is given with Normal's stays among the workbook's when the change is undone, as after any undone formatting)
+            QVERIFY(e.open(buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))}, QByteArray(), QString(), QString(), xml)));
+            QVERIFY(e.settle());
+            CrunchWindow &w = e.win.w;
+            const QByteArray had = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
+            QVERIFY(had.contains("<shadow/>"));
+            if (modified) {
+                FormatChange c;
+                c.fontName = QStringLiteral("Arial");
+                c.fontSize = 9;
+                c.wrap = true;
+                QVERIFY(w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+                QCOMPARE(baseFont(e.win), QStringLiteral("Arial 9 bold"));
+                w.undoStack()->undo();
+                QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11 bold"));
+            }
+            e.select(QStringLiteral("A1"));
+            e.type(QStringLiteral("7"));
+            e.key(Qt::Key_Return);
+            QVERIFY(e.settle());
+            QSignalSpy saved(&w, &CrunchWindow::saved);
+            QVERIFY(w.save());
+            QVERIFY2(savedOk(saved), "the save failed");
+            const QByteArray now = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
+            QVERIFY2(now == had, now.constData());
+        }
+    }
+
+    // An .ods copy of a workbook whose usual font is bold names no style for every column when nobody changed Normal: only a changed one is written there.
+    void anOdsCopyNamesTheBaseLookOnItsColumnsOnlyWhenNormalWasChanged()
+    {
+        QByteArray xml = usualStyles();
+        xml.replace("<font><sz val=\"11\"/><name val=\"Calibri\"/>", "<font><b/><sz val=\"11\"/><name val=\"Calibri\"/>");
+        EditWindow e;
+        QVERIFY(e.open(usualBook(xml)));
+        QVERIFY(e.settle());
+        QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11 bold"));
+        CrunchWindow &w = e.win.w;
+        int n = 0;
+        const auto contentOfCopy = [&] {
+            const QString copy = e.folder.dir.filePath(QStringLiteral("copy%1.ods").arg(++n));
+            QSignalSpy exported(&w, &CrunchWindow::copyExported);
+            if (!w.saveAs(copy, true) || !(exported.count() > 0 || exported.wait(20000))) return QByteArray();
+            return partsOf(copy).value(QStringLiteral("content.xml"));
+        };
+        const QByteArray plain = contentOfCopy();
+        QVERIFY(!plain.isEmpty());
+        QVERIFY(!plain.contains("table:default-cell-style-name") && !plain.contains("table:style-name=\"Default\""));
+        FormatChange c;
+        c.fontSize = 9;
+        QVERIFY(w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QVERIFY(contentOfCopy().contains("table:default-cell-style-name"));
+        w.undoStack()->undo();
+        QCOMPARE(contentOfCopy(), plain);
+    }
+
     // Normal is in every sheet's empty cells, so a protected sheet that keeps its formats keeps Normal as it is.
     void normalStaysAsItIsWhileASheetIsProtected()
     {
