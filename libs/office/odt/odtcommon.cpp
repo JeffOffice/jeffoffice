@@ -360,12 +360,16 @@ QByteArray metaElementsXml(const PackageProps &p)
     return x;
 }
 
-PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut)
+PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut, bool *notAllRead)
 {
     PackageProps p;
     wml::XmlTree t;
     if (customLeftOut) *customLeftOut = 0;
-    if (!t.parse(metaXml, nullptr)) return p;
+    if (notAllRead) *notAllRead = false;
+    if (!t.parse(metaXml, nullptr)) {
+        if (notAllRead) *notAllRead = true;
+        return p;
+    }
     const Odf o(t);
     const int meta = o.child(t.root(), "office:meta");
     if (meta < 0) return p;
@@ -377,7 +381,9 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut)
     // (a standard field longer than a custom value may be is not kept)
     auto field = [&](int c) {
         const QString v = t.text(c);
-        return v.size() <= kLongestPropertyValue ? v : QString();
+        if (v.size() <= kLongestPropertyValue) return v;
+        if (notAllRead) *notAllRead = true;
+        return QString();
     };
     for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
         if (o.is(c, "meta:user-defined")) {
@@ -389,7 +395,9 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut)
         else if (o.is(c, "dc:subject")) p.subject = field(c);
         else if (o.is(c, "meta:keyword")) {
             const QString word = field(c);
-            if (!word.isEmpty() && p.keywords.size() + word.size() + 2 <= kLongestPropertyValue) p.keywords += (p.keywords.isEmpty() ? QString() : QStringLiteral(", ")) + word;
+            if (word.isEmpty()) continue;
+            if (p.keywords.size() + word.size() + 2 <= kLongestPropertyValue) p.keywords += (p.keywords.isEmpty() ? QString() : QStringLiteral(", ")) + word;
+            else if (notAllRead) *notAllRead = true;
         } else if (o.is(c, "meta:initial-creator")) p.creator = field(c);
         else if (o.is(c, "dc:creator")) p.lastModifiedBy = field(c);
         else if (o.is(c, "meta:creation-date")) p.created = odfDateTime(t.text(c));

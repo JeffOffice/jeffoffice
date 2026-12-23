@@ -93,7 +93,8 @@ QByteArray userDefinedXml(const QVector<CustomProperty> &custom, int *leftOut);
 // The standard properties of `p` as the elements of office:meta (title, description, subject, keywords, who made and last changed it, dates, revision, time spent, counts). Not in the
 // format: the category, the company, the manager, the count of characters with spaces, and the count of lines.
 QByteArray metaElementsXml(const PackageProps &p);
-// The properties a meta.xml holds (empty for one that does not parse); `customLeftOut` (if given) is made the count of user-defined elements not kept.
-PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut = nullptr);
+// The properties a meta.xml holds (empty for one that does not parse); `customLeftOut` (if given) is made the count of user-defined elements not kept, and `notAllRead` (if given) is made
+// true when the part does not parse or a standard property in it is too long to keep.
+PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut = nullptr, bool *notAllRead = nullptr);
 
 } // namespace jp::office::odt

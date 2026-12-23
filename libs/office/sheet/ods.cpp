@@ -987,6 +987,7 @@ struct OdsBook::Impl {
     mutable QVector<qint64> drawnObjects, drawnBytes, drawnCharts, drawnFormulas, drawnFormulaBytes, drawnOle, drawnOleBytes, drawnOleBinary;   // by sheet: the drawing objects and the picture bytes it holds, when it has been read whole (a sheet read again is counted once)
     office::PackageProps props;                // the document properties of meta.xml
     int propsLeftOut = 0;                      // the user-defined properties it held that are not kept
+    bool propsNotAllRead = false;              // meta.xml was too large, did not parse, or held a standard property too long to keep
     std::shared_ptr<Package> package;          // (the pictures of the sheets' drawings are in it)
     QHash<QString, QString> manifestTypes;     // the media types the package's manifest gives its parts (the other embedded objects are told apart by them)
     bool chartDocuments = false;               // the package has documents of embedded objects (the charts)
@@ -1131,8 +1132,10 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     }
     if (!flat) m.package = std::make_shared<Package>(package);
     // (the properties: a meta.xml larger than a real one could be is not read)
-    if (!flat && package.hasPart(QStringLiteral("/meta.xml")) && package.partSize(QStringLiteral("/meta.xml")) <= odt::kMaxMetaBytes)
-        m.props = odt::readMetaXml(package.part(QStringLiteral("/meta.xml")), &m.propsLeftOut);
+    if (!flat && package.hasPart(QStringLiteral("/meta.xml"))) {
+        if (package.partSize(QStringLiteral("/meta.xml")) <= odt::kMaxMetaBytes) m.props = odt::readMetaXml(package.part(QStringLiteral("/meta.xml")), &m.propsLeftOut, &m.propsNotAllRead);
+        else m.propsNotAllRead = true;
+    }
     if (!flat && package.hasPart(QStringLiteral("/META-INF/manifest.xml")) && package.partSize(QStringLiteral("/META-INF/manifest.xml")) <= (qint64(16) << 20))
         m.manifestTypes = ole::odfManifestTypes(package.part(QStringLiteral("/META-INF/manifest.xml")));
     // ---- the first pass: styles, settings, and content (the sheets' names, the names, the notes of what is skipped)
@@ -3008,6 +3011,7 @@ office::PackageProps OdsBook::properties() const
 QStringList OdsBook::changed() const
 {
     QStringList out;
+    if (m->propsNotAllRead) out << QCoreApplication::translate("jp::office::sheet::Ods", "document properties that could not be read (the file's list of them is too large or damaged, or a value in it is too long): left out");
     if (m->propsLeftOut > 0)
         out << QCoreApplication::translate("odt", "custom properties that can't be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out").arg(m->propsLeftOut);
     if (m->renamedSheets > 0)

@@ -1249,6 +1249,27 @@ private Q_SLOTS:
         QVERIFY(got.subject.isEmpty() && got.creator.isEmpty());
         QCOMPARE(got.keywords.size(), qsizetype(kLongestPropertyValue - 10));
     }
+
+    // A meta.xml that is too large, does not parse, or holds a standard property too long to keep is told to the person in the notes of the open; one that reads whole says nothing.
+    void anUnreadableMetaXmlIsNamedInTheNotes()
+    {
+        const QString note = QStringLiteral("document properties that could not be read");
+        auto notes = [](const QByteArray &ods) { return open(ods).foreignBook()->changed().join(QLatin1Char('\n')); };
+        QVERIFY(!notes(odsWithMeta("<dc:title>fine</dc:title>")).contains(note));
+        // (too large)
+        const QByteArray big = odsWithMeta("<dc:title>x</dc:title><dc:description>" + QByteArray(int(jp::office::odt::kMaxMetaBytes) + 1, 'a') + "</dc:description>");
+        QVERIFY2(notes(big).contains(note), qPrintable(notes(big)));
+        // (not XML)
+        QMap<QString, QByteArray> extra;
+        extra.insert(QStringLiteral("meta.xml"), "<office:document-meta><office:meta><dc:title>cut off");
+        const QByteArray broken = buildOds(contentXml(table(QStringLiteral("S"), row(stringCell(QStringLiteral("x")))), QString(), QString()), QString(), QByteArray(), extra);
+        QVERIFY2(notes(broken).contains(note), qPrintable(notes(broken)));
+        QVERIFY(open(broken).documentProperties().title.isEmpty());
+        // (a title too long)
+        const QByteArray longTitle = odsWithMeta("<dc:title>" + QByteArray(jp::office::odt::kLongestPropertyValue + 1, 'a') + "</dc:title>");
+        QVERIFY2(notes(longTitle).contains(note), qPrintable(notes(longTitle)));
+    }
+
 };
 
 JP_TEST_CLASS(SheetOdsTests)
