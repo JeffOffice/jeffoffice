@@ -556,6 +556,48 @@ QMap<QString, QByteArray> projectStreamsOf(const QMap<QString, QByteArray> &kept
     return out;
 }
 
+// An old workbook that arrives with one pivot table, as small as the reader needs to see one: the cells the table shows (A3:B5, with its headings), the table's view record and one field record on
+// the sheet, the stream number in the workbook's own part, and the cache's storage with its one stream (the cache's definition record). The records are the right kinds with plausible bodies, not a
+// full table: the numbers inside them are not worked out by anything here.
+QByteArray oldBookWithPivot(bool cache = true)
+{
+    xlstest::Book b;
+    b.after(xlstest::sst({QStringLiteral("Region"), QStringLiteral("Total"), QStringLiteral("North"), QStringLiteral("South")}) + xlstest::rec(0x00D5, QByteArray("\x01\x00", 2)));
+    QByteArray view(44, '\0');
+    view[0] = 2;   // first row of the table
+    view[2] = 4;   // last row
+    view[6] = 1;   // last column
+    view[8] = 2;   // first heading row
+    QByteArray records = xlstest::dimensions(6, 3) + xlstest::labelSst(2, 0, 0) + xlstest::labelSst(2, 1, 1) + xlstest::labelSst(3, 0, 2) + xlstest::number(3, 1, 5) + xlstest::labelSst(4, 0, 3)
+                         + xlstest::number(4, 1, 7);
+    records += xlstest::rec(0x00B0, view) + xlstest::rec(0x00B1, QByteArray(10, '\0'));
+    b.sheet(QStringLiteral("S"), records);
+    jp::cfb::File f;
+    if (!jp::cfb::read(b.file(), &f)) return QByteArray();
+    if (cache) {
+        const int c = addEntry(&f, 0, QStringLiteral("_SX_DB_CUR"), true);
+        addEntry(&f, c, QStringLiteral("0001"), false, xlstest::rec(0x00C6, QByteArray(20, '\0')) + xlstest::rec(0x0122, QByteArray(10, '\0')));
+    }
+    return jp::cfb::write(f);
+}
+
+// What a file written holds of a pivot table: the view records of its sheets, the cache's stream number in its workbook part, the cache's records, and any storage or part named for one.
+QStringList pivotLeftoversOf(const QByteArray &file)
+{
+    QStringList found;
+    jp::cfb::File f;
+    if (!jp::cfb::read(file, &f)) return QStringList{QStringLiteral("(not a compound file)")};
+    for (const QString &path : f.streamPaths()) {
+        if (path.contains(QLatin1String("_SX_DB"))) found << path;
+        if (path.contains(QLatin1Char('/'))) continue;
+        for (const auto &r : recordsOf(f.stream(path)))
+            if (r.first == 0x00B0 || r.first == 0x00B1 || r.first == 0x00D5 || r.first == 0x00C6 || r.first == 0x0122) found << path + QStringLiteral(": record ") + QString::number(r.first, 16);
+    }
+    for (const auto &e : f.entries)
+        if (e.name.contains(QLatin1String("_SX_DB"))) found << e.name;
+    return found;
+}
+
 } // namespace
 
 class CrunchXlsTests : public QObject {
@@ -2666,6 +2708,78 @@ private Q_SLOTS:
         QVERIFY2(savedOk(saved), "the save failed");
         const QString said = o.told.join(QLatin1Char('\n'));
         QVERIFY2(said.contains(QLatin1String("These parts of the file will not be in the copy")) && said.contains(QLatin1String("embedded objects")), qPrintable(said));
+    }
+
+    // A workbook that arrives with a pivot table, opened and saved as .xls or .xlsx: the open says the table is not read, the question before each save names it, the cells it showed are kept as values,
+    // and the file written holds no part of a table (no view record without its cache, no cache with no view). (#385)
+    void aPivotTableOfAnOldWorkbookIsToldBeforeEachSaveAndLeavesNoHalf()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPivot()));
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("pivot tables")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        const auto shown = [](CrunchWindow &w) {
+            QStringList out;
+            for (quint32 r = 2; r <= 4; ++r)
+                for (quint32 c = 0; c < 2; ++c) {
+                    w.view()->selectCell(r, c);
+                    out << w.view()->activeCellText();
+                }
+            return out;
+        };
+        const QStringList cells{QStringLiteral("Region"), QStringLiteral("Total"), QStringLiteral("North"), QStringLiteral("5"), QStringLiteral("South"), QStringLiteral("7")};
+        QCOMPARE(shown(o.win.w), cells);
+        // (the question is asked while the copy does not exist yet)
+        const QString xlsCopy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        bool beforeWrite = false;
+        o.win.w.setLossAsker([&](const QString &, const QString &text) {
+            o.lossQuestions << text;
+            beforeWrite = !QFileInfo::exists(xlsCopy);
+            return CrunchWindow::LossAnswer::Continue;
+        });
+        QVERIFY(o.win.w.saveAs(xlsCopy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('\n')).contains(QLatin1String("pivot tables")), qPrintable(o.lossQuestions.join(QLatin1Char('\n'))));
+        QVERIFY(beforeWrite);
+        QVERIFY2(pivotLeftoversOf(readAll(xlsCopy)).isEmpty(), qPrintable(pivotLeftoversOf(readAll(xlsCopy)).join(QLatin1Char('\n'))));
+        {
+            Window second;
+            QVERIFY(second.open(o.copyOfSaved(QStringLiteral("copy.xls"), QStringLiteral("again.xls"))));
+            QCOMPARE(shown(second.w), cells);
+            QVERIFY2(second.told.isEmpty(), qPrintable(second.told.join(QLatin1Char('\n'))));
+        }
+        // the .xlsx save: said before it asks for a name, and no part of a table is written
+        QVERIFY(o.activate());
+        o.told.clear();
+        o.answer = o.folder.dir.filePath(QStringLiteral("copy.xlsx"));
+        QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+        pressStandard(&o.win.w, QKeySequence::Save);
+        QVERIFY2(savedOk(saved), "the save failed");
+        const QString said = o.told.join(QLatin1Char('\n'));
+        QVERIFY2(said.contains(QLatin1String("These parts of the file will not be in the copy")) && said.contains(QLatin1String("pivot tables")), qPrintable(said));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(readAll(o.folder.dir.filePath(QStringLiteral("copy.xlsx"))), parts));
+        for (auto it = parts.begin(); it != parts.end(); ++it) QVERIFY2(!it.key().toLower().contains(QLatin1String("pivot")), qPrintable(it.key()));
+        QVERIFY(!parts.value(QStringLiteral("xl/workbook.xml")).contains("pivotCache"));
+        QVERIFY(!parts.value(QStringLiteral("[Content_Types].xml")).contains("pivot"));
+        {
+            Window third;
+            QVERIFY(third.open(o.copyOfSaved(QStringLiteral("copy.xlsx"), QStringLiteral("again.xlsx"))));
+            QCOMPARE(shown(third.w), cells);
+            QVERIFY2(third.told.isEmpty(), qPrintable(third.told.join(QLatin1Char('\n'))));
+        }
+    }
+
+    // A view record on a sheet with no cache stream in the file is still told as a pivot table (the open and the question), and nothing of it is written.
+    void aPivotViewWithNoCacheIsTold()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithPivot(false)));
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("pivot tables")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        const QString copy = o.folder.dir.filePath(QStringLiteral("copy.xls"));
+        QVERIFY(o.win.w.saveAs(copy, true));
+        QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        QVERIFY2(o.lossQuestions.join(QLatin1Char('\n')).contains(QLatin1String("pivot tables")), qPrintable(o.lossQuestions.join(QLatin1Char('\n'))));
+        QVERIFY2(pivotLeftoversOf(readAll(copy)).isEmpty(), qPrintable(pivotLeftoversOf(readAll(copy)).join(QLatin1Char('\n'))));
     }
 
     // A chart sheet of an old workbook is a tab with its own name: shown, and kept in the .xlsx copy and in the .xls copy (a sheet of that name; the .xls copy has no chart, and the notes say so).
