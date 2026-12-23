@@ -1469,6 +1469,7 @@ private Q_SLOTS:
     void shadingAndBordersOfTheSelectedCellsAreWrittenAndUndone();
     void everyBorderStyleIsKeptOutsideAndBetweenTheCells();
     void theTableBordersAndShadingBoxSetsLinesAndFillOfTheSelectedCellsInOneStep();
+    void everyColorButtonOfTheWindowAndTheTableBoxesOffersTheFilesColors();
     void cellAlignmentIsAcrossInTheParagraphsAndDownInTheCell();
     void cellTextDirectionIsKeptInTheCellAndInTheFile();
     void cellSizeAndFitAreWrittenWithTheGrid();

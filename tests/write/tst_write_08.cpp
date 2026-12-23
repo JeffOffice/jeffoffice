@@ -1,4 +1,5 @@
 #include "tst_write.h"
+#include "../colorschemeguard.h"
 
 
 // ---- tables
@@ -1305,6 +1306,34 @@ void WriteTests::everyBorderStyleIsKeptOutsideAndBetweenTheCells()
             QVERIFY2(backCorner->cell.bottom && *backCorner->cell.bottom == line && backCorner->cell.right && *backCorner->cell.right == line, kind.word);
         }
     }
+}
+
+// Every color button of the window (Font Color, Shading, Page Color, the Shape and Picture buttons, and the table buttons) and of the Borders and Shading box offers the open file's colors, not black or
+// the usual ones, and a color picked from the row is the color drawn. A button made later without colors of its own fails the walk.
+void WriteTests::everyColorButtonOfTheWindowAndTheTableBoxesOffersTheFilesColors()
+{
+    WriteWindow w;
+    w.setNotifier([](const QString &, const QString &) {});
+    w.resize(900, 700);
+    w.show();
+    w.setDocument(open(tableDocx(3, 3)), QString());
+    WriteDoc *doc = w.document();
+    const ColorScheme file = colorschemeguard::fileScheme();
+    doc->flow().env.colors = file;
+    QTextCursor c(doc->story());
+    selectCells(*doc, c, QStringLiteral("r0c0"), QStringLiteral("r0c1"));
+    w.view()->setCursor(c);
+    w.refreshNow();
+    QVERIFY(!w.findChildren<ColorButton *>().isEmpty());
+    VERIFY_COLOR_BUTTONS_OFFER(&w, file, false);
+    withDialog([&] { w.act(QStringLiteral("table.bordersShading"))->trigger(); }, QStringLiteral("bordersShadingDialog"), [&](QDialog *d) {
+        VERIFY_COLOR_BUTTONS_OFFER(d, file);
+        auto *fill = d->findChild<ColorButton *>(QStringLiteral("fillColor"));
+        QVERIFY(fill);
+        const ColorRef ref = ColorRef::scheme(Accent2, 40);
+        VERIFY_PICK_DRAWN(fill, ref, ref.resolve(file));
+        QCOMPARE(fill->current(), ref);
+    });
 }
 
 // The Borders and Shading box of a table: for the cells selected it sets the style, width, and color of the lines and the fill, in one step that undoes, and the cells not selected keep theirs.

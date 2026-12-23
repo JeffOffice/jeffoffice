@@ -367,6 +367,7 @@ bool bordersShadingDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     if (!doc || !cursor) return false;
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("bordersShadingDialog"));
+    ColorButton::setSchemeSource(&dlg, [doc] { return doc->flow().env.colors; });
     dlg.setWindowTitle(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Borders and Shading")));
     auto *v = new QVBoxLayout(&dlg);
     auto *tabs = new QTabWidget(&dlg);
@@ -669,6 +670,7 @@ bool tableStyleDialog(QWidget *parent, WriteDoc *doc, const QString &modifyId, Q
     if (!modify) start.name = startName;
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("tableStyleDialog"));
+    ColorButton::setSchemeSource(&dlg, [doc] { return doc->flow().env.colors; });
     dlg.setWindowTitle(modify ? tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Modify Table Style")) : tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "New Table Style")));
     auto *v = new QVBoxLayout(&dlg);
     auto *form = new QFormLayout;
