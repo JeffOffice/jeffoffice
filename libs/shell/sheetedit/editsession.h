@@ -1225,6 +1225,7 @@ public:
         QVector<jp::office::sheet::SparklineGroup> sparks, sparksResolved;   // the sparklines that read only the sheet itself (and the sheets it goes with), also with the colors given as the colors they show
         QVector<jp::office::sheet::IgnoredError> ignoredErrors;              // the cells left out of Error Checking
         jp::office::sheet::ScenarioList scenarios;
+        jp::office::sheet::SheetProtection protection;   // the sheet's protection as held: what stays allowed, the stored proof of the password, and the ranges left open (put on last, so the copy is filled first)
         QStringList notCopied;          // what the copy will not have, as words
         QStringList frozenKinds;        // what the cells that come as values were (a fixed list of phrases, in a fixed order; empty when there are none)
         qint64 frozen = 0;              // the cells that come as values

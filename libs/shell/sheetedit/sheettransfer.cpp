@@ -422,7 +422,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         }
         if (stayed) add(tr("rules for what can be typed that read other sheets, names, or tables"));
     }
-    if (s.isProtected) add(tr("protection"));
+    out.protection = s.protection;
     if (s.autoFilter.ref.valid) {
         // (a filter by color or icon names a look of the first workbook: it stays behind, and is told)
         bool plain = true;
@@ -908,6 +908,11 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 d.hidden = n.hidden;
                 const Outcome done = defineName(d);
                 if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, inParentheses(done.problem));
+            }
+            // (last: a protected sheet takes no more of the steps above)
+            if (data.protection != SheetProtection()) {
+                const Outcome done = setSheetProtection(sheet, data.protection, tr("Copy Sheet to Another Workbook"));
+                if (!done.ok) notPut << tr("protection (%1)").arg(inParentheses(done.problem));
             }
         }
         // (what was said before, in the check, is not said again; a part refused that was not said before is a surprise: a move does not go on with it)
