@@ -75,6 +75,7 @@ struct DataStyle {
         QString applyStyle;
     };
     QVector<Map> maps;
+    QString language, country;    // number:language and number:country of a date or time style ("de", "DE"), else empty
     QString writtenCode;          // jo:code, the code a JeffOffice writer had (kept when it reads the same as the style does)
 };
 

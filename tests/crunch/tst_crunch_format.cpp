@@ -1080,10 +1080,11 @@ private Q_SLOTS:
         QTest::addColumn<QString>("ext");
         QTest::addColumn<QString>("code");
         QTest::addColumn<double>("value");
-        QTest::addColumn<QString>("shownText");
+        QTest::addColumn<QString>("language");   // what an .ods date or time style says of the tag ("" for none)
         for (const char *ext : {"xlsx", "ods"}) {
             const QString e = QString::fromLatin1(ext);
-            QTest::addRow("%s date", ext) << e << QStringLiteral("[$-407]dddd, d. mmmm yyyy") << 45000.0 << QString();
+            QTest::addRow("%s date", ext) << e << QStringLiteral("[$-407]dddd, d. mmmm yyyy") << 45000.0 << QStringLiteral("de-DE");
+            QTest::addRow("%s time", ext) << e << QStringLiteral("[$-40C]hh:mm:ss") << 0.75 << QStringLiteral("fr-FR");
             QTest::addRow("%s currency", ext) << e << QString::fromUtf8("[$\xe2\x82\xac-407]#,##0.00") << 1234.5 << QString();
             QTest::addRow("%s unknown tag", ext) << e << QStringLiteral("[$-7F7F]0.00") << 1234.5 << QString();
         }
@@ -1093,6 +1094,7 @@ private Q_SLOTS:
         QFETCH(QString, ext);
         QFETCH(QString, code);
         QFETCH(double, value);
+        QFETCH(QString, language);
         QString escaped = code.toHtmlEscaped();
         escaped.replace(QLatin1Char('"'), QLatin1String("&quot;"));
         const QByteArray styles = stylesXml(QStringLiteral("<numFmt numFmtId=\"164\" formatCode=\"%1\"/>").arg(escaped), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"164\" applyNumberFormat=\"1\"/>"));
@@ -1125,21 +1127,25 @@ private Q_SLOTS:
         QVERIFY(second.open(oneBytes, QStringLiteral("book.") + ext));
         QVERIFY(second.settle());
         const QString codeBack = second.win.w.session()->formatCodeOf(0, 0, 0);
-        // (an .ods date style has no place for the tag yet: the German names come back as English ones; #496)
-        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the .ods writer drops the locale tag of a date format (odsformat.cpp odfDataStyles writes no number:language), so the reader gives the code without it", Continue);
         QCOMPARE(codeBack, code);
-        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the date shows English names after the .ods round trip", Continue);
         QCOMPARE(second.shownAt(QStringLiteral("A1")), shownBefore);
         const QString two = second.folder.dir.filePath(QStringLiteral("two.") + ext);
         QVERIFY(second.win.w.saveAs(two, true));
         QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(two).size() > 0 && !second.win.w.isSaving(), 60000);
+        if (ext == QLatin1String("ods")) {
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(oneBytes, parts));
+            const QByteArray content = parts.value(QStringLiteral("content.xml")) + parts.value(QStringLiteral("styles.xml"));
+            const QByteArray wanted = language.isEmpty() ? QByteArray() : "number:language=\"" + language.section(QLatin1Char('-'), 0, 0).toLatin1() + "\" number:country=\"" + language.section(QLatin1Char('-'), 1, 1).toLatin1() + "\"";
+            QCOMPARE(content.contains("number:language="), !language.isEmpty());
+            if (!language.isEmpty()) QVERIFY2(content.contains(wanted), wanted.constData());
+        }
         const QMap<QString, QByteArray> a = partsOf(oneBytes), b = partsOf(bytesOf(two));
         bool same = true;
         for (auto it = a.begin(); it != a.end(); ++it) {
             QVERIFY2(!it.value().isEmpty(), qPrintable(it.key()));
             same = same && it.value() == b.value(it.key());
         }
-        if (ext == QLatin1String("ods") && code.startsWith(QLatin1String("[$-407]dddd"))) QEXPECT_FAIL("", "#496: the second save has no tag to write, so its content.xml differs from the first", Abort);
         QVERIFY2(same, "the second save writes other parts than the first");
     }
 };

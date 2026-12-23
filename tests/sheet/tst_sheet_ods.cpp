@@ -308,6 +308,24 @@ private Q_SLOTS:
         }
     }
 
+    // A date or time style of a code with a locale tag says the tag's language and country (and only those); the style of the same code without the tag is written as it always was, with none of them; a tag the
+    // table does not have, or a currency's, adds nothing.
+    void aDateStyleSaysTheLanguageOfItsTagAndOneWithoutATagIsUnchanged()
+    {
+        auto styleOf = [](const QString &code) {
+            OdfDataStyles made;
+            return odfDataStyles(code, QStringLiteral("N"), &made) ? made.xml : QStringLiteral("not made");
+        };
+        const QString plain = styleOf(QStringLiteral("dd/mm/yyyy"));
+        QVERIFY2(!plain.contains(QLatin1String("number:language")) && !plain.contains(QLatin1String("number:country")), qPrintable(plain));
+        QCOMPARE(plain, QStringLiteral("<number:date-style style:name=\"N\" jo:code=\"dd/mm/yyyy\"><number:day number:style=\"long\"/><number:text>/</number:text><number:month number:style=\"long\"/><number:text>/</number:text><number:year number:style=\"long\"/></number:date-style>"));
+        const QString german = styleOf(QStringLiteral("[$-407]dd/mm/yyyy"));
+        QVERIFY2(german.contains(QLatin1String("<number:date-style style:name=\"N\" number:language=\"de\" number:country=\"DE\" jo:code=")), qPrintable(german));
+        QVERIFY2(styleOf(QStringLiteral("[$-40C]hh:mm")).contains(QLatin1String("<number:time-style style:name=\"N\" number:language=\"fr\" number:country=\"FR\"")), "time");
+        QVERIFY(!styleOf(QStringLiteral("[$-7F7F]dd/mm/yyyy")).contains(QLatin1String("number:language")));
+        QVERIFY(!styleOf(QStringLiteral("[$\u20ac-407]#,##0.00")).contains(QLatin1String("number:language")));
+    }
+
     // The same attribute is read under the URI that the charts of earlier files declared for the prefix, and a code with a newline or a tab comes back as it was
     // written (a parser reads a raw newline or tab in an attribute as a space).
     void theCodeOfADataStyleIsReadUnderBothUrisAndKeepsNewlinesAndTabs()
