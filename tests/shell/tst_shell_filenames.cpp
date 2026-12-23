@@ -26,6 +26,7 @@ private Q_SLOTS:
         QTest::newRow("trailing dots") << QStringLiteral("Notes . . .") << QStringLiteral("Notes");
         QTest::newRow("leading dots") << QStringLiteral("..hidden") << QStringLiteral("hidden");
         QTest::newRow("picture mark") << QStringLiteral("￼Hello") << QStringLiteral("Hello");
+        QTest::newRow("direction marks") << (QStringLiteral("Plan") + QChar(0x202e) + QStringLiteral("txt.") + QChar(0x2066) + QStringLiteral("x") + QChar(0x2069) + QChar(0x202c)) << QStringLiteral("Plantxt.x");
         QTest::newRow("only illegal") << QStringLiteral("***") << QString();
         QTest::newRow("nothing") << QStringLiteral("  \n ") << QString();
         QTest::newRow("reserved") << QStringLiteral("CON") << QString();
