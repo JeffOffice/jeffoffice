@@ -110,6 +110,8 @@ struct ListLevel {
     double marginLeft = 0, textIndent = 0;
     QHash<QString, QString> text;   // the label's text properties (font, color, size)
     double relativeSize = 0;        // bullet-relative-size as a fraction, 0 for none
+    QString href;                   // an image level's picture, as the file names it
+    double width = 0, height = 0;   // an image level's size (points)
 };
 
 // The styles of one part, and those they are based on in the common styles.

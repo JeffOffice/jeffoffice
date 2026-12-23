@@ -96,6 +96,7 @@ static ListLevel levelOf(const QDomElement &listStyle, int level)
         if (int(lengthOr(a.get("text:level"), 0)) != level) continue;
         out.type = t.endsWith(QLatin1String("bullet")) ? ListLevel::Bullet : t.endsWith(QLatin1String("number")) ? ListLevel::Number : ListLevel::Image;
         out.bulletChar = a.get("text:bullet-char");
+        if (out.type == ListLevel::Image) out.href = a.get("xlink:href");
         out.numFormat = a.get("style:num-format");
         out.prefix = a.get("style:num-prefix");
         out.suffix = a.get("style:num-suffix");
@@ -106,6 +107,8 @@ static ListLevel levelOf(const QDomElement &listStyle, int level)
             const Attrs p(props);
             out.spaceBefore = lengthOr(p.get("text:space-before"), 0);
             out.minLabelWidth = lengthOr(p.get("text:min-label-width"), 0);
+            out.width = lengthOr(p.get("fo:width"), 0);
+            out.height = lengthOr(p.get("fo:height"), 0);
             if (p.get("text:list-level-position-and-space-mode") == QLatin1String("label-alignment")) {
                 out.labelAlignment = true;
                 if (const QDomElement al = kid(props, "style:list-level-label-alignment"); !al.isNull()) {
@@ -391,7 +394,25 @@ private:
         bool indents = false;
     };
 
-    Label labelFor(const Bag &pb, int depth, const QString &listStyleName, int level, double marginLeft, const Bag &levelBagForOutline) const
+    // The size of the first letters of a paragraph, which a picture bullet's size is measured against.
+    double firstRunSize(const QDomElement &parent, const Bag &bag, int depth) const
+    {
+        for (QDomNode n = parent.firstChild(); !n.isNull(); n = n.nextSibling()) {
+            if (n.isText()) {
+                if (!n.nodeValue().trimmed().isEmpty()) return m_runs.sizeOf(bag);
+                continue;
+            }
+            const QDomElement c = n.toElement();
+            const QString t = tagOf(c);
+            if (c.isNull() || depth > kMaxNesting || (t != QLatin1String("text:span") && t != QLatin1String("text:a"))) continue;
+            Bag b = bag;
+            m_styles.apply(b, QStringLiteral("text"), at(c, "text:style-name"));
+            if (const double size = firstRunSize(c, b, depth + 1); size > 0) return size;
+        }
+        return depth == 0 ? m_runs.sizeOf(bag) : 0;
+    }
+
+    Label labelFor(const Bag &pb, double textSize, int depth, const QString &listStyleName, int level, double marginLeft, const Bag &levelBagForOutline) const
     {
         Label label;
         QDomElement style;
@@ -447,7 +468,16 @@ private:
                 xml += QStringLiteral("<a:buAutoNum type=\"%1\" startAt=\"%2\"/>").arg(numberScheme(lvl)).arg(lvl.startValue);
             }
         } else {
-            xml += QStringLiteral("<a:buChar char=\"•\"/>");
+            // A picture is the bullet when the file keeps one of a kind a bullet can use (buildLinks); otherwise the usual bullet.
+            const QString rel = m_links.value(QStringLiteral("bullet-picture:") + office::resolvePartName(QStringLiteral("/"), lvl.href).toLower());
+            if (rel.isEmpty()) {
+                xml += QStringLiteral("<a:buChar char=\"•\"/>");
+            } else {
+                // The size of the picture is a share of the text's, as the other formats' bullets are.
+                const double side = lvl.height > 0 ? lvl.height : lvl.width, text = textSize;
+                if (side > 0 && text > 0) xml += QStringLiteral("<a:buSzPct val=\"%1\"/>").arg(std::clamp(qint64(std::llround(side / text * 100000)), qint64(25000), qint64(400000)));
+                xml += QStringLiteral("<a:buBlip><a:blip r:embed=\"%1\"/></a:buBlip>").arg(rel);
+            }
         }
         label.xml = xml;
         return label;
@@ -478,7 +508,7 @@ private:
         if (rtl) attrsXml += QLatin1String(" rtl=\"1\"");
         double marL = lengthOr(pb.get(Para, "fo:margin-left"), 0), marR = lengthOr(pb.get(Para, "fo:margin-right"), 0);
         double indent = lengthOr(pb.get(Para, "fo:text-indent"), 0);
-        const Label label = labelFor(pb, depth, listStyleName, outlineLevel, marL, levelOnly);
+        const Label label = labelFor(pb, firstRunSize(p, pb, 0), depth, listStyleName, outlineLevel, marL, levelOnly);
         if (label.indents) {
             marL = label.marL;
             indent = label.indent;
