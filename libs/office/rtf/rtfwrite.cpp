@@ -1,5 +1,6 @@
 #include "core/imgeffect.h"
 #include "office/picturefx_blip.h"
+#include "rtf/rtf.h"
 #include "rtf/rtfwrite.h"
 
 #include "office/theme.h"
@@ -480,13 +481,27 @@ struct Writer {
     }
 
     // The instruction of a field from the runs that make it (the text of each w:instrText, joined).
-    static QString instructionOf(const QByteArray &raw)
+    // (`trim` false keeps the spaces at the ends of the code as they are held.)
+    static QString instructionOf(const QByteArray &raw, bool trim = true)
     {
         static const QRegularExpression instr(QStringLiteral("<w:instrText[^>]*>([^<]*)</w:instrText>"));
         QString code;
         for (auto it = instr.globalMatch(QString::fromUtf8(raw)); it.hasNext();) code += it.next().captured(1);
         code.replace(QStringLiteral("&amp;"), QStringLiteral("&")).replace(QStringLiteral("&lt;"), QStringLiteral("<")).replace(QStringLiteral("&gt;"), QStringLiteral(">")).replace(QStringLiteral("&quot;"), QStringLiteral("\""));
-        return code.trimmed();
+        return trim ? code.trimmed() : code;
+    }
+
+    static qsizetype firstNonSpace(const QString &s)
+    {
+        qsizetype i = 0;
+        while (i < s.size() && s[i].isSpace()) ++i;
+        return i;
+    }
+    static qsizetype afterLastNonSpace(const QString &s)
+    {
+        qsizetype i = s.size();
+        while (i > 0 && s[i - 1].isSpace()) --i;
+        return i;
     }
 
     // ---- paragraphs
@@ -503,8 +518,10 @@ struct Writer {
         QByteArray o;
         QVector<bool> links;   // for each open link, whether it is a field (closed with one more brace)
         struct LooseField {
-            QString code;
+            QString code;                // the pieces of the code, each trimmed
+            QString exact;               // the pieces as held, not yet written (the spaces between a piece and an inner field are the code's)
             bool inResult = false;
+            bool open = false;   // a field inside its code began: its group and the code before it are written, the rest of the code follows the inner field
         };
         QVector<LooseField> fields;   // the fields whose marks are separate pieces of the paragraph
         for (const Inline &in : p.content) {
@@ -568,18 +585,32 @@ struct Writer {
                 static const QRegularExpression kind(QStringLiteral("fldCharType\\s*=\\s*\"(\\w+)\""));
                 const QString type = kind.match(QString::fromUtf8(in.raw)).captured(1);
                 if (type == QLatin1String("begin")) {
+                    // (A field that begins in the code of another is written inside that code, as far as the depth the reader keeps.)
+                    if (!fields.isEmpty() && !fields.last().inResult && fields.size() <= kMaxFieldDepth) {
+                        LooseField &outer = fields.last();
+                        if (!outer.open) o += "{\\field{\\*\\fldinst " + text(outer.exact.sliced(firstNonSpace(outer.exact)));
+                        else o += text(outer.exact);
+                        outer.open = true;
+                        outer.exact.clear();
+                    }
                     fields.push_back({});
                 } else if (type == QLatin1String("separate") && !fields.isEmpty()) {
-                    o += "{\\field{\\*\\fldinst " + text(fields.last().code.trimmed()) + "}{\\fldrslt ";
-                    fields.last().inResult = true;
+                    LooseField &f = fields.last();
+                    o += (f.open ? text(f.exact.left(afterLastNonSpace(f.exact))) : "{\\field{\\*\\fldinst " + text(f.code.trimmed())) + "}{\\fldrslt ";
+                    f.inResult = true;
                 } else if (type == QLatin1String("end") && !fields.isEmpty()) {
                     const LooseField f = fields.takeLast();
-                    o += f.inResult ? QByteArray("}}") : "{\\field{\\*\\fldinst " + text(f.code.trimmed()) + "}}";
+                    if (f.inResult) o += "}}";
+                    else if (f.open) o += text(f.exact.left(afterLastNonSpace(f.exact))) + "}}";
+                    else o += "{\\field{\\*\\fldinst " + text(f.code.trimmed()) + "}}";
                 }
                 continue;
             }
             if (in.raw.contains("instrText")) {
-                if (!fields.isEmpty()) fields.last().code += instructionOf(in.raw);
+                if (!fields.isEmpty()) {
+                    fields.last().code += instructionOf(in.raw);
+                    fields.last().exact += instructionOf(in.raw, false);
+                }
                 continue;
             }
             if (in.raw.contains("<w:drawing") || in.raw.contains("<w:pict")) {

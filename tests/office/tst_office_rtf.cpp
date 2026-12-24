@@ -123,6 +123,75 @@ private Q_SLOTS:
         }
     }
 
+    // The marks, codes, and text of the fields of a .docx part, in order, as one string.
+    static QString fieldTrace(const QByteArray &xml)
+    {
+        static const QRegularExpression piece(QStringLiteral("<w:fldChar[^>]*fldCharType=\"(\\w+)\"|<w:instrText[^>]*>([^<]*)</w:instrText>|<w:t(?:\\s[^>]*)?>([^<]*)</w:t>"));
+        QString out;
+        const QString x = QString::fromUtf8(xml);
+        for (auto it = piece.globalMatch(x); it.hasNext();) {
+            const QRegularExpressionMatch m = it.next();
+            if (!m.captured(1).isEmpty()) out += QLatin1Char('<') + m.captured(1) + QLatin1Char('>');
+            else if (m.captured(2).size() || m.captured(0).startsWith(QLatin1String("<w:instrText"))) out += QLatin1Char('[') + m.captured(2) + QLatin1Char(']');
+            else out += QLatin1Char('"') + m.captured(3) + QLatin1Char('"');
+        }
+        return out;
+    }
+
+    static QByteArray docxWith(const QByteArray &runs)
+    {
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body><w:p>" + runs + "</w:p></w:body></w:document>",
+                  QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
+        return w.finish();
+    }
+
+    // A field inside the code of a field inside the code of another stays nested, with the spaces of each code as held, through the .rtf writer and reader.
+    void nestedFieldsStayNestedThroughRtf()
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        const QByteArray runs = words("a") + mark("begin") + code("IF ") + mark("begin") + code("SUM ") + mark("begin") + code("SEQ n") + mark("separate") + words("7") + mark("end") + code(" + 1") +
+                                mark("separate") + words("8") + mark("end") + code(" = 8") + mark("separate") + words("yes") + mark("end") + words("b");
+        Document d;
+        QVERIFY(wml::readDocx(docxWith(runs), &d));
+        QString error;
+        const QByteArray file = rtf::writeRtf(d, nullptr, &error);
+        QVERIFY2(!file.isEmpty(), qPrintable(error));
+        QVERIFY2(file.contains("{\\field{\\*\\fldinst IF {\\field{\\*\\fldinst SUM {\\field{\\*\\fldinst SEQ n}{\\fldrslt "), file.constData());
+        QVERIFY2(file.contains("} + 1}{\\fldrslt "), file.constData());
+        QVERIFY2(file.contains("} = 8}{\\fldrslt "), file.constData());
+        Package back;
+        QVERIFY(back.read(rtf::toDocxPackage(file)));
+        const QString expected = QStringLiteral("\"a\"<begin>[IF ]<begin>[SUM ]<begin>[SEQ n]<separate>\"7\"<end>[ + 1]<separate>\"8\"<end>[ = 8]<separate>\"yes\"<end>\"b\"");
+        QCOMPARE(fieldTrace(back.part(QStringLiteral("/word/document.xml"))), expected);
+        // A field with no field in its code is written as it was.
+        Document flat;
+        QVERIFY(wml::readDocx(docxWith(mark("begin") + code(" PAGE ") + mark("separate") + words("3") + mark("end")), &flat));
+        const QByteArray flatFile = rtf::writeRtf(flat, nullptr, &error);
+        QVERIFY2(flatFile.contains("{\\field{\\*\\fldinst PAGE}{\\fldrslt "), flatFile.constData());
+        QVERIFY(!flatFile.contains("fldinst PAGE {"));
+    }
+
+    // The reader keeps a field in the code of another as a field in its code, and holds a file of ten thousand fields in one another to the depth it keeps.
+    void rtfReaderNestsFieldsInCodes()
+    {
+        Package one;
+        QVERIFY(one.read(rtf::toDocxPackage(doc("\\pard{\\field{\\*\\fldinst IF {\\field{\\*\\fldinst PAGE}{\\fldrslt 3}} = 5 }{\\fldrslt ok}}\\par"))));
+        QCOMPARE(fieldTrace(one.part(QStringLiteral("/word/document.xml"))), QStringLiteral("<begin>[IF ]<begin>[PAGE]<separate>\"3\"<end>[ = 5 ]<separate>\"ok\"<end>"));
+        QByteArray deep = "\\pard ";
+        for (int i = 0; i < 10000; ++i) deep += "{\\field{\\*\\fldinst F ";
+        for (int i = 0; i < 10000; ++i) deep += "}{\\fldrslt r}}";
+        deep += "\\par";
+        Package big;
+        QVERIFY(big.read(rtf::toDocxPackage(doc(deep))));
+        const QString trace = fieldTrace(big.part(QStringLiteral("/word/document.xml")));
+        QVERIFY(trace.count(QLatin1String("<begin>")) <= rtf::kMaxFieldDepth);
+        QVERIFY(trace.count(QLatin1String("<begin>")) > 1);
+    }
+
     void detection()
     {
         QVERIFY(rtf::looksLikeRtf("{\\rtf1 hello}"));
