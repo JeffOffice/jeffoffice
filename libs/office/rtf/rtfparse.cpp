@@ -101,7 +101,7 @@ struct Story {
     };
     QVector<Level> levels = QVector<Level>(1);
     RowDef def[kMaxTableDepth + 2];
-    struct FieldRec { bool real = false, begun = false, inCode = false; };   // inCode: its mark and the code before an inner field are written; the rest of the code follows
+    struct FieldRec { bool real = false, begun = false, inCode = false, locked = false; };   // inCode: its mark and the code before an inner field are written; the rest of the code follows
     QVector<FieldRec> fields;
     bool hasContent() const { return !runs.isEmpty() || !text.isEmpty(); }
 };
@@ -331,6 +331,7 @@ private:
     void tableWord(State &g, uint32_t h, bool has, int param, bool *handled);
     void sectionWord(State &g, uint32_t h, bool has, int param, bool *handled);
     void destWord(State &g, uint32_t h, bool has, int param, bool *handled);
+    static QByteArray beginMark(const Story::FieldRec &f) { return f.locked ? "<w:fldChar w:fldCharType=\"begin\" w:fldLock=\"1\"/>" : "<w:fldChar w:fldCharType=\"begin\"/>"; }
     void listWord(State &g, uint32_t h, bool has, int param);
     void pictWord(uint32_t h, int param);
 };
@@ -1017,7 +1018,7 @@ void Reader::popGroup()
             Story &s = story();
             if (!s.fields.isEmpty() && s.fields.last().real && !s.fields.last().begun && (!m_instr.isEmpty() || s.fields.last().inCode)) {
                 const Chr &c = m_stack[m_stack.size() - 2].chr;
-                if (!s.fields.last().inCode) addRaw(s, "<w:fldChar w:fldCharType=\"begin\"/>", c);
+                if (!s.fields.last().inCode) addRaw(s, beginMark(s.fields.last()), c);
                 if (!m_instr.isEmpty()) addRaw(s, "<w:instrText xml:space=\"preserve\">" + xmlEscape(QString::fromUtf8(m_instr)) + "</w:instrText>", c);
                 addRaw(s, "<w:fldChar w:fldCharType=\"separate\"/>", c);
                 s.fields.last().begun = true;
@@ -1597,7 +1598,7 @@ void Reader::destWord(State &g, uint32_t h, bool has, int param, bool *handled)
     case H("field"): {
         // (A field inside the code of another: the outer field's mark and the code so far are written first, so the inner one stands in its code as it does in a .docx.)
         if (g.dest == Dest::FldInst && !s.fields.isEmpty() && s.fields.last().real && !s.fields.last().begun && s.fields.size() < kMaxFieldDepth) {
-            if (!s.fields.last().inCode) addRaw(s, "<w:fldChar w:fldCharType=\"begin\"/>", g.chr);
+            if (!s.fields.last().inCode) addRaw(s, beginMark(s.fields.last()), g.chr);
             if (!m_instr.isEmpty()) addRaw(s, "<w:instrText xml:space=\"preserve\">" + xmlEscape(QString::fromUtf8(m_instr)) + "</w:instrText>", g.chr);
             s.fields.last().inCode = true;
             m_instr.clear();
@@ -1608,6 +1609,10 @@ void Reader::destWord(State &g, uint32_t h, bool has, int param, bool *handled)
         s.fields.append(f);
         break;
     }
+    case H("fldlock"):
+        // (the word of the field's own group: anywhere else, or with a number, it is no more than a word)
+        if (g.dest == Dest::Field && !has && !s.fields.isEmpty() && s.fields.last().real) s.fields.last().locked = true;
+        break;
     case H("fldinst"):
         if (s.fields.isEmpty()) {
             g.dest = Dest::Skip;
