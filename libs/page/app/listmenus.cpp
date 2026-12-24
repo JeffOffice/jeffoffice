@@ -214,7 +214,7 @@ QMenu *bulletsMenu(QWidget *owner, Editor *ed, QAction *more, const ListBoxesCho
             ListLevelLook look = listLookOf(ed->isEditingText() && ed->cursor().block().textList() ? ed->cursor().block().textList()->format() : QTextListFormat());
             if (!look.bullet) look = bulletLook(QStringLiteral("•"));
             if (!defineBulletDialog(dialogParent(owner), &look, symbolPicker(), mode ? mode() : ListBoxes::Plain)) return;
-            rememberBullet(look.text, look.font);
+            if (look.picture.isEmpty()) rememberBullet(look.text, look.font);   // (the recent ones are characters)
             apply(look);
         });
         if (pick) m->addAction(pick);
