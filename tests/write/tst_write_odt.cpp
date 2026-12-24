@@ -1098,6 +1098,21 @@ private Q_SLOTS:
         QVERIFY2(rtf.contains("} = 5 \"yes\" \"no\"}{\\fldrslt "), rtf.constData());
     }
 
+    // The same when the outer field's code goes on into a paragraph after the one it began in; a field that began in the result of another says nothing.
+    void aFieldInTheCodeOfAFieldThatSpansParagraphsIsNamedToo()
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        const QByteArray inCode = "<w:p>" + mark("begin") + code(" IF ") + "</w:p><w:p>" + mark("begin") + code(" PAGE ") + mark("separate") + words("1") + mark("end") + code(" = 1 \"a\" \"b\" ") + mark("separate") +
+                                  words("a") + mark("end") + "</w:p>";
+        const QStringList notes = odtNotesOf(inCode);
+        QVERIFY2(notes.contains(QStringLiteral("fields inside the code of another field (the outer field's result is kept as text)")), qPrintable(notes.join(QLatin1Char('|'))));
+        const QByteArray inResult = "<w:p>" + mark("begin") + code(" IF ") + mark("separate") + words("x") + "</w:p><w:p>" + mark("begin") + code(" PAGE ") + mark("separate") + words("1") + mark("end") +
+                                    mark("end") + "</w:p>";
+        QVERIFY2(odtNotesOf(inResult).isEmpty(), qPrintable(odtNotesOf(inResult).join(QLatin1Char('|'))));
+    }
+
     void theNotKeptNoteComesAgainForWhatIsNew()
     {
         const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
