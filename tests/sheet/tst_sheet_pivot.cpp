@@ -308,6 +308,88 @@ private Q_SLOTS:
         QCOMPARE(again.table.dataFields[0].baseField, 0);
     }
 
+    // A value shown as a share of the value of its ancestor item in a base field (100% at the base field's own level, empty above it), or as the running total in a base
+    // field over that field's whole: worked out with Region and Month nested on the rows, then on the columns, and written as the value field's extension.
+    // East: Jan 15, Feb 20 (35); West: Jan 7, Feb 7 (14); all 49.
+    void aValueCanBeShownAsAPercentOfAParentOrOfARunningTotal()
+    {
+        auto nested = [&](bool onColumns, const QString &as, int baseField, bool noRegionTotal = false, Worked *keep = nullptr, const QByteArray &records = cacheRecords()) {
+            const QString items = QStringLiteral("<items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items>");
+            const QString regionAttrs = noRegionTotal ? QStringLiteral("defaultSubtotal=\"0\"") : QString();
+            const QString axis = onColumns ? QStringLiteral("axisCol") : QStringLiteral("axisRow");
+            QByteArray xml = tableDefinition(false);
+            xml.replace("<pivotField axis=\"axisRow\" compact=\"0\" outline=\"0\" showAll=\"0\">", QStringLiteral("<pivotField axis=\"%1\" %2 compact=\"0\" outline=\"0\" showAll=\"0\">").arg(axis, regionAttrs).toUtf8());
+            xml.replace("<pivotField compact=\"0\" outline=\"0\" showAll=\"0\"/><pivotField dataField", QStringLiteral("<pivotField axis=\"%1\" compact=\"0\" outline=\"0\" showAll=\"0\">%2</pivotField><pivotField dataField").arg(axis, items).toUtf8());
+            const QByteArray two = "<field x=\"0\"/><field x=\"1\"/>";
+            if (onColumns) xml.replace("<rowFields count=\"1\"><field x=\"0\"/></rowFields>", "<colFields count=\"2\">" + two + "</colFields>");
+            else xml.replace("<rowFields count=\"1\"><field x=\"0\"/></rowFields>", "<rowFields count=\"2\">" + two + "</rowFields>");
+            if (noRegionTotal) xml.replace("<items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField><pivotField axis", "<items count=\"2\"><item x=\"0\"/><item x=\"1\"/></items></pivotField><pivotField axis");
+            Worked w = work(xml, cacheDefinition(), records);
+            [&] { QVERIFY2(w.ok, qPrintable(w.why)); }();
+            w.table.dataFields[0].showDataAs = as;
+            w.table.dataFields[0].baseField = baseField;
+            [&] { QVERIFY2(computePivot(w.table, w.cache, &w.grid, &w.why), qPrintable(w.why)); }();
+            if (keep) *keep = w;
+            return w.grid;
+        };
+        auto near = [&](const PivotGrid &g, int r, int c, double want) {
+            const PivotCell &cell = g.at(r, c);
+            return cell.kind == PivotCell::Number && qAbs(cell.number - want) < 1e-12;
+        };
+        const QString parent = QStringLiteral("percentOfParent");
+        // rows: Region, then Month; base Region: a region is 100%, a month is its share of the region, the grand total has none
+        auto blank = [&](const PivotGrid &g, int r, int c) { return g.at(r, c).kind == PivotCell::Empty; };
+        // (the rows of the grid are: the header, East Jan, East Feb, East Total, West Jan, West Feb, West Total, Grand Total)
+        PivotGrid g = nested(false, parent, 0);
+        QVERIFY(near(g, 1, 2, 15.0 / 35)); QVERIFY(near(g, 2, 2, 20.0 / 35)); QVERIFY(near(g, 3, 2, 1));
+        QVERIFY(near(g, 4, 2, 0.5)); QVERIFY(near(g, 5, 2, 0.5)); QVERIFY(near(g, 6, 2, 1));
+        QVERIFY(blank(g, 7, 2));
+        // base Month, the inner field: a month is 100% of itself, a region's line is above the base level and has none
+        g = nested(false, parent, 1);
+        QVERIFY(near(g, 1, 2, 1)); QVERIFY(near(g, 5, 2, 1));
+        QVERIFY(blank(g, 3, 2)); QVERIFY(blank(g, 6, 2)); QVERIFY(blank(g, 7, 2));
+        // on the columns (a single row of values: Jan, Feb, East Total, Jan, Feb, West Total, Grand Total from the second place)
+        g = nested(true, parent, 0);
+        QVERIFY(near(g, 3, 1, 15.0 / 35)); QVERIFY(near(g, 3, 2, 20.0 / 35)); QVERIFY(near(g, 3, 3, 1));
+        QVERIFY(near(g, 3, 4, 0.5)); QVERIFY(near(g, 3, 5, 0.5)); QVERIFY(near(g, 3, 6, 1)); QVERIFY(blank(g, 3, 7));
+        // a parent that is not on the table (its total line is off) leaves its months empty
+        g = nested(false, parent, 0, true);
+        QCOMPARE(g.rows, 6);
+        QVERIFY(blank(g, 1, 2) && blank(g, 2, 2) && blank(g, 3, 2) && blank(g, 4, 2));
+        // a parent whose value is 0 divides by zero as the other shares do (East: Jan 4 and 0, Feb -4, so its total is 0)
+        {
+            QByteArray rec = cacheRecords();
+            rec.replace("<n v=\"10\"/>", "<n v=\"4\"/>").replace("<n v=\"5\"/>", "<n v=\"0\"/>").replace("<n v=\"20\"/>", "<n v=\"-4\"/>");
+            g = nested(false, parent, 0, false, nullptr, rec);
+            QCOMPARE(text(g, 1, 2), QStringLiteral("#DIV/0!"));
+            QCOMPARE(text(g, 3, 2), QStringLiteral("#DIV/0!"));
+            QVERIFY(near(g, 4, 2, 0.5));
+        }
+        // running total in a base field over the field's whole: the last item is 100%
+        g = nested(true, QStringLiteral("percentOfRunningTotal"), 1);
+        QVERIFY(near(g, 3, 1, 15.0 / 35)); QVERIFY(near(g, 3, 2, 1)); QVERIFY(blank(g, 3, 3));
+        QVERIFY(near(g, 3, 4, 0.5)); QVERIFY(near(g, 3, 5, 1)); QVERIFY(blank(g, 3, 6)); QVERIFY(blank(g, 3, 7));
+        // base Region, the outer field: the running total over the regions, each month and the total line on their own (Jan 15 then 22; Feb 20 then 27; totals 35 then 49)
+        g = nested(false, QStringLiteral("percentOfRunningTotal"), 0);
+        QVERIFY(near(g, 1, 2, 15.0 / 22)); QVERIFY(near(g, 2, 2, 20.0 / 27)); QVERIFY(near(g, 3, 2, 35.0 / 49));
+        QVERIFY(near(g, 4, 2, 1)); QVERIFY(near(g, 5, 2, 1)); QVERIFY(near(g, 6, 2, 1)); QVERIFY(blank(g, 7, 2));
+        // written as the value field's extension, read again with its base field
+        Worked w;
+        nested(false, parent, 0, false, &w);
+        QByteArray out = writePivotTable(tableDefinition(true), w.table, true);
+        QVERIFY2(out.contains("pivotShowAs=\"percentOfParent\"") && !out.contains("showDataAs=\"percentOfParent"), out.constData());
+        Worked again = work(out);
+        QVERIFY2(again.ok, qPrintable(again.why));
+        QCOMPARE(again.table.dataFields[0].showDataAs, parent);
+        nested(false, QStringLiteral("percentOfRunningTotal"), 1, false, &w);
+        out = writePivotTable(tableDefinition(true), w.table, true);
+        QVERIFY2(out.contains("pivotShowAs=\"percentOfRunningTotal\"") && out.contains("baseField=\"1\""), out.constData());
+        again = work(out);
+        QVERIFY2(again.ok, qPrintable(again.why));
+        QCOMPARE(again.table.dataFields[0].showDataAs, QStringLiteral("percentOfRunningTotal"));
+        QCOMPARE(again.table.dataFields[0].baseField, 1);
+    }
+
     // A field's items sorted by their labels, or by a value, and left out by a filter on the labels, the values, or the first or last few items.
     void aFieldIsSortedAndFiltered()
     {
