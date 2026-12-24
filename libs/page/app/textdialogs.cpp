@@ -636,37 +636,49 @@ bool insertSymbol(QWidget *p, Editor *ed, const QString &ch, const QString &font
     return true;
 }
 
-void pasteSpecialDialog(QWidget *p, Editor *ed)
+void pasteSpecialDialog(QWidget *p, Editor *ed, bool themeChoice)
 {
     Dlg dlg(p, QCoreApplication::translate("Dialogs", "Paste Special"));
     dlg.d.setObjectName(QStringLiteral("pasteSpecialDialog"));
     auto *list = new QListWidget(&dlg.d);
     list->setObjectName(QStringLiteral("pasteSpecialList"));
     list->setAccessibleName(QCoreApplication::translate("ScreenReader", "Paste as"));
-    list->addItems({QCoreApplication::translate("Dialogs", "Keep source formatting"), QCoreApplication::translate("Dialogs", "Keep text only (unformatted text)"), QCoreApplication::translate("Dialogs", "Picture (PNG)")});
-    const bool cells = Editor::clipboardMayHaveCells(QApplication::clipboard()->mimeData());
-    if (cells) list->addItem(QCoreApplication::translate("Dialogs", "Spreadsheet cells as a table"));
+    enum Form { Source, Destination, TextOnly, Picture, Cells };
+    QVector<Form> forms{Source};
+    const QMimeData *clip = QApplication::clipboard()->mimeData();
+    // (Offered with a theme to choose: what was copied in another presentation whose theme differs from this one's.)
+    if (themeChoice && ed->otherThemeOn(clip)) forms << Destination;
+    forms << TextOnly << Picture;
+    const bool cells = Editor::clipboardMayHaveCells(clip);
+    if (cells) forms << Cells;
+    for (Form f : std::as_const(forms)) {
+        switch (f) {
+        case Source: list->addItem(QCoreApplication::translate("Dialogs", "Keep source formatting")); break;
+        case Destination: list->addItem(QCoreApplication::translate("Dialogs", "Use destination theme")); break;
+        case TextOnly: list->addItem(QCoreApplication::translate("Dialogs", "Keep text only (unformatted text)")); break;
+        case Picture: list->addItem(QCoreApplication::translate("Dialogs", "Picture (PNG)")); break;
+        case Cells: list->addItem(QCoreApplication::translate("Dialogs", "Spreadsheet cells as a table")); break;
+        }
+    }
     list->setCurrentRow(0);
     dlg.v->addWidget(list);
     if (!dlg.exec()) return;
-    const int i = list->currentRow();
-    if (i == 1) { ed->paste(true); return; }
-    if (i >= 2 && ed->editingStoryOnly()) {   // (the notes under a slide hold words only: no picture and no table; the words of the clipboard go in)
-        if (i == 3 || i == 2) ed->paste(true);
+    const Form form = forms.value(list->currentRow(), Source);
+    if (form == TextOnly) { ed->paste(true); return; }
+    if ((form == Picture || form == Cells) && ed->editingStoryOnly()) {   // (the notes under a slide hold words only: no picture and no table; the words of the clipboard go in)
+        ed->paste(true);
         return;
     }
-    if (i == 2) {
+    if (form == Picture) {
         const QMimeData *md = QApplication::clipboard()->mimeData();
         if (md && md->hasImage()) {
-            const bool wasEditing = ed->isEditingText();
             ed->endTextEdit();
             ed->paste();
-            Q_UNUSED(wasEditing);
         }
         return;
     }
-    if (i == 3 && cells) { ed->pasteCells(QApplication::clipboard()->mimeData()); return; }
-    ed->paste(false);
+    if (form == Cells) { ed->pasteCells(QApplication::clipboard()->mimeData()); return; }
+    ed->paste(false, themeChoice && form == Source);
 }
 
 void symbolDialog(QWidget *p, Editor *ed)

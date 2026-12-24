@@ -683,6 +683,9 @@ private:
     PasteOffer *m_pasteOffer = nullptr;
     quint64 m_changes = 0, m_pasteAt = 0;   // the changes the slide has had, and the count at the paste the button is for
     bool m_pasteLive = false, m_pasting = false;
+    // Where the words were typed that the paste went into, and what it replaced: a choice on the button takes the paste back (which ends the typing) and puts the caret and selection back first.
+    QString m_pasteItem, m_pasteStory;
+    int m_pasteRow = -1, m_pasteCol = -1, m_pasteHalf = 0, m_pasteFrom = 0, m_pasteTo = 0;
     Ribbon *m_ribbon = nullptr;
     SlidesPane *m_slides = nullptr;
     NotesPane *m_notes = nullptr;

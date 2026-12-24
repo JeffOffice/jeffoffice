@@ -51,7 +51,8 @@ struct SymbolExtras {
 };
 void symbolDialog(QWidget *p, const std::function<bool(QWidget *, const QString &, const QString &)> &insertOne, const SymbolExtras &extras);
 // Paste Special: a list of the forms the clipboard can go in as (source formatting, text only, picture); pastes the one chosen.
-void pasteSpecialDialog(QWidget *p, Editor *ed);
+// With `themeChoice`, what was copied in another presentation (whose theme differs) can be pasted in this one's theme or kept as it was: Keep Source Formatting keeps the source theme, as the Paste Options button does.
+void pasteSpecialDialog(QWidget *p, Editor *ed, bool themeChoice = false);
 void dateTimeDialog(QWidget *p, Editor *ed);
 void hyperlinkDialog(QWidget *p, Editor *ed);
 QImage proceduralTexture(const QString &name, int size);   // built-in texture fills
