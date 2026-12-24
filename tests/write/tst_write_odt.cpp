@@ -1064,6 +1064,40 @@ private Q_SLOTS:
         QVERIFY(w.filePath().endsWith(QLatin1String("copy.odt")));
     }
 
+    // A field inside the code of another has no place in this format: the notice names it, and a field with no field in its code adds nothing.
+    void aFieldInTheCodeOfAnotherIsNamedInTheNotice()
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        const QByteArray nested = "<w:p>" + mark("begin") + code(" IF ") + mark("begin") + code(" = 2 + 3 ") + mark("separate") + words("5") + mark("end") + code(" = 5 \"yes\" \"no\" ") + mark("separate") +
+                                  words("yes") + mark("end") + "</w:p>";
+        const QStringList notes = odtNotesOf(nested);
+        QVERIFY2(notes.contains(QStringLiteral("fields inside the code of another field (the outer field's result is kept as text)")), qPrintable(notes.join(QLatin1Char('|'))));
+        const QByteArray flat = "<w:p>" + mark("begin") + code(" = 2 + 3 ") + mark("separate") + words("5") + mark("end") + words(" and ") + mark("begin") + code(" PAGE ") + mark("separate") + words("1") + mark("end") + "</w:p>";
+        QVERIFY2(odtNotesOf(flat).isEmpty(), qPrintable(odtNotesOf(flat).join(QLatin1Char('|'))));
+        // (a field in the result of another is kept in the result)
+        const QByteArray inResult = "<w:p>" + mark("begin") + code(" IF ") + mark("separate") + mark("begin") + code(" PAGE ") + mark("separate") + words("1") + mark("end") + mark("end") + "</w:p>";
+        QVERIFY2(odtNotesOf(inResult).isEmpty(), qPrintable(odtNotesOf(inResult).join(QLatin1Char('|'))));
+    }
+
+    // The same through the program's own .rtf save: the field in the code stays in the code, with its spaces.
+    void aFieldInTheCodeOfAnotherStaysNestedInRtf()
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        const QByteArray body = "<w:p>" + mark("begin") + code("IF ") + mark("begin") + code("SEQ n") + mark("separate") + words("5") + mark("end") + code(" = 5 \"yes\" \"no\"") + mark("separate") + words("yes") +
+                                mark("end") + "</w:p>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(trackedDocx(body), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QStringList notes;
+        const QByteArray rtf = doc->toRtf(&err, &notes);
+        QVERIFY2(rtf.contains("{\\field{\\*\\fldinst IF {\\field{\\*\\fldinst SEQ n}{\\fldrslt "), rtf.constData());
+        QVERIFY2(rtf.contains("} = 5 \"yes\" \"no\"}{\\fldrslt "), rtf.constData());
+    }
+
     void theNotKeptNoteComesAgainForWhatIsNew()
     {
         const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
