@@ -1199,28 +1199,200 @@ int outermostFieldAt(const StoryScan &scan, int position)
 
 } // namespace
 
+namespace {
+
+// The code of a field with each field in it in braces, as the on-page view of the codes shows it (a brace of the code itself has a backslash before it).
+void codeTextOf(const StoryScan &scan, int field, int depth, QString *out)
+{
+    for (const CodePiece &p : scan.fields[field].code) {
+        if (out->size() > kMostFieldCodeText) return;
+        if (p.field < 0) {
+            QString t = p.text;
+            t.replace(QLatin1Char('{'), QLatin1String("\\{")).replace(QLatin1Char('}'), QLatin1String("\\}"));
+            *out += t;
+        } else if (depth < kMostFieldDepth) {
+            QString inner;
+            codeTextOf(scan, p.field, depth + 1, &inner);
+            *out += QLatin1String("{ ") + inner.trimmed() + QLatin1String(" }");
+        }
+    }
+}
+
+// A field code typed with fields in braces: for each field its pieces (words, or the index of a field that stands in the code); field 0 is the outer one.
+struct CodeTree {
+    QVector<QVector<CodePiece>> fields;
+};
+
+bool startsLikeAField(const QVector<CodePiece> &pieces)
+{
+    for (const CodePiece &p : pieces) {
+        if (p.field >= 0) return false;
+        const QString t = p.text.trimmed();
+        if (t.isEmpty()) continue;
+        return t.at(0).isLetter() || t.at(0) == QLatin1Char('=');
+    }
+    return false;
+}
+
+FieldCodeProblem parseCodeText(const QString &text, CodeTree *tree)
+{
+    if (text.size() > kMostFieldCodeText) return FieldCodeProblem::TooLong;
+    tree->fields.resize(1);
+    QVector<int> open{0};
+    QString words;
+    auto flush = [&] {
+        if (!words.isEmpty()) tree->fields[open.last()].push_back({words, -1});
+        words.clear();
+    };
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar ch = text.at(i);
+        if (ch == QLatin1Char('\\') && i + 1 < text.size() && (text.at(i + 1) == QLatin1Char('{') || text.at(i + 1) == QLatin1Char('}'))) {
+            words += text.at(++i);
+        } else if (ch == QLatin1Char('{')) {
+            if (open.size() >= kMostFieldDepth) return FieldCodeProblem::TooDeep;
+            if (tree->fields.size() > kMostInnerFields) return FieldCodeProblem::TooMany;
+            flush();
+            tree->fields.push_back({});
+            tree->fields[open.last()].push_back({QString(), int(tree->fields.size() - 1)});
+            open.push_back(int(tree->fields.size() - 1));
+        } else if (ch == QLatin1Char('}')) {
+            if (open.size() == 1) return FieldCodeProblem::Unbalanced;
+            flush();
+            if (!startsLikeAField(tree->fields[open.last()])) return FieldCodeProblem::NotAField;
+            open.removeLast();
+        } else {
+            words += ch;
+        }
+    }
+    if (open.size() != 1) return FieldCodeProblem::Unbalanced;
+    flush();
+    return FieldCodeProblem::None;
+}
+
+Inline markAtomOf(const char *type)
+{
+    Inline a;
+    a.kind = Inline::RunAtom;
+    a.tag = QStringLiteral("fldChar");
+    a.key = QString::fromLatin1(type);
+    a.raw = QByteArray("<w:fldChar w:fldCharType=\"") + type + "\"/>";
+    return a;
+}
+
+Inline instructionAtomOf(const QString &code)
+{
+    Inline a;
+    a.kind = Inline::RunAtom;
+    a.tag = QStringLiteral("instrText");
+    a.raw = "<w:instrText xml:space=\"preserve\">" + escapedXml(code) + "</w:instrText>";
+    return a;
+}
+
+// Puts the marks of the field `index` of the tree, and of the fields in its code, at the cursor; the results are left empty for the update. `id` is the number the outer field goes
+// by for Show Field Codes (0 for a field in a code).
+void putFieldMarks(QTextCursor &c, const QTextCharFormat &base, const CodeTree &tree, int index, int id)
+{
+    auto put = [&](const Inline &atom, int number, const QString &shownCode) {
+        QTextCharFormat f = base;
+        setStored(f, prop::Atom, packAtom(atom));
+        f.setProperty(tp::Field, QStringLiteral("raw:"));
+        if (number > 0) f.setProperty(tp::FieldId, number);
+        if (!shownCode.isEmpty()) f.setProperty(tp::FieldCodeText, shownCode);
+        c.insertText(QString(QChar::ObjectReplacementCharacter), f);
+    };
+    QVector<CodePiece> pieces = tree.fields[index];
+    if (!pieces.isEmpty() && pieces.first().field < 0) {
+        QString &t = pieces.first().text;
+        int k = 0;
+        while (k < t.size() && t.at(k).isSpace()) ++k;
+        t = QLatin1Char(' ') + t.mid(k);
+    }
+    if (!pieces.isEmpty() && pieces.last().field < 0) {
+        QString &t = pieces.last().text;
+        while (!t.isEmpty() && t.back().isSpace()) t.chop(1);
+        t += QLatin1Char(' ');
+    }
+    QString shown;
+    put(markAtomOf("begin"), 0, QString());
+    for (const CodePiece &p : std::as_const(pieces)) {
+        if (p.field >= 0) {
+            putFieldMarks(c, base, tree, p.field, 0);
+        } else {
+            put(instructionAtomOf(p.text), 0, QString());
+            shown += p.text;
+        }
+    }
+    put(markAtomOf("separate"), id, id > 0 ? QStringLiteral("{ ") + shown.trimmed() + QStringLiteral(" }") : QString());
+    put(markAtomOf("end"), 0, QString());
+}
+
+} // namespace
+
 QString fieldCodeAt(WriteDoc &doc, int position)
 {
     const StoryScan scan = scanStory(doc.story(), false);
     const int at = outermostFieldAt(scan, position);
-    return at < 0 ? QString() : scan.instructionOf(at).trimmed();
+    if (at < 0) return QString();
+    QString out;
+    codeTextOf(scan, at, 1, &out);
+    return out.trimmed();
 }
 
-bool replaceFieldCode(WriteDoc &doc, int position, const QString &code)
+FieldCodeProblem checkFieldCodeText(const QString &text)
 {
-    if (code.trimmed().isEmpty()) return false;
+    CodeTree tree;
+    return parseCodeText(text.trimmed(), &tree);
+}
+
+QString fieldCodeProblemText(FieldCodeProblem problem)
+{
+    switch (problem) {
+    case FieldCodeProblem::None: return QString();
+    case FieldCodeProblem::TooLong: return QCoreApplication::translate("jp::write::FieldDialogs", "This field code is too long. Shorten it to %1 characters or fewer, then choose OK.").arg(kMostFieldCodeText);
+    case FieldCodeProblem::Unbalanced: return QCoreApplication::translate("jp::write::FieldDialogs", "The braces don't match: each { needs a }. Add the missing brace or take the extra one out, then choose OK.");
+    case FieldCodeProblem::TooDeep: return QCoreApplication::translate("jp::write::FieldDialogs", "Fields are nested too deeply. Keep them within %1 levels, then choose OK.").arg(kMostFieldDepth);
+    case FieldCodeProblem::TooMany: return QCoreApplication::translate("jp::write::FieldDialogs", "This code holds too many fields. Keep it to %1 or fewer, then choose OK.").arg(kMostInnerFields);
+    case FieldCodeProblem::NotAField: return QCoreApplication::translate("jp::write::FieldDialogs", "Text in braces must be a field, and a field starts with its name, such as { = 1 + 1 }. Fix it or take the braces out, then choose OK.");
+    }
+    return QString();
+}
+
+bool replaceFieldCode(WriteDoc &doc, int position, const QString &codeIn)
+{
+    const QString code = codeIn.trimmed();
+    if (code.isEmpty()) return false;
+    CodeTree tree;
+    if (parseCodeText(code, &tree) != FieldCodeProblem::None) return false;
     const StoryScan scan = scanStory(doc.story(), false);
     const int at = outermostFieldAt(scan, position);
     if (at < 0) return false;
     const FieldPlace &f = scan.fields[at];
     if (f.locked) return false;
-    for (const CodePiece &piece : f.code)
-        if (piece.field >= 0) return false;
     QTextCursor whole(doc.story());
     whole.setPosition(f.begin);
     whole.setPosition(f.end + 1, QTextCursor::KeepAnchor);
     const WriteDoc::StepGroup group(doc);
-    return insertField(doc, whole, code);
+    QString plain;
+    for (const CodePiece &p : tree.fields[0])
+        if (p.field < 0) plain += p.text;
+    if (tree.fields.size() == 1) return insertField(doc, whole, plain);
+    // Fields in the code: one character takes the old field's place (the guards of an insertion apply), and becomes the marks of the fields; the update works the results out, the inner ones first.
+    if (!insertField(doc, whole, plain.trimmed().isEmpty() ? QStringLiteral("=0") : plain)) return false;
+    const int from = whole.position() - 1;
+    QTextDocument *story = doc.story();
+    const QTextCharFormat base = plainOf(formatAt(story, from));
+    QTextCursor edit(story);
+    edit.beginEditBlock();
+    edit.setPosition(from);
+    edit.setPosition(from + 1, QTextCursor::KeepAnchor);
+    edit.removeSelectedText();
+    putFieldMarks(edit, base, tree, 0, nextFieldId());
+    edit.endEditBlock();
+    UpdateOptions o;
+    o.from = from;
+    o.to = edit.position();
+    updateFields(doc, o);
+    return true;
 }
 
 } // namespace jp::write

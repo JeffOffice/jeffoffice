@@ -307,7 +307,15 @@ QString editFieldDialog(QWidget *parent, const QString &codeNow)
     };
     QObject::connect(code, &QLineEdit::textChanged, &dlg, check);
     check(codeNow);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    // (A code with a problem is not taken: the box says what to do about it and keeps the text.)
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {
+        if (const write::FieldCodeProblem problem = write::checkFieldCodeText(code->text()); problem != write::FieldCodeProblem::None) {
+            hint->setText(write::fieldCodeProblemText(problem));
+            code->setFocus();
+            return;
+        }
+        dlg.accept();
+    });
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     return dlg.exec() == QDialog::Accepted ? code->text().trimmed() : QString();
 }
