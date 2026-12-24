@@ -2077,6 +2077,8 @@ void Writer::emitRun(const T &t, int run, ParaCtx *pc, int depth)
         } else if (name == "fldChar") {
             const QString type = t.attr(c, "fldCharType");
             if (type == QLatin1String("begin")) {
+                // (A field that begins in the code of another: the format keeps no field in a field's code, so the outer field's result stays as text and the inner field is left out.)
+                if (!pc->fields.isEmpty() && !pc->fields.last().result) left(QCoreApplication::translate("odt", "fields inside the code of another field (the outer field's result is kept as text)"));
                 if (pc->fields.size() >= 32) ++pc->skippedFields;
                 else {
                     ParaCtx::Field f;
