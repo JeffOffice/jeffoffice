@@ -641,6 +641,14 @@ bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, 
     }
     if (lost > 0) notice(tr("Save as Plain Text"), tr("Some characters couldn't be saved in this encoding (%1 in all). They were saved as question marks.").arg(lost), true);
     if (pagesCut) notice(tr("Save as Plain Text"), tr("Line breaks were put in for the first %1 pages only. The rest of the file has a line break at the end of each paragraph.").arg(write::kMostLinePages), true);
+    if (const write::LeftOutOfText left = write::leftOutOfText(*m_doc); left.any()) {
+        QStringList names;
+        if (left.footnotes) names << tr("footnotes");
+        if (left.headersAndFooters) names << tr("headers and footers");
+        if (left.textBoxes) names << tr("text boxes");
+        if (left.comments) names << tr("comments");
+        notice(tr("Save as Plain Text"), tr("The text file has the words of the document's main text only. These are not in it: %1.").arg(QLocale().createSeparatedList(names)), true);
+    }
     statusBar()->showMessage(tr("Exported %1").arg(QFileInfo(path).fileName()), 5000);
     return true;
 }

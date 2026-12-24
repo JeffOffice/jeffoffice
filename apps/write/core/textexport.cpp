@@ -1,5 +1,6 @@
 #include "core/textexport.h"
 
+#include "core/commentops.h"
 #include "core/printing.h"
 #include "core/writeprops.h"
 #include "flow/paginator.h"
@@ -200,6 +201,22 @@ QString laidOutText(WriteDoc &doc, bool *pagesCut)
         const QStringList lines = cutIntoLines(text, at, b, *spans);
         out += lines.isEmpty() ? text : lines.join(QLatin1Char('\n'));
     }
+    return out;
+}
+
+LeftOutOfText leftOutOfText(WriteDoc &doc)
+{
+    LeftOutOfText out;
+    out.footnotes = !doc.citedFootnotes().isEmpty();
+    out.comments = !allCommentIds(doc).isEmpty();
+    for (int section = 0; section < doc.sectionCount() && !out.headersAndFooters; ++section)
+        for (int footer = 0; footer < 2 && !out.headersAndFooters; ++footer)
+            for (int slot = 0; slot < 3 && !out.headersAndFooters; ++slot) {
+                const QTextDocument *story = doc.headerFooterStory(section, footer != 0, slot);
+                out.headersAndFooters = story && !story->toPlainText().trimmed().isEmpty();
+            }
+    for (const flow::FloatingObject &o : doc.flow().objects)
+        if (o.frame == 0 && o.item && o.item->type() == ItemType::Text && o.story && !o.story->toPlainText().trimmed().isEmpty()) out.textBoxes = true;
     return out;
 }
 
