@@ -491,6 +491,16 @@ struct Writer {
         return trim ? code.trimmed() : code;
     }
 
+    // Whether a field mark (or a field group's runs) is kept locked: w:fldLock set on the mark that begins the field.
+    static bool lockedMark(const QByteArray &raw)
+    {
+        const qsizetype at = raw.indexOf("fldChar");
+        if (at < 0) return false;
+        static const QRegularExpression lock(QStringLiteral("fldLock\\s*=\\s*\"(1|true|on)\""));
+        return lock.match(QString::fromUtf8(raw.mid(at, raw.indexOf('>', at) < 0 ? 400 : int(raw.indexOf('>', at) - at)))).hasMatch();
+    }
+    static QByteArray fieldOpen(bool locked) { return locked ? "{\\field\\fldlock{\\*\\fldinst " : "{\\field{\\*\\fldinst "; }
+
     static qsizetype firstNonSpace(const QString &s)
     {
         qsizetype i = 0;
@@ -521,6 +531,7 @@ struct Writer {
             QString code;                // the pieces of the code, each trimmed
             QString exact;               // the pieces as held, not yet written (the spaces between a piece and an inner field are the code's)
             bool inResult = false;
+            bool locked = false;   // the mark that begins it holds w:fldLock
             bool open = false;   // a field inside its code began: its group and the code before it are written, the rest of the code follows the inner field
         };
         QVector<LooseField> fields;   // the fields whose marks are separate pieces of the paragraph
@@ -551,7 +562,7 @@ struct Writer {
                 }
                 if (in.tag == QLatin1String(kFieldGroupTag.data())) {
                     const QString code = instructionOf(in.raw);
-                    if (!code.isEmpty()) o += "{\\field{\\*\\fldinst " + text(code) + "}{\\fldrslt " + (in.display.isEmpty() ? QByteArray() : group(in.props, in.display)) + "}}";
+                    if (!code.isEmpty()) o += fieldOpen(lockedMark(in.raw)) + text(code) + "}{\\fldrslt " + (in.display.isEmpty() ? QByteArray() : group(in.props, in.display)) + "}}";
                     else if (!in.display.isEmpty()) o += group(in.props, in.display);
                     continue;
                 }
@@ -588,21 +599,22 @@ struct Writer {
                     // (A field that begins in the code of another is written inside that code, as far as the depth the reader keeps.)
                     if (!fields.isEmpty() && !fields.last().inResult && fields.size() < kMaxFieldDepth) {
                         LooseField &outer = fields.last();
-                        if (!outer.open) o += "{\\field{\\*\\fldinst " + text(outer.exact.sliced(firstNonSpace(outer.exact)));
+                        if (!outer.open) o += fieldOpen(outer.locked) + text(outer.exact.sliced(firstNonSpace(outer.exact)));
                         else o += text(outer.exact);
                         outer.open = true;
                         outer.exact.clear();
                     }
                     fields.push_back({});
+                    fields.last().locked = lockedMark(in.raw);
                 } else if (type == QLatin1String("separate") && !fields.isEmpty()) {
                     LooseField &f = fields.last();
-                    o += (f.open ? text(f.exact.left(afterLastNonSpace(f.exact))) : "{\\field{\\*\\fldinst " + text(f.code.trimmed())) + "}{\\fldrslt ";
+                    o += (f.open ? text(f.exact.left(afterLastNonSpace(f.exact))) : fieldOpen(f.locked) + text(f.code.trimmed())) + "}{\\fldrslt ";
                     f.inResult = true;
                 } else if (type == QLatin1String("end") && !fields.isEmpty()) {
                     const LooseField f = fields.takeLast();
                     if (f.inResult) o += "}}";
                     else if (f.open) o += text(f.exact.left(afterLastNonSpace(f.exact))) + "}}";
-                    else o += "{\\field{\\*\\fldinst " + text(f.code.trimmed()) + "}}";
+                    else o += fieldOpen(f.locked) + text(f.code.trimmed()) + "}}";
                 }
                 continue;
             }
