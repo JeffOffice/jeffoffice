@@ -158,9 +158,14 @@ int EditSession::copiedFrom(int sheet) const
 
 // What a copy of the sheet does not have, in a sentence for the person (empty if the copy has all of it): the pictures, charts, notes, and the like that the sheet's part is related to, the
 // extensions of its file that the program keeps no model of, and the names that belong to the sheet alone.
-QString EditSession::notCopiedNote(int sheet) const
+QString EditSession::notCopiedNote(int sheet, const QStringList *drawn) const
 {
-    const QStringList left = notCopiedKinds(sheet);
+    QStringList left = notCopiedKinds(sheet);
+    if (drawn) {
+        left.removeAll(tr("pictures and charts"));
+        for (const QString &d : *drawn)
+            if (!left.contains(d)) left << d;
+    }
     if (left.isEmpty()) return QString();
     return tr("The copy does not have the %1: those are not copied yet.").arg(QLocale().createSeparatedList(left));
 }
@@ -329,7 +334,7 @@ bool EditSession::tableCopiesOf(const std::vector<const jp::office::sheet::Table
     return true;
 }
 
-EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString &name, int *made)
+EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString &name, int *made, const QStringList *drawn)
 {
     Outcome out;
     QString why;
@@ -351,7 +356,7 @@ EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString
         return out;
     }
     // what a copy leaves behind: said, with the copy made
-    out.problem = notCopiedNote(sheet);
+    out.problem = notCopiedNote(sheet, drawn);
     SheetEdit e;
     e.kind = SheetEdit::Kind::Copy;
     e.sheet = m_book->calc->sheetCount();
