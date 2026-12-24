@@ -153,7 +153,6 @@ bool DeckWindow::repasteAs(int form)
         m_pasting = false;
         return false;
     }
-    const quint64 undone = m_changes;
     // (typed-in words: back in the box, with what the paste replaced selected, as it was)
     if (!m_pasteStory.isEmpty()) {
         if (m_pasteItem.isEmpty()) m_ed->beginStoryEdit(m_pasteStory, m_pasteFrom);
@@ -163,6 +162,7 @@ bool DeckWindow::repasteAs(int form)
             m_ed->cursor().setPosition(m_pasteTo, QTextCursor::KeepAnchor);
         }
     }
+    const quint64 undone = m_changes;   // (after the box is open again: opening it signals a change that is not a step)
     const bool did = pasteOnce(form);
     if (!did) {
         if (m_changes != undone) m_ed->undo();
