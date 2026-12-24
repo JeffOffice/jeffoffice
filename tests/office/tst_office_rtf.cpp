@@ -244,6 +244,28 @@ private Q_SLOTS:
         QCOMPARE(bodyTexts(last).join(QString()), bodyTexts(broken).join(QString()));
     }
 
+    // Fields in the codes of one another are nested as deep as the reader keeps them; a field past that is written beside, with its code and text.
+    void nestedFieldsPastTheDepthTheReaderKeepsAreWrittenFlat()
+    {
+        for (const int levels : {rtf::kMaxFieldDepth, rtf::kMaxFieldDepth + 1, rtf::kMaxFieldDepth + 5}) {
+            Document d;
+            QVERIFY(wml::readDocx(docxWith(levelsOfFields(levels)), &d));
+            QString error;
+            const QByteArray file = rtf::writeRtf(d, nullptr, &error);
+            QVERIFY2(!file.isEmpty() && groupsBalance(file), qPrintable(QString::number(levels)));
+            Package back;
+            QVERIFY(back.read(rtf::toDocxPackage(file)));
+            const QString trace = fieldTrace(back.part(QStringLiteral("/word/document.xml")));
+            if (levels == rtf::kMaxFieldDepth) QCOMPARE(trace, fieldTrace(levelsOfFields(levels)));
+            for (int i = 0; i < levels; ++i) {
+                QVERIFY2(trace.contains(QStringLiteral("[F%1").arg(i)), qPrintable(QStringLiteral("code %1 of %2").arg(i).arg(levels)));
+                QVERIFY2(trace.contains(QStringLiteral("\"r%1\"").arg(i)), qPrintable(QStringLiteral("text %1 of %2").arg(i).arg(levels)));
+            }
+            QCOMPARE(trace.count(QLatin1String("<begin>")), levels);
+            QCOMPARE(trace.count(QLatin1String("<end>")), levels);
+        }
+    }
+
     void detection()
     {
         QVERIFY(rtf::looksLikeRtf("{\\rtf1 hello}"));
