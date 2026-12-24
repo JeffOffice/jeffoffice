@@ -650,6 +650,41 @@ private Q_SLOTS:
         }
     }
 
+    // A picture no bullet can use (one that declares more pixels than the shared limit, is over 2 MB, or is not a picture) is not chosen: the box says so by leaving its Picture button as it was, and Cancel changes nothing.
+    void aPictureOverTheLimitsIsNotChosen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        open(w);
+        Editor *ed = w.editor();
+        // (a PNG that declares 3000 x 3000 pixels in a few hundred bytes, and a file that is not a picture)
+        QImage big(3000, 3000, QImage::Format_Mono);
+        big.fill(0);
+        QByteArray bomb;
+        QBuffer buffer(&bomb);
+        buffer.open(QIODevice::WriteOnly);
+        big.save(&buffer, "PNG");
+        QVERIFY(!bulletPictureFits(bomb));
+        QVERIFY(bomb.size() < 100000);
+        // (and a good picture with 2 MB of padding after it: a reader ignores that, the size limit does not)
+        const QByteArray padded = dotPng(QColor(10, 10, 10)) + QByteArray(2000000, '\0');
+        QVERIFY(bulletPictureFits(padded));
+        const QString files[] = {writeFile(dir, QStringLiteral("bomb.png"), bomb), writeFile(dir, QStringLiteral("text.png"), QByteArray("not a picture")), writeFile(dir, QStringLiteral("padded.png"), padded)};
+        for (const QString &file : files) {
+            QVERIFY(!file.isEmpty());
+            ed->select(bodyOf(ed)->id);
+            const int steps = ed->undoStack()->count();
+            const qint64 decoded = bulletPicturePixelsDecoded();
+            QString said;
+            QVERIFY(defineBulletFromFile(w, file, &said, false));
+            QCOMPARE(said, QCoreApplication::translate("jp::ListDialogs", "Picture…"));
+            QCOMPARE(bulletPicturePixelsDecoded() - decoded, qint64(0));
+            QCOMPARE(ed->undoStack()->count(), steps);
+            QVERIFY(!anyPictureBullet(ed->doc()->storyDoc(bodyOf(ed)->storyId)));
+        }
+    }
+
     // A BMP is one of the kinds the box offers; an .odp keeps PNG and JPEG, so there it is kept as a PNG of the same picture, and it is still the bullet on reopening, in both forms.
     void aBmpPictureBulletSurvivesBothFormats()
     {
