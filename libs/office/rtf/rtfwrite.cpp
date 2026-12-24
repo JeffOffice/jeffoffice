@@ -630,7 +630,11 @@ struct Writer {
             if (in.raw.contains("oMath")) note(QStringLiteral("equations (their text is kept)"));
             if (!in.display.isEmpty()) o += group(in.props, in.display);
         }
-        while (!fields.isEmpty()) o += fields.takeLast().inResult ? "}}" : "";
+        // (A field the paragraph ends in keeps its groups closed: one opened for an inner field closes its code as it stands, and the rest write nothing.)
+        while (!fields.isEmpty()) {
+            const LooseField f = fields.takeLast();
+            o += f.inResult ? QByteArray("}}") : f.open ? text(f.exact.left(afterLastNonSpace(f.exact))) + "}}" : QByteArray();
+        }
         while (!links.isEmpty()) o += links.takeLast() ? "}}" : "}";
         return o;
     }
