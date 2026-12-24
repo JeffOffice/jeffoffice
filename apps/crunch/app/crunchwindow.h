@@ -1568,6 +1568,7 @@ private:
     // The objects over the cells of a sheet (made in this session or read) as a copy to another workbook takes them, with what of them can't come as words; `budget` is what is left of what a batch
     // may hold (the most one save writes of them), and is spent. And the putting in: the objects made on a sheet of this workbook as one step, answering what could not be put in.
     std::shared_ptr<crunch::SheetCarry> carryObjectsOf(int sheet, crunch::CarryBudget *budget);
+    crunch::EditSession::SheetExport prepareCopyInside(int sheet, crunch::SheetCarry *carry);
     crunch::CarryBudget carryBudget() const;
     int m_carriesMade = 0;
     QString putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates, bool sameWorkbook = false);

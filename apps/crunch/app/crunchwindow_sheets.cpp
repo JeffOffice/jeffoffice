@@ -335,7 +335,21 @@ void CrunchWindow::moveCopyCommand()
                 const bool fresh = at == int(others.size());
                 toNote->clear();
                 list->setEnabled(at < 0);   // (the place among this workbook's sheets is for this workbook: a sheet put in another goes last)
-                if (at < 0) return;
+                if (at < 0) {
+                    // (a copy here: what it will not have is said before it is made, as the box says it for another workbook; Cancel leaves everything as it is)
+                    if (!copy->isChecked()) return;
+                    QStringList left;
+                    syncPanes();
+                    crunch::CarryBudget budget = carryBudget();
+                    for (const int s : request.sheets) {
+                        const std::shared_ptr<crunch::SheetCarry> carried = carryObjectsOf(s, &budget);
+                        prepareCopyInside(s, carried.get());
+                        for (const QString &what : std::as_const(carried->left))
+                            if (!left.contains(what)) left << what;
+                    }
+                    if (!left.isEmpty()) toNote->setText(tr("The copy will not have the %1: those are not copied yet. Choose OK to copy without them, or Cancel.").arg(QLocale().createSeparatedList(left)));
+                    return;
+                }
                 QStringList said;
                 if (!fresh && others[at].isNull()) {
                     toNote->setText(tr("That workbook has been closed."));
@@ -360,7 +374,7 @@ void CrunchWindow::moveCopyCommand()
                 if (!copy->isChecked()) said << tr("The sheets are taken out of this workbook. Formulas in other sheets that read them will show an error. Undo here brings them back.");
                 toNote->setText(said.join(QLatin1Char('\n')));
             };
-            connect(copy, &QCheckBox::toggled, &dialog, [explain, toBook](bool) { if (toBook->currentIndex() > 0) explain(); });
+            connect(copy, &QCheckBox::toggled, &dialog, [explain](bool) { explain(); });
             connect(toBook, QOverload<int>::of(&QComboBox::currentIndexChanged), &dialog, explain);
         }
         auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -392,12 +406,11 @@ void CrunchWindow::moveCopyCommand()
     for (const int s : request.sheets) {
         int made = -1;
         std::shared_ptr<crunch::SheetCarry> carry;
+        crunch::EditSession::SheetExport extras;
         if (request.copy) {
             syncPanes();
             carry = carryObjectsOf(s, &budget);
-            const crunch::NameTable &table = m_session->names();
-            for (int id = 0; id < table.slots(); ++id)
-                if (table.at(id).alive && table.at(id).scope == s) carry->names << table.at(id).name;
+            extras = prepareCopyInside(s, carry.get());
         }
         if (request.copy) {
             QString why;
@@ -415,6 +428,10 @@ void CrunchWindow::moveCopyCommand()
         }
         QString said = o.problem;
         if (carry && made >= 0) {
+            if (extras.ok) {
+                const QStringList notPut = m_session->putExtrasOfCopy(extras, made, m_loaded->book->info().sheets[made].name, true);
+                if (!notPut.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(QLocale().createSeparatedList(notPut));
+            }
             const QString lost = putCarriedObjects(*carry, made, m_loaded->book->info().sheets[made].name, QHash<QString, QString>(), true);
             if (!lost.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(lost);
         }
@@ -676,6 +693,27 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
     return out;
 }
 
+// What a copy inside the workbook takes besides the objects over the cells: the notes, the sheet's own names, and the sparklines come as they do to another workbook (the cells are the copy's own: not
+// taken). `carry->left` becomes everything the copy will not have, and `carry->names` the names of the sheet that stay the first sheet's (a chart that reads one keeps reading that).
+crunch::EditSession::SheetExport CrunchWindow::prepareCopyInside(int sheet, crunch::SheetCarry *carry)
+{
+    crunch::EditSession::SheetExport extras = m_session->exportSheet(sheet, filePath(), carry->left, QStringList(), true);
+    if (extras.ok) {
+        carry->left = extras.notCopied;
+        carry->left.removeAll(tr("sparklines that read other sheets"));   // (the copy reads those sheets as the first sheet does)
+    } else {
+        for (const QString &what : {tr("notes"), tr("sparklines"), tr("names that belong to the sheet alone (a print area, say)")})
+            if (!carry->left.contains(what)) carry->left << what;
+    }
+    const crunch::NameTable &table = m_session->names();
+    for (int id = 0; id < table.slots(); ++id) {
+        const QString &nm = table.at(id).name;
+        const auto carried = std::find_if(extras.ownNames.begin(), extras.ownNames.end(), [&](const crunch::EditSession::SheetExport::OwnName &o) { return o.name.compare(nm, Qt::CaseInsensitive) == 0; });
+        if (table.at(id).alive && table.at(id).scope == sheet && (!extras.ok || carried == extras.ownNames.end())) carry->names << nm;
+    }
+    return extras;
+}
+
 // Puts the objects on the sheet (new, in this workbook), as one step of Undo (`sameWorkbook`: the objects come from a sheet of this workbook, whose other sheets are still there to be read); answers what could not be put in (empty: all of it).
 QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates, bool sameWorkbook)
 {
@@ -695,8 +733,8 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
             auto follow = [&](QString *ref) {
                 if (ref->isEmpty()) return;
                 if (sameWorkbook) {
-                    // the same workbook: what is read on the copied sheet is read on the copy; the other sheets and the workbook's names are still the same ones. A name of the sheet alone has no copy
-                    // (the copy does not have the sheet's names), so a chart that reads one keeps reading the first sheet's
+                    // the same workbook: what is read on the copied sheet is read on the copy; the other sheets and the workbook's names are still the same ones. A name of the sheet alone that came
+                    // with the copy is the copy's now; one that could not come (`carry.names`) stays the first sheet's, and a chart that reads it keeps reading that
                     for (const QString &n : carry.names) {
                         const QRegularExpression own(QStringLiteral("^=?(?:(?:'%1'|%1)!)?%2$").arg(QRegularExpression::escape(QString(carry.sheetName).replace(QLatin1Char('\''), QStringLiteral("''"))), QRegularExpression::escape(n)),
                                                      QRegularExpression::CaseInsensitiveOption);

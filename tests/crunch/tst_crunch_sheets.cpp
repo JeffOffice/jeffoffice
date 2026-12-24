@@ -1500,7 +1500,7 @@ private Q_SLOTS:
     }
 
     // A chart in a copy inside the workbook reads the copy where it read its own sheet, and still reads the other sheets of the workbook; a name of the whole workbook stays; a name of the first sheet
-    // alone has no copy, so the chart keeps reading the first sheet's. One step of Undo, saved and read again.
+    // alone is the copy's own, and the chart reads that. One step of Undo, saved and read again.
     void aCopyInTheSameWorkbookKeepsItsChartReadingTheRightCells()
     {
         EditWindow e;
@@ -1532,7 +1532,7 @@ private Q_SLOTS:
             QCOMPARE(plain.plots[0].series[0].nameRef, QStringLiteral("'Data (2)'!$B$1"));
             QCOMPARE(plain.plots[0].series[1].valueRef, QStringLiteral("Other!$A$1:$A$3"));
             const jp::office::Chart names = lastChartOn(e.win.w, made);
-            QCOMPARE(names.plots[0].series[0].valueRef, QStringLiteral("Data!Local"));
+            QCOMPARE(names.plots[0].series[0].valueRef, QStringLiteral("'Data (2)'!Local"));
             QCOMPARE(names.plots[0].series[1].valueRef, QStringLiteral("Sales"));
         };
         check();
@@ -1549,6 +1549,131 @@ private Q_SLOTS:
         QVERIFY(drawingIn(e.path, made, &xml, &pictures, &charts));
         QCOMPARE(charts.size(), 2);
         QVERIFY(QString::fromUtf8(charts.first()).contains(QStringLiteral("'Data (2)'!$B$2:$B$4")));
+    }
+
+    // The notes of a sheet come with a copy inside the workbook: words, author, whether shown, and the box's size and place. The sheet and its notes are one step of Undo, and a saved copy has them.
+    void aCopyInTheSameWorkbookCarriesItsNotes()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        QVERIFY(s->setNote(0, 0, 0, QStringLiteral("hello"), QStringLiteral("Ann"), true, QStringLiteral("Note")).ok);
+        const NoteBox box = {true, 0, 2, 5, 10, 3, 4, 8, 20};
+        QVERIFY(s->setNoteBox(0, 0, 0, box, QStringLiteral("Size")).ok);
+        QVERIFY(s->setNote(0, 1, 0, QStringLiteral("quiet"), QStringLiteral("Bo"), false, QStringLiteral("Note")).ok);
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        QVERIFY2(!e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("notes"), Qt::CaseInsensitive), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        auto check = [&](crunch::EditSession *on) {
+            const NoteInfo *a = on->anchors().noteAt(2, 0, 0), *b = on->anchors().noteAt(2, 1, 0);
+            QVERIFY(a && b);
+            QCOMPARE(a->text, QStringLiteral("hello"));
+            QCOMPARE(a->author, QStringLiteral("Ann"));
+            QVERIFY(a->shown && !b->shown);
+            QVERIFY(a->box == box);
+            QCOMPARE(b->text, QStringLiteral("quiet"));
+        };
+        check(s);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        check(s);
+        QVERIFY(s->anchors().noteAt(0, 0, 0));   // (the first sheet keeps its own)
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(again.win.open(e.copyOfFile()));
+        QVERIFY(again.settle());
+        check(again.win.w.session());
+    }
+
+    // The names of a sheet alone come with a copy inside the workbook as names of the copy, reading the copy's cells; one that reads other sheets stays behind and is told. Saved, the copy has them.
+    void aCopyInTheSameWorkbookCarriesTheNamesOfTheSheet()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        crunch::EditSession::NameDraft near, away;
+        near.name = QStringLiteral("Local");
+        near.scope = 0;
+        near.text = QStringLiteral("=Data!$A$1");
+        away.name = QStringLiteral("Faraway");
+        away.scope = 0;
+        away.text = QStringLiteral("=Other!$A$1");
+        QVERIFY(s->defineName(near).ok);
+        QVERIFY(s->defineName(away).ok);
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        const QString told = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("names that belong to the sheet alone and read other sheets"), Qt::CaseInsensitive), qPrintable(told));
+        auto namesOf = [](crunch::EditSession *on, int sheet) {
+            QStringList out;
+            for (int id = 0; id < on->names().slots(); ++id)
+                if (on->names().at(id).alive && on->names().at(id).scope == sheet) out << on->names().at(id).name + QLatin1Char('=') + on->nameTextOf(id);
+            return out;
+        };
+        auto check = [&](crunch::EditSession *on) {
+            const QStringList copy = namesOf(on, 2);
+            QCOMPARE(copy.size(), 1);
+            QVERIFY2(copy[0].startsWith(QStringLiteral("Local=")) && copy[0].contains(QStringLiteral("Data (2)")) && copy[0].contains(QStringLiteral("$A$1")), qPrintable(copy[0]));
+            QCOMPARE(namesOf(on, 0).size(), 2);   // (the first sheet keeps both, reading its own cells)
+        };
+        check(s);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QVERIFY(namesOf(s, 2).isEmpty());
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        check(s);
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(again.win.open(e.copyOfFile()));
+        QVERIFY(again.settle());
+        check(again.win.w.session());
+    }
+
+    // The sparklines of a sheet read the copy in a copy inside the workbook (those that read other sheets still read them); one step of Undo, and the saved copy has them.
+    void aCopyInTheSameWorkbookCarriesItsSparklines()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        SparklineGroup near, far;
+        near.type = SparklineGroup::Type::Column;
+        near.sparklines.append({0, 4, QStringLiteral("Data!A1:B1")});
+        far.sparklines.append({1, 4, QStringLiteral("Other!A1:A3")});
+        QVERIFY(s->setSparklines(0, {near, far}, QStringLiteral("Create Sparklines")).ok);
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        QVERIFY2(!e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("sparklines"), Qt::CaseInsensitive), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        auto check = [&](crunch::EditSession *on) {
+            QCOMPARE(on->sparklinesOf(2).size(), 2);
+            QCOMPARE(on->sparklinesOf(2)[0].sparklines[0].source, QStringLiteral("'Data (2)'!A1:B1"));
+            QCOMPARE(on->sparklinesOf(2)[1].sparklines[0].source, QStringLiteral("Other!A1:A3"));
+            QCOMPARE(on->sparklinesOf(0)[0].sparklines[0].source, QStringLiteral("Data!A1:B1"));
+        };
+        check(s);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        check(s);
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(again.win.open(e.copyOfFile()));
+        QVERIFY(again.settle());
+        check(again.win.w.session());
     }
 
     // A chart that follows a pivot table comes in a copy inside the workbook as a plain chart of the numbers it showed (a copy of a sheet does not have its pivot tables, and a chart can't be made
@@ -2317,6 +2442,49 @@ private Q_SLOTS:
         copyToOther(src, dst, 0);
         QVERIFY(dst.settle());
         QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("notes past the first"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
+    }
+
+    // Choosing a copy inside the workbook says, in the box and before anything is made, what the copy will not have (here: notes past what the program holds), and Cancel changes nothing.
+    void aCopyInTheSameWorkbookSaysBeforehandWhatItLeavesOut()
+    {
+        QByteArray comments = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<comments xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><authors><author>Ann</author></authors><commentList>";
+        for (int r = 1; r <= 20050; ++r) comments += "<comment ref=\"E" + QByteArray::number(r) + "\" authorId=\"0\" shapeId=\"0\"><text><t>n" + QByteArray::number(r) + "</t></text></comment>";
+        comments += "</commentList></comments>";
+        ExtraPart part;
+        part.name = QStringLiteral("xl/comments1.xml");
+        part.data = comments;
+        part.contentType = QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml");
+        part.sheet = 0;
+        part.relId = QStringLiteral("rIdC");
+        part.relType = QStringLiteral("comments");
+        part.relTarget = QStringLiteral("../comments1.xml");
+        EditWindow e;
+        QVERIFY(e.open(withParts(dataBook(), {part})));
+        QVERIFY(e.settle());
+        e.win.w.sheetTabs()->selectOnly(0);
+        e.win.w.setActiveSheet(0);
+        const int steps = e.win.w.undoStack()->index();
+        QString said, before;
+        QTimer poll;
+        poll.setInterval(20);
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            auto *note = box ? box->findChild<QLabel *>(QStringLiteral("toBookNote")) : nullptr;
+            auto *copy = box ? box->findChild<QCheckBox *>(QStringLiteral("makeCopy")) : nullptr;
+            if (!note || !copy) return;
+            poll.stop();
+            before = note->text();
+            copy->setChecked(true);
+            said = note->text();
+            box->reject();
+        });
+        poll.start();
+        e.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+        poll.stop();
+        QVERIFY(before.isEmpty());
+        QVERIFY2(said.contains(QStringLiteral("The copy will not have the notes past the first")) && said.contains(QStringLiteral("Cancel")), qPrintable(said));
+        QCOMPARE(e.win.w.undoStack()->index(), steps);
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
     }
 
     // A note keeps the place and size of its box in a copy.
@@ -3097,7 +3265,7 @@ private Q_SLOTS:
         QVERIFY(copied.ok);
         QVERIFY2(copied.problem.contains(QStringLiteral("not copied")), qPrintable(copied.problem));
         e.win.w.undoStack()->undo();
-        // and through the window's command, the person is told
+        // and through the window's command, the notes come with it and are not told as left out
         e.win.w.setMoveCopyAsker([](CrunchWindow::MoveCopyRequest *r) {
             r->copy = true;
             r->before = -1;
@@ -3107,7 +3275,7 @@ private Q_SLOTS:
         e.win.w.setActiveSheet(1);
         e.win.told.clear();
         e.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
-        QVERIFY2(!e.win.told.isEmpty() && e.win.told.last().contains(QStringLiteral("not copied")), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QVERIFY2(!e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("notes"), Qt::CaseInsensitive), qPrintable(e.win.told.join(QLatin1Char('|'))));
         e.win.w.undoStack()->undo();
         // delete the sheet, and save
         QVERIFY(s->deleteSheet(1).ok);
