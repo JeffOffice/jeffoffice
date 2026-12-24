@@ -1,6 +1,8 @@
 #include "core/textexport.h"
 
+#include "core/printing.h"
 #include "core/writeprops.h"
+#include "flow/paginator.h"
 #include "sheet/csv.h"
 #include "sheet/xlscodepage.h"
 #include "text/textprops.h"
@@ -37,12 +39,135 @@ QString visibleText(WriteDoc &doc)
 
 namespace {
 
+// A document laid out as the paper has it for as long as this lives, and as it was after: hidden text, tracked markup, and field codes not shown, Web Layout and collapsed headings set aside.
+struct AsOnPaper {
+    explicit AsOnPaper(WriteDoc &doc)
+        : m_doc(doc), m_hidden(doc.showsHiddenText()), m_view(doc.revisionView()), m_codesAll(doc.allFieldCodesShown()), m_codeIds(doc.shownFieldCodes()), m_layout(doc)
+    {
+        if (m_hidden) m_doc.setShowHiddenText(false);
+        if (m_view != printRevisionView(false, m_view)) m_doc.setRevisionView(printRevisionView(false, m_view));
+        if (m_codesAll || !m_codeIds.isEmpty()) m_doc.setFieldCodes(false, {});
+    }
+    ~AsOnPaper()
+    {
+        if (m_codesAll || !m_codeIds.isEmpty()) m_doc.setFieldCodes(m_codesAll, m_codeIds);
+        if (m_doc.revisionView() != m_view) m_doc.setRevisionView(m_view);
+        if (m_doc.showsHiddenText() != m_hidden) m_doc.setShowHiddenText(m_hidden);
+    }
+    AsOnPaper(const AsOnPaper &) = delete;
+    AsOnPaper &operator=(const AsOnPaper &) = delete;
+
+private:
+    WriteDoc &m_doc;
+    bool m_hidden;
+    int m_view;
+    bool m_codesAll;
+    QSet<int> m_codeIds;
+    WriteDoc::PrintLayout m_layout;
+};
+
+struct LineSpan {
+    int pos = 0, end = 0;
+    bool hyphen = false;
+};
+
+// A paragraph's visible text as visibleText has it; with `at`, the text so far before each of the paragraph's characters (one more entry than it has characters).
+QString blockText(const QTextBlock &b, QVector<int> *at)
+{
+    QString out;
+    const int length = std::max(0, b.length() - 1);
+    if (at) at->assign(length + 1, 0);
+    int filled = 0;
+    for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fr = it.fragment();
+        const QTextCharFormat f = fr.charFormat();
+        const bool skip = f.boolProperty(tp::HiddenText) || f.hasProperty(prop::TrackedDeleted) || f.hasProperty(prop::Atom);
+        const QString text = fr.text();
+        const int from = fr.position() - b.position();
+        for (int j = 0; j < text.size() && from + j < length; ++j) {
+            if (at) {
+                for (; filled < from + j; ++filled) (*at)[filled] = int(out.size());
+                (*at)[filled++] = int(out.size());
+            }
+            const QChar c = text[j];
+            if (skip || c == QChar::ObjectReplacementCharacter) continue;
+            out += c == QChar::LineSeparator || c == QChar::ParagraphSeparator ? QLatin1Char('\n') : c;
+        }
+    }
+    if (at)
+        for (; filled <= length; ++filled) (*at)[filled] = int(out.size());
+    return out;
+}
+
+// The lines of a paragraph cut from its text, or none when they do not tile it.
+QStringList cutIntoLines(const QString &text, const QVector<int> &at, const QTextBlock &b, const QVector<LineSpan> &spans)
+{
+    const int length = int(at.size()) - 1;
+    QStringList lines;
+    int next = 0;
+    for (qsizetype i = 0; i < spans.size(); ++i) {
+        const int from = spans[i].pos - b.position();
+        const int to = std::min(spans[i].end - b.position(), length);
+        if (from < 0 || from > to || at[from] != next) return {};
+        QString line = text.mid(at[from], at[to] - at[from]);
+        next = at[to];
+        if (i + 1 < spans.size()) {
+            if (line.endsWith(QLatin1Char('\n'))) line.chop(1);   // (the break is the line's end)
+            else if (spans[i].hyphen) {
+                if (line.endsWith(QChar(0x00AD))) line.chop(1);
+                line += QLatin1Char('-');   // (the page draws one: a soft hyphen of the text, or a hyphenation point)
+            } else {
+                while (line.endsWith(QLatin1Char(' '))) line.chop(1);   // (the spaces at a wrap hang past the margin: not words)
+            }
+        }
+        lines << line;
+    }
+    return next == text.size() ? lines : QStringList();
+}
+
 const char *qtEncoderNameOf(int codePage)
 {
     return codePage == 932 ? "Shift_JIS" : codePage == 936 ? "GBK" : codePage == 949 ? "EUC-KR" : codePage == 950 ? "Big5" : nullptr;
 }
 
 } // namespace
+
+QString laidOutText(WriteDoc &doc, bool *pagesCut)
+{
+    AsOnPaper paper(doc);
+    flow::Paginator &pager = doc.pager();
+    const int pages = pager.pageCount();
+    if (pagesCut) *pagesCut = pages > kMostLinePages;
+    QHash<int, QVector<LineSpan>> byBlock, byCell;
+    bool tables = false;
+    for (QTextBlock b = doc.story()->begin(); b.isValid() && !tables; b = b.next()) tables = b.blockFormat().intProperty(flow::fp::Cell) != 0;
+    for (int i = 0; i < std::min(pages, kMostLinePages); ++i) {
+        for (const StoryLayout::LineBrief &l : pager.lines(i))
+            if (l.frame >= 0) byBlock[l.block].push_back({l.pos, l.end, l.hyphenEnd});
+        // (the page's lines for a table's cells are laid out at the column's width: a cell's own lines are in the table's layout on the page)
+        if (!tables) continue;
+        if (const std::unique_ptr<flow::MaterializedPage> page = pager.materialize(i))
+            for (const std::shared_ptr<flow::TableFragment> &fragment : page->tables)
+                fragment->forLines([&](const StoryLayout::LineBrief &l, const QRectF &) { byCell[l.block].push_back({l.pos, l.end, l.hyphenEnd}); });
+    }
+    QString out;
+    bool first = true;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        if (!first) out += QLatin1Char('\n');
+        first = false;
+        const auto &lineMap = b.blockFormat().intProperty(flow::fp::Cell) != 0 ? byCell : byBlock;
+        const auto spans = lineMap.constFind(b.position());
+        if (spans == lineMap.constEnd() || spans->size() < 2) {   // (no lines of its own, or the one: as the paragraph is)
+            out += blockText(b, nullptr);
+            continue;
+        }
+        QVector<int> at;
+        const QString text = blockText(b, &at);
+        const QStringList lines = cutIntoLines(text, at, b, *spans);
+        out += lines.isEmpty() ? text : lines.join(QLatin1Char('\n'));
+    }
+    return out;
+}
 
 const QVector<TextCodePage> &textCodePages()
 {
@@ -149,9 +274,10 @@ QString decodeTextFile(const QByteArray &bytes, const TextForm &form)
     return text;
 }
 
-QByteArray plainTextFile(WriteDoc &doc, TextEncoding encoding, LineEnds ends, int *lost, int codePage)
+QByteArray plainTextFile(WriteDoc &doc, TextEncoding encoding, LineEnds ends, int *lost, int codePage, bool atLines, bool *pagesCut)
 {
-    QString text = visibleText(doc);
+    if (pagesCut) *pagesCut = false;
+    QString text = atLines ? laidOutText(doc, pagesCut) : visibleText(doc);
     if (ends == LineEnds::Windows) text.replace(QLatin1Char('\n'), QStringLiteral("\r\n"));
     else if (ends == LineEnds::ClassicMac) text.replace(QLatin1Char('\n'), QLatin1Char('\r'));
     if (lost) *lost = 0;
