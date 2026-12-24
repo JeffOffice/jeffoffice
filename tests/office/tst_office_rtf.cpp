@@ -175,6 +175,92 @@ private Q_SLOTS:
         QVERIFY(!flatFile.contains("fldinst PAGE {"));
     }
 
+    // The begin marks of the fields of a .docx part, in order: L for a locked field, U for one that is not.
+    static QString lockTrace(const QByteArray &xml)
+    {
+        static const QRegularExpression begin(QStringLiteral("<w:fldChar[^>]*fldCharType=\"begin\"[^>]*>"));
+        static const QRegularExpression lock(QStringLiteral("fldLock=\"(1|true|on)\""));
+        QString out;
+        const QString x = QString::fromUtf8(xml);
+        for (auto it = begin.globalMatch(x); it.hasNext();) out += lock.match(it.next().captured(0)).hasMatch() ? QLatin1Char('L') : QLatin1Char('U');
+        return out;
+    }
+
+    static QByteArray lockedDocx(const QByteArray &paragraphs)
+    {
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" + paragraphs + "</w:body></w:document>",
+                  QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
+        return w.finish();
+    }
+
+    static QString lockedThroughRtf(const QByteArray &paragraphs, QByteArray *fileOut = nullptr)
+    {
+        Document d;
+        if (!wml::readDocx(lockedDocx(paragraphs), &d)) return QStringLiteral("read failed");
+        QString error;
+        const QByteArray file = rtf::writeRtf(d, nullptr, &error);
+        if (fileOut) *fileOut = file;
+        Package back;
+        if (file.isEmpty() || !back.read(rtf::toDocxPackage(file))) return QStringLiteral("round trip failed");
+        return lockTrace(back.part(QStringLiteral("/word/document.xml")));
+    }
+
+    // A locked field is still locked after the .rtf writer and reader; each level of nested fields keeps its own state; one that is not locked is written as it always was.
+    void lockedFieldStateSurvivesRtf()
+    {
+        auto mark = [](const char *t, bool locked = false) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + (locked ? "\" w:fldLock=\"1\"/></w:r>" : "\"/></w:r>"); };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        auto para = [](const QByteArray &runs) { return QByteArray("<w:p>") + runs + "</w:p>"; };
+        QByteArray file;
+        QCOMPARE(lockedThroughRtf(para(mark("begin", true) + code(" PAGE ") + mark("separate") + words("3") + mark("end")), &file), QStringLiteral("L"));
+        QVERIFY2(file.contains("{\\field\\fldlock{\\*\\fldinst PAGE}{\\fldrslt "), file.constData());
+        QCOMPARE(lockedThroughRtf(para(mark("begin") + code(" PAGE ") + mark("separate") + words("3") + mark("end")), &file), QStringLiteral("U"));
+        QVERIFY(!file.contains("fldlock"));
+        QVERIFY2(file.contains("{\\field{\\*\\fldinst PAGE}{\\fldrslt "), file.constData());
+        // (the same field with and without the state differs by the one word)
+        QByteArray plain, locked;
+        lockedThroughRtf(para(mark("begin") + code(" PAGE ") + mark("separate") + words("3") + mark("end")), &plain);
+        lockedThroughRtf(para(mark("begin", true) + code(" PAGE ") + mark("separate") + words("3") + mark("end")), &locked);
+        QCOMPARE(QByteArray(locked).replace("\\fldlock", ""), plain);
+        // A locked field holding an unlocked one, and the reverse.
+        QCOMPARE(lockedThroughRtf(para(mark("begin", true) + code("IF ") + mark("begin") + code("SEQ n") + mark("separate") + words("7") + mark("end") + code(" = 7") +
+                                       mark("separate") + words("y") + mark("end")), &file), QStringLiteral("LU"));
+        QVERIFY2(file.contains("{\\field\\fldlock{\\*\\fldinst IF {\\field{\\*\\fldinst SEQ n}"), file.constData());
+        QCOMPARE(lockedThroughRtf(para(mark("begin") + code("IF ") + mark("begin", true) + code("SEQ n") + mark("separate") + words("7") + mark("end") + code(" = 7") +
+                                       mark("separate") + words("y") + mark("end")), &file), QStringLiteral("UL"));
+        QVERIFY2(file.contains("{\\field{\\*\\fldinst IF {\\field\\fldlock{\\*\\fldinst SEQ n}"), file.constData());
+        // The field after a locked one is not locked by it.
+        QCOMPARE(lockedThroughRtf(para(mark("begin", true) + code(" A ") + mark("separate") + words("1") + mark("end") + mark("begin") + code(" B ") + mark("separate") + words("2") + mark("end"))),
+                 QStringLiteral("LU"));
+        // A locked field with two paragraphs in its result.
+        QCOMPARE(lockedThroughRtf(para(mark("begin", true) + code(" A ") + mark("separate") + words("one")) + para(words("two") + mark("end"))), QStringLiteral("L"));
+    }
+
+    // The word on a field group locks that field alone; where it is not valid, repeated, or with a number it does no harm.
+    void rtfReaderLockedFieldWord()
+    {
+        auto trace = [](const char *body) {
+            Package back;
+            if (!back.read(rtf::toDocxPackage(doc(body)))) return QStringLiteral("read failed");
+            return lockTrace(back.part(QStringLiteral("/word/document.xml")));
+        };
+        QCOMPARE(trace("\\pard{\\field\\fldlock{\\*\\fldinst A}{\\fldrslt a}}\\par"), QStringLiteral("L"));
+        QCOMPARE(trace("\\pard{\\field\\fldlock{\\*\\fldinst A}{\\fldrslt a}}{\\field{\\*\\fldinst B}{\\fldrslt b}}\\par"), QStringLiteral("LU"));
+        QCOMPARE(trace("\\pard{\\field\\fldlock{\\*\\fldinst A {\\field{\\*\\fldinst B}{\\fldrslt b}}}{\\fldrslt a}}\\par"), QStringLiteral("LU"));
+        QCOMPARE(trace("\\pard{\\field{\\*\\fldinst A {\\field\\fldlock{\\*\\fldinst B}{\\fldrslt b}}}{\\fldrslt a}}\\par"), QStringLiteral("UL"));
+        QCOMPARE(trace("\\pard{\\field\\fldlock\\fldlock{\\*\\fldinst A}{\\fldrslt a}}\\par"), QStringLiteral("L"));
+        // not valid: outside a field, after the code began or ended, after an inner field, with a number
+        QCOMPARE(trace("\\pard\\fldlock text{\\fldlock more}{\\field{\\*\\fldinst A}{\\fldrslt a}}\\par"), QStringLiteral("U"));
+        QCOMPARE(trace("\\pard{\\field{\\*\\fldinst A}\\fldlock{\\fldrslt a}}\\par"), QStringLiteral("U"));
+        QCOMPARE(trace("\\pard{\\field{\\*\\fldinst A}{\\fldrslt a\\fldlock}}\\par"), QStringLiteral("U"));
+        QCOMPARE(trace("\\pard{\\field{\\*\\fldinst A {\\field{\\*\\fldinst B}{\\fldrslt b}}\\fldlock}{\\fldrslt a}}\\par"), QStringLiteral("UU"));
+        QCOMPARE(trace("\\pard{\\field\\fldlock1{\\*\\fldinst A}{\\fldrslt a}}\\par"), QStringLiteral("U"));
+        QCOMPARE(trace("\\pard{\\field{\\*\\fldinst {\\fldlock A}}{\\fldrslt a}}\\par"), QStringLiteral("U"));
+    }
+
     // The reader keeps a field in the code of another as a field in its code, and holds a file of ten thousand fields in one another to the depth it keeps.
     void rtfReaderNestsFieldsInCodes()
     {
