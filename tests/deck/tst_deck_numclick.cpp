@@ -151,6 +151,13 @@ bool defineBulletFromFile(DeckWindow &w, const QString &file, QString *buttonSai
     return step == 2;
 }
 
+// Catches the box's message about a refused bullet picture, so that none is left open on the screen.
+struct BulletNotices {
+    QStringList told;
+    BulletNotices() { setBulletPictureNoticeStandIn([this](const QString &, const QString &words) { told << words; }); }
+    ~BulletNotices() { setBulletPictureNoticeStandIn({}); }
+};
+
 QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArray &bytes)
 {
     const QString path = dir.filePath(name);
@@ -671,6 +678,7 @@ private Q_SLOTS:
         // (and a good picture with 2 MB of padding after it: a reader ignores that, the size limit does not)
         const QByteArray padded = dotPng(QColor(10, 10, 10)) + QByteArray(2000000, '\0');
         QVERIFY(bulletPictureFits(padded));
+        BulletNotices notices;
         const QString files[] = {writeFile(dir, QStringLiteral("bomb.png"), bomb), writeFile(dir, QStringLiteral("text.png"), QByteArray("not a picture")), writeFile(dir, QStringLiteral("padded.png"), padded)};
         for (const QString &file : files) {
             QVERIFY(!file.isEmpty());
@@ -702,11 +710,7 @@ private Q_SLOTS:
         const QString heavy = writeFile(dir, QStringLiteral("heavy.png"), dotPng(QColor(10, 10, 10)) + QByteArray(kMostBulletPictureFileBytes, '\0'));
         const QString text = writeFile(dir, QStringLiteral("text.png"), QByteArray("not a picture"));
         QVERIFY(!good.isEmpty() && !dots.isEmpty() && !heavy.isEmpty() && !text.isEmpty());
-        struct StandIn {
-            QStringList told;
-            StandIn() { setBulletPictureNoticeStandIn([this](const QString &, const QString &words) { told << words; }); }
-            ~StandIn() { setBulletPictureNoticeStandIn({}); }
-        } standIn;
+        BulletNotices standIn;
         const QString tail = QStringLiteral(" Choose a smaller picture.");
         const std::pair<QString, QString> refused[] = {
             {heavy, QStringLiteral("This picture file is larger than 2 MB.") + tail},
