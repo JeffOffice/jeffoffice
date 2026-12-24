@@ -1244,7 +1244,11 @@ public:
     // Takes the snapshot (`filePath` is the file of the workbook, from the window). Not ok, with the reason, when the sheet can't be copied.
     // `drawn`: what the window's drawing layer has on the sheet, as words (pictures, charts, and shapes made in this session are not in the file yet): they are told with the rest of what is left out.
     // `together`: the names of the other sheets that are copied or moved with this one; what reads them stays a plain reference to their copies, not a link to the file.
-    SheetExport exportSheet(int sheet, const QString &filePath, const QStringList &drawn = QStringList(), const QStringList &together = QStringList()) const;
+    SheetExport exportSheet(int sheet, const QString &filePath, const QStringList &drawn = QStringList(), const QStringList &together = QStringList(), bool extrasOnly = false) const;
+    // `extrasOnly`: the cells are not taken (for a copy inside the workbook, which has them already): the notes, links, names of the sheet alone, and sparklines are.
+    // Puts what a copy inside the workbook does not make by itself on the new sheet `sheet`, named `name`: the notes and links, the names of the first sheet alone (as names of the copy), and with
+    // `sparklines` the sparklines, all reading the copy where they read the first sheet. Answers what could not be put in, in words.
+    QStringList putExtrasOfCopy(const SheetExport &data, int sheet, const QString &name, bool sparklines);
     // What copying the sheet to the workbook the session has would say before it is done: the reason it can't be (ok false), else what it leaves out and what it makes links of.
     // (what this workbook can't take of a sheet's snapshot, worded as importSheets words it when it leaves it out)
     QStringList transferRefusals(const SheetExport &data) const;
@@ -1983,6 +1987,9 @@ private:
     std::vector<CopyPoint> m_copies;
     const CopyPoint *copyPointOf(int sheet) const;
     QString notCopiedNote(int sheet, const QStringList *drawn = nullptr) const;
+    void putSparks(QVector<jp::office::sheet::SparklineGroup> groups, int sheet, const std::function<QString(const QString &)> &own, const QString &text, QStringList *notPut);
+    void putNotesAndLinks(const SheetExport &data, int sheet, const std::function<QString(const QString &)> &own, const QString &text, QStringList *notPut);
+    void putOwnNames(const SheetExport &data, int sheet, const std::function<QString(const QString &)> &own, QStringList *notPut);
     QStringList notCopiedKinds(int sheet) const;
     void applyPermute(jp::office::sheet::CellPermute &p, bool forward);
     void forgetNotes();

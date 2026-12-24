@@ -140,9 +140,74 @@ QString inParentheses(QString why)
 
 } // namespace
 
+// The parts of a sheet's snapshot that go on a sheet as steps of their own, one function each so that a copy inside the workbook puts them in as a copy to another workbook does. `own` turns a
+// formula of the first sheet into the one for the new sheet; what could not be put in is added to `notPut`, in words.
+void EditSession::putSparks(QVector<SparklineGroup> groups, int sheet, const std::function<QString(const QString &)> &own, const QString &text, QStringList *notPut)
+{
+    if (groups.isEmpty()) return;
+    for (SparklineGroup &g : groups) {
+        g.dateRange = own(g.dateRange);
+        for (Sparkline &sp : g.sparklines) sp.source = own(sp.source);
+    }
+    const Outcome done = setSparklines(sheet, groups, text);
+    if (!done.ok) *notPut << tr("sparklines (%1)").arg(inParentheses(done.problem));
+}
+
+void EditSession::putNotesAndLinks(const SheetExport &data, int sheet, const std::function<QString(const QString &)> &own, const QString &text, QStringList *notPut)
+{
+    if (data.notes.empty() && data.links.empty()) return;
+    QString noteWhy;
+    if (!canEditNotes(sheet, &noteWhy)) {
+        *notPut << tr("notes and links (%1)").arg(inParentheses(noteWhy));
+        return;
+    }
+    SideEdit side;
+    side.sheet = sheet;
+    for (const auto &[place, note] : data.notes) {
+        SideEdit::Note n;
+        n.row = quint32(place >> 32);
+        n.col = quint32(place & 0xFFFFFFFFu);
+        n.after = note;
+        side.notes.push_back(std::move(n));
+    }
+    for (const LinkSpec &l : data.links) {
+        LinkSpec c = l;
+        if (!c.location.isEmpty()) c.location = own(c.location);
+        side.linksAdded.push_back(std::move(c));
+    }
+    Step notesStep;
+    notesStep.sides.push_back(std::move(side));
+    pushNoGrowth(std::move(notesStep), text);
+}
+
+void EditSession::putOwnNames(const SheetExport &data, int sheet, const std::function<QString(const QString &)> &own, QStringList *notPut)
+{
+    for (const SheetExport::OwnName &n : data.ownNames) {
+        NameDraft d;
+        d.name = n.name;
+        d.scope = sheet;
+        d.text = QLatin1Char('=') + formulaToLocale(own(n.text), formulaLocale());
+        d.comment = n.comment;
+        d.hidden = n.hidden;
+        const Outcome done = defineName(d);
+        if (!done.ok) *notPut << tr("the name %1 (%2)").arg(n.name, inParentheses(done.problem));
+    }
+}
+
+QStringList EditSession::putExtrasOfCopy(const SheetExport &data, int sheet, const QString &name, bool sparklines)
+{
+    QStringList notPut;
+    auto own = [&](const QString &formula) { return formula.isEmpty() ? formula : jp::office::sheet::renameSheetInFormula(formula, data.sheetName, name); };
+    const QString text = tr("Copy Sheet");
+    putNotesAndLinks(data, sheet, own, text, &notPut);
+    putOwnNames(data, sheet, [&](const QString &f) { return f.isEmpty() ? f : jp::office::sheet::renameSheetInFormula(f, data.sheetName, name, nullptr, true); }, &notPut);
+    if (sparklines) putSparks(m_book->calc->sheet(sheet).sparklineGroups, sheet, own, text, &notPut);   // (the copy holds the first sheet's groups already, those that read other sheets too)
+    return notPut;
+}
+
 void EditSession::setTransferCapForTest(qint64 cells) { g_transferCap.store(cells); }
 
-EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &filePath, const QStringList &drawn, const QStringList &together) const
+EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &filePath, const QStringList &drawn, const QStringList &together, bool extrasOnly) const
 {
     SheetExport out;
     auto refuse = [&](const QString &why) {
@@ -299,7 +364,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         return true;
     };
     // (the cells that hold something are counted, not the rows and columns they reach: a sheet with one far cell is one cell)
-    if (s.extentRows > 0 && s.extentCols > 0)
+    if (!extrasOnly && s.extentRows > 0 && s.extentCols > 0)
         s.cells.forEachInRange(0, 0, s.extentRows - 1, s.extentCols - 1, [&](quint32 row, quint32 col, const Cell &) {
             if (++visited > cap) {
                 tooMany = true;
@@ -873,15 +938,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                     if (!done.ok) notPut << tr("formatting inside the text of cells (%1)").arg(inParentheses(done.problem));
                 }
             }
-            if (!data.sparks.isEmpty()) {
-                QVector<SparklineGroup> groups = sameTheme ? data.sparks : data.sparksResolved;
-                for (SparklineGroup &g : groups) {
-                    g.dateRange = own(g.dateRange);
-                    for (Sparkline &sp : g.sparklines) sp.source = own(sp.source);
-                }
-                const Outcome done = setSparklines(sheet, groups, tr("Copy Sheet to Another Workbook"));
-                if (!done.ok) notPut << tr("sparklines (%1)").arg(inParentheses(done.problem));
-            }
+            putSparks(sameTheme ? data.sparks : data.sparksResolved, sheet, own, tr("Copy Sheet to Another Workbook"), &notPut);
             if (!data.ignoredErrors.isEmpty()) {
                 const Outcome done = setIgnoredErrors(sheet, data.ignoredErrors, tr("Copy Sheet to Another Workbook"));
                 if (!done.ok) notPut << tr("cells left out of Error Checking (%1)").arg(inParentheses(done.problem));
@@ -915,30 +972,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 const Outcome done = setValidations(sheet, rules, tr("Copy Sheet to Another Workbook"));
                 if (!done.ok) notPut << tr("rules for what can be typed (%1)").arg(inParentheses(done.problem));
             }
-            if (!data.notes.empty() || !data.links.empty()) {
-                QString noteWhy;
-                if (!canEditNotes(sheet, &noteWhy)) {
-                    notPut << tr("notes and links (%1)").arg(inParentheses(noteWhy));
-                } else {
-                    SideEdit side;
-                    side.sheet = sheet;
-                    for (const auto &[place, note] : data.notes) {
-                        SideEdit::Note n;
-                        n.row = quint32(place >> 32);
-                        n.col = quint32(place & 0xFFFFFFFFu);
-                        n.after = note;
-                        side.notes.push_back(std::move(n));
-                    }
-                    for (const LinkSpec &l : data.links) {
-                        LinkSpec c = l;
-                        if (!c.location.isEmpty()) c.location = own(c.location);
-                        side.linksAdded.push_back(std::move(c));
-                    }
-                    Step notesStep;
-                    notesStep.sides.push_back(std::move(side));
-                    pushNoGrowth(std::move(notesStep), tr("Copy Sheet to Another Workbook"));
-                }
-            }
+            putNotesAndLinks(data, sheet, own, tr("Copy Sheet to Another Workbook"), &notPut);
             if (data.hasFilter) {
                 const Outcome done = setFilter(sheet, data.filter, tr("Copy Sheet to Another Workbook"));
                 if (!done.ok) notPut << tr("filter (%1)").arg(inParentheses(done.problem));
@@ -951,16 +985,7 @@ EditSession::Outcome EditSession::importSheets(const std::vector<const SheetExpo
                 const Outcome done = setTabColor(sheet, sameTheme ? data.tabColor : data.tabColorResolved);
                 if (!done.ok) notPut << tr("color of the tab (%1)").arg(inParentheses(done.problem));
             }
-            for (const SheetExport::OwnName &n : data.ownNames) {
-                NameDraft d;
-                d.name = n.name;
-                d.scope = sheet;
-                d.text = QLatin1Char('=') + formulaToLocale(own(n.text), formulaLocale());
-                d.comment = n.comment;
-                d.hidden = n.hidden;
-                const Outcome done = defineName(d);
-                if (!done.ok) notPut << tr("the name %1 (%2)").arg(n.name, inParentheses(done.problem));
-            }
+            putOwnNames(data, sheet, own, &notPut);
             if (carry) {
                 const QString left = carry(i, sheet, nm, mates);
                 if (!left.isEmpty()) notPut << left;

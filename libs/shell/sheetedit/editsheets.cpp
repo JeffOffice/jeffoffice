@@ -162,7 +162,8 @@ QString EditSession::notCopiedNote(int sheet, const QStringList *drawn) const
 {
     QStringList left = notCopiedKinds(sheet);
     if (drawn) {
-        left.removeAll(tr("pictures and charts"));
+        // (the window carries these too, and says what could not come in `drawn`)
+        for (const QString &c : {tr("pictures and charts"), tr("notes"), tr("sparklines"), tr("names that belong to the sheet alone (a print area, say)")}) left.removeAll(c);
         for (const QString &d : *drawn)
             if (!left.contains(d)) left << d;
     }
