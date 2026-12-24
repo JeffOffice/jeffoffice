@@ -1248,6 +1248,8 @@ public:
     // `extrasOnly`: the cells are not taken (for a copy inside the workbook, which has them already): the notes, links, names of the sheet alone, and sparklines are.
     // Puts what a copy inside the workbook does not make by itself on the new sheet `sheet`, named `name`: the notes and links, the names of the first sheet alone (as names of the copy), and with
     // `sparklines` the sparklines, all reading the copy where they read the first sheet. Answers what could not be put in, in words.
+    // The items as a sentence lists them ("a, b, and c"), in the person's language.
+    static QString spokenList(const QStringList &items);
     QStringList putExtrasOfCopy(const SheetExport &data, int sheet, const QString &name, bool sparklines);
     // What copying the sheet to the workbook the session has would say before it is done: the reason it can't be (ok false), else what it leaves out and what it makes links of.
     // (what this workbook can't take of a sheet's snapshot, worded as importSheets words it when it leaves it out)
