@@ -1570,7 +1570,7 @@ private:
     std::shared_ptr<crunch::SheetCarry> carryObjectsOf(int sheet, crunch::CarryBudget *budget);
     crunch::CarryBudget carryBudget() const;
     int m_carriesMade = 0;
-    QString putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates);
+    QString putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates, bool sameWorkbook = false);
     QStringList travelsWith(const QVector<int> &sheets, int sheet) const;
     void toggleSplit();
     // the sheets (crunchwindow_sheets.cpp): the tabs, and the commands that add, copy, rename, delete, move, hide, and color them

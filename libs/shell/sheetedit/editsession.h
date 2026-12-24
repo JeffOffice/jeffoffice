@@ -1180,7 +1180,8 @@ public:
     Outcome insertChartSheet(int before, const QString &name, int *made = nullptr);
     // Whether a sheet can be added (or, with `adding` false, deleted) now: the checks those steps make, asked before a group of steps is begun; else why.
     bool canChangeSheetList(bool adding, QString *why = nullptr);
-    Outcome copySheet(int sheet, int before, const QString &name, int *made = nullptr);
+    // `drawn`, when given, says that the window carries the objects over the cells to the copy itself: the note then names what it could not carry (this list) and not the pictures and charts.
+    Outcome copySheet(int sheet, int before, const QString &name, int *made = nullptr, const QStringList *drawn = nullptr);
     // ---- a sheet copied to ANOTHER workbook (sheettransfer.cpp). The first workbook's session makes a snapshot of the sheet (plain data: nothing in it points into the first workbook), and the
     // second's puts it in as a new sheet, in one step of Undo. The two never hold each other's cells: the snapshot is made with the first held back and let go, and then the second is held.
     struct TransferCell {
@@ -1981,7 +1982,7 @@ private:
     };
     std::vector<CopyPoint> m_copies;
     const CopyPoint *copyPointOf(int sheet) const;
-    QString notCopiedNote(int sheet) const;
+    QString notCopiedNote(int sheet, const QStringList *drawn = nullptr) const;
     QStringList notCopiedKinds(int sheet) const;
     void applyPermute(jp::office::sheet::CellPermute &p, bool forward);
     void forgetNotes();

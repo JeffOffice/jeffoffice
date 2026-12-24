@@ -124,6 +124,19 @@ void copyToOther(EditWindow &from, EditWindow &to, int sheet)
     from.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
 }
 
+// The sheet copied inside its own workbook through the window's own command (the box answers: copy, to the end, this workbook).
+void copyHere(EditWindow &e, int sheet)
+{
+    e.win.w.setMoveCopyAsker([](CrunchWindow::MoveCopyRequest *r) {
+        r->copy = true;
+        r->before = -1;
+        return true;
+    });
+    e.win.w.sheetTabs()->selectOnly(sheet);
+    e.win.w.setActiveSheet(sheet);
+    e.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+}
+
 // The window saved under the name, and the file read again (false when the save failed).
 bool saveWindowAs(CrunchWindow &w, const QString &path)
 {
@@ -1439,6 +1452,51 @@ private Q_SLOTS:
             const QString text = QString::fromUtf8(part);
             QVERIFY2(!text.contains(QStringLiteral("book.xlsx")) && !text.contains(QStringLiteral("PivotSecret")) && !text.contains(QStringLiteral("pivot")), qPrintable(text));
         }
+    }
+
+    // A copy inside the workbook takes the pictures and shapes too: where they are, what they say, their order, and the picture's own bytes (an object made here is written with its own copy of them). One step of Undo takes the
+    // sheet and its objects away, Redo brings them back; saved and read again. The note no longer says they are left out, and the first sheet keeps its own.
+    void aCopyInTheSameWorkbookKeepsPicturesAndShapes()
+    {
+        EditWindow e;
+        QVERIFY(e.open(drawnBook()));
+        QVERIFY(e.settle());
+        const QStringList wanted = objectsOf(e.win.w, 0);
+        QCOMPARE(wanted.size(), 2);
+        const DrawingAnchor logoAt = e.win.w.objects()->anchorOf(0, e.win.w.objects()->describe(0)[0].id);
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        const QString told = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(!told.contains(QStringLiteral("icture"), Qt::CaseInsensitive) && !told.contains(QStringLiteral("hape")), qPrintable(told));
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        const int made = 2;
+        QCOMPARE(objectsOf(e.win.w, made), wanted);
+        QCOMPARE(e.win.w.objects()->anchorOf(made, e.win.w.objects()->describe(made)[0].id).from.row, logoAt.from.row);
+        QCOMPARE(objectsOf(e.win.w, 0), wanted);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        QCOMPARE(e.win.w.undoStack()->index(), steps);
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        QCOMPARE(objectsOf(e.win.w, made), wanted);
+        QVERIFY(saveNow(e));
+        checkDrawnFile(e.path, made);
+        checkDrawnFile(e.path, 0);
+    }
+
+    // The same limit as for another workbook: more objects than one save writes are not all carried; the rest is left out, and said.
+    void aCopyInTheSameWorkbookLeavesOutWhatIsPastTheMostAndSaysSo()
+    {
+        EditWindow e;
+        QVERIFY(e.open(drawnBook(jp::office::sheet::kMaxAddedObjects)));
+        QVERIFY(e.settle());
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        const QString told = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("shapes, text boxes, and lines"), Qt::CaseInsensitive), qPrintable(told));
+        QCOMPARE(int(objectsOf(e.win.w, 2).size()), int(jp::office::sheet::kMaxAddedObjects));
     }
 
     // A move that can't put the objects in (the other workbook holds the most it may) is refused whole: the other workbook is exactly as it was (no sheet, step, table, name, or object more) and this one keeps the sheet.

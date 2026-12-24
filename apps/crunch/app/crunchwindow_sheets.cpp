@@ -387,14 +387,39 @@ void CrunchWindow::moveCopyCommand()
     const QString text = request.copy ? tr("Copy Sheets") : tr("Move Sheets");
     if (request.sheets.size() > 1) u->beginMacro(text);
     int last = -1;
+    // a copy takes the pictures, shapes, and charts with it, as a copy to another workbook does (the same count of what one save writes, over all the sheets); the sheet and its objects are one step of Undo
+    crunch::CarryBudget budget = carryBudget();
     for (const int s : request.sheets) {
         int made = -1;
-        const crunch::EditSession::Outcome o = request.copy ? m_session->copySheet(s, request.before, QString(), &made) : m_session->moveSheet(s, request.before);
+        std::shared_ptr<crunch::SheetCarry> carry;
+        if (request.copy) {
+            syncPanes();
+            carry = carryObjectsOf(s, &budget);
+            const crunch::NameTable &table = m_session->names();
+            for (int id = 0; id < table.slots(); ++id)
+                if (table.at(id).alive && table.at(id).scope == s) carry->names << table.at(id).name;
+        }
+        if (request.copy) {
+            QString why;
+            if (!m_session->canChangeSheetList(true, &why)) {
+                notice(tr("Copy Sheet"), why);
+                break;
+            }
+            u->beginMacro(text);   // (the sheet and its objects: one step)
+        }
+        const crunch::EditSession::Outcome o = request.copy ? m_session->copySheet(s, request.before, QString(), &made, carry ? &carry->left : nullptr) : m_session->moveSheet(s, request.before);
         if (!o.ok) {
+            if (request.copy) u->endMacro();
             notice(request.copy ? tr("Copy Sheet") : tr("Move Sheet"), o.problem);
             break;
         }
-        if (!o.problem.isEmpty()) notice(tr("Copy Sheet"), o.problem, false);
+        QString said = o.problem;
+        if (carry && made >= 0) {
+            const QString lost = putCarriedObjects(*carry, made, m_loaded->book->info().sheets[made].name, QHash<QString, QString>(), true);
+            if (!lost.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(lost);
+        }
+        if (request.copy) u->endMacro();
+        if (!said.isEmpty()) notice(tr("Copy Sheet"), said, false);
         if (made >= 0) last = made;
     }
     if (request.sheets.size() > 1) u->endMacro();
@@ -651,8 +676,8 @@ std::shared_ptr<crunch::SheetCarry> CrunchWindow::carryObjectsOf(int sheet, crun
     return out;
 }
 
-// Puts the objects on the sheet (new, in this workbook), as one step of Undo; answers what could not be put in (empty: all of it).
-QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates)
+// Puts the objects on the sheet (new, in this workbook), as one step of Undo (`sameWorkbook`: the objects come from a sheet of this workbook, whose other sheets are still there to be read); answers what could not be put in (empty: all of it).
+QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int sheet, const QString &name, const QHash<QString, QString> &mates, bool sameWorkbook)
 {
     if (carry.objects.empty()) return QString();
     if (!m_objects || !m_session) return tr("pictures and shapes (this workbook can't hold them now)");
@@ -669,6 +694,17 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
             jp::office::Chart chart = *item.chart;
             auto follow = [&](QString *ref) {
                 if (ref->isEmpty()) return;
+                if (sameWorkbook) {
+                    // the same workbook: what is read on the copied sheet is read on the copy; the other sheets and the workbook's names are still the same ones. A name of the sheet alone has no copy
+                    // (the copy does not have the sheet's names), so a chart that reads one keeps reading the first sheet's
+                    for (const QString &n : carry.names) {
+                        const QRegularExpression own(QStringLiteral("^=?(?:(?:'%1'|%1)!)?%2$").arg(QRegularExpression::escape(QString(carry.sheetName).replace(QLatin1Char('\''), QStringLiteral("''"))), QRegularExpression::escape(n)),
+                                                     QRegularExpression::CaseInsensitiveOption);
+                        if (own.match(*ref).hasMatch()) return;
+                    }
+                    *ref = renameSheetInFormula(*ref, carry.sheetName, name);
+                    return;
+                }
                 // a name goes only if it is one of this sheet's that go with it (as the names do for formulas: the others are the first workbook's, and here may be none or mean something else)
                 for (const QString &n : carry.names) {
                     const QRegularExpression own(QStringLiteral("^=?(?:(?:'%1'|%1)!)?%2$").arg(QRegularExpression::escape(QString(carry.sheetName).replace(QLatin1Char('\''), QStringLiteral("''"))), QRegularExpression::escape(n)),
@@ -725,7 +761,7 @@ QString CrunchWindow::putCarriedObjects(const crunch::SheetCarry &carry, int she
         edits.push_back(std::move(e));
     }
     if (!edits.empty()) {
-        const crunch::EditSession::Outcome o = m_session->changeObjects(std::move(edits), tr("Copy Sheet to Another Workbook"));
+        const crunch::EditSession::Outcome o = m_session->changeObjects(std::move(edits), sameWorkbook ? tr("Copy Sheet") : tr("Copy Sheet to Another Workbook"));
         if (!o.ok) {
             for (const int id : made) m_objects->discardMade(sheet, id);
             return tr("pictures and shapes (%1)").arg(o.problem);
