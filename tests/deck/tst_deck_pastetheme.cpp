@@ -272,7 +272,7 @@ private Q_SLOTS:
         QVERIFY(theme.size() < 600);
         QMap<QString, QByteArray> all;
         for (const QString &f : copied->formats()) all.insert(f, copied->data(f));
-        const QByteArray padded = theme.left(theme.size() - 1) + QByteArray(3000, ' ') + '}';
+        const QByteArray padded = theme.left(theme.size() - 1) + QByteArray(9000, ' ') + '}';
         QJsonObject fewColors = QJsonDocument::fromJson(theme).object();
         fewColors["colors"] = QJsonArray{QStringLiteral("#ff0000")};
         const QVector<QByteArray> variants{QByteArray(), padded, QJsonDocument(fewColors).toJson(QJsonDocument::Compact), QByteArrayLiteral("not json")};
@@ -485,6 +485,46 @@ private Q_SLOTS:
         dest->redo();
         QCOMPARE(dest->undoStack()->index(), pastedIndex);
         QCOMPARE(text(), pasted);
+    }
+    // Words that take their look from a named text style of the source (no color or font of their own) follow the destination's theme by default; Keep Source Formatting writes the style's color
+    // and font out as the source's theme made them, so the words look as they did there.
+    void wordsInANamedStyleKeepTheSourceLook()
+    {
+        ClipboardKept keep;
+        PaneGuard guard;
+        Pair p;
+        Editor *src = p.src.editor(), *dest = p.dest.editor();
+        const TextStyle *title = src->doc()->style(QStringLiteral("Title"));
+        QVERIFY(title);
+        QVERIFY(!title->chr.stringProperty(tp::ColorRefP).isEmpty());
+        QVERIFY(!title->chr.stringProperty(tp::ThemeFont).isEmpty());
+        auto s = std::make_shared<ShapeItem>();
+        s->rect = QRectF(40, 300, 120, 60);
+        s->storyId = src->doc()->createStory();
+        QTextCursor c(src->doc()->storyDoc(s->storyId));
+        QTextBlockFormat bf = c.blockFormat();
+        bf.setProperty(tp::StyleName, QStringLiteral("Title"));
+        c.setBlockFormat(bf);
+        c.insertText(QStringLiteral("Styled"));
+        const QString id = src->addItem(s);
+        for (const bool keepSource : {false, true}) {
+            QVERIFY(pasteInto(p.src, id, p.dest));
+            offered(p.dest);
+            if (keepSource) choose(p.dest, QStringLiteral("pasteOption0"));
+            const QString story = static_cast<ShapeItem *>(dest->surfaceItems().back().get())->storyId;
+            const Document &dd = *dest->doc();
+            QTextCursor at(dd.storyDoc(story));
+            at.setPosition(1);
+            const QTextCharFormat f = at.charFormat();
+            if (keepSource) {
+                QCOMPARE(ColorRef::fromString(f.stringProperty(tp::ColorRefP)).kind(), ColorRef::Rgb);
+                QCOMPARE(runColor(dd, story, 1), src->doc()->colors.c[Accent1]);
+                QCOMPARE(runFont(dd, story, 1), src->doc()->fonts.heading);
+            } else {
+                QVERIFY(f.stringProperty(tp::ColorRefP).isEmpty());
+                QVERIFY(!f.hasProperty(QTextFormat::FontFamilies));
+            }
+        }
     }
 };
 
