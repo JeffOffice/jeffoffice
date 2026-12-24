@@ -1271,6 +1271,71 @@ private Q_SLOTS:
         QVERIFY2(notes(longTitle).contains(note), qPrintable(notes(longTitle)));
     }
 
+    // A flat .fods document with `meta` (the text of an office:meta element, or none) placed first among the children of its root, where the format has it.
+    static QByteArray fodsWithMeta(const QByteArray &meta)
+    {
+        QByteArray flat = buildFods(table(QStringLiteral("S"), row(stringCell(QStringLiteral("x")))));
+        const int at = flat.indexOf("<office:styles>");
+        flat.insert(at, meta);
+        return flat;
+    }
+    static QByteArray metaElement(const QByteArray &inside) { return "<office:meta xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\">" + inside + "</office:meta>"; }
+    static Workbook openFods(const QByteArray &fods)
+    {
+        Workbook wb;
+        QString why;
+        if (!openBytes(fods, QStringLiteral("book.fods"), &wb, &why)) qWarning("%s", qPrintable(why));
+        return wb;
+    }
+
+    // The properties in the office:meta of a flat .fods document are read as those of an .ods part are, and go through a copy saved as .ods and as .xlsx.
+    void documentPropertiesOfAFlatDocumentAreRead()
+    {
+        const PackageProps want = someProperties();
+        int leftOut = 0;
+        const QByteArray inside = jp::office::odt::metaElementsXml(want) + jp::office::odt::userDefinedXml(want.custom, &leftOut);
+        QCOMPARE(leftOut, 0);
+        Workbook wb = openFods(fodsWithMeta(metaElement(inside)));
+        QCOMPARE(wb.foreignBook()->kind(), QStringLiteral(".fods"));
+        compareStandard(wb.documentProperties(), want);
+        QVERIFY(!wb.foreignBook()->changed().join(QLatin1Char('\n')).contains(QStringLiteral("document properties")));
+        QByteArray ods, xlsx;
+        CopyReport report;
+        QString why;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        compareStandard(open(ods).documentProperties(), want);
+        QVERIFY2(writeBaseXlsx(wb, &xlsx, &why), qPrintable(why));
+        Workbook again;
+        QVERIFY2(openBytes(xlsx, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
+        compareStandard(again.documentProperties(), want);
+        // (a flat document with none holds none)
+        QVERIFY(openFods(fodsWithMeta(QByteArray())).documentProperties().title.isEmpty());
+    }
+
+    // An office:meta that is too large, or holds a field too long to keep, in a flat document is told to the person as an .ods part is, and the sheets still open; the same bound and the same limits.
+    void anUnreadableFlatMetaIsNamedAndTheSheetsOpen()
+    {
+        using namespace jp::office::odt;
+        const QString note = QStringLiteral("document properties that could not be read");
+        auto notes = [](const Workbook &wb) { return wb.foreignBook()->changed().join(QLatin1Char('\n')); };
+        const QByteArray title = "<dc:title>kept</dc:title>";
+        // (as large as may be read: read; one byte more: not)
+        const qsizetype fixed = metaElement(title + "<!---->").size();
+        QByteArray atBound = metaElement(title + "<!--" + QByteArray(int(kMaxMetaBytes - fixed), 'a') + "-->");
+        QCOMPARE(qint64(atBound.size()), kMaxMetaBytes);
+        Workbook ok = openFods(fodsWithMeta(atBound));
+        QCOMPARE(ok.documentProperties().title, QStringLiteral("kept"));
+        QVERIFY(!notes(ok).contains(note));
+        Workbook big = openFods(fodsWithMeta(metaElement(title + "<!--" + QByteArray(int(kMaxMetaBytes - fixed + 1), 'a') + "-->")));
+        QVERIFY(big.documentProperties().title.isEmpty());
+        QVERIFY2(notes(big).contains(note), qPrintable(notes(big)));
+        QCOMPARE(big.info().sheets.size(), qsizetype(1));
+        // (a standard field too long to keep)
+        Workbook longTitle = openFods(fodsWithMeta(metaElement("<dc:title>" + QByteArray(kLongestPropertyValue + 1, 'a') + "</dc:title>")));
+        QVERIFY2(notes(longTitle).contains(note), qPrintable(notes(longTitle)));
+        QCOMPARE(longTitle.info().sheets.size(), qsizetype(1));
+    }
+
     // How many times a part is in the file's directory, in its list of types, and in the package's relationships (each must be once for a part that is there, and never for one that is not).
     static void expectPartOnce(const QByteArray &file, const QString &name, int times)
     {
