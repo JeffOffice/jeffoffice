@@ -467,6 +467,7 @@ public:
     struct SourceTheme {
         ColorScheme colors;
         FontScheme fonts;
+        QHash<QString, QPair<QString, QString>> styles;   // (a named text style's theme color and theme font, from its own and the styles it is based on)
     };
     std::optional<SourceTheme> otherThemeOn(const QMimeData *md) const;
     // The Paste Cells command: the spreadsheet cells the clipboard holds (an HTML table, or lines with tabs) are written over the selected table's cells, else made a table of their own (paste

@@ -48,7 +48,8 @@ static const char *kItemsMime = "application/x-jeffpub-items";
 // The theme of the presentation a copy was made in (its eight scheme colors and its two font names), so a paste can write the copy's theme references out as they were there.
 static const char *kThemeMime = "application/x-jeffpub-theme";
 // A real one is about 250 bytes; a font name is a few dozen characters.
-static constexpr qsizetype kMaxThemeBytes = 2048;
+static constexpr qsizetype kMaxThemeBytes = 8192;
+static constexpr int kMaxThemeStyles = 64;   // (a presentation has about 20)
 static constexpr int kMaxThemeFontChars = 128;
 
 using SourceTheme = Editor::SourceTheme;
@@ -57,7 +58,17 @@ static QByteArray themeMimeOf(const Document &d)
 {
     QJsonArray colors;
     for (int i = 0; i < SlotCount; ++i) colors.append(d.colors.slot(i).name(QColor::HexArgb));
-    return QJsonDocument(QJsonObject{{"colors", colors}, {"heading", d.fonts.heading.left(kMaxThemeFontChars)}, {"body", d.fonts.body.left(kMaxThemeFontChars)}}).toJson(QJsonDocument::Compact);
+    QJsonObject styles;
+    for (const TextStyle &st : d.styles) {
+        QString color, font;
+        const TextStyle *at = &st;
+        for (int depth = 0; at && depth < 8; ++depth, at = at->basedOn.isEmpty() ? nullptr : d.style(at->basedOn)) {
+            if (color.isEmpty()) color = at->chr.stringProperty(tp::ColorRefP);
+            if (font.isEmpty() && !at->chr.hasProperty(QTextFormat::FontFamilies)) font = at->chr.stringProperty(tp::ThemeFont);
+        }
+        if (styles.size() < kMaxThemeStyles && (!color.isEmpty() || !font.isEmpty())) styles.insert(st.name.left(kMaxThemeFontChars), QJsonArray{color.left(kMaxThemeFontChars), font.left(kMaxThemeFontChars)});
+    }
+    return QJsonDocument(QJsonObject{{"colors", colors}, {"heading", d.fonts.heading.left(kMaxThemeFontChars)}, {"body", d.fonts.body.left(kMaxThemeFontChars)}, {"styles", styles}}).toJson(QJsonDocument::Compact);
 }
 
 // The theme a copy came from, or none when the data has no theme, is too large, or is not one (data from an older build has none).
@@ -77,6 +88,11 @@ static std::optional<SourceTheme> themeFromMime(const QMimeData *md)
     }
     t.fonts.heading = o["heading"].toString().left(kMaxThemeFontChars);
     t.fonts.body = o["body"].toString().left(kMaxThemeFontChars);
+    const QJsonObject styles = o["styles"].toObject();
+    for (auto it = styles.begin(); it != styles.end() && t.styles.size() < kMaxThemeStyles; ++it) {
+        const QJsonArray v = it.value().toArray();
+        if (v.size() == 2) t.styles.insert(it.key().left(kMaxThemeFontChars), {v[0].toString().left(kMaxThemeFontChars), v[1].toString().left(kMaxThemeFontChars)});
+    }
     return t;
 }
 
@@ -141,6 +157,13 @@ static void bakeText(QTextDocument *sd, int from, int to, const SourceTheme &t)
             if (z <= from || a >= to) continue;
             QTextCharFormat cf = f.fragment().charFormat();
             bool changed = false;
+            // (a run with no color or font of its own takes them from its named style, here as the source had them)
+            QString styleName = cf.stringProperty(tp::CharStyle);
+            if (styleName.isEmpty()) styleName = b.blockFormat().stringProperty(tp::StyleName);
+            if (const auto st = t.styles.constFind(styleName); st != t.styles.cend()) {
+                if (!cf.hasProperty(tp::ColorRefP) && ColorRef::fromString(st->first).kind() == ColorRef::Scheme) cf.setProperty(tp::ColorRefP, st->first);
+                if (!cf.hasProperty(tp::ThemeFont) && !cf.hasProperty(QTextFormat::FontFamilies) && !st->second.isEmpty()) cf.setProperty(tp::ThemeFont, st->second);
+            }
             if (const ColorRef ref = ColorRef::fromString(cf.stringProperty(tp::ColorRefP)); ref.kind() == ColorRef::Scheme) {
                 const QColor c = ref.resolve(t.colors);
                 cf.setForeground(QBrush(c));
