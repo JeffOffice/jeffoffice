@@ -11,13 +11,16 @@
 #include "core/texteffects.h"
 #include "text/textengine.h"
 #include "text/textprops.h"
+#include "render/pictureguard.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QDate>
 #include <QDateTime>
 #include <QFont>
+#include <QImage>
 #include <QRegularExpression>
 #include <QTextDocument>
 #include <QTextFragment>
@@ -347,8 +350,18 @@ QString Exporter::listLevelXml(int level, const QTextBlockFormat &bf, const QTex
     }
     // A picture bullet is a list level that is an image (a picture of a kind this file keeps; any other is the bullet's character). The format has no size for it but its own: the bullet's size, or the text's.
     if (bullet) {
-        const QByteArray picture = lf.property(tp::BulletPicture).toByteArray();
-        const QString kind = picture.isEmpty() ? QString() : office::imageFormat(picture);
+        QByteArray picture = lf.property(tp::BulletPicture).toByteArray();
+        QString kind = picture.isEmpty() ? QString() : office::imageFormat(picture);
+        // (The picture box offers GIF and BMP too; this file keeps PNG and JPEG, so those two are kept as PNG, the same picture.)
+        if (kind == QLatin1String("gif") || kind == QLatin1String("bmp")) {
+            const QImage image = decodePictureWithinLimits(picture);
+            QByteArray png;
+            QBuffer buffer(&png);
+            if (!image.isNull() && buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "PNG")) {
+                picture = png;
+                kind = QStringLiteral("png");
+            }
+        }
         if ((kind == QLatin1String("png") || kind == QLatin1String("jpeg"))) {
             const QString part = addPictureBytes(QStringLiteral("bullet:") + QString::fromLatin1(QCryptographicHash::hash(picture, QCryptographicHash::Sha1).toHex()), picture, kind == QLatin1String("jpeg") ? QStringLiteral("jpg") : kind);
             if (!part.isEmpty()) {
