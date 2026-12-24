@@ -880,7 +880,7 @@ void CrunchWindow::askValueField(int dataIndex)
                 return;
             }
     const bool ranked = settings.showAs == QLatin1String("rankAscending") || settings.showAs == QLatin1String("rankDescending");
-    const bool relative = settings.showAs == QLatin1String("difference") || settings.showAs == QLatin1String("percent") || settings.showAs == QLatin1String("percentDiff") || settings.showAs == QLatin1String("runTotal") || ranked;
+    const bool relative = pivotShowsAgainstBaseField(settings.showAs);
     if (relative && settings.bases.isEmpty()) {
         notice(tr("Value Field Settings"), tr("Put a field in the rows or the columns first. A value is shown against the items of a field."));
         return;
@@ -895,7 +895,7 @@ void CrunchWindow::askValueField(int dataIndex)
         df.subtotal = settings.function;
         df.showDataAs = settings.showAs;
         df.baseField = relative ? settings.baseField : 0;
-        df.baseItem = relative && !ranked && settings.showAs != QLatin1String("runTotal") ? settings.baseItem : 0;
+        df.baseItem = pivotShowsAgainstBaseItem(settings.showAs) ? settings.baseItem : 0;
         if (!canFormat) {
         } else if (!settings.numFmtCode.isEmpty()) {
             df.numFmtCode = settings.numFmtCode;
