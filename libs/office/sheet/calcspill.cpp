@@ -460,6 +460,7 @@ void Calculation::releaseStrays()
     const std::vector<Stray> list = std::move(m_strays);
     m_strays.clear();
     m_strayPlaces.clear();
+    m_adoptedPlaces.clear();
     m_strayCount.store(0, std::memory_order_release);
     for (const Stray &st : list) {
         if (st.sheet < 0 || st.sheet >= int(m_sheets.size())) continue;
@@ -613,6 +614,10 @@ Value Calculation::applySpill(Node &n, quint32 id, const Value &v)
         s.cells.forEachInRangeReal(row0, col0, row0 + quint32(rows) - 1, col0 + quint32(cols) - 1, [&](quint32 row, quint32 col, const Cell &c) {
             if (row == row0 && col == col0) return true;
             if (!heldByOther(c, formula)) return true;
+            if (!m_adoptedPlaces.empty()) {
+                const auto own = m_adoptedPlaces.find(StrayPlace{sheet, s.cells.rowIdAt(row), s.cells.colIdAt(col)});
+                if (own != m_adoptedPlaces.end() && own->second == formula) return true;
+            }
             if (loaded && v.isArray() && sameConstant(c, v.at(int(row - row0), int(col - col0)))) {
                 adopt.push_back({row, col, c});
                 return true;
@@ -630,6 +635,7 @@ Value Calculation::applySpill(Node &n, quint32 id, const Value &v)
             const quint32 rowId = s.cells.rowIdAt(e.row), colId = s.cells.colIdAt(e.col);
             if (defer) {
                 m_strays.push_back({sheet, rowId, colId, formula, quint8(blocked ? 2 : 1), e.cell});
+                if (!blocked) m_adoptedPlaces[StrayPlace{sheet, rowId, colId}] = formula;
                 m_strayCount.store(qint64(m_strays.size()), std::memory_order_release);
                 if (blocked) tellGone(sheet, rowId, colId);
                 continue;
