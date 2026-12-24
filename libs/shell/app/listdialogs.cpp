@@ -3,7 +3,9 @@
 #include "text/numbersystems.h"
 #include "text/textengine.h"
 #include "render/pictureguard.h"
+#include "app/plaintext.h"
 
+#include <QBuffer>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -16,6 +18,7 @@
 #include <QFileDialog>
 #include <QFontComboBox>
 #include <QImage>
+#include <QImageReader>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -28,13 +31,38 @@
 
 namespace jp {
 
-QByteArray readBulletPictureFile(const QString &file)
+namespace {
+std::function<void(const QString &, const QString &)> g_bulletNoticeStandIn;
+}
+
+void setBulletPictureNoticeStandIn(const std::function<void(const QString &, const QString &)> &standIn) { g_bulletNoticeStandIn = standIn; }
+
+QByteArray readBulletPictureFile(const QString &file, QString *why)
 {
+    auto refuse = [&](const QString &words) {
+        if (why) *why = words;
+        return QByteArray();
+    };
+    const QString notPicture = QCoreApplication::translate("jp::ListDialogs", "This file is not a picture JeffOffice can use. Choose a PNG, JPEG, GIF, or BMP file.");
     QFile f(file);
-    if (!f.open(QIODevice::ReadOnly) || f.size() > 2000000) return QByteArray();
+    if (!f.open(QIODevice::ReadOnly)) return refuse(QCoreApplication::translate("jp::ListDialogs", "This file could not be opened. Choose another picture."));
+    if (f.size() > kMostBulletPictureFileBytes)
+        return refuse(QCoreApplication::translate("jp::ListDialogs", "This picture file is larger than %1 MB. Choose a smaller picture.").arg(kMostBulletPictureFileBytes / 1000000));
     const QByteArray bytes = f.readAll();
+    const QString tooBig = QCoreApplication::translate("jp::ListDialogs", "This picture has too many dots to use as a bullet. Choose a smaller picture.");
     // The header is judged before a pixel is made: a small file can declare a picture of a gigabyte, and one that no bullet can use is not decoded at all.
-    return bulletPictureFits(bytes) && !decodePictureWithinLimits(bytes).isNull() ? bytes : QByteArray();
+    if (!bulletPictureFits(bytes)) {
+        QBuffer buffer;
+        buffer.setData(bytes);
+        buffer.open(QIODevice::ReadOnly);
+        QImageReader reader(&buffer);
+        const QByteArray format = reader.format();
+        const QSize size = reader.size();
+        const bool kind = format == "png" || format == "jpeg" || format == "gif" || format == "bmp";
+        return refuse(kind && size.isValid() && qint64(size.width()) * size.height() > kMostBulletPicturePixels ? tooBig : notPicture);
+    }
+    if (decodePictureWithinLimits(bytes).isNull()) return refuse(notPicture);
+    return bytes;
 }
 
 namespace {
@@ -118,8 +146,14 @@ bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker
     QObject::connect(pictureButton, &QPushButton::clicked, &d, [&] {
         const QString file = QFileDialog::getOpenFileName(&d, QCoreApplication::translate("jp::ListDialogs", "Choose a Picture for the Bullet"), QString(), QCoreApplication::translate("jp::ListDialogs", "Pictures (*.png *.jpg *.jpeg *.gif *.bmp)"));
         if (file.isEmpty()) return;
-        const QByteArray bytes = readBulletPictureFile(file);
-        if (bytes.isEmpty()) return;
+        QString why;
+        const QByteArray bytes = readBulletPictureFile(file, &why);
+        if (bytes.isEmpty()) {
+            const QString title = QCoreApplication::translate("jp::ListDialogs", "Choose a Picture for the Bullet");
+            if (g_bulletNoticeStandIn) g_bulletNoticeStandIn(title, why);
+            else plainWarning(&d, title, why);
+            return;
+        }
         picture = bytes;
         pictureButton->setText(QCoreApplication::translate("jp::ListDialogs", "Picture… (chosen)"));
     });

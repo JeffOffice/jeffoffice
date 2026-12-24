@@ -33,8 +33,13 @@ struct ListLevelLook {
 // Picks a symbol for a bullet (the app's Symbol box): true when one was chosen, with its character and font.
 using SymbolPicker = std::function<bool(QWidget *parent, QString *character, QString *font)>;
 
-// The bytes of a picture file chosen for a bullet: a file of at most 2 MB that a bullet can use (bulletPictureFits) and that decodes within the picture limits. Empty when it is not one.
-QByteArray readBulletPictureFile(const QString &file);
+// The most bytes a picture file chosen for a bullet may have.
+constexpr qint64 kMostBulletPictureFileBytes = 2000000;
+// The bytes of a picture file chosen for a bullet: a file of at most kMostBulletPictureFileBytes that a bullet can use (bulletPictureFits) and that decodes within the picture limits. Empty when it is not one;
+// `why` (when given) then holds the sentence for the person: what happened and what to do.
+QByteArray readBulletPictureFile(const QString &file, QString *why = nullptr);
+// Where the box's message about a refused picture goes instead of on the screen (for tests); an empty function puts it back.
+void setBulletPictureNoticeStandIn(const std::function<void(const QString &title, const QString &text)> &standIn);
 // Define New Bullet: a symbol (from `pick`, or typed), its font, size, and color. False when canceled; `look` is then as it was.
 bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker &pick, ListBoxes mode = ListBoxes::Full);
 // Define New Number Format: the style (1, 2, 3 / A, B, C / a, b, c / I, II, III / i, ii, iii), the text round the number (with %1 for the number), its alignment, and where it starts.
