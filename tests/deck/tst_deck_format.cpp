@@ -1787,10 +1787,10 @@ private Q_SLOTS:
         QVERIFY(md);
         QCOMPARE(pasteOriginOf(md, ed->originId()), PasteFrom::SameDocument);
         QCOMPARE(pasteOriginOf(md, other.editor()->originId()), PasteFrom::OtherDocument);
-        // the Options page's rows are the three ways, each with the two forms
+        // the Options page's rows are the three ways, each with the two forms (between presentations also Use Destination Theme)
         const QVector<PasteDefaultRow> rows = DeckWindow::pasteDefaultRows();
         QCOMPARE(rows.size(), 3);
-        for (const PasteDefaultRow &row : rows) QCOMPARE(row.choices.size(), 2);
+        for (const PasteDefaultRow &row : rows) QCOMPARE(row.choices.size(), row.from == PasteFrom::OtherDocument ? 3 : 2);
         st.remove(QStringLiteral("edit/pasteDefaultProgram"));
     }
 
