@@ -132,7 +132,9 @@ bool defineBulletFromFile(DeckWindow &w, const QString &file, QString *buttonSai
             QMetaObject::invokeMethod(chooser, "accept");
         } else if (auto *box = qobject_cast<QDialog *>(top); box && box->objectName() == QLatin1String("defineBulletDialog")) {
             auto *picture = box->findChild<QPushButton *>(QStringLiteral("bulletPicture"));
-            if (step == 0) {
+            if (!picture || !picture->isVisibleTo(box)) {   // (the box offers no Picture)
+                box->reject();
+            } else if (step == 0) {
                 step = 1;
                 QMetaObject::invokeMethod(picture, "click", Qt::QueuedConnection);   // (it opens the file box, which the next beats answer: a timer does not fire while its own beat is open)
             } else if (step == 2 || ++beats > 250) {
@@ -608,6 +610,80 @@ private Q_SLOTS:
         }
         // The picture is drawn as a file's is: the layout's marker for the paragraph is the picture, not a character.
         QVERIFY(!bulletPictureImage(png).isNull());
+    }
+
+    // The picture is kept through Save and Open in both forms, once in the file however many paragraphs and boxes use it. (Nothing saves the old binary form: a deck that came from one is saved as .pptx or .odp.)
+    void aPictureBulletIsKeptOnceThroughSaveAndOpenInBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray png = dotPng(QColor(0, 120, 200));
+        const QString file = writeFile(dir, QStringLiteral("dot.png"), png);
+        QVERIFY(!file.isEmpty());
+        for (const QString &ending : {QStringLiteral(".pptx"), QStringLiteral(".odp")}) {
+            DeckWindow w;
+            open(w);
+            Editor *ed = w.editor();
+            auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 400, 400, 100), QStringLiteral("one\ntwo\nthree")));
+            ed->addItem(box);
+            for (const QString &id : {bodyOf(ed)->id, box->id}) {
+                ed->select(id);
+                QVERIFY(defineBulletFromFile(w, file, nullptr));
+            }
+            ed->endTextEdit();
+            const QString path = dir.filePath(QStringLiteral("pictures") + ending);
+            QVERIFY2(w.saveTo(path), qPrintable(ending));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QMap<QString, QByteArray> entries;
+            QString why;
+            QVERIFY2(jp::readZip(f.readAll(), entries, &why), qPrintable(why));
+            int copies = 0;
+            for (const QByteArray &data : std::as_const(entries)) copies += data == png;
+            QVERIFY2(copies == 1, qPrintable(ending + ": " + QString::number(copies)));
+            QString error;
+            const auto back = deck::importAnyPresentationFile(path, &error);
+            QVERIFY2(back, qPrintable(error));
+            QTextDocument *story = deckhelp::bodyOfSlide(*back, 0);
+            QVERIFY(story);
+            QVERIFY2(allPictureBullets(story, png), qPrintable(ending));
+        }
+    }
+
+    // A BMP is one of the kinds the box offers; an .odp keeps PNG and JPEG, so there it is kept as a PNG of the same picture, and it is still the bullet on reopening, in both forms.
+    void aBmpPictureBulletSurvivesBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage dot(8, 8, QImage::Format_RGB32);
+        dot.fill(QColor(30, 160, 60));
+        QByteArray bmp;
+        QBuffer buffer(&bmp);
+        buffer.open(QIODevice::WriteOnly);
+        QVERIFY(dot.save(&buffer, "BMP"));
+        const QString file = writeFile(dir, QStringLiteral("dot.bmp"), bmp);
+        QVERIFY(!file.isEmpty());
+        for (const QString &ending : {QStringLiteral(".pptx"), QStringLiteral(".odp")}) {
+            DeckWindow w;
+            open(w);
+            Editor *ed = w.editor();
+            ed->select(bodyOf(ed)->id);
+            QVERIFY(defineBulletFromFile(w, file, nullptr));
+            ed->endTextEdit();
+            const QString path = dir.filePath(QStringLiteral("bmp") + ending);
+            QVERIFY2(w.saveTo(path), qPrintable(ending));
+            QString error;
+            const auto back = deck::importAnyPresentationFile(path, &error);
+            QVERIFY2(back, qPrintable(error));
+            QTextDocument *story = deckhelp::bodyOfSlide(*back, 0);
+            QVERIFY(story);
+            for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
+                QVERIFY2(b.textList(), qPrintable(ending));
+                const QByteArray kept = b.textList()->format().property(tp::BulletPicture).toByteArray();
+                QVERIFY2(!kept.isEmpty() && bulletPictureFits(kept), qPrintable(ending));
+                QVERIFY2(bulletPictureImage(kept).pixelColor(4, 4) == QColor(30, 160, 60), qPrintable(ending));
+            }
+        }
     }
 
     void picturesOfThePickedBullets()

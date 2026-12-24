@@ -124,6 +124,7 @@ bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker
         pictureButton->setText(QCoreApplication::translate("jp::ListDialogs", "Picture… (chosen)"));
     });
     if (mode != ListBoxes::Plain) row->addWidget(pictureButton);
+    else pictureButton->hide();   // (not in the layout: it would show as a stray button in the corner)
     form->addRow(QCoreApplication::translate("jp::ListDialogs", "Bullet character"), row);
     form->addRow(useFont);
     form->addRow(QCoreApplication::translate("jp::ListDialogs", "Font"), font);
