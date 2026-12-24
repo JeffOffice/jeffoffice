@@ -101,7 +101,7 @@ struct Story {
     };
     QVector<Level> levels = QVector<Level>(1);
     RowDef def[kMaxTableDepth + 2];
-    struct FieldRec { bool real = false, begun = false; };
+    struct FieldRec { bool real = false, begun = false, inCode = false; };   // inCode: its mark and the code before an inner field are written; the rest of the code follows
     QVector<FieldRec> fields;
     bool hasContent() const { return !runs.isEmpty() || !text.isEmpty(); }
 };
@@ -1015,10 +1015,10 @@ void Reader::popGroup()
             break;
         case Dest::FldInst: {
             Story &s = story();
-            if (!s.fields.isEmpty() && s.fields.last().real && !s.fields.last().begun && !m_instr.isEmpty()) {
+            if (!s.fields.isEmpty() && s.fields.last().real && !s.fields.last().begun && (!m_instr.isEmpty() || s.fields.last().inCode)) {
                 const Chr &c = m_stack[m_stack.size() - 2].chr;
-                addRaw(s, "<w:fldChar w:fldCharType=\"begin\"/>", c);
-                addRaw(s, "<w:instrText xml:space=\"preserve\">" + xmlEscape(QString::fromUtf8(m_instr)) + "</w:instrText>", c);
+                if (!s.fields.last().inCode) addRaw(s, "<w:fldChar w:fldCharType=\"begin\"/>", c);
+                if (!m_instr.isEmpty()) addRaw(s, "<w:instrText xml:space=\"preserve\">" + xmlEscape(QString::fromUtf8(m_instr)) + "</w:instrText>", c);
                 addRaw(s, "<w:fldChar w:fldCharType=\"separate\"/>", c);
                 s.fields.last().begun = true;
             }
@@ -1595,6 +1595,13 @@ void Reader::destWord(State &g, uint32_t h, bool has, int param, bool *handled)
         }
         break;
     case H("field"): {
+        // (A field inside the code of another: the outer field's mark and the code so far are written first, so the inner one stands in its code as it does in a .docx.)
+        if (g.dest == Dest::FldInst && !s.fields.isEmpty() && s.fields.last().real && !s.fields.last().begun && s.fields.size() < kMaxFieldDepth) {
+            if (!s.fields.last().inCode) addRaw(s, "<w:fldChar w:fldCharType=\"begin\"/>", g.chr);
+            if (!m_instr.isEmpty()) addRaw(s, "<w:instrText xml:space=\"preserve\">" + xmlEscape(QString::fromUtf8(m_instr)) + "</w:instrText>", g.chr);
+            s.fields.last().inCode = true;
+            m_instr.clear();
+        }
         enter(Dest::Field);
         Story::FieldRec f;
         f.real = s.fields.size() < kMaxFieldDepth;
