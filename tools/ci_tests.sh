@@ -21,19 +21,37 @@ set -u
 
 ext=""; [ "${RUNNER_OS:-}" = "Windows" ] && ext=".exe"
 
-# Seconds of the test classes that take the longest (Windows, the larger of main runs 44448516425 and 44436758934, Nov 19 2026; S22), for dealing the classes of a
-# program to its parts. Before Nov 19 they were from Nov 14 and stale:
-# on Nov 15 the two parts of crunchtests, dealt equal by these, took 266 s and 738 s on Windows (run 43728103514). Every run now prints the 12 slowest classes of each
-# part ("<part> CLASSTIME <class> <seconds>", from JP_CLASS_TIMES, tests/testrunner.cpp): take the weights from there.
-WEIGHTS="CrunchWindowTests=146 CrunchStructModelTests=122 CrunchReviewTests=94 CrunchViewEditTests=93 CrunchTablesTests=88 CrunchBarcodeTests=78
-CrunchTextBoxTests=70 CrunchPrintTests=58 CrunchCellsTests=52 CrunchEditTests=41 CrunchHostileTests=36 CrunchPivotTests=32 CrunchFindTests=30
-CrunchChartTests=29 CrunchDrawingTests=28 CrunchFormulasTests=28 CrunchXlsTests=27 CrunchKeepTests=25 CrunchSortTests=20 CrunchProofTests=15
-CrunchFormatUiTests=13 CrunchNotesTests=11 CrunchOpsTests=11 CrunchTabs2Tests=9
-SheetEvalTests=118 SheetStructureTests=40 SheetCalculationTests=18 SheetPivotTests=17 SheetOdsChartTests=13 SheetCryptTests=13
-DeckTableLimitsTests=77 DeckReviewTests=55 DeckTableTests=51 DeckThemeTests=32 DeckFileTests=28 DeckOdpTests=26 DeckMediaTests=20 DeckMasterTests=18
-ShellGrammarRulesTests=388 ShellPackAndGoTests=175 PubCommentTests=76 PubCommandsTests=44 PubPictureTests=26 PubFileTests=20 PubFindTests=19
-PubExportTests=18 PubObjectsTests=17 PubTextTests=17 PubWindowTests=16 ShellIsolationTests=10"
+# Seconds of the test classes (Windows, our own machine, 16 side by side: the mean of two runs on main, Dec 23 and 24 2026; each run prints the 12 slowest classes of each part,
+# "<part> CLASSTIME <class> <seconds>", from JP_CLASS_TIMES, tests/testrunner.cpp: take the weights from there). A class that did not make that list weighs DEFAULT_WEIGHT.
+# One class alone over 250 s is not split: ShellPackAndGoTests (306 s, in jptests).
+WEIGHTS="CrunchStructModelTests=183 CrunchCellsTests=171 CrunchBarcodeTests=110 CrunchPrintTests=101 CrunchEditTests=94 CrunchKeepTests=92 CrunchReviewTests=71
+CrunchFitAllTests=70 CrunchPivotTests=69 CrunchXlsTests=66 CrunchHostileTests=47 CrunchChartTests=46 CrunchDrawingTests=45 CrunchTabs2Tests=40
+CrunchTablesTests=34 CrunchCondFormatTests=28 CrunchNotesConvertedTests=27 CrunchSortTests=26 CrunchShapeTextTests=26 CrunchFormatUiTests=26
+CrunchInfoTests=25 CrunchGapTests=24 CrunchWindowTests=22 CrunchSheetsTests=22 CrunchProofTests=19 CrunchHomeInsertTests=19 CrunchShapeEditTests=18
+CrunchQuickTests=18 CrunchOutlineTests=17 CrunchPasteSpecialTests=16 CrunchConvertTests=14 CrunchTextTests=13 CrunchC13FileTests=13 CrunchOpsTests=12
+CrunchGap2Tests=12 CrunchStepsEditorTests=11 CrunchFormulasTests=11 CrunchFormatTests=11 CrunchFindTests=10 CrunchClipTests=10 CrunchC12FileTests=10
+CrunchTrackedTests=9 CrunchThemeTests=9 CrunchLanguageTests=9 CrunchCopyTests=9 CrunchValidationExtTests=8 CrunchPasteRichTests=8 CrunchObjectTests=8
+CrunchNotesTests=8 CrunchFilterTests=8 CrunchPageNumberTests=7
+SheetEvalTests=164 SheetCryptTests=35 SheetCalculationTests=26 SheetOdsChartTests=22 SheetSessionTests=19 SheetStructureTests=17
+SheetChartEditTests=17 SheetXlsTextBoxTests=16 SheetOdsDrawTests=14 SheetDataSourceTests=12 SheetPivotTests=11 SheetDrawingTests=10 SheetGraphTests=9
+SheetCellTests=9 SheetNotesTests=8 SheetBoundsTests=8 SheetLineMapTests=7 SheetIdFrameTests=7 SheetFnMoreTests=6 SheetOdsNotesTests=5
+SheetOdsCondFormatTests=5 SheetOldSaveTests=4 SheetLimitTests=4 SheetCsvHostileTests=4 SheetXlsHostileTests=3 SheetOdsReviewTests=3 SheetFnDateTests=3
+SheetRowSkipTests=2 SheetOdsHostileTests=2 SheetNumberFormatTests=2 SheetCsvTests=2 SheetXlsPictureTests=1 SheetXlsChartTests=1 SheetPaneTests=1
+SheetXlsPrintTests=0 SheetXlsFormulaTests=0 SheetValidateTests=0
+DeckWindowTests=235 DeckChartTests=193 DeckOdpTests=90 DeckTableTests=74 DeckReviewTests=74 DeckFileTests=65 DeckThemeTests=50 DeckSlideShowTests=46
+DeckMediaTests=44 DeckInfoTests=43 DeckAnimationTests=42 DeckLines11Tests=37 DeckOutputTests=31 DeckFormatTests=31 DeckPptxObjectsTests=28
+DeckMasterTests=28 DeckRemoveBgTests=27 DeckPptxExportTests=26 DeckObjectTests=18 DeckPptxImportTests=17 DeckColorViewTests=17
+DeckShapeEffectsTests=16 DeckNumClickTests=15 DeckEquationTests=14 DeckBinaryImportTests=14 DeckSlideListTests=12 DeckBinaryShapesTests=12
+DeckTextBoxTests=11 DeckBarcodeTests=11 DeckStylesTests=10 DeckLanguageTests=10 DeckSizeLinkTests=9 DeckPrinterPaperTests=9 DeckShapeEditTests=7
+DeckTransitionTests=6 DeckTemplateOpenTests=5 DeckFontsTests=5 DeckTextEffectsTests=4 DeckStableSavesTests=4 DeckOutlineImportTests=3
+DeckHighlightTests=3 DeckTableLimitsTests=1 DeckSpeechTests=1 DeckNotesListTests=1
+ShellPackAndGoTests=306 PubChartTests=166 PubPictureTests=89 PubFileTests=55 ShellGrammarRulesTests=52 PubCommandsTests=50 PubCommentTests=46
+ShellPrinterPaperTests=31 PubTextTests=28 PubObjectsTests=26 PubInvariantTests=22 PubFindTests=19 PubExportTests=17 PubWindowTests=16 PubPdfTests=12
+ShellIsolationTests=11 PubTableTests=11 PubInfoTests=10 PubLines12Tests=9 PubNumClickTests=8 PubFormatPaneTests=8 PubTextBoxTests=7 PubDictTests=7
+DrawSharedTests=6 PubSheetVisitTests=5 PubEquationTests=5 PubLines11Tests=4"
 # Until the weights are set again, the last part of a program is dealt this much less (as if it already held it): the parts of crunchtests took 266 s and 738 s (Nov 15).
+# (what a class of a program that is not in the table weighs: the seconds the parts took beyond the listed classes, shared out; crunchtests 150 s over 29 classes, jptests 70 over 41)
+default_weight() { case $1 in crunchtests) echo 5 ;; jptests) echo 2 ;; *) echo 1 ;; esac; }
 LAST_PART_HOLDS=0   # (150 until Nov 19, while the weights were stale)
 
 # A program the build did not make (a CI part builds only the targets in tools/ci_targets.sh) stops everything here, by name.
@@ -45,7 +63,10 @@ split=${CI_SPLIT:-1}
 LONG="everyCommandOnABlankDocument everyCommandOnADocumentFromAFile commandsNeverRun screenReaderNames"
 # (the parts of an app-check program on a machine with many processors: Windows, Dec 14 2026, 131 tests and 5,636 s in 13 parts; one crunchchecks part of three took
 # 967 to 1,213 s, the others 240 to 560 s. About 5,700 s over 16 processors is 355 s a part: crunchchecks 2,255 s in 7, writechecks 2,200 s in 6, pubchecks 1,225 s in 4.)
-check_parts() { case $1 in crunchchecks) echo 7 ;; writechecks) echo 6 ;; pubchecks) echo 4 ;; *) echo "$split" ;; esac; }
+# (the parts of a program that deals its test classes, on a machine with CI_SPLIT of 4 or more: the expected part is then under about 250 s, Dec 24 2026: crunchtests 1,930 s of classes in 8,
+# jdtests 1,439 in 6, jptests 1,098 in 5, sheettests 521 in 4; fewer processors, CI_SPLIT parts)
+class_parts() { if [ "$split" -ge 4 ]; then case $1 in crunchtests) echo 8 ;; jdtests) echo 6 ;; jptests) echo 5 ;; *) echo "$split" ;; esac; else echo "$split"; fi; }
+check_parts() { case $1 in crunchchecks) echo 7 ;; writechecks) echo 6 ;; pubchecks) echo 4 ;; deckchecks) [ "$split" -ge 4 ] && echo 6 || echo "$split" ;; *) echo "$split" ;; esac; }
 
 # The parts: one line each, "<part> <program> <shard or -> <arguments...>".
 parts=$(mktemp)
@@ -64,9 +85,9 @@ for A in "$@"; do
                 echo "$N.rest $N - $rest" >> "$rests"
             fi ;;
         crunchtests|sheettests|jdtests|jptests)
-            args=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | awk -v k="$k" -v n="$n" -v hold="$LAST_PART_HOLDS" -v w="$(echo $WEIGHTS)" '
+            args=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | awk -v k="$k" -v n="$n" -v hold="$LAST_PART_HOLDS" -v dw="$(default_weight "$N")" -v w="$(echo $WEIGHTS)" '
                 BEGIN { m = split(w, a, /[ \n]+/); for (i = 1; i <= m; i++) { split(a[i], kv, "="); wt[kv[1]] = kv[2] } }
-                NF { c[++t] = $0; v[t] = ($0 in wt) ? wt[$0] : 1 }
+                NF { c[++t] = $0; v[t] = ($0 in wt) ? wt[$0] : dw }
                 END {
                     if (n > 1) sum[n] = hold
                     # (heaviest first, ties in the order of the list; each to the part with the least so far, the lower part number on a tie)
@@ -90,10 +111,11 @@ for A in "$@"; do
         # (dealt by the weights, as the halves above are: taking every n-th class in the order of the list gave parts of 370, 274, 253, and 205 seconds
         # for crunchtests on our Windows machine, Nov 19 2026)
         list=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null)
-        for k in $(seq 1 "$split"); do
-            args=$(echo "$list" | awk -v k="$k" -v n="$split" -v w="$(echo $WEIGHTS)" '
+        nparts=$(class_parts "$N")
+        for k in $(seq 1 "$nparts"); do
+            args=$(echo "$list" | awk -v k="$k" -v n="$nparts" -v dw="$(default_weight "$N")" -v w="$(echo $WEIGHTS)" '
                 BEGIN { m = split(w, a, /[ \n]+/); for (i = 1; i <= m; i++) { split(a[i], kv, "="); wt[kv[1]] = kv[2] } }
-                NF { c[++t] = $0; v[t] = ($0 in wt) ? wt[$0] : 1 }
+                NF { c[++t] = $0; v[t] = ($0 in wt) ? wt[$0] : dw }
                 END {
                     for (i = 1; i <= t; i++) { best = 0; for (j = 1; j <= t; j++) if (!done[j] && (best == 0 || v[j] > v[best])) best = j; done[best] = 1
                         p = 1; for (q = 2; q <= n; q++) if (sum[q] < sum[p]) p = q
@@ -111,6 +133,18 @@ for A in "$@"; do
 done
 
 cat "$rests" >> "$parts"; rm -f "$rests"
+# The longest parts start first, so that the last to start are the short ones and the step does not end with two parts running alone (Windows, our own machine, Dec 23 and 24 2026: the
+# last 95 s of 640 had two parts running of sixteen places). A part's expected seconds: its classes by WEIGHTS, or what its program took in those runs (a program not in the list: 20 s).
+# (sort -s keeps the order of equal parts; a rest of an app-check program, last in the file, stays last: its key is 0)
+est=$(mktemp)
+awk -v dw_crunch="$(default_weight crunchtests)" -v dw_jp="$(default_weight jptests)" -v w="$(echo $WEIGHTS)" '
+    BEGIN { m = split(w, a, /[ \n]+/); for (i = 1; i <= m; i++) { split(a[i], kv, "="); wt[kv[1]] = kv[2] }
+        split("writetests=525 writereviewtests=307 writedrawtests=224 officetests=139 writeinserttests=111 writefiletests=74 writeinfotests=72 writehometests=68 writefieldtests=47 exittests=36 odttests=33 wmltests=30 writeodttests=23 writelangdetecttests=17 flowtests=75 deckchecks=165 crunchchecks=320 writechecks=365 pubchecks=305", pa, " ")
+        for (i in pa) { split(pa[i], kv, "="); pt[kv[1]] = kv[2] } }
+    { key = ($1 ~ /\.rest$/) ? 0 : (($2 in pt) ? pt[$2] : 20)
+      c = 0; for (i = 4; i <= NF; i++) if ($i == "--class" && ($(i + 1) in wt)) c += wt[$(i + 1)]; else if ($i == "--class") c += (($2 == "crunchtests") ? dw_crunch : ($2 == "jptests") ? dw_jp : 1)
+      if (c > 0) key = c
+      print key, $0 }' "$parts" | sort -s -k1,1nr | cut -d' ' -f2- > "$est" && mv "$est" "$parts"
 # (xargs -L takes a line that ends in a blank as going on to the next one)
 # (not sed -i: macOS's sed reads the next argument as a backup suffix, leaves the blanks, and a part's line runs on into the next one's)
 sed 's/[[:space:]]*$//' "$parts" > "$parts.trim" && mv "$parts.trim" "$parts"
