@@ -3,6 +3,8 @@
 #include "core/printing.h"
 #include "core/writeprops.h"
 #include "flow/paginator.h"
+#include "core/items.h"
+#include "render/renderer.h"
 #include "sheet/csv.h"
 #include "sheet/xlscodepage.h"
 #include "text/textprops.h"
@@ -139,22 +141,54 @@ QString laidOutText(WriteDoc &doc, bool *pagesCut)
     const int pages = pager.pageCount();
     if (pagesCut) *pagesCut = pages > kMostLinePages;
     QHash<int, QVector<LineSpan>> byBlock, byCell;
-    bool tables = false;
-    for (QTextBlock b = doc.story()->begin(); b.isValid() && !tables; b = b.next()) tables = b.blockFormat().intProperty(flow::fp::Cell) != 0;
+    QHash<int, QString> byFrame;   // (a frame's paragraph, by where it starts in the text: the lines of the frame's own text box)
+    bool tables = false, frames = false;
+    for (QTextBlock b = doc.story()->begin(); b.isValid() && !(tables && frames); b = b.next()) {
+        tables = tables || b.blockFormat().intProperty(flow::fp::Cell) != 0;
+        frames = frames || (b.blockFormat().intProperty(flow::fp::Frame) > 0 && b.blockFormat().boolProperty(tp::OutOfLayout));
+    }
+    LayoutCache cache;
     for (int i = 0; i < std::min(pages, kMostLinePages); ++i) {
         for (const StoryLayout::LineBrief &l : pager.lines(i))
             if (l.frame >= 0) byBlock[l.block].push_back({l.pos, l.end, l.hyphenEnd});
         // (the page's lines for a table's cells are laid out at the column's width: a cell's own lines are in the table's layout on the page)
-        if (!tables) continue;
-        if (const std::unique_ptr<flow::MaterializedPage> page = pager.materialize(i))
-            for (const std::shared_ptr<flow::TableFragment> &fragment : page->tables)
-                fragment->forLines([&](const StoryLayout::LineBrief &l, const QRectF &) { byCell[l.block].push_back({l.pos, l.end, l.hyphenEnd}); });
+        if (!tables && !frames) continue;
+        const std::unique_ptr<flow::MaterializedPage> page = pager.materialize(i);
+        if (!page) continue;
+        for (const std::shared_ptr<flow::TableFragment> &fragment : page->tables)
+            fragment->forLines([&](const StoryLayout::LineBrief &l, const QRectF &) { byCell[l.block].push_back({l.pos, l.end, l.hyphenEnd}); });
+        // (a frame is set apart from the text, in a box of its own on the page: its lines are the box's, and its paragraphs are those of the box, in order)
+        for (const flow::MaterializedPage::FrameBox &fb : page->frames) {
+            const TextItem *box = nullptr;
+            for (const std::shared_ptr<Item> &it : page->doc->pages[0]->items)
+                if (it->id == fb.itemId && it->type() == ItemType::Text) box = static_cast<const TextItem *>(it.get());
+            const Story *story = box ? page->doc->story(box->storyId) : nullptr;
+            if (!story || !story->doc) continue;
+            const LayoutCache::FrameLayout shown = cache.textFrame(*page->doc, *box, page->number, RenderOptions());
+            if (!shown.layout) continue;
+            QHash<int, QVector<LineSpan>> inBox;
+            for (const StoryLayout::LineBrief &l : shown.layout->lineBriefs())
+                if (l.frame >= 0) inBox[l.block].push_back({l.pos, l.end, l.hyphenEnd});
+            QTextBlock mine = doc.story()->findBlock(fb.from);
+            for (QTextBlock in = story->doc->begin(); in.isValid() && mine.isValid() && mine.position() < fb.to; in = in.next(), mine = mine.next()) {
+                const auto spans = inBox.constFind(in.position());
+                if (spans == inBox.constEnd() || spans->size() < 2) continue;
+                QVector<int> at;
+                const QString text = blockText(in, &at);
+                const QStringList lines = cutIntoLines(text, at, in, *spans);
+                if (!lines.isEmpty()) byFrame.insert(mine.position(), lines.join(QLatin1Char('\n')));
+            }
+        }
     }
     QString out;
     bool first = true;
     for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
         if (!first) out += QLatin1Char('\n');
         first = false;
+        if (const auto framed = byFrame.constFind(b.position()); framed != byFrame.constEnd() && !byBlock.contains(b.position())) {
+            out += *framed;
+            continue;
+        }
         const auto &lineMap = b.blockFormat().intProperty(flow::fp::Cell) != 0 ? byCell : byBlock;
         const auto spans = lineMap.constFind(b.position());
         if (spans == lineMap.constEnd() || spans->size() < 2) {   // (no lines of its own, or the one: as the paragraph is)

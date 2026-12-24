@@ -58,7 +58,9 @@
 #include "../plainpdfwatch.h"
 #include "../emlpdf.h"
 #include "io/pdfcrypt.h"
+#include "core/items.h"
 #include "render/pdfpage.h"
+#include "render/renderer.h"
 
 #include <QCheckBox>
 #include <QScopeGuard>
@@ -3613,6 +3615,99 @@ private Q_SLOTS:
         writtenWords.removeAll(QString());
         QCOMPARE(writtenWords, cellLines);
         QVERIFY(!laidOutText(*w.document()).contains(words));
+    }
+
+    // A document with a frame (w:framePr, a text box of its own on the page) of two paragraphs between two ordinary ones: `first` is the frame's first paragraph, as the XML of its runs.
+    static std::unique_ptr<WriteDoc> frameDocument(const QByteArray &firstRuns)
+    {
+        const QByteArray pr = "<w:framePr w:w=\"2400\" w:h=\"1000\" w:hRule=\"atLeast\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"200\"/>";
+        const QByteArray body = "<w:p><w:r><w:t>Before the frame</w:t></w:r></w:p>"
+                                "<w:p><w:pPr>" + pr + "</w:pPr>" + firstRuns + "</w:p>"
+                                "<w:p><w:pPr>" + pr + "</w:pPr><w:r><w:t>Short end</w:t></w:r></w:p>"
+                                "<w:p><w:r><w:t>After the frame</w:t></w:r></w:p>";
+        return openDocx(makeDocx(body));
+    }
+
+    static QByteArray wordRuns(int count, const QByteArray &word, bool hidden = false)
+    {
+        QByteArray text;
+        for (int i = 0; i < count; ++i) text += word + QByteArray::number(i) + " ";
+        return "<w:r>" + QByteArray(hidden ? "<w:rPr><w:vanish/></w:rPr>" : "") + "<w:t xml:space=\"preserve\">" + text + "</w:t></w:r>";
+    }
+
+    // The lines of the frame's own text box, as the page lays it out: each line's text from the box's story, the spaces at a wrap dropped.
+    static QStringList frameBoxLines(WriteDoc &doc)
+    {
+        QStringList lines;
+        const std::unique_ptr<flow::MaterializedPage> page = doc.pager().materialize(0);
+        if (!page || page->frames.isEmpty()) return lines;
+        LayoutCache cache;
+        for (const std::shared_ptr<Item> &it : page->doc->pages[0]->items) {
+            if (it->id != page->frames[0].itemId) continue;
+            const auto *box = static_cast<const TextItem *>(it.get());
+            const Story *story = page->doc->story(box->storyId);
+            const QString all = story->doc->toPlainText();
+            const LayoutCache::FrameLayout shown = cache.textFrame(*page->doc, *box, page->number, RenderOptions());
+            for (const StoryLayout::LineBrief &l : shown.layout->lineBriefs())
+                if (l.frame >= 0 && l.block == 0) lines << all.mid(l.pos, l.end - l.pos);
+        }
+        for (qsizetype i = 0; i + 1 < lines.size(); ++i)
+            while (lines[i].endsWith(QLatin1Char(' '))) lines[i].chop(1);
+        return lines;
+    }
+
+    // The paragraphs of a frame are written as the frame's own box lays them out, in the place they have in the text; a short one stays one line; the frame's words are not mixed with the text's.
+    void plainTextLineBreaksFollowTheLinesOfAFrame()
+    {
+        const QByteArray runs = wordRuns(60, "frame");
+        auto doc = frameDocument(runs);
+        QVERIFY(doc);
+        const QStringList want = frameBoxLines(*doc);
+        QVERIFY(want.size() > 3);   // (the frame is narrower than the page: its paragraph wraps in it)
+        const QByteArray off = plainTextFile(*doc, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, false);
+        QStringList wholeLines = QString::fromUtf8(off).split(QLatin1Char('\n'));
+        QCOMPARE(wholeLines.size(), 4);   // (box off: a line for each paragraph, the frame's among them)
+        const QString paragraph = wholeLines[1];
+        QCOMPARE(want.join(QLatin1Char(' ')), paragraph);
+        bool cut = true;
+        const QStringList written = QString::fromUtf8(plainTextFile(*doc, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, true, &cut)).split(QLatin1Char('\n'));
+        QVERIFY(!cut);
+        QCOMPARE(written.first(), QStringLiteral("Before the frame"));
+        QCOMPARE(written.last(), QStringLiteral("After the frame"));
+        QCOMPARE(written[written.size() - 2], QStringLiteral("Short end"));
+        QCOMPARE(written.mid(1, written.size() - 3), want);   // (the lines of the box's layout: as many, each the same words)
+        QCOMPARE(written.mid(1, written.size() - 3).join(QLatin1Char(' ')), paragraph);
+    }
+
+    // Hidden words of a frame are not written, and do not move a line break.
+    void plainTextLineBreaksLeaveHiddenWordsOfAFrameOut()
+    {
+        auto doc = frameDocument(wordRuns(40, "seen") + wordRuns(40, "gone", true) + wordRuns(40, "back"));
+        QVERIFY(doc);
+        const QByteArray bytes = plainTextFile(*doc, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, true);
+        const QString text = QString::fromUtf8(bytes);
+        QVERIFY(!text.contains(QLatin1String("gone")));
+        const QStringList lines = text.split(QLatin1Char('\n'));
+        QVERIFY(lines.size() > 6);
+        QStringList framed = lines.mid(1, lines.size() - 3);
+        QCOMPARE(framed.first().left(5), QStringLiteral("seen0"));
+        QCOMPARE(framed.last().trimmed().right(6), QStringLiteral("back39"));
+        QVERIFY(framed.join(QLatin1Char(' ')).contains(QLatin1String("seen39 back0")));
+        // the same words with no hidden ones in the middle break in the same places
+        auto plain = frameDocument(wordRuns(40, "seen") + wordRuns(40, "back"));
+        QCOMPARE(plainTextFile(*plain, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, true), bytes);
+    }
+
+    // With the choice off the file is what it was: a line for each paragraph, the frame's words where the frame is in the text.
+    void plainTextWithoutLineBreaksWritesAFrameWhole()
+    {
+        auto doc = frameDocument(wordRuns(60, "frame"));
+        QVERIFY(doc);
+        QString whole;
+        for (int i = 0; i < 60; ++i) whole += QStringLiteral("frame%1 ").arg(i);
+        const QByteArray want = (QStringLiteral("Before the frame\n") + whole + QStringLiteral("\nShort end\nAfter the frame")).toUtf8();
+        QCOMPARE(plainTextFile(*doc, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, false), want);
+        QCOMPARE(visibleText(*doc).toUtf8(), want);
     }
 
     // Save as Web Page writes the document's words as one page with its looks, Save as Filtered Web Page the structure alone; a path of nothing writes nothing.
