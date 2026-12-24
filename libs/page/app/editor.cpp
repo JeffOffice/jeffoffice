@@ -45,6 +45,122 @@
 namespace jp {
 
 static const char *kItemsMime = "application/x-jeffpub-items";
+// The theme of the presentation a copy was made in (its eight scheme colors and its two font names), so a paste can write the copy's theme references out as they were there.
+static const char *kThemeMime = "application/x-jeffpub-theme";
+// A real one is about 250 bytes; a font name is a few dozen characters.
+static constexpr qsizetype kMaxThemeBytes = 2048;
+static constexpr int kMaxThemeFontChars = 128;
+
+using SourceTheme = Editor::SourceTheme;
+
+static QByteArray themeMimeOf(const Document &d)
+{
+    QJsonArray colors;
+    for (int i = 0; i < SlotCount; ++i) colors.append(d.colors.slot(i).name(QColor::HexArgb));
+    return QJsonDocument(QJsonObject{{"colors", colors}, {"heading", d.fonts.heading.left(kMaxThemeFontChars)}, {"body", d.fonts.body.left(kMaxThemeFontChars)}}).toJson(QJsonDocument::Compact);
+}
+
+// The theme a copy came from, or none when the data has no theme, is too large, or is not one (data from an older build has none).
+static std::optional<SourceTheme> themeFromMime(const QMimeData *md)
+{
+    if (!md || !md->hasFormat(kThemeMime)) return std::nullopt;
+    const QByteArray bytes = md->data(kThemeMime);
+    if (bytes.isEmpty() || bytes.size() > kMaxThemeBytes) return std::nullopt;
+    const QJsonObject o = QJsonDocument::fromJson(bytes).object();
+    const QJsonArray colors = o["colors"].toArray();
+    if (colors.size() != SlotCount || !o["heading"].isString() || !o["body"].isString()) return std::nullopt;
+    SourceTheme t;
+    for (int i = 0; i < SlotCount; ++i) {
+        const QColor c(colors[i].toString());
+        if (!c.isValid()) return std::nullopt;
+        t.colors.c[i] = c;
+    }
+    t.fonts.heading = o["heading"].toString().left(kMaxThemeFontChars);
+    t.fonts.body = o["body"].toString().left(kMaxThemeFontChars);
+    return t;
+}
+
+static bool themeDiffers(const SourceTheme &t, const Document &d)
+{
+    for (int i = 0; i < SlotCount; ++i)
+        if (t.colors.c[i] != d.colors.c[i]) return true;
+    return t.fonts.heading != d.fonts.heading || t.fonts.body != d.fonts.body;
+}
+
+// Keep Source Formatting: what names the source's theme is written out as what it was there.
+static void bakeColor(ColorRef &c, const ColorScheme &s)
+{
+    if (c.kind() == ColorRef::Scheme) c = ColorRef::rgb(c.resolve(s));
+}
+
+static void bakeFill(Fill &f, const ColorScheme &s)
+{
+    bakeColor(f.color, s);
+    bakeColor(f.color2, s);
+    for (GradientStop &st : f.stops) bakeColor(st.color, s);
+}
+
+static void bakeStroke(Stroke &st, const ColorScheme &s)
+{
+    bakeColor(st.color, s);
+    bakeFill(st.gradient, s);
+}
+
+static void bakeItem(Item &it, const ColorScheme &s)
+{
+    bakeFill(it.fill, s);
+    bakeStroke(it.stroke, s);
+    bakeColor(it.fx.shadow.color, s);
+    bakeColor(it.fx.glow.color, s);
+    switch (it.type()) {
+    case ItemType::Picture: bakeColor(static_cast<PictureItem &>(it).recolorColor, s); break;
+    case ItemType::Table:
+        for (TableCell &c : static_cast<TableItem &>(it).cells) {
+            bakeFill(c.fill, s);
+            for (Stroke *line : {&c.border.top, &c.border.bottom, &c.border.left, &c.border.right, &c.diagonalLine}) bakeStroke(*line, s);
+        }
+        break;
+    case ItemType::Group:
+        for (const auto &c : static_cast<GroupItem &>(it).children) bakeItem(*c, s);
+        break;
+    default: break;
+    }
+}
+
+// The text of `sd` from `from` to `to`: scheme colors become the colors they were, and the theme's fonts the fonts they were.
+static void bakeText(QTextDocument *sd, int from, int to, const SourceTheme &t)
+{
+    struct Run {
+        int from, to;
+        QTextCharFormat format;
+    };
+    QVector<Run> runs;
+    for (QTextBlock b = sd->begin(); b.isValid(); b = b.next())
+        for (auto f = b.begin(); !f.atEnd(); ++f) {
+            const int a = f.fragment().position(), z = a + f.fragment().length();
+            if (z <= from || a >= to) continue;
+            QTextCharFormat cf = f.fragment().charFormat();
+            bool changed = false;
+            if (const ColorRef ref = ColorRef::fromString(cf.stringProperty(tp::ColorRefP)); ref.kind() == ColorRef::Scheme) {
+                const QColor c = ref.resolve(t.colors);
+                cf.setForeground(QBrush(c));
+                cf.setProperty(tp::ColorRefP, ColorRef::rgb(c).toString());
+                changed = true;
+            }
+            if (cf.hasProperty(tp::ThemeFont) && !cf.hasProperty(QTextFormat::FontFamilies)) {
+                cf.setFontFamilies(QStringList{cf.stringProperty(tp::ThemeFont) == QLatin1String("major") ? t.fonts.heading : t.fonts.body});
+                cf.clearProperty(tp::ThemeFont);
+                changed = true;
+            }
+            if (changed) runs << Run{std::max(a, from), std::min(z, to), cf};
+        }
+    for (const Run &r : runs) {
+        QTextCursor c(sd);
+        c.setPosition(r.from);
+        c.setPosition(r.to, QTextCursor::KeepAnchor);
+        c.setCharFormat(r.format);
+    }
+}
 
 class SnapshotCommand : public QUndoCommand {
 public:
@@ -1968,6 +2084,7 @@ void Editor::copy()
         QTextCursor tc(&tmp);
         tc.insertFragment(frag);
         md->setData(QStringLiteral("application/x-jeffpub-text"), QJsonDocument(storyToJson(&tmp)).toJson(QJsonDocument::Compact));
+        md->setData(QLatin1String(kThemeMime), themeMimeOf(*m_doc));
         stampPasteOrigin(md, m_originId);
         QApplication::clipboard()->setMimeData(md);
         return;
@@ -2085,6 +2202,7 @@ void Editor::copy()
         md->setData(kItemsMime, text);
     }
     md->setImageData(selectionImage);
+    md->setData(QLatin1String(kThemeMime), themeMimeOf(*m_doc));
     stampPasteOrigin(md, m_originId);
     // (one worksheet or other object of ours selected goes to the other apps as the object it is: they put it in with their From Clipboard and As Object)
     if (ids.size() == 1) {
@@ -2306,7 +2424,7 @@ static QByteArray pictureBytesOf(const QByteArray &json, const BlockPictureText 
     return QByteArray::fromBase64(text.contains('\\') ? unescapedJsonString(text).toLatin1() : text);
 }
 
-QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label)
+QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label, const SourceTheme *keep)
 {
     // Everything is judged before anything is made, in the order of what each costs: the whole text, the structure (the text less the pictures', found by a scan, then counted), each
     // picture's size and the pictures' total (from the text, before any is decoded), then each picture's header. The text is parsed without its pictures, and each picture is decoded
@@ -2384,6 +2502,7 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
                 const QString ns = m_doc->createStory();
                 if (stories.contains(sid)) {
                     storyFromJson(m_doc->storyDoc(ns), stories[sid].toObject());
+                    if (keep) bakeText(m_doc->storyDoc(ns), 0, m_doc->storyDoc(ns)->characterCount(), *keep);
                     m_doc->adoptText(m_doc->storyDoc(ns), 0, m_doc->storyDoc(ns)->characterCount());
                 }
                 storyMap[sid] = ns;
@@ -2414,6 +2533,7 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
             ItemPtr it = Item::fromJsonAny(v.toObject());
             if (!it) continue;
             fix(it.get());
+            if (keep) bakeItem(*it, keep->colors);
             if (offset) it->moveBy(12, 12);
             surfaceItems().push_back(it);
             made << it->id;
@@ -2589,10 +2709,20 @@ void Editor::joinNeighborLists(QTextDocument *story, int from, int to)
     }
 }
 
-void Editor::paste(bool textOnly)
+std::optional<Editor::SourceTheme> Editor::otherThemeOn(const QMimeData *md) const
+{
+    if (!md || pasteOriginOf(md, m_originId) != PasteFrom::OtherDocument) return std::nullopt;
+    std::optional<SourceTheme> t = themeFromMime(md);
+    if (t && !themeDiffers(*t, *m_doc)) return std::nullopt;
+    return t;
+}
+
+void Editor::paste(bool textOnly, bool keepSourceTheme)
 {
     const QMimeData *md = QApplication::clipboard()->mimeData();
     if (!md) return;
+    // Keep Source Formatting from another presentation: what names that presentation's theme is written out as it was there. (Without the choice, or with nothing to keep, it follows this one's.)
+    const std::optional<SourceTheme> source = keepSourceTheme ? otherThemeOn(md) : std::nullopt;
     // A page the parser is not given (too deep or too much work) is pasted as its plain text, and the person is told.
     const office::wml::GuardedHtml guarded = !textOnly && md->hasHtml() ? office::wml::guardHtml(md->html()) : office::wml::GuardedHtml();
     const bool refused = !textOnly && md->hasHtml() && !md->hasFormat("application/x-jeffpub-text") && !md->hasFormat(kItemsMime) && guarded.refusal != office::wml::HtmlRefusal::None;
@@ -2618,6 +2748,7 @@ void Editor::paste(bool textOnly)
             storyFromJson(&tmp, QJsonDocument::fromJson(md->data("application/x-jeffpub-text")).object());
             const int from = m_cursor.selectionStart();
             m_cursor.insertFragment(QTextDocumentFragment(&tmp));
+            if (source) bakeText(m_cursor.document(), from, m_cursor.position(), *source);
             m_doc->adoptText(m_cursor.document(), from, m_cursor.position());
         } else if (!textOnly && md->hasHtml() && guarded.refusal == office::wml::HtmlRefusal::None) {
             m_cursor.insertFragment(QTextDocumentFragment::fromHtml(guarded.html));
@@ -2633,7 +2764,7 @@ void Editor::paste(bool textOnly)
         return;
     }
     if (md->hasFormat(kItemsMime) && !textOnly) {
-        insertItemsJson(md->data(kItemsMime), tr("Paste"));
+        insertItemsJson(md->data(kItemsMime), tr("Paste"), source ? &*source : nullptr);
         return;
     }
     if (md->hasImage() && !textOnly) {

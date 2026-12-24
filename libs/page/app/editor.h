@@ -460,7 +460,15 @@ public:
     static constexpr qint64 kMostPicturePixels = 40'000'000;
     QImage selectionPicture(double scale, bool *reduced = nullptr);
     void cut();
-    void paste(bool textOnly = false);
+    // With `keepSourceTheme`, objects and text copied in another presentation (whose theme the copy carries) have the colors and fonts that name that theme written out as they were there; else, and
+    // within one presentation, they follow this one's theme.
+    void paste(bool textOnly = false, bool keepSourceTheme = false);
+    // What the clipboard holds of the theme of the other presentation it was copied in, when that differs from this one's (none: the choice between the two themes changes nothing).
+    struct SourceTheme {
+        ColorScheme colors;
+        FontScheme fonts;
+    };
+    std::optional<SourceTheme> otherThemeOn(const QMimeData *md) const;
     // The Paste Cells command: the spreadsheet cells the clipboard holds (an HTML table, or lines with tabs) are written over the selected table's cells, else made a table of their own (paste
     // does not: it pastes the clipboard as it is). False, with a status, when there are none. A look that parses nothing says whether the clipboard may hold some.
     bool pasteCells(const QMimeData *md);
@@ -472,7 +480,7 @@ public:
     // Objects as copying writes them (pictures and text with them), added to
     // the page being edited and selected: what pasting and building blocks
     // saved by Save as Building Block do. Returns their ids.
-    QStringList insertItemsJson(const QByteArray &json, const QString &label);
+    QStringList insertItemsJson(const QByteArray &json, const QString &label, const SourceTheme *keep = nullptr);
     // For objects copied inside the open change (a copy dragged out, say): the kept parts of the charts among `originals` (as the surface keeps them) are kept for their copies in `clones` (the
     // list Document::cloneItems made), and the person is told when a chart can't keep its workbook.
     void keepChartsOfCopies(const ItemList &originals, const ItemList &clones);
