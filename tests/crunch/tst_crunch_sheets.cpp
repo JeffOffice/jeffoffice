@@ -1499,6 +1499,78 @@ private Q_SLOTS:
         QCOMPARE(int(objectsOf(e.win.w, 2).size()), int(jp::office::sheet::kMaxAddedObjects));
     }
 
+    // A chart in a copy inside the workbook reads the copy where it read its own sheet, and still reads the other sheets of the workbook; a name of the whole workbook stays; a name of the first sheet
+    // alone has no copy, so the chart keeps reading the first sheet's. One step of Undo, saved and read again.
+    void aCopyInTheSameWorkbookKeepsItsChartReadingTheRightCells()
+    {
+        EditWindow e;
+        QVERIFY(e.open(chartedBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession::NameDraft local, wide;
+        local.name = QStringLiteral("Local");
+        local.scope = 0;
+        local.text = QStringLiteral("=Data!$B$2:$B$4");
+        wide.name = QStringLiteral("Sales");
+        wide.text = QStringLiteral("=Data!$B$2:$B$4");
+        QVERIFY(e.win.w.session()->defineName(local).ok);
+        QVERIFY(e.win.w.session()->defineName(wide).ok);
+        QVERIFY(addChartLike(e.win.w, 0, [](jp::office::Chart *c) {
+            c->plots[0].series[0].valueRef = QStringLiteral("Data!Local");
+            c->plots[0].series[1].valueRef = QStringLiteral("Sales");
+        }) >= 0);
+        QVERIFY(e.settle());
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        const int made = 2;
+        QCOMPARE(e.win.told.join(QLatin1Char('|')).contains(QStringLiteral("hart"), Qt::CaseInsensitive), false);
+        auto check = [&] {
+            const jp::office::Chart plain = chartOn(e.win.w, made);
+            QVERIFY(!plain.plots.isEmpty() && plain.plots[0].series.size() == 2);
+            QCOMPARE(plain.plots[0].series[0].valueRef, QStringLiteral("'Data (2)'!$B$2:$B$4"));
+            QCOMPARE(plain.plots[0].series[0].nameRef, QStringLiteral("'Data (2)'!$B$1"));
+            QCOMPARE(plain.plots[0].series[1].valueRef, QStringLiteral("Other!$A$1:$A$3"));
+            const jp::office::Chart names = lastChartOn(e.win.w, made);
+            QCOMPARE(names.plots[0].series[0].valueRef, QStringLiteral("Data!Local"));
+            QCOMPARE(names.plots[0].series[1].valueRef, QStringLiteral("Sales"));
+        };
+        check();
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        check();
+        QCOMPARE(chartOn(e.win.w, 0).plots[0].series[0].valueRef, QStringLiteral("Data!$B$2:$B$4"));   // (the first sheet's chart reads as it did)
+        QVERIFY(saveNow(e));
+        QString xml;
+        QList<QByteArray> pictures, charts;
+        QVERIFY(drawingIn(e.path, made, &xml, &pictures, &charts));
+        QCOMPARE(charts.size(), 2);
+        QVERIFY(QString::fromUtf8(charts.first()).contains(QStringLiteral("'Data (2)'!$B$2:$B$4")));
+    }
+
+    // A chart that follows a pivot table comes in a copy inside the workbook as a plain chart of the numbers it showed (a copy of a sheet does not have its pivot tables, and a chart can't be made
+    // to follow a table from here); the first sheet's chart keeps following.
+    void aPivotChartInASameWorkbookCopyComesAsAPlainChart()
+    {
+        EditWindow e;
+        QVERIFY(e.open(chartedBook()));
+        QVERIFY(e.settle());
+        QVERIFY(addChartLike(e.win.w, 0, [](jp::office::Chart *c) {
+            c->pivotName = QStringLiteral("[book.xlsx]Data!PivotSecret");
+            c->pivotFmtId = 7;
+        }) >= 0);
+        QVERIFY(e.settle());
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        const jp::office::Chart chart = lastChartOn(e.win.w, 2);
+        QVERIFY(!chart.plots.isEmpty());
+        QVERIFY(chart.pivotName.isEmpty() && chart.pivotTable < 0);
+        QVERIFY(!lastChartOn(e.win.w, 0).pivotName.isEmpty());
+    }
+
     // A move that can't put the objects in (the other workbook holds the most it may) is refused whole: the other workbook is exactly as it was (no sheet, step, table, name, or object more) and this one keeps the sheet.
     void aMoveThatFailsMidwayLeavesBothWorkbooksAsTheyWere()
     {
