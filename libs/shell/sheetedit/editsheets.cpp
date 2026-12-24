@@ -158,6 +158,11 @@ int EditSession::copiedFrom(int sheet) const
 
 // What a copy of the sheet does not have, in a sentence for the person (empty if the copy has all of it): the pictures, charts, notes, and the like that the sheet's part is related to, the
 // extensions of its file that the program keeps no model of, and the names that belong to the sheet alone.
+QString EditSession::spokenList(const QStringList &items)
+{
+    return QLocale().createSeparatedList(items);
+}
+
 QString EditSession::notCopiedNote(int sheet, const QStringList *drawn) const
 {
     QStringList left = notCopiedKinds(sheet);
@@ -168,7 +173,7 @@ QString EditSession::notCopiedNote(int sheet, const QStringList *drawn) const
             if (!left.contains(d)) left << d;
     }
     if (left.isEmpty()) return QString();
-    return tr("The copy does not have the %1: those are not copied yet.").arg(QLocale().createSeparatedList(left));
+    return tr("The copy does not have the %1: those are not copied yet.").arg(spokenList(left));
 }
 
 QStringList EditSession::notCopiedKinds(int sheet) const

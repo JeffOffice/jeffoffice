@@ -347,7 +347,7 @@ void CrunchWindow::moveCopyCommand()
                         for (const QString &what : std::as_const(carried->left))
                             if (!left.contains(what)) left << what;
                     }
-                    if (!left.isEmpty()) toNote->setText(tr("The copy will not have the %1: those are not copied yet. Choose OK to copy without them, or Cancel.").arg(jp::systemLocale().createSeparatedList(left)));
+                    if (!left.isEmpty()) toNote->setText(tr("The copy will not have the %1: those are not copied yet. Choose OK to copy without them, or Cancel.").arg(crunch::EditSession::spokenList(left)));
                     return;
                 }
                 QStringList said;
@@ -430,7 +430,7 @@ void CrunchWindow::moveCopyCommand()
         if (carry && made >= 0) {
             if (extras.ok) {
                 const QStringList notPut = m_session->putExtrasOfCopy(extras, made, m_loaded->book->info().sheets[made].name, true);
-                if (!notPut.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(jp::systemLocale().createSeparatedList(notPut));
+                if (!notPut.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(crunch::EditSession::spokenList(notPut));
             }
             const QString lost = putCarriedObjects(*carry, made, m_loaded->book->info().sheets[made].name, QHash<QString, QString>(), true);
             if (!lost.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(lost);
