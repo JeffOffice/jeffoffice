@@ -193,6 +193,45 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), kOtherAppWaitMs);
     }
 
+    // Each change is made as soon as the one before has arrived, which is when the lists are watched again. The watch of the folder is not started anew for it: on the Mac a change made
+    // while a watch starts was seen by nobody (Dec 24 2026).
+    void changesInARowAreAllSeenAndTheFolderStaysWatched()
+    {
+        constexpr int kOtherAppWaitMs = 60000;
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        QCOMPARE(b.watch()->folderStarts(), 1);
+        for (const QString &word : {QStringLiteral("zzone"), QStringLiteral("zztwo"), QStringLiteral("zzthree"), QStringLiteral("zzfour")}) {
+            QVERIFY(a.add(word));
+            QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, word), kOtherAppWaitMs);
+        }
+        QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
+        QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), kOtherAppWaitMs);
+        QCOMPARE(b.watch()->folderStarts(), 1);
+        QFileSystemWatcher *files = b.watch()->findChild<QFileSystemWatcher *>();
+        QVERIFY(files);
+        QCOMPARE(files->directories().size(), 1);
+        // The lists of another folder: that one is watched, and the first is no longer.
+        QTemporaryDir other;
+        b.watch()->watchFiles({other.filePath(QStringLiteral("words.txt"))});
+        QCOMPARE(b.watch()->folderStarts(), 2);
+        QCOMPARE(files->directories(), QStringList{QFileInfo(other.filePath(QStringLiteral("words.txt"))).absolutePath()});
+        QVERIFY(files->files().isEmpty());
+    }
+
+    void aChangeMadeBeforeTheWatchStartsIsRead()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        QVERIFY(a.add(QStringLiteral("zzearly")));   // (b has read its lists, and watches nothing yet)
+        QVERIFY(!b.check(kEn, QStringLiteral("zzearly")));
+        QSignalSpy told(b.watch(), &SpellingWatch::changed);
+        QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzearly")), 60000);
+        QCOMPARE(told.count(), 1);
+    }
+
     // The speller's file watcher has a helper thread. A library's statics are destroyed at the end of ExitProcess on Windows, when every other thread has been ended, and Qt's destructor of the
     // watcher then waited for a thread that held a lock for ever (Nov 23 2026: test programs, and so a person's app, stuck at exit). The program's speller is never destroyed: a child run of this
     // test (the marker in the environment) asks to be told when the watcher is, and the parent looks for the mark after the child has ended.

@@ -101,6 +101,7 @@ class JO_COMMON_EXPORT SpellingWatch : public QObject {
 public:
     explicit SpellingWatch(Speller *speller);
     void watchFiles(const QStringList &files);
+    int folderStarts() const { return m_folderStarts; }   // how often the watch of a folder was started
 Q_SIGNALS:
     void changed();
 private:
@@ -109,6 +110,7 @@ private:
     QFileSystemWatcher *m_files;
     QTimer *m_later;
     QStringList m_paths;
+    int m_folderStarts = 0;
     friend class Speller;
 };
 
