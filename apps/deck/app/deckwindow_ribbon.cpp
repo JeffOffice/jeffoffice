@@ -257,7 +257,7 @@ QMenu *DeckWindow::layoutMenu(QWidget *owner, bool change)
 void DeckWindow::ribbonMenuParts(RibbonParts &parts)
 {
     parts.menus[QStringLiteral("highlightColors")] = [this](QWidget *owner) { return highlightMenu(owner, m_ed, act("fmt.stopHighlighting")); };
-    parts.menus[QStringLiteral("bulletsMenu")] = [this](QWidget *owner) { return bulletsMenu(owner, m_ed, act("para.bulletsDialog"), {}, act("list.selectNumbers")); };
+    parts.menus[QStringLiteral("bulletsMenu")] = [this](QWidget *owner) { return bulletsMenu(owner, m_ed, act("para.bulletsDialog"), [] { return ListBoxes::PlainPicture; }, act("list.selectNumbers")); };
     parts.menus[QStringLiteral("numberingMenu")] = [this](QWidget *owner) { return numberingMenu(owner, m_ed, act("para.numberingDialog"), {}, act("list.selectNumbers")); };
     parts.menus[QStringLiteral("multilevelMenu")] = [this](QWidget *owner) { return multilevelMenu(owner, m_ed); };
     parts.menus[QStringLiteral("newSlideLayouts")] = [this](QWidget *owner) { return layoutMenu(owner, false); };

@@ -14,8 +14,8 @@ namespace jp {
 
 // Which boxes an app offers: Full (JeffWrite: everything its files hold), Plain (formats that keep only a bullet character with its font, size, and color, and five counting styles with three
 // punctuation forms: no text of one's own, no picture, no alignment), and Jpub (JeffPub's own files: Plain's styles, but the text round the number as typed, a picture for a bullet, and all nine
-// levels; still no alignment).
-enum class ListBoxes { Full, Plain, Jpub };
+// levels; still no alignment). PlainPicture (JeffDeck) is Plain with the picture for a bullet.
+enum class ListBoxes { Full, Plain, Jpub, PlainPicture };
 
 // The look of one level of a list, as the boxes say it.
 struct ListLevelLook {

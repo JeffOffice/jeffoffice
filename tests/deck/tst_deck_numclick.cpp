@@ -12,8 +12,14 @@
 #include "text/textengine.h"
 #include "text/textprops.h"
 
+#include <QBuffer>
+#include <QDialog>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTimer>
 #include <QKeyEvent>
 #include <QMenu>
 #include <QSignalSpy>
@@ -88,6 +94,81 @@ QString shotDir()
     const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
     if (!dir.isEmpty()) QDir().mkpath(dir);
     return dir;
+}
+
+QByteArray dotPng(const QColor &color, int side = 8)
+{
+    QImage dot(side, side, QImage::Format_ARGB32);
+    dot.fill(color);
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    dot.save(&buffer, "PNG");
+    return png;
+}
+
+// Define New Bullet, from the menu under the Bullets button (the ribbon's own), answered as a person does: Picture..., the file, then OK or Cancel. What the Picture button said
+// once the file was chosen goes to `buttonSaid`. False when the menu has no such entry.
+bool defineBulletFromFile(DeckWindow &w, const QString &file, QString *buttonSaid, bool accept = true)
+{
+    QAction *define = nullptr;
+    QToolButton *split = nullptr;
+    for (QToolButton *b : w.findChildren<QToolButton *>())
+        if (b->defaultAction() && b->defaultAction()->objectName() == QLatin1String("para.bullets") && b->menu()) split = b;
+    if (!split) return false;
+    Q_EMIT split->menu()->aboutToShow();
+    for (QAction *a : split->menu()->actions())
+        if (a->text() == QCoreApplication::translate("jp::ListMenus", "Define New Bullet…")) define = a;
+    if (!define) return false;
+    // 0: the box is not yet answered; 1: Picture... is clicked; 2: the file box is answered.
+    int step = 0, beats = 0;
+    QTimer poll;
+    poll.setInterval(20);
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+        QWidget *top = QApplication::activeModalWidget();
+        if (auto *chooser = qobject_cast<QFileDialog *>(top)) {
+            if (auto *typed = chooser->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"))) typed->setText(file);
+            step = 2;
+            QMetaObject::invokeMethod(chooser, "accept");
+        } else if (auto *box = qobject_cast<QDialog *>(top); box && box->objectName() == QLatin1String("defineBulletDialog")) {
+            auto *picture = box->findChild<QPushButton *>(QStringLiteral("bulletPicture"));
+            if (step == 0) {
+                step = 1;
+                QMetaObject::invokeMethod(picture, "click", Qt::QueuedConnection);   // (it opens the file box, which the next beats answer: a timer does not fire while its own beat is open)
+            } else if (step == 2 || ++beats > 250) {
+                if (buttonSaid) *buttonSaid = picture->text();
+                if (accept) box->accept();
+                else box->reject();
+            }
+        }
+    });
+    poll.start();
+    define->trigger();
+    poll.stop();
+    return step == 2;
+}
+
+QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArray &bytes)
+{
+    const QString path = dir.filePath(name);
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) return QString();
+    return path;
+}
+
+// Whether every paragraph of the story has `png` for its bullet.
+bool allPictureBullets(QTextDocument *story, const QByteArray &png)
+{
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        if (!b.textList() || b.textList()->format().property(tp::BulletPicture).toByteArray() != png) return false;
+    return true;
+}
+
+bool anyPictureBullet(QTextDocument *story)
+{
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        if (b.textList() && !b.textList()->format().property(tp::BulletPicture).toByteArray().isEmpty()) return true;
+    return false;
 }
 
 } // namespace
@@ -478,6 +559,57 @@ private Q_SLOTS:
     }
 
     // Pictures for a person to look at (JO_SHOT_DIR names the folder; nothing is made without it): before, picked, and after.
+    // Define New Bullet offers Picture (the shared box, the same limits): the chosen picture is the bullet of the selected paragraphs of a placeholder, a text box, and a table, as one step that Undo and Redo turn.
+    void aPictureChosenInDefineNewBulletIsTheBulletOfTheSelectedParagraphs()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray png = dotPng(QColor(200, 0, 0));
+        const QString file = writeFile(dir, QStringLiteral("dot.png"), png);
+        QVERIFY(!file.isEmpty());
+        DeckWindow w;
+        open(w);
+        Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 400, 400, 100), QStringLiteral("one\ntwo")));
+        ed->addItem(box);
+        w.insertTable(2, 2);
+        TableItem *table = nullptr;
+        for (const ItemPtr &it : ed->doc()->pages[0]->items)
+            if (it->type() == ItemType::Table) table = static_cast<TableItem *>(it.get());
+        QVERIFY(table);
+        for (int r = 0; r < 2; ++r)
+            for (int c = 0; c < 2; ++c) QTextCursor(ed->doc()->storyDoc(table->cell(r, c).storyId)).insertText(QStringLiteral("cell"));
+        ed->endTextEdit();
+        const QStringList ids = {bodyOf(ed)->id, box->id, table->id};
+        // (Undo brings back the stories as they were, as new documents: they are looked up by their ids each time.)
+        QStringList storyIds = {bodyOf(ed)->storyId, box->storyId};
+        for (int r = 0; r < 2; ++r)
+            for (int c = 0; c < 2; ++c) storyIds << table->cell(r, c).storyId;
+        auto bulleted = [&](int i, bool picture) { return picture ? allPictureBullets(ed->doc()->storyDoc(storyIds[i]), png) : !anyPictureBullet(ed->doc()->storyDoc(storyIds[i])); };
+        auto check = [&](const QString &id, bool picture) {
+            if (id == ids[0]) QVERIFY(bulleted(0, picture));
+            if (id == ids[1]) QVERIFY(bulleted(1, picture));
+            if (id == ids[2])
+                for (int i = 2; i < 6; ++i) QVERIFY(bulleted(i, picture));
+        };
+        for (const QString &id : ids) {
+            ed->select(id);
+            const int steps = ed->undoStack()->count();
+            QString said;
+            QVERIFY(defineBulletFromFile(w, file, &said));
+            QCOMPARE(said, QCoreApplication::translate("jp::ListDialogs", "Picture… (chosen)"));
+            QCOMPARE(ed->undoStack()->count(), steps + 1);
+            check(id, true);
+            ed->undoStack()->undo();
+            QCOMPARE(ed->undoStack()->count(), steps + 1);
+            check(id, false);
+            ed->undoStack()->redo();
+            check(id, true);
+        }
+        // The picture is drawn as a file's is: the layout's marker for the paragraph is the picture, not a character.
+        QVERIFY(!bulletPictureImage(png).isNull());
+    }
+
     void picturesOfThePickedBullets()
     {
         const QString dir = shotDir();

@@ -164,7 +164,7 @@ bool defineBulletDialog(QWidget *parent, ListLevelLook *look, const SymbolPicker
 
 bool defineNumberFormatDialog(QWidget *parent, ListLevelLook *look, ListBoxes mode)
 {
-    const bool plain = mode == ListBoxes::Plain;
+    const bool plain = mode == ListBoxes::Plain || mode == ListBoxes::PlainPicture;
     QDialog d(parent);
     d.setObjectName(QStringLiteral("defineNumberFormatDialog"));
     d.setWindowTitle(QCoreApplication::translate("jp::ListDialogs", "Define New Number Format"));
