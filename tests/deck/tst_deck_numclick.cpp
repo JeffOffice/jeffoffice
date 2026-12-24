@@ -7,6 +7,7 @@
 #include "io/presentationfile.h"
 
 #include "app/icons.h"
+#include "app/listdialogs.h"
 #include "app/listmenus.h"
 #include "app/theme.h"
 #include "text/textengine.h"
@@ -683,6 +684,56 @@ private Q_SLOTS:
             QCOMPARE(ed->undoStack()->count(), steps);
             QVERIFY(!anyPictureBullet(ed->doc()->storyDoc(bodyOf(ed)->storyId)));
         }
+    }
+
+    // A refused picture file is told to the person, one sentence for each reason, and the box and the bullet stay as they were; a good picture is told nothing.
+    void aRefusedBulletPictureIsToldWhyAndAGoodOneIsNot()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage big(3000, 3000, QImage::Format_Mono);
+        big.fill(0);
+        QByteArray bomb;
+        QBuffer buffer(&bomb);
+        buffer.open(QIODevice::WriteOnly);
+        big.save(&buffer, "PNG");
+        const QString good = writeFile(dir, QStringLiteral("good.png"), dotPng(QColor(10, 10, 10)));
+        const QString dots = writeFile(dir, QStringLiteral("bomb.png"), bomb);
+        const QString heavy = writeFile(dir, QStringLiteral("heavy.png"), dotPng(QColor(10, 10, 10)) + QByteArray(kMostBulletPictureFileBytes, '\0'));
+        const QString text = writeFile(dir, QStringLiteral("text.png"), QByteArray("not a picture"));
+        QVERIFY(!good.isEmpty() && !dots.isEmpty() && !heavy.isEmpty() && !text.isEmpty());
+        struct StandIn {
+            QStringList told;
+            StandIn() { setBulletPictureNoticeStandIn([this](const QString &, const QString &words) { told << words; }); }
+            ~StandIn() { setBulletPictureNoticeStandIn({}); }
+        } standIn;
+        const QString tail = QStringLiteral(" Choose a smaller picture.");
+        const std::pair<QString, QString> refused[] = {
+            {heavy, QStringLiteral("This picture file is larger than 2 MB.") + tail},
+            {dots, QStringLiteral("This picture has too many dots to use as a bullet.") + tail},
+            {text, QStringLiteral("This file is not a picture JeffOffice can use. Choose a PNG, JPEG, GIF, or BMP file.")},
+        };
+        DeckWindow w;
+        open(w);
+        Editor *ed = w.editor();
+        for (const auto &[file, words] : refused) {
+            ed->select(bodyOf(ed)->id);
+            const int steps = ed->undoStack()->count();
+            standIn.told.clear();
+            QString said;
+            QVERIFY(defineBulletFromFile(w, file, &said, false));
+            QCOMPARE(standIn.told, QStringList{words});
+            QCOMPARE(said, QCoreApplication::translate("jp::ListDialogs", "Picture…"));
+            QCOMPARE(ed->undoStack()->count(), steps);
+            QVERIFY(!anyPictureBullet(ed->doc()->storyDoc(bodyOf(ed)->storyId)));
+        }
+        standIn.told.clear();
+        ed->select(bodyOf(ed)->id);
+        QString said;
+        QVERIFY(defineBulletFromFile(w, good, &said));
+        QVERIFY(standIn.told.isEmpty());
+        QCOMPARE(said, QCoreApplication::translate("jp::ListDialogs", "Picture… (chosen)"));
+        QVERIFY(anyPictureBullet(ed->doc()->storyDoc(bodyOf(ed)->storyId)));
     }
 
     // A BMP is one of the kinds the box offers; an .odp keeps PNG and JPEG, so there it is kept as a PNG of the same picture, and it is still the bullet on reopening, in both forms.
