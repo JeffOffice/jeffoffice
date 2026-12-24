@@ -3393,6 +3393,214 @@ private Q_SLOTS:
         QVERIFY(fileBytes(dir.filePath(QStringLiteral("out.txt"))).endsWith("second"));
     }
 
+    // The lines of the page's own layout for the paragraph that starts at `block`: each line's text from the story (hidden characters out), the spaces at a wrap dropped.
+    static QStringList layoutLinesOf(WriteDoc &doc, int block)
+    {
+        QStringList lines;
+        const QString all = doc.story()->toPlainText();
+        const int pages = doc.pager().pageCount();
+        for (int i = 0; i < pages; ++i)
+            for (const StoryLayout::LineBrief &l : doc.pager().lines(i)) {
+                if (l.block != block) continue;
+                QString text;
+                for (int p = l.pos; p < l.end; ++p) {
+                    QTextCursor at(doc.story());
+                    at.setPosition(p + 1);   // (its format is that of the character before)
+                    if (!at.charFormat().boolProperty(tp::HiddenText)) text += all[p];
+                }
+                lines << text;
+            }
+        for (qsizetype i = 0; i + 1 < lines.size(); ++i)
+            while (lines[i].endsWith(QLatin1Char(' '))) lines[i].chop(1);
+        return lines;
+    }
+
+    static QString wordsOf(int count, const QString &word)
+    {
+        QStringList words;
+        for (int i = 0; i < count; ++i) words << word + QString::number(i);
+        return words.join(QLatin1Char(' '));
+    }
+
+    void plainTextBreaksLinesWhereThePageDoes()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        const QString paragraph = wordsOf(300, QStringLiteral("word"));
+        typeText(*w.document(), w.view()->cursor(), paragraph + QStringLiteral("\nshort one"));
+        const QStringList lines = layoutLinesOf(*w.document(), 0);
+        QVERIFY(lines.size() > 3);   // (it wraps)
+        bool cut = true;
+        const QString text = laidOutText(*w.document(), &cut);
+        QVERIFY(!cut);
+        QStringList written = text.split(QLatin1Char('\n'));
+        QCOMPARE(written.takeLast(), QStringLiteral("short one"));
+        QCOMPARE(written.size(), lines.size());   // (as many as the layout's own)
+        QCOMPARE(written, lines);                 // (each the layout's text for the line)
+        QCOMPARE(written.join(QLatin1Char(' ')), paragraph);
+        // the file: the line end the box chose at each line, in the encoding chosen
+        QCOMPARE(plainTextFile(*w.document(), TextEncoding::Utf8, LineEnds::Windows, nullptr, 1252, true), text.toUtf8().replace("\n", "\r\n"));
+        // off: the file as it was
+        QCOMPARE(plainTextFile(*w.document(), TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, false), (paragraph + QStringLiteral("\nshort one")).toUtf8());
+        QCOMPARE(plainTextFile(*w.document(), TextEncoding::Utf8, LineEnds::Unix), plainTextFile(*w.document(), TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, false));
+    }
+
+    void plainTextLineBreaksLeaveHiddenTextOutAndDoNotLetItMoveABreak()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        typeText(*w.document(), w.view()->cursor(), wordsOf(120, QStringLiteral("seen")) + QStringLiteral(" ") + wordsOf(120, QStringLiteral("gone")) + QStringLiteral(" ") + wordsOf(120, QStringLiteral("back")));
+        QTextCursor c(w.document()->story());
+        const int from = w.document()->story()->toPlainText().indexOf(QLatin1String("gone0"));
+        c.setPosition(from);
+        c.setPosition(from + int(wordsOf(120, QStringLiteral("gone")).size()), QTextCursor::KeepAnchor);
+        QTextCharFormat hidden;
+        hidden.setProperty(tp::HiddenText, true);
+        c.mergeCharFormat(hidden);
+        const QStringList want = layoutLinesOf(*w.document(), 0);
+        const QString text = laidOutText(*w.document());
+        QVERIFY(!text.contains(QLatin1String("gone")));
+        QCOMPARE(text.split(QLatin1Char('\n')), want);
+        QVERIFY(want.size() > 3);
+        // with the hidden text shown on the screen the file is the same, and the screen is as it was after
+        w.document()->setShowHiddenText(true);
+        QCOMPARE(laidOutText(*w.document()), text);
+        QVERIFY(w.document()->showsHiddenText());
+        w.document()->setShowHiddenText(false);
+    }
+
+    void plainTextLineBreaksKeepEmptyParagraphsAndRightToLeftText()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        QString hebrew;
+        for (int i = 0; i < 150; ++i) hebrew += QString(QChar(0x05D0 + i % 20)).repeated(2 + i % 4) + QLatin1Char(' ');
+        hebrew.chop(1);
+        typeText(*w.document(), w.view()->cursor(), QStringLiteral("a\n\n") + hebrew + QStringLiteral("\n"));
+        const QStringList parts = laidOutText(*w.document()).split(QLatin1Char('\n'));
+        QCOMPARE(parts.value(0), QStringLiteral("a"));
+        QCOMPARE(parts.value(1), QString());   // (the empty paragraph keeps its line)
+        QCOMPARE(parts.value(parts.size() - 1), QString());
+        QCOMPARE(QStringList(parts.mid(2, parts.size() - 3)).join(QLatin1Char(' ')), hebrew);
+        QVERIFY(parts.size() > 5);
+        QCOMPARE(QStringList(parts.mid(2, parts.size() - 3)), layoutLinesOf(*w.document(), w.document()->story()->findBlockByNumber(2).position()));
+    }
+
+    void plainTextLineBreaksRoundTripInEveryEncodingTheBoxOffers()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        typeText(*w.document(), w.view()->cursor(), wordsOf(200, QStringLiteral("caf\u00e9")) + QStringLiteral("\nend"));
+        const QString text = laidOutText(*w.document());
+        QVERIFY(text.count(QLatin1Char('\n')) > 3);
+        for (TextEncoding e : {TextEncoding::Utf8, TextEncoding::Utf8WithMark, TextEncoding::Utf16, TextEncoding::Utf16Be, TextEncoding::Latin1}) {
+            for (LineEnds ends : {LineEnds::Unix, LineEnds::Windows, LineEnds::ClassicMac}) {
+                const QByteArray bytes = plainTextFile(*w.document(), e, ends, nullptr, 1252, true);
+                TextForm form = detectTextForm(bytes);
+                form.encoding = e == TextEncoding::Latin1 ? TextEncoding::Latin1 : e;
+                QCOMPARE(decodeTextFile(bytes, form), text);
+            }
+        }
+        QByteArray page = plainTextFile(*w.document(), TextEncoding::CodePage, LineEnds::Unix, nullptr, 1251, true);
+        TextForm form;
+        form.encoding = TextEncoding::CodePage;
+        form.codePage = 1251;
+        QCOMPARE(decodeTextFile(page, form).count(QLatin1Char('\n')), text.count(QLatin1Char('\n')));
+    }
+
+    // A line that ends where the page draws a hyphen ends with one hyphen in the file, and no soft hyphen is left at a line's end.
+    void plainTextLineBreaksPutOneHyphenWhereThePageDrawsOne()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        QString word;
+        for (int i = 0; i < 700; ++i) word += QStringLiteral("ab\u00ad");   // (one long word: it can break only at its soft hyphens)
+        typeText(*w.document(), w.view()->cursor(), word);
+        QStringList lines = laidOutText(*w.document()).split(QLatin1Char('\n'));
+        QVERIFY(lines.size() > 2);
+        const QString last = lines.takeLast();
+        for (const QString &line : std::as_const(lines)) {
+            QVERIFY(line.endsWith(QLatin1Char('-')));
+            QVERIFY(!line.endsWith(QLatin1String("--")));
+            QVERIFY(!line.endsWith(QChar(0x00AD)));
+        }
+        QVERIFY(!last.endsWith(QLatin1Char('-')));
+        // without the hyphens (and the soft ones inside a line, which the file keeps) the lines are the word
+        QString joined;
+        for (QString line : std::as_const(lines)) {
+            line.chop(1);
+            joined += line;
+        }
+        QString expected = word;
+        QCOMPARE((joined + last).remove(QChar(0x00AD)), expected.remove(QChar(0x00AD)));
+    }
+
+    // Through the box: the choice is in the form it asks for and the file it saves holds a line for each line of the page; a table's cell has one line for each paragraph.
+    void savingPlainTextWithLineBreaksWritesTheLinesThroughTheAppsOwnSave()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString paragraph = wordsOf(250, QStringLiteral("line"));
+        for (const bool on : {false, true}) {
+            WriteWindow w;
+            Quiet quiet(w);
+            QTextCursor &cursor = w.view()->cursor();
+            typeText(*w.document(), cursor, paragraph + QStringLiteral("\nnext"));
+            insertParagraph(*w.document(), cursor);
+            NewTable table;
+            table.rows = 1;
+            table.columns = 2;
+            QVERIFY(insertTable(*w.document(), cursor, table));
+            bool asked = false;
+            w.setTextFormChooser([&](TextForm *form, const QByteArray *) {
+                asked = true;
+                if (form->lineBreaks) QTest::qFail("the box starts with the choice on", __FILE__, __LINE__);   // (off until ticked)
+                form->lineBreaks = on;
+                return true;
+            });
+            const QString name = on ? QStringLiteral("on.txt") : QStringLiteral("off.txt");
+            QVERIFY(saveInto(w, dir, name));
+            QVERIFY(asked);
+            const QString file = QString::fromUtf8(fileBytes(dir.filePath(name)));
+            QCOMPARE(file, on ? laidOutText(*w.document()) : visibleText(*w.document()));
+            QCOMPARE(file.contains(paragraph), !on);
+            QCOMPARE(file.contains(QLatin1String("\nnext")), true);
+            // (a wrapping paragraph is several lines only when asked)
+            QCOMPARE(file.split(QLatin1Char('\n')).size() > visibleText(*w.document()).split(QLatin1Char('\n')).size(), on);
+        }
+    }
+
+    // A table's cell is written as the cell lays it out: the lines of its paragraph in the table's own layout on the page.
+    void plainTextLineBreaksFollowTheLinesOfATablesCell()
+    {
+        WriteWindow w;
+        Quiet quiet(w);
+        QTextCursor &cursor = w.view()->cursor();
+        NewTable table;
+        table.rows = 1;
+        table.columns = 2;
+        QVERIFY(insertTable(*w.document(), cursor, table));
+        const QString words = wordsOf(250, QStringLiteral("cell"));
+        QTextCursor in(w.document()->story());
+        in.setPosition(1);
+        in.insertText(words);
+        const std::unique_ptr<flow::MaterializedPage> page = w.document()->pager().materialize(0);
+        QVERIFY(page);
+        QStringList cellLines;
+        const QString all = w.document()->story()->toPlainText();
+        for (const auto &fragment : page->tables)
+            fragment->forLines([&](const StoryLayout::LineBrief &l, const QRectF &) { cellLines << all.mid(l.pos, l.end - l.pos); });
+        QVERIFY(cellLines.size() > 3);   // (the cell is narrower than the page: the paragraph wraps in it)
+        for (qsizetype i = 0; i + 1 < cellLines.size(); ++i)
+            while (cellLines[i].endsWith(QLatin1Char(' '))) cellLines[i].chop(1);
+        const QStringList written = laidOutText(*w.document()).split(QLatin1Char('\n'));
+        cellLines.removeAll(QString());   // (the other cell has no words)
+        QStringList writtenWords = written;
+        writtenWords.removeAll(QString());
+        QCOMPARE(writtenWords, cellLines);
+        QVERIFY(!laidOutText(*w.document()).contains(words));
+    }
+
     // Save as Web Page writes the document's words as one page with its looks, Save as Filtered Web Page the structure alone; a path of nothing writes nothing.
     void webPagesAreWrittenFromTheDocumentInBothForms()
     {
