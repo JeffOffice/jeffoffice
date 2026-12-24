@@ -472,7 +472,8 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
     // Options > Save, "Save fonts in the file": the fonts a .docx's text uses are written into it where each font's license allows, and the person is told of those left out.
     write::WriteDoc::DocxFonts docxFonts;
     docxFonts.embed = Settings::get().value(QStringLiteral("save/embedFonts"), false).toBool();
-    QByteArray bytes = text ? write::plainTextFile(*m_doc, textForm.encoding, textForm.ends, &lostChars, textForm.codePage) : rtf ? m_doc->toRtf(&err, &notKept) : odt ? m_doc->toOdt(&err, &notKept) : m_doc->toDocx(&err, tmpl, macroFile, &docxFonts);
+    bool pagesCut = false;
+    QByteArray bytes = text ? write::plainTextFile(*m_doc, textForm.encoding, textForm.ends, &lostChars, textForm.codePage, textForm.lineBreaks, &pagesCut) : rtf ? m_doc->toRtf(&err, &notKept) : odt ? m_doc->toOdt(&err, &notKept) : m_doc->toDocx(&err, tmpl, macroFile, &docxFonts);
     // (an object an OpenDocument file held that is not one of ours has no place in a .docx: it is its picture there, and the .odt it came from keeps it)
     QStringList docxNotes = docxFonts.notes;
     if (!text && !rtf && !odt && !bytes.isEmpty()) bytes = office::odt::docxWithoutOdfObjects(bytes, &docxNotes);
@@ -527,6 +528,7 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
     if (!namesProblems.isEmpty()) notice(tr("Save"), privacy::notTakenOutMessage(namesProblems), true);
     if (text) {
         if (lostChars > 0) notice(tr("Save"), tr("Some characters couldn't be saved in this encoding (%1 in all). They were saved as question marks.").arg(lostChars), true);
+        if (pagesCut) notice(tr("Save"), tr("Line breaks were put in for the first %1 pages only. The rest of the file has a line break at the end of each paragraph.").arg(write::kMostLinePages), true);
         if (!m_textNoted) {
             m_textNoted = true;
             notice(tr("Save"), tr("A plain text file holds only the words of this document, so its fonts, pictures, tables, and other formatting aren't saved in it."));

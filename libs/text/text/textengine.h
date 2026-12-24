@@ -397,6 +397,7 @@ public:
         double above = 0;         // of a paragraph's first line, the space before the paragraph that is above it: what the engine applied, which is none at the top of a page the paragraph is
                                   // the rest of, or one that begins with the paragraph unless the file keeps it, nor under a paragraph whose space after takes it
         double band = 0;          // how much of the line's height, from its top, was kept clear of those objects (its text's height: a line's spacing above and below is not)
+        bool hyphenEnd = false;   // the line ends where a word is broken (a soft hyphen of the text or a hyphenation point), so the page draws a hyphen at its end
     };
     QVector<LineBrief> lineBriefs() const;
     // The footnotes that go on in `frame` or after it from a frame before: with the story's text left of each.

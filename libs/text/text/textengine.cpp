@@ -6159,6 +6159,7 @@ QVector<StoryLayout::LineBrief> StoryLayout::lineBriefs() const
             b.above = B->lines[i].above;
             b.band = B->lines[i].band;
             b.cut = B->cut;
+            b.hyphenEnd = l.textLength() > 0 && B->disp[l.textStart() + l.textLength() - 1] == QChar(0x00AD);
             if (B->cut && i + 1 == B->lines.size()) b.end = std::min(b.end, B->docStart + B->cutAt);
             v << b;
         }

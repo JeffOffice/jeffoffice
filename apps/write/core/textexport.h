@@ -10,10 +10,17 @@ enum class TextEncoding { Utf8, Utf8WithMark, Utf16, Latin1, Ascii, Utf16Be, Cod
 enum class LineEnds { Unix, Windows, ClassicMac };   // LF, CR LF, and CR
 
 // The document's text as the file would hold it. `lost`, if given, gets how many characters the encoding can't hold (each is written as a question mark).
-QByteArray plainTextFile(WriteDoc &doc, TextEncoding encoding, LineEnds ends, int *lost = nullptr, int codePage = 1252);
+// With `atLines`, a line end also comes where each laid-out line of a body paragraph ends (laidOutText); `pagesCut`, if given, says whether the document had more pages than were read.
+QByteArray plainTextFile(WriteDoc &doc, TextEncoding encoding, LineEnds ends, int *lost = nullptr, int codePage = 1252, bool atLines = false, bool *pagesCut = nullptr);
 
 // The text itself, before the encoding (paragraphs separated by line feeds).
 QString visibleText(WriteDoc &doc);
+
+// The same text with a line feed at the end of each line of the pages as laid out with hidden text, tracked markup, and field codes not shown. The lines are read from the pages' own
+// layout, a page at a time (none is laid out again for a paragraph), and not past kMostLinePages pages (`pagesCut`): the rest of the paragraphs, and any paragraph whose lines the pages do
+// not give whole (a table's cell, a text frame), have one line each. The spaces at a line's wrap are left out; a line that ends where the page draws a hyphen ends with a hyphen.
+constexpr int kMostLinePages = 20000;   // (real documents run to a few thousand pages)
+QString laidOutText(WriteDoc &doc, bool *pagesCut = nullptr);
 
 // The code pages a text file can be read and written in, as {number, label}: the Windows, DOS, ISO 8859, and Mac single-byte pages, and the East Asian double-byte ones.
 struct TextCodePage {
@@ -30,6 +37,7 @@ struct TextForm {
     TextEncoding encoding = TextEncoding::Utf8;
     int codePage = 1252;
     LineEnds ends = LineEnds::Unix;
+    bool lineBreaks = false;   // a line end at each laid-out line, not only at each paragraph end (Save as Plain Text; a file read does not say)
 };
 
 // The form of the bytes of a text file: a byte order mark says UTF-8 or UTF-16; else valid UTF-8 is UTF-8, and anything else is in `fallbackPage` (the Windows page of the person's

@@ -622,12 +622,15 @@ bool WriteWindow::exportEmail(EmailWhat what, const jp::PdfProtection &protect)
     return true;
 }
 
-bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, write::LineEnds ends, int codePage)
+bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, write::LineEnds ends, int codePage, bool lineBreaks)
 {
     endSheetEdit();
     if (!m_doc || path.isEmpty()) return false;
     int lost = 0;
-    const QByteArray bytes = write::plainTextFile(*m_doc, encoding, ends, &lost, codePage);
+    bool pagesCut = false;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const QByteArray bytes = write::plainTextFile(*m_doc, encoding, ends, &lost, codePage, lineBreaks, &pagesCut);
+    QApplication::restoreOverrideCursor();
     QSaveFile file(path);
     QString err;
     bool ok = file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
@@ -637,6 +640,7 @@ bool WriteWindow::exportText(const QString &path, write::TextEncoding encoding, 
         return false;
     }
     if (lost > 0) notice(tr("Save as Plain Text"), tr("Some characters couldn't be saved in this encoding (%1 in all). They were saved as question marks.").arg(lost), true);
+    if (pagesCut) notice(tr("Save as Plain Text"), tr("Line breaks were put in for the first %1 pages only. The rest of the file has a line break at the end of each paragraph.").arg(write::kMostLinePages), true);
     statusBar()->showMessage(tr("Exported %1").arg(QFileInfo(path).fileName()), 5000);
     return true;
 }
@@ -837,10 +841,20 @@ bool WriteWindow::askTextForm(const QString &title, const QString &intro, write:
     ends->addItem(tr("Older Mac (CR)"), int(write::LineEnds::ClassicMac));
     ends->setCurrentIndex(std::max(0, ends->findData(int(form->ends))));
     rows->addRow(tr("Line ends"), ends);
+    // (a file being opened is only read: it has no line breaks to put in)
+    QCheckBox *lineBreaks = nullptr;
+    if (!sample) {
+        lineBreaks = new QCheckBox(tr("Insert line breaks"), &dialog);
+        lineBreaks->setObjectName(QStringLiteral("textLineBreaks"));
+        lineBreaks->setToolTip(tr("Put a line break at the end of each line as the page sets it, not only at the end of each paragraph."));
+        lineBreaks->setChecked(form->lineBreaks);
+        rows->addRow(QString(), lineBreaks);
+    }
     layout->addLayout(rows);
     QLabel *preview = nullptr;
     auto current = [&] {
         write::TextForm f;
+        f.lineBreaks = lineBreaks && lineBreaks->isChecked();
         const int data = encoding->currentData().toInt();
         f.encoding = data > 0 ? write::TextEncoding::CodePage : static_cast<write::TextEncoding>(-data - 1);
         f.codePage = data > 0 ? data : form->codePage;
@@ -883,7 +897,7 @@ bool WriteWindow::exportTextAsk()
         write::LineEnds::Unix;
 #endif
     if (!askTextForm(tr("Save as Plain Text"),
-                     tr("The file will hold the words of the document and nothing else: no fonts, pictures, or tables' borders. Choose how the characters and line ends are written. A line break comes at the end of each paragraph. A character the encoding can't hold is saved as a question mark."),
+                     tr("The file will hold the words of the document and nothing else: no fonts, pictures, or tables' borders. Choose how the characters and line ends are written. A line break comes at the end of each paragraph, and at the end of each line of the page if you choose Insert line breaks. A character the encoding can't hold is saved as a question mark."),
                      &form))
         return false;
     const QString dir = m_path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QFileInfo(m_path).absolutePath();
@@ -892,7 +906,7 @@ bool WriteWindow::exportTextAsk()
     QString path = m_pathChooser ? m_pathChooser(suggested, filter) : askSavePath(this, tr("Save as Plain Text"), suggested, filter);
     if (path.isEmpty()) return false;
     if (QFileInfo(path).suffix().isEmpty()) path += QStringLiteral(".txt");
-    return exportText(path, form.encoding, form.ends, form.codePage);
+    return exportText(path, form.encoding, form.ends, form.codePage, form.lineBreaks);
 }
 
 QVector<WriteOutputOptions> WriteWindow::handDuplexRuns(const WriteOutputOptions &options)

@@ -417,7 +417,7 @@ public:
     bool shrinkByOnePage();
     // Save as Plain Text: asks for the encoding, the line ends, and the file; and the writing itself (an empty path asks nothing and writes nothing).
     bool exportTextAsk();
-    bool exportText(const QString &path, write::TextEncoding encoding, write::LineEnds ends, int codePage = 1252);
+    bool exportText(const QString &path, write::TextEncoding encoding, write::LineEnds ends, int codePage = 1252, bool lineBreaks = false);
     // Save as Web Page (the page with its looks and pictures in one file) or as Filtered Web Page (the structure alone): asks for the file, and the writing itself.
     bool exportWebAsk(bool singleFile);
     bool exportWeb(const QString &path, bool singleFile);
