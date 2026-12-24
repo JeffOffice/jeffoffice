@@ -3271,6 +3271,53 @@ private Q_SLOTS:
         QVERIFY(jp::office::sheet::featuresNotInCopy(*s->workbook(), jp::office::sheet::CopyKind::Xls).join(QLatin1Char('|')).contains(QStringLiteral("pivot tables")));
     }
 
+    // % of Parent Total and % of Running Total In, chosen in Value Field Settings with a base field: the .xlsx form keeps each as the value field's extension and a reopened file
+    // shows and holds it; the .ods and the older binary form have no place for it, so a copy names the table before the name is asked.
+    void aShareOfAParentOrOfARunningTotalIsKeptInXlsxAndToldForTheOtherForms()
+    {
+        struct Case { QString as; int baseField; QString shown; };
+        const Case cases[] = {{QStringLiteral("percentOfRunningTotal"), 1, QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|0.428571|1|\nWest|0.5|1|\nGrand Total|0.44898|1|")},
+                              {QStringLiteral("percentOfParent"), 0, QStringLiteral("Sum of Amount|Month||\nRegion|Jan|Feb|Grand Total\nEast|1|1|1\nWest|1|1|1\nGrand Total|||")}};
+        for (const Case &c : cases) {
+            PivotBookOptions options;
+            options.styles = stylesXml(QString(), QStringLiteral("<xf numFmtId=\"0\"/>"));
+            EditWindow e;
+            QVERIFY(e.open(pivotWorkbook(options), QStringLiteral("share.xlsx")));
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(!jp::office::sheet::featuresNotInCopy(*s->workbook(), jp::office::sheet::CopyKind::Ods).join(QLatin1Char('|')).contains(QStringLiteral("setup")));
+            e.select(QStringLiteral("F5"));
+            e.win.w.act(QStringLiteral("pivot.fieldList"))->trigger();
+            e.win.w.setValueSettingsAsker([&](ValueFieldSettings *v) {
+                v->showAs = c.as;
+                v->baseField = c.baseField;
+                return true;
+            });
+            Q_EMIT e.win.w.pivotPane()->valueSettingsRequested(0);
+            finish(e);
+            QCOMPARE(pivotShown(e), c.shown);
+            QVERIFY(saveNow(e));
+            const Parts saved = readParts(e.path);
+            const QByteArray part = saved.value(QStringLiteral("xl/pivotTables/pivotTable1.xml"));
+            QVERIFY2(part.contains(("pivotShowAs=\"" + c.as + "\"").toUtf8()) && !part.contains(("showDataAs=\"" + c.as).toUtf8()), part.constData());
+            // reopened from the saved file: the choice and its base field are there, and the cells show it
+            QFile f(e.path);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray bytes = f.readAll();
+            f.close();
+            EditWindow again;
+            QVERIFY(again.open(bytes, QStringLiteral("again.xlsx")));
+            const PivotDataField &df = again.win.w.session()->workbook()->pivots().table(0).table->dataFields[0];
+            QCOMPARE(df.showDataAs, c.as);
+            QCOMPARE(df.baseField, c.baseField);
+            QCOMPARE(pivotShown(again), c.shown);
+            // the other forms: the table is named as one they cannot hold
+            const QString ods = jp::office::sheet::featuresNotInCopy(*again.win.w.session()->workbook(), jp::office::sheet::CopyKind::Ods).join(QLatin1Char('|'));
+            QVERIFY2(ods.contains(QStringLiteral("pivot table")), qPrintable(ods));
+            const QString xls = jp::office::sheet::featuresNotInCopy(*again.win.w.session()->workbook(), jp::office::sheet::CopyKind::Xls).join(QLatin1Char('|'));
+            QVERIFY2(xls.contains(QStringLiteral("pivot tables")), qPrintable(xls));
+        }
+    }
+
     // Move pivot table: the table is drawn again at the cell given on its sheet, the cells it left are empty, one step of Undo; a place that has something in it is refused.
     void aPivotTableIsMovedToAnotherPlaceOnItsSheet()
     {
