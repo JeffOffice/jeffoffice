@@ -19,6 +19,8 @@ namespace jp::write {
 
 constexpr int kMostFields = 100000;        // the fields of a story that are looked at (a hostile file can have more)
 constexpr int kMostFieldDepth = 16;        // how deep fields are nested in each other, in the code or in the result
+constexpr int kMostInnerFields = 200;       // the fields a code typed in Edit Field can hold in braces (a real code holds a few)
+constexpr int kMostFieldCodeText = fields::kMostCodeChars;   // the characters of a code typed in Edit Field (a real code is under a few hundred)
 constexpr int kMostTocEntries = 20000;     // the lines a table of contents is made of
 constexpr int kMostBookmarks = 100000;     // the bookmarks looked at
 
@@ -152,9 +154,16 @@ bool insertField(WriteDoc &doc, QTextCursor &c, const QString &code, const QStri
 // The same field at each of these places of the text, in one pass (one scan, not one for each place; the caller makes it one step). For the marks (XE, TA, TC), whose result does not depend
 // on the place. Returns how many were put.
 int insertFieldAtEach(WriteDoc &doc, const QVector<int> &positions, const QString &code);
-// The code (instruction) of the field at the position, the outermost one if fields are nested; empty where there is none.
+// The code of the field at the position, the outermost one if fields are nested, as the on-page view of the codes shows it: each field in the code in braces ("IF { = 1 + 1 } = 2 "a" "b""),
+// a brace of the code itself with a backslash before it; empty where there is no field.
 QString fieldCodeAt(WriteDoc &doc, int position);
-// Puts a new code in the field at the position, and works out its result. One step that undoes. False where there is no field there, it is locked, or it has other fields in its code.
+// What is wrong with a code typed with fields in braces. TooLong, TooDeep (past kMostFieldDepth levels), and TooMany (past kMostInnerFields) are found before any work is done.
+enum class FieldCodeProblem { None, TooLong, Unbalanced, TooDeep, TooMany, NotAField };
+FieldCodeProblem checkFieldCodeText(const QString &text);
+// The one message for a problem, which says what is wrong and what to do (empty for None).
+QString fieldCodeProblemText(FieldCodeProblem problem);
+// Puts a new code (fields in braces) in the field at the position, and works out its result, the inner fields first. One step that undoes. False where there is no field there, it is locked,
+// or the code has a problem (see checkFieldCodeText).
 bool replaceFieldCode(WriteDoc &doc, int position, const QString &code);
 
 } // namespace jp::write

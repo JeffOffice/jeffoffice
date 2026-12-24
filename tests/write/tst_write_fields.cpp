@@ -13,6 +13,7 @@
 #include "app/settings.h"
 #include "app/theme.h"
 #include "app/writeinfo.h"
+#include "app/writedialogs.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
 #include "core/editops.h"
@@ -43,6 +44,9 @@
 #include <QSignalSpy>
 #include <QMouseEvent>
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QTimer>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
@@ -3184,6 +3188,141 @@ private Q_SLOTS:
                 }
             }
         }
+    }
+
+    // ---- Edit Field on a field that holds fields (issue 229)
+
+    static QByteArray nestedIf()
+    {
+        return "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> IF </w:instrText></w:r>" + field("= 2 + 3", "5") +
+               "<w:r><w:instrText xml:space=\"preserve\"> = 5 \"yes\" \"no\" </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" + run("?") + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+    }
+
+    static QString repeated(const QString &s, int n) { return s.repeated(n); }
+
+    void editFieldShowsInnerFieldsInBracesAndWorksTheResultOutInsideFirst()
+    {
+        auto doc = open(makeDocx(para(nestedIf())));
+        QVERIFY(doc);
+        const QString before = QStringLiteral("IF { = 2 + 3 } = 5 \"yes\" \"no\"");
+        QCOMPARE(fieldCodeAt(*doc, 1), before);
+        const QString after = QStringLiteral("IF { = 1 + 1 } = 2 \"yes\" \"no\"");
+        QVERIFY(replaceFieldCode(*doc, 1, after));
+        QCOMPARE(fieldCodeAt(*doc, 1), after);
+        const StoryScan scan = scanStory(doc->story());
+        QCOMPARE(scan.fields.size(), 2);
+        QCOMPARE(scan.fields[0].name, QStringLiteral("IF"));
+        QCOMPARE(scan.fields[1].parent, 0);
+        QVERIFY(scan.fields[1].inCode);
+        QCOMPARE(scan.resultOf(1), QStringLiteral("2"));
+        QCOMPARE(scan.resultOf(0), QStringLiteral("yes"));
+        // One step of Undo takes it all back.
+        QVERIFY(doc->undo());
+        QCOMPARE(fieldCodeAt(*doc, 1), before);
+        QCOMPARE(scanStory(doc->story()).fields.size(), 2);
+        QVERIFY(doc->redo());
+        QCOMPARE(fieldCodeAt(*doc, 1), after);
+    }
+
+    void editFieldTakesThreeLevelsAndABraceOfTheCodeItself()
+    {
+        auto doc = open(makeDocx(para(nestedIf())));
+        QVERIFY(doc);
+        const QString three = QStringLiteral("IF { IF { = 1 + 1 } = 2 \"1\" \"0\" } = 1 \"deep\" \"shallow\"");
+        QVERIFY(replaceFieldCode(*doc, 1, three));
+        QCOMPARE(fieldCodeAt(*doc, 1), three);
+        const StoryScan scan = scanStory(doc->story());
+        QCOMPARE(scan.fields.size(), 3);
+        QCOMPARE(scan.fields[2].depth, 2);
+        QCOMPARE(scan.resultOf(0), QStringLiteral("deep"));
+        // A field with no fields in it, and a brace that is part of the code.
+        const QString plain = QStringLiteral("QUOTE \"a \\{ b\"");
+        QVERIFY(replaceFieldCode(*doc, 1, plain));
+        QCOMPARE(fieldCodeAt(*doc, 1), plain);
+        QCOMPARE(scanStory(doc->story()).fields.size(), 1);
+        QCOMPARE(scanStory(doc->story()).resultOf(0), QStringLiteral("a { b"));
+    }
+
+    void editFieldRefusesDamagedCodeWithOneMessageEachAndChangesNothing()
+    {
+        auto doc = open(makeDocx(para(nestedIf())));
+        QVERIFY(doc);
+        const QString before = fieldCodeAt(*doc, 1);
+        struct Case { QString text; FieldCodeProblem problem; };
+        QString deep = QStringLiteral("IF ");
+        for (int i = 0; i < kMostFieldDepth; ++i) deep += QStringLiteral("{ IF ");
+        deep += QStringLiteral("= 1") + repeated(QStringLiteral(" }"), kMostFieldDepth);
+        QString deepest = QStringLiteral("IF ");
+        for (int i = 0; i < kMostFieldDepth - 1; ++i) deepest += QStringLiteral("{ IF ");
+        deepest += QStringLiteral("= 1") + repeated(QStringLiteral(" }"), kMostFieldDepth - 1);
+        const QVector<Case> cases = {
+            {QStringLiteral("IF { = 1 + 1 = 2 \"a\" \"b\""), FieldCodeProblem::Unbalanced},
+            {QStringLiteral("IF = 1 } \"a\""), FieldCodeProblem::Unbalanced},
+            {QStringLiteral("IF { 5 } = 5 \"a\" \"b\""), FieldCodeProblem::NotAField},
+            {QStringLiteral("IF {  } = 1 \"a\""), FieldCodeProblem::NotAField},
+            {deep, FieldCodeProblem::TooDeep},
+            {QStringLiteral("IF ") + repeated(QStringLiteral("{ = 1 }"), kMostInnerFields + 1), FieldCodeProblem::TooMany},
+            {QStringLiteral("IF ") + repeated(QStringLiteral("{"), 2000), FieldCodeProblem::TooDeep},
+            {QStringLiteral("QUOTE ") + QString(1000000, QLatin1Char('x')), FieldCodeProblem::TooLong},
+            {repeated(QStringLiteral("{}"), 10000), FieldCodeProblem::TooLong},
+        };
+        QSet<QString> messages;
+        resetFieldWorkForTest();
+        resetStoryScansForTest();
+        for (const Case &c : cases) {
+            QCOMPARE(int(checkFieldCodeText(c.text)), int(c.problem));
+            QVERIFY(!replaceFieldCode(*doc, 1, c.text));
+            const QString message = fieldCodeProblemText(c.problem);
+            QVERIFY(!message.isEmpty());
+            messages.insert(message);
+        }
+        QCOMPARE(messages.size(), 5);   // (one message for each kind of problem)
+        // (Nothing was looked at or worked out for any of them.)
+        QCOMPARE(storyScansForTest(), qint64(0));
+        QCOMPARE(fieldComputationsForTest(), qint64(0));
+        QCOMPARE(fieldCodeAt(*doc, 1), before);
+        // The most levels and the most fields are taken.
+        QCOMPARE(int(checkFieldCodeText(deepest)), int(FieldCodeProblem::None));
+        QCOMPARE(int(checkFieldCodeText(QStringLiteral("IF ") + repeated(QStringLiteral("{ = 1 }"), kMostInnerFields))), int(FieldCodeProblem::None));
+        QVERIFY(replaceFieldCode(*doc, 1, deepest));
+        QCOMPARE(scanStory(doc->story()).fields.size(), kMostFieldDepth);
+    }
+
+    void theEditBoxKeepsDamagedCodeOpenWithTheMessage()
+    {
+        const QString bad = QStringLiteral("IF { = 1 + 1 = 2 \"a\" \"b\"");
+        const QString good = QStringLiteral("IF { = 1 + 1 } = 2 \"a\" \"b\"");
+        int stage = 0, ticks = 0;
+        bool openAfterBad = false;
+        QString messageAfterBad, textAfterBad;
+        QTimer timer;
+        timer.setInterval(20);
+        connect(&timer, &QTimer::timeout, [&] {
+            QWidget *m = QApplication::activeModalWidget();
+            if (!m || m->objectName() != QLatin1String("editFieldDialog")) return;
+            auto *code = m->findChild<QLineEdit *>(QStringLiteral("fieldCode"));
+            auto *ok = m->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+            if (stage == 0) {
+                code->setText(bad);
+                ok->click();
+                openAfterBad = m->isVisible();
+                messageAfterBad = m->findChild<QLabel *>(QStringLiteral("fieldPreview"))->text();
+                textAfterBad = code->text();
+                stage = 1;
+            } else if (stage == 1) {
+                code->setText(good);
+                ok->click();
+                stage = 2;
+            }
+            if (++ticks > 100) qobject_cast<QDialog *>(m)->reject();
+        });
+        timer.start();
+        const QString result = editFieldDialog(nullptr, QStringLiteral("QUOTE \"x\""));
+        timer.stop();
+        QVERIFY(openAfterBad);
+        QCOMPARE(messageAfterBad, fieldCodeProblemText(FieldCodeProblem::Unbalanced));
+        QCOMPARE(textAfterBad, bad);
+        QCOMPARE(result, good);
     }
 
     void picturesOfAProtectedFormBeingFilledIn()
