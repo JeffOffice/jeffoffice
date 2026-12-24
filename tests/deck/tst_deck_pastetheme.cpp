@@ -432,6 +432,60 @@ private Q_SLOTS:
             QCOMPARE(runColor(bd, foundStory, 7), QColor(10, 20, 30));
         }
     }
+
+    // The form chosen after a paste may do nothing here (Spreadsheet Cells as Table when the clipboard holds no cells: the other forms always paste, and the notes under the slide have no offer). The
+    // paste stands then, and so do the words typed before it: the same text, the same steps of Undo, and the same steps left to Redo.
+    void aChoiceThatDoesNothingLeavesTheTypingAndThePasteAlone()
+    {
+        ClipboardKept keep;
+        PaneGuard guard;
+        Pair p;
+        Editor *src = p.src.editor(), *dest = p.dest.editor();
+        src->beginTextEdit(p.shapeId);
+        QVERIFY(src->isEditingText());
+        src->cursor().select(QTextCursor::Document);
+        src->copy();
+        src->endTextEdit();
+        // (what was copied there, with a line of tabbed words that is not a table: so the cells form is offered but cannot do anything)
+        QMimeData *both = new QMimeData;
+        const QMimeData *now = QApplication::clipboard()->mimeData();
+        for (const QString &f : now->formats()) both->setData(f, now->data(f));
+        both->setText(QStringLiteral("a\tb\nno tabs here"));
+        QApplication::clipboard()->setMimeData(both);
+        Document &dd = *dest->doc();
+        auto box = std::static_pointer_cast<TextItem>(dest->newTextBox(QRectF(40, 40, 300, 60), QStringLiteral("x")));
+        const QString boxId = dest->addItem(box);
+        p.dest.canvas()->setFocus();
+        QTRY_VERIFY(p.dest.canvas()->hasFocus());
+        dest->beginTextEdit(boxId);
+        QVERIFY(dest->isEditingText());
+        dest->cursor().select(QTextCursor::Document);
+        QTest::keyClicks(p.dest.canvas(), QStringLiteral("Typed words"));
+        auto text = [&]() { return dest->isEditingText() ? dest->cursor().document()->toPlainText() : dd.storyDoc(box->storyId)->toPlainText(); };
+        QVERIFY2(text().contains(QStringLiteral("Typed words")), qPrintable(text()));
+        const int typedSteps = dest->undoStack()->count();
+        p.dest.act(QStringLiteral("edit.paste"))->trigger();
+        const int pastedSteps = dest->undoStack()->count();
+        const int pastedIndex = dest->undoStack()->index();
+        QVERIFY(pastedSteps > typedSteps);
+        const QString pasted = text();
+        QVERIFY2(pasted.contains(QStringLiteral("ThemeDirect")), qPrintable(pasted));
+        QStringList names;
+        offered(p.dest, &names);
+        QVERIFY2(names.contains(QStringLiteral("pasteOption3")), qPrintable(names.join(QLatin1Char(' '))));
+        choose(p.dest, QStringLiteral("pasteOption3"));
+        QCOMPARE(dest->undoStack()->count(), pastedSteps);
+        QCOMPARE(dest->undoStack()->index(), pastedIndex);
+        QCOMPARE(text(), pasted);
+        // (one Undo takes the paste back, and one Redo puts it again)
+        dest->undo();
+        QCOMPARE(dest->undoStack()->index(), pastedIndex - 1);
+        QVERIFY(text().contains(QStringLiteral("Typed words")));
+        QVERIFY(!text().contains(QStringLiteral("ThemeDirect")));
+        dest->redo();
+        QCOMPARE(dest->undoStack()->index(), pastedIndex);
+        QCOMPARE(text(), pasted);
+    }
 };
 
 JP_TEST_CLASS(DeckPasteThemeTests)
