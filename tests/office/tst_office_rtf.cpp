@@ -192,6 +192,58 @@ private Q_SLOTS:
         QVERIFY(trace.count(QLatin1String("<begin>")) > 1);
     }
 
+    // The braces of an .rtf file that are groups (a brace after a backslash is a character).
+    static bool groupsBalance(const QByteArray &f)
+    {
+        int depth = 0;
+        for (qsizetype i = 0; i < f.size(); ++i) {
+            if (f[i] == '\\') ++i;
+            else if (f[i] == '{') ++depth;
+            else if (f[i] == '}' && --depth < 0) return false;
+        }
+        return depth == 0;
+    }
+
+    // A level of fields in one another, in the code of the one before: "F<i> " then the next level then " e<i>", the result "r<i>".
+    static QByteArray levelsOfFields(int levels)
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const QByteArray &c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const QByteArray &c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        QByteArray runs;
+        for (int i = 0; i < levels; ++i) runs += mark("begin") + code("F" + QByteArray::number(i) + (i + 1 < levels ? " " : ""));
+        for (int i = levels - 1; i >= 0; --i) {
+            if (i + 1 < levels) runs += code(" e" + QByteArray::number(i));
+            runs += mark("separate") + words("r" + QByteArray::number(i)) + mark("end");
+        }
+        return runs;
+    }
+
+    // A field whose code holds a field and that does not end in its paragraph, or whose inner field breaks a paragraph in its result, is written with its groups closed.
+    void aFieldLeftOpenAtTheEndOfAParagraphIsWrittenClosed()
+    {
+        auto mark = [](const char *t) { return QByteArray("<w:r><w:fldChar w:fldCharType=\"") + t + "\"/></w:r>"; };
+        auto code = [](const char *c) { return QByteArray("<w:r><w:instrText xml:space=\"preserve\">") + c + "</w:instrText></w:r>"; };
+        auto words = [](const char *c) { return QByteArray("<w:r><w:t>") + c + "</w:t></w:r>"; };
+        Document d;
+        QVERIFY(wml::readDocx(docxWith(mark("begin") + code("IF ") + mark("begin") + code("X") + "</w:p><w:p>" + words("tail")), &d));
+        QString error;
+        const QByteArray file = rtf::writeRtf(d, nullptr, &error);
+        QVERIFY2(!file.isEmpty(), qPrintable(error));
+        QVERIFY2(groupsBalance(file), file.constData());
+        Document back;
+        QVERIFY(read(file, &back));
+        QVERIFY(bodyTexts(back).join(QString()).contains(QLatin1String("tail")));
+        // (the same from a file whose inner result breaks the paragraph)
+        Document broken;
+        QVERIFY(read(doc("\\pard{\\field{\\*\\fldinst IF {\\field{\\*\\fldinst X}{\\fldrslt a\\par b}} = 1}{\\fldrslt c}}\\par"), &broken));
+        const QByteArray again = rtf::writeRtf(broken, nullptr, &error);
+        QVERIFY2(!again.isEmpty() && groupsBalance(again), again.constData());
+        Document last;
+        QVERIFY(read(again, &last));
+        QCOMPARE(bodyTexts(last).join(QString()), bodyTexts(broken).join(QString()));
+    }
+
     void detection()
     {
         QVERIFY(rtf::looksLikeRtf("{\\rtf1 hello}"));
