@@ -3379,6 +3379,41 @@ private Q_SLOTS:
         }
     }
 
+    void theEditBoxBoundsAMegabyteTenThousandPairsAndDeepNestingBeforeAnyWork()
+    {
+        QString deep;
+        for (int i = 0; i < 600; ++i) deep += QStringLiteral("{ IF ");
+        const QVector<QPair<QString, FieldCodeProblem>> hostile = {{QStringLiteral("QUOTE ") + QString(1000000, QLatin1Char('x')), FieldCodeProblem::TooLong},
+                                                                  {QStringLiteral("QUOTE ") + repeated(QStringLiteral("{ = 1 }"), 10000), FieldCodeProblem::TooLong},
+                                                                  {QStringLiteral("IF ") + deep, FieldCodeProblem::TooDeep}};
+        int stage = 0, ticks = 0;
+        QStringList seen;
+        QTimer timer;
+        timer.setInterval(20);
+        connect(&timer, &QTimer::timeout, [&] {
+            QWidget *m = QApplication::activeModalWidget();
+            if (!m || m->objectName() != QLatin1String("editFieldDialog")) return;
+            auto *dialog = qobject_cast<QDialog *>(m);
+            if (stage > 0) seen << m->findChild<QLabel *>(QStringLiteral("fieldPreview"))->text();
+            if (stage == hostile.size() || ++ticks > 100) {
+                dialog->reject();
+                return;
+            }
+            m->findChild<QLineEdit *>(QStringLiteral("fieldCode"))->setText(hostile[stage++].first);
+            m->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+        });
+        timer.start();
+        resetStoryScansForTest();
+        resetFieldWorkForTest();
+        const QString result = editFieldDialog(nullptr, QStringLiteral("QUOTE \"x\""));
+        timer.stop();
+        QVERIFY(result.isEmpty());   // (it was cancelled: none was taken)
+        QCOMPARE(seen.size(), 3);
+        for (int i = 0; i < hostile.size(); ++i) QCOMPARE(seen[i], fieldCodeProblemText(hostile[i].second));
+        QCOMPARE(storyScansForTest(), qint64(0));
+        QCOMPARE(fieldComputationsForTest(), qint64(0));
+    }
+
     void picturesOfAProtectedFormBeingFilledIn()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
