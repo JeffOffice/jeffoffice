@@ -1183,6 +1183,39 @@ private Q_SLOTS:
         guard.setWorker(0);
     }
 
+    // A loaded spill that grew past its stored range takes the constants the old file kept there as its own the first time it is worked out; the cells wait as strays for the thread that has the worker
+    // held back. A second working out before they are taken (a calculation asked for as the open settles) finds them in its way and blocks the spill. Fails when the second pass finds them in the way.
+    void aLoadedSpillWorkedOutAgainBeforeItsStraysAreTakenStaysWhole()
+    {
+        SpillIndexSwitch on(true);
+        QString rows = rowXml(1, QStringLiteral("<c r=\"B1\" cm=\"1\"><f t=\"array\" ref=\"B1:B5\">_xlfn.SEQUENCE(8)</f><v>1</v></c>"));
+        for (int i = 2; i <= 8; ++i) rows += rowXml(i, constant(QStringLiteral("B%1").arg(i), QString::number(i)));
+        Book b;
+        QString why;
+        QVERIFY(b.package.readLazy(withMetadata(blank(rows)), &why) && b.book.open(b.package, &why));
+        b.calc.reset(new Calculation(b.book));
+        QVERIFY(b.calc->load());
+        MutationGuard &guard = b.calc->mutationGuard();
+        const quintptr me = quintptr(QThread::currentThreadId());
+        guard.setWorker(me + 1);   // (a worker that is another thread: this one is the window's)
+        bool done = false;
+        jp::WorkThread worker([&] {
+            guard.setWorker(quintptr(QThread::currentThreadId()));
+            done = b.calc->recalculate().finished;
+            const bool owed = b.calc->hasStrays();   // (the cells taken as the spill's own wait for a hold)
+            b.calc->invalidateAll();
+            done = done && owed && b.calc->recalculate().finished;
+        });
+        worker.join();
+        QVERIFY(done);
+        guard.enter();
+        b.calc->releaseStrays();
+        guard.leave();
+        const CellRange block = b.calc->spillBlock(0, 0, 1);
+        QCOMPARE(block.valid ? rangeName(block) : QString(), QStringLiteral("B1:B8"));
+        guard.setWorker(0);
+    }
+
     // The table made again after an edit and the table a load makes are made of the same ranges: the one each formula's cell names. A range that is in the sheet's list and that no formula names (one that was
     // not let go of, or is there twice) is no block.
     void theTableMadeAgainAgreesWithALoadOnAStaleRange()

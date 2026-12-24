@@ -1161,6 +1161,7 @@ private:
     std::map<std::array<quint32, 3>, quint32> m_resizedSpills;   // (the worker adds, with the number of the time it did; read and let go of with the worker held)
     quint32 m_resizeSeq = 0;
     std::set<std::pair<int, qint32>> m_loadedSpills;   // (the spills a file stored with a range, until the first edit after the load or the first time one is worked out: plain constants that are exactly what it fills beyond that range are its own, the file's state and no later one)
+    std::unordered_map<StrayPlace, qint32, StrayPlaceHash> m_adoptedPlaces;   // (the places a loaded spill took as its own that wait to be made members, with its formula: worked out again before they are, it finds them its own)
     std::vector<Stray> m_strays;               // (the worker adds, a thread with the worker held back takes)
     std::atomic<qint64> m_strayCount{0};
     qint64 m_straysReleased = 0;
