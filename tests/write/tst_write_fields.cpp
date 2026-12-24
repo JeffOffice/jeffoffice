@@ -3325,6 +3325,60 @@ private Q_SLOTS:
         QCOMPARE(result, good);
     }
 
+    void aNestedFieldEditedStaysNestedInTheSavedDocx()
+    {
+        auto doc = open(makeDocx(para(nestedIf())));
+        QVERIFY(doc);
+        const QString code = QStringLiteral("IF { = 1 + 1 } = 2 \"yes\" \"no\"");
+        QVERIFY(replaceFieldCode(*doc, 1, code));
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(xml.count("w:fldCharType=\"begin\""), 2);
+        QCOMPARE(xml.count("w:fldCharType=\"end\""), 2);
+        // (The inner field begins before the outer one separates, and ends before the outer one's result: the marks are nested, not in a row.)
+        const int outerSeparate = xml.lastIndexOf("w:fldCharType=\"separate\"");
+        const int secondBegin = xml.indexOf("w:fldCharType=\"begin\"", xml.indexOf("w:fldCharType=\"begin\"") + 1);
+        QVERIFY(secondBegin > 0 && secondBegin < outerSeparate);
+        QVERIFY(xml.indexOf("w:fldCharType=\"end\"") < outerSeparate);
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        QCOMPARE(fieldCodeAt(*again, 1), code);
+        const StoryScan scan = scanStory(again->story());
+        QCOMPARE(scan.fields.size(), 2);
+        QCOMPARE(scan.fields[1].parent, 0);
+        QCOMPARE(scan.resultOf(0), QStringLiteral("yes"));
+    }
+
+
+    // A form that can't hold fields in each other keeps what it keeps of a nested field that was read and not edited: an .odt keeps the outer field's result as text (no field), and an .rtf
+    // holds the fields one after the other, the inner one first. An edited one is saved the same way.
+    void aNestedFieldEditedIsSavedInOdtAndRtfAsOneNotEditedIs()
+    {
+        auto nestedDoc = [&](bool edited) {
+            auto doc = open(makeDocx(para(run("a ") + nestedIf() + run(" z"))));
+            if (doc && edited && !replaceFieldCode(*doc, 3, QStringLiteral("IF { = 1 + 1 } = 2 \"yes\" \"no\""))) return std::unique_ptr<WriteDoc>();
+            return doc;
+        };
+        for (const bool edited : {false, true}) {
+            auto doc = nestedDoc(edited);
+            QVERIFY(doc);
+            QString err;
+            QStringList notes;
+            auto odt = WriteDoc::fromOdt(doc->toOdt(&err, &notes), &err, &notes);
+            QVERIFY(odt);
+            QCOMPARE(scanStory(odt->story()).fields.size(), 0);
+            QCOMPARE(lines(*odt)[0], edited ? QStringLiteral("a yes z") : QStringLiteral("a ? z"));
+            auto rtf = WriteDoc::fromRtf(doc->toRtf(&err, &notes), &err, &notes);
+            QVERIFY(rtf);
+            const StoryScan sc = scanStory(rtf->story());
+            QCOMPARE(sc.fields.size(), 2);
+            QCOMPARE(sc.fields[0].parent, -1);
+            QCOMPARE(sc.fields[1].parent, -1);
+            QCOMPARE(sc.instructionOf(0), edited ? QStringLiteral("= 1 + 1") : QStringLiteral("= 2 + 3"));
+            QCOMPARE(sc.resultOf(0), edited ? QStringLiteral("2") : QStringLiteral("5"));
+            QCOMPARE(sc.resultOf(1), edited ? QStringLiteral("yes") : QStringLiteral("?"));
+        }
+    }
+
     void picturesOfAProtectedFormBeingFilledIn()
     {
         const QString dir = qEnvironmentVariable("JO_SHOT_DIR");
