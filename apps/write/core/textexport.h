@@ -22,6 +22,13 @@ QString visibleText(WriteDoc &doc);
 constexpr int kMostLinePages = 20000;   // (real documents run to a few thousand pages)
 QString laidOutText(WriteDoc &doc, bool *pagesCut = nullptr);
 
+// The kinds of text the document has that a plain text file does not hold (the file is the body's words; the paragraphs of a frame are among them): so that the person can be told.
+struct LeftOutOfText {
+    bool footnotes = false, headersAndFooters = false, textBoxes = false, comments = false;
+    bool any() const { return footnotes || headersAndFooters || textBoxes || comments; }
+};
+LeftOutOfText leftOutOfText(WriteDoc &doc);
+
 // The code pages a text file can be read and written in, as {number, label}: the Windows, DOS, ISO 8859, and Mac single-byte pages, and the East Asian double-byte ones.
 struct TextCodePage {
     int number;

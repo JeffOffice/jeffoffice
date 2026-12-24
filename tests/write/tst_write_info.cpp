@@ -2342,6 +2342,7 @@ private Q_SLOTS:
         QVERIFY(keptComments.contains("r:link=\"rIdC2\""));
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
+        w.setNotifier([](const QString &, const QString &) {});   // (the plain text save says what it leaves out)
         setLossyStandIn([](const LossyAsk &, bool *) { return LossyChoice::SaveAnyway; });
         const auto standDown = qScopeGuard([] { setLossyStandIn({}); });
         for (const char *name : {"out.docx", "out.docm", "out.dotx", "out.dotm", "out.odt", "out.ott", "out.rtf", "out.txt"}) {
@@ -3708,6 +3709,45 @@ private Q_SLOTS:
         const QByteArray want = (QStringLiteral("Before the frame\n") + whole + QStringLiteral("\nShort end\nAfter the frame")).toUtf8();
         QCOMPARE(plainTextFile(*doc, TextEncoding::Utf8, LineEnds::Unix, nullptr, 1252, false), want);
         QCOMPARE(visibleText(*doc).toUtf8(), want);
+    }
+
+    // The plain text file is the words of the main text: a document that has footnotes, a header, a footer, or a comment says they are not in it; one that has none says nothing.
+    void plainTextSaveSaysWhatItLeavesOut()
+    {
+        auto full = openDocx(truthDocx());
+        QVERIFY(full);
+        const LeftOutOfText left = leftOutOfText(*full);
+        QVERIFY(left.footnotes && left.headersAndFooters && left.comments && left.any());
+        QVERIFY(!leftOutOfText(*frameDocument(wordRuns(5, "frame"))).any());   // (a frame's words are in the file)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile in(dir.filePath(QStringLiteral("full.docx")));
+        QVERIFY(in.open(QIODevice::WriteOnly));
+        in.write(truthDocx());
+        in.close();
+        QFile small(dir.filePath(QStringLiteral("small.docx")));
+        QVERIFY(small.open(QIODevice::WriteOnly));
+        small.write(makeDocx("<w:p><w:r><w:t>Only words</w:t></w:r></w:p>"));
+        small.close();
+        {
+            WriteWindow w;
+            Quiet quiet(w);
+            QVERIFY(w.openFile(in.fileName()));
+            quiet.said.clear();
+            QVERIFY(w.exportText(dir.filePath(QStringLiteral("a.txt")), TextEncoding::Utf8, LineEnds::Unix));
+            QStringList said = quiet.said.filter(QLatin1String("main text only"));
+            QCOMPARE(said.size(), 1);
+            for (const char *name : {"footnotes", "headers and footers", "comments"}) QVERIFY2(said[0].contains(QLatin1String(name)), qPrintable(said[0]));
+            QVERIFY(!said[0].contains(QLatin1String("text boxes")));
+        }
+        {
+            WriteWindow w;
+            Quiet quiet(w);
+            QVERIFY(w.openFile(small.fileName()));
+            quiet.said.clear();
+            QVERIFY(w.exportText(dir.filePath(QStringLiteral("b.txt")), TextEncoding::Utf8, LineEnds::Unix));
+            QVERIFY(quiet.said.filter(QLatin1String("main text only")).isEmpty());
+        }
     }
 
     // Save as Web Page writes the document's words as one page with its looks, Save as Filtered Web Page the structure alone; a path of nothing writes nothing.
