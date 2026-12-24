@@ -219,6 +219,7 @@ private:
     QVector<ole::OdfOutPart> m_objectParts;               // the parts the objects are written as
     int m_objectDirs = 0;                                 // the directories made for objects
     bool m_objectsPastLimit = false;
+    QVector<bool> m_codeAcross;   // the fields a paragraph ended inside, outermost first: whether each is still in its code
     int m_imageCount = 0, m_frameCount = 0, m_noteCount = 0, m_endnoteCount = 0, m_tableCount = 0, m_sectionCount = 0, m_commentCounter = 0, m_bookmarkSeq = 0, m_galleryMarks = 0;
     QSet<QString> m_sequences;
     QMap<QString, QString> m_fontFaces;                // name -> generic

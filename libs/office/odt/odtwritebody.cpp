@@ -376,11 +376,14 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
     m_pendingBookmarks.clear();
     emitInline(t, p, &pc, 0);
     // Fields left open at the end of the paragraph keep what they hold.
+    QVector<bool> carried;
     while (!pc.fields.isEmpty()) {
         const auto f = pc.fields.takeLast();
+        carried.prepend(!f.result);
         pc.xml = f.savedXml + pc.xml;
         pc.plain = f.savedPlain + pc.plain;
     }
+    m_codeAcross += carried;
     // The shapes anchored to the paragraph were marked where their runs were: the standard has them at the start of the paragraph's content (section 19.759), so they are taken from there.
     QByteArray atStart = takeAnchoredToParagraph(&pc.xml);
     for (auto &fragment : pc.fragments) atStart += takeAnchoredToParagraph(&fragment.first);
@@ -2078,7 +2081,7 @@ void Writer::emitRun(const T &t, int run, ParaCtx *pc, int depth)
             const QString type = t.attr(c, "fldCharType");
             if (type == QLatin1String("begin")) {
                 // (A field that begins in the code of another: the format keeps no field in a field's code, so the outer field's result stays as text and the inner field is left out.)
-                if (!pc->fields.isEmpty() && !pc->fields.last().result) left(QCoreApplication::translate("odt", "fields inside the code of another field (the outer field's result is kept as text)"));
+                if ((!pc->fields.isEmpty() && !pc->fields.last().result) || (pc->fields.isEmpty() && !m_codeAcross.isEmpty() && m_codeAcross.last())) left(QCoreApplication::translate("odt", "fields inside the code of another field (the outer field's result is kept as text)"));
                 if (pc->fields.size() >= 32) ++pc->skippedFields;
                 else {
                     ParaCtx::Field f;
@@ -2091,6 +2094,7 @@ void Writer::emitRun(const T &t, int run, ParaCtx *pc, int depth)
                     start = 0;
                 }
             } else if (type == QLatin1String("separate")) {
+                if (pc->fields.isEmpty() && !m_codeAcross.isEmpty()) m_codeAcross.last() = false;
                 if (pc->skippedFields == 0 && !pc->fields.isEmpty()) {
                     pc->fields.last().result = true;
                     pc->fields.last().savedXml += bookmarkTagsOf(pc->xml);
@@ -2099,6 +2103,7 @@ void Writer::emitRun(const T &t, int run, ParaCtx *pc, int depth)
                     start = 0;
                 }
             } else if (type == QLatin1String("end")) {
+                if (pc->fields.isEmpty() && !m_codeAcross.isEmpty()) m_codeAcross.removeLast();
                 if (pc->skippedFields > 0) --pc->skippedFields;
                 else fieldEnd(pc);
                 start = pc->xml.size();
