@@ -19,7 +19,7 @@ namespace jp {
 
 namespace {
 // The forms a paste is offered in, as the numbers of the choices' names (pasteOption0, ...).
-enum PasteForm { KeepSource = 0, TextOnly = 1, Picture = 2, CellsAsTable = 3 };
+enum PasteForm { KeepSource = 0, TextOnly = 1, Picture = 2, CellsAsTable = 3, UseDestination = 4 };
 }
 
 void DeckWindow::createPasteOffer()
@@ -78,8 +78,11 @@ void DeckWindow::updatePasteOffer()
 QVector<PasteDefaultRow> DeckWindow::pasteDefaultRows()
 {
     const QVector<PasteDefaultChoice> choices{{QCoreApplication::translate("jp::DeckWindow", "Keep Source Formatting"), KeepSource}, {QCoreApplication::translate("jp::DeckWindow", "Keep Text Only"), TextOnly}};
+    // (Between presentations the first is the theme of the one pasted into, as for slides.)
+    QVector<PasteDefaultChoice> between = choices;
+    between.prepend({QCoreApplication::translate("jp::DeckWindow", "Use Destination Theme"), UseDestination});
     return {PasteDefaultRow{PasteFrom::SameDocument, QCoreApplication::translate("jp::DeckWindow", "Pasting within the same presentation"), QStringLiteral("edit/pasteDefaultSame"), choices, KeepSource},
-            PasteDefaultRow{PasteFrom::OtherDocument, QCoreApplication::translate("jp::DeckWindow", "Pasting between presentations"), QStringLiteral("edit/pasteDefaultOther"), choices, KeepSource},
+            PasteDefaultRow{PasteFrom::OtherDocument, QCoreApplication::translate("jp::DeckWindow", "Pasting between presentations"), QStringLiteral("edit/pasteDefaultOther"), between, UseDestination},
             PasteDefaultRow{PasteFrom::OtherProgram, QCoreApplication::translate("jp::DeckWindow", "Pasting from other programs"), QStringLiteral("edit/pasteDefaultProgram"), choices, KeepSource}};
 }
 
@@ -91,6 +94,14 @@ void DeckWindow::pasteAndOffer()
     const QVector<PasteDefaultRow> rows = pasteDefaultRows();
     const PasteDefaultRow *row = PasteDefaultsSection::rowFor(rows, pasteOriginOf(QApplication::clipboard()->mimeData(), m_ed->originId()));
     const int form = row ? PasteDefaultsSection::value(*row) : int(KeepSource);
+    const Editor::TextTarget target = m_ed->isEditingText() ? m_ed->textTarget() : Editor::TextTarget();
+    m_pasteItem = target.itemId;
+    m_pasteStory = target.storyId;
+    m_pasteRow = target.row;
+    m_pasteCol = target.col;
+    m_pasteHalf = target.half;
+    m_pasteFrom = m_ed->isEditingText() ? m_ed->cursor().selectionStart() : 0;
+    m_pasteTo = m_ed->isEditingText() ? m_ed->cursor().selectionEnd() : 0;
     m_pasting = true;
     pasteOnce(form);
     m_pasting = false;
@@ -119,7 +130,10 @@ bool DeckWindow::pasteOnce(int form)
     case CellsAsTable:
         m_ed->pasteCells(md);
         break;
-    default:
+    case KeepSource:
+        m_ed->paste(false, true);
+        break;
+    default:   // (UseDestination: what is pasted follows this presentation's theme)
         m_ed->paste(false);
         break;
     }
@@ -140,6 +154,15 @@ bool DeckWindow::repasteAs(int form)
         return false;
     }
     const quint64 undone = m_changes;
+    // (typed-in words: back in the box, with what the paste replaced selected, as it was)
+    if (!m_pasteStory.isEmpty()) {
+        if (m_pasteItem.isEmpty()) m_ed->beginStoryEdit(m_pasteStory, m_pasteFrom);
+        else m_ed->beginTextEdit(m_pasteItem, m_pasteFrom, m_pasteRow, m_pasteCol, m_pasteHalf);
+        if (m_ed->isEditingText()) {
+            m_ed->cursor().setPosition(m_pasteFrom);
+            m_ed->cursor().setPosition(m_pasteTo, QTextCursor::KeepAnchor);
+        }
+    }
     const bool did = pasteOnce(form);
     if (!did) {
         if (m_changes != undone) m_ed->undo();
@@ -159,6 +182,8 @@ QVector<PasteChoice> DeckWindow::pasteOfferChoices()
     auto add = [this, &out](const QString &text, int form, bool separator = false) {
         out.push_back({text, QStringLiteral("pasteOption%1").arg(form), [this, form] { repasteAs(form); }, separator});
     };
+    // (Offered where the other presentation's theme differs from this one's: else there is nothing to choose.)
+    if (md && m_ed->otherThemeOn(md)) add(tr("Use Destination Theme"), UseDestination);
     add(tr("Keep Source Formatting"), KeepSource);
     add(tr("Keep Text Only"), TextOnly);
     if (md && md->hasImage()) add(tr("Picture"), Picture);
