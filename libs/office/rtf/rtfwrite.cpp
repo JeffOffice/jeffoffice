@@ -586,7 +586,7 @@ struct Writer {
                 const QString type = kind.match(QString::fromUtf8(in.raw)).captured(1);
                 if (type == QLatin1String("begin")) {
                     // (A field that begins in the code of another is written inside that code, as far as the depth the reader keeps.)
-                    if (!fields.isEmpty() && !fields.last().inResult && fields.size() <= kMaxFieldDepth) {
+                    if (!fields.isEmpty() && !fields.last().inResult && fields.size() < kMaxFieldDepth) {
                         LooseField &outer = fields.last();
                         if (!outer.open) o += "{\\field{\\*\\fldinst " + text(outer.exact.sliced(firstNonSpace(outer.exact)));
                         else o += text(outer.exact);
