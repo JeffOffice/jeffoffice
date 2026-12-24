@@ -112,7 +112,7 @@ bool EditSession::pivotUsable(int table, QString *why) const
         if (d.showDataAs != QLatin1String("normal") && d.showDataAs != QLatin1String("difference") && d.showDataAs != QLatin1String("percent") && d.showDataAs != QLatin1String("percentDiff") &&
             d.showDataAs != QLatin1String("runTotal") && d.showDataAs != QLatin1String("percentOfRow") && d.showDataAs != QLatin1String("percentOfCol") && d.showDataAs != QLatin1String("percentOfTotal") &&
             d.showDataAs != QLatin1String("index") && d.showDataAs != QLatin1String("rankAscending") && d.showDataAs != QLatin1String("rankDescending") && d.showDataAs != QLatin1String("percentOfParentRow") &&
-            d.showDataAs != QLatin1String("percentOfParentCol")) {
+            d.showDataAs != QLatin1String("percentOfParentCol") && d.showDataAs != QLatin1String("percentOfParent") && d.showDataAs != QLatin1String("percentOfRunningTotal")) {
             if (why) *why = tr("This pivot table shows a value as something that JeffCrunch doesn't work out yet. It stays as it is.");
             return false;
         }

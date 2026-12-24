@@ -359,7 +359,7 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
     const int D = int(t.dataFields.size());
     for (const PivotDataField &d : t.dataFields) {
         if (d.fld < 0 || d.fld >= nf) return fail(QStringLiteral("a value field is not in the cache"));
-        static const QSet<QString> kShown = {QStringLiteral("rankAscending"), QStringLiteral("rankDescending"), QStringLiteral("percentOfParentRow"), QStringLiteral("percentOfParentCol"), QStringLiteral("normal"), QStringLiteral("difference"), QStringLiteral("percent"), QStringLiteral("percentDiff"), QStringLiteral("runTotal"),
+        static const QSet<QString> kShown = {QStringLiteral("rankAscending"), QStringLiteral("rankDescending"), QStringLiteral("percentOfParentRow"), QStringLiteral("percentOfParentCol"), QStringLiteral("percentOfParent"), QStringLiteral("percentOfRunningTotal"), QStringLiteral("normal"), QStringLiteral("difference"), QStringLiteral("percent"), QStringLiteral("percentDiff"), QStringLiteral("runTotal"),
                                              QStringLiteral("percentOfRow"), QStringLiteral("percentOfCol"), QStringLiteral("percentOfTotal"), QStringLiteral("index")};
         if (!kShown.contains(d.showDataAs)) return fail(QStringLiteral("a value shown as something this does not work out (") + d.showDataAs + QLatin1Char(')'));
         if (fnOf(d.subtotal) == Fn::None) return fail(QStringLiteral("a value function this does not work out"));
@@ -1338,7 +1338,8 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
         for (int d = 0; d < D; ++d) {
             const PivotDataField &df = t.dataFields[d];
             if (df.showDataAs != QLatin1String("difference") && df.showDataAs != QLatin1String("percent") && df.showDataAs != QLatin1String("percentDiff") && df.showDataAs != QLatin1String("runTotal") &&
-                df.showDataAs != QLatin1String("rankAscending") && df.showDataAs != QLatin1String("rankDescending"))
+                df.showDataAs != QLatin1String("rankAscending") && df.showDataAs != QLatin1String("rankDescending") && df.showDataAs != QLatin1String("percentOfParent") &&
+                df.showDataAs != QLatin1String("percentOfRunningTotal"))
                 continue;
             int l = levelOf(t.rowFields, df.baseField);
             if (l >= 0) {
@@ -1355,14 +1356,26 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
         const std::vector<PivotCell> raw = shown;
         // (for a percent of a parent: the line of each line's parent on its axis, made when first wanted; -1 for none found, -2 for the grand total)
         std::vector<int> parentOfRow, parentOfCol;
-        auto parentsOf = [&](const Axis &ax, const std::vector<Tuple> &paths, std::vector<int> *out) {
-            if (!out->empty()) return;
-            std::unordered_map<std::string, int> byPath;
+        // (the line of each path on an axis, made when first wanted)
+        std::unordered_map<std::string, int> linesOfRow, linesOfCol;
+        bool linesOfRowMade = false, linesOfColMade = false;
+        auto linesByPath = [&](bool onRows) -> const std::unordered_map<std::string, int> & {
+            std::unordered_map<std::string, int> &byPath = onRows ? linesOfRow : linesOfCol;
+            bool &made = onRows ? linesOfRowMade : linesOfColMade;
+            if (made) return byPath;
+            made = true;
+            const Axis &ax = onRows ? rowAx : colAx;
+            const std::vector<Tuple> &paths = onRows ? rowPath : colPath;
             for (size_t i = 0; i < ax.items.size(); ++i) {
                 const PivotAxisItem &it = ax.items[i];
                 if (it.t == QLatin1String("grand") || it.t == QLatin1String("blank") || it.labelOnly || paths[i].empty()) continue;
                 byPath.emplace(keyOf(paths[i]), int(i));
             }
+            return byPath;
+        };
+        auto parentsOf = [&](const Axis &ax, const std::vector<Tuple> &paths, std::vector<int> *out) {
+            if (!out->empty()) return;
+            const std::unordered_map<std::string, int> &byPath = linesByPath(&ax == &rowAx);
             out->assign(ax.items.size(), -1);
             for (size_t i = 0; i < ax.items.size(); ++i) {
                 const Tuple &p = paths[i];
@@ -1463,7 +1476,18 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
                             if (number(cellOf(line), &x) && (up ? x < v : x > v)) ++place;
                         }
                         pc.number = place;
-                    } else if (df.showDataAs == QLatin1String("runTotal")) {
+                    } else if (df.showDataAs == QLatin1String("percentOfParent")) {
+                        // (the value of the line that holds the base field's item this line is under, or is: the same line of the other axis; 100% at the base field's own level)
+                        const Tuple &own = onRows ? rowPath[size_t(ri)] : colPath[size_t(ci)];
+                        const auto &lines = linesByPath(onRows);
+                        const auto f = lines.find(keyOf(Tuple(own.begin(), own.begin() + level + 1)));
+                        double den = 0;
+                        if (f == lines.end() || !number(cellOf(f->second), &den)) {
+                            blankCell(at);
+                            continue;
+                        }
+                        divide(&pc, v, den);
+                    } else if (df.showDataAs == QLatin1String("runTotal") || df.showDataAs == QLatin1String("percentOfRunningTotal")) {
                         // (the sums are worked out once for the value, line by line along each group, and kept)
                         std::vector<double> &run = running[size_t(d)];
                         if (run.empty()) {
@@ -1481,7 +1505,13 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
                                 }
                             }
                         }
-                        pc.number = run[onRows ? size_t(ri) * nCI + ci : size_t(ri) * nCI + ci];
+                        if (df.showDataAs == QLatin1String("runTotal")) {
+                            pc.number = run[size_t(ri) * nCI + ci];
+                        } else {
+                            // (the whole of the group's sum is the last line's running total, so the last item is 100%)
+                            const int last = sibs.back();
+                            divide(&pc, run[size_t(ri) * nCI + ci], run[onRows ? size_t(last) * nCI + ci : size_t(ri) * nCI + last]);
+                        }
                     } else {
                         int baseLine = -1;
                         if (df.baseItem == kPivotPreviousItem) baseLine = me > 0 ? sibs[size_t(me) - 1] : -1;

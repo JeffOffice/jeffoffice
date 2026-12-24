@@ -663,8 +663,7 @@ QByteArray writePivotTable(const QByteArray &original, const PivotTable &t, bool
             x.setAttribute(QStringLiteral("name"), pivotEncodeXString(d.name));
             x.setAttribute(QStringLiteral("fld"), QString::number(d.fld));
             if (d.subtotal != QLatin1String("sum")) x.setAttribute(QStringLiteral("subtotal"), d.subtotal);
-            const bool extended = d.showDataAs == QLatin1String("rankAscending") || d.showDataAs == QLatin1String("rankDescending") || d.showDataAs == QLatin1String("percentOfParentRow") ||
-                                  d.showDataAs == QLatin1String("percentOfParentCol");
+            const bool extended = pivotShowAsIsExtension(d.showDataAs);
             if (d.showDataAs != QLatin1String("normal") && !extended) x.setAttribute(QStringLiteral("showDataAs"), d.showDataAs);
             x.setAttribute(QStringLiteral("baseField"), QString::number(d.baseField));
             x.setAttribute(QStringLiteral("baseItem"), QString::number(d.baseItem));

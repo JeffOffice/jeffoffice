@@ -172,6 +172,19 @@ struct PivotDataField {
 };
 constexpr int kPivotPreviousItem = 1048828;
 constexpr int kPivotNextItem = 1048829;
+// A value shown against the items of a base field (all but a share of a total, an index, or a parent row or column total), and the ones that also name one item of it.
+inline bool pivotShowsAgainstBaseField(const QString &as)
+{
+    return as == QLatin1String("difference") || as == QLatin1String("percent") || as == QLatin1String("percentDiff") || as == QLatin1String("runTotal") || as == QLatin1String("percentOfParent") ||
+           as == QLatin1String("percentOfRunningTotal") || as == QLatin1String("rankAscending") || as == QLatin1String("rankDescending");
+}
+inline bool pivotShowsAgainstBaseItem(const QString &as) { return as == QLatin1String("difference") || as == QLatin1String("percent") || as == QLatin1String("percentDiff"); }
+// The choices the schema's own showDataAs has no word for: they are kept in the value field's extension.
+inline bool pivotShowAsIsExtension(const QString &as)
+{
+    return as == QLatin1String("rankAscending") || as == QLatin1String("rankDescending") || as == QLatin1String("percentOfParentRow") || as == QLatin1String("percentOfParentCol") ||
+           as == QLatin1String("percentOfParent") || as == QLatin1String("percentOfRunningTotal");
+}
 
 struct PivotPageField {
     int fld = 0;
