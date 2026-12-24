@@ -52,6 +52,11 @@ DrawSharedTests=6 PubSheetVisitTests=5 PubEquationTests=5 PubLines11Tests=4"
 # Until the weights are set again, the last part of a program is dealt this much less (as if it already held it): the parts of crunchtests took 266 s and 738 s (Nov 15).
 # (what a class of a program that is not in the table weighs: the seconds the parts took beyond the listed classes, shared out; crunchtests 150 s over 29 classes, jptests 70 over 41)
 default_weight() { case $1 in crunchtests) echo 5 ;; jptests) echo 2 ;; *) echo 1 ;; esac; }
+# Timing tests run alone, after every other part has ended, on every system: a test that waits a set time for a program to end or to be gone (exittests starts each app twenty times and
+# waits for it to be gone after its window closes; ShellEndGuardTests, in jptests, has a program end within a second) fails when sixteen other programs take the processors, and the Mac
+# job did, Dec 24 2026 (JeffWrite still running after its window closed, launch 8, run 542). They run one at a time at the end; the weights above do not count them.
+SERIAL_PROGRAMS="exittests"
+SERIAL_CLASS=ShellEndGuardTests
 LAST_PART_HOLDS=0   # (150 until Nov 19, while the weights were stale)
 
 # A program the build did not make (a CI part builds only the targets in tools/ci_targets.sh) stops everything here, by name.
@@ -72,6 +77,7 @@ check_parts() { case $1 in crunchchecks) echo 7 ;; writechecks) echo 6 ;; pubche
 parts=$(mktemp)
 # (the rest of an app-check program is short: its line goes last, so that the long parts start first)
 rests=$(mktemp)
+serial=$(mktemp)
 for A in "$@"; do
     N=${A%%:*}; P=build/$N$ext
     if [ "$N" != "$A" ]; then
@@ -85,7 +91,7 @@ for A in "$@"; do
                 echo "$N.rest $N - $rest" >> "$rests"
             fi ;;
         crunchtests|sheettests|jdtests|jptests)
-            args=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | awk -v k="$k" -v n="$n" -v hold="$LAST_PART_HOLDS" -v dw="$(default_weight "$N")" -v w="$(echo $WEIGHTS)" '
+            args=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | grep -vx "$SERIAL_CLASS" | awk -v k="$k" -v n="$n" -v hold="$LAST_PART_HOLDS" -v dw="$(default_weight "$N")" -v w="$(echo $WEIGHTS)" '
                 BEGIN { m = split(w, a, /[ \n]+/); for (i = 1; i <= m; i++) { split(a[i], kv, "="); wt[kv[1]] = kv[2] } }
                 NF { c[++t] = $0; v[t] = ($0 in wt) ? wt[$0] : dw }
                 END {
@@ -95,12 +101,14 @@ for A in "$@"; do
                         p = 1; for (q = 2; q <= n; q++) if (sum[q] < sum[p]) p = q
                         sum[p] += v[best]; if (p == k) printf "--class %s ", c[best] }
                 }')
-            [ -n "$args" ] && echo "$N.part$k $N - $args" >> "$parts" ;;
+            [ -n "$args" ] && echo "$N.part$k $N - $args" >> "$parts"
+            # (the class that must run alone goes with part 1 of its program: one of the halves runs it, once)
+            if [ "$N" = jptests ] && [ "$k" -eq 1 ]; then echo "$N.alone $N - --class $SERIAL_CLASS" >> "$serial"; fi ;;
         *) echo "ci_tests.sh: $N cannot run in parts" >&2; exit 2 ;;
         esac
         continue
     fi
-    if [ "$split" -le 1 ]; then echo "$N $N -" >> "$parts"; continue; fi
+    if [ "$split" -le 1 ] && [ "$N" != jptests ]; then echo "$N $N -" >> "$parts"; continue; fi
     case $N in
     *checks)
         cp_n=$(check_parts "$N")
@@ -110,7 +118,8 @@ for A in "$@"; do
     crunchtests|sheettests|jdtests|jptests)
         # (dealt by the weights, as the halves above are: taking every n-th class in the order of the list gave parts of 370, 274, 253, and 205 seconds
         # for crunchtests on our Windows machine, Nov 19 2026)
-        list=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null)
+        list=$(QT_QPA_PLATFORM=offscreen "$P" --classes 2>/dev/null | grep -vx "$SERIAL_CLASS")
+        [ "$N" = jptests ] && echo "$N.alone $N - --class $SERIAL_CLASS" >> "$serial"
         nparts=$(class_parts "$N")
         for k in $(seq 1 "$nparts"); do
             args=$(echo "$list" | awk -v k="$k" -v n="$nparts" -v dw="$(default_weight "$N")" -v w="$(echo $WEIGHTS)" '
@@ -149,7 +158,7 @@ awk -v dw_crunch="$(default_weight crunchtests)" -v dw_jp="$(default_weight jpte
 # (not sed -i: macOS's sed reads the next argument as a backup suffix, leaves the blanks, and a part's line runs on into the next one's)
 sed 's/[[:space:]]*$//' "$parts" > "$parts.trim" && mv "$parts.trim" "$parts"
 # shellcheck disable=SC2016
-xargs -P "$jobs" -L 1 bash -c 'id=$1; prog=$2; shard=$3; shift 3; started=$(date +%s)
+run_pool() { xargs -P "$1" -L 1 bash -c 'id=$1; prog=$2; shard=$3; shift 3; started=$(date +%s)
     if [ "$shard" != "-" ]; then export JO_APPCHECK_SHARD=$shard; fi
     # (a home folder of its own for each part, as tools/gate.sh gives its parts: the four parts of writetests, side by side in one home, changed the
     # spelling choices of one another and eight tests failed on Linux; Nov 19 2026. macOS keeps its one home: a program there asks the system, not HOME.
@@ -172,7 +181,13 @@ xargs -P "$jobs" -L 1 bash -c 'id=$1; prog=$2; shard=$3; shift 3; started=$(date
     # (a program has a time limit by its name, tools/ci_limits.sh: one that has not ended when it has passed is ended with its process tree and fails as TIMED OUT: <program>, the others go on)
     if bash tools/ci_wait_exit.sh "$pid" "$id" "$(bash tools/ci_limits.sh "$prog")" > "$id.stuck" 2>&1; then wait "$pid"; echo $? > "$id.code"
     else cat "$id.stuck" >> "$id.log"; c=$(cat "$id.done" 2>/dev/null); echo $(( ${c:-0} == 0 ? 97 : c )) > "$id.code"; fi
-    echo "$id finished in $(( $(date +%s) - started )) s"' _ < "$parts"
+    echo "$id finished in $(( $(date +%s) - started )) s"' _ < "$2"; }
+# (the programs that run alone leave the main pool's list; the serial list is run after the pool has drained, one at a time)
+for P in $SERIAL_PROGRAMS; do grep "^[^ ]* $P " "$parts" >> "$serial"; done
+for P in $SERIAL_PROGRAMS; do grep -v "^[^ ]* $P " "$parts" > "$parts.pool"; mv "$parts.pool" "$parts"; done
+run_pool "$jobs" "$parts"
+[ -s "$serial" ] && run_pool 1 "$serial"
+cat "$serial" >> "$parts"; rm -f "$serial"
 
 # (macOS has no timeout command; Homebrew's coreutils name it gtimeout; without either, the debugger runs unbounded under the step's own time limit)
 T=$(command -v timeout || command -v gtimeout || true)
