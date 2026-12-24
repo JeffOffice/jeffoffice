@@ -164,6 +164,17 @@ QByteArray fileBytes(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
+// Where two texts first differ, as a message: the line number and both lines (empty when they are the same).
+QByteArray firstLineDifference(const QString &got, const QString &want)
+{
+    const QStringList a = got.split(QLatin1Char('\n')), b = want.split(QLatin1Char('\n'));
+    for (qsizetype i = 0; i < std::max(a.size(), b.size()); ++i) {
+        const QString x = i < a.size() ? a[i] : QStringLiteral("(no line)"), y = i < b.size() ? b[i] : QStringLiteral("(no line)");
+        if (x != y) return QStringLiteral("line %1 differs (%2 and %3 lines): file %4 | expected %5").arg(i + 1).arg(a.size()).arg(b.size()).arg(x.left(200), y.left(200)).toUtf8();
+    }
+    return QByteArray();
+}
+
 // Saves a window's document under `name` in `dir` (the Save As box standing aside).
 bool saveInto(WriteWindow &w, const QTemporaryDir &dir, const QString &name)
 {
@@ -3561,8 +3572,11 @@ private Q_SLOTS:
             const QString name = on ? QStringLiteral("on.txt") : QStringLiteral("off.txt");
             QVERIFY(saveInto(w, dir, name));
             QVERIFY(asked);
-            const QString file = QString::fromUtf8(fileBytes(dir.filePath(name)));
-            QCOMPARE(file, on ? laidOutText(*w.document()) : visibleText(*w.document()));
+            QString file = QString::fromUtf8(fileBytes(dir.filePath(name)));
+            // (the box offers the system's own line end, which is two characters on Windows: the file is read back with one)
+            file.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+            const QString want = on ? laidOutText(*w.document()) : visibleText(*w.document());
+            QVERIFY2(file == want, firstLineDifference(file, want).constData());
             QCOMPARE(file.contains(paragraph), !on);
             QCOMPARE(file.contains(QLatin1String("\nnext")), true);
             // (a wrapping paragraph is several lines only when asked)
