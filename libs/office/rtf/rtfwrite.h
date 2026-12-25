@@ -7,7 +7,10 @@
 
 namespace jp::office::rtf {
 
-// The document as an .rtf file; empty, with the reason in `error`, if it can't be written.
-QByteArray writeRtf(const wml::Document &doc, QStringList *notKept = nullptr, QString *error = nullptr);
+// The most the words of the notes may come to in all (real files: under a megabyte); a note that would pass it is left out, with a line in `notKept`.
+constexpr qsizetype kMostNoteBytes = 64 << 20;
+
+// The document as an .rtf file; empty, with the reason in `error`, if it can't be written. (`mostNoteBytes` is for the tests.)
+QByteArray writeRtf(const wml::Document &doc, QStringList *notKept = nullptr, QString *error = nullptr, qsizetype mostNoteBytes = kMostNoteBytes);
 
 } // namespace jp::office::rtf
