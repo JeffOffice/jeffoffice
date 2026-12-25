@@ -54,6 +54,8 @@ QString encodeStyleName(const QString &display);
 
 // The most a length may be, in points (a file's 1e300pt would overflow what it is turned into).
 constexpr double kMaxLengthPoints = 1e5;
+// The most lines and letters of a drop cap (the limits of Insert > Drop Cap; real files use two to five lines and one to three letters).
+constexpr int kMostDropCapLines = 10, kMostDropCapLetters = 10;
 double clampPoints(double points);
 // A number out of a file's text made fit to be an integer (no overflow, nothing not finite).
 qint64 clampedInt(double v);
