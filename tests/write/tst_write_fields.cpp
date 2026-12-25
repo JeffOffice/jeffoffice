@@ -3350,7 +3350,7 @@ private Q_SLOTS:
 
 
     // A form that can't hold fields in each other keeps what it keeps of a nested field that was read and not edited: an .odt keeps the outer field's result as text (no field), and an .rtf
-    // holds the fields one after the other, the inner one first. An edited one is saved the same way.
+    // holds the inner field in the code of the outer one. An edited one is saved the same way.
     void aNestedFieldEditedIsSavedInOdtAndRtfAsOneNotEditedIs()
     {
         auto nestedDoc = [&](bool edited) {
@@ -3372,10 +3372,10 @@ private Q_SLOTS:
             const StoryScan sc = scanStory(rtf->story());
             QCOMPARE(sc.fields.size(), 2);
             QCOMPARE(sc.fields[0].parent, -1);
-            QCOMPARE(sc.fields[1].parent, -1);
-            QCOMPARE(sc.instructionOf(0), edited ? QStringLiteral("= 1 + 1") : QStringLiteral("= 2 + 3"));
-            QCOMPARE(sc.resultOf(0), edited ? QStringLiteral("2") : QStringLiteral("5"));
-            QCOMPARE(sc.resultOf(1), edited ? QStringLiteral("yes") : QStringLiteral("?"));
+            QCOMPARE(sc.fields[1].parent, 0);
+            QCOMPARE(sc.instructionOf(1), edited ? QStringLiteral("= 1 + 1") : QStringLiteral("= 2 + 3"));
+            QCOMPARE(sc.resultOf(1), edited ? QStringLiteral("2") : QStringLiteral("5"));
+            QCOMPARE(sc.resultOf(0), edited ? QStringLiteral("yes") : QStringLiteral("?"));
         }
     }
 
