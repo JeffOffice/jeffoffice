@@ -1010,7 +1010,7 @@ QColor masterBackground(const QDomElement &root)
 }
 
 // The notes master's text styles: of each level of the notes style, the size, the font named, the color given as RGB, and the indent that the standard's (12 points, the theme's font and color,
-// half an inch a level) is not. A level that is the standard's is left out, so a file with the standard's has none.
+// half an inch a level) is not; a value past what a page holds is bounded, and a scheme color or theme font is not read (the file's own stays when a level changes). A level that is the standard's is left out, so a file with the standard's has none.
 QVector<NotesLevel> readNotesLevels(const QDomElement &root)
 {
     QVector<NotesLevel> out;
@@ -1019,12 +1019,12 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
         const QDomElement lvl = aChild(style, QStringLiteral("lvl%1pPr").arg(i + 1).toLatin1().constData()), run = aChild(lvl, "defRPr");
         NotesLevel l;
         const double size = office::parseInt(office::attr(run, QStringLiteral("sz"))) / 100.0;
-        if (size >= 1 && size <= 400 && std::abs(size - 12) > 0.005) l.size = size;
+        if (size > 0 && std::abs(std::clamp(size, 1.0, 400.0) - 12) > 0.005) l.size = std::clamp(size, 1.0, 400.0);   // (one a page cannot hold is bounded here, and stays as it is in the file)
         const QString face = office::attr(aChild(run, "latin"), QStringLiteral("typeface"));
         if (!face.isEmpty() && !face.startsWith(QLatin1Char('+'))) l.family = face.left(255);
         if (const QColor c(QLatin1Char('#') + office::attr(aChild(aChild(run, "solidFill"), "srgbClr"), QStringLiteral("val"))); c.isValid()) l.color = c;
-        if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && marL >= 0 && marL <= 2000 && std::abs(marL - 36.0 * i) > 0.005)
-            l.indent = marL;
+        if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
+            l.indent = std::clamp(marL, 0.0, 2000.0);
         out.append(l);
     }
     while (!out.isEmpty() && !out.last().isSet()) out.removeLast();
