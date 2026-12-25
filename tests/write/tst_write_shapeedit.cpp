@@ -674,6 +674,71 @@ private Q_SLOTS:
 
     // The Insert > Shapes gallery as the ribbon opens it: one title for each category, every shape in a list, and the last row reachable when it scrolls (the checks JeffDeck and
     // JeffPub make of theirs).
+    // A shape set to fit its text is as tall as its words after each key, each Enter and Backspace, and a paste, and all of it is one step of Undo.
+    void aShapeThatFitsItsTextIsAsTallAsItsWordsAfterEachKey()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        QVERIFY(insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 280)) == PictureResult::Ok);
+        office::TextBodyOptions options = textBoxOptions(*doc, 0);
+        options.fit = office::TextBodyOptions::Fit::Grow;
+        QVERIFY(setTextBoxOptions(*doc, 0, options));
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        const double start = pictureAt(*doc, doc->story(), 0).height;
+        const QByteArray before = doc->toDocx();
+        const int undoable = doc->undoNames(1000).size();
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        double last = start;
+        int grew = 0, shrank = 0;
+        // After a key: the shape is as tall as the one shared measure says they need, and the editor is set in the shape's frame.
+        const auto check = [&](const char *what) {
+            // (A letter that stays in its line leaves the shape's size as it is: the words go into the shape when a size changes, and at the end.)
+            QVERIFY2(!fitTextBoxToWords(*doc, 0), what);   // (nothing is left for the measure to change)
+            const double now = pictureAt(*doc, doc->story(), 0).height;
+            QVERIFY2(now > 0, what);
+            if (now > last + 0.5) ++grew;
+            if (now < last - 0.5) ++shrank;
+            last = now;
+            QRectF r;
+            QVERIFY2(w.view()->pictureRect(0, &r), what);
+            QVERIFY2(std::abs(edit->geometry().height() - r.height()) <= 2, what);
+        };
+        for (int line = 0; line < 4; ++line) {
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            check("a letter");
+            QTest::keyClick(edit, Qt::Key_Return);
+            check("Enter");
+        }
+        QVERIFY2(grew >= 3, qPrintable(QString::number(grew)));
+        QVERIFY2(last > start + 20 || start > 60, qPrintable(QString::number(start) + QStringLiteral(" to ") + QString::number(last)));
+        const double tall = last;
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        check("Backspace");
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        check("Backspace at the start of a line");
+        QVERIFY2(shrank >= 1 && last < tall - 0.5, "the shape did not shrink");
+        edit->textCursor().insertText(QStringLiteral("one\ntwo\nthree"));   // (a paste puts several lines in at once)
+        check("a paste");
+        QVERIFY2(last > tall - 0.5, qPrintable(QString::number(last)));
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QCOMPARE(pictureAt(*doc, doc->story(), 0).height, last);
+        // (the typing and every size it made are one step: one Undo gives back the shape as it was)
+        QCOMPARE(int(doc->undoNames(1000).size()), undoable + 1);
+        QVERIFY(doc->undo());
+        QCOMPARE(int(doc->undoNames(1000).size()), undoable);
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), 0).height - start) < 0.1);
+        QCOMPARE(doc->toDocx(), before);
+    }
+
     void theShapesGalleryShowsEveryCategoryAndScrolls()
     {
         WriteWindow w;

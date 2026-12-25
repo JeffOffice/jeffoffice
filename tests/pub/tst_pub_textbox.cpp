@@ -131,6 +131,87 @@ std::shared_ptr<TextItem> markedBox(MainWindow &w)
 class PubTextBoxTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
+    // A text box or a shape set to "resize shape to fit text" is as tall as its words after each key, each Enter and Backspace, and a paste, and the typing with the sizes it made is one step of Undo.
+    void aBoxThatFitsItsTextIsAsTallAsItsWordsAfterEachKey_data()
+    {
+        QTest::addColumn<bool>("shape");
+        QTest::newRow("text box") << false;
+        QTest::newRow("shape") << true;
+    }
+    void aBoxThatFitsItsTextIsAsTallAsItsWordsAfterEachKey()
+    {
+        QFETCH(bool, shape);
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        ed->setDocument(Document::blank(QSizeF(612, 792)));
+        QString id;
+        if (shape) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(72, 72, 150, 24);
+            s->growsBox = true;
+            s->storyId = ed->doc()->createStory(QString());
+            ed->addItem(s, false);
+            id = s->id;
+        } else {
+            auto t = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 150, 24), QString()));
+            t->autofit = TextItem::GrowBox;
+            ed->addItem(t, false);
+            id = t->id;
+        }
+        ed->select(id);
+
+        const auto height = [&] { return ed->doc()->item(id)->rect.height(); };
+        // (the one shared measure, asked again: it finds the size already right)
+        const auto grow = [&] {
+            if (shape) ed->autoGrowShape(static_cast<ShapeItem *>(ed->doc()->item(id)));
+            else ed->autoGrowText(static_cast<TextItem *>(ed->doc()->item(id)));
+        };
+        const double was = height();
+        const int base = ed->undoStack()->count();
+        ed->beginTextEdit(id, 0);
+        double last = was;
+        int grew = 0, shrank = 0;
+        const auto check = [&](const char *what) {
+            const double now = height();
+            grow();
+            QVERIFY2(std::abs(height() - now) < 0.01, what);
+            if (now > last + 0.5) ++grew;
+            if (now < last - 0.5) ++shrank;
+            last = now;
+        };
+        const auto press = [&](int key, const QString &text = QString()) {
+            QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+            if (!ed->handleEditKey(&e)) ed->insertText(text);
+        };
+        for (int line = 0; line < 4; ++line) {
+            for (const QChar c : QStringLiteral("abc")) {
+                press(c.unicode(), QString(c));
+                check("a letter");
+            }
+            press(Qt::Key_Return);
+            check("Enter");
+        }
+        QVERIFY2(grew >= 3, qPrintable(QString::number(grew)));
+        const double tall = last;
+        QVERIFY2(tall > was + 20, qPrintable(QString::number(was) + QStringLiteral(" to ") + QString::number(tall)));
+        press(Qt::Key_Backspace);
+        check("Backspace");
+        press(Qt::Key_Backspace);
+        check("Backspace at the start of a line");
+        QVERIFY2(shrank >= 1 && last < tall - 0.5, "it did not shrink");
+        ed->insertText(QStringLiteral("one\ntwo\nthree"));   // (several lines put in at once, as a paste does)
+        check("several lines at once");
+        QVERIFY2(last > tall - 0.5, qPrintable(QString::number(last)));
+        ed->endTextEdit();
+        QCOMPARE(height(), last);
+        QCOMPARE(ed->undoStack()->count(), base + 1);
+        ed->undo();
+        QCOMPARE(height(), was);
+    }
+
     void aDragDrawsATextBoxOfTheDraggedSizeInOneStep()
     {
         MainWindow w;

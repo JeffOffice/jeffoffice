@@ -73,6 +73,15 @@ QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bo
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
 }
 
+// A shape that says "resize shape to fit text", with no words yet, 240 by 30 points.
+QByteArray growShapeBook()
+{
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"381000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>");
+    const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 381000, sp)), {});
+}
+
 // A shape with two paragraphs whose settings are written out: the first a share of the line with room before and after, hung in from the left and centered, the second a line of fixed points and right aligned.
 QByteArray spacedShapeBook()
 {
@@ -827,6 +836,59 @@ private Q_SLOTS:
         const int moved = farthest(during, after);
         qInfo("OFFSET crunch | no text body, %s | moved %d px", QTest::currentDataTag(), moved);
         QVERIFY2(moved <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(moved)));
+    }
+
+    // A shape set to fit its text is as tall as its words after each key, each Enter and Backspace, and a paste, and the typing with the sizes it made is one step of Undo.
+    void aShapeThatFitsItsTextIsAsTallAsItsWordsAfterEachKey()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook()) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        layer->select(liveId(e));
+        QVERIFY(e.settle());
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int base = stack->count();
+        const double was = layer->boxNow(liveId(e)).h;
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        double last = was;
+        int grew = 0, shrank = 0;
+        // After a key: the shape on the sheet is as tall as it was told to be, the editor is set in it, and a change is counted.
+        const auto check = [&](const char *what) {
+            const double now = layer->boxNow(liveId(e)).h;
+            QVERIFY2(std::abs(edit->geometry().height() - layer->deviceRect(liveId(e), grid::Pane::Body).height()) <= 2, what);
+            if (now > last + 0.5) ++grew;
+            if (now < last - 0.5) ++shrank;
+            last = now;
+        };
+        for (int line = 0; line < 4; ++line) {
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            check("a letter");
+            QTest::keyClick(edit, Qt::Key_Return);
+            check("Enter");
+        }
+        QVERIFY2(grew >= 3, qPrintable(QString::number(grew)));
+        const double tall = last;
+        QVERIFY2(tall > was + 20, qPrintable(QString::number(was) + QStringLiteral(" to ") + QString::number(tall)));
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        check("Backspace");
+        QTest::keyClick(edit, Qt::Key_Backspace);
+        check("Backspace at the start of a line");
+        QVERIFY2(shrank >= 1 && last < tall - 0.5, "the shape did not shrink");
+        edit->textCursor().insertText(QStringLiteral("one\ntwo\nthree"));   // (a paste puts several lines in at once)
+        check("a paste");
+        QVERIFY2(last > tall - 0.5, qPrintable(QString::number(last)));
+        // The sheet's step is made when the edit ends (as the words go in), and the size it gives is the one the typing showed.
+        QCOMPARE(stack->count(), base);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QCOMPARE(stack->count(), base + 1);
+        QVERIFY2(std::abs(layer->boxNow(liveId(e)).h - last) <= 0.5, qPrintable(QString::number(layer->boxNow(liveId(e)).h) + QStringLiteral(" of ") + QString::number(last)));
+        stack->undo();
+        QVERIFY(e.settle());
+        QVERIFY(std::abs(layer->boxNow(liveId(e)).h - was) <= 0.5);
     }
 
     void whatIsCopiedHoldsNoLineHeightOfTheEditor()
