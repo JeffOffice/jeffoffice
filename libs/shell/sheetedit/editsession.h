@@ -175,6 +175,8 @@ struct SheetEdit {
     std::optional<jp::office::sheet::SheetView> viewAfter;       // Insert: how the sheet is shown (put in when it is made, again by Redo): the sheet is one copied from another workbook
     std::optional<jp::office::sheet::SheetFormat> formatAfter;   // and its default sizes
     bool chartSheet = false;                               // Insert: the sheet is a chart sheet (it holds one chart and no cells)
+    QStringList namesLeft;   // Copy: names of the first sheet alone that stayed behind; the copy's formulas that use one read the first sheet's (written with its name in front)
+    QString copyOfName;      // Copy: the name of the sheet it is of
     std::vector<std::pair<QString, QString>> tableRenames;   // Copy: the tables that were copied, by the name they had and have (the copy's formulas name its own tables)
     jp::office::sheet::Calculation::SheetRewrite rewrite;  // Rename and Delete: what the formulas were (made when the step is done)
     // Whether the step changes what the file's parts name (and so can't be undone against a file that was saved after it).
@@ -1181,7 +1183,7 @@ public:
     // Whether a sheet can be added (or, with `adding` false, deleted) now: the checks those steps make, asked before a group of steps is begun; else why.
     bool canChangeSheetList(bool adding, QString *why = nullptr);
     // `drawn`, when given, says that the window carries the objects over the cells to the copy itself: the note then names what it could not carry (this list) and not the pictures and charts.
-    Outcome copySheet(int sheet, int before, const QString &name, int *made = nullptr, const QStringList *drawn = nullptr);
+    Outcome copySheet(int sheet, int before, const QString &name, int *made = nullptr, const QStringList *drawn = nullptr, const QStringList *namesLeft = nullptr);
     // ---- a sheet copied to ANOTHER workbook (sheettransfer.cpp). The first workbook's session makes a snapshot of the sheet (plain data: nothing in it points into the first workbook), and the
     // second's puts it in as a new sheet, in one step of Undo. The two never hold each other's cells: the snapshot is made with the first held back and let go, and then the second is held.
     struct TransferCell {

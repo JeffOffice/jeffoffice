@@ -420,7 +420,7 @@ void CrunchWindow::moveCopyCommand()
             }
             u->beginMacro(text);   // (the sheet and its objects: one step)
         }
-        const crunch::EditSession::Outcome o = request.copy ? m_session->copySheet(s, request.before, QString(), &made, carry ? &carry->left : nullptr) : m_session->moveSheet(s, request.before);
+        const crunch::EditSession::Outcome o = request.copy ? m_session->copySheet(s, request.before, QString(), &made, carry ? &carry->left : nullptr, carry ? &carry->names : nullptr) : m_session->moveSheet(s, request.before);
         if (!o.ok) {
             if (request.copy) u->endMacro();
             notice(request.copy ? tr("Copy Sheet") : tr("Move Sheet"), o.problem);
