@@ -4467,12 +4467,12 @@ private Q_SLOTS:
         QVERIFY(allKept);
     }
 
-    // A drop cap, and a paragraph set in a frame by its properties, have no place yet: each is named when the document has one (and only then).
+    // A drop cap in the margin (the format has no such form), and a paragraph set in a frame by its properties, have no place yet: each is named when the document has one (and only then).
     void dropCapsAndParagraphFramesAreNamedInTheNotice()
     {
         QStringList notes;
         DocxHeld h;
-        h.body = "<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p><w:p><w:r><w:t>ello there</w:t></w:r></w:p>";
+        h.body = "<w:p><w:pPr><w:framePr w:dropCap=\"margin\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p><w:p><w:r><w:t>ello there</w:t></w:r></w:p>";
         odtOfHeld(h, &notes);
         QCOMPARE(notes.size(), 1);
         QVERIFY2(notes.first().contains(QLatin1String("drop caps")), qPrintable(notes.first()));
@@ -4500,11 +4500,198 @@ private Q_SLOTS:
         QVERIFY(!QString::fromUtf8(filesOf(odt).value(QStringLiteral("meta.xml"))).contains(QLatin1String("user-defined")));
     }
 
-    // A drop cap, and a paragraph set in a frame, are named wherever the file holds one: the body, a text box, a header, a footer, a footnote, an endnote, or a comment.
+    // ---- drop caps (the format's own property of the paragraph's style: style:drop-cap with lines, length, distance, and the name of a text style for the letters; ODF 1.3 part 3, the schema's style-drop-cap)
+    static QByteArray capPair(const QByteArray &frameAttrs = " w:lines=\"3\" w:hSpace=\"144\"", const QByteArray &letterLook = "<w:rPr><w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\"/><w:color w:val=\"AA0000\"/><w:sz w:val=\"120\"/></w:rPr>", const QByteArray &letters = "H", const QByteArray &rest = "ello there")
+    {
+        return "<w:p><w:pPr><w:keepNext/><w:framePr w:dropCap=\"drop\"" + frameAttrs + " w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r>" + letterLook + "<w:t>" + letters + "</w:t></w:r></w:p><w:p><w:r><w:t xml:space=\"preserve\">" + rest + "</w:t></w:r></w:p>";
+    }
+    static QString allOf(const QByteArray &odt)
+    {
+        QMap<QString, QByteArray> files;
+        if (!jp::readZip(odt, files)) return QString();
+        return QString::fromUtf8(files.value(QStringLiteral("content.xml")) + files.value(QStringLiteral("styles.xml")));
+    }
+    // The paragraphs of a .docx the reader made, as (frame attributes, text) of each.
+    static QStringList capParagraphsOf(const QString &documentXml)
+    {
+        QStringList out;
+        static const QRegularExpression para(QStringLiteral("<w:p>(.*?)</w:p>"), QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression frame(QStringLiteral("<w:framePr ([^>]*)/>")), text(QStringLiteral("<w:t[^>]*>([^<]*)</w:t>"));
+        for (auto it = para.globalMatch(documentXml); it.hasNext();) {
+            const QString p = it.next().captured(1);
+            QString line = frame.match(p).hasMatch() ? QLatin1Char('[') + frame.match(p).captured(1) + QLatin1Char(']') : QString();
+            for (auto t = text.globalMatch(p); t.hasNext();) line += t.next().captured(1);
+            out << line;
+        }
+        return out;
+    }
+
+    void aDropCapIsWrittenAsTheFormatsOwnPropertyAndTheLettersAreBackInTheText()
+    {
+        QStringList notes;
+        DocxHeld h;
+        h.body = capPair();
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        const QString all = allOf(odt);
+        static const QRegularExpression cap(QStringLiteral("<style:drop-cap style:lines=\"3\" style:length=\"1\" style:distance=\"0\\.1+0*in\" style:style-name=\"(T\\d+)\"/>"));
+        const auto m = cap.match(all);
+        QVERIFY2(m.hasMatch(), qPrintable(all));
+        // one paragraph, with the letters first
+        QVERIFY(all.contains(QLatin1String(">Hello there</text:p>")));
+        QVERIFY(!all.contains(QLatin1String(">H</text:p>")));
+        // the letters' own look is the named text style: the font and color, and no size (the size is the format's, from the lines)
+        const QRegularExpression style(QStringLiteral("<style:style style:name=\"") + m.captured(1) + QStringLiteral("\" style:family=\"text\">(.*?)</style:style>"));
+        const QString look = style.match(all).captured(1);
+        QVERIFY2(look.contains(QLatin1String("Georgia")) && look.contains(QLatin1String("#aa0000"), Qt::CaseInsensitive), qPrintable(look));
+        QVERIFY2(!look.contains(QLatin1String("font-size")), qPrintable(look));
+        // and it reads back as the letters' paragraph before the rest, with the lines, the distance, and the font
+        const QStringList back = capParagraphsOf(part(docxOf(odt), QStringLiteral("/word/document.xml")));
+        QCOMPARE(back.size(), 2);
+        QVERIFY2(back[0].contains(QLatin1String("w:dropCap=\"drop\"")) && back[0].contains(QLatin1String("w:lines=\"3\"")) && back[0].contains(QLatin1String("w:hSpace=\"144\"")) && back[0].endsWith(QLatin1String("]H")), qPrintable(back[0]));
+        QCOMPARE(back[1], QStringLiteral("ello there"));
+        const QString docx = part(docxOf(odt), QStringLiteral("/word/document.xml"));
+        QVERIFY(docx.contains(QLatin1String("Georgia")) && docx.contains(QLatin1String("AA0000"), Qt::CaseInsensitive));
+    }
+
+    void theFirstWordAndSeveralLettersAreOneDropCap()
+    {
+        DocxHeld h;
+        h.body = capPair(" w:lines=\"2\"", QByteArray(), "Once", " upon a time");
+        const QString all = allOf(odtOfHeld(h));
+        QVERIFY2(all.contains(QLatin1String("style:lines=\"2\" style:length=\"4\"")) && all.contains(QLatin1String(">Once upon a time</text:p>")), qPrintable(all));
+        QVERIFY(!all.contains(QLatin1String("style:distance")) && !all.contains(QLatin1String("style:style-name=\"T")));   // (no distance, and a plain letter has no style of its own)
+        // a drop cap whose length is the word
+        Made m;
+        m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:drop-cap style:length=\"word\" style:lines=\"3\" style:distance=\"0.1cm\"/></style:paragraph-properties></style:style>";
+        m.body = "<text:p text:style-name=\"P1\">Once upon a time</text:p>";
+        const QStringList back = capParagraphsOf(document(m));
+        QCOMPARE(back.size(), 2);
+        QVERIFY2(back[0].contains(QLatin1String("w:lines=\"3\"")) && back[0].contains(QLatin1String("w:hSpace=\"")) && back[0].endsWith(QLatin1String("]Once")), qPrintable(back[0]));
+        QCOMPARE(back[1], QStringLiteral(" upon a time"));
+    }
+
+    void aDropCapOfAStyleNamedTextStyleKeepsTheLettersFontAndAMissingStyleIsNone()
+    {
+        auto readWith = [](const QByteArray &prop, const QByteArray &texts = "Story begins here") {
+            Made m;
+            m.autoStyles = "<style:style style:name=\"T1\" style:family=\"text\"><style:text-properties fo:color=\"#00aa00\" fo:font-size=\"40pt\" style:font-name=\"Garamond\"/></style:style>"
+                           "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties>" + prop + "</style:paragraph-properties></style:style>";
+            m.body = "<text:p text:style-name=\"P1\">" + texts + "</text:p>";
+            return capParagraphsOf(document(m));
+        };
+        const QString doc = document([] { Made m; m.autoStyles = "<style:style style:name=\"T1\" style:family=\"text\"><style:text-properties fo:color=\"#00aa00\" style:font-name=\"Garamond\"/></style:style><style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:drop-cap style:lines=\"4\" style:length=\"2\" style:style-name=\"T1\"/></style:paragraph-properties></style:style>"; m.body = "<text:p text:style-name=\"P1\">Story</text:p>"; return m; }());
+        QVERIFY2(doc.contains(QLatin1String("00AA00"), Qt::CaseInsensitive) && doc.contains(QLatin1String("w:lines=\"4\"")) && doc.contains(QLatin1String(">St</w:t>")) && doc.contains(QLatin1String(">ory</w:t>")), qPrintable(doc));
+        // (the font size of the style is not the letters' size: the lines make it)
+        QVERIFY2(!doc.contains(QLatin1String("w:val=\"80\"")), qPrintable(doc));
+        // a text style that is not there: the letters have no look of their own, and the drop cap is read
+        const QStringList missing = readWith("<style:drop-cap style:lines=\"3\" style:style-name=\"Nowhere\"/>");
+        QCOMPARE(missing.size(), 2);
+        QVERIFY(missing[0].contains(QLatin1String("w:lines=\"3\"")) && missing[0].endsWith(QLatin1String("]S")));
+    }
+
+    void hostileDropCapValuesAreBounded()
+    {
+        auto readWith = [](const QByteArray &attrs, const QByteArray &text = "Story begins here") {
+            Made m;
+            m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:drop-cap" + attrs + "/></style:paragraph-properties></style:style>";
+            m.body = "<text:p text:style-name=\"P1\">" + text + "</text:p>";
+            return capParagraphsOf(document(m));
+        };
+        // lines past the most: the most
+        QVERIFY2(readWith(" style:lines=\"99999\"")[0].contains(QLatin1String("w:lines=\"10\"")), "lines are bounded");
+        // no lines, zero, negative, or not a number: an ordinary paragraph
+        for (const char *lines : {" style:length=\"1\"", " style:lines=\"0\"", " style:lines=\"-3\"", " style:lines=\"many\""}) {
+            const QStringList p = readWith(lines);
+            QVERIFY2(p.size() == 1 && p[0] == QLatin1String("Story begins here"), lines);
+        }
+        // a length of zero, negative, or not a number: an ordinary paragraph; past the most letters: the most
+        for (const char *length : {" style:length=\"0\"", " style:length=\"-2\"", " style:length=\"x\""}) {
+            const QStringList p = readWith(QByteArray(" style:lines=\"3\"") + length);
+            QVERIFY2(p.size() == 1 && p[0] == QLatin1String("Story begins here"), length);
+        }
+        const QStringList many = readWith(" style:lines=\"3\" style:length=\"5000\"", "Abcdefghijklmnopqrstuvwxyz");
+        QCOMPARE(many.size(), 2);
+        QVERIFY2(many[0].endsWith(QLatin1String("]Abcdefghij")) && many[1] == QLatin1String("klmnopqrstuvwxyz"), qPrintable(many.join(QLatin1Char('|'))));
+        // a length longer than the paragraph: the paragraph is ordinary (nothing would be left beside the letters)
+        const QStringList longer = readWith(" style:lines=\"3\" style:length=\"9\"", "Short");
+        QVERIFY2(longer.size() == 1 && longer[0] == QLatin1String("Short"), qPrintable(longer.join(QLatin1Char('|'))));
+        // a distance that is negative or not a length is none
+        for (const char *distance : {" style:distance=\"-1cm\"", " style:distance=\"far\""}) {
+            const QStringList p = readWith(QByteArray(" style:lines=\"3\"") + distance);
+            QVERIFY2(p.size() == 2 && !p[0].contains(QLatin1String("hSpace")), distance);
+        }
+        // a paragraph with none reads as it did
+        QCOMPARE(readWith("").size(), 1);
+    }
+
+    void aDropCapInAHeaderAndInAFootnoteIsWrittenAndReadBack()
+    {
+        const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        const QByteArray plain = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
+        for (const QString &where : {QStringLiteral("header"), QStringLiteral("footnote")}) {
+            DocxHeld h;
+            QStringList notes;
+            if (where == QLatin1String("header")) {
+                h.header = capPair();
+                h.body = plain + "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId11\"/>" + page + "</w:sectPr>";
+            } else {
+                h.footnotes = "<w:footnote w:id=\"2\">" + capPair() + "</w:footnote>";
+                h.body = "<w:p><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>" + plain + "<w:sectPr>" + page + "</w:sectPr>";
+            }
+            const QByteArray odt = odtOfHeld(h, &notes);
+            QVERIFY2(notes.isEmpty(), qPrintable(where + ": " + notes.join(QLatin1Char('|'))));
+            const QString all = allOf(odt);
+            QVERIFY2(all.contains(QLatin1String("<style:drop-cap style:lines=\"3\" style:length=\"1\"")) && all.contains(QLatin1String("Hello there")), qPrintable(where + all));
+            // read back: the frame and the rest, in the same part
+            QMap<QString, QByteArray> parts;
+            const QByteArray docx = docxOf(odt);
+            Package pk;
+            QVERIFY(pk.read(docx));
+            QString partXml;
+            for (const QString &name : {QStringLiteral("/word/header1.xml"), QStringLiteral("/word/footnotes.xml")})
+                if (pk.hasPart(name)) partXml += QString::fromUtf8(pk.part(name));
+            const QStringList back = capParagraphsOf(partXml);
+            bool found = false;
+            for (int i = 0; i + 1 < back.size(); ++i)
+                if (back[i].contains(QLatin1String("w:dropCap=\"drop\"")) && back[i].contains(QLatin1String("w:lines=\"3\"")) && back[i].endsWith(QLatin1String("]H")) && back[i + 1].endsWith(QLatin1String("ello there"))) found = true;
+            QVERIFY2(found, qPrintable(where + ": " + back.join(QLatin1Char('|'))));
+        }
+    }
+
+    void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:pPr><w:framePr w:dropCap=\"none\"/></w:pPr><w:r><w:t>Plain</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY(notes.isEmpty());
+        QVERIFY(!allOf(odt).contains(QLatin1String("drop-cap")));
+        QCOMPARE(odtOfHeld(h), odt);   // (the same bytes each time)
+        const QStringList back = capParagraphsOf(part(docxOf(odt), QStringLiteral("/word/document.xml")));
+        QCOMPARE(back, (QStringList{QStringLiteral("Plain"), QStringLiteral("Second")}));
+    }
+
+    void dropCapsThatCannotBeOneAreKeptAsTwoParagraphsAndNamed()
+    {
+        // letters with a field or a tab, no paragraph after, more letters than the most: kept as they were, and said
+        for (const QByteArray &body : {QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>"),
+                                       QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:tab/></w:r></w:p><w:p><w:r><w:t>ello</w:t></w:r></w:p>"),
+                                       QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>Hello there my friend</w:t></w:r></w:p><w:p><w:r><w:t>ello</w:t></w:r></w:p>")}) {
+            DocxHeld h;
+            h.body = body;
+            QStringList notes;
+            const QByteArray odt = odtOfHeld(h, &notes);
+            QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("drop caps")), body.constData());
+            QVERIFY(!allOf(odt).contains(QLatin1String("<style:drop-cap")));
+        }
+    }
+
+    // A drop cap that has no place (in the margin), and a paragraph set in a frame, are named wherever the file holds one: the body, a text box, a header, a footer, a footnote, an endnote, or a comment.
     void dropCapsAndFramesInEveryPartAreNamed()
     {
         const QByteArray page = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
-        const QByteArray cap = "<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>";
+        const QByteArray cap = "<w:p><w:pPr><w:framePr w:dropCap=\"margin\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>";
         const QByteArray frame = "<w:p><w:pPr><w:framePr w:w=\"2880\" w:h=\"1440\" w:hRule=\"exact\" w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"1440\" w:y=\"2880\"/></w:pPr><w:r><w:t>In a frame</w:t></w:r></w:p>";
         const QByteArray plain = "<w:p><w:r><w:t>x</w:t></w:r></w:p>";
         const QStringList where = {"body", "text box", "header", "footer", "footnote", "endnote", "comment"};

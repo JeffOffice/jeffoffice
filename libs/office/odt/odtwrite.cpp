@@ -26,13 +26,17 @@ namespace {
 // The most columns of unequal widths kept for a section (real files hold up to six; the reader keeps 45).
 constexpr int kMostColumns = 45;
 
-// Whether a part holds a drop cap, or a paragraph set in a frame by its properties.
+// Whether a part holds a drop cap that is not written as one (in the margin, or not letters alone with a paragraph after them), or a paragraph set in a frame by its properties.
 void scanFrames(const wml::XmlTree &t, bool *dropCap, bool *frame)
 {
     for (int i = 0; i < t.count() && !(*dropCap && *frame); ++i)
         if (t.is(i, "framePr") && t.parent(i) >= 0 && t.is(t.parent(i), "pPr")) {
             const QString kind = t.attr(i, "dropCap");
-            if (kind == QLatin1String("drop") || kind == QLatin1String("margin")) *dropCap = true;
+            if (kind == QLatin1String("margin")) *dropCap = true;
+            else if (kind == QLatin1String("drop")) {
+                Writer::DropCapPair pair;
+                if (t.parent(i) < 0 || t.parent(t.parent(i)) < 0 || !Writer::dropCapPair(t, t.parent(t.parent(i)), &pair)) *dropCap = true;
+            }
             else if (kind.isEmpty() || kind == QLatin1String("none")) *frame = *frame || t.has(i, "w") || t.has(i, "h") || t.has(i, "x") || t.has(i, "y") || t.has(i, "xAlign") || t.has(i, "yAlign");
         }
 }
@@ -1444,7 +1448,7 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
     // Document protection and "do not check spelling" have no place in an .odt.
     if (m_settings && m_settings->child(m_settings->root(), "documentProtection") >= 0)
         left(QCoreApplication::translate("odt", "document protection (restricted editing and its password)"));
-    // Drop caps and paragraphs set in a frame by their properties have no place yet: the text stays, as paragraphs of the page. Every part that is saved is looked through: the body (text boxes are in it), the notes, the comments, and the headers and footers the sections use.
+    // Drop caps that are not letters alone (or are in the margin), and paragraphs set in a frame by their properties, have no place yet: the text stays, as paragraphs of the page. Every part that is saved is looked through: the body (text boxes are in it), the notes, the comments, and the headers and footers the sections use.
     {
         bool dropCap = false, frame = false;
         for (const T *tree : {m_doc, m_footnotes, m_endnotes, m_comments})

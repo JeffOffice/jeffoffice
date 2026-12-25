@@ -235,7 +235,7 @@ void WriteDoc::exportInto(BlockSink &sink, QTextDocument *whose, QTextBlock firs
         if (!ofText && lastPart.blockFormat().hasProperty(prop::SectionData) && !lastPart.blockFormat().boolProperty(flow::fp::SectionBreakAfter))
             direct.section = std::make_shared<SectionProps>(unpackSection(storedBytes(lastPart.blockFormat(), prop::SectionData)));
         p.props = direct;
-        if (const int dropLines = bf.intProperty(tp::DropCapLines); dropLines > 0 && !asNote && m_dropCapsAsFrames) {
+        if (const int dropLines = bf.intProperty(tp::DropCapLines); dropLines > 0 && !asNote) {
             double size = sheet.run(styleId, QString(), layer).size.value_or(sheet.defaultRun.size.value_or(22)) / 2.0;
             if (!p.content.isEmpty() && p.content.first().props.size) size = *p.content.first().props.size / 2.0;
             Block capBlock;
@@ -460,17 +460,10 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
             }
         }
     }
-    m_dropCapsAsFrames = false;
     const QByteArray docx = toDocx(error);
-    m_dropCapsAsFrames = true;
     if (docx.isEmpty()) return QByteArray();
     const QByteArray odt = office::odt::fromDocxPackage(docx, error, notes);
     if (notes) {
-        for (QTextBlock b = story()->begin(); b.isValid(); b = b.next())
-            if (b.blockFormat().intProperty(tp::DropCapLines) > 0) {
-                *notes << QCoreApplication::translate("odt", "drop caps (the letters are saved as ordinary ones)");
-                break;
-            }
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
     }
