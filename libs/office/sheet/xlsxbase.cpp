@@ -1178,6 +1178,19 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
         notesLeft += list.size() - fit;
         return fit;
     };
+    // The first controls of `list` that fit what is left of the workbook's limits (their count and their label text): the rest are cut off, and counted.
+    qint64 controlsKept = 0, controlChars = 0, controlsLeft = 0;
+    auto controlsThatFit = [&](QVector<FormControl> *list) {
+        qsizetype fit = 0;
+        for (const FormControl &c : *list) {
+            if (controlsKept >= kMaxControlsPerBook || controlChars + c.text.size() > kMaxControlTextPerBook) break;
+            controlChars += c.text.size();
+            ++controlsKept;
+            ++fit;
+        }
+        controlsLeft += list->size() - fit;
+        list->resize(fit);
+    };
     if (const ForeignBook *foreign = book.foreignBook()) {
         for (int i = 0; i < info.sheets.size(); ++i) {
             if (cancel && cancel->load(std::memory_order_relaxed)) return fail(QCoreApplication::translate("jp::office::sheet::Save", "The save was stopped."));
@@ -1193,6 +1206,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                     noteLimit[size_t(i)] = fit;
                 }
             }
+            controlsThatFit(&look.importedControls);
             if (!look.importedControls.isEmpty()) hasControls[size_t(i)] = true;
             if (!wantDrawing || look.importedDrawing.isEmpty()) {
                 if (hasControls[size_t(i)]) readFirst[size_t(i)] = std::make_unique<Sheet>(std::move(look));
@@ -1500,6 +1514,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
     }
     zip.add(QStringLiteral("xl/sharedStrings.xml"), sharedStringsPart(book.sharedStrings(), qsizetype(book.sharedStringsInFile()), references), true);
     if (notesLeft > 0 && notes) notes->append(noteBookLimitMessage(notesLeft));
+    if (controlsLeft > 0 && notes)
+        notes->append(QCoreApplication::translate("jp::office::sheet::Save", "Some form controls were left out, because the workbook has more of them than this program keeps."));
     *out = zip.finish();
     return true;
 }

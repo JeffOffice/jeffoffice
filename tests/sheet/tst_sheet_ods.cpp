@@ -1809,6 +1809,74 @@ private Q_SLOTS:
         const QByteArray vml = controlsDrawingFor(QByteArray(), s.importedControls);
         QVERIFY2(!vml.contains("margin-left:-") && !vml.contains("margin-top:-"), vml.constData());
     }
+
+    // The controls of all the sheets of a workbook are bounded together when it is written to the .xlsx form: sheets each at the sheet's limit do not make a drawing of their sum.
+    void controlsOfManySheetsAreBoundedInAll()
+    {
+        const int sheets = 5;
+        QString tables;
+        for (int n = 0; n < sheets; ++n) {
+            QString forms, shapes;
+            for (int i = 0; i < kMaxFormControls; ++i) {
+                forms += QStringLiteral("<form:checkbox xml:id=\"k%1\"/>").arg(i);
+                shapes += controlShape(QStringLiteral("k%1").arg(i));
+            }
+            tables += table(QStringLiteral("S%1").arg(n), QStringLiteral("<office:forms><form:form>") + forms + QStringLiteral("</form:form></office:forms>") + columns(1) + row(floatCell(1))
+                                                              + QStringLiteral("<table:shapes>") + shapes + QStringLiteral("</table:shapes>"));
+        }
+        Workbook wb = open(simple(tables));
+        qint64 read = 0;
+        for (int n = 0; n < sheets; ++n) read += readSheet(wb, n).importedControls.size();
+        QCOMPARE(read, qint64(sheets) * kMaxFormControls);
+        QByteArray xlsx;
+        QString why;
+        SaveReport report;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why, &report), qPrintable(why));
+        const QStringList &notes = report.notes;
+        jp::office::Package package;
+        QVERIFY2(package.readLazy(xlsx, &why), qPrintable(why));
+        Workbook back;
+        QVERIFY2(back.open(package, &why), qPrintable(why));
+        qint64 kept = 0;
+        for (int n = 0; n < sheets; ++n) kept += readFormControls(package, back.info().sheets.at(n).part).size();
+        QCOMPARE(kept, qint64(kMaxControlsPerBook));
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("Some form controls were left out")), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // The labels of all the sheets together are bounded as well: sheets each holding the most label text a sheet keeps.
+    void controlLabelsOfManySheetsAreBoundedInAll()
+    {
+        const int sheets = 6;
+        QString tables;
+        for (int n = 0; n < sheets; ++n) {
+            QString forms, shapes;
+            for (int i = 0; i < 100; ++i) {
+                forms += QStringLiteral("<form:button xml:id=\"b%1\" form:label=\"").arg(i) + QString(10000, QLatin1Char('z')) + QStringLiteral("\"/>");
+                shapes += controlShape(QStringLiteral("b%1").arg(i));
+            }
+            tables += table(QStringLiteral("S%1").arg(n), QStringLiteral("<office:forms><form:form>") + forms + QStringLiteral("</form:form></office:forms>") + columns(1) + row(floatCell(1))
+                                                              + QStringLiteral("<table:shapes>") + shapes + QStringLiteral("</table:shapes>"));
+        }
+        Workbook wb = open(simple(tables));
+        QByteArray xlsx;
+        QString why;
+        SaveReport report;
+        QVERIFY2(saveXlsx(wb, SaveChanges(), &xlsx, &why, &report), qPrintable(why));
+        jp::office::Package package;
+        QVERIFY2(package.readLazy(xlsx, &why), qPrintable(why));
+        Workbook back;
+        QVERIFY2(back.open(package, &why), qPrintable(why));
+        qint64 chars = 0, kept = 0;
+        for (int n = 0; n < sheets; ++n)
+            for (const FormControl &c : readFormControls(package, back.info().sheets.at(n).part)) {
+                chars += c.text.size();
+                ++kept;
+            }
+        QVERIFY2(chars <= kMaxControlTextPerBook, qPrintable(QString::number(chars)));
+        QVERIFY(kept < sheets * 100);
+        QVERIFY(kept > 0);
+        QVERIFY2(report.notes.join(QLatin1Char('|')).contains(QStringLiteral("Some form controls were left out")), qPrintable(report.notes.join(QLatin1Char('|'))));
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)
