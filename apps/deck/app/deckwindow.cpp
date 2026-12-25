@@ -15,6 +15,7 @@
 #include "app/textdialogs.h"
 #include "app/icons.h"
 #include "app/keytips.h"
+#include "app/notespageview.h"
 #include "app/notespane.h"
 #include "app/outlineview.h"
 #include "app/ribbon.h"
@@ -443,6 +444,9 @@ void DeckWindow::refreshUi()
     for (const char *id : {"fmt.bold", "fmt.italic", "fmt.underline", "fmt.strike", "fmt.shadow", "fmt.grow", "fmt.shrink", "fmt.clear", "para.bullets", "para.numbers",
                            "fmt.alignLeft", "fmt.alignCenter", "fmt.alignRight", "fmt.justify", "para.indentDec", "para.indentInc"})
         act(id)->setEnabled(textish);
+    // (a level picked in the Notes Master view takes the indent commands too)
+    if (m_view == View::NotesMaster && m_notesPage && m_notesPage->selectedLevel() >= 0)
+        for (const char *id : {"para.indentDec", "para.indentInc"}) act(id)->setEnabled(true);
     // The commands that follow only a few states are gone through when one of those changes, not on every key.
     const Item *one0 = editing ? d->item(ed->textTarget().itemId) : ed->single();
     const bool box0 = one0 && (one0->type() == ItemType::Text || one0->type() == ItemType::Shape);

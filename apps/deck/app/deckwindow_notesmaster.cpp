@@ -10,6 +10,7 @@
 #include "core/notesmaster.h"
 #include "core/printheaderfooter.h"
 #include "io/deckoutput.h"
+#include "text/textprops.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -76,7 +77,34 @@ void DeckWindow::createNotesMasterActions()
     shapes->addAction(mk(QStringLiteral("handout.landscape"), tr("Landscape"), QStringLiteral("rectangle-horizontal"), QKeySequence(), [this, inView] { inView(true); m_notesPage->setHandoutLandscape(true); }, true));
     connect(m_ed, &Editor::changed, this, &DeckWindow::refreshNotesMasterActions);
     connect(m_ed, &Editor::pageChanged, this, &DeckWindow::refreshNotesMasterActions);
+    // The ordinary font, size, and color commands change the text style of the level picked in the notes place of the Notes Master view.
+    m_ed->charFormatHook = [this](const QTextCharFormat &f, const QString &) {
+        const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;
+        const Document *d = m_ed->doc();
+        if (level < 0 || !d) return false;
+        const deck::NotesMaster m = deck::notesMasterOf(*d, deck::localePaper());
+        deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
+        const deck::NotesLevel was = st;
+        if (f.hasProperty(QTextFormat::FontPointSize)) st.size = std::clamp(f.fontPointSize(), 1.0, 400.0);
+        if (f.hasProperty(QTextFormat::FontFamilies) && !f.fontFamilies().toStringList().isEmpty()) st.family = f.fontFamilies().toStringList().first();
+        if (f.hasProperty(tp::ColorRefP)) st.color = ColorRef::fromString(f.stringProperty(tp::ColorRefP)).resolve(d->colors);
+        if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
+        return true;
+    };
     refreshNotesMasterActions();
+}
+
+bool DeckWindow::notesMasterIndent(int dir)
+{
+    const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;
+    const Document *d = m_ed->doc();
+    if (level < 0 || !d) return false;
+    const deck::NotesMaster m = deck::notesMasterOf(*d, deck::localePaper());
+    deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
+    const double now = st.indent >= 0 ? st.indent : 36.0 * level;
+    st.indent = std::clamp(now + 36.0 * dir, 0.0, 2000.0);
+    if (st.indent != now && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
+    return true;
 }
 
 // The check boxes and the choices of slides per page and orientation show what the presentation has.

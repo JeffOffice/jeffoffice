@@ -552,6 +552,7 @@ private:
     void createNotesMasterActions();   // deckwindow_notesmaster.cpp
     void addNotesMasterParts(struct RibbonParts &parts);
     void refreshNotesMasterActions();
+    bool notesMasterIndent(int dir);   // Increase and Decrease List Level in the Notes Master view: the picked level's indent (false: not that view)
     void addMasterParts(struct RibbonParts &parts);
     bool enterMasterView();
     void leaveMasterView();

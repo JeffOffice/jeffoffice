@@ -167,8 +167,8 @@ void DeckWindow::createFormatActions()
         return it && deck::layoutHasList(*d, *it);
     };
     ed->changeListLevelHook = [ed](int dir) { changeLevel(ed, dir); };   // (Tab and Shift+Tab at the start of a list item)
-    mk("para.indentDec", tr("Decrease List Level"), "indent-decrease", QKeySequence(), [ed] { changeLevel(ed, -1); });
-    mk("para.indentInc", tr("Increase List Level"), "indent-increase", QKeySequence(), [ed] { changeLevel(ed, 1); });
+    mk("para.indentDec", tr("Decrease List Level"), "indent-decrease", QKeySequence(), [this, ed] { if (!notesMasterIndent(-1)) changeLevel(ed, -1); });
+    mk("para.indentInc", tr("Increase List Level"), "indent-increase", QKeySequence(), [this, ed] { if (!notesMasterIndent(1)) changeLevel(ed, 1); });
     for (double s : {1.0, 1.15, 1.5, 2.0, 2.5, 3.0})
         mk(QStringLiteral("ls.%1").arg(s), QString::number(s), "", QKeySequence(), [ed, s] { ed->setLineSpacing(QTextBlockFormat::ProportionalHeight, s * 100); });
 
