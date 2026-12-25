@@ -142,6 +142,18 @@ QString esc(const QString &s)
     return out;
 }
 
+// Text for the value of an attribute: a line end or a tab in it is written as a character reference, as a reader would turn the raw one into a space.
+QString escAttr(const QString &s)
+{
+    QString out = esc(s);
+    if (out.contains(QLatin1Char('\n')) || out.contains(QLatin1Char('\r')) || out.contains(QLatin1Char('\t'))) {
+        out.replace(QLatin1Char('\n'), QLatin1String("&#10;"));
+        out.replace(QLatin1Char('\r'), QLatin1String("&#13;"));
+        out.replace(QLatin1Char('\t'), QLatin1String("&#9;"));
+    }
+    return out;
+}
+
 QString rgbText(quint32 rgb) { return QStringLiteral("#%1").arg(rgb & 0xFFFFFF, 6, 16, QLatin1Char('0')).toUpper(); }
 
 // The widest digit of the default font in whole pixels: the same count as the reader's (odsstyles/ods.cpp digitWidthOf), so a column's width in characters comes back as it went.
@@ -437,7 +449,7 @@ private:
         }
         QString formsXml, controlShapes;
         qint64 unplaced = 0;
-        odsControlsXml(fit, m_controlNumber, esc, &formsXml, &controlShapes, &unplaced);
+        odsControlsXml(fit, m_controlNumber, escAttr, &formsXml, &controlShapes, &unplaced);
         m_controlNumber += fit.size();
         if (unplaced > 0) m_drawingNotes << QCoreApplication::translate("Sheet", "form controls with no place or size on the sheet");
         if (controlShapes.isEmpty()) return QString();
