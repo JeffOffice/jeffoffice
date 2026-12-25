@@ -695,6 +695,11 @@ void NotesPageView::resetLayout()
     });
 }
 
+void NotesPageView::setNotesLevelStyle(int level, const deck::NotesLevel &style)
+{
+    change(tr("Notes Text Style"), [&](Document &d) { deck::setNotesLevel(d, level, style); });
+}
+
 void NotesPageView::setBackground(const QColor &color)
 {
     const bool notes = m_mode == Mode::NotesMaster;

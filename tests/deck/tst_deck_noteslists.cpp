@@ -7,6 +7,7 @@
 #include "app/listmarkers.h"
 #include "app/notespageview.h"
 #include "app/notespane.h"
+#include "core/notesmaster.h"
 #include "io/deckoutput.h"
 
 #include <QPainter>
@@ -271,6 +272,31 @@ private Q_SLOTS:
         QTest::mouseClick(pane, Qt::LeftButton, Qt::NoModifier, QPoint(int(m.rect.center().x()), int(m.rect.center().y())));
         // (the first line of such an item can start past the view's right edge: the click is sent to the line's own edge)
         QVERIFY2(pane->textCursor().position() == 0 && !pane->textCursor().hasSelection(), qPrintable(QStringLiteral("the caret is at %1").arg(pane->textCursor().position())));
+    }
+
+    // Changing a level's text style in Notes Master view changes the master's and the notes', and one Undo puts both back.
+    void aNotesMasterTextStyleEditIsOneUndoStep()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.newSlide();
+        ed->setCurrentPage(0);
+        if (ed->doc()->pages[0]->notesStoryId.isEmpty()) ed->doc()->pages[0]->notesStoryId = ed->doc()->createStory();
+        notesStory(ed)->setPlainText(QStringLiteral("note"));
+        ed->undoStack()->clear();
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        deck::NotesLevel look;
+        look.size = 22;
+        look.color = QColor(0x20, 0x60, 0x40);
+        look.indent = 12;
+        w.notesPageView()->setNotesLevelStyle(0, look);
+        QCOMPARE(deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels.size(), 1);
+        QCOMPARE(deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels[0].size, 22.0);
+        QCOMPARE(notesStory(ed)->begin().begin().fragment().charFormat().fontPointSize(), 22.0);   // (a step keeps the stories as new ones)
+        QCOMPARE(ed->undoStack()->count(), 1);
+        ed->undoStack()->undo();
+        QVERIFY(deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels.isEmpty());
+        QVERIFY(!notesStory(ed)->begin().begin().fragment().charFormat().hasProperty(QTextFormat::FontPointSize));
     }
 };
 

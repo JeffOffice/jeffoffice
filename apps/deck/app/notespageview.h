@@ -75,6 +75,7 @@ public:
     void setPlace(deck::HandoutPart part, const QRectF &fractions);
     void resetLayout();
     void setBackground(const QColor &color);   // an invalid color: the page's own white
+    void setNotesLevelStyle(int level, const deck::NotesLevel &style);   // the notes master's text style of an outline level (0 is the first), one step
     void setHandoutCount(int perPage);
     void setHandoutLandscape(bool landscape);
 

@@ -82,6 +82,9 @@ void clearHandoutMaster(Document &d);
 // become as `now` has them; what a note set by hand stays. Returns whether any note changed.
 bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &now);
 
+// Sets the text style of one outline level (0 is the first) of the notes master and carries it to the notes (carryNotesStyles). No step of its own: the caller records one.
+void setNotesLevel(Document &d, int level, const NotesLevel &style);
+
 // The places in points on a page of `paper`.
 struct NotesPageGeometry {
     QRectF slideImage, body, header, date, footer, number;
