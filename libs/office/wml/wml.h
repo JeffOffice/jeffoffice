@@ -708,6 +708,15 @@ constexpr int kMaxNotes = 20000;
 // and the notes past the most that are read among them (a new note is to have an Id above every one).
 bool readNotes(const QByteArray &xml, QVector<NotePart> *notes, int *highestId = nullptr);
 
+// A comment of comments.xml: its Id, who wrote it (name and initials), when (as the file wrote it), and what it holds.
+struct CommentPart {
+    int id = 0;
+    QString author, initials, date;
+    QVector<Block> blocks;
+};
+// Reads the comments of a comments part (as many as kMaxNotes; the rest are left out). False, with nothing read, when the part isn't XML.
+bool readComments(const QByteArray &xml, QVector<CommentPart> *comments);
+
 // What changes in a notes part (footnotes or endnotes), the notes by their Ids.
 struct NotesChange {
     QHash<int, QVector<Block>> replaced;   // notes whose paragraphs are written from these blocks (the note's own tag, with its attributes, is kept)
