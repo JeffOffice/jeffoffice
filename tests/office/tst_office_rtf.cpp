@@ -1507,6 +1507,34 @@ private Q_SLOTS:
         QVERIFY(commentsOf(f)[0].date.isEmpty());
     }
 
+    void aRangeStartWithNoCommentIsNotKept()
+    {
+        QCOMPARE(commentMarks(must(doc("\\pard a{\\*\\atrfstart 1}x\\par"))), QString());
+        QCOMPARE(commentMarks(must(doc("\\pard a{\\*\\atrfstart 1}x{\\*\\atrfend 1}y\\par"))), QString());
+        // A start with no end, whose comment does come, keeps no range either (the comment stands).
+        const Document d = must(doc("\\pard a{\\*\\atrfstart 1}x" + annotation("1", "w") + "\\par"));
+        QCOMPARE(commentMarks(d), QStringLiteral("S1 E1 R1"));
+        // Saving what a hostile file left writes no range and no failure.
+        const QByteArray file = rtf::writeRtf(must(doc("\\pard a{\\*\\atrfstart 1}x{\\*\\atrfstart 2}{\\*\\atrfend 2}\\par")));
+        QVERIFY2(!file.contains("atrf"), file.constData());
+    }
+
+    void rangeMarksInsideACommentAreIgnored()
+    {
+        const Document d = must(doc("\\pard a{\\*\\annotation{\\*\\atnref 3}{\\*\\atrfstart 3}in{\\*\\atrfend 3}\\pard w\\par}b{\\*\\atrfend 3}\\par"));
+        QCOMPARE(commentMarks(d), QStringLiteral("R1"));
+        QVERIFY2(!partText(d, "/word/comments.xml").contains(QLatin1String("commentRange")), qPrintable(partText(d, "/word/comments.xml")));
+        QCOMPARE(commentsOf(d).size(), 1);
+    }
+
+    void aRangeStartedInTheBodyWithItsCommentInAHeaderLeavesNothingDangling()
+    {
+        const Document d = must(doc("\\pard a{\\*\\atrfstart 1}x{\\header\\pard h" + annotation("1", "w") + "\\par}\\par"));
+        QCOMPARE(commentMarks(d), QString());
+        const QByteArray file = rtf::writeRtf(d);
+        QVERIFY2(!file.contains("atrfstart") && !file.contains("atrfend"), file.constData());
+    }
+
     void moreCommentsThanTheLimitAreLeftOut()
     {
         QByteArray body = "\\pard ";
