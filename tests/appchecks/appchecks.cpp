@@ -1671,8 +1671,11 @@ QStringList checkRibbonLayout(Adapter &app)
                 QToolButton *b = page->collapsedButton(i);
                 if (!b || !b->isVisibleTo(page)) continue;
                 const QRect br(b->mapTo(page, QPoint(0, 0)), b->size());
-                if (!body.contains(br) || b->sizeHint().width() > b->width())
-                    fails << where + QStringLiteral("/") + page->groups()[i]->title() + QStringLiteral(" (collapsed): the button %1 is cut in the body %2").arg(rectText(br), rectText(body));
+                if (!body.contains(br) || b->sizeHint().width() > b->width()) {
+                    const QString before = QStringLiteral("wanted %1, width %2, font %3 pt, pixel ratio %4").arg(b->sizeHint().width()).arg(b->width()).arg(b->font().pointSizeF()).arg(b->devicePixelRatioF());
+                    settleRibbon(r);   // (does a further pass change what the button wants or has?)
+                    fails << where + QStringLiteral("/") + page->groups()[i]->title() + QStringLiteral(" (collapsed): the button %1 is cut in the body %2 (%3; after another pass: wanted %4, width %5)").arg(rectText(br), rectText(body), before).arg(b->sizeHint().width()).arg(b->width());
+                }
             }
         }
     }
