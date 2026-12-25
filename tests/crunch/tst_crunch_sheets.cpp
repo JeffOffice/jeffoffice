@@ -2568,6 +2568,23 @@ private Q_SLOTS:
         QVERIFY2(took < 8000, qPrintable(QString::number(took)));
     }
 
+    // What the message says for what a copy inside the workbook could not put in reads as a sentence ("the name", not "the the name"), and lists no more than five of them, then how many more.
+    void aCopyInTheSameWorkbookTellsWhatItCouldNotPutInInWords()
+    {
+        QString names;
+        for (int i = 1; i <= 8; ++i) names += QStringLiteral("<definedName name=\"ZZZ%1\" localSheetId=\"0\">Data!$A$1</definedName>").arg(i);
+        EditWindow e;
+        QVERIFY(e.open(dataBook(false, names)));
+        QVERIFY(e.settle());
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        const QString told = e.win.told.join(QLatin1Char('|'));
+        QVERIFY2(told.contains(QStringLiteral("The copy does not have the name ZZZ")), qPrintable(told));
+        QVERIFY2(!told.contains(QStringLiteral("the the")), qPrintable(told));
+        QCOMPARE(told.count(QStringLiteral("the name ZZZ")), 5);
+        QVERIFY2(told.contains(QStringLiteral("and 3 more")), qPrintable(told));
+    }
+
     // Choosing a copy inside the workbook says, in the box and before anything is made, what the copy will not have (here: notes past what the program holds), and Cancel changes nothing.
     void aCopyInTheSameWorkbookSaysBeforehandWhatItLeavesOut()
     {

@@ -430,7 +430,14 @@ void CrunchWindow::moveCopyCommand()
         if (carry && made >= 0) {
             if (extras.ok) {
                 const QStringList notPut = m_session->putExtrasOfCopy(extras, made, m_loaded->book->info().sheets[made].name, true);
-                if (!notPut.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(crunch::EditSession::spokenList(notPut));
+                if (!notPut.isEmpty()) {
+                    // (each item says what it is, "the name Total (why)": the first few, then how many more; a hostile file can have thousands)
+                    constexpr int kNamed = 5;
+                    QStringList named = notPut.mid(0, kNamed);
+                    QString list = crunch::EditSession::spokenList(named);
+                    if (notPut.size() > kNamed) list = named.join(QStringLiteral(", ")) + QStringLiteral(", ") + tr("and %1 more").arg(notPut.size() - kNamed);
+                    said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have %1.").arg(list);
+                }
             }
             const QString lost = putCarriedObjects(*carry, made, m_loaded->book->info().sheets[made].name, QHash<QString, QString>(), true);
             if (!lost.isEmpty()) said += (said.isEmpty() ? QString() : QStringLiteral("\n")) + tr("The copy does not have the %1.").arg(lost);
