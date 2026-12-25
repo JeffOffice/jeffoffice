@@ -133,6 +133,13 @@ QString esc(const QString &text)
     return out;
 }
 
+// The line round the slide's picture on a notes master: the standard's black one, or none.
+QString slideLineXml(bool on)
+{
+    return on ? QStringLiteral("<a:ln w=\"12700\"><a:solidFill><a:prstClr val=\"black\"/></a:solidFill></a:ln>") : QStringLiteral("<a:ln><a:noFill/></a:ln>");
+}
+
+
 QString emu(double points) { return QString::number(office::pointsToEmu(points)); }
 
 QString hex(const QColor &c) { return c.name(QColor::HexRgb).mid(1).toUpper(); }
@@ -1978,6 +1985,27 @@ public:
     // Whether a place is in a group (it then stands where the group has it, which is not read).
     bool isGrouped(const char *type) { return m_ok && !groupsOf(placeOf(m_dom, type, false)).isEmpty(); }
 
+    // The line round the slide's picture, on or off: only that line changes (the one made is the standard's, which is what a frame is when turned on again).
+    void setSlideFrame(bool on)
+    {
+        if (!m_ok) return;
+        QDomElement props = office::child(placeOf(m_dom, "sldImg", true), kP, QStringLiteral("spPr"));
+        if (props.isNull()) return;
+        m_changed = true;
+        QDomDocument piece;
+        piece.setContent(QStringLiteral("<r xmlns:a=\"%1\">%2</r>").arg(kA, slideLineXml(on)), QDomDocument::ParseOption::UseNamespaceProcessing);
+        const QDomNode made = m_dom.importNode(piece.documentElement().firstChildElement(), true);
+        if (const QDomElement old = office::child(props, kA, QStringLiteral("ln")); !old.isNull()) {
+            props.replaceChild(made, old);
+            return;
+        }
+        QDomElement before;
+        for (const char *n : {"effectLst", "effectDag", "scene3d", "sp3d", "extLst"})
+            if (before.isNull()) before = office::child(props, kA, QLatin1String(n));
+        if (before.isNull()) props.appendChild(made);
+        else props.insertBefore(made, before);
+    }
+
     void setBackground(const QColor &color)
     {
         if (!m_ok) return;
@@ -2375,8 +2403,8 @@ void Exporter::writeNotesMaster()
     xml += small(2, QStringLiteral("Header Placeholder 1"), QStringLiteral("type=\"hdr\" sz=\"quarter\""), boxHeader, QStringLiteral("l"), QString(), empty);
     xml += small(3, QStringLiteral("Date Placeholder 2"), QStringLiteral("type=\"dt\" idx=\"1\""), boxDate, QStringLiteral("r"), QString(), dateParagraph);
     xml += QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"4\" name=\"Slide Image Placeholder 3\"/><p:cNvSpPr><a:spLocks noGrp=\"1\" noRot=\"1\" noChangeAspect=\"1\"/></p:cNvSpPr>"
-                          "<p:nvPr><p:ph type=\"sldImg\" idx=\"2\"/></p:nvPr></p:nvSpPr><p:spPr>%1<a:noFill/><a:ln w=\"12700\"><a:solidFill><a:prstClr val=\"black\"/></a:solidFill></a:ln></p:spPr></p:sp>")
-               .arg(place(boxImage.x, boxImage.y, boxImage.cx, boxImage.cy));
+                          "<p:nvPr><p:ph type=\"sldImg\" idx=\"2\"/></p:nvPr></p:nvSpPr><p:spPr>%1<a:noFill/>%2</p:spPr></p:sp>")
+               .arg(place(boxImage.x, boxImage.y, boxImage.cx, boxImage.cy), slideLineXml(!own || layout.frame));
     xml += QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"5\" name=\"Notes Placeholder 4\"/><p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr><p:nvPr><p:ph type=\"body\" sz=\"quarter\" idx=\"3\"/></p:nvPr></p:nvSpPr>"
                           "<p:spPr>%1</p:spPr><p:txBody><a:bodyPr vert=\"horz\" lIns=\"91440\" tIns=\"45720\" rIns=\"91440\" bIns=\"45720\" rtlCol=\"0\"/><a:lstStyle/>%2</p:txBody></p:sp>")
                .arg(place(boxBody.x, boxBody.y, boxBody.cx, boxBody.cy), texts);
@@ -2413,6 +2441,7 @@ void Exporter::writeNotesMaster()
             if (moved || ((pageChanged || (slideChanged && part == NotesPart::SlideImage)) && !edit.isGrouped(type))) edit.setPlace(type, rect, moved);
         }
         if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
+        if (now.frame != was.frame) edit.setSlideFrame(now.frame);
         if (own && now.levels != was.levels) edit.setNotesStyle(was.levels, now.levels);
         if (!edit.isChanged()) asRead = kept;
         xml = edit.xml();

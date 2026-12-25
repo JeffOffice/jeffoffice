@@ -120,7 +120,7 @@ bool NotesLevel::operator==(const NotesLevel &o) const
 bool NotesMaster::operator==(const NotesMaster &o) const
 {
     return levels == o.levels && custom == o.custom && sameRect(slideImage, o.slideImage) && sameRect(body, o.body) && sameRect(header, o.header) && sameRect(date, o.date) && sameRect(footer, o.footer)
-           && sameRect(number, o.number) && sameColor(background, o.background);
+           && sameRect(number, o.number) && sameColor(background, o.background) && frame == o.frame;
 }
 
 QRectF &HandoutMaster::part(HandoutPart p)
@@ -179,6 +179,7 @@ QJsonObject notesMasterJson(const NotesMaster &m)
     QJsonObject o{{QStringLiteral("slideImage"), toArray(m.slideImage)}, {QStringLiteral("body"), toArray(m.body)},     {QStringLiteral("header"), toArray(m.header)},
                   {QStringLiteral("date"), toArray(m.date)},             {QStringLiteral("footer"), toArray(m.footer)}, {QStringLiteral("number"), toArray(m.number)}};
     if (m.background.isValid()) o[QStringLiteral("background")] = m.background.name();
+    if (!m.frame) o[QStringLiteral("frame")] = false;
     QJsonArray levels;
     for (const NotesLevel &l : m.levels) {
         QJsonObject lo;
@@ -204,6 +205,7 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
     m.footer = fromArray(o.value(QStringLiteral("footer")), fallback.footer);
     m.number = fromArray(o.value(QStringLiteral("number")), fallback.number);
     m.background = colorOf(o);
+    m.frame = o.value(QStringLiteral("frame")).toBool(true);
     m.levels.clear();
     const QJsonArray levels = o.value(QStringLiteral("levels")).toArray();
     for (int i = 0; i < levels.size() && i < kNotesLevels; ++i) {

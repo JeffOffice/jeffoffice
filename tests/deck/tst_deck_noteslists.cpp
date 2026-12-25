@@ -393,6 +393,55 @@ private Q_SLOTS:
         QCOMPARE(firstBullet(), QString::fromUtf8("\u2713"));
     }
 
+    // The Slide Image Frame choice of the Notes Master view turns the line round the slide picture of the notes page off and on, as one Undo step, and the printed page follows.
+    void theSlideImageFrameChoiceTurnsTheLineOfTheNotesPageOffAndOn()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.resize(1440, 900);
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        NotesPageView *v = w.notesPageView();
+        QTRY_VERIFY(v->isVisible() && v->viewport()->width() > 300);
+        // the darkest pixel across the slide picture's left edge, on the page as printed (one pixel to the point)
+        auto edge = [&] {
+            const QSizeF paper = v->paper();
+            QImage img(int(paper.width()), int(paper.height()), QImage::Format_ARGB32);
+            img.fill(Qt::white);
+            QPainter p(&img);
+            deck::OutputOptions o;
+            o.layout = deck::PrintLayout::NotesPages;
+            o.hiddenSlides = true;
+            o.slides = {0};
+            deck::paintOutputPage(&p, *ed->doc(), &ed->cache(), o, 0, paper);
+            p.end();
+            const QRectF r = deck::notesPageGeometry(deck::notesMasterOf(*ed->doc(), paper), paper, ed->doc()->pageSize()).slideImage;
+            int darkest = 255;
+            for (int x = int(r.left()) - 1; x <= int(r.left()) + 2; ++x) darkest = std::min(darkest, qGray(img.pixel(x, int(r.center().y()))));
+            return darkest;
+        };
+        QAction *frame = w.act(QStringLiteral("pagemaster.frame"));
+        QVERIFY(frame->isChecked());
+        QVERIFY2(edge() < 160, qPrintable(QString::number(edge())));
+        ed->undoStack()->clear();
+        frame->trigger();
+        QVERIFY(!deck::notesMasterOf(*ed->doc(), v->paper()).frame);
+        QVERIFY(!frame->isChecked());
+        QVERIFY2(edge() > 235, qPrintable(QString::number(edge())));
+        QCOMPARE(ed->undoStack()->count(), 1);
+        ed->undoStack()->undo();
+        QVERIFY(deck::notesMasterOf(*ed->doc(), v->paper()).frame);
+        QTRY_VERIFY(frame->isChecked());
+        QVERIFY(edge() < 160);
+        frame->trigger();
+        frame->trigger();   // (off, then on again: the step undone was replaced by the first, and a second was made)
+        QVERIFY(deck::notesMasterOf(*ed->doc(), v->paper()).frame);
+        QCOMPARE(ed->undoStack()->count(), 2);
+    }
+
     // Words typed after a style is set, into an empty note, take the style of their level; shown, saved, and read again they are the same.
     void aNoteTypedAfterAStyleIsSetTakesItAndKeepsItThroughASave()
     {

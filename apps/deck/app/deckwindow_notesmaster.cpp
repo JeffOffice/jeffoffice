@@ -55,6 +55,11 @@ void DeckWindow::createNotesMasterActions()
             m_ed->endChange();
         }, true);
     }
+    // The line round the slide picture of the notes page: on or off, as the master has it.
+    mk(QStringLiteral("pagemaster.frame"), tr("Slide Image Frame"), QString(), QKeySequence(), [this, inView] {
+        inView(false);
+        if (m_view == View::NotesMaster && m_notesPage) m_notesPage->setSlideFrame(act(QStringLiteral("pagemaster.frame"))->isChecked());
+    }, true);
     mk(QStringLiteral("pagemaster.headerFooter"), tr("Header and Footer…"), QStringLiteral("panel-top"), QKeySequence(), [this, inView] { inView(false); showPrintHeaderFooter(); });
     mk(QStringLiteral("pagemaster.reset"), tr("Reset Layout"), QStringLiteral("rotate-ccw"), QKeySequence(), [this, inView] { inView(false); m_notesPage->resetLayout(); });
     mk(QStringLiteral("pagemaster.background"), tr("Background Color…"), QStringLiteral("palette"), QKeySequence(), [this, inView] {
@@ -141,6 +146,7 @@ void DeckWindow::refreshNotesMasterActions()
         act("pagemaster.date")->setChecked(hf.date);
         act("pagemaster.footer")->setChecked(hf.footer);
         act("pagemaster.number")->setChecked(hf.pageNumber);
+        if (notes) act("pagemaster.frame")->setChecked(deck::notesMasterOf(*d, deck::localePaper()).frame);
     }
     if (handout) {
         const deck::HandoutMaster m = deck::handoutMasterOf(*d, deck::localePaper());
@@ -154,7 +160,7 @@ void DeckWindow::refreshNotesMasterActions()
 void DeckWindow::addNotesMasterParts(RibbonParts &parts)
 {
     parts.colors[QStringLiteral("notesMaster")] = QColor(0x7A, 0x5C, 0x2B);
-    const std::pair<const char *, const char *> boxes[] = {{"pmHeaderCheck", "pagemaster.header"}, {"pmDateCheck", "pagemaster.date"}, {"pmFooterCheck", "pagemaster.footer"}, {"pmNumberCheck", "pagemaster.number"}};
+    const std::pair<const char *, const char *> boxes[] = {{"pmHeaderCheck", "pagemaster.header"}, {"pmDateCheck", "pagemaster.date"}, {"pmFooterCheck", "pagemaster.footer"}, {"pmNumberCheck", "pagemaster.number"}, {"pmFrameCheck", "pagemaster.frame"}};
     for (const auto &b : boxes) {
         const QString id = QString::fromLatin1(b.second);
         parts.widgets[QString::fromLatin1(b.first)] = [this, id]() -> QWidget * { return actionCheckBox(id); };
