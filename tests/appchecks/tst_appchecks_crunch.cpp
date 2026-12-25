@@ -6,6 +6,12 @@
 
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
+#include "app/sortdialog.h"
+#include "app/subtotaldialog.h"
+#include "app/filterdialogs.h"
+#include "app/pivotpane.h"
+#include "app/filldialogs.h"
+#include "app/errorcheckdialog.h"
 #include "app/objectpicker.h"
 #include "app/filescreen.h"
 #include "app/getdata.h"
@@ -630,6 +636,74 @@ private Q_SLOTS:
             {QStringLiteral("spark."), {QStringLiteral("a cell with a sparkline selected")}},
             {QStringLiteral("view.pageBreaks"), {QStringLiteral("a sheet that runs over a page")}},
             {QStringLiteral("data.clearCircles"), {QStringLiteral("a cell circled by Circle Invalid Data")}},
+        };
+        // The dialogs that no command opens by itself: a person reaches them from a filter button, a pivot table's pane, or a sorted block (see Adapter::documentDialogs).
+        m_app.documentDialogs = {
+            {QStringLiteral("Sort"), QStringLiteral("a block of cells selected"), [](AppWindow *aw) {
+                 SortDialog::Provider provider;
+                 provider.names = [](bool, bool) { return QStringList{QStringLiteral("Item"), QStringLiteral("Amount"), QStringLiteral("Total")}; };
+                 provider.colors = [](int, bool, bool) { return SortDialog::Colors(); };
+                 provider.icons = [](int, bool) { return SortDialog::Icons(); };
+                 crunch::SortSpec spec;
+                 crunch::SortLevel level;
+                 level.key = 1;
+                 spec.levels.append(level);
+                 spec.hasHeader = true;
+                 SortDialog dialog(provider, spec, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Subtotal"), QStringLiteral("a block of cells selected"), [](AppWindow *aw) {
+                 SubtotalDialog dialog({QStringLiteral("Item"), QStringLiteral("Amount"), QStringLiteral("Total")}, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Your Own Condition"), QString(), [](AppWindow *aw) {
+                 CustomFilterDialog dialog(QStringLiteral("Amount"), false, calc::DateSystem::Date1900, FilterAsk::Custom, nullptr, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Largest or Smallest"), QString(), [](AppWindow *aw) {
+                 TopFilterDialog dialog(QStringLiteral("Amount"), nullptr, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Field Settings"), QString(), [](AppWindow *aw) {
+                 FieldSettings settings;
+                 settings.sourceName = QStringLiteral("Region");
+                 settings.name = QStringLiteral("Region");
+                 settings.dataNames = {QStringLiteral("Sum of Amount")};
+                 settings.items = {{QStringLiteral("East"), 0, true}, {QStringLiteral("West"), 1, true}};
+                 FieldSettingsDialog dialog(settings, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Value Field Settings"), QString(), [](AppWindow *aw) {
+                 ValueFieldSettings settings;
+                 settings.sourceName = QStringLiteral("Amount");
+                 settings.name = QStringLiteral("Sum of Amount");
+                 settings.bases = {{0, QStringLiteral("Region"), {QStringLiteral("East"), QStringLiteral("West")}}};
+                 ValueFieldDialog dialog(settings, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Grouping"), QString(), [](AppWindow *aw) {
+                 GroupChoice choice;
+                 choice.startText = QStringLiteral("0");
+                 choice.endText = QStringLiteral("100");
+                 choice.stepText = QStringLiteral("10");
+                 GroupDialog dialog(choice, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Grouping dates"), QString(), [](AppWindow *aw) {
+                 GroupChoice choice;
+                 choice.isDate = true;
+                 choice.levels = {QStringLiteral("Months")};
+                 GroupDialog dialog(choice, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Fill Across Worksheets"), QString(), [](AppWindow *aw) {
+                 FillAcrossDialog dialog({QStringLiteral("Sheet1"), QStringLiteral("Sheet2")}, 0, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Error Checking"), QString(), [](AppWindow *aw) {
+                 ErrorCheckDialog dialog({QStringLiteral("B3"), QStringLiteral("C4")}, {QStringLiteral("The formula divides by zero."), QStringLiteral("The number is stored as text.")}, 0, aw, {QString(), QStringLiteral("Convert to Number")});
+                 dialog.exec();
+             }},
         };
         m_app.skipped = {};
         // What a command may leave as it is, where what it does has nothing to do.
