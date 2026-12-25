@@ -119,6 +119,14 @@ struct Adapter {
         bool fileOnly = false;   // the places that need what the sample file has
     };
     QList<Context> contexts;
+    // The dialogs that no command opens by itself but a person reaches with a document set up: the screen reader check puts the window in the named place (one of `contexts`, or none), calls `open` (the
+    // program's own code for the dialog, which blocks until the check closes it as Escape does), and walks the dialog. A dialog that does not open is a failure named for it.
+    struct DocumentDialog {
+        QString name;
+        QString context;   // the name of one of `contexts` to enter first ("" for the window as launched)
+        std::function<void(jp::AppWindow *)> open;
+    };
+    QList<DocumentDialog> documentDialogs;
     // Where to try a command first (a start of ids, and the names of the places that make it work): the other places are tried after these, the ones where commands have done most first.
     QHash<QString, QStringList> hints;
     // Commands to leave out of check 3, with the reason (a command that ends the program, or hands the computer to another program).
