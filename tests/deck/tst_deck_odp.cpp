@@ -5505,6 +5505,23 @@ private Q_SLOTS:
 
     // A presentation written as an open document is valid against the standard's schema (third_party/odf_schema; tests/office/odfvalidate.cpp loads the machine's libxml2, and a machine
     // without it skips this and says why): content.xml, styles.xml, settings.xml when there is one, and the manifest. It says it is version 1.3, which the schema here (1.2) cannot check, so the version is read as 1.2 and what 1.3 added would show as errors; the names of the other suite's extension namespaces are taken out and listed apart.
+    // The text styles of the notes master are not in an .odp file, and the person is told.
+    void theNotesMasterTextStylesAreNamedAsLeftOutOfAnOdpFile()
+    {
+        auto d = deck::newPresentation();
+        QString err;
+        QStringList skipped;
+        QVERIFY(!deck::exportOdp(*d, false, &err, &skipped).isEmpty());
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('|'))));
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        deck::NotesLevel level;
+        level.size = 18;
+        m.levels = {level};
+        deck::setNotesMaster(*d, m);
+        QVERIFY(!deck::exportOdp(*d, false, &err, &skipped).isEmpty());
+        QVERIFY2(skipped.contains(QStringLiteral("The text styles of the notes master can't be saved in this kind of file.")), qPrintable(skipped.join(QLatin1Char('|'))));
+    }
+
     void aPlainPresentationIsValidAgainstTheSchema()
     {
         auto d = lettered(3);

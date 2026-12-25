@@ -1167,6 +1167,7 @@ QByteArray Exporter::run(QString *error)
     }
     plan();
     if (m_doc.setup.firstPageNumber != 1) say(QCoreApplication::translate("OdpExport", "The number that the first slide counts from can't be saved in this kind of file."));
+    if (hasNotesMaster(m_doc) && !notesMasterOf(m_doc, m_notesSize).levels.isEmpty()) say(QCoreApplication::translate("OdpExport", "The text styles of the notes master can't be saved in this kind of file."));
     bool shownOwnWay = false;
     m_doc.forEachItem([&](Item *it, int, const QString &) { shownOwnWay = shownOwnWay || it->bwMode != BwMode::Auto; });
     if (shownOwnWay) say(QCoreApplication::translate("OdpExport", "How objects are shown in the Grayscale and Black and White views can't be saved in this kind of file."));
