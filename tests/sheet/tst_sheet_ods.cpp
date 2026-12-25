@@ -1566,6 +1566,12 @@ private Q_SLOTS:
         QCOMPARE(saved[1].link, QStringLiteral("S!$B$2"));
         QCOMPARE(saved[1].checked, 1);
         QVERIFY(qAbs(saved[1].anchor.from.col - k.anchor.from.col) == 0 && saved[1].anchor.from.row == k.anchor.from.row);
+        // a copy as .ods says it does not keep them (the .xlsx does)
+        QByteArray ods;
+        CopyReport report;
+        QString why;
+        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
+        QVERIFY2(report.notKept.join(QLatin1Char('|')).contains(QStringLiteral("form controls")), qPrintable(report.notKept.join(QLatin1Char('|'))));
         // and the window's package shows them
         const std::shared_ptr<const jp::office::Package> package = makeObjectPackage(wb);
         QVERIFY(package);
@@ -1633,6 +1639,82 @@ private Q_SLOTS:
         QCOMPARE(saved[3].range, QStringLiteral("S!$B$1:$B$2"));
         QCOMPARE(saved[0].checked, 1);
         QCOMPARE(saved[7].text, QStringLiteral("Options"));
+    }
+
+    // Hostile forms: more controls than a sheet keeps, forms inside forms deeper than any real file, a shape that names a control that is not there or one a second shape names, a control with
+    // no shape, a shape with no size, links and ranges that are no cell or are outside the sheet, and a label of 50,000 characters. Each is bounded, and told; none fails the file.
+    void hostileFormControlsAreBounded()
+    {
+        auto notes = [](const Sheet &s) { return s.notKept.join(QLatin1Char('|')); };
+        // 25,000 check boxes with their shapes: the first 5,000 are kept (the limit of the .xlsx form's reader), the rest said to be left out
+        {
+            QString forms, shapes;
+            for (int i = 0; i < 25000; ++i) {
+                forms += QStringLiteral("<form:checkbox xml:id=\"k%1\" form:label=\"c\"/>").arg(i);
+                shapes += controlShape(QStringLiteral("k%1").arg(i));
+            }
+            Workbook wb = open(controlBook(forms, shapes));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), kMaxFormControls);
+            QVERIFY2(notes(s).contains(QStringLiteral("form controls past the 5,000 a sheet may have")), qPrintable(notes(s)));
+        }
+        // forms 40 deep: the check box in the deepest is left out, the one in the first form is kept
+        {
+            QString forms = QStringLiteral("<form:checkbox xml:id=\"top\"/>");
+            for (int i = 0; i < 40; ++i) forms += QStringLiteral("<form:form>");
+            forms += QStringLiteral("<form:checkbox xml:id=\"deep\"/>");
+            for (int i = 0; i < 40; ++i) forms += QStringLiteral("</form:form>");
+            Workbook wb = open(controlBook(forms, controlShape(QStringLiteral("top")) + controlShape(QStringLiteral("deep"))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 1);
+            QVERIFY2(notes(s).contains(QStringLiteral("forms inside more than 32 other forms")), qPrintable(notes(s)));
+        }
+        // a shape that names no control, and two shapes that name one: the file says form controls were left out; the one control is placed once
+        {
+            Workbook wb = open(controlBook(QStringLiteral("<form:checkbox xml:id=\"a\"/>"), controlShape(QStringLiteral("nothing")) + controlShape(QStringLiteral("a")) + controlShape(QStringLiteral("a"))));
+            QCOMPARE(readSheet(wb).importedControls.size(), 1);
+            QVERIFY(wb.skippedFeatures().contains(QStringLiteral("form controls, freehand shapes, and callouts")));
+            QVERIFY2(notes(readSheet(wb)).contains(QStringLiteral("form controls that a second shape names")), qPrintable(notes(readSheet(wb))));
+        }
+        // a control with no shape, and a shape with no size
+        {
+            Workbook wb = open(controlBook(QStringLiteral("<form:checkbox xml:id=\"a\"/><form:button xml:id=\"b\"/>"), controlShape(QStringLiteral("b"), QStringLiteral("svg:x=\"1cm\""))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 0);
+            QVERIFY2(notes(s).contains(QStringLiteral("form controls that no shape places on the sheet")) && notes(s).contains(QStringLiteral("form controls whose shape has no size")), qPrintable(notes(s)));
+        }
+        // links and ranges that are no address, or are outside the sheet: the control is kept, with no link, and the sheet says so
+        {
+            const QString forms = QStringLiteral("<form:checkbox xml:id=\"a\" form:linked-cell=\"S.A99999999\"/><form:checkbox xml:id=\"b\" form:linked-cell=\"Named\"/>"
+                                                 "<form:listbox xml:id=\"c\" form:source-cell-range=\"S.A1:S.ZZZZ5\" form:linked-cell=\"S.A0\"/><form:listbox xml:id=\"d\" form:source-cell-range=\"S.A1:B2:C3\"/>");
+            Workbook wb = open(controlBook(forms, controlShape(QStringLiteral("a")) + controlShape(QStringLiteral("b")) + controlShape(QStringLiteral("c")) + controlShape(QStringLiteral("d"))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 4);
+            for (const FormControl &c : s.importedControls) QVERIFY(c.link.isEmpty() && c.range.isEmpty());
+            QVERIFY2(notes(s).contains(QStringLiteral("links of form controls to cells that could not be read")), qPrintable(notes(s)));
+        }
+        // a label of 50,000 characters is cut to 10,000, and all the labels of a sheet are bounded in all
+        {
+            Workbook wb = open(controlBook(QStringLiteral("<form:button xml:id=\"a\" form:label=\"") + QString(50000, QLatin1Char('x')) + QStringLiteral("\"/>"), controlShape(QStringLiteral("a"))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 1);
+            QCOMPARE(s.importedControls[0].text.size(), 10000);
+            QVERIFY2(notes(s).contains(QStringLiteral("labels of form controls cut to 10,000 characters")), qPrintable(notes(s)));
+            QCOMPARE(controlsOfXlsx(saveToXlsx(wb)).size(), 1);   // (and the copy reads back)
+        }
+        // 150 labels of 10,000 characters: the labels of a sheet are bounded in all
+        {
+            QString forms, shapes;
+            for (int i = 0; i < 150; ++i) {
+                forms += QStringLiteral("<form:button xml:id=\"b%1\" form:label=\"").arg(i) + QString(10000, QLatin1Char('y')) + QStringLiteral("\"/>");
+                shapes += controlShape(QStringLiteral("b%1").arg(i));
+            }
+            const Sheet s = readSheet(open(controlBook(forms, shapes)));
+            QCOMPARE(s.importedControls.size(), 150);
+            qint64 chars = 0;
+            for (const FormControl &c : s.importedControls) chars += c.text.size();
+            QCOMPARE(chars, qint64(1000000));
+        }
     }
 };
 
