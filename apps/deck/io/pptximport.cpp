@@ -1009,6 +1009,28 @@ QColor masterBackground(const QDomElement &root)
     return rgb.isNull() || !c.isValid() ? QColor() : c;
 }
 
+// The notes master's text styles: of each level of the notes style, the size, the font named, the color given as RGB, and the indent that the standard's (12 points, the theme's font and color,
+// half an inch a level) is not. A level that is the standard's is left out, so a file with the standard's has none.
+QVector<NotesLevel> readNotesLevels(const QDomElement &root)
+{
+    QVector<NotesLevel> out;
+    const QDomElement style = pChild(root, "notesStyle");
+    for (int i = 0; i < kNotesLevels && !style.isNull(); ++i) {
+        const QDomElement lvl = aChild(style, QStringLiteral("lvl%1pPr").arg(i + 1).toLatin1().constData()), run = aChild(lvl, "defRPr");
+        NotesLevel l;
+        const double size = office::parseInt(office::attr(run, QStringLiteral("sz"))) / 100.0;
+        if (size >= 1 && size <= 400 && std::abs(size - 12) > 0.005) l.size = size;
+        const QString face = office::attr(aChild(run, "latin"), QStringLiteral("typeface"));
+        if (!face.isEmpty() && !face.startsWith(QLatin1Char('+'))) l.family = face.left(255);
+        if (const QColor c(QLatin1Char('#') + office::attr(aChild(aChild(run, "solidFill"), "srgbClr"), QStringLiteral("val"))); c.isValid()) l.color = c;
+        if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && marL >= 0 && marL <= 2000 && std::abs(marL - 36.0 * i) > 0.005)
+            l.indent = marL;
+        out.append(l);
+    }
+    while (!out.isEmpty() && !out.last().isSet()) out.removeLast();
+    return out;
+}
+
 void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
 {
     const QJsonObject size = doc.appData.value(QStringLiteral("notesSize")).toObject();
@@ -1035,8 +1057,9 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
     const QColor background = masterBackground(root);
     if (notes) {
         nm.background = background;
+        nm.levels = readNotesLevels(root);
         // (the layout printing has is kept unless this one differs from the standard's)
-        bool same = !background.isValid();
+        bool same = !background.isValid() && nm.levels.isEmpty();
         for (NotesPart p : {NotesPart::SlideImage, NotesPart::Body, NotesPart::Header, NotesPart::Date, NotesPart::Footer, NotesPart::Number})
             same = same && nearly(nm.part(p), notesStandard.part(p));
         keepMasterLayout(doc, PrintedPages::Notes, notesMasterJson(nm), page, doc.pageSize());   // (to see later what the person changed)

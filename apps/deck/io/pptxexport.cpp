@@ -1989,6 +1989,18 @@ public:
         else slide.replaceChild(made, bg);
     }
 
+    // The text styles the notes master now has: the notes style element of the master as it would be written new takes the place of the one it had.
+    void setNotesStyle()
+    {
+        if (!m_ok) return;
+        const QDomElement made = office::child(m_fresh.documentElement(), kP, QStringLiteral("notesStyle"));
+        if (made.isNull()) return;
+        m_changed = true;
+        const QDomNode copy = m_dom.importNode(made, true);
+        if (const QDomElement had = office::child(root(), kP, QStringLiteral("notesStyle")); !had.isNull()) root().replaceChild(copy, had);
+        else root().appendChild(copy);
+    }
+
     void changed() { m_changed = m_ok; }
     bool isChanged() const { return m_changed; }
 
@@ -2301,10 +2313,14 @@ void Exporter::writeNotesMaster()
                           "accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/>");
     if (chose) xml += hfElement(hf);
     xml += QStringLiteral("<p:notesStyle>");
-    for (int i = 0; i < 9; ++i)
-        xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"1200\" kern=\"1200\">"
-                              "<a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
-                   .arg(i + 1).arg(457200 * i);
+    for (int i = 0; i < 9; ++i) {
+        const NotesLevel level = own && i < layout.levels.size() ? layout.levels[i] : NotesLevel();
+        const QString color = level.color.isValid() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(level.color.name().mid(1).toUpper()) : QStringLiteral("<a:schemeClr val=\"tx1\"/>");
+        const QString face = level.family.isEmpty() ? QStringLiteral("+mn-lt") : esc(level.family);
+        xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"%3\" kern=\"1200\">"
+                              "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
+                   .arg(i + 1).arg(level.indent >= 0 ? office::pointsToEmu(level.indent) : qint64(457200) * i).arg(level.size > 0 ? qRound(level.size * 100) : 1200).arg(color, face);
+    }
     xml += QStringLiteral("</p:notesStyle></p:notesMaster>");
     // The master the file had is written back as it was, with only what changed since changed in it.
     QByteArray asRead;
@@ -2323,6 +2339,7 @@ void Exporter::writeNotesMaster()
             if (moved || ((pageChanged || (slideChanged && part == NotesPart::SlideImage)) && !edit.isGrouped(type))) edit.setPlace(type, rect, moved);
         }
         if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
+        if (own && now.levels != was.levels) edit.setNotesStyle();
         if (!edit.isChanged()) asRead = kept;
         xml = edit.xml();
     }
