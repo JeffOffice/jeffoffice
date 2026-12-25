@@ -81,6 +81,9 @@ constexpr int kLongestPropertyValue = 32768;
 // The most a meta.xml may hold, read at all: real ones are a few thousand bytes (a few hundred kilobytes with a thousand properties of ordinary length), so this is about 10 times more than
 // those need. A larger one is not read, and its properties are left out.
 constexpr qint64 kMaxMetaBytes = qint64(4) << 20;
+// The most the start tag of a flat document's root may be, when the properties are taken from it (it declares the prefixes they use): real ones, with all their namespaces, are a few
+// thousand bytes, so this is about 10 times more. A longer one means the properties are left out.
+constexpr qint64 kMaxRootTagBytes = qint64(64) << 10;
 
 // A date or date and time as the standard writes them (xsd:date, or xsd:dateTime with or without a zone): in UTC, a time with no zone taken as UTC, so that no time zone or daylight saving rule of this computer changes it. Invalid for what is neither.
 QDateTime odfDateTime(const QString &text);
@@ -97,7 +100,7 @@ QByteArray metaElementsXml(const PackageProps &p);
 // true when the part does not parse or a standard property in it is too long to keep.
 PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut = nullptr, bool *notAllRead = nullptr);
 // The properties of a flat document (one XML document) as a document of their own for readMetaXml: the root's start tag (it declares the prefixes), the root's office:meta element, and the
-// root's end tag. Empty when there is none. `tooLarge` is made true when the element is longer than kMaxMetaBytes or does not end
+// root's end tag. Empty when there is none. `tooLarge` is made true when the root's start tag is longer than kMaxRootTagBytes, or the element is longer than kMaxMetaBytes or does not end
 // (the bytes are counted as the scan goes). By default the scan stops at the body, where the format has the element before it; `stopAtBody` false looks past it.
 QByteArray flatMetaXml(const QByteArray &file, bool *tooLarge, bool stopAtBody = true);
 
