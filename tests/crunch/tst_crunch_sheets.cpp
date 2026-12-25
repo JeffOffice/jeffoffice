@@ -21,6 +21,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QLineEdit>
 #include <QTimer>
@@ -444,7 +445,7 @@ void checkDressedSheet(EditWindow &e, int sheet, const QString &name, bool stric
 // A workbook of two sheets and a look:
 //   Data:  A1 = 5 (bold, green fill), B1 = A1*2, C1 = Other!A1+1, D1 = Data!A1+1, A2 = "text", A3:B3 merged; column B is wide; 
 //   Other: A1 = 100; with `withName` a third sheet has A1 = Total, a name of the workbook for Other!A1
-QByteArray dataBook(bool withName = false)
+QByteArray dataBook(bool withName = false, const QString &moreNames = QString())
 {
     const QString fonts = QStringLiteral("<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>"
                                          "<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>"
@@ -459,8 +460,8 @@ QByteArray dataBook(bool withName = false)
     const QByteArray other = worksheet(row(1, cell(QStringLiteral("A1"), QStringLiteral("100"))));
     const QByteArray third = worksheet(row(1, formula(QStringLiteral("A1"), QStringLiteral("Total"))));
     return withName ? buildXlsx({data, other, third}, QByteArray(), QString(), QString(), styles, QStringList({QStringLiteral("Data"), QStringLiteral("Other"), QStringLiteral("Third")}),
-                                QStringLiteral("<definedName name=\"Total\">Other!$A$1</definedName>"))
-                    : buildXlsx({data, other}, QByteArray(), QString(), QString(), styles, QStringList({QStringLiteral("Data"), QStringLiteral("Other")}));
+                                QStringLiteral("<definedName name=\"Total\">Other!$A$1</definedName>") + moreNames)
+                    : buildXlsx({data, other}, QByteArray(), QString(), QString(), styles, QStringList({QStringLiteral("Data"), QStringLiteral("Other")}), moreNames);
 }
 
 
@@ -2548,6 +2549,23 @@ private Q_SLOTS:
         QCOMPARE(e.win.w.calculation()->autoFilterOf(3).columns.size(), 1);
         QCOMPARE(s->scenariosOf(3).list.size(), 1);
         QCOMPARE(s->anchors().links(3).size(), size_t(1));
+    }
+
+    // The box note for a copy inside the workbook is made in one pass over the names: 40,000 names of the sheet are no more work than 40,000 (not 40,000 times 40,000).
+    void aCopyInTheSameWorkbookPreparesManyNamesInOnePass()
+    {
+        QString names;
+        for (int i = 0; i < 40000; ++i) names += QStringLiteral("<definedName name=\"N%1\" localSheetId=\"0\">Data!$A$1</definedName>").arg(i);
+        EditWindow e;
+        QVERIFY(e.open(dataBook(false, names)));
+        QVERIFY(e.settle());
+        QElapsedTimer clock;
+        clock.start();
+        const QString note = noteOfTheBoxForACopyHere(e, 0);
+        const qint64 took = clock.elapsed();
+        qInfo() << "box note for 40000 names took ms:" << took;
+        QVERIFY2(note.isEmpty(), qPrintable(note));
+        QVERIFY2(took < 8000, qPrintable(QString::number(took)));
     }
 
     // Choosing a copy inside the workbook says, in the box and before anything is made, what the copy will not have (here: notes past what the program holds), and Cancel changes nothing.
