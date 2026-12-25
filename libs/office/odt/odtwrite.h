@@ -64,6 +64,17 @@ class Writer {
 public:
     bool run(const QByteArray &docx, QByteArray *out, QString *error, QStringList *notes);
 
+    // A drop cap as a file of ours holds it: a paragraph of the big letters set as a frame, and the paragraph after it that goes on with the word. The format has it as one paragraph
+    // with a drop-cap property, so a pair that fits (letters only, dropped and not in the margin, the next paragraph there) is written as one; any other is not merged.
+    struct DropCapPair {
+        int lines = 1;
+        qint64 hSpace = 0;     // twips
+        QString letters;
+        int rPr = -1;          // the properties of the first run of the letters
+        int next = -1;         // the paragraph the letters go to
+    };
+    static bool dropCapPair(const wml::XmlTree &t, int p, DropCapPair *out);
+
 private:
     using T = wml::XmlTree;
     struct DStyle {
@@ -105,6 +116,7 @@ private:
         int numId = 0, depth = 0;
         QByteArray *out = nullptr;
     };
+    DropCapPair m_dropCap;        // the letters of a drop cap met before the paragraph that gets them (next is that paragraph's node; -1 when none)
     bool m_tableJoined = false;   // the table about to be written follows another with no paragraph between (kept, so that it is read as it was)
     void emitBlocks(const T &t, int parent, QByteArray *out, int depth, bool body);
     void emitBlock(const T &t, int n, QByteArray *out, ListCtx *lc, int depth, bool body);

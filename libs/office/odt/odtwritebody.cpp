@@ -152,6 +152,41 @@ struct Writer::ParaCtx {
 
 // ---- blocks
 
+bool Writer::dropCapPair(const wml::XmlTree &t, int p, DropCapPair *out)
+{
+    const int pPr = t.child(p, "pPr");
+    const int frame = pPr >= 0 ? t.child(pPr, "framePr") : -1;
+    if (frame < 0 || t.attr(frame, "dropCap") != QLatin1String("drop")) return false;   // (a drop cap in the margin has no place in the format)
+    int next = t.next(p);
+    if (next < 0 || !t.is(next, "p")) return false;
+    const int nextPr = t.child(next, "pPr");
+    const int nextFrame = nextPr >= 0 ? t.child(nextPr, "framePr") : -1;
+    if (nextFrame >= 0 && t.attr(nextFrame, "dropCap") != QLatin1String("none") && !t.attr(nextFrame, "dropCap").isEmpty()) return false;
+    DropCapPair d;
+    d.next = next;
+    for (int c = t.firstChild(p); c >= 0; c = t.next(c)) {
+        if (t.is(c, "pPr")) continue;
+        if (!t.is(c, "r")) return false;
+        for (int k = t.firstChild(c); k >= 0; k = t.next(k)) {
+            if (t.is(k, "rPr")) {
+                if (d.rPr < 0) d.rPr = k;
+            } else if (t.is(k, "t")) d.letters += t.text(k);
+            else return false;
+        }
+        if (d.letters.size() > 4 * kMostDropCapLetters) return false;
+    }
+    int count = 0;
+    for (const QChar ch : std::as_const(d.letters)) {
+        if (ch.isSpace() || ch.category() == QChar::Other_Control) return false;
+        if (!ch.isLowSurrogate()) ++count;
+    }
+    if (count < 1 || count > kMostDropCapLetters) return false;
+    d.lines = std::clamp(t.attr(frame, "lines").toInt(), 1, kMostDropCapLines);
+    d.hSpace = std::clamp<qint64>(t.attr(frame, "hSpace").toLongLong(), 0, 31680);
+    *out = d;
+    return true;
+}
+
 void Writer::closeLists(ListCtx *lc)
 {
     if (!lc || lc->depth == 0) return;
@@ -174,6 +209,13 @@ void Writer::emitBlocks(const T &t, int parent, QByteArray *out, int depth, bool
     int previous = -1;
     for (int c = t.firstChild(parent); c >= 0; c = t.next(c)) {
         m_tableJoined = previous >= 0 && t.is(previous, "tbl") && t.is(c, "tbl");
+        DropCapPair letters;
+        if (t.is(c, "p") && dropCapPair(t, c, &letters)) {
+            // (its letters are written at the start of the paragraph after it, which has the drop cap)
+            m_dropCap = letters;
+            previous = c;
+            continue;
+        }
         emitBlock(t, c, out, &lc, depth, body);
         previous = c;
     }
@@ -393,6 +435,21 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
         // (the break ends this paragraph: what follows begins a page, and the paragraph says it ends with a break so it reads back as it was)
         pc.trailingBreak = true;
     }
+    // The letters of a drop cap that this paragraph has.
+    DropCapPair dropCap;
+    if (m_dropCap.next == p && !pc.fragments.isEmpty()) dropCap = m_dropCap;
+    m_dropCap = DropCapPair();
+    if (dropCap.next == p) {
+        // (a space right after the letters is an ordinary one, not the first of a paragraph's spaces that the format counts)
+        QByteArray &rest = pc.fragments.first().first;
+        static const QRegularExpression firstSpaces(QStringLiteral("^<text:s(?: text:c=\"(\\d+)\")?/>"));
+        const auto sp = firstSpaces.match(QString::fromLatin1(rest.left(40)));
+        if (sp.hasMatch()) {
+            const int count = sp.captured(1).isEmpty() ? 1 : sp.captured(1).toInt();
+            rest.replace(0, sp.capturedLength(0), count <= 1 ? QByteArray(" ") : count == 2 ? QByteArray(" <text:s/>") : " <text:s text:c=\"" + num(count - 1) + "\"/>");
+        }
+        rest.prepend(esc(dropCap.letters, false));
+    }
     if (!atStart.isEmpty()) pc.fragments.first().first.prepend(atStart);
     bool anyContent = false;
     for (const auto &f : std::as_const(pc.fragments))
@@ -446,7 +503,17 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
         if (carried != kBreakNone) pa += carried == kBreakAlone ? " jo:break-carried=\"alone\"" + (m_breakAlone > 1 ? " jo:break-alone=\"" + num(m_breakAlone) + "\"" : QByteArray()) : " jo:break-carried=\"true\"";
         if (pc.trailingBreak && fragmentNumber == pc.fragments.size() - 1) pa += " jo:break-end=\"run\"";
         if (first && !master.isEmpty()) attrs += " style:master-page-name=\"" + master.toUtf8() + "\"";
-        if (!pa.isEmpty() || !tabs.isEmpty()) inner = "<style:paragraph-properties" + pa + (tabs.isEmpty() ? "/>" : ">" + tabs + "</style:paragraph-properties>");
+        QByteArray dropXml;
+        if (first && dropCap.next == p) {
+            // (the dropped letters' own look is a text style of the property; the size is the format's own, from the lines)
+            static const QRegularExpression sizes(QStringLiteral(" (?:fo:font-size|style:font-size-asian|style:font-size-complex|style:text-position)=\"[^\"]*\""));
+            const QByteArray look = QString::fromUtf8(textAttrs(t, dropCap.rPr)).remove(sizes).toUtf8();
+            dropXml = "<style:drop-cap style:lines=\"" + num(dropCap.lines) + "\" style:length=\"" + num(dropCap.letters.toUcs4().size()) + "\"";
+            if (dropCap.hSpace > 0) dropXml += " style:distance=\"" + QByteArray::number(dropCap.hSpace / 1440.0, 'f', 5) + "in" + "\"";
+            if (!look.isEmpty()) dropXml += " style:style-name=\"" + esc(m_sink->make("T", "text", "", "<style:text-properties" + look + "/>")) + "\"";
+            dropXml += "/>";
+        }
+        if (!pa.isEmpty() || !tabs.isEmpty() || !dropXml.isEmpty()) inner = "<style:paragraph-properties" + pa + (tabs.isEmpty() && dropXml.isEmpty() ? "/>" : ">" + tabs + dropXml + "</style:paragraph-properties>");
         // An empty paragraph has the look of its mark (a paragraph with text has the looks of its runs).
         // (A numbered paragraph's label takes the look of the paragraph, not of its runs.)
         QByteArray markAttrs = hyphenation;

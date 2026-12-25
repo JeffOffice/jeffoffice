@@ -16,6 +16,7 @@
 #include "app/theme.h"
 #include "app/textdialogs.h"
 #include "io/blocklibrary.h"
+#include "io/zip.h"
 #include <QColorDialog>
 #include <QTemporaryDir>
 #include <QXmlStreamReader>
@@ -1729,6 +1730,43 @@ private Q_SLOTS:
         w.lines = 0;
         QVERIFY(setDropCap(*doc, c, w));
         QVERIFY(!documentXml(doc->toDocx()).contains("dropCap"));
+    }
+
+    void aDropCapSavedAsOdtIsTheFormatsOwnPropertyAndOpensAsADropCapAgain()
+    {
+        auto doc = open(makeDocx(para("Once upon a time there was a drop cap.")));
+        QVERIFY(doc);
+        QTextCursor c(doc->story());
+        DropCapSetup w;
+        w.lines = 3;
+        w.chars = 2;
+        w.font = QStringLiteral("Georgia");
+        QVERIFY(setDropCap(*doc, c, w));
+        QStringList notes;
+        QString error;
+        const QByteArray odt = doc->toOdt(&error, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(error));
+        for (const QString &n : std::as_const(notes)) QVERIFY2(!n.contains(QLatin1String("drop cap")), qPrintable(n));
+        QMap<QString, QByteArray> files;
+        QVERIFY(jp::readZip(odt, files));
+        const QString content = QString::fromUtf8(files.value(QStringLiteral("content.xml")));
+        QVERIFY2(content.contains(QLatin1String("<style:drop-cap style:lines=\"3\" style:length=\"2\"")), qPrintable(content));
+        QVERIFY(content.contains(QLatin1String(">Once upon a time there was a drop cap.</text:p>")));
+        QVERIFY(QString::fromUtf8(files.value(QStringLiteral("content.xml"))).contains(QLatin1String("Georgia")));
+        auto again = WriteDoc::fromOdt(odt, &error);
+        QVERIFY2(again, qPrintable(error));
+        QCOMPARE(again->story()->blockCount(), 2);
+        const DropCapSetup back = dropCapOf(again->story()->begin());
+        QCOMPARE(back.lines, 3);
+        QCOMPARE(back.chars, 2);
+        QCOMPARE(again->story()->begin().text(), QStringLiteral("On"));
+        QCOMPARE(again->story()->begin().next().text(), QStringLiteral("ce upon a time there was a drop cap."));
+        // a document with none has none of it in the file
+        auto plain = open(makeDocx(para("Nothing special.")));
+        QVERIFY(!QString::fromUtf8(plain->toOdt()).isEmpty());
+        QMap<QString, QByteArray> plainFiles;
+        QVERIFY(jp::readZip(plain->toOdt(), plainFiles));
+        QVERIFY(!plainFiles.value(QStringLiteral("content.xml")).contains("drop-cap"));
     }
 
     void theSpellingCheckReadsADropCapAndTheRestOfItsWordAsOneWord()
