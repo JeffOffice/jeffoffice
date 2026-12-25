@@ -927,6 +927,7 @@ private:
 
     bool shape(const NodePtr &n, int depth, qint64 ox, qint64 oy, Placed *p)
     {
+        if (n && depth == 0 && n->name == QLatin1String("draw:control")) return false;   // (a form control: placed with its description, odsforms.h)
         if (!n || m_full || !take()) return false;
         bool ok = false;
         const QString &name = n->name;
@@ -954,7 +955,7 @@ private:
                    || name == QLatin1String("draw:measure") || name == QLatin1String("draw:regular-polygon")) {
             m_notRead.insert(QCoreApplication::translate("jp::office::sheet::Ods", "freehand shapes and callouts"));
         } else if (name == QLatin1String("draw:control")) {
-            m_notRead.insert(QCoreApplication::translate("jp::office::sheet::Ods", "form controls"));
+            m_notRead.insert(QCoreApplication::translate("jp::office::sheet::Ods", "form controls inside groups of shapes"));
         } else if (name.startsWith(QLatin1String("draw:"))) {
             m_notRead.insert(QCoreApplication::translate("jp::office::sheet::Ods", "drawing objects of a kind this program does not read"));
         }

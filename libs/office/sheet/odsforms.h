@@ -1,0 +1,52 @@
+#pragma once
+// The form controls of an OpenDocument sheet (the standard's 13.2 to 13.5 and the draw:control shape of 10.3.13): the sheet's `office:forms` describes each control (its kind, label, linked
+// cell, list range, and state, by an id), and a `draw:control` shape of the sheet names the id and gives the place and size. The two are joined into the controls of the model
+// (Sheet::importedControls, formcontrol.h). A control is only a place on the sheet, a look, and the cell it sets: the event listeners and macros a control names are never read, kept, or run (the
+// notice names macros).
+//
+// Bounded as the control reader of the .xlsx form is: at most kMaxFormControls controls to a sheet, labels cut and counted in all, forms nested no deeper than kMaxFormNesting. What is past a limit, a control with
+// no shape (or a shape with no description or no size), a shape that names a control another shape has, and a link or a range that is not a cell address are left out and told.
+
+#include "sheet/formcontrol.h"
+#include "sheet/odsdraw.h"
+
+#include <QHash>
+#include <QString>
+#include <QStringList>
+#include <QStringView>
+#include <QVector>
+
+namespace jp::office::sheet {
+
+// Forms inside forms: real files have one form, or a form in a form.
+constexpr int kMaxFormNesting = 32;
+// The words of a label (real ones are a few words) and all the labels of a sheet.
+constexpr int kMaxControlLabel = 10000;
+constexpr qint64 kMaxControlLabelTotal = 1000000;
+// The controls and shapes of a document that are counted to check that each shape has its description.
+constexpr qint64 kMaxControlIdsCounted = 100000;
+
+// One control as its element says it, before its shape has placed it.
+struct OdsControl {
+    ControlKind kind = ControlKind::Button;
+    QString name, label, link, range;
+    int checked = 0;
+    bool prints = true;
+};
+
+// Whether the model holds a control of the kind `element` (the element's name without its prefix) is; and, for one it does not, a word for the kind ("text box"; empty for an element that is no
+// control a person sees).
+bool odsControlHeld(QStringView element);
+QString odsControlKindName(QStringView element);
+// The control `element` describes, from its form attributes (their names without the prefix); false if the model has no kind for it. `renames` are the sheet names made valid for the .xlsx form.
+// `unread` counts a link or range that is no cell address, `cut` a label cut to the limit; `labelChars` counts the labels of the sheet so far.
+bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const QHash<QString, QString> &renames, OdsControl *out, qint64 *unread, qint64 *cut, qint64 *labelChars);
+
+// A cell address of the standard ("$Sheet1.$A$1", "'My Sheet'.B2", ".C3") or a range of two as the .xlsx form writes it ("Sheet1!$A$1"); empty for one that is not an address or is outside the sheet.
+QString odsControlRef(const QString &address, bool range, const QHash<QString, QString> &renames);
+
+// The controls the shapes place: each `draw:control` shape that names a described control, once, with a size, in the order of the shapes. `forms` are the controls of the sheet by id.
+// `notKept` gets what was left out, in words.
+QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes, const QHash<QString, OdsControl> &forms, const odsdraw::Grid &grid, QStringList *notKept);
+
+} // namespace jp::office::sheet

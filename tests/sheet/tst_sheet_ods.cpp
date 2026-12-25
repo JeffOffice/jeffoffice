@@ -10,6 +10,7 @@
 #include "sheet/ods.h"
 #include "sheet/externalbooks.h"
 #include "sheet/foreignbook.h"
+#include "sheet/formcontrol.h"
 #include "sheet/odsformat.h"
 #include "sheet/odsformula.h"
 #include "sheet/oldsave.h"
@@ -38,6 +39,31 @@ class SheetOdsTests : public QObject {
         Sheet s;
         wb.readSheet(index, &s);
         return s;
+    }
+    // A sheet "S" with the forms and shapes given: `forms` are the elements inside one form, `shapes` the elements of table:shapes.
+    static QByteArray controlBook(const QString &forms, const QString &shapes)
+    {
+        const QString inside = QStringLiteral("<office:forms><form:form form:name=\"f\">") + forms + QStringLiteral("</form:form></office:forms>");
+        return simple(table(QStringLiteral("S"), inside + columns(3) + row(floatCell(1)) + QStringLiteral("<table:shapes>") + shapes + QStringLiteral("</table:shapes>")));
+    }
+    static QString controlShape(const QString &id, const QString &where = QStringLiteral("svg:x=\"1cm\" svg:y=\"0.5cm\" svg:width=\"2cm\" svg:height=\"0.6cm\""))
+    {
+        return QStringLiteral("<draw:control draw:control=\"") + id + QStringLiteral("\" ") + where + QStringLiteral("/>");
+    }
+    static QByteArray saveToXlsx(const Workbook &wb)
+    {
+        QByteArray xlsx;
+        QString why;
+        if (!saveXlsx(wb, SaveChanges(), &xlsx, &why)) qWarning("%s", qPrintable(why));
+        return xlsx;
+    }
+    static QVector<FormControl> controlsOfXlsx(const QByteArray &xlsx)
+    {
+        jp::office::Package package;
+        Workbook back;
+        QString why;
+        if (!package.readLazy(xlsx, &why) || !back.open(package, &why)) return {};
+        return readFormControls(package, back.info().sheets.at(0).part);
     }
     static QByteArray simple(const QString &tables, const QString &styles = QString(), const QString &before = QString()) { return buildOds(contentXml(tables, styles, before)); }
 
@@ -1503,6 +1529,50 @@ private Q_SLOTS:
         Workbook again;
         QVERIFY2(openBytes(xlsx, QStringLiteral("again.xlsx"), &again, &why), qPrintable(why));
         QCOMPARE(again.documentProperties().custom.value(0).name, name);
+    }
+
+    // Form controls (13.2 to 13.5 and 10.3.13): a check box and a button are read with the place and size their shape gives, the label, the linked cell, and the checked state; the button's
+    // event listener (a macro) is not kept and is named; a workbook with no controls has none; the controls are kept in the .xlsx a save makes, and are shown from the window's package.
+    void aCheckBoxAndAButtonAreReadAndKept()
+    {
+        const QString button = QStringLiteral("<form:button xml:id=\"b1\" form:name=\"Go\" form:label=\"Run it\" form:button-type=\"push\"><office:event-listeners><script:event-listener "
+                                              "script:language=\"ooo:script\" script:event-name=\"form:performaction\" xlink:href=\"macro:///Std.M.Go()\" xlink:type=\"simple\"/></office:event-listeners></form:button>");
+        const QString box = QStringLiteral("<form:checkbox xml:id=\"k1\" form:name=\"Agree\" form:label=\"I agree\" form:linked-cell=\"$S.$B$2\" form:current-state=\"checked\"/>");
+        Workbook wb = open(controlBook(button + box, controlShape(QStringLiteral("b1")) + controlShape(QStringLiteral("k1"), QStringLiteral("svg:x=\"3cm\" svg:y=\"1cm\" svg:width=\"4cm\" svg:height=\"0.5cm\""))));
+        const Sheet s = readSheet(wb);
+        QCOMPARE(s.importedControls.size(), 2);
+        const FormControl &b = s.importedControls[0], &k = s.importedControls[1];
+        QCOMPARE(int(b.kind), int(ControlKind::Button));
+        QCOMPARE(b.text, QStringLiteral("Run it"));
+        QVERIFY(b.macro.isEmpty());
+        QVERIFY(qAbs(b.place.left() - 72.0 / 2.54) < 0.01 && qAbs(b.place.width() - 2 * 72.0 / 2.54) < 0.01 && qAbs(b.place.height() - 0.6 * 72.0 / 2.54) < 0.01);
+        QCOMPARE(int(k.kind), int(ControlKind::CheckBox));
+        QCOMPARE(k.text, QStringLiteral("I agree"));
+        QCOMPARE(k.link, QStringLiteral("S!$B$2"));
+        QCOMPARE(k.checked, 1);
+        QVERIFY(qAbs(k.place.left() - 3 * 72.0 / 2.54) < 0.01 && qAbs(k.place.top() - 72.0 / 2.54) < 0.01);
+        QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("macros")), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));   // (the listener is dropped, and said)
+        QVERIFY(!wb.skippedFeatures().contains(QStringLiteral("form controls, freehand shapes, and callouts")));
+        // a sheet with no controls has none, and says nothing
+        Workbook none = open(simple(table(QStringLiteral("S"), row(floatCell(1)))));
+        QVERIFY(readSheet(none).importedControls.isEmpty());
+        QVERIFY(none.skippedFeatures().isEmpty());
+        // kept in a save to the .xlsx form, and read back as controls there
+        const QVector<FormControl> saved = controlsOfXlsx(saveToXlsx(wb));
+        QCOMPARE(saved.size(), 2);
+        QCOMPARE(int(saved[0].kind), int(ControlKind::Button));
+        QCOMPARE(saved[0].text, QStringLiteral("Run it"));
+        QCOMPARE(int(saved[1].kind), int(ControlKind::CheckBox));
+        QCOMPARE(saved[1].link, QStringLiteral("S!$B$2"));
+        QCOMPARE(saved[1].checked, 1);
+        QVERIFY(qAbs(saved[1].anchor.from.col - k.anchor.from.col) == 0 && saved[1].anchor.from.row == k.anchor.from.row);
+        // and the window's package shows them
+        const std::shared_ptr<const jp::office::Package> package = makeObjectPackage(wb);
+        QVERIFY(package);
+        const QVector<FormControl> shown = readFormControls(*package, wb.info().sheets.at(0).part);
+        QCOMPARE(shown.size(), 2);
+        QCOMPARE(shown[1].text, QStringLiteral("I agree"));
+        QCOMPARE(shown[1].checked, 1);
     }
 };
 
