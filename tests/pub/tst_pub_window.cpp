@@ -1369,6 +1369,41 @@ private Q_SLOTS:
         for (const QString &n : names) QVERIFY2(!n.contains(QChar::ObjectReplacementCharacter), qPrintable(n));
     }
 
+    // A table on the page is a table of rows and columns whose cells are each given, with their row, column, and words (the code is the one JeffDeck's slides use).
+    void aPageTableGivesItsCells()
+    {
+        jp::MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowActive(&w));
+        jp::Editor *ed = w.editor();
+        jp::ItemPtr table = ed->newTable(QRectF(72, 400, 300, 80), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<jp::TableItem *>(table.get());
+        const QStringList words{"north", "south", "east", "west"};
+        for (int i = 0; i < 4; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(words[i]);
+        ed->addItem(table);
+        QAccessibleInterface *page = QAccessible::queryAccessibleInterface(w.canvas());
+        QVERIFY(page);
+        QAccessibleInterface *grid = nullptr;
+        for (int i = 0; i < page->childCount(); ++i)
+            if (QAccessibleInterface *c = page->child(i); c && c->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) grid = c;
+        QVERIFY(grid);
+        QAccessibleTableInterface *ti = grid->tableInterface();
+        QVERIFY(ti);
+        QCOMPARE(ti->rowCount(), 2);
+        QCOMPARE(ti->columnCount(), 2);
+        QCOMPARE(grid->childCount(), 4);
+        QAccessibleInterface *cell = ti->cellAt(1, 0);
+        QVERIFY(cell);
+        QCOMPARE(cell->role(), QAccessible::Cell);
+        QCOMPARE(cell->text(QAccessible::Name), QStringLiteral("east"));
+        QVERIFY(cell->tableCellInterface());
+        QCOMPARE(cell->tableCellInterface()->rowIndex(), 1);
+        QCOMPARE(cell->tableCellInterface()->columnIndex(), 0);
+        QCOMPARE(cell->parent(), grid);
+        QCOMPARE(grid->child(3)->text(QAccessible::Name), QStringLiteral("west"));
+    }
+
     // A screen reader walks the page child by child; the page's list of
     // objects is kept until the publication changes (each child() call made the
     // whole list and looked every object up in the document: 4.9 seconds for
