@@ -339,6 +339,9 @@ void Reader::collectStyle(const Odf &o, int node, bool automatic)
             collectProps(o, c, QStringLiteral("para:"), &d.props);
             const int tabs = o.child(c, "style:tab-stops");
             if (tabs >= 0) d.tabsXml = tabStopsXml(o, tabs);
+            // The drop cap (kept as properties of the paragraph, "para:dropcap:" and the name of the attribute).
+            if (const int cap = o.child(c, "style:drop-cap"); cap >= 0)
+                for (const char *name : {"lines", "length", "distance", "style-name"}) d.props.insert(QStringLiteral("para:dropcap:") + QLatin1String(name), o.at(cap, (QByteArray("style:") + name).constData()));
         } else if (o.is(c, "style:text-properties")) collectProps(o, c, QStringLiteral("text:"), &d.props);
         else if (o.is(c, "style:table-cell-properties")) collectProps(o, c, QStringLiteral("cell:"), &d.props);
         else if (o.is(c, "style:table-properties")) collectProps(o, c, QStringLiteral("tbl:"), &d.props);

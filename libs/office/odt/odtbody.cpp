@@ -1612,14 +1612,16 @@ QByteArray Reader::noteReference(const Odf &o, int note, ParaCtx *pc, const RunF
         b.para = true;
         blocks.prepend(b);
     }
+    // (A note that begins with a drop cap has its number in the paragraph after the dropped letters.)
+    Block &lead = blocks.size() > 1 && blocks.first().pPr.contains("w:dropCap=\"drop\"") ? blocks[1] : blocks.first();
     // (A citation with a label of its own shows that text, not a number: the reference says the mark follows, and the note begins with it.)
     const int citation = o.child(note, "text:note-citation");
     const QString label = citation >= 0 ? o.at(citation, "text:label").left(16) : QString();
     const QByteArray character = endnote ? "<w:rPr><w:rStyle w:val=\"EndnoteReference\"/></w:rPr>" : "<w:rPr><w:rStyle w:val=\"FootnoteReference\"/></w:rPr>";
     // (The blank after the number is made when the text does not begin with a tab of its own: a note whose number is followed by a tab has that tab, not a blank and a tab.)
     static const QRegularExpression startsWithTab(QStringLiteral("^<w:r>(?:<w:rPr>(?:(?!</w:rPr>).){0,2000}</w:rPr>)?<w:tab/>"));
-    const bool tabFirst = startsWithTab.match(QString::fromLatin1(blocks.first().content.left(2100))).hasMatch();
-    blocks.first().content = (label.isEmpty() ? ref : "<w:r>" + character + "<w:t xml:space=\"preserve\">" + esc(label, false) + "</w:t></w:r>") + (tabFirst ? QByteArray() : QByteArray("<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>")) + blocks.first().content;
+    const bool tabFirst = startsWithTab.match(QString::fromLatin1(lead.content.left(2100))).hasMatch();
+    lead.content = (label.isEmpty() ? ref : "<w:r>" + character + "<w:t xml:space=\"preserve\">" + esc(label, false) + "</w:t></w:r>") + (tabFirst ? QByteArray() : QByteArray("<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>")) + lead.content;
     const QByteArray tag = endnote ? "w:endnote" : "w:footnote";
     (endnote ? m_endnotesBody : m_footnotesBody) += "<" + tag + " w:id=\"" + num(id) + "\">" + bodyBlocksXml(blocks, true) + "</" + tag + ">";
     Q_UNUSED(t);
@@ -1820,6 +1822,68 @@ void Reader::endSection(QVector<Block> *out, const SectionState &next)
     m_sect = next;
 }
 
+bool Reader::splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray *runs, QByteArray *capPPr, QByteArray *capRuns)
+{
+    const QString linesText = pp.value(QStringLiteral("para:dropcap:lines"));
+    if (linesText.isEmpty()) return false;
+    bool ok = false;
+    const int lines = linesText.trimmed().toInt(&ok);
+    if (!ok || lines < 1) return false;   // (none, zero, negative, or not a number: an ordinary paragraph)
+    // The first run, when it is plain text: the letters are taken from it.
+    static const QRegularExpression firstRun(QStringLiteral("^<w:r>(?:<w:rPr>(?:(?!</w:rPr>).){0,2000}</w:rPr>)?<w:t(?: xml:space=\"preserve\")?>([^<]*)</w:t></w:r>"), QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpressionMatch m = firstRun.match(QString::fromUtf8(runs->left(4200)));
+    if (!m.hasMatch()) return false;
+    QString text = m.captured(1);
+    text.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">")).replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&amp;"), QLatin1String("&"));
+    const QString lengthText = pp.value(QStringLiteral("para:dropcap:length")).trimmed();
+    int want = 1;   // (the format's own default is one letter)
+    if (lengthText == QLatin1String("word")) {
+        want = 0;
+        while (want < text.size() && want < kMostDropCapLetters && text.at(want).isLetterOrNumber()) ++want;
+        if (want == 0) return false;
+    } else if (!lengthText.isEmpty()) {
+        want = lengthText.toInt(&ok);
+        if (!ok || want < 1) return false;
+    }
+    int n = std::min(want, kMostDropCapLetters);
+    n = int(std::min<qsizetype>(n, text.size()));
+    if (n < text.size() && n > 0 && text.at(n - 1).isHighSurrogate()) ++n;
+    if (n >= text.size() || n < 1) return false;   // (a length that takes all the text leaves nothing to drop beside)
+    for (int i = 0; i < n; ++i)
+        if (text.at(i).isSpace() || text.at(i).category() == QChar::Other_Control) return false;
+    const QString letters = text.left(n);
+    // The rest of the first run stays in the paragraph, with the look of the run.
+    const int whole = m.capturedLength(0);
+    const QByteArray run = runs->left(whole);
+    const int open = std::max<int>(run.indexOf("<w:t>"), run.indexOf("<w:t xml:space"));
+    const QByteArray head = run.left(open);
+    const QByteArray rest = head + "<w:t xml:space=\"preserve\">" + esc(text.mid(n), false) + "</w:t></w:r>";
+    // The look of the letters: the text style the property names (a missing one is none), at the size the lines make.
+    double size = 11;
+    {
+        double pt = 0;
+        if (lengthToPoints(pp.value(QStringLiteral("text:fo:font-size")), &pt) && pt > 0 && pt < 1000) size = pt;
+    }
+    const int half = std::clamp(int(std::lround(lines * size * 1.745 * 2)), 2, 4000);
+    Props look;
+    const QString styleName = pp.value(QStringLiteral("para:dropcap:style-name"));
+    if (!styleName.isEmpty() && style(QStringLiteral("text"), styleName)) {
+        QString named;
+        look = ownProps(QStringLiteral("text"), styleName, &named);
+    }
+    look.insert(QStringLiteral("text:fo:font-size"), QString::number(half / 2.0) + QLatin1String("pt"));
+    const QByteArray rPr = rPrXml(look, QString());
+    QByteArray frame = "<w:framePr w:dropCap=\"drop\" w:lines=\"" + num(std::min(lines, kMostDropCapLines)) + "\"";
+    bool lengthOk = false;
+    const qint64 distance = lengthToTwips(pp.value(QStringLiteral("para:dropcap:distance")), &lengthOk);
+    if (lengthOk && distance > 0) frame += " w:hSpace=\"" + num(std::min<qint64>(distance, 31680)) + "\"";
+    frame += " w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/>";
+    *capPPr = pStyle + "<w:keepNext/>" + frame + "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"" + num(std::lround(std::min(lines, kMostDropCapLines) * size * 1.52 * 20)) + "\" w:lineRule=\"exact\"/><w:textAlignment w:val=\"baseline\"/>";
+    *capRuns = "<w:r><w:rPr>" + rPr + "</w:rPr><w:t xml:space=\"preserve\">" + esc(letters, false) + "</w:t></w:r>";
+    runs->replace(0, whole, rest);
+    return true;
+}
+
 void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int listLevel, const QString &listStyle, int listNum, bool numbered, int depth)
 {
     if (!budget()) return;
@@ -1947,6 +2011,17 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
         // (what follows a page break in a paragraph of the document that made this file)
         out->last().content += kPageBreakRun + pc.runs + (endsRun ? kPageBreakRun : QByteArray());
         return;
+    }
+    // A drop cap: the letters are the paragraph before, set as a frame, as a file of ours holds one.
+    if (!startsRun && !carriedBreak && !aloneBreak && !endsRun && listLevel < 0 && numPr.isEmpty() && !ppr.contains("<w:pageBreakBefore/>")) {
+        QByteArray capPPr, capRuns;
+        if (splitDropCap(pp, pStyle, &pc.runs, &capPPr, &capRuns)) {
+            Block cap;
+            cap.para = true;
+            cap.pPr = capPPr;
+            cap.content = capRuns;
+            out->push_back(cap);
+        }
     }
     Block b;
     b.para = true;
