@@ -298,6 +298,49 @@ private Q_SLOTS:
         QVERIFY(deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels.isEmpty());
         QVERIFY(!notesStory(ed)->begin().begin().fragment().charFormat().hasProperty(QTextFormat::FontPointSize));
     }
+    // In Notes Master view a click in a level's row picks it; the ordinary size, font, color, and indent commands then change that level's style, each one Undo step, and the notes follow.
+    void theFontCommandsChangeThePickedLevelOfTheNotesMaster()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.resize(1440, 900);
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        ed->doc()->pages[0]->notesStoryId = ed->doc()->createStory();
+        notesStory(ed)->setPlainText(QStringLiteral("note"));
+        ed->undoStack()->clear();
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        NotesPageView *v = w.notesPageView();
+        QTRY_VERIFY(v->isVisible() && v->viewport()->width() > 300);
+        auto levels = [&] { return deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels; };
+        ed->setFontSize(30);   // (no level picked: nothing changes)
+        QVERIFY(levels().isEmpty());
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(0).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 0);
+        ed->setFontSize(14);
+        QCOMPARE(levels().size(), 1);
+        QCOMPARE(levels()[0].size, 14.0);
+        QCOMPARE(notesStory(ed)->begin().begin().fragment().charFormat().fontPointSize(), 14.0);   // (the note is at the first level)
+        ed->undoStack()->clear();
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(1).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 1);
+        ed->setFontSize(30);
+        QCOMPARE(levels().size(), 2);
+        QCOMPARE(levels()[1].size, 30.0);
+        QCOMPARE(levels()[0].size, 14.0);
+        QCOMPARE(ed->undoStack()->count(), 1);
+        ed->setFontFamily(QStringLiteral("Courier New"));
+        ed->setTextColor(ColorRef::rgb(QColor(0x11, 0x44, 0x22)));
+        QCOMPARE(levels()[1].family, QStringLiteral("Courier New"));
+        QCOMPARE(levels()[1].color, QColor(0x11, 0x44, 0x22));
+        w.act(QStringLiteral("para.indentInc"))->trigger();
+        QCOMPARE(levels()[1].indent, 72.0);   // (a second level's standard 36 points, and a step of 36)
+        QCOMPARE(ed->undoStack()->count(), 4);
+        ed->undoStack()->undo();
+        QCOMPARE(levels()[1].indent, -1.0);
+    }
 };
 
 JP_TEST_CLASS(DeckNotesListTests)

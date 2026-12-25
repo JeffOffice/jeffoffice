@@ -156,6 +156,7 @@ static void setBlockDirect(QTextBlock b, QTextBlockFormat bf)
 
 void Editor::mergeCharFormat(const QTextCharFormat &f, const QString &label)
 {
+    if (charFormatHook && charFormatHook(f, label)) return;
     if (changeNumbers(f, label)) return;
     auto targets = formatTargets();
     if (targets.isEmpty()) return;

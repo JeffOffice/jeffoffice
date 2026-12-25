@@ -144,6 +144,7 @@ void NotesPageView::setMode(Mode mode)
 {
     m_mode = mode;
     m_selected = -1;
+    m_level = -1;
     m_box->setVisible(mode == Mode::NotesPage);
     if (mode == Mode::NotesPage) {
         m_box->reload();
@@ -537,13 +538,20 @@ void NotesPageView::paintMaster(QPainter &p)
                 const double k = scale();
                 p.fillRect(QRectF(page.x() + g.slideImage.x() * k, page.y() + g.slideImage.y() * k, g.slideImage.width() * k, g.slideImage.height() * k), fill);
             } else if (part == deck::NotesPart::Body) {
-                p.setPen(label);
-                static const char *const samples[] = {QT_TR_NOOP("Notes text: change its look here"), QT_TR_NOOP("Level 2 text"), QT_TR_NOOP("Level 3 text")};
-                QRectF line = r.adjusted(4, 2 + font.pixelSize() * 1.6, -4, 0);
-                for (int i = 0; i < 3; ++i) {
-                    p.drawText(QRectF(line.x() + i * font.pixelSize() * 1.5, line.y() + i * font.pixelSize() * 1.4, line.width(), font.pixelSize() * 1.4), Qt::AlignLeft | Qt::AlignVCenter,
-                               QFontMetricsF(font).elidedText(tr(samples[i]), Qt::ElideRight, std::max(0.0, line.width() - i * font.pixelSize() * 1.5)));
+                // (the nine levels, each in the look its text style gives it; the picked level is marked)
+                for (int i = 0; i < deck::kNotesLevels; ++i) {
+                    const QRectF row = levelRect(i);
+                    const deck::NotesLevel st = i < nm.levels.size() ? nm.levels[i] : deck::NotesLevel();
+                    if (i == m_level) p.fillRect(row, palette().color(QPalette::Highlight).lighter(170));
+                    QFont f = font;
+                    if (!st.family.isEmpty()) f.setFamily(st.family);
+                    f.setPixelSize(std::max(4, int(std::min((st.size > 0 ? st.size : 12.0) * scale(), row.height()))));
+                    p.setFont(f);
+                    p.setPen(st.color.isValid() ? st.color : label);
+                    const double indent = (st.indent >= 0 ? st.indent : 36.0 * i) * scale();
+                    p.drawText(row.adjusted(4 + indent, 0, -4, 0), Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(f).elidedText(tr("Level %1 text").arg(i + 1), Qt::ElideRight, std::max(0.0, row.width() - 8 - indent)));
                 }
+                p.setFont(font);
             }
             outline(r, int(part), notesLabel(part), dimmed(int(part)));
         }
@@ -597,7 +605,12 @@ void NotesPageView::mousePressEvent(QMouseEvent *e)
     if (e->button() != Qt::LeftButton || m_mode == Mode::NotesPage) return QAbstractScrollArea::mousePressEvent(e);
     m_drag = hitAt(e->position());
     m_selected = m_drag.part;
+    m_level = -1;
+    if (m_mode == Mode::NotesMaster && m_drag.part == int(deck::NotesPart::Body) && !m_drag.corner)
+        for (int i = 0; i < deck::kNotesLevels; ++i)
+            if (levelRect(i).contains(e->position())) m_level = i;
     m_dragNow = QRectF();
+    Q_EMIT levelPicked();
     if (m_drag.part >= 0) {
         m_dragFrom = e->position();
         m_dragStart = m_mode == Mode::NotesMaster ? notesNow().part(deck::NotesPart(m_drag.part)) : handoutNow().part(deck::HandoutPart(m_drag.part));
@@ -693,6 +706,21 @@ void NotesPageView::resetLayout()
         if (notes) deck::clearNotesMaster(d);
         else deck::clearHandoutMaster(d);
     });
+}
+
+void NotesPageView::selectLevel(int level)
+{
+    m_level = level >= 0 && level < deck::kNotesLevels ? level : -1;
+    if (m_level >= 0) m_selected = int(deck::NotesPart::Body);
+    viewport()->update();
+    Q_EMIT levelPicked();
+}
+
+QRectF NotesPageView::levelRect(int level) const
+{
+    const QRectF body = toView(notesNow().part(deck::NotesPart::Body));
+    const double top = body.top() + 16 * scale(), row = std::max(0.0, body.bottom() - top) / deck::kNotesLevels;
+    return QRectF(body.left(), top + level * row, body.width(), row);
 }
 
 void NotesPageView::setNotesLevelStyle(int level, const deck::NotesLevel &style)

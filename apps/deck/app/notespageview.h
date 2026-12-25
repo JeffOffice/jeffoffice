@@ -75,12 +75,17 @@ public:
     void setPlace(deck::HandoutPart part, const QRectF &fractions);
     void resetLayout();
     void setBackground(const QColor &color);   // an invalid color: the page's own white
+    // The level (0 is the first) of the notes master's text styles the person picked in the notes place of the Notes Master view, or -1: the font, size, color, and indent commands change its style.
+    int selectedLevel() const { return m_mode == Mode::NotesMaster ? m_level : -1; }
+    void selectLevel(int level);
+    QRectF levelRect(int level) const;   // the row the level's sample words are drawn in (in the viewport)
     void setNotesLevelStyle(int level, const deck::NotesLevel &style);   // the notes master's text style of an outline level (0 is the first), one step
     void setHandoutCount(int perPage);
     void setHandoutLandscape(bool landscape);
 
 Q_SIGNALS:
     void zoomChanged(double zoom);
+    void levelPicked();   // the picked level of the notes master's text styles changed
 
 protected:
     void paintEvent(QPaintEvent *e) override;
@@ -121,6 +126,7 @@ private:
     QPointF m_dragFrom;
     QRectF m_dragStart, m_dragNow;   // fractions
     int m_selected = -1;
+    int m_level = -1;
     mutable bool m_notesKept = false, m_handoutKept = false;
     mutable deck::NotesMaster m_notesLayout;
     mutable deck::HandoutMaster m_handoutLayout;

@@ -92,6 +92,7 @@ void DeckWindow::createViewModeActions()
         m_canvas->zoomToFit(Canvas::Fit::None);
         m_canvas->setZoom(zoom);
     });
+    connect(m_notesPage, &NotesPageView::levelPicked, this, &DeckWindow::refreshUi);
     connect(m_notesPage, &NotesPageView::zoomChanged, this, [this](double zoom) {
         if (!borrowsZoom(m_view) || m_view == View::Sorter || std::abs(m_canvas->zoom() - zoom) < 1e-9) return;
         m_canvas->zoomToFit(Canvas::Fit::None);
