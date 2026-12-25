@@ -994,30 +994,6 @@ private Q_SLOTS:
         QCOMPARE(story->findBlockByNumber(1).blockFormat().leftMargin(), 120.0);
     }
 
-    // A note typed after the notes master has a style takes the style of its level, so its look is the same shown, saved, and read again.
-    void aNoteTypedAfterAStyleIsSetLooksTheSameAfterASaveAndReopen()
-    {
-        QString err;
-        auto d = deck::newPresentation();
-        deck::NotesLevel level;
-        level.size = 18;
-        deck::setNotesLevel(*d, 0, level);
-        auto &page = *d->pages[0];
-        if (page.notesStoryId.isEmpty()) page.notesStoryId = d->createStory();
-        QTextDocument *story = d->storyDoc(page.notesStoryId);
-        QTextCursor(story).insertText(QStringLiteral("typed later"));
-        auto shown = [](QTextDocument *s) {
-            const QTextCharFormat f = s->begin().begin().fragment().charFormat();
-            return f.hasProperty(QTextFormat::FontPointSize) ? f.fontPointSize() : s->defaultFont().pointSizeF();
-        };
-        const double before = shown(story);
-        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
-        QVERIFY2(back, qPrintable(err));
-        QCOMPARE(shown(back->storyDoc(back->pages[0]->notesStoryId)), before);
-        QEXPECT_FAIL("", "known gap: a new note takes no style of the master until it is read again (needs the editor to give a new paragraph its level's look)", Continue);
-        QCOMPARE(before, 18.0);
-    }
-
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
     void theNotesTakeTheNotesMasterStylesByLevelAndDirectFormattingWins()
     {

@@ -958,6 +958,7 @@ void Editor::insertText(const QString &t)
         m_typing = true;
     }
     keepFirstParagraphLook(m_cursor);
+    if (emptyParagraphTypingHook && !m_cursor.hasSelection() && m_cursor.block().length() <= 1) emptyParagraphTypingHook(m_cursor);
     m_cursor.insertText(t);
     textEdited();
 }

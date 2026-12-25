@@ -9,6 +9,7 @@
 #include <QColor>
 #include <QJsonObject>
 #include <QRectF>
+#include <QTextCursor>
 #include <QSizeF>
 #include <QVector>
 
@@ -84,6 +85,9 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
 
 // Sets the text style of one outline level (0 is the first) of the notes master and carries it to the notes (carryNotesStyles). No step of its own: the caller records one.
 void setNotesLevel(Document &d, int level, const NotesLevel &style);
+
+// Words about to be typed into an empty paragraph of the notes (the caret `c` is in it): they take the notes master's style for the paragraph's level, as the notes the style was carried to have it.
+void giveNotesTypedLook(const Document &d, QTextCursor &c);
 
 // The places in points on a page of `paper`.
 struct NotesPageGeometry {

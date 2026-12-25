@@ -9,6 +9,8 @@
 #include "app/notespane.h"
 #include "core/notesmaster.h"
 #include "io/deckoutput.h"
+#include "io/pptxexport.h"
+#include "io/pptximport.h"
 
 #include <QPainter>
 #include <QScrollBar>
@@ -340,6 +342,41 @@ private Q_SLOTS:
         QCOMPARE(ed->undoStack()->count(), 4);
         ed->undoStack()->undo();
         QCOMPARE(levels()[1].indent, -1.0);
+    }
+
+    // Words typed after a style is set, into an empty note, take the style of their level; shown, saved, and read again they are the same.
+    void aNoteTypedAfterAStyleIsSetTakesItAndKeepsItThroughASave()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.resize(900, 900);
+        w.show();
+        deck::NotesLevel level;
+        level.size = 18;
+        level.family = QStringLiteral("Courier New");
+        level.color = QColor(0x20, 0x60, 0x40);
+        level.indent = 10;
+        deck::setNotesLevel(*ed->doc(), 0, level);
+        NotesPane *pane = w.notesPane();
+        pane->reload();
+        QVERIFY(pane->takeTarget());
+        QTest::keyClicks(pane, QStringLiteral("Typed later"));
+        pane->commit();
+        QTextDocument *story = notesStory(ed);
+        QVERIFY(story);
+        auto look = [](QTextDocument *s) {
+            const QTextBlock b = s->begin();
+            return std::tuple(b.begin().fragment().charFormat().fontPointSize(), b.begin().fragment().charFormat().fontFamilies().toStringList(), b.begin().fragment().charFormat().foreground().color(),
+                              b.blockFormat().leftMargin());
+        };
+        QCOMPARE(story->toPlainText(), QStringLiteral("Typed later"));
+        QCOMPARE(look(story), std::tuple(18.0, QStringList{QStringLiteral("Courier New")}, QColor(0x20, 0x60, 0x40), 10.0));
+        QString err;
+        auto back = deck::importPresentation(deck::exportPresentation(*ed->doc(), &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(look(back->storyDoc(back->pages[0]->notesStoryId)), look(story));
     }
 };
 
