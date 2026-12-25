@@ -549,13 +549,16 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     }
     {
         bool stayed = false;
-        for (const LinkSpec &l : m_anchors.links(sheet)) {
-            if (l.outside() || (l.location.contains(QLatin1Char('!')) && !readsOutside(l.location, out.sheetName, names, mates))) {
-                LinkSpec c = l;
-                c.relId.clear();
-                out.links.push_back(std::move(c));
-            } else {
-                stayed = true;
+        // (a copy inside the workbook has the sheet's links already: the copy of the sheet is given them with it)
+        if (!extrasOnly) {
+            for (const LinkSpec &l : m_anchors.links(sheet)) {
+                if (l.outside() || (l.location.contains(QLatin1Char('!')) && !readsOutside(l.location, out.sheetName, names, mates))) {
+                    LinkSpec c = l;
+                    c.relId.clear();
+                    out.links.push_back(std::move(c));
+                } else {
+                    stayed = true;
+                }
             }
         }
         if (stayed) add(tr("links to places in the workbook that point outside the sheet"));
