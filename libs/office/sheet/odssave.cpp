@@ -27,6 +27,7 @@
 #include "sheet/externalbooks.h"
 #include "sheet/foreignbook.h"
 #include "sheet/odsformula.h"
+#include "sheet/odsforms.h"
 #include "sheet/oldsavecommon.h"
 
 #include <array>
@@ -223,7 +224,7 @@ public:
         if (!writeBody(error)) return false;
         QByteArray head;
         {
-            QString h = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content") + QLatin1String(kNamespaces) + QStringLiteral(" office:version=\"1.2\">");
+            QString h = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-content") + QLatin1String(kNamespaces) + (m_formNamespace ? QStringLiteral(" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\"") : QString()) + QStringLiteral(" office:version=\"1.2\">");
             h += QStringLiteral("<office:scripts/>");
             h += fontFaces();
             h += QStringLiteral("<office:automatic-styles>") + m_dataStyles + m_styleXml + QStringLiteral("</office:automatic-styles>");
@@ -275,6 +276,7 @@ public:
             m_report->trimmedMore += m_trimmedMore;
             m_report->formulaReasons = oldsave::topReasons(m_reasons);
             m_report->notKept << m_drawingNotes;
+            if (m_controlsLeft) m_report->notKept << QCoreApplication::translate("jp::office::sheet::Save", "Some form controls were left out, because the workbook has more of them than this program keeps.");
             m_report->notKept.removeDuplicates();
             std::sort(m_report->notKept.begin(), m_report->notKept.end());
             jp::boundLossNotes(&m_report->notKept, &m_report->notKeptMore);
@@ -315,6 +317,9 @@ private:
     OleReadState m_oleRead;                              // the embedded objects of the sheets read from the sheets' own XML so far, against one budget
     quint32 m_lastObjectRow = 0;   // the last row an object of the sheet being written reaches
     QStringList m_drawingNotes;
+    qint64 m_controlsKept = 0, m_controlChars = 0, m_controlNumber = 1;   // the form controls written so far, their labels' characters, and the number of the next one's id
+    bool m_controlsLeft = false;                                         // a control was left out for the limits of a workbook
+    bool m_formNamespace = false;                                        // a sheet has controls: the document declares the form namespace
     QString m_validationDefs;                 // the rules of data validation of every sheet written, as the standard's content-validations
     QHash<QString, QString> m_validationNames; // a rule's text (without its name) to the name it was given: a rule that is the same on several ranges or sheets is written once
     qint64 m_validationRules = 0;
@@ -399,6 +404,38 @@ private:
         for (const RowSpec &r : sheet.placedRowSpecs())
             if (r.row < 1048576 && (r.hidden || (r.height >= 0 && r.height != defaultHeight))) rows.append({r.row, r.row, r.hidden ? 0.0 : r.height});
         return odsdraw::Grid(cols, widthPt(defaultChars), rows, defaultHeight);
+    }
+
+    // The form controls of the sheet (read from an .ods): the office:forms that describes them, which is returned, and their draw:control shapes, which are put in `shapes` (the sheet's
+    // table:shapes, or one made for them). What the workbook may hold of them in all is bounded as the .xlsx form's copy bounds it, and the rest is told. No macro or listener is written.
+    QString controlsOf(const Sheet &sheet, QString *shapes)
+    {
+        if (sheet.importedControls.isEmpty()) return QString();
+        QVector<FormControl> fit;
+        for (const FormControl &c : sheet.importedControls) {
+            if (m_controlsKept >= kMaxControlsPerBook || m_controlChars + c.text.size() > kMaxControlTextPerBook) {
+                m_controlsLeft = true;
+                break;
+            }
+            m_controlChars += c.text.size();
+            ++m_controlsKept;
+            fit.push_back(c);
+        }
+        QString formsXml, controlShapes;
+        qint64 unplaced = 0;
+        odsControlsXml(fit, m_controlNumber, esc, &formsXml, &controlShapes, &unplaced);
+        m_controlNumber += fit.size();
+        if (unplaced > 0) m_drawingNotes << QCoreApplication::translate("Sheet", "form controls with no place or size on the sheet");
+        if (controlShapes.isEmpty()) return QString();
+        m_formNamespace = true;
+        const QLatin1String closing("</table:shapes>");
+        if (shapes->endsWith(closing)) {
+            shapes->chop(closing.size());
+            *shapes += controlShapes + closing;
+        } else {
+            *shapes = QStringLiteral("<table:shapes>") + controlShapes + closing;
+        }
+        return formsXml;
     }
 
     // The sheet's drawing objects as the elements of its table:shapes (nothing for a workbook with no package of its own, or a sheet with no drawing), and then the embedded objects its own XML names
@@ -1393,7 +1430,8 @@ private:
             }
             m_features.note(sheet, w.name);
         }
-        const QString shapes = shapesOf(sheet, w, index, w.place);
+        QString shapes = shapesOf(sheet, w, index, w.place);
+        const QString formsXml = controlsOf(sheet, &shapes);
         // the notes of the sheet, by cell (a workbook read from an OpenDocument file has them in the model of its sheet, any other in its package)
         std::map<quint64, NoteInfo> noteMap;
         if (w.place >= 0) {
@@ -1581,7 +1619,7 @@ private:
             bool unheld = false;
             m_databaseRanges += odsDatabaseRangeXml(sheet.autoFilter, quoteSheet(w.name), QStringLiteral("__Anonymous_Sheet_DB__%1").arg(index), &unheld);
         }
-        spool->add(head.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
+        spool->add(head.toUtf8() + formsXml.toUtf8() + shapes.toUtf8() + columns.toUtf8() + conditionalFormats(sheet, w.name).toUtf8());
         QMap<quint32, RowSpec> specs;
         for (const RowSpec &s : sheet.placedRowSpecs()) specs.insert(s.row, s);
         m_explicitDefault = m_book.defaultLookChanged() && !cellStyleFor(0).isEmpty();

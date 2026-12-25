@@ -48,6 +48,15 @@ bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const Q
 // A cell address of the standard ("$Sheet1.$A$1", "'My Sheet'.B2", ".C3") or a range of two as the .xlsx form writes it ("Sheet1!$A$1"); empty for one that is not an address or is outside the sheet.
 QString odsControlRef(const QString &address, bool range, const QHash<QString, QString> &renames);
 
+// The address a cell or range of the .xlsx form's text ("Sheet1!$A$1", "'Bob''s data'!$A$1:$A$3", "$A$1") is in the standard ("$Sheet1.$A$1", "$'Bob''s data'.$A$1:.$A$3", ".$A$1"); empty for text that is
+// not one. The sheet is not looked for: a name the workbook lacks is written as it is.
+QString odsControlAddress(const QString &ref);
+
+// The elements that write `controls` to a sheet: `forms` is the office:forms element (empty for none) and `shapes` the draw:control shapes for the sheet's table:shapes, the shape of the control at
+// `i` naming "control<firstNumber + i>" (the ids of a document are its own). A control with no place has no shape and is not written: how many that are is given back. Nothing here writes a macro or a
+// listener. `esc` makes text fit an attribute.
+void odsControlsXml(const QVector<FormControl> &controls, qint64 firstNumber, QString (*esc)(const QString &), QString *forms, QString *shapes, qint64 *unplaced);
+
 // The controls the shapes place: each `draw:control` shape that names a described control, once, with a size, in the order of the shapes. `forms` are the controls of the sheet by id.
 // `notKept` gets what was left out, in words.
 QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes, const QHash<QString, OdsControl> &forms, const odsdraw::Grid &grid, QStringList *notKept);
