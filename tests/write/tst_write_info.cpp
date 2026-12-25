@@ -4644,11 +4644,12 @@ private Q_SLOTS:
             return WriteWindow::FormatChoice::Cancel;
         });
         typeText(*w.document(), w.view()->cursor(), QStringLiteral("!"));
-        QTextCursor c(w.document()->story());
-        c.select(QTextCursor::Document);
         const QString rtf = dir.filePath(QStringLiteral("out.rtf"));
-        // (something the format can't hold: a comment)
-        QVERIFY(addComment(*w.document(), c, QStringLiteral("a note")) >= 0);
+        // (something the format can't hold: a tracked change)
+        w.document()->setTrackChanges(true);
+        QTextCursor at(w.document()->story());
+        at.setPosition(3);
+        insertText(*w.document(), at, QStringLiteral("?"));
         QVERIFY(!w.saveTo(rtf));
         QCOMPARE(askedFormat, 1);
         QVERIFY(!QFileInfo::exists(rtf));

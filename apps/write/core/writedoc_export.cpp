@@ -6,6 +6,7 @@
 #include "rtf/rtfwrite.h"
 #include "odt/odt.h"
 #include "office/macroparts.h"
+#include "office/privacy.h"
 #include "wml/wmlhtml.h"
 
 #include "core/editops.h"
@@ -662,10 +663,17 @@ bool WriteDoc::docxSnapshot(office::wml::Document *out, bool macros)
     return true;
 }
 
-QByteArray WriteDoc::toRtf(QString *error, QStringList *notes)
+QByteArray WriteDoc::toRtf(QString *error, QStringList *notes, bool namesOut, QStringList *namesProblems)
 {
     office::wml::Document out;
     if (!exportDocument(&out, false, false)) return QByteArray();
+    if (namesOut) {
+        // (The names on comments and changes are taken out the way a .docx's are, before the file is written: the words stay.)
+        const QByteArray clean = office::removePersonalFromPackage(writeDocx(out, error), nullptr, namesProblems);
+        office::wml::Document again;
+        if (clean.isEmpty() || !office::wml::readDocx(clean, &again)) return QByteArray();
+        out = std::move(again);
+    }
     const QByteArray rtf = office::rtf::writeRtf(out, notes, error);
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
