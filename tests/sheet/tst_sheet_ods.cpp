@@ -1574,6 +1574,66 @@ private Q_SLOTS:
         QCOMPARE(shown[1].text, QStringLiteral("I agree"));
         QCOMPARE(shown[1].checked, 1);
     }
+
+    // The other kinds the model holds: an option button, a list box (and the drop-down form of it), a combo box, a spin button, a scroll bar, a label, and a group box, each with its
+    // properties; a kind it has no kind for (a text box) is named by the kind, and the ones it holds are not named.
+    void everyKindTheModelHoldsIsRead()
+    {
+        const QString forms = QStringLiteral(
+            "<form:radio xml:id=\"r1\" form:label=\"Yes\" form:current-selected=\"true\" form:linked-cell=\"$S.$A$1\"/>"
+            "<form:listbox xml:id=\"l1\" form:source-cell-range=\"$S.$A$1:.$A$3\" form:linked-cell=\"S.C1\" form:multiple=\"true\"><form:option form:label=\"x\"/></form:listbox>"
+            "<form:listbox xml:id=\"l2\" form:dropdown=\"true\" form:source-cell-range=\"S.A1:A3\"/>"
+            "<form:combobox xml:id=\"c1\" form:dropdown=\"true\" form:source-cell-range=\"S.B1:B2\"/>"
+            "<form:value-range xml:id=\"v1\" form:control-implementation=\"ooo:com.sun.star.form.component.SpinButton\" form:min-value=\"2\" form:max-value=\"9\" form:step-size=\"3\" form:value=\"4\" form:linked-cell=\"S.D4\"/>"
+            "<form:value-range xml:id=\"v2\" form:control-implementation=\"ooo:com.sun.star.form.component.ScrollBar\" form:orientation=\"horizontal\" form:max-value=\"50\" form:page-step-size=\"7\" form:current-value=\"20\"/>"
+            "<form:fixed-text xml:id=\"t1\" form:label=\"Name:\"/>"
+            "<form:frame xml:id=\"g1\" form:label=\"Options\"/>"
+            "<form:text xml:id=\"x1\"/>");
+        QString shapes;
+        for (const char *id : {"r1", "l1", "l2", "c1", "v1", "v2", "t1", "g1", "x1"}) shapes += controlShape(QString::fromLatin1(id));
+        Workbook wb = open(controlBook(forms, shapes));
+        const Sheet s = readSheet(wb);
+        QCOMPARE(s.importedControls.size(), 8);
+        const QVector<FormControl> &c = s.importedControls;
+        QCOMPARE(int(c[0].kind), int(ControlKind::Radio));
+        QCOMPARE(c[0].checked, 1);
+        QCOMPARE(c[0].text, QStringLiteral("Yes"));
+        QCOMPARE(c[0].link, QStringLiteral("S!$A$1"));
+        QCOMPARE(int(c[1].kind), int(ControlKind::List));
+        QCOMPARE(c[1].range, QStringLiteral("S!$A$1:$A$3"));
+        QCOMPARE(c[1].link, QStringLiteral("S!$C$1"));
+        QCOMPARE(c[1].selType, QStringLiteral("Multi"));
+        QCOMPARE(int(c[2].kind), int(ControlKind::Drop));
+        QCOMPARE(int(c[3].kind), int(ControlKind::Drop));
+        QCOMPARE(c[3].range, QStringLiteral("S!$B$1:$B$2"));
+        QCOMPARE(int(c[4].kind), int(ControlKind::Spin));
+        QCOMPARE(c[4].val, 4);
+        QCOMPARE(c[4].min, 2);
+        QCOMPARE(c[4].max, 9);
+        QCOMPARE(c[4].inc, 3);
+        QCOMPARE(c[4].link, QStringLiteral("S!$D$4"));
+        QCOMPARE(int(c[5].kind), int(ControlKind::Scroll));
+        QVERIFY(c[5].horizontal);
+        QCOMPARE(c[5].val, 20);
+        QCOMPARE(c[5].max, 50);
+        QCOMPARE(c[5].page, 7);
+        QCOMPARE(int(c[6].kind), int(ControlKind::Label));
+        QCOMPARE(c[6].text, QStringLiteral("Name:"));
+        QCOMPARE(int(c[7].kind), int(ControlKind::GroupBox));
+        QCOMPARE(c[7].text, QStringLiteral("Options"));
+        const QStringList skipped = wb.skippedFeatures();
+        QVERIFY2(skipped.contains(QStringLiteral("form controls of kinds this program does not hold (text boxes)")), qPrintable(skipped.join(QLatin1Char('|'))));
+        QCOMPARE(skipped.size(), 1);
+        // the same eight come back from the .xlsx a save makes, with their properties
+        const QVector<FormControl> saved = controlsOfXlsx(saveToXlsx(wb));
+        QCOMPARE(saved.size(), 8);
+        for (int i = 0; i < 8; ++i) QCOMPARE(int(saved[i].kind), int(c[i].kind));
+        QCOMPARE(saved[4].val, 4);
+        QCOMPARE(saved[4].max, 9);
+        QCOMPARE(saved[3].range, QStringLiteral("S!$B$1:$B$2"));
+        QCOMPARE(saved[0].checked, 1);
+        QCOMPARE(saved[7].text, QStringLiteral("Options"));
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)
