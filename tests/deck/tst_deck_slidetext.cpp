@@ -330,6 +330,50 @@ private Q_SLOTS:
         QVERIFY(over->text(QAccessible::Value).endsWith(QStringLiteral("The rest of this table is too large to read here.")));
     }
 
+    // With the cursor in a cell, the cell is the focus, and a change to its words (or the cursor coming to another cell) is told for that cell.
+    void theCellWithTheCursorIsTheFocus()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(20, 200, 300, 100), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        const QStringList words{"a", "b", "c", "d"};
+        for (int i = 0; i < 4; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(words[i]);
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        w.canvas()->setFocus();
+        QTRY_VERIFY(w.canvas()->hasFocus());
+        ScreenReader reader;
+        ed->beginTextEdit(tb->id, 0, 1, 0);
+        QAccessibleInterface *page = pageOf(w);
+        QAccessibleInterface *focus = page->focusChild();
+        QVERIFY(focus);
+        QCOMPARE(focus->role(), QAccessible::Cell);
+        QCOMPARE(focus->text(QAccessible::Name), QStringLiteral("c"));
+        QVERIFY(focus->state().focused);
+        QCOMPARE(focus->tableCellInterface()->rowIndex(), 1);
+        QCOMPARE(focus->tableCellInterface()->columnIndex(), 0);
+        QVERIFY(focus->textInterface());
+        QCOMPARE(focus->textInterface()->characterCount(), 1);
+        QCOMPARE(focus->parent()->role(), QAccessible::Table);   // (the table is not the one typed in)
+        QTRY_VERIFY(ScreenReader::count(QAccessible::Focus, QStringLiteral("c")) >= 1);
+        // Typing is told for the cell.
+        g_heard.clear();
+        ed->insertText(QStringLiteral("x"));
+        QTRY_VERIFY(ScreenReader::count(QAccessible::TextUpdated) + ScreenReader::count(QAccessible::TextCaretMoved) >= 1);
+        for (const Heard &h : std::as_const(g_heard))
+            if (h.type == QAccessible::TextUpdated || h.type == QAccessible::TextCaretMoved) QCOMPARE(h.name, QStringLiteral("xc"));
+        // The cursor coming to the next cell: that cell is told as the focus once.
+        g_heard.clear();
+        ed->beginTextEdit(tb->id, 0, 1, 1);
+        QCOMPARE(page->focusChild()->text(QAccessible::Name), QStringLiteral("d"));
+        QTRY_VERIFY(ScreenReader::count(QAccessible::Focus, QStringLiteral("d")) >= 1);
+        ed->endTextEdit();
+    }
+
     // A small table reads whole, with no line about what is left out.
     void aSmallTableIsReadWhole()
     {

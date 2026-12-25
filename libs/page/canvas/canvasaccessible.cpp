@@ -702,7 +702,11 @@ QAccessibleInterface *CanvasAccessible::focusChild() const
     Canvas *c = canvas();
     if (!c->hasFocus()) return nullptr;
     const Editor *ed = c->editor();
-    if (ed->isEditingText()) return objectInterface(ed->textTarget().itemId);
+    if (ed->isEditingText()) {
+        PageObjectAccessible *obj = objectInterface(ed->textTarget().itemId);
+        QAccessibleInterface *cell = obj ? obj->cellInEdit() : nullptr;   // in a table: the cell
+        return cell ? cell : obj;
+    }
     if (ed->selection().size() == 1) return objectInterface(ed->selection().first());
     return nullptr;
 }

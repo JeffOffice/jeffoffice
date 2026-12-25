@@ -139,6 +139,7 @@ protected:
     // object) and, while typing, that the text or cursor changed.
     void announceFocus();
     void announceText(bool changed);
+    QString m_cellTold;   // the table cell last told as the focus (item:row:column), while a reader is listening
     void inputMethodEvent(QInputMethodEvent *e) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery q) const override;
     void focusInEvent(QFocusEvent *e) override;
