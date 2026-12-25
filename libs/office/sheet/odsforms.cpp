@@ -59,7 +59,10 @@ bool oneCell(QString text, QString *sheet, quint32 *row, quint32 *col)
     if (text.startsWith(QLatin1Char('\''))) {
         qsizetype i = 1;
         for (; i < text.size(); ++i) {
-            if (text[i] != QLatin1Char('\'')) continue;
+            if (text[i] != QLatin1Char('\'')) {
+                *sheet += text[i];
+                continue;
+            }
             if (i + 1 < text.size() && text[i + 1] == QLatin1Char('\'')) {
                 *sheet += QLatin1Char('\'');
                 ++i;

@@ -1728,6 +1728,37 @@ private Q_SLOTS:
         for (const char *word : {"office:forms", "xmlns:form", "form:", "draw:control"}) QVERIFY2(!content.contains(word), word);
     }
 
+    // A linked cell on a sheet that the workbook does not have is kept as the text it is (as the .xlsx form's save keeps it) and is written again as it was: nothing is opened or looked up, and the
+    // workbook has the sheets it had. A link to a sheet it has, with an apostrophe in the name, is written so that it reads back.
+    void aLinkToASheetThatIsNotThereIsKeptAsText()
+    {
+        const QString forms = QStringLiteral("<form:checkbox xml:id=\"a\" form:linked-cell=\"$Missing.$A$1\"/><form:checkbox xml:id=\"b\" form:linked-cell=\"$'Bob''s data'.$B$2\"/>"
+                                             "<form:listbox xml:id=\"c\" form:source-cell-range=\"$Gone.$A$1:.$A$3\"/>");
+        const QString inside = QStringLiteral("<office:forms><form:form form:name=\"f\">") + forms + QStringLiteral("</form:form></office:forms>");
+        const QString shapes = QStringLiteral("<table:shapes>") + controlShape(QStringLiteral("a")) + controlShape(QStringLiteral("b")) + controlShape(QStringLiteral("c")) + QStringLiteral("</table:shapes>");
+        const Workbook wb = open(simple(table(QStringLiteral("S"), inside + columns(3) + row(floatCell(1)) + shapes) + table(QStringLiteral("Bob's data"), row(floatCell(2)))));
+        const Sheet s = readSheet(wb);
+        QCOMPARE(s.importedControls.size(), 3);
+        QCOMPARE(s.importedControls[0].link, QStringLiteral("Missing!$A$1"));
+        QCOMPARE(s.importedControls[1].link, QStringLiteral("'Bob''s data'!$B$2"));
+        QCOMPARE(s.importedControls[2].range, QStringLiteral("Gone!$A$1:$A$3"));
+        QVERIFY2(s.notKept.isEmpty(), qPrintable(s.notKept.join(QLatin1Char('|'))));
+        // the .xlsx form's save keeps the text, as it always did
+        const QVector<FormControl> viaXlsx = controlsOfXlsx(saveToXlsx(wb));
+        QCOMPARE(viaXlsx.size(), 3);
+        QCOMPARE(viaXlsx[0].link, QStringLiteral("Missing!$A$1"));
+        // and the .ods one
+        const QByteArray ods = saveToOds(wb);
+        const Workbook back = open(ods);
+        QCOMPARE(back.info().sheets.size(), 2);
+        const Sheet again = readSheet(back);
+        QCOMPARE(again.importedControls.size(), 3);
+        QCOMPARE(again.importedControls[0].link, QStringLiteral("Missing!$A$1"));
+        QCOMPARE(again.importedControls[1].link, QStringLiteral("'Bob''s data'!$B$2"));
+        QCOMPARE(again.importedControls[2].range, QStringLiteral("Gone!$A$1:$A$3"));
+        QVERIFY(odsContent(ods).contains("form:linked-cell=\"$Missing.$A$1\""));
+    }
+
     // A control's name is cut to its own limit (the label has its own), and said; two controls with one id are told of, with the first the one that is kept.
     void controlNamesAreCutAndRepeatedIdsAreToldOf()
     {
