@@ -303,6 +303,51 @@ private Q_SLOTS:
         QCOMPARE(grid->text(QAccessible::Value), QStringLiteral("a\tb\tc\nd\te\tf"));
     }
 
+    // A joined cell is one cell with its spans, the same cell for each place under it; the cells under it are not children.
+    void aJoinedCellIsOneCell()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(20, 200, 300, 100), 3, 3, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        const QStringList words{"a", "b", "c", "d", "e", "f", "g", "h", "i"};
+        for (int i = 0; i < 9; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(words[i]);
+        // a, b, d, and e are joined: two rows and two columns.
+        tb->cells[0].colSpan = 2;
+        tb->cells[0].rowSpan = 2;
+        for (int i : {1, 3, 4}) tb->cells[i].covered = true;
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        QAccessibleInterface *grid = tableOf(w);
+        QVERIFY(grid);
+        QAccessibleTableInterface *ti = grid->tableInterface();
+        QVERIFY(ti);
+        QCOMPARE(ti->rowCount(), 3);
+        QCOMPARE(ti->columnCount(), 3);
+        QAccessibleInterface *joined = ti->cellAt(0, 0);
+        QVERIFY(joined);
+        for (const std::pair<int, int> at : {std::pair<int, int>{0, 1}, {1, 0}, {1, 1}}) QCOMPARE(ti->cellAt(at.first, at.second), joined);
+        QCOMPARE(joined->text(QAccessible::Name), QStringLiteral("a"));
+        QCOMPARE(joined->tableCellInterface()->columnExtent(), 2);
+        QCOMPARE(joined->tableCellInterface()->rowExtent(), 2);
+        QCOMPARE(joined->tableCellInterface()->rowIndex(), 0);
+        QCOMPARE(joined->tableCellInterface()->columnIndex(), 0);
+        QCOMPARE(ti->cellAt(1, 2)->tableCellInterface()->columnExtent(), 1);
+        QCOMPARE(ti->cellAt(1, 2)->text(QAccessible::Name), QStringLiteral("f"));
+        // Six children: the joined cell, c, f, g, h, and i.
+        QCOMPARE(grid->childCount(), 6);
+        QCOMPARE(grid->child(0), joined);
+        QCOMPARE(grid->child(1)->text(QAccessible::Name), QStringLiteral("c"));
+        QCOMPARE(grid->child(2)->text(QAccessible::Name), QStringLiteral("f"));
+        QCOMPARE(grid->child(3)->text(QAccessible::Name), QStringLiteral("g"));
+        QCOMPARE(grid->indexOfChild(joined), 0);
+        QCOMPARE(grid->indexOfChild(ti->cellAt(2, 2)), 5);
+        QVERIFY(!grid->child(6));
+    }
+
     // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.
     void aTableOverTheLimitGivesNoCells()
     {
