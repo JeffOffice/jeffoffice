@@ -848,6 +848,225 @@ private Q_SLOTS:
         QVERIFY(notes.leftOut);
     }
 
+    // ---- notes written to .rtf
+
+    static QByteArray docxWithNotes(const QByteArray &body, const QByteArray &footnotes, const QByteArray &endnotes = QByteArray(), const QString &linkInNotes = QString(), const QString &linkInBody = QString())
+    {
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + "><w:body>" + body + "</w:body></w:document>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        if (!linkInBody.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId9"), rel + QStringLiteral("hyperlink"), linkInBody, true);
+        if (!footnotes.isEmpty()) {
+            w.addPart(QStringLiteral("/word/footnotes.xml"), "<w:footnotes " + ns + "><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" + footnotes + "</w:footnotes>", QStringLiteral("application/xml"));
+            w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("footnotes"), QStringLiteral("/word/footnotes.xml"));
+            if (!linkInNotes.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/footnotes.xml"), QStringLiteral("rId9"), rel + QStringLiteral("hyperlink"), linkInNotes, true);
+        }
+        if (!endnotes.isEmpty()) {
+            w.addPart(QStringLiteral("/word/endnotes.xml"), "<w:endnotes " + ns + ">" + endnotes + "</w:endnotes>", QStringLiteral("application/xml"));
+            w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("endnotes"), QStringLiteral("/word/endnotes.xml"));
+        }
+        return w.finish();
+    }
+
+    static QByteArray ref(const char *kind, int id, const QByteArray &custom = QByteArray())
+    {
+        return QByteArray("<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:") + kind + "Reference" + (custom.isEmpty() ? "" : " w:customMarkFollows=\"1\"") + " w:id=\"" + QByteArray::number(id) + "\"/>" +
+               (custom.isEmpty() ? QByteArray() : "<w:t>" + custom + "</w:t>") + "</w:r>";
+    }
+    static QByteArray wr(const QByteArray &t, const QByteArray &props = QByteArray()) { return "<w:r>" + (props.isEmpty() ? QByteArray() : "<w:rPr>" + props + "</w:rPr>") + "<w:t xml:space=\"preserve\">" + t + "</w:t></w:r>"; }
+    static QByteArray note(const char *kind, int id, const QByteArray &paragraphs) { return QByteArray("<w:") + kind + " w:id=\"" + QByteArray::number(id) + "\">" + paragraphs + "</w:" + kind + ">"; }
+    static QByteArray auto_(const char *kind) { return QByteArray("<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:") + kind + "Ref/></w:r>"; }
+
+    // The document, written as .rtf and read again.
+    static Document reopened(const QByteArray &docx, QByteArray *file = nullptr, QStringList *left = nullptr)
+    {
+        Document d;
+        if (!wml::readDocx(docx, &d)) qFatal("docx");
+        QString error;
+        const QByteArray f = rtf::writeRtf(d, left, &error);
+        if (f.isEmpty()) qFatal("write: %s", qPrintable(error));
+        if (file) *file = f;
+        Document back;
+        if (!wml::readDocx(rtf::toDocxPackage(f), &back)) qFatal("back");
+        return back;
+    }
+
+    static QString partText(const Document &d, const char *name)
+    {
+        const wml::KeptPart *p = part(d, QString::fromLatin1(name));
+        return p ? QString::fromUtf8(p->data) : QString();
+    }
+
+    static QStringList noteTexts(const Document &d, const char *name)
+    {
+        QStringList out;
+        QVector<wml::NotePart> notes;
+        if (const wml::KeptPart *p = part(d, QString::fromLatin1(name)); p && wml::readNotes(p->data, &notes))
+            for (const wml::NotePart &n : notes)
+                if (n.type.isEmpty()) {
+                    QString t;
+                    for (const Block &b : n.blocks) t += paragraphText(b) + QLatin1Char('|');
+                    out << t;
+                }
+        return out;
+    }
+
+    static QVector<const Inline *> noteRefs(const Document &d)
+    {
+        QVector<const Inline *> out;
+        for (const Block &b : d.body)
+            for (const Inline &in : b.para.content)
+                if (in.kind == Inline::RunAtom && (in.tag == QLatin1String("footnoteReference") || in.tag == QLatin1String("endnoteReference"))) out << &in;
+        return out;
+    }
+
+    void theAutomaticMarkInsideANoteAndAMarkTheNoteHasItselfAreRead()
+    {
+        const Document d = must(doc("\\pard A{\\super\\chftn{\\footnote\\pard {\\super\\chftn} auto words\\par}}B{\\super +{\\footnote\\pard {+} own mark words\\par}}C\\par"));
+        const QString notes = partText(d, "/word/footnotes.xml");
+        QVERIFY2(notes.contains(QLatin1String("<w:footnoteRef/>")), qPrintable(notes));
+        QCOMPARE(notes.count(QLatin1String("<w:footnoteRef/>")), 1);
+        const QVector<const Inline *> refs = noteRefs(d);
+        QCOMPARE(refs.size(), 2);
+        QVERIFY(!refs[0]->raw.contains("customMarkFollows"));
+        QVERIFY(refs[1]->raw.contains("customMarkFollows"));
+        QCOMPARE(refs[1]->display, QStringLiteral("+"));
+        QCOMPARE(bodyTexts(d), QStringList{QStringLiteral("AB+C")});
+    }
+
+    void aFootnoteIsWrittenWhereItsReferenceStandsWithItsLooksAndParagraphs()
+    {
+        const QByteArray docx = docxWithNotes("<w:p>" + wr("Before") + ref("footnote", 1) + wr(" after") + "</w:p>",
+                                              note("footnote", 1, "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr>" + auto_("footnote") + wr(" Bold ", "<w:b/>") + wr("and plain", "<w:i/>") + "</w:p><w:p>" + wr("Second paragraph") + "</w:p>"));
+        QByteArray file;
+        QStringList left;
+        const Document back = reopened(docx, &file, &left);
+        QVERIFY2(!left.join(QLatin1Char('|')).contains(QLatin1String("footnotes")), qPrintable(left.join(QLatin1Char('|'))));
+        QVERIFY2(file.contains("{\\super\\chftn{\\footnote "), file.constData());
+        QCOMPARE(bodyTexts(back), QStringList{QStringLiteral("Before after")});
+        QCOMPARE(noteTexts(back, "/word/footnotes.xml"), QStringList{QStringLiteral(" Bold and plain|Second paragraph|")});
+        const QString xml = partText(back, "/word/footnotes.xml");
+        QVERIFY(xml.contains(QLatin1String("<w:footnoteRef/>")));
+        QVERIFY2(xml.indexOf(QLatin1String("<w:b/>")) < xml.indexOf(QLatin1String("Bold")) && xml.indexOf(QLatin1String("<w:i/>")) < xml.indexOf(QLatin1String("and plain")), qPrintable(xml));
+        QVERIFY(xml.contains(QLatin1String("<w:jc w:val=\"center\"/>")));
+        const QVector<const Inline *> refs = noteRefs(back);
+        QCOMPARE(refs.size(), 1);
+        QCOMPARE(refs[0]->tag, QStringLiteral("footnoteReference"));
+        QVERIFY(!refs[0]->raw.contains("customMarkFollows"));
+        // the reference stands between the two runs of words
+        const Block &b = back.body.first();
+        QVERIFY(paragraphText(b).startsWith(QLatin1String("Before")) && paragraphText(b).endsWith(QLatin1String(" after")));
+    }
+
+    void aCustomMarkIsKeptAsTheNotesOwnMarkAndAutomaticOnesStayAutomatic()
+    {
+        const QByteArray docx = docxWithNotes("<w:p>" + wr("One") + ref("footnote", 1, "*") + wr(" two") + ref("footnote", 2) + wr(" three") + "</w:p>",
+                                              note("footnote", 1, "<w:p>" + wr("*") + wr(" Star note") + "</w:p>") + note("footnote", 2, "<w:p>" + auto_("footnote") + wr(" Numbered note") + "</w:p>"));
+        QByteArray file;
+        const Document back = reopened(docx, &file);
+        const QVector<const Inline *> refs = noteRefs(back);
+        QCOMPARE(refs.size(), 2);
+        QVERIFY2(refs[0]->raw.contains("customMarkFollows"), qPrintable(QString::fromUtf8(refs[0]->raw)));
+        QCOMPARE(refs[0]->display, QStringLiteral("*"));
+        QVERIFY(!refs[1]->raw.contains("customMarkFollows"));
+        QCOMPARE(refs[1]->display, QStringLiteral("1"));
+        QCOMPARE(bodyTexts(back), QStringList{QStringLiteral("One* two three")});
+        QCOMPARE(noteTexts(back, "/word/footnotes.xml"), (QStringList{QStringLiteral("* Star note|"), QStringLiteral(" Numbered note|")}));
+        QVERIFY2(file.contains("{\\super *{\\footnote "), file.constData());
+    }
+
+    void aFootnoteAndAnEndnoteInOneParagraphKeepTheirKindsAndOrder()
+    {
+        const QByteArray docx = docxWithNotes("<w:p>" + wr("A") + ref("endnote", 1) + wr("B") + ref("footnote", 1) + wr("C") + "</w:p>", note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" The foot") + "</w:p>"),
+                                              note("endnote", 1, "<w:p>" + auto_("endnote") + wr(" The end") + "</w:p>"));
+        QByteArray file;
+        const Document back = reopened(docx, &file);
+        const QVector<const Inline *> refs = noteRefs(back);
+        QCOMPARE(refs.size(), 2);
+        QCOMPARE(refs[0]->tag, QStringLiteral("endnoteReference"));
+        QCOMPARE(refs[1]->tag, QStringLiteral("footnoteReference"));
+        QCOMPARE(noteTexts(back, "/word/footnotes.xml"), QStringList{QStringLiteral(" The foot|")});
+        QCOMPARE(noteTexts(back, "/word/endnotes.xml"), QStringList{QStringLiteral(" The end|")});
+        QVERIFY2(file.contains("{\\footnote\\ftnalt "), file.constData());
+        QVERIFY2(partText(back, "/word/endnotes.xml").contains(QLatin1String("<w:endnoteRef/>")), qPrintable(partText(back, "/word/endnotes.xml") + QString::fromUtf8(file)));
+    }
+
+    void aNoteInATableCellIsKept()
+    {
+        const QByteArray table = "<w:tbl><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr><w:p>" + wr("Cell A") + ref("footnote", 1) +
+                                 "</w:p></w:tc><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr><w:p>" + wr("Cell B") + "</w:p></w:tc></w:tr></w:tbl><w:p>" + wr("After") + "</w:p>";
+        const Document back = reopened(docxWithNotes(table, note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" In the cell") + "</w:p>")));
+        QCOMPARE(noteTexts(back, "/word/footnotes.xml"), QStringList{QStringLiteral(" In the cell|")});
+        QCOMPARE(count(back, "tbl"), 1);
+        QStringList texts = bodyTexts(back);
+        QVERIFY2(texts.contains(QStringLiteral("Cell B")) && texts.contains(QStringLiteral("After")), qPrintable(texts.join(QLatin1Char('|'))));
+        QVERIFY2(texts.contains(QStringLiteral("Cell A")), qPrintable(texts.join(QLatin1Char('|'))));
+    }
+
+    void aNoteHoldingAFieldAndALinkKeepsBoth()
+    {
+        const QByteArray field = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" + wr("7") +
+                                 "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        const QByteArray link = "<w:hyperlink r:id=\"rId9\">" + wr("the site") + "</w:hyperlink>";
+        const Document back = reopened(docxWithNotes("<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>", note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" See ") + link + wr(" page ") + field + "</w:p>"), QByteArray(),
+                                                     QStringLiteral("https://example.com/notes")));
+        const QString xml = partText(back, "/word/footnotes.xml");
+        QVERIFY2(xml.contains(QLatin1String("PAGE")), qPrintable(xml));
+        QVERIFY2(xml.contains(QLatin1String("the site")), qPrintable(xml));
+        QVERIFY2(xml.contains(QLatin1String("HYPERLINK &quot;https://example.com/notes&quot;")), qPrintable(xml));
+    }
+
+    void threeHundredNotesAreAllKeptInOrderAndTheNotesPartIsReadOnce()
+    {
+        QByteArray body = "<w:p>", notes;
+        for (int i = 1; i <= 300; ++i) {
+            body += wr("w" + QByteArray::number(i)) + ref("footnote", i);
+            notes += note("footnote", i, "<w:p>" + auto_("footnote") + wr(" note " + QByteArray::number(i)) + "</w:p>");
+        }
+        const Document back = reopened(docxWithNotes(body + "</w:p>", notes));
+        QCOMPARE(noteRefs(back).size(), 300);
+        const QStringList texts = noteTexts(back, "/word/footnotes.xml");
+        QCOMPARE(texts.size(), 300);
+        for (int i = 0; i < 300; ++i) QCOMPARE(texts[i], QStringLiteral(" note %1|").arg(i + 1));
+    }
+
+    void notesPastTheMostAreLeftOutAndTheNoticeSaysSo()
+    {
+        QByteArray body = "<w:p>";
+        for (int i = 0; i < wml::kMaxNotes + 25; ++i) body += ref("footnote", 1);
+        Document d;
+        QVERIFY(wml::readDocx(docxWithNotes(body + "</w:p>", note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" once") + "</w:p>")), &d));
+        QStringList left;
+        const QByteArray file = rtf::writeRtf(d, &left);
+        QCOMPARE(int(file.count("{\\footnote ")), wml::kMaxNotes);
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("past the most")), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
+    void aNoteInsideANoteAndAMissingNoteAreToldNotWrittenDeep()
+    {
+        Document d;
+        QVERIFY(wml::readDocx(docxWithNotes("<w:p>" + wr("a") + ref("footnote", 1) + ref("footnote", 7) + "</w:p>",
+                                            note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" outer") + ref("footnote", 2) + "</w:p>") + note("footnote", 2, "<w:p>" + wr("inner") + "</w:p>")), &d));
+        QStringList left;
+        const QByteArray file = rtf::writeRtf(d, &left);
+        QCOMPARE(int(file.count("{\\footnote ")), 1);
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("inside notes")), qPrintable(left.join(QLatin1Char('|'))));
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("could not be found")), qPrintable(left.join(QLatin1Char('|'))));
+        QVERIFY(!left.join(QLatin1Char('|')).contains(QLatin1String("footnotes and endnotes")));
+    }
+
+    void aDocumentWithNoNotesIsWrittenAsItAlwaysWas()
+    {
+        Document d;
+        QVERIFY(wml::readDocx(docxWithNotes("<w:p>" + wr("Plain ") + wr("bold", "<w:b/>") + "<w:hyperlink r:id=\"rId9\">" + wr("link") + "</w:hyperlink></w:p>", QByteArray(), QByteArray(), QString(), QStringLiteral("https://example.com/a")), &d));
+        const QByteArray file = rtf::writeRtf(d);
+        QByteArray body = file.mid(file.indexOf("\\sectd"));
+        QCOMPARE(body, QByteArray("\\sectd\\sbkpage\\pgwsxn12240\\pghsxn15840\\marglsxn1440\\margrsxn1440\\margtsxn1440\\margbsxn1440\\guttersxn0\\headery720\\footery720\\pgndec\n"
+                                   "\\pard\\s0 {Plain }{\\b bold}{\\field{\\*\\fldinst HYPERLINK \"https://example.com/a\"}{\\fldrslt {link}}}\\par\n}\n"));
+    }
+
     // ---- hostile files
 
     void deepGroups()
