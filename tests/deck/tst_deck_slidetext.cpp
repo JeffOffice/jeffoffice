@@ -348,6 +348,35 @@ private Q_SLOTS:
         QVERIFY(!grid->child(6));
     }
 
+    // A cell's place follows the table as it is turned: with the table turned a quarter, a cell that is wider than tall is taller than wide, and the cells together fill the table's own place.
+    void aCellFollowsATurnedTable()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(100, 100, 300, 100), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        tb->rotation = 90;
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        QAccessibleInterface *grid = tableOf(w);
+        QVERIFY(grid);
+        QAccessibleTableInterface *ti = grid->tableInterface();
+        QVERIFY(ti);
+        QRect all;
+        for (int r = 0; r < 2; ++r)
+            for (int c = 0; c < 2; ++c) {
+                const QRect cr = ti->cellAt(r, c)->rect();
+                QVERIFY2(cr.height() > cr.width(), qPrintable(QStringLiteral("%1,%2: %3x%4").arg(r).arg(c).arg(cr.width()).arg(cr.height())));
+                all = all.united(cr);
+            }
+        const QRect own = grid->rect();
+        QVERIFY2(std::abs(all.left() - own.left()) <= 2 && std::abs(all.top() - own.top()) <= 2 && std::abs(all.right() - own.right()) <= 2 && std::abs(all.bottom() - own.bottom()) <= 2,
+                 qPrintable(QStringLiteral("cells %1,%2 %3x%4 table %5,%6 %7x%8").arg(all.x()).arg(all.y()).arg(all.width()).arg(all.height()).arg(own.x()).arg(own.y()).arg(own.width()).arg(own.height())));
+    }
+
     // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.
     void aTableOverTheLimitGivesNoCells()
     {
