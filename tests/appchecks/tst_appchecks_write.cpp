@@ -42,6 +42,12 @@
 #include "core/reviewops.h"
 #include "core/rulerops.h"
 #include "app/tabledialogs.h"
+#include "app/writedialogs.h"
+#include "app/controldialogs.h"
+#include "app/maildialogs.h"
+#include "core/contentcontrolops.h"
+#include "core/citeops.h"
+#include "core/styleops.h"
 #include "app/widgets.h"
 #include "core/tableops.h"
 #include "core/writedoc.h"
@@ -708,6 +714,55 @@ private Q_SLOTS:
                  asWrite(w)->document()->setPageColor(QColor(0xFF, 0xF4, 0xD6));
                  asWrite(w)->refreshNow();
              }, false},
+        };
+        // The dialogs that no command opens by itself: a person reaches them from a control, a field, or another dialog, with the document set up (see Adapter::documentDialogs).
+        auto withText = [](AppWindow *w) { typeInto(asWrite(w)->view(), QStringLiteral("Some words\nand a second line")); };
+        m_app.documentDialogs = {
+            {QStringLiteral("Content Control Properties"), QString(), [withText](AppWindow *w) {
+                 withText(w);
+                 write::WriteDoc *doc = asWrite(w)->document();
+                 write::insertContentControl(*doc, asWrite(w)->view()->cursor(), write::ControlKind::DropDown);
+                 asWrite(w)->refreshNow();
+                 const int at = asWrite(w)->view()->cursor().position();
+                 for (int p : {at, at - 1, at + 1}) {
+                     const write::ContentControl ctl = write::contentControlAt(*doc, p);
+                     if (!ctl.valid()) continue;
+                     write::contentControlDialog(w, doc, ctl);
+                     break;
+                 }
+             }},
+            {QStringLiteral("Tabs"), QStringLiteral("words selected"), [](AppWindow *w) { write::tabsDialog(w, asWrite(w)->document(), &asWrite(w)->view()->cursor(), asWrite(w)->view()); }},
+            {QStringLiteral("Edit Field"), QString(), [](AppWindow *w) { write::editFieldDialog(w, QStringLiteral("= 2 + 3")); }},
+            {QStringLiteral("Add Source"), QString(), [](AppWindow *w) {
+                 write::Source source;
+                 write::sourceDialog(w, &source, {});
+             }},
+            {QStringLiteral("Export Styles"), QString(), [withText](AppWindow *w) {
+                 withText(w);
+                 write::exportStylesDialog(w, asWrite(w)->document());
+             }},
+            {QStringLiteral("Import Styles"), QString(), [withText](AppWindow *w) {
+                 withText(w);
+                 // (the styles of a document that has one of its own to offer)
+                 const auto other = write::WriteDoc::fromDocx(asWrite(w)->document()->toDocx());
+                 if (!other) return;
+                 office::wml::Style def;
+                 def.type = QStringLiteral("paragraph");
+                 def.name = QStringLiteral("Pulled words");
+                 def.basedOn = QStringLiteral("Normal");
+                 def.rPr.bold = true;
+                 QTextCursor c(other->story());
+                 write::createStyle(*other, c, def);
+                 write::importStylesDialog(w, asWrite(w)->document(), *other);
+             }},
+            {QStringLiteral("Merge Rule"), QString(), [](AppWindow *w) {
+                 QString code;
+                 write::ruleDialog(w, QStringLiteral("IF"), {QStringLiteral("Name"), QStringLiteral("City")}, &code);
+             }},
+            {QStringLiteral("Merge Message"), QString(), [](AppWindow *w) {
+                 QString column, subject, folder;
+                 write::messageDialog(w, {QStringLiteral("Name"), QStringLiteral("Email")}, &column, &subject, &folder);
+             }},
         };
         m_app.quiet = {
             {QStringLiteral("chart.type.stockHighLowClose"), QStringLiteral("it needs the chart's series in the order the form asks for (the sample chart has two), and says so in a message when they are not; the chart and chart-maker tests run it with series that fit")},
