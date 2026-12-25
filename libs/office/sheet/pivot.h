@@ -279,6 +279,8 @@ struct PivotOptions {
     // The work the calculated items may take (names looked up and lines made; kPivotMaxCalcWork), and where the work done is put when asked.
     qint64 calcWorkLimit = kPivotMaxCalcWork;
     qint64 *calcWorkDone = nullptr;
+    // Where the work of the places of a rank is put when asked (the values sorted and looked up).
+    qint64 *rankWorkDone = nullptr;
 };
 bool computePivot(const PivotTable &table, const PivotCache &cache, PivotGrid *out, QString *why, const PivotOptions &options = PivotOptions());
 
