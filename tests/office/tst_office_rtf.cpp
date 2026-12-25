@@ -1125,6 +1125,16 @@ private Q_SLOTS:
         QCOMPARE(int(file.count("\\pngblip")), 3);
     }
 
+    void aFloatingPictureInANoteIsToldAsInANoteNotInAHeader()
+    {
+        const QByteArray body = "<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>";
+        QStringList left;
+        reopened(docxWithPartLinks(body, picturePara(true), "<w:p/>", QString(), QStringLiteral("/word/media/note.png"), QString(), true), nullptr, &left);
+        const QString all = left.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("float")), qPrintable(all));
+        QVERIFY2(!all.contains(QLatin1String("header or footer")), qPrintable(all));
+    }
+
     void aDocumentWithNoNotesIsWrittenAsItAlwaysWas()
     {
         Document d;

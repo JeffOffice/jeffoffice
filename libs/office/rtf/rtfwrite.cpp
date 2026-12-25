@@ -457,7 +457,10 @@ struct Writer {
             return true;
         }
         // (A header or footer picture that floats or sits behind the words is written in line with them: its place and its wrap are not kept.)
-        if (ownLinks && xml.contains(QLatin1String("<wp:anchor"))) note(QCoreApplication::translate("rtf", "pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)"));
+        if (ownLinks && xml.contains(QLatin1String("<wp:anchor"))) {
+            if (noteDepth > 0) note(QCoreApplication::translate("rtf", "pictures in a note that float or sit behind the text (they come back in line with the words, with no wrap)"));
+            else note(QCoreApplication::translate("rtf", "pictures in a header or footer that float or sit behind the text (they come back in line with the words, with no wrap)"));
+        }
         static const QRegularExpression flipped(QStringLiteral("\\bflip[HV]\\s*=\\s*\"(1|true)\""));
         if (flipped.match(xml).hasMatch()) note(QStringLiteral("pictures that are flipped (saved as they were before the flip)"));
         if (xml.contains(QLatin1String(office::pictureFxExtensionUri())) || !jp::artisticImgEffectsIn(xml).isEmpty()) note(QCoreApplication::translate("rtf", "pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can't be changed or taken off again)"));
