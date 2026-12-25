@@ -42,6 +42,10 @@ public:
     void setReviewMarks(const QVector<ReviewMark> &marks, int slideLevel);
     const QVector<ReviewMark> &reviewMarks() const { return m_marks; }
     int reviewSlideLevel() const { return m_slideMarks; }
+    // For screen readers: the page's name says the slide's place and title ("Slide 3 of 12: Budget"), its objects are read title first, then the other
+    // placeholders, then the rest as they are drawn, and a placeholder is named by its kind.
+    QString accessibleKind(const Item &it) const override;
+    void accessibleReadingOrder(QStringList &ids) const override;
 
 protected:
     void paintEvent(QPaintEvent *e) override;
@@ -52,6 +56,8 @@ protected:
     void keyPressEvent(QKeyEvent *e) override;
 
 private:
+    void updateSlideName();
+    QTimer m_nameTimer;
     void paintMasterPlaceholders();
     bool m_grid = false;
     QVector<AnimationBadge> m_badges;

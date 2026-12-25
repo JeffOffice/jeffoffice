@@ -9,6 +9,7 @@
 #include <QAccessibleWidget>
 #include <QHash>
 #include <QPointer>
+#include <QTextDocument>
 #include <QStringList>
 #include <memory>
 
@@ -16,6 +17,7 @@ namespace jp {
 
 class Canvas;
 class Item;
+class TableItem;
 
 // Registers the page's accessibility (once; Canvas's constructor calls it).
 void installCanvasAccessibility();
@@ -60,8 +62,11 @@ public:
 private:
     Item *item() const;
     bool editing() const;          // the text cursor is in it
+    const QTextDocument *textDoc() const;
     QString plainText() const;
-    QString shownText() const;     // the text as the page shows it: each field's words in place of its mark (for the name)
+    QString plainRange(int from, int to) const;   // characters from..to (to -1: the end)
+    QString tableText(const TableItem &t) const;
+    QString shownText(int limit = -1) const;     // the text as the page shows it: each field's words in place of its mark (for the name)
     QPointer<Canvas> m_canvas;
     QString m_id;
 };
@@ -76,11 +81,17 @@ public:
     int indexOfChild(const QAccessibleInterface *child) const override;
     QAccessibleInterface *childAt(int x, int y) const override;
     QAccessibleInterface *focusChild() const override;
+    QAccessible::Role role() const override { return QAccessible::Document; }
     // The interface for an object (made once, then kept for it).
     PageObjectAccessible *objectInterface(const QString &id) const;
     // How many objects' ids have been listed to answer for the page's children since the program began, on this thread: a count for tests of cost (the list is made again
     // only when the publication changes, not for each child asked for).
     static qint64 idsListedForTest();
+    // The most objects of a page a screen reader is given (real pages have under 200); the rest are left out.
+    static constexpr int kMostObjects = 2000;
+    // The most characters of an object's text a screen reader is given as its value (real text boxes hold under 5,000), of a table's cells 2,000 cells, and of its name, 120.
+    static constexpr int kMostValueChars = 50000;
+    static constexpr int kMostTableCells = 2000;
 
 private:
     Canvas *canvas() const;

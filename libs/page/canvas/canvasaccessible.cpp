@@ -11,6 +11,7 @@
 #include <QAbstractScrollArea>
 #include <QScrollBar>
 #include <QTextBlock>
+#include <QTextDocumentFragment>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QWindow>
@@ -28,6 +29,11 @@ QString storyOf(const Item *it)
     default: return QString();
     }
 }
+
+// How much of a story the name reads before it cuts the name short (the name is 120 characters at most, after white space is squeezed).
+constexpr int kNameScan = 1000;
+// The most characters of one table cell the table's value holds (real cells hold under 200).
+constexpr int kMostCellChars = 2000;
 
 QString shortText(const QString &s)
 {
@@ -74,7 +80,9 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
         const QString alt = it->altText.simplified();
         switch (it->type()) {
         case ItemType::Text: {
-            const QString s = shortText(shownText());
+            const QString s = shortText(shownText(kNameScan));
+            const QString kind = m_canvas->accessibleKind(*it);
+            if (!kind.isEmpty()) return s.isEmpty() ? QCoreApplication::translate("Canvas", "%1, empty").arg(kind) : QCoreApplication::translate("Canvas", "%1: %2").arg(kind, s);
             return s.isEmpty() ? QCoreApplication::translate("Canvas", "Empty text box") : QCoreApplication::translate("Canvas", "Text box: %1").arg(s);
         }
         case ItemType::Picture:
@@ -82,8 +90,9 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
             return alt.isEmpty() ? QCoreApplication::translate("Canvas", "Picture, no alt text") : QCoreApplication::translate("Canvas", "Picture: %1").arg(alt);
         case ItemType::Shape: {
             const ShapeDef *def = shapeDef(static_cast<const ShapeItem *>(it)->shape);
-            const QString kind = def && !def->name.isEmpty() ? def->name : QCoreApplication::translate("Canvas", "Shape");   // the library's names are translated
-            const QString s = shortText(shownText());
+            const QString placeKind = m_canvas->accessibleKind(*it);
+            const QString kind = !placeKind.isEmpty() ? placeKind : def && !def->name.isEmpty() ? def->name : QCoreApplication::translate("Canvas", "Shape");   // the library's names are translated
+            const QString s = shortText(shownText(kNameScan));
             if (!alt.isEmpty()) return QCoreApplication::translate("Canvas", "%1: %2").arg(kind, alt);
             return s.isEmpty() ? kind : QCoreApplication::translate("Canvas", "%1: %2").arg(kind, s);
         }
@@ -115,7 +124,10 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
         Q_UNUSED(d);
         return s;
     }
-    if (t == QAccessible::Value) return storyOf(it).isEmpty() && !editing() ? QString() : plainText();
+    if (t == QAccessible::Value) {
+        if (it->type() == ItemType::Table && !editing()) return tableText(*static_cast<const TableItem *>(it));
+        return storyOf(it).isEmpty() && !editing() ? QString() : plainRange(0, CanvasAccessible::kMostValueChars);
+    }
     if (t == QAccessible::Help)
         return editing() ? QCoreApplication::translate("Canvas", "Typing in it. Escape stops typing and keeps it selected.") : QCoreApplication::translate("Canvas", "Selected. The arrow keys move it, Enter types in it, and Delete removes it.");
     return QString();
@@ -168,21 +180,57 @@ void *PageObjectAccessible::interface_cast(QAccessible::InterfaceType t)
     return nullptr;
 }
 
-QString PageObjectAccessible::plainText() const
+// The document whose words the object has: what is being typed in it, or its story.
+const QTextDocument *PageObjectAccessible::textDoc() const
 {
-    if (!m_canvas) return QString();
+    if (!m_canvas) return nullptr;
     Editor *ed = m_canvas->editor();
-    if (editing()) return ed->editDoc() ? ed->editDoc()->toPlainText() : QString();
+    if (editing()) return ed->editDoc();
     const Item *it = item();
     const QString sid = it ? storyOf(it) : QString();
-    if (sid.isEmpty()) return QString();
-    QTextDocument *d = ed->doc()->storyDoc(sid);
-    return d ? d->toPlainText() : QString();
+    return sid.isEmpty() ? nullptr : ed->doc()->storyDoc(sid);
+}
+
+QString PageObjectAccessible::plainText() const { return plainRange(0, -1); }
+
+// Characters `from` up to `to` (-1: the end), read from the document without making all of its text.
+QString PageObjectAccessible::plainRange(int from, int to) const
+{
+    const QTextDocument *d = textDoc();
+    if (!d) return QString();
+    const int n = std::max(0, d->characterCount() - 1);
+    from = std::clamp(from, 0, n);
+    to = to < 0 ? n : std::clamp(to, from, n);
+    QTextCursor c(const_cast<QTextDocument *>(d));
+    c.setPosition(from);
+    c.setPosition(to, QTextCursor::KeepAnchor);
+    return c.selection().toPlainText();
+}
+
+// A table's words: a row a line, a cell after a tab, at most kMostTableCells cells.
+QString PageObjectAccessible::tableText(const TableItem &t) const
+{
+    const Document *doc = m_canvas->editor()->doc();
+    QString out;
+    int cells = 0;
+    for (int r = 0; r < t.rows && cells < CanvasAccessible::kMostTableCells; ++r) {
+        if (r) out += QLatin1Char('\n');
+        for (int c = 0; c < t.cols && cells < CanvasAccessible::kMostTableCells; ++c, ++cells) {
+            if (c) out += QLatin1Char('\t');
+            const TableCell &cell = t.cell(r, c);
+            const QTextDocument *sd = cell.covered || cell.storyId.isEmpty() ? nullptr : doc->storyDoc(cell.storyId);
+            if (!sd) continue;
+            QTextCursor cur(const_cast<QTextDocument *>(sd));
+            cur.setPosition(std::min(kMostCellChars, std::max(0, sd->characterCount() - 1)), QTextCursor::KeepAnchor);
+            out += cur.selection().toPlainText();
+        }
+    }
+    return out;
 }
 
 // A field (business information, a page number, a date) is one mark in the story, U+FFFC, which most screen readers skip: the name says the words the
 // page draws in its place. (The text a screen reader reads while typing keeps the marks, one character for each position of the cursor.)
-QString PageObjectAccessible::shownText() const
+QString PageObjectAccessible::shownText(int limit) const
 {
     if (!m_canvas) return QString();
     Editor *ed = m_canvas->editor();
@@ -198,15 +246,16 @@ QString PageObjectAccessible::shownText() const
     ctx.pageCount = int(doc->pages.size());
     ctx.mergeRecord = ed->mergeRecord();
     QString out;
-    for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) {
+    for (QTextBlock b = d->begin(); b.isValid() && (limit < 0 || out.size() < limit); b = b.next()) {
         if (b != d->begin()) out += QLatin1Char('\n');
         for (auto f = b.begin(); !f.atEnd(); ++f) {
             const QTextFragment part = f.fragment();
             const QString code = part.charFormat().stringProperty(tp::Field);
             if (code.isEmpty()) {
-                out += part.text();
+                out += limit >= 0 ? part.text().left(limit) : part.text();
                 continue;
             }
+            if (limit >= 0 && out.size() >= limit) break;
             const QString words = ctx.resolve(code);
             for (const QChar c : part.text()) out += c == QChar::ObjectReplacementCharacter ? words : QString(c);
         }
@@ -257,13 +306,14 @@ void PageObjectAccessible::setCursorPosition(int position)
 
 QString PageObjectAccessible::text(int startOffset, int endOffset) const
 {
-    const QString t = plainText();
-    startOffset = std::clamp(startOffset, 0, int(t.size()));
-    endOffset = endOffset < 0 ? int(t.size()) : std::clamp(endOffset, startOffset, int(t.size()));
-    return t.mid(startOffset, endOffset - startOffset);
+    return plainRange(startOffset, endOffset);
 }
 
-int PageObjectAccessible::characterCount() const { return int(plainText().size()); }
+int PageObjectAccessible::characterCount() const
+{
+    const QTextDocument *d = textDoc();
+    return d ? std::max(0, d->characterCount() - 1) : 0;
+}
 
 QRect PageObjectAccessible::characterRect(int offset) const
 {
@@ -320,6 +370,8 @@ QStringList CanvasAccessible::objectIds() const
     g_idsListed += qint64(items.size());
     for (const ItemPtr &it : items)
         if (!it->hidden) m_list << it->id;   // (a screen reader passes over a hidden object)
+    canvas()->accessibleReadingOrder(m_list);
+    if (m_list.size() > kMostObjects) m_list.resize(kMostObjects);
     // Objects gone from the document let their interfaces go.
     const QSet<QString> onPage(m_list.cbegin(), m_list.cend());
     for (auto it = m_ids.begin(); it != m_ids.end();) {
