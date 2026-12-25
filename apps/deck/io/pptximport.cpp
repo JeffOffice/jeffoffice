@@ -684,6 +684,7 @@ private:
     LayoutCtx *readLayout(const QString &part, MasterCtx &master);
     bool readSlide(int number, const QString &part);
     void readNotes(const QString &slidePart, Page &page, const MasterCtx &master);
+    void keepNotesStyleColors(const QDomElement &style, const MasterCtx &master, Page &page);
     void keepNotesShapes(const QString &notesPart, const QDomElement &tree, Page &page);
     void readComments(const QString &slidePart, int number, Page &page);
 
@@ -2132,6 +2133,22 @@ bool Importer::readSlide(int number, const QString &part)
     return true;
 }
 
+// The color each level of the notes style gives the words of a note, where it is not the presentation's own text color (a file's theme text color, or a color of its own that is not RGB): the
+// words of the note read from the file have it as theirs, and it is how a later change of the level's color finds them (core/notesmaster carryNotesStyles).
+void Importer::keepNotesStyleColors(const QDomElement &style, const MasterCtx &master, Page &page)
+{
+    const QColor own = ColorRef::scheme(Main).resolve(m_doc.colors);
+    office::Theme::Color slot = master.colors.tx1;
+    const QColor text = slot >= 0 && slot < 12 ? master.theme.colors[slot] : QColor();
+    QJsonObject kept;
+    for (int i = 0; i < kNotesLevels; ++i) {
+        const QDomElement fill = aChild(aChild(aChild(style, QStringLiteral("lvl%1pPr").arg(i + 1).toLatin1().constData()), "defRPr"), "solidFill");
+        const QColor c = fill.isNull() ? text : office::readColor(fill, master.theme, master.colors);
+        if (c.isValid() && c.rgb() != own.rgb()) kept[QString::number(i)] = c.name();
+    }
+    if (!kept.isEmpty()) page.props[QStringLiteral("notesStyleColors")] = kept;
+}
+
 void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &master)
 {
     page.notesStoryId = m_doc.createStory();
@@ -2164,7 +2181,10 @@ void Importer::readNotes(const QString &slidePart, Page &page, const MasterCtx &
             m_notesStyles.insert(key, parsePart(masters[0].target, QStringLiteral("notesMaster"), "http://schemas.openxmlformats.org/presentationml/2006/main", &masterDom, &masterRoot, &masterWhy)
                                           ? pChild(masterRoot, "notesStyle") : QDomElement());
         }
-        if (const QDomElement style = m_notesStyles.value(key); !style.isNull()) styles << style;
+        if (const QDomElement style = m_notesStyles.value(key); !style.isNull()) {
+            styles << style;
+            keepNotesStyleColors(style, master, page);
+        }
     }
     const QDomElement tree = pChild(pChild(root, "cSld"), "spTree");
     keepNotesShapes(part, tree, page);
