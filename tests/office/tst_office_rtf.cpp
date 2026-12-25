@@ -1057,6 +1057,74 @@ private Q_SLOTS:
         QVERIFY(!left.join(QLatin1Char('|')).contains(QLatin1String("footnotes and endnotes")));
     }
 
+    // A package with a body, a notes part, and a header, each with the relationships given (id rId9 in all three).
+    static QByteArray docxWithPartLinks(const QByteArray &bodyParagraph, const QByteArray &notePara, const QByteArray &headerPara, const QString &bodyTarget, const QString &noteTarget, const QString &headerTarget, bool pictures)
+    {
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + "><w:body>" + bodyParagraph + "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId20\"/></w:sectPr></w:body></w:document>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addPart(QStringLiteral("/word/footnotes.xml"), "<w:footnotes " + ns + ">" + note("footnote", 1, notePara) + "</w:footnotes>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("footnotes"), QStringLiteral("/word/footnotes.xml"));
+        w.addPart(QStringLiteral("/word/header1.xml"), "<w:hdr " + ns + ">" + headerPara + "</w:hdr>", QStringLiteral("application/xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId20"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+        const QString type = rel + (pictures ? QStringLiteral("image") : QStringLiteral("hyperlink"));
+        if (pictures) {
+            const QByteArray png = QByteArray("\x89PNG\r\n\x1a\n") + QByteArray(64, 'x');
+            w.addPart(QStringLiteral("/word/media/body.png"), png, QStringLiteral("image/png"));
+            w.addPart(QStringLiteral("/word/media/note.png"), png + "n", QStringLiteral("image/png"));
+            w.addPart(QStringLiteral("/word/media/head.png"), png + "hh", QStringLiteral("image/png"));
+        }
+        if (!bodyTarget.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId9"), type, bodyTarget, !pictures);
+        if (!noteTarget.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/footnotes.xml"), QStringLiteral("rId9"), type, noteTarget, !pictures);
+        if (!headerTarget.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/header1.xml"), QStringLiteral("rId9"), type, headerTarget, !pictures);
+        return w.finish();
+    }
+    static QByteArray linkPara(const QByteArray &word) { return "<w:p><w:hyperlink r:id=\"rId9\">" + wr(word) + "</w:hyperlink></w:p>"; }
+    static QByteArray picturePara(bool floating = false)
+    {
+        const QByteArray inner = "<wp:extent cx=\"914400\" cy=\"914400\"/><a:graphic><a:graphicData><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:blipFill><a:blip r:embed=\"rId9\"/></pic:blipFill></pic:pic></a:graphicData></a:graphic>";
+        return "<w:p><w:r><w:drawing>" + QByteArray(floating ? "<wp:anchor>" : "<wp:inline>") + inner + (floating ? "</wp:anchor>" : "</wp:inline>") + "</w:drawing></w:r></w:p>";
+    }
+
+    void aLinkInANoteOrHeaderWithNoRelationshipsOfItsOwnNeverTakesTheBodysTarget()
+    {
+        const QByteArray body = "<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>" + linkPara("body link");
+        QByteArray file;
+        // The note and the header have none of their own: their links are plain words, and the body's link still works.
+        reopened(docxWithPartLinks(body, linkPara("note link"), linkPara("head link"), QStringLiteral("https://body.example/"), QString(), QString(), false), &file);
+        QCOMPARE(int(file.count("HYPERLINK \"https://body.example/\"")), 1);
+        QVERIFY2(file.contains("note link") && file.contains("head link"), file.constData());
+    }
+
+    void aLinkInANoteAndInAHeaderUsesTheRelationshipsOfItsOwnPart()
+    {
+        const QByteArray body = "<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>" + linkPara("body link");
+        QByteArray file;
+        reopened(docxWithPartLinks(body, linkPara("note link"), linkPara("head link"), QStringLiteral("https://body.example/"), QStringLiteral("https://note.example/"), QStringLiteral("https://head.example/"), false), &file);
+        QCOMPARE(int(file.count("HYPERLINK \"https://body.example/\"")), 1);
+        QCOMPARE(int(file.count("HYPERLINK \"https://note.example/\"")), 1);
+        QCOMPARE(int(file.count("HYPERLINK \"https://head.example/\"")), 1);
+    }
+
+    void aPictureInANoteOrHeaderWithNoRelationshipsOfItsOwnIsLeftOutNotTheBodys()
+    {
+        const QByteArray body = "<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>" + picturePara();
+        QByteArray file;
+        QStringList left;
+        reopened(docxWithPartLinks(body, picturePara(), picturePara(), QStringLiteral("/word/media/body.png"), QString(), QString(), true), &file, &left);
+        QCOMPARE(int(file.count("\\pngblip")), 1);   // the body's own
+    }
+
+    void aPictureInANoteAndInAHeaderUsesTheRelationshipsOfItsOwnPart()
+    {
+        const QByteArray body = "<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>" + picturePara();
+        QByteArray file;
+        reopened(docxWithPartLinks(body, picturePara(), picturePara(), QStringLiteral("/word/media/body.png"), QStringLiteral("/word/media/note.png"), QStringLiteral("/word/media/head.png"), true), &file);
+        QCOMPARE(int(file.count("\\pngblip")), 3);
+    }
+
     void aDocumentWithNoNotesIsWrittenAsItAlwaysWas()
     {
         Document d;
