@@ -1458,14 +1458,29 @@ private Q_SLOTS:
 
     void aDocumentWithAnEmptyCommentsPartIsWrittenAsOneWithNone()
     {
-        const QByteArray plain = "<w:p>" + wr("Plain ") + wr("bold", "<w:b/>") + "</w:p>";
+        // The bytes are what the writer made before comments were written, for this document with a header and a footnote.
+        const QByteArray before = R"RTF({\rtf1\ansi\ansicpg1252\uc1\deff0\deftab720
+{\fonttbl{\f0\fnil Times New Roman;}}
+{\colortbl;}
+{\stylesheet
+{\s0\sqformat\f0\fs24 Normal;}
+}
+\sectd\sbkpage\pgwsxn12240\pghsxn15840\marglsxn1800\margrsxn1800\margtsxn1440\margbsxn1440\guttersxn0\headery720\footery720\pgndec
+{\headerr \pard\s0 {Head words}\par
+}
+\pard\s0 {Body words}{\super\chftn{\footnote \pard\s0 {\super\chftn}{ Note words}\par
+}}{ and more}\par
+}
+)RTF";
+        const QByteArray source = "{\\header\\pard\\plain Head words\\par}\\pard Body words{\\footnote\\pard\\plain {\\super\\chftn} Note words\\par} and more\\par";
+        const Document plain = must(doc(source));
+        QCOMPARE(rtf::writeRtf(plain), before);
+        // A comments part that holds a comment no mark names changes nothing in the bytes of the same document without one (told, not written).
+        const QByteArray body = "<w:p>" + wr("Plain ") + wr("bold", "<w:b/>") + "</w:p>";
         Document a, b;
-        QVERIFY(wml::readDocx(docxWithComments(plain, "<w:comment w:id=\"1\"><w:p/></w:comment>"), &a));
-        QVERIFY(wml::readDocx(docxWithComments(plain, QByteArray()), &b));
-        QStringList left;
-        const QByteArray file = rtf::writeRtf(a, &left);
-        QCOMPARE(file.mid(file.indexOf("\\sectd")), rtf::writeRtf(b).mid(rtf::writeRtf(b).indexOf("\\sectd")));
-        QVERIFY(!file.contains("annotation"));
+        QVERIFY(wml::readDocx(docxWithComments(body, cPart(1, "<w:p>" + wr("lonely") + "</w:p>")), &a));
+        QVERIFY(wml::readDocx(docxWithComments(body, QByteArray()), &b));
+        QCOMPARE(rtf::writeRtf(a), rtf::writeRtf(b));
     }
 
     // ---- comments read from .rtf
