@@ -863,7 +863,8 @@ void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, con
     if (!sh.runs.empty() && look.rotation != 0 && look.rotation != 255 && look.readingOrder != 2 && !sh.hashes) {
         // turned, with formatting inside the text: one line (a break in it is a space, as below), each run in its own look, in the box and about the middle of it as below
         QString oneLine = text;
-        oneLine.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        for (QChar &c : oneLine)
+            if (c == QLatin1Char('\n') || c == QLatin1Char('\r') || c == QChar::LineSeparator || c == QChar::ParagraphSeparator) c = QLatin1Char(' ');
         QTextLayout layout(oneLine, font);
         double th = 0;
         const std::vector<QTextLine> lines = layoutRuns(layout, font, look, sh, oneLine.size(), false, 0, &th);
@@ -880,6 +881,10 @@ void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, con
             p->translate(QPointF(bx + bw / 2, by + bh / 2));
             p->rotate(-turn);
             lines.front().draw(p, QPointF(-tw / 2, -th / 2));
+            if (otherUnderline) {
+                const QFontMetricsF fm(font);
+                drawUnderlineLines(p, look.underline, QRect(-100000, -100000, 200000, 200000), QRect(int(-tw / 2), 0, int(tw), 1), -tw / 2, tw, -th / 2 + lines.front().ascent(), fm.lineWidth(), fm.underlinePos(), false, solid(ink));
+            }
             p->restore();
             return;
         }
