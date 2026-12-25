@@ -377,6 +377,36 @@ private Q_SLOTS:
                  qPrintable(QStringLiteral("cells %1,%2 %3x%4 table %5,%6 %7x%8").arg(all.x()).arg(all.y()).arg(all.width()).arg(all.height()).arg(own.x()).arg(own.y()).arg(own.width()).arg(own.height())));
     }
 
+    // A table with no cells to give (too large) is still typed in as it was: it is the editable text, with its text and cursor, and the focus.
+    void aTableWithNoCellsIsTypedInAsBefore()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(0, 0, 400, 100), 1, jp::CanvasAccessible::kMostTableCells + 1, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        QTextCursor(ed->doc()->storyDoc(tb->cells[0].storyId)).insertText(QStringLiteral("hi"));
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        w.canvas()->setFocus();
+        QTRY_VERIFY(w.canvas()->hasFocus());
+        ScreenReader reader;
+        ed->beginTextEdit(tb->id, 0, 0, 0);
+        QAccessibleInterface *grid = tableOf(w);
+        QVERIFY(grid);
+        QCOMPARE(grid->role(), QAccessible::EditableText);
+        QVERIFY(grid->state().editable);
+        QVERIFY(grid->textInterface());
+        QCOMPARE(grid->textInterface()->characterCount(), 2);
+        QCOMPARE(pageOf(w)->focusChild(), grid);
+        g_heard.clear();
+        ed->insertText(QStringLiteral("x"));
+        QTRY_VERIFY(ScreenReader::count(QAccessible::TextUpdated) >= 1);
+        ed->endTextEdit();
+    }
+
     // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.
     void aTableOverTheLimitGivesNoCells()
     {

@@ -75,12 +75,17 @@ Item *PageObjectAccessible::item() const { return m_canvas ? m_canvas->editor()-
 
 bool PageObjectAccessible::isValid() const { return item() != nullptr; }
 
-// (A table is never the one typed in: the cell is, and it has its own interface.)
+// (A table with cells is not the one typed in: the cell is, and it has its own interface.)
 bool PageObjectAccessible::editing() const
 {
     if (!m_canvas || !m_canvas->editor()->isEditingText() || m_canvas->editor()->textTarget().itemId != m_id) return false;
     const Item *it = item();
-    return it && it->type() != ItemType::Table;
+    if (!it) return false;
+    if (it->type() != ItemType::Table) return true;
+    // A table is typed in through its cell; with no cell to name (or too large to give cells) it is the one typed in, as it was.
+    const auto *t = static_cast<const TableItem *>(it);
+    const Editor::TextTarget &tt = m_canvas->editor()->textTarget();
+    return !(gridItem() && tt.row >= 0 && tt.col >= 0 && tt.row < t->rows && tt.col < t->cols);
 }
 
 PageObjectAccessible::~PageObjectAccessible()
