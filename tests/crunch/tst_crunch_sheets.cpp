@@ -2444,6 +2444,33 @@ private Q_SLOTS:
         QVERIFY2(!src.win.told.isEmpty() && src.win.told.last().contains(QStringLiteral("notes past the first"), Qt::CaseInsensitive), qPrintable(src.win.told.join(QLatin1Char('|'))));
     }
 
+    // A copy inside the workbook has each link of the sheet once (the copy of the sheet already has them), and the note on a cell with a link comes too.
+    void aCopyInTheSameWorkbookHasEachLinkOnce()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        for (const char *where : {"A3", "A4"}) {
+            LinkSpec link;
+            link.range = rangeOf(QString::fromLatin1(where));
+            link.target = QStringLiteral("https://example.org/") + QString::fromLatin1(where);
+            QVERIFY(s->setLink(0, link.range, link, QStringLiteral("Link")).ok);
+        }
+        QVERIFY(s->setNote(0, 2, 0, QStringLiteral("on a link"), QStringLiteral("Ann"), false, QStringLiteral("Note")).ok);
+        QCOMPARE(s->anchors().links(0).size(), size_t(2));
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(s->anchors().links(2).size(), size_t(2));
+        QCOMPARE(s->anchors().links(0).size(), size_t(2));
+        QVERIFY(s->anchors().noteAt(2, 2, 0));
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        QCOMPARE(s->anchors().links(2).size(), size_t(2));
+    }
+
     // Choosing a copy inside the workbook says, in the box and before anything is made, what the copy will not have (here: notes past what the program holds), and Cancel changes nothing.
     void aCopyInTheSameWorkbookSaysBeforehandWhatItLeavesOut()
     {
