@@ -3205,6 +3205,8 @@ void Canvas::announceFocus()
     auto *page = static_cast<CanvasAccessible *>(QAccessible::queryAccessibleInterface(this));
     if (!page) return;
     if (QAccessibleInterface *obj = page->focusChild()) {
+        if (dynamic_cast<TableCellAccessible *>(obj)) m_cellTold = QStringLiteral("%1:%2:%3").arg(m_ed->textTarget().itemId).arg(m_ed->textTarget().row).arg(m_ed->textTarget().col);
+        else m_cellTold.clear();
         QAccessibleEvent sel(obj, QAccessible::Selection);
         QAccessible::updateAccessibility(&sel);
         QAccessibleEvent focus(obj, QAccessible::Focus);
@@ -3219,8 +3221,19 @@ void Canvas::announceText(bool changed)
 {
     if (!QAccessible::isActive() || !hasFocus() || !m_ed->isEditingText()) return;
     auto *page = static_cast<CanvasAccessible *>(QAccessible::queryAccessibleInterface(this));
-    PageObjectAccessible *obj = page ? page->objectInterface(m_ed->textTarget().itemId) : nullptr;
-    if (!obj) return;
+    PageObjectAccessible *table = page ? page->objectInterface(m_ed->textTarget().itemId) : nullptr;
+    if (!table) return;
+    // In a table the cell is the one told of: the focus when the cursor comes to another cell, then its text and cursor.
+    QAccessibleInterface *cell = table->cellInEdit();
+    QAccessibleInterface *obj = cell ? cell : static_cast<QAccessibleInterface *>(table);
+    if (cell) {
+        const QString at = QStringLiteral("%1:%2:%3").arg(m_ed->textTarget().itemId).arg(m_ed->textTarget().row).arg(m_ed->textTarget().col);
+        if (at != m_cellTold) {
+            m_cellTold = at;
+            QAccessibleEvent focus(cell, QAccessible::Focus);
+            QAccessible::updateAccessibility(&focus);
+        }
+    } else m_cellTold.clear();
     if (changed) {
         QAccessibleTextUpdateEvent ev(obj, 0, QString(), QString());
         QAccessible::updateAccessibility(&ev);
