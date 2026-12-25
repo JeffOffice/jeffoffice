@@ -124,7 +124,7 @@ struct Writer {
         QHash<int, CommentPart> byId;
         const QVector<Relationship> *links = nullptr;
         QHash<int, QByteArray> built;
-        QSet<int> decided, referenced;
+        QSet<int> decided, referenced, ranged, inNote;   // (ranged: ids whose range marks are written; inNote: ids whose only mark is in a note)
         int written = 0, depth = 0;
         qsizetype bytes = 0;
     } comment;
@@ -692,6 +692,32 @@ struct Writer {
         return true;
     }
 
+    // A range is written only with its comment: the marks of those whose comment was not written (no reference met, or only in a note) are taken out of the finished text, in one pass.
+    void dropRangesWithoutComment(QByteArray &o)
+    {
+        QSet<int> gone;
+        for (const int id : std::as_const(comment.ranged)) {
+            if (comment.referenced.contains(id)) continue;
+            gone.insert(id);
+            if (!comment.inNote.contains(id)) note(QCoreApplication::translate("rtf", "comments with no place in the text (they are left out)"));
+        }
+        if (gone.isEmpty()) return;
+        static const QByteArray mark = "{\\*\\atrf";
+        QByteArray kept;
+        kept.reserve(o.size());
+        qsizetype from = 0, at = 0;
+        for (qsizetype i = o.indexOf(mark); i >= 0; i = o.indexOf(mark, at)) {
+            const qsizetype close = o.indexOf('}', i), space = o.indexOf(' ', i);
+            if (close < 0 || space < 0 || space > close) { at = i + mark.size(); continue; }
+            at = close + 1;
+            if (!gone.contains(o.mid(space + 1, close - space - 1).toInt())) continue;
+            kept += o.mid(from, i - from);
+            from = at;
+        }
+        kept += o.mid(from);
+        o = kept;
+    }
+
     QByteArray inlines(const Paragraph &p)
     {
         QByteArray o;
@@ -755,7 +781,10 @@ struct Writer {
                 if (in.tag == QLatin1String("oMath") || in.tag == QLatin1String("oMathPara")) note(QStringLiteral("equations (their text is kept)"));
                 if (in.tag == QLatin1String("commentRangeStart") || in.tag == QLatin1String("commentRangeEnd")) {
                     const int id = commentIdIn(in.raw);
-                    if (commentWanted(id)) o += (in.tag == QLatin1String("commentRangeStart") ? "{\\*\\atrfstart " : "{\\*\\atrfend ") + QByteArray::number(id) + "}";
+                    if (commentWanted(id)) {
+                        o += (in.tag == QLatin1String("commentRangeStart") ? "{\\*\\atrfstart " : "{\\*\\atrfend ") + QByteArray::number(id) + "}";
+                        comment.ranged.insert(id);
+                    }
                     continue;
                 }
                 if (in.tag == QLatin1String("ins") || in.tag == QLatin1String("del") || in.tag == QLatin1String("moveFrom") || in.tag == QLatin1String("moveTo")) {
@@ -823,8 +852,14 @@ struct Writer {
             if (in.raw.contains("commentReference")) {
                 const int id = commentIdIn(in.raw);
                 if (commentWanted(id) && comment.built.contains(id)) {
-                    o += comment.built.take(id);   // (once: a second mark of the same comment writes nothing)
-                    comment.referenced.insert(id);
+                    if (noteDepth > 0 || comment.depth > 0) {   // (its range was met in the body: the comment is not written, and the range is taken out at the end)
+                        comment.built.remove(id);
+                        comment.inNote.insert(id);
+                        note(QCoreApplication::translate("rtf", "comments inside notes (the words stay, the comments do not)"));
+                    } else {
+                        o += comment.built.take(id);   // (once: a second mark of the same comment writes nothing)
+                        comment.referenced.insert(id);
+                    }
                 }
                 continue;
             }
@@ -1108,6 +1143,7 @@ QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error, q
         for (auto n = w.noteKind[kind].byId.cbegin(); n != w.noteKind[kind].byId.cend(); ++n)
             if (!w.noteKind[kind].referenced.contains(n.key())) w.note(QCoreApplication::translate("rtf", "notes with no place in the text (their words are left out)"));
     }
+    w.dropRangesWithoutComment(o);
     w.loadComments();
     for (auto c = w.comment.byId.cbegin(); c != w.comment.byId.cend(); ++c)
         if (!w.comment.decided.contains(c.key())) w.note(QCoreApplication::translate("rtf", "comments with no place in the text (they are left out)"));
