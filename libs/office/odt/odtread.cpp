@@ -942,11 +942,11 @@ void Reader::convertBody(const Odf &o, int body)
 
 QDateTime odfDateTime(const QString &text)
 {
-    static const QRegularExpression form(QStringLiteral("^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?$"));
+    static const QRegularExpression form(QStringLiteral("^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.\\d{1,9})?)?)?(Z|[+-]\\d{2}:\\d{2})?$"));
     const QRegularExpressionMatch m = form.match(text.trimmed());
     if (!m.hasMatch()) return QDateTime();
     const QDate date(m.captured(1).toInt(), m.captured(2).toInt(), m.captured(3).toInt());
-    const QTime time = m.captured(4).isEmpty() ? QTime(0, 0, 0) : QTime(m.captured(4).toInt(), m.captured(5).toInt(), m.captured(6).toInt());
+    const QTime time = m.captured(4).isEmpty() ? QTime(0, 0, 0) : QTime(m.captured(4).toInt(), m.captured(5).toInt(), m.captured(6).toInt());   // (seconds left out are none)
     if (!date.isValid() || !time.isValid()) return QDateTime();
     int offset = 0;
     const QString zone = m.captured(7);

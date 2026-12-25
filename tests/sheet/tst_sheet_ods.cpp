@@ -1337,6 +1337,22 @@ private Q_SLOTS:
         QCOMPARE(longTitle.info().sheets.size(), qsizetype(1));
     }
 
+    // The date of a property is read in every form: with and without seconds, with a part of a second, a date alone, with Z or a zone, and with no zone (taken as UTC).
+    void propertyDatesInEveryForm()
+    {
+        const struct { const char *text; const char *want; } forms[] = {
+            {"2024-01-02T03:04:05", "2024-01-02T03:04:05"},     {"2024-01-02T03:04", "2024-01-02T03:04:00"},
+            {"2024-01-02T03:04:05.678", "2024-01-02T03:04:05"}, {"2024-01-02", "2024-01-02T00:00:00"},
+            {"2024-01-02T03:04:05Z", "2024-01-02T03:04:05"},    {"2024-01-02T03:04:05+02:00", "2024-01-02T01:04:05"},
+        };
+        for (const auto &f : forms) {
+            const QByteArray inside = QByteArray("<meta:creation-date>") + f.text + "</meta:creation-date>";
+            const QDateTime want = QDateTime::fromString(QString::fromLatin1(f.want) + QLatin1Char('Z'), Qt::ISODate);
+            QCOMPARE(openFods(fodsWithMeta(metaElement(inside))).documentProperties().created, want);
+            QCOMPARE(open(odsWithMeta(inside)).documentProperties().created, want);
+        }
+    }
+
     // The properties of a flat document are read when its prefixes are declared on the root only (as other programs write it), and a root start tag past the bound leaves them out with the
     // notice while the sheets still open.
     void flatPropertiesWithPrefixesOnTheRootOnly()

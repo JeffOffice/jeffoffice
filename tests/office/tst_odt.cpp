@@ -1685,6 +1685,31 @@ private Q_SLOTS:
         QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
     }
 
+    // Every form of a date a property may have is read, in a flat and in a zipped document: with and without seconds, with a part of a second, a date alone, with Z or a zone, and with no
+    // zone (taken as UTC, so the time written is the time kept, as it always was).
+    void propertyDatesInEveryForm()
+    {
+        const struct { const char *text; const char *want; } forms[] = {
+            {"2024-01-02T03:04:05", "2024-01-02T03:04:05"},       {"2024-01-02T03:04", "2024-01-02T03:04:00"},
+            {"2024-01-02T03:04:05.678", "2024-01-02T03:04:05"},   {"2024-01-02", "2024-01-02T00:00:00"},
+            {"2024-01-02T03:04:05Z", "2024-01-02T03:04:05"},      {"2024-01-02T03:04:05+02:00", "2024-01-02T01:04:05"},
+            {"2024-01-02T03:04-05:30", "2024-01-02T08:34:00"},    {"2024-01-02T03:04Z", "2024-01-02T03:04:00"},
+        };
+        for (const auto &f : forms) {
+            const QByteArray meta = QByteArray("<meta:creation-date>") + f.text + "</meta:creation-date><dc:date>" + f.text + "</dc:date>";
+            Made zipped;
+            zipped.body = "<text:p>x</text:p>";
+            zipped.meta = meta;
+            for (const QByteArray &file : {flatWithMeta(meta), zipped.build()}) {
+                const QDateTime want = QDateTime::fromString(QString::fromLatin1(f.want) + QLatin1Char('Z'), Qt::ISODate);
+                const PackageProps p = propsOfDocx(docxOf(file));
+                QVERIFY2(p.created.isValid() && p.modified.isValid(), f.text);
+                QCOMPARE(p.created, want);
+                QCOMPARE(p.modified, p.created);
+            }
+        }
+    }
+
     // A root start tag past the bound leaves the properties out with the notice, and the text still opens; one at the bound is read.
     void aHugeRootStartTagLeavesTheFlatPropertiesOut()
     {
