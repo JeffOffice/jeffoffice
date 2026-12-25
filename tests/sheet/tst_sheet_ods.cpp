@@ -1797,6 +1797,18 @@ private Q_SLOTS:
         Workbook plain = open(controlBook(QStringLiteral("<form:button xml:id=\"p\" form:button-type=\"push\"/>"), controlShape(QStringLiteral("p"))));
         QVERIFY(plain.skippedFeatures().isEmpty());
     }
+
+    // A shape put left of or above the sheet is put at its start: the drawing written holds no negative place.
+    void aControlLeftOfTheSheetIsPutAtItsStart()
+    {
+        Workbook wb = open(controlBook(QStringLiteral("<form:checkbox xml:id=\"k\"/>"), controlShape(QStringLiteral("k"), QStringLiteral("svg:x=\"-5cm\" svg:y=\"-2cm\" svg:width=\"2cm\" svg:height=\"1cm\""))));
+        const Sheet s = readSheet(wb);
+        QCOMPARE(s.importedControls.size(), 1);
+        QVERIFY2(s.importedControls[0].place.left() >= 0 && s.importedControls[0].place.top() >= 0, "negative place");
+        QVERIFY(qAbs(s.importedControls[0].place.width() - 2 * 72.0 / 2.54) < 0.01);
+        const QByteArray vml = controlsDrawingFor(QByteArray(), s.importedControls);
+        QVERIFY2(!vml.contains("margin-left:-") && !vml.contains("margin-top:-"), vml.constData());
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)

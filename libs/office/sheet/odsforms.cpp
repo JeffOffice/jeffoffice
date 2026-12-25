@@ -212,6 +212,9 @@ QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes
             x += grid.columnStart(s.col);
             y += grid.rowStart(s.row);
         }
+        // (a shape left of or above the sheet is put at its start, so that no place written is negative)
+        x = std::max<qint64>(x, 0);
+        y = std::max<qint64>(y, 0);
         FormControl c;
         c.kind = form->kind;
         c.shapeId = out.size() + 1;
