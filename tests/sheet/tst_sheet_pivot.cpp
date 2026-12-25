@@ -390,6 +390,117 @@ private Q_SLOTS:
         QCOMPARE(again.table.dataFields[0].baseField, 1);
     }
 
+    // A rank in every layout (compact, outline, tabular) with Region and Month nested on the rows or on the columns, the base field the outer or the inner one, the subtotals on and
+    // off: a line that shows a value shows its place among the lines of its group; a line that shows none (an item's label line, the grand total) stays empty.
+    // East: Jan 15, Feb 20; West: Jan 7, Feb 7 (a tie under West).
+    void aRankIsShownInEveryLayout()
+    {
+        auto grid = [&](int layout, bool subtotals, bool onColumns, int baseField, const QString &as = QStringLiteral("rankDescending")) {
+            const QString items = QStringLiteral("<items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items>");
+            const QString axis = onColumns ? QStringLiteral("axisCol") : QStringLiteral("axisRow");
+            const QString fa = layout == 0 ? QStringLiteral("compact=\"1\" outline=\"1\"") : layout == 1 ? QStringLiteral("compact=\"0\" outline=\"1\"") : QStringLiteral("compact=\"0\" outline=\"0\"");
+            QByteArray xml = tableDefinition(false);
+            xml.replace("<pivotField axis=\"axisRow\" compact=\"0\" outline=\"0\" showAll=\"0\">", QStringLiteral("<pivotField axis=\"%1\" %2 %3 showAll=\"0\">").arg(axis, fa, subtotals ? QString() : QStringLiteral("defaultSubtotal=\"0\"")).toUtf8());
+            xml.replace("<pivotField compact=\"0\" outline=\"0\" showAll=\"0\"/><pivotField dataField", QStringLiteral("<pivotField axis=\"%1\" %2 showAll=\"0\">%3</pivotField><pivotField dataField").arg(axis, fa, items).toUtf8());
+            const QByteArray two = "<field x=\"0\"/><field x=\"1\"/>";
+            xml.replace("<rowFields count=\"1\"><field x=\"0\"/></rowFields>", (onColumns ? "<colFields count=\"2\">" + two + "</colFields>" : "<rowFields count=\"2\">" + two + "</rowFields>"));
+            if (!subtotals) xml.replace("<items count=\"3\"><item x=\"0\"/><item x=\"1\"/><item t=\"default\"/></items></pivotField><pivotField axis", "<items count=\"2\"><item x=\"0\"/><item x=\"1\"/></items></pivotField><pivotField axis");
+            xml.replace("compact=\"0\" compactData=\"0\"", layout == 0 ? "compact=\"1\" compactData=\"1\"" : layout == 1 ? "compact=\"0\" compactData=\"0\" outline=\"1\" outlineData=\"1\"" : "compact=\"0\" compactData=\"0\"");
+            Worked w = work(xml);
+            QStringList got;
+            [&] { QVERIFY2(w.ok, qPrintable(w.why)); }();
+            if (!w.ok) return got;
+            w.table.dataFields[0].showDataAs = as;
+            w.table.dataFields[0].baseField = baseField;
+            [&] { QVERIFY2(computePivot(w.table, w.cache, &w.grid, &w.why), qPrintable(w.why)); }();
+            const int last = w.grid.cols - 1;
+            if (onColumns) {
+                for (int c = 1; c < w.grid.cols; ++c) got << text(w.grid, w.grid.rows - 1, c);
+            } else {
+                for (int r = 1; r < w.grid.rows; ++r) got << text(w.grid, r, last);
+            }
+            return got;
+        };
+        const auto L = [](std::initializer_list<const char *> l) {
+            QStringList out;
+            for (const char *x : l) out << QString::fromLatin1(x);
+            return out;
+        };
+        for (int layout = 0; layout < 3; ++layout) {
+            const QString what = QStringLiteral("layout %1").arg(layout);
+            // rows, subtotals on: compact and outline have a line for each region (it carries the region's total), tabular a total line after its months
+            const QStringList onOuter = layout == 2 ? L({"1", "1", "1", "2", "2", "2", ""}) : L({"1", "1", "1", "2", "2", "2", ""});
+            const QStringList onInner = layout == 2 ? L({"2", "1", "", "1", "1", "", ""}) : L({"", "2", "1", "", "1", "1", ""});
+            QCOMPARE(grid(layout, true, false, 0), onOuter);
+            QCOMPARE(grid(layout, true, false, 1), onInner);
+            // rows, subtotals off: no line holds a region's total, so only the months show places (among the regions for a month, or among the months of a region)
+            QCOMPARE(grid(layout, false, false, 0), layout == 2 ? L({"1", "1", "2", "2", ""}) : L({"", "1", "1", "", "2", "2", ""}));
+            QCOMPARE(grid(layout, false, false, 1), layout == 2 ? L({"2", "1", "1", "1", ""}) : L({"", "2", "1", "", "1", "1", ""}));
+            // columns (a row of values: Jan, Feb, East Total, Jan, Feb, West Total, Grand Total): the same places
+            QCOMPARE(grid(layout, true, true, 0), L({"1", "1", "1", "2", "2", "2", ""}));
+            QCOMPARE(grid(layout, true, true, 1), L({"2", "1", "", "1", "1", "", ""}));
+            QCOMPARE(grid(layout, false, true, 0), L({"1", "1", "2", "2", ""}));
+            QCOMPARE(grid(layout, false, true, 1), L({"2", "1", "1", "1", ""}));
+            // smallest first: the order turns over, and a tie still shares its place
+            QCOMPARE(grid(layout, false, true, 1, QStringLiteral("rankAscending")), L({"1", "2", "1", "1", ""}));
+            QCOMPARE(grid(layout, false, true, 0, QStringLiteral("rankAscending")), L({"2", "2", "1", "1", ""}));
+        }
+    }
+
+    // A rank with a hidden item (it takes no place), an item with no data (it shows nothing and takes no place), ties (they share a place and the next place is skipped), and
+    // 5,000 items: the places are worked out from the sorted values, not by counting at each cell.
+    void aRankSharesTiesAndLeavesOutWhatIsNotThere()
+    {
+        // West hidden: East is alone among the regions
+        const QString west = QStringLiteral("<pivotField axis=\"axisRow\" compact=\"0\" outline=\"0\" showAll=\"0\"><items count=\"3\"><item x=\"0\"/><item h=\"1\" x=\"1\"/><item t=\"default\"/></items></pivotField>");
+        Worked w = work(tableDefinition(true, QString(), west));
+        QVERIFY2(w.ok, qPrintable(w.why));
+        w.table.dataFields[0].showDataAs = QStringLiteral("rankDescending");
+        w.table.dataFields[0].baseField = 0;
+        QVERIFY2(computePivot(w.table, w.cache, &w.grid, &w.why), qPrintable(w.why));
+        QCOMPARE(rowText(w.grid, 2), (QStringList{QStringLiteral("East"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("1")}));
+        QCOMPARE(w.grid.rows, 4);
+
+        // N regions, in groups of three with one value (so the places go 1, 1, 1, 4, 4, 4, ...); in February only the even regions have a record
+        const int n = 5000;
+        QByteArray def = cacheDefinition();
+        QByteArray names;
+        for (int i = 0; i < n; ++i) names += "<s v=\"R" + QByteArray::number(i) + "\"/>";
+        def.replace("<s v=\"East\"/><s v=\"West\"/>", names);
+        def.replace("sharedItems count=\"2\"><s v=\"R0\"", "sharedItems count=\"" + QByteArray::number(n) + "\"><s v=\"R0\"");
+        QByteArray rec = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<pivotCacheRecords xmlns=\"" + QByteArray(kNs) + "\" count=\"" + QByteArray::number(n + n / 2) + "\">";
+        for (int i = 0; i < n; ++i) {
+            rec += "<r><x v=\"" + QByteArray::number(i) + "\"/><x v=\"0\"/><n v=\"" + QByteArray::number(i / 3 + 1) + "\"/></r>";
+            if (i % 2 == 0) rec += "<r><x v=\"" + QByteArray::number(i) + "\"/><x v=\"1\"/><n v=\"" + QByteArray::number(n - i) + "\"/></r>";
+        }
+        rec += "</pivotCacheRecords>";
+        QString items = QStringLiteral("<items count=\"%1\">").arg(n + 1);
+        for (int i = 0; i < n; ++i) items += QStringLiteral("<item x=\"%1\"/>").arg(i);
+        items += QStringLiteral("<item t=\"default\"/></items>");
+        const QByteArray table = tableDefinition(true, QString(), QStringLiteral("<pivotField axis=\"axisRow\" compact=\"0\" outline=\"0\" showAll=\"0\">") + items + QStringLiteral("</pivotField>"));
+        for (bool up : {false, true}) {
+            Worked big = work(table, def, rec);
+            QVERIFY2(big.ok, qPrintable(big.why));
+            big.table.dataFields[0].showDataAs = up ? QStringLiteral("rankAscending") : QStringLiteral("rankDescending");
+            big.table.dataFields[0].baseField = 0;
+            qint64 counted = 0;
+            PivotOptions options;
+            options.rankWorkDone = &counted;
+            QVERIFY2(computePivot(big.table, big.cache, &big.grid, &big.why, options), qPrintable(big.why));
+            // (the sorted values are looked up once for each cell: a few times the cells, where counting at each cell would be the cells times the lines)
+            QVERIFY2(counted > 0 && counted < 40 * n, qPrintable(QString::number(counted)));
+            for (int i = 0; i < n; i += 7) {
+                const int group = i / 3;
+                const int want = up ? 3 * group + 1 : 1 + n - std::min(n, 3 * (group + 1));
+                QCOMPARE(text(big.grid, 2 + i, 1), QString::number(want));
+            }
+            // (February: only the even regions have a value, and they are ranked among themselves; an odd region shows nothing)
+            QCOMPARE(text(big.grid, 2 + 1, 2), QString());
+            QCOMPARE(text(big.grid, 2 + 0, 2), QString::number(up ? n / 2 : 1));
+            QCOMPARE(text(big.grid, 2 + 2, 2), QString::number(up ? n / 2 - 1 : 2));
+        }
+    }
+
     // A field's items sorted by their labels, or by a value, and left out by a filter on the labels, the values, or the first or last few items.
     void aFieldIsSortedAndFiltered()
     {
