@@ -292,7 +292,7 @@ private Q_SLOTS:
         QStringList names;
         for (int i = 0; i < page->childCount(); ++i)
             if (QAccessibleInterface *c = page->child(i); c && c->object() == nullptr) names << c->text(QAccessible::Name);
-        QVERIFY2(names.contains(QStringLiteral("Text box: Slide 2")), qPrintable(names.join(QLatin1Char('\n'))));
+        QVERIFY2(names.contains(QStringLiteral("Title: Slide 2")), qPrintable(names.join(QLatin1Char('\n'))));
         for (const QString &n : names) QVERIFY2(!n.contains(QChar::ObjectReplacementCharacter), qPrintable(n));
     }
 
