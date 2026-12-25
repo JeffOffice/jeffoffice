@@ -81,6 +81,8 @@ struct Picture {
 struct Story {
     QString part;
     bool note = false, endnote = false;
+    bool autoMark = false;          // a note: it has \chftn (its mark is the automatic number)
+    QString firstText;              // a note: its first run of text (a note without \chftn begins with its own mark)
     int slot = -1;
     QByteArray body;
     QByteArray runs;
@@ -546,6 +548,7 @@ void Reader::flushText(Story &s)
     if (!rpr.isEmpty()) x += "<w:rPr>" + rpr + "</w:rPr>";
     x += "<w:t xml:space=\"preserve\">" + xmlEscape(s.text) + "</w:t></w:r>";
     x = revisionWrapped(s.textChr, x);
+    if (s.note && !s.autoMark && s.firstText.isEmpty()) s.firstText = s.text;
     s.text.clear();
     if (spend(x.size())) s.runs += x;
 }
@@ -1358,12 +1361,25 @@ void Reader::finishNote(const State &g)
     m_stories.pop_back();
     if (m_stopped) return;
     const int kind = s->endnote ? 1 : 0;
+    // (A note that has no \chftn and begins with the superscript words that end the text before it has those words, at most 16 letters, for its mark.)
+    QString mark;
+    {
+        Story &parent = story();
+        if (!s->autoMark && !s->firstText.isEmpty() && parent.textChr.vert == 1)
+            for (qsizetype n = std::min<qsizetype>({16, parent.text.size(), s->firstText.size()}); n > 0; --n)
+                if (s->firstText.startsWith(parent.text.right(n))) {
+                    mark = parent.text.right(n);
+                    parent.text.chop(n);
+                    break;
+                }
+    }
     const int id = ++m_noteCount[kind];
     const char *tag = kind ? "w:endnote" : "w:footnote";
     m_notesXml[kind] += QByteArray("<") + tag + " w:id=\"" + num(id) + "\">" + body + "</" + tag + ">";
     Chr c = m_stack[m_stack.size() - 2].chr;
     c.vert = 1;
-    addRaw(story(), QByteArray(kind ? "<w:endnoteReference w:id=\"" : "<w:footnoteReference w:id=\"") + num(id) + "\"/>", c);
+    if (!mark.isEmpty()) addRaw(story(), QByteArray(kind ? "<w:endnoteReference" : "<w:footnoteReference") + " w:customMarkFollows=\"1\" w:id=\"" + num(id) + "\"/><w:t xml:space=\"preserve\">" + xmlEscape(mark) + "</w:t>", c);
+    else addRaw(story(), QByteArray(kind ? "<w:endnoteReference w:id=\"" : "<w:footnoteReference w:id=\"") + num(id) + "\"/>", c);
 }
 
 QString Reader::addMedia(const QString &part, const QByteArray &bytes, const QString &ext)
@@ -2184,7 +2200,9 @@ void Reader::word(uint32_t h, const char *name, int len, bool has, int param)
     case H("chdate"): case H("chdpl"): case H("chdpa"): if (g.dest == Dest::Normal || g.dest == Dest::Header || g.dest == Dest::Footnote) { if (room(4)) addField("DATE", QString()); } break;
     case H("chtime"): if (g.dest == Dest::Normal || g.dest == Dest::Header || g.dest == Dest::Footnote) { if (room(4)) addField("TIME", QString()); } break;
     case H("chftn"):
-        if (g.dest == Dest::Footnote && !m_stopped) {
+        // (A group inside a note goes on as text, so the mark the format puts in its own group is in the note's story but not in the note's destination.)
+        if ((g.dest == Dest::Footnote || (g.dest == Dest::Normal && !m_stories.empty() && m_stories.back()->note)) && !m_stopped) {
+            if (!m_stories.empty()) m_stories.back()->autoMark = true;
             Chr c = g.chr;
             c.vert = 1;
             addRaw(story(), story().endnote ? "<w:endnoteRef/>" : "<w:footnoteRef/>", c);
