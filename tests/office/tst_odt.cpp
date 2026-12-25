@@ -19,6 +19,7 @@
 #include "wml/wml.h"
 #include "wml/xmltree.h"
 
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -4627,6 +4628,12 @@ private Q_SLOTS:
             const QStringList p = readWith(QByteArray(" style:lines=\"3\"") + distance);
             QVERIFY2(p.size() == 2 && !p[0].contains(QLatin1String("hSpace")), distance);
         }
+        // twelve characters outside the basic plane: ten of them, whole
+        const QString twelve = ucs({0x1F600}).repeated(12);
+        const QStringList wide = readDropCap(" style:lines=\"3\" style:length=\"5000\"", twelve);
+        QVERIFY2(wide.size() == 2 && wide[0].endsWith(ucs({0x1F600}).repeated(10)) && wide[1] == ucs({0x1F600}).repeated(2), qPrintable(wide.join(QLatin1Char('|'))));
+        // only spaces, or no text: an ordinary paragraph
+        for (const QString &text : {QStringLiteral("   "), QString()}) QCOMPARE(readDropCap(" style:lines=\"3\"", text).size(), 1);
         // a paragraph with none reads as it did
         QCOMPARE(readWith("").size(), 1);
     }
@@ -4837,6 +4844,33 @@ private Q_SLOTS:
         const QString long_ = QStringLiteral("Story begins ") + QString(20000, QLatin1Char('x'));
         const QStringList many = readDropCap(" style:lines=\"3\"", long_);
         QVERIFY2(many.size() == 2 && many[0].endsWith(QLatin1String("]S")) && many[1].size() == long_.size() - 1, qPrintable(QString::number(many.size())));
+    }
+
+    // The bytes the writer of the version before drop caps made for this document are recorded here (the digest of content.xml and styles.xml, which the writer makes the same on every machine), so a document with no drop cap is held to them.
+    static QByteArray fixedDocumentWithNoDropCap(QStringList *notes)
+    {
+        DocxHeld h;
+        h.numbering = numberingOne();
+        h.styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+                   "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:keepNext/><w:outlineLvl w:val=\"0\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"32\"/></w:rPr></w:style>";
+        h.body = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>"
+                 "<w:p><w:pPr><w:framePr w:dropCap=\"none\"/></w:pPr><w:r><w:t>Plain</w:t></w:r></w:p>"
+                 "<w:p><w:pPr>" + kMarkInserted() + "</w:pPr><w:r><w:t>Tracked mark</w:t></w:r></w:p>"
+                 "<w:p><w:bookmarkStart w:id=\"3\" w:name=\"mark\"/><w:r><w:t>Marked</w:t></w:r></w:p><w:bookmarkEnd w:id=\"3\"/>"
+                 "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t xml:space=\"preserve\">  Leading spaces and a break</w:t></w:r></w:p>"
+                 "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>"
+                 "<w:p><w:r><w:t>Last</w:t></w:r></w:p>";
+        return odtOfHeld(h, notes);
+    }
+
+    void aDocumentWithNoDropCapIsWrittenAsTheVersionBeforeDropCapsWroteIt()
+    {
+        QStringList notes;
+        const QByteArray odt = fixedDocumentWithNoDropCap(&notes);
+        QMap<QString, QByteArray> files;
+        QVERIFY(jp::readZip(odt, files));
+        QVERIFY(notes.isEmpty());
+        QCOMPARE(QCryptographicHash::hash(files.value(QStringLiteral("content.xml")) + files.value(QStringLiteral("styles.xml")), QCryptographicHash::Sha256).toHex(), QByteArray("25dca6f4783d00760f899b7d7632fd4629ea8598cb59f596ead0e249899273dd"));
     }
 
     void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()
