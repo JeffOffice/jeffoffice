@@ -137,7 +137,7 @@ struct Found {
     QHash<QString, bool> controlForms;   // the form controls of the document by id: whether this program holds the kind (counted to kMaxControlIdsCounted)
     QSet<QString> controlShapes;         // the ids the draw:control shapes name
     QSet<QString> controlKindsLeftOut;   // the kinds of control it has no kind for, in words
-    bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, conditional = false, styleMaps = false, validation = false;
+    bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, buttonLinks = false, conditional = false, styleMaps = false, validation = false;
     OdsPageDefs pages;   // the page styles, the print setup, and the database ranges (odsprint.h)
     QString nullDate = QStringLiteral("1899-12-30");
     bool iterate = false;
@@ -283,6 +283,7 @@ private:
         const QString kind = odsControlKindName(name);
         const bool held = odsControlHeld(name);
         if (!held && kind.isEmpty()) return;
+        if (name == QLatin1String("button") && (!attr(a, NS_FORM, QLatin1String("target-location")).isEmpty() || !attr(a, QLatin1String("http://www.w3.org/1999/xlink"), QLatin1String("href")).isEmpty())) m_f.buttonLinks = true;
         if (!held) m_f.controlKindsLeftOut.insert(kind);
         QString id = attr(a, QLatin1String("http://www.w3.org/XML/1998/namespace"), QLatin1String("id"));
         if (id.isEmpty()) id = attr(a, NS_FORM, QLatin1String("id"));
@@ -869,7 +870,18 @@ void controlMarks(QByteArrayView inside, QByteArray *out, qint64 *counted, bool 
         if (++*counted > kMaxControlIdsCounted) break;
         QByteArray id = idOf(tag, "xml:id");
         if (id.isEmpty()) id = idOf(tag, "form:id");
-        controls += "<form:" + name.toLatin1() + id + "/>";
+        // (a button's address is marked, so that the first pass tells of it)
+        bool linked = false;
+        if (name == QLatin1String("button")) {
+            const QByteArrayView target = xmlscan::attribute(tag, "form:target-location", &linked);
+            linked = linked && !target.isEmpty() && target.indexOf('"') < 0;
+            if (!linked) {
+                bool href = false;
+                const QByteArrayView h = xmlscan::attribute(tag, "xlink:href", &href);
+                linked = href && !h.isEmpty();
+            }
+        }
+        controls += "<form:" + name.toLatin1() + id + (linked ? " form:target-location=\"x\"" : "") + "/>";
     }
     if (!controls.isEmpty()) out->append("<form:form>" + controls + "</form:form>");
     for (qsizetype at = 0; draw && (at = inside.indexOf(QByteArrayView("<draw:control"), at)) >= 0;) {
@@ -1489,6 +1501,7 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     // (the pivot tables are read now; those that can be held are made when the workbook's pivot tables are first asked for, and what is left is said then: Workbook::skippedFeatures)
     if (m.found.pivotCount > 0) m.pivotDefs = readOdsPivotDefs(m.content, m.head, m.tail, m.renames);
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
+    if (m.found.buttonLinks) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "what buttons open (a web address, a file, or a program)");
     // (the tracked changes are counted, and held as they are for a copy that is an .ods again; a copy of another kind does not have them, and says so)
     info->trackedChanges.records = m.found.trackedRecords;
     if (m.found.trackedRecords > 0) {

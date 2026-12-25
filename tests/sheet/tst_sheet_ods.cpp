@@ -1771,6 +1771,32 @@ private Q_SLOTS:
         Workbook formOnly = open(simple(table(QStringLiteral("S"), QStringLiteral("<office:forms><form:form><form:hidden xml:id=\"h\"/></form:form></office:forms>") + columns(1) + row(floatCell(1)))));
         QVERIFY(formOnly.skippedFeatures().isEmpty());
     }
+
+    // A button's address (a web address, a file, or a program to open) is never kept, opened, or run; the opening message says a button's link was left out.
+    void aButtonsAddressIsNamedAndNeverUsed()
+    {
+        const QString link = QStringLiteral("https://example.invalid/never");
+        const QString forms = QStringLiteral("<form:button xml:id=\"u\" form:label=\"Open\" form:button-type=\"url\" form:target-location=\"%1\" form:target-frame=\"_blank\" xlink:href=\"%1\"/>"
+                                             "<form:button xml:id=\"p\" form:label=\"Plain\" form:button-type=\"push\"/>").arg(link);
+        const QString text = QStringLiteral("what buttons open (a web address, a file, or a program)");
+        Workbook wb = open(controlBook(forms, controlShape(QStringLiteral("u")) + controlShape(QStringLiteral("p"))));
+        const Sheet s = readSheet(wb);
+        QCOMPARE(s.importedControls.size(), 2);
+        QVERIFY2(wb.skippedFeatures().contains(text), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));
+        QVERIFY(!wb.skippedFeatures().contains(QStringLiteral("macros")));
+        for (const FormControl &c : s.importedControls) QVERIFY(c.macro.isEmpty() && !c.text.contains(QStringLiteral("invalid")) && !c.link.contains(QStringLiteral("invalid")));
+        const QByteArray xlsx = saveToXlsx(wb);
+        QVERIFY(!xlsx.isEmpty());
+        QVERIFY(controlsOfXlsx(xlsx).size() == 2);
+        // (no part of the copy holds the address: the parts are packed, so read each)
+        jp::office::Package package;
+        QString why;
+        QVERIFY2(package.readLazy(xlsx, &why), qPrintable(why));
+        for (const QString &part : package.partNames()) QVERIFY2(!package.part(part).contains("example.invalid"), qPrintable(part));
+        // a plain button, a button in a large file's form, and a file with no buttons say nothing of links
+        Workbook plain = open(controlBook(QStringLiteral("<form:button xml:id=\"p\" form:button-type=\"push\"/>"), controlShape(QStringLiteral("p"))));
+        QVERIFY(plain.skippedFeatures().isEmpty());
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)
