@@ -20,6 +20,8 @@
 #include <QFontMetricsF>
 #include <QHash>
 #include <QPainter>
+#include <QTextLayout>
+#include <QTextLine>
 
 #include <functional>
 #include <memory>
@@ -141,6 +143,7 @@ private:
     static QPair<qreal, qreal> lineAcross(const QPainter *p, int edge, int first, int thickness, bool vertical);
     static void fillLine(QPainter *p, int edge, int first, int thickness, int from, int length, bool vertical, const QColor &color);
     void drawText(QPainter *p, const QRect &cell, const QRect &box, const QRect &area, const CellLook &look, const Shown &shown, const PaintOptions &o);
+    std::vector<QTextLine> layoutRuns(QTextLayout &layout, const QFont &font, const CellLook &look, const Shown &shown, qsizetype length, bool wrap, int width, double *height);
     void drawHeaderText(QPainter *p, const QRect &cell, const QString &text);
     void drawBar(QPainter *p, const QRect &cell, const CondBar &bar, bool gridlines);
     void drawIcon(QPainter *p, const QRect &cell, const QString &set, int index, int count, int size);

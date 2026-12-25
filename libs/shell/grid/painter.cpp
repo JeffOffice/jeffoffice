@@ -659,6 +659,59 @@ static void drawUnderlineLines(QPainter *p, Underline kind, const QRect &cell, c
     if (twice) p->fillRect(QRect(left, y + t + 1, w, t), ink);
 }
 
+// The formatting inside a text: each run in its own font, laid out as one text in `layout` (broken into lines `width` wide if `wrap`); the lines, and the height of them all in `*height`.
+std::vector<QTextLine> GridPainter::layoutRuns(QTextLayout &layout, const QFont &font, const CellLook &look, const Shown &sh, qsizetype length, bool wrap, int width, double *height)
+{
+    QList<QTextLayout::FormatRange> formats;
+    for (size_t i = 0; i < sh.runs.size(); ++i) {
+        const TextRun &run = sh.runs[i];
+        const int from = run.start, to = i + 1 < sh.runs.size() ? sh.runs[i + 1].start : int(length);
+        if (to <= from) continue;
+        QTextLayout::FormatRange range;
+        range.start = from;
+        range.length = to - from;
+        QFont rf = font;
+        Underline underline = look.underline;
+        bool strike = look.strike;
+        if (run.own) {
+            rf = QFont(drawFamily(run.family));
+            rf.setPixelSize(std::max(1, int(std::lround(run.pointSize * 96.0 / 72.0 * m_sheet->layout().zoom() * (run.vertAlign ? 0.65 : 1.0)))));
+            rf.setBold(run.bold);
+            rf.setItalic(run.italic);
+            rf.setKerning(false);
+            rf.setStyleStrategy(QFont::PreferAntialias);
+            rf.setHintingPreference(QFont::PreferNoHinting);
+            underline = run.underline;
+            strike = run.strike;
+        }
+        rf.setUnderline(underline == Underline::Single || underline == Underline::SingleAccounting);
+        rf.setStrikeOut(strike);
+        range.format.setFont(rf);
+        if (run.vertAlign == 1) range.format.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+        else if (run.vertAlign == 2) range.format.setVerticalAlignment(QTextCharFormat::AlignSubScript);
+        range.format.setForeground(solid(m_mono ? 0xFF000000u : run.color ? run.color : sh.color ? sh.color : look.textColor));
+        formats.append(range);
+    }
+    layout.setFormats(formats);
+    QTextOption option;
+    option.setWrapMode(wrap ? QTextOption::WordWrap : QTextOption::NoWrap);
+    layout.setTextOption(option);
+    layout.beginLayout();
+    std::vector<QTextLine> lines;
+    *height = 0;
+    for (;;) {
+        QTextLine line = layout.createLine();
+        if (!line.isValid()) break;
+        line.setLineWidth(wrap ? std::max(1, width) : 1e7);
+        line.setPosition(QPointF(0, *height));
+        *height += line.height();
+        lines.push_back(line);
+        if (lines.size() > 500) break;
+    }
+    layout.endLayout();
+    return lines;
+}
+
 void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, const QRect &area, const CellLook &look, const Shown &sh, const PaintOptions &o)
 {
     const GridLayout &L = m_sheet->layout();
@@ -737,53 +790,8 @@ void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, con
     // Formatting inside the text: each run in its own font, laid out as one text (wrapped if the cell wraps).
     if (!sh.runs.empty() && look.rotation == 0 && look.readingOrder != 2 && !sh.hashes) {
         QTextLayout layout(text, font);
-        QList<QTextLayout::FormatRange> formats;
-        for (size_t i = 0; i < sh.runs.size(); ++i) {
-            const TextRun &run = sh.runs[i];
-            const int from = run.start, to = i + 1 < sh.runs.size() ? sh.runs[i + 1].start : int(text.size());
-            if (to <= from) continue;
-            QTextLayout::FormatRange range;
-            range.start = from;
-            range.length = to - from;
-            QFont rf = font;
-            Underline underline = look.underline;
-            bool strike = look.strike;
-            if (run.own) {
-                rf = QFont(drawFamily(run.family));
-                rf.setPixelSize(std::max(1, int(std::lround(run.pointSize * 96.0 / 72.0 * z * (run.vertAlign ? 0.65 : 1.0)))));
-                rf.setBold(run.bold);
-                rf.setItalic(run.italic);
-                rf.setKerning(false);
-                rf.setStyleStrategy(QFont::PreferAntialias);
-                rf.setHintingPreference(QFont::PreferNoHinting);
-                underline = run.underline;
-                strike = run.strike;
-            }
-            rf.setUnderline(underline == Underline::Single || underline == Underline::SingleAccounting);
-            rf.setStrikeOut(strike);
-            range.format.setFont(rf);
-            if (run.vertAlign == 1) range.format.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
-            else if (run.vertAlign == 2) range.format.setVerticalAlignment(QTextCharFormat::AlignSubScript);
-            range.format.setForeground(solid(m_mono ? 0xFF000000u : run.color ? run.color : sh.color ? sh.color : look.textColor));
-            formats.append(range);
-        }
-        layout.setFormats(formats);
-        QTextOption option;
-        option.setWrapMode(look.wrap ? QTextOption::WordWrap : QTextOption::NoWrap);
-        layout.setTextOption(option);
-        layout.beginLayout();
-        std::vector<QTextLine> lines;
         double height = 0;
-        for (;;) {
-            QTextLine line = layout.createLine();
-            if (!line.isValid()) break;
-            line.setLineWidth(look.wrap ? std::max(1, r.width()) : 1e7);
-            line.setPosition(QPointF(0, height));
-            height += line.height();
-            lines.push_back(line);
-            if (lines.size() > 500) break;
-        }
-        layout.endLayout();
+        const std::vector<QTextLine> lines = layoutRuns(layout, font, look, sh, text.size(), look.wrap, r.width(), &height);
         const double top = (flags & Qt::AlignTop) ? r.top() : (flags & Qt::AlignVCenter) ? r.top() + (r.height() - height) / 2 : r.bottom() + 1 - height;
         p->save();
         p->setClipRect(box & area);
@@ -849,6 +857,30 @@ void GridPainter::drawText(QPainter *p, const QRect &cell, const QRect &box, con
                 if (!clip) p->setClipRect(area);
             }
             if (clip) p->setClipRect(area);
+            return;
+        }
+    }
+    if (!sh.runs.empty() && look.rotation != 0 && look.rotation != 255 && look.readingOrder != 2 && !sh.hashes) {
+        // turned, with formatting inside the text: one line (a break in it is a space, as below), each run in its own look, in the box and about the middle of it as below
+        QString oneLine = text;
+        oneLine.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        QTextLayout layout(oneLine, font);
+        double th = 0;
+        const std::vector<QTextLine> lines = layoutRuns(layout, font, look, sh, oneLine.size(), false, 0, &th);
+        if (!lines.empty()) {
+            const int turn = look.rotation <= 90 ? look.rotation : -(look.rotation - 90);
+            const double rad = turn * 3.14159265358979323846 / 180.0;
+            const double tw = lines.front().naturalTextWidth();
+            const double bw = std::abs(tw * std::cos(rad)) + th * std::abs(std::sin(rad)), bh = std::abs(tw * std::sin(rad)) + th * std::abs(std::cos(rad));
+            const double bx = sh.align == HAlign::Right ? r.right() + 1 - bw : sh.align == HAlign::Center || sh.align == HAlign::CenterContinuous ? r.left() + (r.width() - bw) / 2 : r.left();
+            const double by = look.vertical == VAlign::Top || look.vertical == VAlign::Justify || look.vertical == VAlign::Distributed ? r.top() : look.vertical == VAlign::Center ? r.top() + (r.height() - bh) / 2
+                                                                                                                                                      : r.bottom() + 1 - bh;
+            p->save();
+            p->setClipRect(cell & area);
+            p->translate(QPointF(bx + bw / 2, by + bh / 2));
+            p->rotate(-turn);
+            lines.front().draw(p, QPointF(-tw / 2, -th / 2));
+            p->restore();
             return;
         }
     }
