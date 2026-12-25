@@ -25,6 +25,9 @@ namespace jp::office::sheet {
 enum class ControlKind : quint8 { CheckBox, Radio, Button, Drop, List, Spin, Scroll, GroupBox, Label };
 
 constexpr int kMaxFormControls = 5000;
+// The controls, and the characters of their labels, of a whole workbook written to the .xlsx form from an OpenDocument one (real workbooks have a few hundred controls and a few thousand characters of labels).
+constexpr qint64 kMaxControlsPerBook = 20000;
+constexpr qint64 kMaxControlTextPerBook = 4000000;
 constexpr qint64 kMaxControlPartBytes = qint64(32) << 20;
 // A shape's number must fit an int (the notes' code reads it as one): a larger number in a file is not one this program uses, and a number it makes is below this.
 constexpr qint64 kMaxShapeId = 2147483647;
