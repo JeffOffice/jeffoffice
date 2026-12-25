@@ -1188,8 +1188,44 @@ private Q_SLOTS:
                                    "\\pard\\s0 {Plain }{\\b bold}{\\field{\\*\\fldinst HYPERLINK \"https://example.com/a\"}{\\fldrslt {link}}}\\par\n}\n"));
     }
 
-    // ---- comments
+    // ---- comments written to .rtf
 
+    static QByteArray docxWithComments(const QByteArray &body, const QByteArray &comments, const QString &commentTarget = QString(), const QString &bodyTarget = QString(), const QByteArray &extended = QByteArray(), const QByteArray &footnotes = QByteArray(), bool pictures = false)
+    {
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\"";
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + "><w:body>" + body + "</w:body></w:document>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        const QString type = rel + (pictures ? QStringLiteral("image") : QStringLiteral("hyperlink"));
+        if (pictures) {
+            const QByteArray png = QByteArray("\x89PNG\r\n\x1a\n") + QByteArray(64, 'x');
+            w.addPart(QStringLiteral("/word/media/body.png"), png, QStringLiteral("image/png"));
+            w.addPart(QStringLiteral("/word/media/comment.png"), png + "c", QStringLiteral("image/png"));
+        }
+        if (!bodyTarget.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId9"), type, bodyTarget, !pictures);
+        if (!comments.isEmpty()) {
+            w.addPart(QStringLiteral("/word/comments.xml"), "<w:comments " + ns + ">" + comments + "</w:comments>", QStringLiteral("application/xml"));
+            w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("comments"), QStringLiteral("/word/comments.xml"));
+            if (!commentTarget.isEmpty()) w.addRelationshipWithId(QStringLiteral("/word/comments.xml"), QStringLiteral("rId9"), type, commentTarget, !pictures);
+        }
+        if (!extended.isEmpty()) {
+            w.addPart(QStringLiteral("/word/commentsExtended.xml"), "<w15:commentsEx " + ns + ">" + extended + "</w15:commentsEx>", QStringLiteral("application/xml"));
+            w.addRelationship(QStringLiteral("/word/document.xml"), QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/commentsExtended"), QStringLiteral("/word/commentsExtended.xml"));
+        }
+        if (!footnotes.isEmpty()) {
+            w.addPart(QStringLiteral("/word/footnotes.xml"), "<w:footnotes " + ns + ">" + footnotes + "</w:footnotes>", QStringLiteral("application/xml"));
+            w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("footnotes"), QStringLiteral("/word/footnotes.xml"));
+        }
+        return w.finish();
+    }
+    static QByteArray cStart(int id) { return "<w:commentRangeStart w:id=\"" + QByteArray::number(id) + "\"/>"; }
+    static QByteArray cEnd(int id) { return "<w:commentRangeEnd w:id=\"" + QByteArray::number(id) + "\"/>"; }
+    static QByteArray cRef(int id) { return "<w:r><w:commentReference w:id=\"" + QByteArray::number(id) + "\"/></w:r>"; }
+    static QByteArray cPart(int id, const QByteArray &paragraphs, const QByteArray &who = "Pat Doe", const QByteArray &initials = "PD", const QByteArray &date = "2026-03-05T10:20:00Z")
+    {
+        return "<w:comment w:id=\"" + QByteArray::number(id) + "\" w:author=\"" + who + "\" w:initials=\"" + initials + "\" w:date=\"" + date + "\">" + paragraphs + "</w:comment>";
+    }
     static QVector<wml::CommentPart> commentsOf(const Document &d)
     {
         QVector<wml::CommentPart> out;
@@ -1209,6 +1245,184 @@ private Q_SLOTS:
                 out += QLatin1String(start ? "S" : end ? "E" : "R") + idIn.match(QString::fromUtf8(in.raw)).captured(1) + QLatin1Char(' ');
             }
         return out.trimmed();
+    }
+
+    void aCommentIsWrittenWithItsRangeAuthorInitialsDateAndWords()
+    {
+        const QByteArray docx = docxWithComments("<w:p>" + wr("Before ") + cStart(3) + wr("marked") + cEnd(3) + cRef(3) + wr(" after") + "</w:p>",
+                                                 cPart(3, "<w:p>" + wr("First words") + "</w:p><w:p>" + wr("Second") + "</w:p>"));
+        QByteArray file;
+        QStringList left;
+        const Document back = reopened(docx, &file, &left);
+        QVERIFY2(left.isEmpty(), qPrintable(left.join(QLatin1Char('|'))));
+        QVERIFY2(file.contains("{marked}{\\*\\atrfend 3}{\\*\\atnid PD}{\\*\\atnauthor Pat Doe}\\chatn{\\*\\annotation{\\*\\atnref 3}{\\*\\atndate 132328084}"), file.constData());
+        QVERIFY2(file.contains("{\\*\\atrfstart 3}"), file.constData());
+        QCOMPARE(commentMarks(back), QStringLiteral("S1 E1 R1"));
+        const QVector<wml::CommentPart> all = commentsOf(back);
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all[0].author, QStringLiteral("Pat Doe"));
+        QCOMPARE(all[0].initials, QStringLiteral("PD"));
+        QCOMPARE(all[0].date, QStringLiteral("2026-03-05T10:20:00Z"));
+        QCOMPARE(paragraphText(all[0].blocks.value(0)), QStringLiteral("First words"));
+        QCOMPARE(paragraphText(all[0].blocks.value(1)), QStringLiteral("Second"));
+    }
+
+    void twoOverlappingRangesKeepTheirOrder()
+    {
+        const QByteArray docx = docxWithComments("<w:p>" + wr("a") + cStart(5) + wr("b") + cStart(9) + wr("c") + cEnd(5) + cRef(5) + wr("d") + cEnd(9) + cRef(9) + "</w:p>",
+                                                 cPart(5, "<w:p>" + wr("five") + "</w:p>") + cPart(9, "<w:p>" + wr("nine") + "</w:p>", "Lee", "L"));
+        const Document back = reopened(docx);
+        QCOMPARE(commentMarks(back), QStringLiteral("S1 S2 E1 R1 E2 R2"));
+        const QVector<wml::CommentPart> all = commentsOf(back);
+        QCOMPARE(all.size(), 2);
+        QCOMPARE(all[0].author, QStringLiteral("Pat Doe"));
+        QCOMPARE(all[1].author, QStringLiteral("Lee"));
+        QCOMPARE(paragraphText(all[1].blocks.value(0)), QStringLiteral("nine"));
+    }
+
+    void aCommentInATableCellStaysInThatCell()
+    {
+        const QByteArray cell = "<w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr><w:p>" + wr("in ") + cStart(1) + wr("cell") + cEnd(1) + cRef(1) + "</w:p></w:tc>";
+        const QByteArray docx = docxWithComments("<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr>" + cell + "</w:tr></w:tbl><w:p>" + wr("out") + "</w:p>", cPart(1, "<w:p>" + wr("cell words") + "</w:p>"));
+        QByteArray file;
+        const Document back = reopened(docx, &file);
+        QCOMPARE(int(file.count("{\\*\\annotation")), 1);
+        int refBlock = -1;
+        QCOMPARE(commentMarks(back, &refBlock), QStringLiteral("S1 E1 R1"));
+        int tcOpen = -1, tcClose = -1;
+        for (int i = 0; i < back.body.size(); ++i)
+            if (back.body[i].isRaw && back.body[i].tag == QLatin1String("tc")) (back.body[i].role == Inline::Open ? tcOpen : tcClose) = i;
+        QVERIFY(tcOpen >= 0 && tcClose > tcOpen);
+        QVERIFY(refBlock > tcOpen && refBlock < tcClose);
+        QCOMPARE(commentsOf(back).size(), 1);
+    }
+
+    void aCommentInANoteIsToldAndItsWordsStay()
+    {
+        const QByteArray note1 = note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" note ") + cStart(2) + wr("words") + cEnd(2) + cRef(2) + "</w:p>");
+        const QByteArray docx = docxWithComments("<w:p>" + wr("x") + ref("footnote", 1) + "</w:p>", cPart(2, "<w:p>" + wr("inside") + "</w:p>"), QString(), QString(), QByteArray(), note1);
+        QByteArray file;
+        QStringList left;
+        reopened(docx, &file, &left);
+        QCOMPARE(int(file.count("{\\*\\annotation")), 0);
+        QVERIFY2(!file.contains("atrfstart"), file.constData());
+        QVERIFY2(file.contains("words"), file.constData());
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("comments inside notes (the words stay, the comments do not)")), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
+    void theLooksOfACommentsWordsAreWritten()
+    {
+        const QByteArray docx = docxWithComments("<w:p>" + cStart(4) + wr("x") + cEnd(4) + cRef(4) + "</w:p>",
+                                                 cPart(4, "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr>" + wr("Bold", "<w:b/>") + wr(" and ", "<w:i/>") + wr("plain") + "</w:p>"));
+        const Document back = reopened(docx);
+        const QVector<wml::CommentPart> all = commentsOf(back);
+        QCOMPARE(all.size(), 1);
+        const QString xml = partText(back, "/word/comments.xml");
+        QVERIFY2(xml.contains(QLatin1String("<w:b/>")) && xml.contains(QLatin1String("<w:i/>")) && xml.contains(QLatin1String("w:jc w:val=\"center\"")), qPrintable(xml));
+        QCOMPARE(paragraphText(all[0].blocks.value(0)), QStringLiteral("Bold and plain"));
+    }
+
+    void aLinkInACommentUsesTheRelationshipsOfTheCommentsPartNeverTheBodys()
+    {
+        const QByteArray body = "<w:p>" + cStart(1) + wr("x") + cEnd(1) + cRef(1) + "</w:p>" + linkPara("body link");
+        QByteArray file;
+        reopened(docxWithComments(body, cPart(1, linkPara("note link")), QStringLiteral("https://comment.example/"), QStringLiteral("https://body.example/")), &file);
+        QCOMPARE(int(file.count("HYPERLINK \"https://body.example/\"")), 1);
+        QCOMPARE(int(file.count("HYPERLINK \"https://comment.example/\"")), 1);
+        // With no relationships of its own the comment's link is plain words.
+        reopened(docxWithComments(body, cPart(1, linkPara("note link")), QString(), QStringLiteral("https://body.example/")), &file);
+        QCOMPARE(int(file.count("HYPERLINK \"https://body.example/\"")), 1);
+        QVERIFY2(file.contains("note link"), file.constData());
+    }
+
+    void aPictureInACommentUsesTheRelationshipsOfTheCommentsPartNeverTheBodys()
+    {
+        const QByteArray body = "<w:p>" + cStart(1) + wr("x") + cEnd(1) + cRef(1) + "</w:p>" + picturePara();
+        QByteArray file;
+        reopened(docxWithComments(body, cPart(1, picturePara()), QStringLiteral("/word/media/comment.png"), QStringLiteral("/word/media/body.png"), QByteArray(), QByteArray(), true), &file);
+        QCOMPARE(int(file.count("\\pngblip")), 2);
+        // With none of its own the comment's picture is left out, and the body's stays.
+        reopened(docxWithComments(body, cPart(1, picturePara()), QString(), QStringLiteral("/word/media/body.png"), QByteArray(), QByteArray(), true), &file);
+        QCOMPARE(int(file.count("\\pngblip")), 1);
+    }
+
+    void repliesAndResolvedCommentsAreToldAndEachReplyIsAComment()
+    {
+        const QByteArray ext = "<w15:commentEx w15:paraId=\"11111111\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"22222222\" w15:paraIdParent=\"11111111\" w15:done=\"0\"/>";
+        const QByteArray docx = docxWithComments("<w:p>" + cStart(1) + cStart(2) + wr("x") + cEnd(1) + cRef(1) + cEnd(2) + cRef(2) + "</w:p>",
+                                                 cPart(1, "<w:p>" + wr("first") + "</w:p>") + cPart(2, "<w:p>" + wr("reply") + "</w:p>"), QString(), QString(), ext);
+        QStringList left;
+        const Document back = reopened(docx, nullptr, &left);
+        QCOMPARE(commentsOf(back).size(), 2);
+        const QString all = left.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("which comments are replies (each is saved as a comment of its own)")), qPrintable(all));
+        QVERIFY2(all.contains(QLatin1String("which comments are resolved (they are saved as open)")), qPrintable(all));
+        // Without them the notice does not name them.
+        reopened(docxWithComments("<w:p>" + cStart(1) + wr("x") + cEnd(1) + cRef(1) + "</w:p>", cPart(1, "<w:p>" + wr("first") + "</w:p>"), QString(), QString(), "<w15:commentEx w15:paraId=\"11111111\" w15:done=\"0\"/>"), nullptr, &left);
+        QVERIFY2(left.isEmpty(), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
+    void aCommentWithNoWordsFoundOrNoPlaceInTheTextIsToldNotWritten()
+    {
+        const QByteArray docx = docxWithComments("<w:p>" + wr("x") + cStart(8) + cEnd(8) + cRef(8) + "</w:p>", cPart(1, "<w:p>" + wr("lonely") + "</w:p>"));
+        QByteArray file;
+        QStringList left;
+        reopened(docx, &file, &left);
+        QCOMPARE(int(file.count("{\\*\\annotation")), 0);
+        QVERIFY2(!file.contains("atrfstart"), file.constData());
+        const QString all = left.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("comments whose words could not be found in the file")), qPrintable(all));
+        QVERIFY2(all.contains(QLatin1String("comments with no place in the text (they are left out)")), qPrintable(all));
+    }
+
+    void theWordsOfCommentsNeverPassTheMostInAllAndOnlyMoreThanOneMarkWritesOne()
+    {
+        const QByteArray words(120, 'a');
+        QByteArray body = "<w:p>";
+        QByteArray comments;
+        for (int i = 1; i <= 3; ++i) {
+            body += cStart(i) + wr("a") + cEnd(i) + cRef(i);
+            comments += cPart(i, "<w:p>" + wr(words) + "</w:p>");
+        }
+        Document d;
+        QVERIFY(wml::readDocx(docxWithComments(body + cRef(1) + "</w:p>", comments), &d));
+        QStringList left;
+        // Room for one comment and a half: the first is written (once, though it has two marks), the others would pass the most, and their range marks are not written either.
+        const QByteArray file = rtf::writeRtf(d, &left, nullptr, 200);
+        QCOMPARE(int(file.count("{\\*\\annotation")), 1);
+        QCOMPARE(int(file.count("atrfstart")), 1);
+        QCOMPARE(int(file.count("atrfend")), 1);
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("comments past the most")), qPrintable(left.join(QLatin1Char('|'))));
+        QCOMPARE(int(rtf::writeRtf(d).count("{\\*\\annotation")), 3);
+    }
+
+    void moreCommentsThanTheFileFormatReadsAreNotAllWritten()
+    {
+        QByteArray body = "<w:p>";
+        QByteArray comments;
+        const int n = wml::kMaxNotes + 25;
+        for (int i = 1; i <= n; ++i) {
+            body += cRef(i);
+            comments += "<w:comment w:id=\"" + QByteArray::number(i) + "\"><w:p/></w:comment>";
+        }
+        Document d;
+        QVERIFY(wml::readDocx(docxWithComments(body + "</w:p>", comments), &d));
+        QStringList left;
+        const QByteArray file = rtf::writeRtf(d, &left);
+        QCOMPARE(int(file.count("{\\*\\annotation")), wml::kMaxNotes);
+        QVERIFY(left.join(QLatin1Char('|')).contains(QLatin1String("could not be found")));
+    }
+
+    void aDocumentWithAnEmptyCommentsPartIsWrittenAsOneWithNone()
+    {
+        const QByteArray plain = "<w:p>" + wr("Plain ") + wr("bold", "<w:b/>") + "</w:p>";
+        Document a, b;
+        QVERIFY(wml::readDocx(docxWithComments(plain, "<w:comment w:id=\"1\"><w:p/></w:comment>"), &a));
+        QVERIFY(wml::readDocx(docxWithComments(plain, QByteArray()), &b));
+        QStringList left;
+        const QByteArray file = rtf::writeRtf(a, &left);
+        QCOMPARE(file.mid(file.indexOf("\\sectd")), rtf::writeRtf(b).mid(rtf::writeRtf(b).indexOf("\\sectd")));
+        QVERIFY(!file.contains("annotation"));
     }
 
     // ---- comments read from .rtf
