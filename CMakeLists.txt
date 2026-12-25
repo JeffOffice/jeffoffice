@@ -694,6 +694,7 @@ qt_add_executable(jdtests
   tests/deck/tst_deck_outlineimport.cpp
   tests/deck/tst_deck_pastetheme.cpp
   tests/deck/tst_deck_slidelist.cpp
+  tests/deck/tst_deck_slidetext.cpp
   tests/deck/tst_deck_slideshow.cpp
   tests/deck/tst_deck_sizelinks.cpp
   tests/deck/tst_deck_stablesaves.cpp

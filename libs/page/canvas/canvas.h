@@ -102,6 +102,10 @@ public:
     // the character at `pos` of the text being typed is.
     QRect screenRect(const QRectF &pageRect) const;
     QRect caretScreenRect(int pos) const;
+    // What a screen reader is told of the page, for an app to add to: a word for the kind of an object ("Title" for a slide's title; empty for none), and the order the
+    // objects are read in (`ids` holds them in the order they are drawn; an app puts them in reading order).
+    virtual QString accessibleKind(const Item &) const { return QString(); }
+    virtual void accessibleReadingOrder(QStringList &) const {}
 
 Q_SIGNALS:
     void zoomChanged(double zoom);

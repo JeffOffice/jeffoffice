@@ -4,6 +4,9 @@
 #include "app/icons.h"
 #include "core/deck.h"
 #include "core/masteredit.h"
+#include "core/reuse.h"
+
+#include <numeric>
 
 #include <QContextMenuEvent>
 #include <QCoreApplication>
@@ -14,7 +17,62 @@
 
 namespace jp {
 
-DeckCanvas::DeckCanvas(Editor *ed, QWidget *parent) : Canvas(ed, parent) { m_media = new EditorMedia(this); }
+DeckCanvas::DeckCanvas(Editor *ed, QWidget *parent) : Canvas(ed, parent)
+{
+    m_media = new EditorMedia(this);
+    // The name follows the slide and its title; one update for a run of edits (a keystroke in the title changes it, one in any other box does not).
+    m_nameTimer.setSingleShot(true);
+    m_nameTimer.setInterval(0);
+    connect(&m_nameTimer, &QTimer::timeout, this, &DeckCanvas::updateSlideName);
+    for (auto changed : {&Editor::pageChanged, &Editor::changed, &Editor::documentReplaced})
+        connect(ed, changed, &m_nameTimer, qOverload<>(&QTimer::start));
+    updateSlideName();
+}
+
+void DeckCanvas::updateSlideName()
+{
+    const Document *d = editor()->doc();
+    if (!d || d->pages.isEmpty() || !editor()->masterView().isEmpty()) return;
+    const int slide = std::clamp(editor()->currentPage(), 0, int(d->pages.size()) - 1);
+    const QString title = deck::slideTitle(*d, slide).simplified();
+    const bool hidden = d->pages[slide]->hidden;
+    const QString place = tr("Slide %1 of %2").arg(slide + 1).arg(d->pages.size());
+    QString name = title.isEmpty() ? tr("%1: no title").arg(place) : tr("%1: %2").arg(place, title.left(120));
+    if (hidden) name = tr("%1, hidden").arg(name);
+    if (name == accessibleName()) return;
+    setAccessibleName(name);   // (the widget tells a screen reader of the new name itself)
+}
+
+QString DeckCanvas::accessibleKind(const Item &it) const
+{
+    const QString type = deck::placeholderType(it);
+    if (type == QLatin1String("title") || type == QLatin1String("ctrTitle")) return tr("Title");
+    if (type == QLatin1String("subTitle")) return tr("Subtitle");
+    if (type == QLatin1String("body") || type == QLatin1String("obj")) return tr("Content");
+    if (type == QLatin1String("dt")) return tr("Date");
+    if (type == QLatin1String("ftr")) return tr("Footer");
+    if (type == QLatin1String("sldNum")) return tr("Slide number");
+    return QString();
+}
+
+void DeckCanvas::accessibleReadingOrder(QStringList &ids) const
+{
+    // (read from the page's own list: one pass, not a search for each id)
+    QHash<QString, int> rankOf;
+    for (const ItemPtr &it : editor()->surfaceItems()) {
+        const QString type = deck::placeholderType(*it);
+        if (!type.isEmpty()) rankOf.insert(it->id, (type == QLatin1String("title") || type == QLatin1String("ctrTitle")) ? 0 : 1);
+    }
+    QVector<int> rank(ids.size());
+    for (int i = 0; i < ids.size(); ++i) rank[i] = rankOf.value(ids[i], 2);
+    QVector<int> order(ids.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return rank[a] < rank[b]; });
+    QStringList sorted;
+    sorted.reserve(ids.size());
+    for (const int i : order) sorted << ids[i];
+    ids = sorted;
+}
 
 bool DeckCanvas::viewportEvent(QEvent *e)
 {
