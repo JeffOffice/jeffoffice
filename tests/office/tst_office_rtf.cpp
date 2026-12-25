@@ -1044,6 +1044,20 @@ private Q_SLOTS:
         QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("past the most")), qPrintable(left.join(QLatin1Char('|'))));
     }
 
+    void theWordsOfNotesNeverPassTheMostInAllAndTheNoticeSaysSo()
+    {
+        const QByteArray words(120, 'a');
+        Document d;
+        QVERIFY(wml::readDocx(docxWithNotes("<w:p>" + wr("a") + ref("footnote", 1) + ref("footnote", 2) + ref("footnote", 3) + "</w:p>",
+                                            note("footnote", 1, "<w:p>" + wr(words) + "</w:p>") + note("footnote", 2, "<w:p>" + wr(words) + "</w:p>") + note("footnote", 3, "<w:p>" + wr(words) + "</w:p>")), &d));
+        QStringList left;
+        // Room for one note and a half: the first is written, the others would pass the most.
+        const QByteArray file = rtf::writeRtf(d, &left, nullptr, 200);
+        QCOMPARE(int(file.count("{\\footnote ")), 1);
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("past the most")), qPrintable(left.join(QLatin1Char('|'))));
+        QCOMPARE(int(rtf::writeRtf(d, nullptr, nullptr).count("{\\footnote ")), 3);
+    }
+
     void aNoteInsideANoteAndAMissingNoteAreToldNotWrittenDeep()
     {
         Document d;

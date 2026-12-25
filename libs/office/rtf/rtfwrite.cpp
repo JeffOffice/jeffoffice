@@ -19,7 +19,6 @@ using namespace wml;
 namespace {
 
 constexpr int kMostDepth = 8;   // tables inside tables are written down to here; deeper ones are written as their paragraphs
-constexpr qsizetype kMostNoteBytes = 64 << 20;   // the words of notes written in all (real files: under a megabyte); the notes past it are left out, as past kMaxNotes
 
 
 // ---- what a row or a cell says, from its start tag and properties as the .docx writer keeps them (a block of a table that was edited has no parsed marks)
@@ -115,9 +114,9 @@ struct Writer {
         const QVector<Relationship> *links = nullptr;
     } noteKind[2];
     int notesWritten = 0, noteDepth = 0;
-    qsizetype noteBytes = 0;
+    qsizetype noteBytes = 0, mostNoteBytes = kMostNoteBytes;
 
-    explicit Writer(const Document &d) : doc(d) {}
+    explicit Writer(const Document &d, qsizetype mostNote = kMostNoteBytes) : doc(d), mostNoteBytes(mostNote) {}
 
     void note(const QString &what)
     {
@@ -581,11 +580,10 @@ struct Writer {
             note(QCoreApplication::translate("rtf", "notes inside notes (the mark stays, the words do not)"));
             return mark.isEmpty() ? "{\\super\\chftn}" : "{\\super " + text(mark) + "}";
         }
-        if (notesWritten >= kMaxNotes || noteBytes >= kMostNoteBytes) {
+        if (notesWritten >= kMaxNotes) {
             note(QCoreApplication::translate("rtf", "notes past the most that are saved (their words are left out)"));
             return QByteArray();
         }
-        ++notesWritten;
         const QVector<Relationship> *const outerLinks = ownLinks;
         ownLinks = k.links ? k.links : &noLinks;   // (a note's ids never name the body's targets)
         ++noteDepth;
@@ -593,6 +591,11 @@ struct Writer {
         --noteDepth;
         ownLinks = outerLinks;
         if (words.isEmpty()) words = "\\pard \\par\n";
+        if (noteBytes + words.size() > mostNoteBytes) {   // (what the note adds is checked before it is added)
+            note(QCoreApplication::translate("rtf", "notes past the most that are saved (their words are left out)"));
+            return QByteArray();
+        }
+        ++notesWritten;
         noteBytes += words.size();
         const QByteArray cs = !props.style.isEmpty() && styleNumber.contains(props.style) ? "\\cs" + QByteArray::number(styleNumber.value(props.style)) : QByteArray();
         const QByteArray body = "{\\footnote" + QByteArray(kind ? "\\ftnalt" : "") + " " + words + "}";
@@ -962,10 +965,10 @@ struct Writer {
 
 } // namespace
 
-QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error)
+QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error, qsizetype mostNoteBytes)
 {
     Q_UNUSED(error);
-    Writer w(doc);
+    Writer w(doc, mostNoteBytes);
     // The styles first (they number what the text refers to); then the text, which asks the tables for the fonts, colors, and lists it uses.
     const QByteArray styles = w.styleTable();
     // A section's formatting leads its text; its last paragraph carries the section's end.
