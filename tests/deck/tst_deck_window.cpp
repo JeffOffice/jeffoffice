@@ -390,6 +390,9 @@ private Q_SLOTS:
     void thumbnailsFollowTheEditor()
     {
         setUiDark(false);
+        const bool wasActive = QAccessible::isActive();
+        QAccessible::setActive(true);   // (the thumbnails are named for a screen reader that listens)
+        const auto restore = qScopeGuard([=] { QAccessible::setActive(wasActive); });
         DeckWindow w;
         Editor *ed = w.editor();
         SlidesPane *pane = w.slidesPane();

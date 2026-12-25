@@ -9,14 +9,18 @@
 
 #include "canvas/canvas.h"
 
+#include <memory>
+
 namespace jp {
 
+class AccessActivation;
 class EditorMedia;
 
 class DeckCanvas : public Canvas {
     Q_OBJECT
 public:
     explicit DeckCanvas(Editor *ed, QWidget *parent = nullptr);
+    ~DeckCanvas() override;
     // The movies and sounds on the slide: their control bars, and playing them in place.
     EditorMedia *media() const { return m_media; }
     bool guides() const { return editor()->view.guides; }
@@ -46,6 +50,8 @@ public:
     // placeholders, then the rest as they are drawn, and a placeholder is named by its kind.
     QString accessibleKind(const Item &it) const override;
     void accessibleReadingOrder(QStringList &ids) const override;
+    // How many times the page's name was worked out (a count for tests of cost).
+    int nameWorkForTest() const { return m_nameWork; }
 
 protected:
     void paintEvent(QPaintEvent *e) override;
@@ -58,6 +64,8 @@ protected:
 private:
     void updateSlideName();
     QTimer m_nameTimer;
+    int m_nameWork = 0;
+    std::unique_ptr<AccessActivation> m_activation;
     void paintMasterPlaceholders();
     bool m_grid = false;
     QVector<AnimationBadge> m_badges;

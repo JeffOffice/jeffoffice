@@ -1,6 +1,7 @@
 #include "app/deckcanvas.h"
 
 #include "app/editormedia.h"
+#include "app/accessactivation.h"
 #include "app/icons.h"
 #include "core/deck.h"
 #include "core/masteredit.h"
@@ -24,21 +25,34 @@ DeckCanvas::DeckCanvas(Editor *ed, QWidget *parent) : Canvas(ed, parent)
     m_nameTimer.setSingleShot(true);
     m_nameTimer.setInterval(0);
     connect(&m_nameTimer, &QTimer::timeout, this, &DeckCanvas::updateSlideName);
+    // (with no assistive tool listening there is nothing to name for; one that starts later is given the name then)
     for (auto changed : {&Editor::pageChanged, &Editor::changed, &Editor::documentReplaced})
-        connect(ed, changed, &m_nameTimer, qOverload<>(&QTimer::start));
+        connect(ed, changed, this, [this] {
+            if (QAccessible::isActive()) m_nameTimer.start();
+        });
+    m_activation = std::make_unique<AccessActivation>(this, [this] { updateSlideName(); });
     updateSlideName();
 }
+
+DeckCanvas::~DeckCanvas() = default;
 
 void DeckCanvas::updateSlideName()
 {
     const Document *d = editor()->doc();
-    if (!d || d->pages.isEmpty() || !editor()->masterView().isEmpty()) return;
-    const int slide = std::clamp(editor()->currentPage(), 0, int(d->pages.size()) - 1);
-    const QString title = deck::slideTitle(*d, slide).simplified();
-    const bool hidden = d->pages[slide]->hidden;
-    const QString place = tr("Slide %1 of %2").arg(slide + 1).arg(d->pages.size());
-    QString name = title.isEmpty() ? tr("%1: no title").arg(place) : tr("%1: %2").arg(place, title.left(120));
-    if (hidden) name = tr("%1, hidden").arg(name);
+    if (!QAccessible::isActive() || !d || d->pages.isEmpty()) return;
+    ++m_nameWork;
+    QString name;
+    if (const MasterPage *m = editor()->masterView().isEmpty() ? nullptr : d->master(editor()->masterView())) {
+        // The master or layout being edited, not the slide it was opened from.
+        name = (deck::isSlideMaster(*m) ? tr("Slide master: %1") : tr("Layout: %1")).arg(m->name);
+    } else {
+        const int slide = std::clamp(editor()->currentPage(), 0, int(d->pages.size()) - 1);
+        const QString title = deck::slideTitle(*d, slide).simplified().left(120);
+        const bool hidden = d->pages[slide]->hidden;
+        const int place = slide + 1, count = int(d->pages.size());
+        if (title.isEmpty()) name = hidden ? tr("Slide %1 of %2: no title, hidden").arg(place).arg(count) : tr("Slide %1 of %2: no title").arg(place).arg(count);
+        else name = hidden ? tr("Slide %1 of %2: %3, hidden").arg(place).arg(count).arg(title) : tr("Slide %1 of %2: %3").arg(place).arg(count).arg(title);
+    }
     if (name == accessibleName()) return;
     setAccessibleName(name);   // (the widget tells a screen reader of the new name itself)
 }

@@ -1,4 +1,6 @@
 #include "app/slidespane.h"
+#include "app/accessactivation.h"
+#include "core/deck.h"
 #include "core/reuse.h"
 
 #include <QAccessible>
@@ -114,8 +116,11 @@ SlidesPane::SlidesPane(Editor *ed, QWidget *parent) : QListWidget(parent), m_ed(
         const int slide = slideOfRow(row);
         if (!m_updating && slide >= 0 && slide != m_ed->currentPage()) m_ed->setCurrentPage(slide);
     });
+    m_activation = std::make_unique<AccessActivation>(this, [this] { rebuild(); });   // (the names are made for a reader that starts later)
     rebuild();
 }
+
+SlidesPane::~SlidesPane() = default;
 
 void SlidesPane::refresh(bool soon)
 {
@@ -154,8 +159,11 @@ void SlidesPane::rebuild()
     const Document *d = m_ed->doc();
     if (!d) return;
     m_updating = true;
+    // With no assistive tool listening the rows' names are not made (a reader that starts later makes them); with one, a title is looked up only for a slide that changed.
+    const bool named = QAccessible::isActive();
     QStringList said;   // what each row said before, to tell a screen reader what changed
-    for (int r = 0; r < count(); ++r) said << item(r)->data(Qt::AccessibleTextRole).toString();
+    if (named)
+        for (int r = 0; r < count(); ++r) said << item(r)->data(Qt::AccessibleTextRole).toString();
     const int n = int(d->pages.size());
     const QVector<deck::Section> sections = deck::sectionsOf(*d);
     m_shownSections = d->appData.value(QStringLiteral("sections")).toArray();
@@ -192,10 +200,12 @@ void SlidesPane::rebuild()
         it->setData(SectionRole, QVariant());
         it->setData(CountRole, QVariant());
         it->setData(CollapsedRole, QVariant());
-        {
-            const QString title = deck::slideTitle(*d, slide).simplified().left(120);
+        if (named) {
+            const QString title = titleOf(*d, slide);
             const QString said = title.isEmpty() ? tr("Slide %1: no title").arg(slide + 1) : tr("Slide %1: %2").arg(slide + 1).arg(title);
-            it->setData(Qt::AccessibleTextRole, hidden ? tr("%1, hidden").arg(said) : said);
+            it->setData(Qt::AccessibleTextRole, hidden ? (title.isEmpty() ? tr("Slide %1: no title, hidden").arg(slide + 1) : tr("Slide %1: %2, hidden").arg(slide + 1).arg(title)) : said);
+        } else {
+            it->setData(Qt::AccessibleTextRole, QVariant());
         }
         setRowHidden(row, folded);
         m_slideOfRow[row] = slide;
@@ -226,7 +236,44 @@ void SlidesPane::rebuild()
     }
     setCurrentRow(rowOfSlide(std::clamp(m_ed->currentPage(), 0, n - 1)));
     m_updating = false;
-    tellNameChanges(said);
+    if (named) {
+        if (m_titles.size() > n) {   // (a deleted slide's title goes)
+            QSet<const Page *> there;
+            for (const auto &p : d->pages) there.insert(p.get());
+            for (auto k = m_titles.begin(); k != m_titles.end();) k = there.contains(k.key()) ? std::next(k) : m_titles.erase(k);
+        }
+        tellNameChanges(said);
+    }
+}
+
+// A slide's title for its name: kept with what it was read from (the page's own title, how many objects it has, and the revision of each title box's words), and read again
+// only when one of them changed.
+QString SlidesPane::titleOf(const Document &d, int slide)
+{
+    const Page &page = *d.pages[slide];
+    const auto kept = m_titles.constFind(&page);
+    if (kept != m_titles.constEnd() && kept->pageTitle == page.title && kept->objects == int(page.items.size())) {
+        bool same = true;
+        for (const auto &read : kept->stories) {
+            const QTextDocument *sd = d.storyDoc(read.first);
+            same = same && (sd ? sd->revision() : -1) == read.second;
+        }
+        if (same) return kept->title;
+    }
+    ++m_titleLooks;
+    TitleRead now;
+    now.title = deck::slideTitle(d, slide).simplified().left(120);
+    now.pageTitle = page.title;
+    now.objects = int(page.items.size());
+    for (const ItemPtr &it : page.items) {
+        const QString type = deck::placeholderType(*it);
+        if ((type != QLatin1String("title") && type != QLatin1String("ctrTitle")) || it->type() != ItemType::Text) continue;
+        const QString id = static_cast<const TextItem *>(it.get())->storyId;
+        const QTextDocument *sd = d.storyDoc(id);
+        now.stories.push_back({id, sd ? sd->revision() : -1});
+    }
+    m_titles.insert(&page, now);
+    return now.title;
 }
 
 // A screen reader hears of the rows whose words changed (a new title, a slide hidden); of the rows being more or fewer, or very many changed, it hears that the list is new.
